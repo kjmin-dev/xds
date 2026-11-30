@@ -1,6 +1,6 @@
 # xds as a library
 
-The CLI ships the theme contract and can check a custom theme file. The web, Compose and React Native channels are built: [the web library](web-library.md), [the Compose library](compose-library.md) and [the React Native library](react-native-library.md) describe their packages and how an app uses them. The GPUI channel's crates are built, checked and published to crates.io by the release: [the GPUI library](gpui-library.md) describes them. The other platform packages below are planned, and apps on those platforms get the components through `xds create`. The [CLI guide](cli.md#xds-check-theme-file) describes the theme file format and the [changelog](../CHANGELOG.md) tracks changes across channels.
+The CLI ships the theme contract and can check a custom theme file. The web, Compose and React Native channels are built: [the web library](web-library.md), [the Compose library](compose-library.md) and [the React Native library](react-native-library.md) describe their packages and how an app uses them. The GPUI channel's crates are built, checked and published to crates.io by the release: [the GPUI library](gpui-library.md) describes them. The Flutter channel's package is built, checked and published to pub.dev by the release, once its first version is published by hand: [the Flutter library](flutter-library.md) describes it. The [CLI guide](cli.md#xds-check-theme-file) describes the theme file format and the [changelog](../CHANGELOG.md) tracks changes across channels.
 
 ## Two ways to take xds
 
@@ -46,7 +46,7 @@ The two are the same components at the same version. A team may start with the l
 | npm, React Native | React Native and Expo apps | One | Installs it, wraps the app in the theme provider, imports components | React Native; the safe-area and SVG libraries |
 | crates.io | GPUI desktop apps | Components, tokens | Adds the dependency and registers the theme at startup | The GPUI component kit, at one exact version per release |
 | Maven Central | Compose Multiplatform apps (Android, iOS, desktop JVM) | One multiplatform library | Adds the dependency and wraps content in the theme | Compose Multiplatform, Kotlin |
-| pub.dev | Flutter apps | Components, tokens | Adds the dependency and wraps the app in the theme | Flutter |
+| pub.dev | Flutter apps | One | Adds the dependency and wraps the app in the theme | Flutter |
 | CLI | New projects | The `xds` binary | `xds create` | None |
 
 Decisions that hold for every channel:
@@ -65,11 +65,11 @@ Decisions that hold for every channel:
 | npm, React Native | Nothing: built in L3 ([the React Native library](react-native-library.md)) |
 | crates.io | Nothing: built in L4 ([the GPUI library](gpui-library.md)) |
 | Maven Central | Nothing: built in L2 ([the Compose library](compose-library.md)) |
-| pub.dev | Build and publish the Flutter component and token packages, and verify them in an external app |
+| pub.dev | Nothing: built in L5 ([the Flutter library](flutter-library.md)) |
 
 ## Names and ownership
 
-The maintainer owns the GitHub repository, the npm scope and the crates.io crates, which the first release published on 2026-11-25. The pub.dev package records were checked again on 2026-11-20. pub.dev assigns names on first publication. A lookup returning no package leaves ownership open.
+The maintainer owns the GitHub repository, the npm scope and the crates.io crates, which the first release published on 2026-11-25. The pub.dev package records were checked again on 2026-11-30. pub.dev assigns names on first publication. A lookup returning no package leaves ownership open.
 
 | Channel | Proposed | State | Notes |
 | --- | --- | --- | --- |
@@ -77,10 +77,10 @@ The maintainer owns the GitHub repository, the npm scope and the crates.io crate
 | npm packages | `@xds/react`, `@xds/solid`, `@xds/vue`, `@xds/svelte`, `@xds/core`, `@xds/tokens`, `@xds/react-native` | Held by the scope. Published at 0.1.0 by the release of 2026-11-25 | The unscoped name `xds` is taken by an unrelated Vue state library, so nothing is published unscoped |
 | crates.io | `xds-ui`, `xds-tokens` | Registered: published at 0.1.0 by the release of 2026-11-25 | The unsuffixed `xds` belongs to another crate |
 | Maven Central | group `io.github.kjmin-dev`, artifact `xds-ui` | The group corresponds to the maintainer’s GitHub account. The release workflow builds and checks the artifacts | Verify the namespace in Central Portal and set the publishing secrets before the first tag, then [rehearse the release](cli.md#rehearsing-a-release), which has Central validate the signed artifacts. [Namespace verification](https://central.sonatype.org/register/namespace/) |
-| pub.dev | `xds_ui`, `xds_tokens` | Unregistered | Claim with the first functional L5 packages. A verified publisher needs a domain |
+| pub.dev | `xds_ui` | Unregistered: the name is held once the first version, published by hand, is on pub.dev | The tokens are part of `xds_ui`, so `xds_tokens` is not claimed. A verified publisher needs a domain |
 | GitHub | `kjmin-dev/xds` | Owned | The source of truth for every channel |
 
-The Dart channel needs its first usable release before its package names can be recorded as held. pub.dev prohibits publication solely to reserve a name. [Cargo publishing guide](https://doc.rust-lang.org/cargo/reference/publishing.html), [pub.dev naming policy](https://pub.dev/policy#name-squatting).
+The Flutter package is usable, and its name is recorded as held once its first version is on pub.dev. pub.dev prohibits publication solely to reserve a name. [Cargo publishing guide](https://doc.rust-lang.org/cargo/reference/publishing.html), [pub.dev naming policy](https://pub.dev/policy#name-squatting).
 
 "xDS" is also the name of a family of service-mesh APIs. The scoped and suffixed names above avoid a clash in the registries; search results will still mix the two.
 
@@ -121,9 +121,9 @@ Rules that make the layers hold together:
 | React Native | A provider holding the theme value | Any subtree |
 | GPUI | A theme value registered with the app | None: the theme applies to the app. GPUI has no context that reaches a subtree together with the overlays opened from it |
 | Compose | The theme composable | Any subtree |
-| Flutter | A theme extension | Any subtree |
+| Flutter | The theme widget | Any subtree |
 
-The L0 CLI checks a theme file against the versioned contract and all contrast pairs. Each channel adds its runtime carrier in its own phase. `xds export-theme` checks the file the same way and writes it for a channel: on the web, as a stylesheet that applies to the elements carrying `data-xds-theme="<name>"`; for Compose (`--format compose`), as a Kotlin `Theme` value that the theme composable takes; for React Native (`--format react-native`), as a TypeScript `Theme` value that the theme provider takes; for GPUI (`--format gpui`), as a Rust `Theme` constant that the app registers with the components. Scaffolded projects can already generate color ramps from a hue.
+The L0 CLI checks a theme file against the versioned contract and all contrast pairs. Each channel adds its runtime carrier in its own phase. `xds export-theme` checks the file the same way and writes it for a channel: on the web, as a stylesheet that applies to the elements carrying `data-xds-theme="<name>"`; for Compose (`--format compose`), as a Kotlin `Theme` value that the theme composable takes; for React Native (`--format react-native`), as a TypeScript `Theme` value that the theme provider takes; for GPUI (`--format gpui`), as a Rust `Theme` constant that the app registers with the components; for Flutter (`--format flutter`), as a Dart `ThemeTokens` constant that the theme widget takes. Scaffolded projects can already generate color ramps from a hue.
 
 ### Against other systems
 
@@ -178,7 +178,7 @@ A channel's platform sometimes forces breaks that xds does not choose: a UI tool
 
 - A `stable` channel follows the table above without exception.
 - A `preview` channel has the same version number and the same contract, but may raise or change its platform peer in a minor release. It is published under the registry's prerelease marking where the registry has one.
-- A channel is `preview` while any platform peer or behavior dependency it relies on is itself a prerelease or 0.x with a record of breaking changes. Today that is the web channel (its behavior library is on a prerelease), the GPUI channel (its toolkit is 0.x), the Compose channel (a date picker's value is a kotlinx-datetime `LocalDate`, and kotlinx-datetime is 0.x) and the React Native channel (React Native is 0.x). It becomes `stable` when that dependency does.
+- A channel is `preview` while any platform peer or behavior dependency it relies on is itself a prerelease or 0.x with a record of breaking changes. Today that is the web channel (its behavior library is on a prerelease), the GPUI channel (its toolkit is 0.x), the Compose channel (a date picker's value is a kotlinx-datetime `LocalDate`, and kotlinx-datetime is 0.x), the React Native channel (React Native is 0.x) and the Flutter channel (its date pickers format with intl, which is 0.x and which Flutter's localizations pin to one version). It becomes `stable` when that dependency does.
 
 ### Support windows
 
@@ -192,7 +192,7 @@ A change that needs trying before it is promised goes out as a prerelease of the
 
 ## Order of work
 
-Glass material tokens and the Flutter scaffold are in the template. The L0 contract, checker, version source and changelog are implemented. Registry ownership is recorded above. The release workflow ships the CLI binary to GitHub releases, and the CLI is not published to npm. Each library channel joins the same tag when its external consumer check passes. L1 is implemented: the release workflow builds the web packages, runs their consumer check (`npm/web/consumer.ts`) and publishes them. L2 is implemented: the release workflow builds and signs the Compose library, runs its consumer check (`maven/consumer.ts`) on the desktop and on Android, and uploads it to Maven Central. L3 is implemented: the release workflow builds the React Native package, runs its consumer check (`npm/react-native/consumer.ts`) in an Expo app and in apps on the oldest and newest supported React Native, and publishes it to npm. The date picker draws its calendar from the tokens, so the package has no calendar peer. L4 is implemented: the release workflow packages the GPUI crates, runs their consumer check (`crates-io/consumer.ts`) on macOS, and publishes the checked crates to crates.io.
+Glass material tokens and the Flutter scaffold are in the template. The L0 contract, checker, version source and changelog are implemented. Registry ownership is recorded above. The release workflow ships the CLI binary to GitHub releases, and the CLI is not published to npm. Each library channel joins the same tag when its external consumer check passes. L1 is implemented: the release workflow builds the web packages, runs their consumer check (`npm/web/consumer.ts`) and publishes them. L2 is implemented: the release workflow builds and signs the Compose library, runs its consumer check (`maven/consumer.ts`) on the desktop and on Android, and uploads it to Maven Central. L3 is implemented: the release workflow builds the React Native package, runs its consumer check (`npm/react-native/consumer.ts`) in an Expo app and in apps on the oldest and newest supported React Native, and publishes it to npm. The date picker draws its calendar from the tokens, so the package has no calendar peer. L4 is implemented: the release workflow packages the GPUI crates, runs their consumer check (`crates-io/consumer.ts`) on macOS, and publishes the checked crates to crates.io. L5 is implemented: the release workflow builds the Flutter package, runs its consumer check (`pub-dev/consumer.ts`) with the Android build on Linux and the iOS build on macOS, and publishes it to pub.dev by automated publishing, once its first version is published by hand.
 
 | Phase | Work | Done when | Depends on |
 | --- | --- | --- | --- |
@@ -202,7 +202,7 @@ Glass material tokens and the Flutter scaffold are in the template. The L0 contr
 | L3. React Native | The theme provider; the peer range; the optional calendar peer | A bare React Native app and an Expo app both consume the package; the oldest and newest supported React Native pass | L0, the React Native date picker |
 | L4. GPUI | The registered theme; publication | A separate crate depends on the published crate and renders the preview identically | L0 |
 | L5. Flutter | Publication with the client's first release | The same as L2, for Flutter | The Flutter client |
-| L6. 1.0 | Every channel `stable` or explicitly `preview`; the deprecation policy in force | One release train published from one tag by automation | L1 to L4 |
+| L6. 1.0 | Every channel `stable` or explicitly `preview`; the deprecation policy in force | One release train published from one tag by automation | L1 to L5 |
 
 L1 goes first because the web's theme carrier already exists and its audience is the widest. L2 follows because its theme change is the smallest. L3 and L4 each need their theme moved from constants to a value, which is the largest single change in this design.
 

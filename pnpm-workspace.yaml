@@ -30,6 +30,7 @@ packages:
   - npm/react-native
   - maven
   - crates-io
+  - pub-dev
   # @endif
 
 # One version of each of these across the workspace.

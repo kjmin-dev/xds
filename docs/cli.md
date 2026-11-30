@@ -290,7 +290,7 @@ Exit code 0 means every pair passed in both modes. To see a failure, set the lig
 
 ### `xds export-theme <file>`
 
-Validates a theme file using the same checks as `check-theme` and, if all contrast pairings pass, exports it for a target client. The default format emits a CSS stylesheet defining custom properties scoped to the theme attribute (on the root element or any subtree). Pass `--format compose` for a Kotlin `Theme` value, `--format react-native` for a TypeScript `Theme` module, or `--format gpui` for a Rust `Theme` constant.
+Validates a theme file using the same checks as `check-theme` and, if all contrast pairings pass, exports it for a target client. The default format emits a CSS stylesheet defining custom properties scoped to the theme attribute (on the root element or any subtree). Pass `--format compose` for a Kotlin `Theme` value, `--format react-native` for a TypeScript `Theme` module, `--format gpui` for a Rust `Theme` constant, or `--format flutter` for a Dart `ThemeTokens` constant.
 
 ```sh
 xds export-theme brand.json -o brand.css
@@ -298,14 +298,16 @@ xds export-theme brand.json --name checkout
 xds export-theme brand.json --format compose --package com.example.app.theme -o BrandTheme.kt
 xds export-theme brand.json --format react-native -o brand.ts
 xds export-theme brand.json --format gpui -o src/brand.rs
+xds export-theme brand.json --format flutter -o lib/brand.dart
 ```
 
-The theme name defaults to the slugified filename (`Brand Theme.json` -> `brand-theme`) unless `--name` is passed. Without `--out`, output is written to stdout (or into the `css`, `kotlin`, `typescript`, or `rust` field when `--json` is passed).
+The theme name defaults to the slugified filename (`Brand Theme.json` -> `brand-theme`) unless `--name` is passed. Without `--out`, output is written to stdout (or into the `css`, `kotlin`, `typescript`, `rust`, or `dart` field when `--json` is passed).
 
 - **CSS (default):** Outside a scaffolded project, targets [the web library](web-library.md) using `--xds-*` properties, `data-xds-theme="<name>"`, and the `xds.theme` cascade layer. Inside a project, uses the project prefix (`--orbit-*`, `data-orbit-theme`) with no layer.
 - **Compose (`--format compose`):** Declares `val <Name>Theme: Theme` (for example, `BrandTheme`) in `--package` (defaulting to `xds.themes`, or `<name>.themes` in a project). References `xds.tokens` from [the Compose library](compose-library.md) outside a project (`XdsTheme(theme = BrandTheme)`), or `<name>.tokens` inside a project.
 - **React Native (`--format react-native`):** Exports `const <name>Theme: Theme` (for example, `brandTheme`). Imports `Theme` from [the React Native library](react-native-library.md) outside a project (`<XdsTheme theme={brandTheme}>`), or from `@<name>/tokens` inside a project.
 - **GPUI (`--format gpui`):** Declares `pub const <NAME>_THEME: Theme` (for example, `BRAND_THEME`). References `xds_ui::tokens` from [the GPUI library](gpui-library.md) outside a project (`xds_ui::set_theme(&brand::BRAND_THEME, cx)`), or `<name>_ui::tokens` inside a project.
+- **Flutter (`--format flutter`):** Declares `const <name>Theme = ThemeTokens(…)` (for example, `brandTheme`). Imports `package:xds_ui/tokens.dart` from [the Flutter library](flutter-library.md) outside a project (`XdsTheme(theme: brandTheme)`), or `package:<name>_ui/tokens.dart` inside a project.
 
 If any contrast check fails, nothing is written; the command exits with code 1 and prints the same failure report as `check-theme`.
 
@@ -514,6 +516,7 @@ Once the consumer checks pass, the same workflow publishes the platform librarie
 - **npm (`NPM_TOKEN`):** Web and React Native packages under `@xds`, published in dependency order by `npm/publish.ts` (requires a token that can publish without OTP).
 - **Maven Central (`MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY`, `SIGNING_PASSWORD`):** Compose library under `io.github.kjmin-dev`, uploaded by `maven/upload.ts`. `SIGNING_KEY` is an ASCII-armored PGP private key whose public half is uploaded to a public key server.
 - **crates.io (`CARGO_REGISTRY_TOKEN`):** GPUI crates, published by `crates-io/publish.ts` (requires a token scoped to `publish-new` and `publish-update`).
+- **pub.dev (no secret):** Flutter package `xds_ui`, published by `pub-dev/publish.ts` with the token GitHub issues the job for pub.dev (automated publishing, which the package's admin page allows for this repository and the tag pattern `v{{version}}`). pub.dev creates a package only for a person, so the first version is published by hand ([the Flutter library](flutter-library.md#how-the-package-is-published)).
 
 Each publisher skips versions already present in its registry, so a partially failed release can be safely retried.
 
@@ -530,6 +533,7 @@ A manual dispatch (or **Actions > Release > Run workflow**) rehearses the releas
 - npm packs every package and verifies `NPM_TOKEN`.
 - The Compose bundle is signed with `SIGNING_KEY`, validated by Maven Central (namespace and PGP key server lookup), and then dropped.
 - Cargo packages the GPUI crates and verifies publish permissions for `CARGO_REGISTRY_TOKEN`.
+- pub validates the Flutter package, pub.dev must already have it, and GitHub must issue the job a token for pub.dev. pub.dev accepts that token only from a tag's push, so the rehearsal cannot have it accepted.
 - The GitHub release job summary previews the release notes and artifacts that a tag push would publish.
 
 The dry run fails if any required secret is missing or rejected, listing each failure. Missing or already-released `CHANGELOG.md` entries emit a warning without failing the run.

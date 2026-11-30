@@ -267,4 +267,27 @@ jobs:
           install_args: rust node
       - uses: Swatinem/rust-cache@v2
       - run: mise run check:library-gpui
+
+  # The design preview drawn off screen by flutter test, and the app built for Android; the
+  # release builds it for the iOS simulator as well.
+  library-flutter:
+    name: Flutter library
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: rust node flutter java
+      - uses: Swatinem/rust-cache@v2
+      # The Flutter job's cache: the app the check makes takes the same Gradle dependencies.
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-flutter-${{ runner.os }}-${{ hashFiles('flutter/app/android/**', 'mise.toml') }}
+          restore-keys: |
+            gradle-flutter-${{ runner.os }}-
+            gradle-${{ runner.os }}-
+      - run: mise run check:library-flutter -- --platforms render,android
   # @endif

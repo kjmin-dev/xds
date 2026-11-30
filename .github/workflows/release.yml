@@ -15,15 +15,20 @@ name: Release
 # SIGNING_PASSWORD, an ASCII-armored PGP secret key whose public key is on a key server. The
 # GPUI library's crates (xds-tokens and xds-ui) go to crates.io at the same version once their
 # consumer check passes on macOS. That needs the CARGO_REGISTRY_TOKEN secret, a crates.io API
-# token scoped to publish-new and publish-update.
+# token scoped to publish-new and publish-update. The Flutter library (xds_ui) goes to pub.dev at
+# the same version once its consumer check passes and it builds for Android and for iOS. That
+# needs no secret: pub.dev takes it by automated publishing from this workflow's run for the tag,
+# which its admin page must allow once the first version is on pub.dev (docs/flutter-library.md).
 #
 # A run started by hand (Actions > Release > Run workflow, or `gh workflow run release.yml`) is a
 # rehearsal of a release from the commit it runs on, at the version in cli/Cargo.toml: every job
 # builds and checks what it would publish, and nothing is released or published. Each publishing
 # step is rehearsed instead: npm packs each package and must accept NPM_TOKEN, Maven Central
-# validates the signed bundle, which the rehearsal then drops, and cargo packages the crates and
-# crates.io must let CARGO_REGISTRY_TOKEN publish them. It fails when a secret a release
-# needs is missing or refused, and its summary shows the GitHub release a tag would create.
+# validates the signed bundle, which the rehearsal then drops, cargo packages the crates and
+# crates.io must let CARGO_REGISTRY_TOKEN publish them, and pub validates the Flutter package,
+# which pub.dev must already have, and GitHub must issue the job a token for pub.dev. It fails
+# when a secret a release needs is missing or refused, and its summary shows the GitHub release
+# a tag would create.
 #
 # Actions are pinned to a commit, because a tag can be moved to other code, and these jobs can
 # write a release and publish to npm.
@@ -468,3 +473,106 @@ jobs:
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         run: mise exec -- node crates-io/publish.ts --dry-run
+
+  flutter:
+    name: Flutter library
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
+        with:
+          install_args: node flutter java
+          # What is built here is published, so no tool comes from a cache another run wrote.
+          cache: false
+
+      # The package is built from a project this release's binary scaffolds.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: xds-x86_64-unknown-linux-musl
+          path: archives
+
+      - name: Unpack the binary
+        run: mkdir -p binary && tar -xzf archives/xds-x86_64-unknown-linux-musl.tar.gz -C binary
+
+      # Builds xds_ui into pub-dev/dist, consumes it from an app outside the repository, compares
+      # the app's design preview with a scaffolded project's, pixel by pixel, and builds the app
+      # for Android.
+      - name: Build and check the package
+        run: mise exec -- node pub-dev/consumer.ts --platforms render,android --xds binary/xds
+
+      # The directory the check consumed, as pub uploads it (docs/flutter-library.md).
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flutter-package
+          path: pub-dev/dist/xds_ui/
+          if-no-files-found: error
+
+  flutter-ios:
+    name: Flutter library on iOS
+    needs: flutter
+    # Xcode builds the package's iOS part, on macOS only.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
+        with:
+          install_args: node flutter
+          cache: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: xds-aarch64-apple-darwin
+          path: archives
+
+      - name: Unpack the binary
+        run: mkdir -p binary && tar -xzf archives/xds-aarch64-apple-darwin.tar.gz -C binary
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: flutter-package
+          path: pub-dev/dist/xds_ui
+
+      # The same package, consumed from the same app, built for the iOS simulator.
+      - name: Check the package on iOS
+        run: mise exec -- node pub-dev/consumer.ts --skip-build --platforms ios --xds binary/xds
+
+  flutter-publish:
+    name: Publish the Flutter library
+    needs: [flutter, flutter-ios]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # pub.dev's automated publishing takes the token GitHub issues the job, which names this
+      # repository and the tag.
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
+        with:
+          install_args: node flutter
+          cache: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: flutter-package
+          path: pub-dev/dist/xds_ui
+
+      # The directory both checks consumed. A rerun after pub.dev has the version does nothing.
+      # pub-dev/publish.ts says how it publishes, and what a rehearsal checks instead.
+      - name: Publish
+        if: github.event_name == 'push'
+        run: mise exec -- node pub-dev/publish.ts
+
+      - name: Rehearse publishing
+        if: github.event_name != 'push'
+        run: mise exec -- node pub-dev/publish.ts --dry-run

@@ -1,0 +1,337 @@
+// The Flutter library's external consumer check: what must pass before the package joins a
+// release (docs/library.md, L5).
+//
+//   node pub-dev/consumer.ts [--skip-build] [--platforms render,android,ios] [--xds <binary>]
+//
+// It builds the package with build.ts, then consumes it from a new Flutter app outside this
+// repository, which has nothing of xds's but its dependency on `xds_ui` at the release version,
+// served from the built package in place of pub.dev's (`dependency_overrides`). With `render`,
+// the app draws every page and overlay of the design preview off screen with the program a
+// scaffolded project runs as `mise run //flutter:render`, and each picture is compared, pixel
+// for pixel, with the scaffolded project's: the project that `xds create` makes from this
+// repository under the name `xds`, as the library is named, in both color modes. Once with the
+// default theme, and once with a custom theme (npm/web/consumer/brand.json, which the web
+// library's check uses too): the library's app gives the theme widget the constant
+// `xds export-theme --format flutter` writes, and the scaffolded project draws it with its token
+// build. With `android` and `ios`, the app is built for Android and for the iOS simulator, which
+// builds the package's native part from the package as pub.dev serves it.
+//
+// The platforms default to render and android, and ios on macOS. Android needs the Android SDK
+// and a JDK; iOS needs Xcode. `--xds <binary>` names the CLI to scaffold and export with; by
+// default it is built from this repository.
+
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+import { run, xdsBinary } from "../maven/build.ts";
+import { decodePng, differingPixels } from "../maven/png.ts";
+import { releaseVersion } from "../npm/release-version.ts";
+import { emitDart } from "../tools/design-build/src/emit.ts";
+import { loadIcons } from "../tools/design-build/src/icons.ts";
+import { readContract, themeModel } from "../tools/design-build/src/theme-contract.ts";
+import { PACKAGE, buildPackage, flutter, scaffold } from "./build.ts";
+
+type Theme = "default" | "brand";
+const THEMES: Theme[] = ["default", "brand"];
+const PLATFORMS = ["render", "android", "ios"] as const;
+type Platform = (typeof PLATFORMS)[number];
+
+const { values: options } = parseArgs({
+  options: {
+    "skip-build": { type: "boolean", default: false },
+    platforms: { type: "string" },
+    xds: { type: "string" },
+  },
+});
+const platforms = new Set<Platform>(
+  (options.platforms ?? (process.platform === "darwin" ? "render,android,ios" : "render,android"))
+    .split(",")
+    .map((name) => {
+      if (!(PLATFORMS as readonly string[]).includes(name)) {
+        throw new Error(`--platforms takes ${PLATFORMS.join(", ")}, not "${name}"`);
+      }
+      return name as Platform;
+    }),
+);
+if (platforms.has("ios") && process.platform !== "darwin") {
+  throw new Error("The iOS build needs Xcode: leave ios out of --platforms off macOS.");
+}
+
+const root = join(import.meta.dirname, "..");
+const work = join(tmpdir(), "xds-pub-dev-consumer");
+const out = join(tmpdir(), "xds-pub-dev-consumer-compare");
+const dist = join(root, "pub-dev/dist");
+const themeFile = join(root, "npm/web/consumer/brand.json");
+const RENDERER = "test_render/render_preview.dart";
+const HARNESS = "test/preview_harness.dart";
+
+// ----------------------------------------------------------------------------- the consumer
+
+/** Replaces `from` in a file of the scaffold, which must hold it exactly once. */
+function rewrite(file: string, text: string, from: string, to: string): string {
+  if (text.split(from).length !== 2) {
+    throw new Error(`${file} no longer holds ${JSON.stringify(from)} once: change consumer.ts`);
+  }
+  return text.replace(from, to);
+}
+
+/**
+ * A Flutter app outside the repository with the scaffold's renderer as its tests. The renderer
+ * writes into the app's own build directory, and the harness gives the theme widget the custom
+ * theme when `XDS_CONSUMER_BRAND` is defined.
+ */
+async function consumerApp(xds: string, reference: string, library: string, version: string) {
+  const dir = join(work, "consumer");
+  await rm(dir, { recursive: true, force: true });
+  run(
+    flutter(),
+    [
+      "create",
+      "--no-pub",
+      "--org",
+      "dev.xds",
+      "--project-name",
+      "xds_consumer",
+      "--platforms",
+      "android,ios",
+      dir,
+    ],
+    work,
+  );
+  // The app's own sample test and lints have nothing to do with the check.
+  await rm(join(dir, "test"), { recursive: true, force: true });
+  await rm(join(dir, "analysis_options.yaml"), { force: true });
+  const sdk = (await readFile(join(reference, "flutter/ui/pubspec.yaml"), "utf8")).match(
+    /^ {2}sdk: (.+)$/m,
+  )?.[1];
+  if (!sdk) throw new Error("the scaffold's pubspec.yaml names no Dart SDK");
+  await writeFile(
+    join(dir, "pubspec.yaml"),
+    `name: xds_consumer
+publish_to: none
+version: 0.0.0
+
+environment:
+  sdk: ${sdk}
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  ${PACKAGE}: ${version}
+
+# The package as build.ts built it, in place of pub.dev's.
+dependency_overrides:
+  ${PACKAGE}:
+    path: ${library}
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+`,
+  );
+  // Run outside any project, so it is written for the published library's types.
+  run(
+    xds,
+    [
+      "export-theme",
+      themeFile,
+      "--name",
+      "brand",
+      "--format",
+      "flutter",
+      "--out",
+      join(dir, "lib/brand.dart"),
+    ],
+    work,
+  );
+  await writeFile(
+    join(dir, "lib/main.dart"),
+    `import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:${PACKAGE}/preview.dart';
+import 'package:${PACKAGE}/${PACKAGE}.dart';
+
+import 'brand.dart';
+
+void main() => runApp(
+  WidgetsApp(
+    color: defaultTheme.light.backgroundBase,
+    localizationsDelegates: const [GlobalWidgetsLocalizations.delegate],
+    pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+      settings: settings,
+      pageBuilder: (context, _, _) => builder(context),
+    ),
+    builder: (context, navigator) =>
+        XdsTheme(theme: brandTheme, child: navigator!),
+    home: DesignPreview(
+      location: Uri.parse('/design'),
+      onBack: () {},
+      onToggleTheme: () {},
+    ),
+  ),
+);
+`,
+  );
+
+  const ui = join(reference, "flutter/ui");
+  await mkdir(join(dir, "test"), { recursive: true });
+  await mkdir(join(dir, "test_render"), { recursive: true });
+  const renderer = await readFile(join(ui, RENDERER), "utf8");
+  await writeFile(
+    join(dir, RENDERER),
+    rewrite(RENDERER, renderer, "Directory('../build/preview')", "Directory('build/preview')"),
+  );
+  let harness = await readFile(join(ui, HARNESS), "utf8");
+  harness = rewrite(
+    HARNESS,
+    harness,
+    "        final themed = XdsTheme(\n",
+    "        final themed = XdsTheme(\n" +
+      "          theme: const bool.fromEnvironment('XDS_CONSUMER_BRAND')\n" +
+      "              ? brandTheme\n" +
+      "              : null,\n",
+  );
+  harness = rewrite(
+    HARNESS,
+    harness,
+    `import 'package:${PACKAGE}/${PACKAGE}.dart';\n`,
+    `import 'package:${PACKAGE}/${PACKAGE}.dart';\nimport 'package:xds_consumer/brand.dart';\n`,
+  );
+  await writeFile(join(dir, HARNESS), harness);
+  run(flutter(), ["pub", "get"], dir);
+  return dir;
+}
+
+// ----------------------------------------------------------------------------- comparing
+
+let differences = 0;
+
+async function pictures(dir: string): Promise<Map<string, Buffer>> {
+  const found = new Map<string, Buffer>();
+  for (const name of (await readdir(dir)).filter((file) => file.endsWith(".png")).sort()) {
+    found.set(name, await readFile(join(dir, name)));
+  }
+  return found;
+}
+
+/** Compares two sets of pictures by name; a picture that differs is kept, both sides of it. */
+async function compare(
+  label: string,
+  scaffolded: Map<string, Buffer>,
+  library: Map<string, Buffer>,
+) {
+  const where = join(out, label.replaceAll(/\W+/g, "-"));
+  let differ = 0;
+  for (const [name, picture] of scaffolded) {
+    const other = library.get(name);
+    if (other?.equals(picture)) continue;
+    // The same pixels may be encoded differently; only the pixels count.
+    const pixels = other && differingPixels(decodePng(picture), decodePng(other));
+    if (pixels === 0) continue;
+    differ++;
+    await mkdir(where, { recursive: true });
+    await writeFile(join(where, `scaffold-${name}`), picture);
+    if (other) await writeFile(join(where, `library-${name}`), other);
+    const how = !other
+      ? "is missing"
+      : pixels === undefined
+        ? "differs in size"
+        : `differs in ${pixels} pixels`;
+    console.log(`  ${label}: ${name} ${how}`);
+  }
+  for (const name of library.keys()) {
+    if (!scaffolded.has(name)) {
+      differ++;
+      console.log(`  ${label}: ${name} is drawn by the library only`);
+    }
+  }
+  differences += differ;
+  console.log(`${label}: ${scaffolded.size} pictures compared, ${differ} differ`);
+}
+
+/**
+ * Fails the run when the custom theme changed none of the library's pictures: the comparison
+ * would then show only that both sides ignore it.
+ */
+function checkThemed(drawn: Map<Theme, Map<string, Buffer>>) {
+  const plain = drawn.get("default") ?? new Map<string, Buffer>();
+  const branded = drawn.get("brand") ?? new Map<string, Buffer>();
+  const same = [...plain].filter(([name, picture]) => branded.get(name)?.equals(picture));
+  console.log(`the custom theme changes ${plain.size - same.length} of ${plain.size} pictures`);
+  if (same.length === plain.size) {
+    differences++;
+    console.log("  the custom theme changed nothing");
+  }
+}
+
+/** Draws the design preview with the program at `RENDERER` in `dir`, into a clean directory. */
+async function render(dir: string, output: string, defines: string[] = []) {
+  await rm(output, { recursive: true, force: true });
+  run(flutter(), ["test", "--no-pub", ...defines.map((d) => `--dart-define=${d}`), RENDERER], dir);
+  return pictures(output);
+}
+
+// ----------------------------------------------------------------------------- the run
+
+const version = await releaseVersion(root);
+const xds = xdsBinary(options.xds);
+const library = options["skip-build"] ? join(dist, PACKAGE) : await buildPackage(dist, xds);
+await rm(work, { recursive: true, force: true });
+await rm(out, { recursive: true, force: true });
+await mkdir(work, { recursive: true });
+
+// The scaffolded project, named as the library is.
+const reference = join(work, "scaffold");
+await scaffold(xds, reference);
+run(flutter(), ["pub", "get", "--enforce-lockfile"], join(reference, "flutter"));
+const consumer = await consumerApp(xds, reference, library, version);
+
+if (platforms.has("render")) {
+  // The custom theme as the scaffold's token build writes it.
+  const tokensFile = join(reference, "flutter/ui/lib/src/tokens/tokens.g.dart");
+  const defaultTokens = await readFile(tokensFile, "utf8");
+  const brandModel = await themeModel(
+    reference,
+    JSON.parse(await readFile(themeFile, "utf8")),
+    await readContract(reference),
+  );
+  brandModel.icons = await loadIcons(join(reference, "design/icons"));
+  const brandTokens = emitDart(brandModel);
+
+  const drawn = new Map<Theme, Map<string, Buffer>>();
+  for (const theme of THEMES) {
+    await writeFile(tokensFile, theme === "brand" ? brandTokens : defaultTokens);
+    const scaffolded = await render(
+      join(reference, "flutter/ui"),
+      join(reference, "flutter/build/preview"),
+    );
+    const drawnByLibrary = await render(
+      consumer,
+      join(consumer, "build/preview"),
+      theme === "brand" ? ["XDS_CONSUMER_BRAND=true"] : [],
+    );
+    drawn.set(theme, drawnByLibrary);
+    await compare(`${theme} theme`, scaffolded, drawnByLibrary);
+  }
+  await writeFile(tokensFile, defaultTokens);
+  checkThemed(drawn);
+}
+
+// The app shows the design preview in the custom theme: building it compiles the package's Dart
+// with the app's, and its Android and iOS parts as an app consumes them.
+if (platforms.has("android")) {
+  run(flutter(), ["build", "apk", "--debug", "--no-pub"], consumer);
+  console.log("The app builds for Android with the package.");
+}
+if (platforms.has("ios")) {
+  run(flutter(), ["build", "ios", "--simulator", "--debug", "--no-pub"], consumer);
+  console.log("The app builds for the iOS simulator with the package.");
+}
+
+if (differences > 0) {
+  console.error(`The library differs from the scaffold; both sides are in ${out}`);
+  process.exit(1);
+}
+console.log("The Flutter library draws the design preview as the scaffolded project does.");

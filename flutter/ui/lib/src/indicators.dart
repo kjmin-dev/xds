@@ -4,19 +4,22 @@ import 'dart:ui' show SemanticsRole;
 import 'package:flutter/widgets.dart';
 
 import 'button.dart' show ControlSize;
+import 'defaults.dart';
 import 'theme.dart';
-import 'tokens/tokens.g.dart';
 
 class Divider extends StatelessWidget {
   const Divider({super.key});
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: SizedBox(
-      height: BorderTokens.widthThin,
-      width: double.infinity,
-      child: ColoredBox(color: AcmeTheme.of(context).colors.borderDefault),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final theme = AcmeTheme.of(context);
+    return ExcludeSemantics(
+      child: SizedBox(
+        height: theme.border.widthThin,
+        width: double.infinity,
+        child: ColoredBox(color: theme.colors.borderDefault),
+      ),
+    );
+  }
 }
 
 class ProgressBar extends StatelessWidget {
@@ -34,7 +37,7 @@ class ProgressBar extends StatelessWidget {
       label: label,
       value: '${(fraction * 100).round()}%',
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(RadiusTokens.full),
+        borderRadius: BorderRadius.circular(theme.radius.full),
         child: Container(
           height: theme.sizes.progress,
           color: theme.colors.progressTrack,
@@ -45,7 +48,7 @@ class ProgressBar extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: theme.colors.progressFill,
-                borderRadius: BorderRadius.circular(RadiusTokens.full),
+                borderRadius: BorderRadius.circular(theme.radius.full),
               ),
             ),
           ),
@@ -56,13 +59,10 @@ class ProgressBar extends StatelessWidget {
 }
 
 class Spinner extends StatefulWidget {
-  const Spinner({
-    super.key,
-    this.size = ControlSize.md,
-    this.label,
-    this.color,
-  });
-  final ControlSize size;
+  const Spinner({super.key, this.size, this.label, this.color});
+
+  /// Without one, it is the closest [Defaults]' or `md`.
+  final ControlSize? size;
   final String? label;
   final Color? color;
   @override
@@ -70,17 +70,17 @@ class Spinner extends StatefulWidget {
 }
 
 class _SpinnerState extends State<Spinner> with SingleTickerProviderStateMixin {
-  late final controller = AnimationController(
-    vsync: this,
-    duration: MotionTokens.durationPulse,
-  );
+  late final controller = AnimationController(vsync: this);
   bool? _reduced;
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final reduced = AcmeTheme.of(context).reducedMotion;
-    if (_reduced == reduced) return;
+    final theme = AcmeTheme.of(context);
+    final reduced = theme.reducedMotion;
+    final duration = theme.motion.durationPulse;
+    if (_reduced == reduced && controller.duration == duration) return;
     _reduced = reduced;
+    controller.duration = duration;
     controller.repeat(reverse: reduced);
   }
 
@@ -93,7 +93,9 @@ class _SpinnerState extends State<Spinner> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final theme = AcmeTheme.of(context);
-    final diameter = switch (widget.size) {
+    final diameter = switch (widget.size ??
+        Defaults.of(context).spinner.size ??
+        ControlSize.md) {
       ControlSize.sm => theme.sizes.spinnerSm,
       ControlSize.md => theme.sizes.spinnerMd,
       ControlSize.lg => theme.sizes.spinnerLg,
@@ -151,13 +153,10 @@ class _Arc extends CustomPainter {
 enum SkeletonShape { text, rect, circle }
 
 class Skeleton extends StatefulWidget {
-  const Skeleton({
-    super.key,
-    this.shape = SkeletonShape.text,
-    this.width,
-    this.height,
-  });
-  final SkeletonShape shape;
+  const Skeleton({super.key, this.shape, this.width, this.height});
+
+  /// Without one, it is the closest [Defaults]' or `text`.
+  final SkeletonShape? shape;
   final double? width, height;
   @override
   State<Skeleton> createState() => _SkeletonState();
@@ -165,17 +164,17 @@ class Skeleton extends StatefulWidget {
 
 class _SkeletonState extends State<Skeleton>
     with SingleTickerProviderStateMixin {
-  late final controller = AnimationController(
-    vsync: this,
-    duration: MotionTokens.durationPulse,
-  );
+  late final controller = AnimationController(vsync: this);
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AcmeTheme.of(context).reducedMotion) {
+    final theme = AcmeTheme.of(context);
+    final duration = theme.motion.durationPulse;
+    if (theme.reducedMotion) {
       controller.stop();
       controller.value = 0;
-    } else if (!controller.isAnimating) {
+    } else if (!controller.isAnimating || controller.duration != duration) {
+      controller.duration = duration;
       controller.repeat(reverse: true);
     }
   }
@@ -188,15 +187,19 @@ class _SkeletonState extends State<Skeleton>
 
   @override
   Widget build(BuildContext context) {
-    final c = AcmeTheme.of(context).colors;
-    final circle = widget.shape == SkeletonShape.circle;
+    final theme = AcmeTheme.of(context), c = theme.colors;
+    final shape =
+        widget.shape ??
+        Defaults.of(context).skeleton.shape ??
+        SkeletonShape.text;
+    final circle = shape == SkeletonShape.circle;
     final h =
         widget.height ??
         (circle
-            ? widget.width ?? AcmeTheme.of(context).sizes.avatarMd
-            : widget.shape == SkeletonShape.text
-            ? SpaceTokens.s4
-            : SpaceTokens.s16);
+            ? widget.width ?? theme.sizes.avatarMd
+            : shape == SkeletonShape.text
+            ? theme.space.s4
+            : theme.space.s16);
     return ExcludeSemantics(
       child: AnimatedBuilder(
         animation: controller,
@@ -211,10 +214,10 @@ class _SkeletonState extends State<Skeleton>
             ),
             borderRadius: BorderRadius.circular(
               circle
-                  ? RadiusTokens.full
-                  : widget.shape == SkeletonShape.rect
-                  ? RadiusTokens.md
-                  : RadiusTokens.sm,
+                  ? theme.radius.full
+                  : shape == SkeletonShape.rect
+                  ? theme.radius.md
+                  : theme.radius.sm,
             ),
           ),
         ),

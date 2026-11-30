@@ -1,0 +1,196 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:acme_ui/acme_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+// An option whose values the contract lists one by one, short of `surface`, which only the
+// touch clients have: the web libraries' Defaults covers the same ones.
+const _enumerated = ['variant', 'size', 'tone', 'shape', 'ratio', 'layout'];
+
+/// A theme made of the default theme's parts, swapped, with corners of its own: whatever a
+/// component reads from it differs from the default.
+final _custom = ThemeTokens(
+  light: defaultTheme.dark,
+  dark: defaultTheme.light,
+  pointer: defaultTheme.touch,
+  touch: defaultTheme.pointer,
+  space: defaultTheme.space,
+  radius: const RadiusTokens(sm: 1, md: 2, lg: 3, xl: 4, full: 9999),
+  border: defaultTheme.border,
+  focus: defaultTheme.focus,
+  font: defaultTheme.font,
+  typography: defaultTheme.typography,
+  motion: defaultTheme.motion,
+  shadow: defaultTheme.shadow,
+  glass: defaultTheme.glass,
+);
+
+Widget _host(Widget child) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: MediaQuery(
+    data: const MediaQueryData(),
+    child: AcmeTheme(child: Center(child: child)),
+  ),
+);
+
+void main() {
+  testWidgets('a theme inside another keeps what it is not given', (
+    tester,
+  ) async {
+    late AcmeThemeData outer, inner;
+    await tester.pumpWidget(
+      _host(
+        AcmeTheme(
+          brightness: Brightness.dark,
+          input: Input.pointer,
+          theme: _custom,
+          child: Builder(
+            builder: (context) {
+              outer = AcmeTheme.of(context);
+              return AcmeTheme(
+                brightness: Brightness.light,
+                child: Builder(
+                  builder: (context) {
+                    inner = AcmeTheme.of(context);
+                    return const SizedBox();
+                  },
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    expect(outer.colors, same(_custom.dark));
+    expect(outer.sizes, same(_custom.pointer));
+    expect(inner.tokens, same(_custom));
+    expect(inner.input, Input.pointer);
+    expect(inner.colors, same(_custom.light));
+  });
+
+  testWidgets('the components draw with the theme they are given', (
+    tester,
+  ) async {
+    Future<BoxDecoration> badge(ThemeTokens theme) async {
+      await tester.pumpWidget(
+        _host(
+          AcmeTheme(
+            brightness: Brightness.light,
+            theme: theme,
+            child: const Banner(message: 'Saved', tone: BannerTone.success),
+          ),
+        ),
+      );
+      final box = tester.widget<Container>(
+        find
+            .descendant(
+              of: find.byType(Banner),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      return box.decoration! as BoxDecoration;
+    }
+
+    final plain = await badge(defaultTheme);
+    final custom = await badge(_custom);
+    expect(plain.color, defaultTheme.light.bannerSuccessBackground);
+    expect(custom.color, _custom.light.bannerSuccessBackground);
+    expect(custom.borderRadius, BorderRadius.circular(_custom.radius.md));
+    expect(plain.borderRadius, BorderRadius.circular(defaultTheme.radius.md));
+  });
+
+  testWidgets('a component takes the closest defaults unless it is given an '
+      'option', (tester) async {
+    final touch = defaultTheme.touch;
+    double height(String label) =>
+        tester.getSize(find.bySemanticsLabel(label)).height;
+    await tester.pumpWidget(
+      _host(
+        AcmeTheme(
+          input: Input.touch,
+          child: Defaults(
+            value: const ComponentDefaults(
+              button: ButtonDefaults(size: ControlSize.lg),
+            ),
+            child: Defaults(
+              value: const ComponentDefaults(
+                button: ButtonDefaults(variant: ButtonVariant.primary),
+              ),
+              child: Column(
+                children: [
+                  Button(label: 'Defaulted', onPressed: () {}),
+                  Button(
+                    label: 'Given',
+                    onPressed: () {},
+                    size: ControlSize.sm,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(height('Defaulted'), touch.controlLg);
+    // A small button still takes the smallest area a finger can press.
+    expect(height('Given'), math.max(touch.controlSm, touch.targetMin));
+    final defaults = Defaults.of(tester.element(find.text('Defaulted')));
+    expect(defaults.button.size, ControlSize.lg);
+    expect(defaults.button.variant, ButtonVariant.primary);
+  });
+
+  test('every enumerated option of a Flutter component can be given a '
+      'default', () {
+    // Tests run in the package's directory, two below the one design/ is in.
+    final contract = jsonDecode(
+      File('../../design/components.json').readAsStringSync(),
+    ) as Map<String, Object?>;
+    final expected = <String, List<String>>{};
+    for (final component in contract['components']! as List<Object?>) {
+      component as Map<String, Object?>;
+      final clients = component['clients']! as Map<String, Object?>;
+      if (!clients.containsKey('dart-flutter')) continue;
+      final options = component['options']! as Map<String, Object?>;
+      final listed = [
+        for (final option in _enumerated)
+          if (options[option] is List) option,
+      ]..sort();
+      if (listed.isNotEmpty) expected[component['name']! as String] = listed;
+    }
+
+    // Dart has no reflection under Flutter, so the classes are read from their source: one
+    // `<Component>Defaults` per component, and one nullable field per option.
+    final source = File('lib/src/defaults.dart').readAsStringSync();
+    final actual = <String, List<String>>{};
+    for (final match in RegExp(
+      r'final class (\w+)Defaults \{(.*?)\n\}',
+      dotAll: true,
+    ).allMatches(source)) {
+      if (match[1] == 'Component') continue;
+      actual[match[1]!] = [
+        for (final field in RegExp(r'final \w+\? (\w+);').allMatches(match[2]!))
+          field[1]!,
+      ]..sort();
+    }
+    final components = source.substring(
+      source.indexOf('final class ComponentDefaults {'),
+      source.indexOf('ComponentDefaults merge('),
+    );
+    final fields = RegExp(r'final (\w+)Defaults \w+;')
+        .allMatches(components)
+        .map((match) => match[1])
+        .toSet();
+    expect(fields, actual.keys.toSet());
+    expect(
+      Map.fromEntries(
+        actual.entries.toList()..sort((a, b) => a.key.compareTo(b.key)),
+      ),
+      Map.fromEntries(
+        expected.entries.toList()..sort((a, b) => a.key.compareTo(b.key)),
+      ),
+    );
+  });
+}

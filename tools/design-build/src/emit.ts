@@ -996,15 +996,72 @@ function dartValue(token: ValueToken): [type: string, value: string] {
   }
 }
 
+/** A token's name inside its group's class, as in Kotlin: `space.0-5` is `s0_5`. */
+const dartMember = kotlinMember;
+
+/** The class that holds one group of shared values: `space` is `SpaceTokens`. */
+const dartGroupClass = kotlinGroupClass;
+
+/**
+ * A theme as a Dart constant: `const <name> = ThemeTokens(…);`. The token build writes the
+ * default theme with it, and `xds export-theme --format flutter` a theme file, so both have the
+ * same shape. Every token is set, so the value takes nothing from another theme.
+ */
+function dartThemeValue(model: Model, name: string, doc: string[]): string[] {
+  const property = (path: string[]) => camel(kebab(path));
+  const lines = doc.map((line) => (line ? `/// ${line}` : "///"));
+  lines.push(`const ${name} = ThemeTokens(`);
+  for (const mode of MODES) {
+    lines.push(`  ${mode}: ColorTokens(`);
+    for (const token of model.colors) {
+      lines.push(`    ${property(token.path)}: ${argbColor(token[mode])},`);
+    }
+    lines.push("  ),");
+  }
+  if (model.sizes.length > 0) {
+    for (const mode of INPUT_MODES) {
+      lines.push(`  ${mode}: SizeTokens(`);
+      for (const token of model.sizes) lines.push(`    ${property(token.path)}: ${token[mode]},`);
+      lines.push("  ),");
+    }
+  }
+  for (const [group, tokens] of valueGroups(model)) {
+    lines.push(`  ${camel(group)}: ${dartGroupClass(group)}(`);
+    for (const token of tokens) {
+      lines.push(`    ${dartMember(group, token)}: ${dartValue(token)[1]},`);
+    }
+    lines.push("  ),");
+  }
+  lines.push(");");
+  return lines;
+}
+
+/** What a theme value written by `dartThemeValue` needs imported, besides the token types. */
+const DART_VALUE_IMPORTS = [
+  "import 'package:flutter/animation.dart';",
+  "import 'package:flutter/painting.dart';",
+];
+
+/**
+ * Flutter types: the tokens of one color mode in `ColorTokens`, the sizes of one input device in
+ * `SizeTokens`, and one class per group of shared values (`SpaceTokens`, `RadiusTokens`). A
+ * `ThemeTokens` holds a full set of them, and `defaultTheme` is the one the token files describe.
+ * The components read the theme in effect from the theme widget, so a theme given at run time
+ * reaches them. A name that starts with a digit gets the first letter of its group in front, as
+ * in Kotlin: `theme.space.s4`. The class is not named `Theme`, which Material's widget is named.
+ */
 export function emitDart(model: Model): string {
   const property = (path: string[]) => camel(kebab(path));
+  const groups = valueGroups(model);
   const lines = [
     `// ${HEADER}`,
     "// dart format off",
-    "// ignore_for_file: constant_identifier_names",
+    // `space.0-5` is the field `s0_5`, as it is in the other clients.
+    "// ignore_for_file: non_constant_identifier_names",
     "",
-    "import 'package:flutter/animation.dart';",
-    "import 'package:flutter/painting.dart';",
+    "import 'dart:ui' show Brightness;",
+    "",
+    ...DART_VALUE_IMPORTS,
     "",
     "import 'types.dart';",
     "",
@@ -1025,33 +1082,7 @@ export function emitDart(model: Model): string {
   );
   for (const token of model.colors)
     lines.push(`    ('${kebab(token.path)}', ${property(token.path)}),`);
-  lines.push("  ];");
-  for (const mode of ["light", "dark"] as const) {
-    lines.push("", `  static const ${mode} = ColorTokens(`);
-    for (const token of model.colors) {
-      lines.push(`    ${property(token.path)}: ${argbColor(token[mode])},`);
-    }
-    lines.push("  );");
-  }
-  lines.push("}");
-
-  const groups = new Map<string, ValueToken[]>();
-  for (const token of model.values) {
-    const group = token.path[0] as string;
-    groups.set(group, [...(groups.get(group) ?? []), token]);
-  }
-  for (const [group, tokens] of groups) {
-    lines.push("", `abstract final class ${pascal(group)}Tokens {`);
-    for (const token of tokens) {
-      const name = property(token.path.slice(1));
-      const [type, value] = dartValue(token);
-      if (token.description) lines.push(`  /// ${token.description}`);
-      lines.push(
-        `  static const ${type} ${/^[0-9]/.test(name) ? group.charAt(0) + name : name} = ${value};`,
-      );
-    }
-    lines.push("}");
-  }
+  lines.push("  ];", "}");
 
   if (model.sizes.length > 0) {
     lines.push(
@@ -1066,13 +1097,72 @@ export function emitDart(model: Model): string {
       if (token.description) lines.push(`  /// ${token.description}`);
       lines.push(`  final double ${property(token.path)};`);
     }
-    for (const mode of INPUT_MODES) {
-      lines.push("", `  static const ${mode} = SizeTokens(`);
-      for (const token of model.sizes) lines.push(`    ${property(token.path)}: ${token[mode]},`);
-      lines.push("  );");
+    lines.push("}");
+  }
+
+  for (const [group, tokens] of groups) {
+    lines.push(
+      "",
+      `/// The \`${group}\` tokens.`,
+      `final class ${dartGroupClass(group)} {`,
+      `  const ${dartGroupClass(group)}({`,
+    );
+    for (const token of tokens) lines.push(`    required this.${dartMember(group, token)},`);
+    lines.push("  });", "");
+    for (const token of tokens) {
+      if (token.description) lines.push(`  /// ${token.description}`);
+      lines.push(`  final ${dartValue(token)[0]} ${dartMember(group, token)};`);
     }
     lines.push("}");
   }
+
+  const fields: [type: string, name: string, doc: string][] = [
+    ["ColorTokens", "light", "The colors of light mode."],
+    ["ColorTokens", "dark", "The colors of dark mode."],
+  ];
+  if (model.sizes.length > 0) {
+    fields.push(
+      ["SizeTokens", "pointer", "The sizes for a mouse or a trackpad."],
+      ["SizeTokens", "touch", "The sizes for fingers."],
+    );
+  }
+  for (const group of groups.keys()) {
+    fields.push([dartGroupClass(group), camel(group), `The \`${group}\` tokens.`]);
+  }
+  lines.push(
+    "",
+    "/// A full set of token values: the colors of both modes, the sizes of both input devices and the shared values.",
+    "final class ThemeTokens {",
+    "  const ThemeTokens({",
+    ...fields.map(([, name]) => `    required this.${name},`),
+    "  });",
+  );
+  for (const [type, name, doc] of fields)
+    lines.push("", `  /// ${doc}`, `  final ${type} ${name};`);
+  lines.push(
+    "",
+    "  /// The colors of a mode.",
+    "  ColorTokens colors(Brightness brightness) =>",
+    "      brightness == Brightness.dark ? dark : light;",
+  );
+  if (model.sizes.length > 0) {
+    lines.push(
+      "",
+      "  /// The sizes for an input device.",
+      "  SizeTokens sizes(Input input) => switch (input) {",
+      "    Input.pointer => pointer,",
+      "    Input.touch => touch,",
+      "  };",
+    );
+  }
+  lines.push("}", "");
+  lines.push(
+    ...dartThemeValue(model, "defaultTheme", [
+      "The theme the token files describe, which the components draw with unless they are given",
+      "another.",
+    ]),
+  );
+
   const icons = model.icons ?? [];
   if (icons.length > 0) {
     lines.push(
@@ -1089,4 +1179,43 @@ export function emitDart(model: Model): string {
   }
   lines.push("");
   return lines.join("\n");
+}
+
+/** The constant a theme of this name is written as in Dart: `ocean` is `oceanTheme`. */
+export function dartThemeConstant(name: string): string {
+  return `${camel(name)}Theme`;
+}
+
+/**
+ * A theme as a Dart file of its own, for the Flutter components: `const <name>Theme`, which an
+ * app gives to the theme widget. Every token is written, so it takes nothing from the theme
+ * around it. `tokensLibrary` is the library the token types are in: the published library's
+ * (`package:xds_ui/tokens.dart`) or a project's.
+ */
+export function emitDartTheme(
+  model: Model,
+  options: { name: string; source: string; tokensLibrary: string },
+): string {
+  if (!/^[a-z][a-z0-9-]*$/.test(options.name)) {
+    throw new TokenError(
+      `a theme name is lowercase letters, digits and hyphens: "${options.name}"`,
+    );
+  }
+  if (!/^package:[a-z][a-z0-9_]*\/[\w/.-]+\.dart$/.test(options.tokensLibrary)) {
+    throw new TokenError(`not a Dart package library: "${options.tokensLibrary}"`);
+  }
+  return [
+    `// Generated by xds from ${options.source}. Do not edit.`,
+    "// dart format off",
+    "",
+    ...DART_VALUE_IMPORTS,
+    "",
+    `import '${options.tokensLibrary}';`,
+    "",
+    ...dartThemeValue(model, dartThemeConstant(options.name), [
+      `The ${options.name} theme, from ${options.source}. Give it to the theme widget, around the`,
+      "whole app or any part of it.",
+    ]),
+    "",
+  ].join("\n");
 }

@@ -275,8 +275,16 @@ run = "node maven/consumer.ts"
 description = "Package the GPUI crates, consume them from a new crate and compare its design preview with a scaffolded project (macOS)"
 run = "node crates-io/consumer.ts"
 
-# What CI runs of the three on Linux on every change: everything but the Android emulator and
-# iOS. CI runs them in jobs of their own, the web check in one for each framework, and
+# The Flutter package, built for pub.dev and consumed from a new Flutter app, which draws the
+# design preview off screen with flutter test, then builds for Android and, on macOS, for the iOS
+# simulator. Android needs a JDK and the Android SDK, and iOS Xcode; `-- --platforms render`
+# leaves the builds out. docs/flutter-library.md says what it compares.
+[tasks."check:library-flutter"]
+description = "Build the Flutter package, consume it from a new app and compare its design preview with a scaffolded project"
+run = "node pub-dev/consumer.ts"
+
+# What CI runs of them on Linux on every change: everything but the Android emulator and iOS.
+# CI runs them in jobs of their own, the web check in one for each framework, and
 # check:library-gpui in one on macOS.
 [tasks."check:libraries"]
 description = "Run the libraries' consumer checks as CI does, without an emulator or iOS"
@@ -285,6 +293,7 @@ run = [
   "node npm/web/consumer.ts",
   "node npm/react-native/consumer.ts --skip-android",
   "node maven/consumer.ts --platforms desktop",
+  "node pub-dev/consumer.ts --platforms render,android",
 ]
 
 # The pictures of the iOS, Android and Compose apps on the component pages. It needs ffmpeg and

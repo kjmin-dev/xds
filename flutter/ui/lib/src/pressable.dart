@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 
 import 'theme.dart';
-import 'tokens/tokens.g.dart';
 
 /// Keeps keyboard and touch activation, focus and hover feedback in step across controls.
 class Pressable extends StatefulWidget {
@@ -38,7 +37,7 @@ class _PressableState extends State<Pressable> {
         border: enabled && focused
             ? Border.all(
                 color: theme.colors.borderFocus,
-                width: FocusTokens.width,
+                width: theme.focus.width,
                 strokeAlign: BorderSide.strokeAlignOutside,
               )
             : null,

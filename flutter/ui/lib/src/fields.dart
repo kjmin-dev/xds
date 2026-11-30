@@ -20,46 +20,49 @@ class FieldFrame extends w.StatelessWidget {
   final String? description, error, counter;
   final w.Widget child;
   @override
-  w.Widget build(w.BuildContext context) => w.Column(
-    mainAxisSize: w.MainAxisSize.min,
-    crossAxisAlignment: w.CrossAxisAlignment.stretch,
-    spacing: SpaceTokens.s1,
-    children: [
-      Text(label, variant: TextVariant.label),
-      child,
-      if (error != null || description != null || counter != null)
-        w.Row(
-          crossAxisAlignment: w.CrossAxisAlignment.start,
-          spacing: SpaceTokens.s2,
-          children: [
-            w.Expanded(
-              child: error != null
-                  ? w.Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        error!,
+  w.Widget build(w.BuildContext context) {
+    final theme = AcmeTheme.of(context);
+    return w.Column(
+      mainAxisSize: w.MainAxisSize.min,
+      crossAxisAlignment: w.CrossAxisAlignment.stretch,
+      spacing: theme.space.s1,
+      children: [
+        Text(label, variant: TextVariant.label, tone: TextTone.inherit),
+        child,
+        if (error != null || description != null || counter != null)
+          w.Row(
+            crossAxisAlignment: w.CrossAxisAlignment.start,
+            spacing: theme.space.s2,
+            children: [
+              w.Expanded(
+                child: error != null
+                    ? w.Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          error!,
+                          variant: TextVariant.footnote,
+                          tone: TextTone.danger,
+                        ),
+                      )
+                    : description != null
+                    ? Text(
+                        description!,
                         variant: TextVariant.footnote,
-                        tone: TextTone.danger,
-                      ),
-                    )
-                  : description != null
-                  ? Text(
-                      description!,
-                      variant: TextVariant.footnote,
-                      tone: TextTone.secondary,
-                    )
-                  : const w.SizedBox.shrink(),
-            ),
-            if (counter != null)
-              Text(
-                counter!,
-                variant: TextVariant.footnote,
-                tone: TextTone.secondary,
+                        tone: TextTone.secondary,
+                      )
+                    : const w.SizedBox.shrink(),
               ),
-          ],
-        ),
-    ],
-  );
+              if (counter != null)
+                Text(
+                  counter!,
+                  variant: TextVariant.footnote,
+                  tone: TextTone.secondary,
+                ),
+            ],
+          ),
+      ],
+    );
+  }
 }
 
 class FieldBox extends w.StatelessWidget {
@@ -78,20 +81,20 @@ class FieldBox extends w.StatelessWidget {
     final theme = AcmeTheme.of(context), c = theme.colors;
     return w.Container(
       constraints: w.BoxConstraints(minHeight: theme.sizes.controlMd),
-      padding: const w.EdgeInsets.symmetric(
-        horizontal: SpaceTokens.s3,
-        vertical: SpaceTokens.s1,
+      padding: w.EdgeInsets.symmetric(
+        horizontal: theme.space.s3,
+        vertical: theme.space.s1,
       ),
       alignment: w.AlignmentDirectional.centerStart,
       decoration: w.BoxDecoration(
         color: disabled ? c.backgroundDisabled : c.fieldBackground,
         borderRadius: w.BorderRadius.circular(
-          pill ? RadiusTokens.full : RadiusTokens.md,
+          pill ? theme.radius.full : theme.radius.md,
         ),
       ),
       foregroundDecoration: w.BoxDecoration(
         borderRadius: w.BorderRadius.circular(
-          pill ? RadiusTokens.full : RadiusTokens.md,
+          pill ? theme.radius.full : theme.radius.md,
         ),
         border: w.Border.all(
           color: invalid
@@ -102,8 +105,8 @@ class FieldBox extends w.StatelessWidget {
               ? c.borderDefault
               : c.fieldBorder,
           width: focused || invalid
-              ? BorderTokens.widthThick
-              : BorderTokens.widthThin,
+              ? theme.border.widthThick
+              : theme.border.widthThin,
         ),
       ),
       child: w.DefaultTextStyle.merge(
@@ -195,6 +198,7 @@ class SearchField extends w.StatelessWidget {
         : IconButton(
             icon: IconName.x,
             label: clearLabel,
+            variant: ButtonVariant.ghost,
             size: ControlSize.sm,
             onPressed: () => onChanged(''),
           ),
@@ -281,7 +285,7 @@ class _InputState extends w.State<_Input>
   w.Widget build(w.BuildContext context) {
     final theme = AcmeTheme.of(context), c = theme.colors;
     final role = theme.text(
-      TypographyTokens.body,
+      theme.typography.body,
       widget.disabled ? c.textDisabled : c.fieldText,
     );
     final field = w.Semantics(
@@ -309,7 +313,7 @@ class _InputState extends w.State<_Input>
             readOnly: widget.disabled,
             rendererIgnoresPointer: true,
             showSelectionHandles: true,
-            selectionControls: _handles,
+            selectionControls: _handlesFor(theme.space),
             contextMenuBuilder: (ctx, state) => _editMenu(ctx, state, theme),
             minLines: widget.rows,
             maxLines: widget.rows,
@@ -343,7 +347,7 @@ class _InputState extends w.State<_Input>
       focused: focus.hasFocus,
       pill: widget.search,
       child: w.Row(
-        spacing: SpaceTokens.s2,
+        spacing: theme.space.s2,
         children: [
           ?widget.leading,
           w.Expanded(
@@ -361,23 +365,31 @@ class _InputState extends w.State<_Input>
   }
 }
 
-final _handles = _SelectionHandles();
+// One set of handles per theme's spacing, so a field keeps the same controls from one build to
+// the next.
+final _handles = Expando<_SelectionHandles>();
+
+_SelectionHandles _handlesFor(SpaceTokens space) =>
+    _handles[space] ??= _SelectionHandles(space);
 
 class _SelectionHandles extends w.TextSelectionControls
     with w.TextSelectionHandleControls {
+  _SelectionHandles(this.space);
+
+  final SpaceTokens space;
+
   @override
-  w.Size getHandleSize(double textLineHeight) =>
-      const w.Size.square(SpaceTokens.s3);
+  w.Size getHandleSize(double textLineHeight) => w.Size.square(space.s3);
   @override
   w.Offset getHandleAnchor(
     w.TextSelectionHandleType type,
     double textLineHeight,
   ) => w.Offset(
     type == w.TextSelectionHandleType.left
-        ? SpaceTokens.s3
+        ? space.s3
         : type == w.TextSelectionHandleType.right
         ? 0
-        : SpaceTokens.s1_5,
+        : space.s1_5,
     0,
   );
   @override
@@ -388,7 +400,7 @@ class _SelectionHandles extends w.TextSelectionControls
     w.VoidCallback? onTap,
   ]) {
     final color = w.DefaultSelectionStyle.of(context).cursorColor;
-    final radius = w.Radius.circular(SpaceTokens.s3);
+    final radius = w.Radius.circular(space.s3);
     return w.GestureDetector(
       onTap: onTap,
       child: w.DecoratedBox(
@@ -405,7 +417,7 @@ class _SelectionHandles extends w.TextSelectionControls
             bottomRight: radius,
           ),
         ),
-        child: const w.SizedBox.square(dimension: SpaceTokens.s3),
+        child: w.SizedBox.square(dimension: space.s3),
       ),
     );
   }
@@ -430,11 +442,11 @@ w.Widget _editMenu(
     child: w.DecoratedBox(
       decoration: w.BoxDecoration(
         color: theme.colors.menuBackground,
-        borderRadius: w.BorderRadius.circular(RadiusTokens.md),
-        boxShadow: [ShadowTokens.overlay.toBoxShadow()],
+        borderRadius: w.BorderRadius.circular(theme.radius.md),
+        boxShadow: [theme.shadow.overlay.toBoxShadow()],
       ),
       child: w.Padding(
-        padding: const w.EdgeInsets.all(SpaceTokens.s1),
+        padding: w.EdgeInsets.all(theme.space.s1),
         child: w.Wrap(
           children: [
             for (final item in items)
@@ -454,11 +466,11 @@ w.Widget _editMenu(
                   child: w.GestureDetector(
                     onTap: item.onPressed,
                     child: w.Padding(
-                      padding: const w.EdgeInsets.all(SpaceTokens.s2),
+                      padding: w.EdgeInsets.all(theme.space.s2),
                       child: w.Text(
                         label,
                         style: theme.text(
-                          TypographyTokens.label,
+                          theme.typography.label,
                           theme.colors.menuText,
                         ),
                       ),

@@ -21,29 +21,37 @@ class SectionHeader extends w.StatelessWidget {
   final w.Widget? action;
   final int level;
   @override
-  w.Widget build(w.BuildContext context) => w.Column(
-    mainAxisSize: w.MainAxisSize.min,
-    crossAxisAlignment: w.CrossAxisAlignment.start,
-    spacing: SpaceTokens.s1,
-    children: [
-      w.Row(
-        spacing: SpaceTokens.s2,
-        children: [
-          if (icon case final icon?) Icon(icon),
-          w.Expanded(
-            child: Text(title, variant: TextVariant.heading, level: level),
-          ),
-          ?action,
-        ],
-      ),
-      if (description case final description?)
-        Text(
-          description,
-          variant: TextVariant.detail,
-          tone: TextTone.secondary,
+  w.Widget build(w.BuildContext context) {
+    final theme = AcmeTheme.of(context);
+    return w.Column(
+      mainAxisSize: w.MainAxisSize.min,
+      crossAxisAlignment: w.CrossAxisAlignment.start,
+      spacing: theme.space.s1,
+      children: [
+        w.Row(
+          spacing: theme.space.s2,
+          children: [
+            if (icon case final icon?) Icon(icon, size: IconSize.md),
+            w.Expanded(
+              child: Text(
+                title,
+                variant: TextVariant.heading,
+                tone: TextTone.inherit,
+                level: level,
+              ),
+            ),
+            ?action,
+          ],
         ),
-    ],
-  );
+        if (description case final description?)
+          Text(
+            description,
+            variant: TextVariant.detail,
+            tone: TextTone.secondary,
+          ),
+      ],
+    );
+  }
 }
 
 class EmptyState extends w.StatelessWidget {
@@ -59,30 +67,35 @@ class EmptyState extends w.StatelessWidget {
   final String? description;
   final w.Widget? action;
   @override
-  w.Widget build(w.BuildContext context) => w.Center(
-    child: w.Padding(
-      padding: const w.EdgeInsets.all(SpaceTokens.s6),
-      child: w.Column(
-        mainAxisSize: w.MainAxisSize.min,
-        spacing: SpaceTokens.s2,
-        children: [
-          Icon(
-            icon,
-            size: IconSize.xl,
-            color: AcmeTheme.of(context).colors.emptyStateIcon,
-          ),
-          Text(title, variant: TextVariant.heading, align: w.TextAlign.center),
-          if (description case final description?)
+  w.Widget build(w.BuildContext context) {
+    final theme = AcmeTheme.of(context);
+    return w.Center(
+      child: w.Padding(
+        padding: w.EdgeInsets.all(theme.space.s6),
+        child: w.Column(
+          mainAxisSize: w.MainAxisSize.min,
+          spacing: theme.space.s2,
+          children: [
+            Icon(icon, size: IconSize.xl, color: theme.colors.emptyStateIcon),
             Text(
-              description,
-              tone: TextTone.secondary,
+              title,
+              variant: TextVariant.heading,
+              tone: TextTone.inherit,
               align: w.TextAlign.center,
             ),
-          ?action,
-        ],
+            if (description case final description?)
+              Text(
+                description,
+                variant: TextVariant.body,
+                tone: TextTone.secondary,
+                align: w.TextAlign.center,
+              ),
+            ?action,
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class AccordionItem<T> {
@@ -115,9 +128,9 @@ class Accordion<T> extends w.StatelessWidget {
     final theme = AcmeTheme.of(context), c = theme.colors;
     final duration = theme.reducedMotion
         ? Duration.zero
-        : MotionTokens.durationNormal;
+        : theme.motion.durationNormal;
     final line = w.Container(
-      height: BorderTokens.widthThin,
+      height: theme.border.widthThin,
       color: c.accordionBorder,
     );
     return w.Column(
@@ -142,9 +155,9 @@ class Accordion<T> extends w.StatelessWidget {
               minTarget: false,
               builder: (pressed, hover) => w.Container(
                 constraints: w.BoxConstraints(minHeight: theme.sizes.targetMin),
-                padding: const w.EdgeInsets.symmetric(
-                  vertical: SpaceTokens.s3,
-                  horizontal: SpaceTokens.s2,
+                padding: w.EdgeInsets.symmetric(
+                  vertical: theme.space.s3,
+                  horizontal: theme.space.s2,
                 ),
                 color: pressed
                     ? c.accordionHeaderBackgroundPressed
@@ -152,14 +165,18 @@ class Accordion<T> extends w.StatelessWidget {
                     ? c.accordionHeaderBackgroundHover
                     : null,
                 child: w.Row(
-                  spacing: SpaceTokens.s2,
+                  spacing: theme.space.s2,
                   children: [
                     w.Expanded(
                       child: w.Column(
                         mainAxisSize: w.MainAxisSize.min,
                         crossAxisAlignment: w.CrossAxisAlignment.start,
                         children: [
-                          Text(item.title, variant: TextVariant.bodyStrong),
+                          Text(
+                            item.title,
+                            variant: TextVariant.bodyStrong,
+                            tone: TextTone.inherit,
+                          ),
                           if (item.description case final d?)
                             Text(
                               d,
@@ -172,7 +189,11 @@ class Accordion<T> extends w.StatelessWidget {
                     w.AnimatedRotation(
                       turns: expanded.contains(item.value) ? 0.5 : 0,
                       duration: duration,
-                      child: Icon(IconName.chevronDown, color: c.accordionIcon),
+                      child: Icon(
+                        IconName.chevronDown,
+                        size: IconSize.md,
+                        color: c.accordionIcon,
+                      ),
                     ),
                   ],
                 ),
@@ -184,7 +205,7 @@ class Accordion<T> extends w.StatelessWidget {
             alignment: w.Alignment.topCenter,
             child: expanded.contains(item.value)
                 ? w.Padding(
-                    padding: const w.EdgeInsets.all(SpaceTokens.s3),
+                    padding: w.EdgeInsets.all(theme.space.s3),
                     child: w.DefaultTextStyle.merge(
                       style: w.TextStyle(color: c.textSecondary),
                       child: item.content,

@@ -62,7 +62,7 @@ class _AcmeAppState extends State<AcmeApp> {
 
   @override
   Widget build(BuildContext context) => WidgetsApp(
-    color: ColorTokens.light.backgroundBase,
+    color: defaultTheme.light.backgroundBase,
     debugShowCheckedModeBanner: false,
     title: 'Acme',
     initialRoute: widget.initialRoute,
@@ -96,17 +96,17 @@ class _Home extends StatelessWidget {
   const _Home();
   @override
   Widget build(BuildContext context) {
-    final colors = AcmeTheme.of(context).colors;
+    final theme = AcmeTheme.of(context), colors = theme.colors;
     return ColoredBox(
       color: colors.backgroundBase,
       child: SafeArea(
         child: Center(
           child: Padding(
-            padding: const EdgeInsets.all(SpaceTokens.s6),
+            padding: EdgeInsets.all(theme.space.s6),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: SpaceTokens.s4,
+              spacing: theme.space.s4,
               children: [
                 const Text('Acme', variant: TextVariant.display, heading: true),
                 const Text(

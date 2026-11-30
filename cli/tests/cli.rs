@@ -969,6 +969,72 @@ fn exports_a_checked_theme_as_a_rust_constant_for_the_library_or_a_project() {
 }
 
 #[test]
+fn exports_a_checked_theme_as_a_dart_constant_for_the_library_or_a_project() {
+    let temp = TempDir::new().unwrap();
+    let theme = temp.path().join("brand.json");
+    let project = temp.path().join("my-project");
+    let (created, _, stderr) = run(xds().arg("create").arg(&project).args([
+        "--name",
+        "orbit",
+        "--targets",
+        "dart-flutter",
+        "--yes",
+    ]));
+    assert!(created.status.success(), "{stderr}");
+    let version = env!("CARGO_PKG_VERSION");
+    let file = serde_json::json!({ "version": version, "preset": "ocean" });
+    fs::write(&theme, file.to_string()).unwrap();
+
+    // Outside a project the constant is typed by the published library.
+    let (output, stdout, stderr) = run(xds()
+        .current_dir(temp.path())
+        .args(["export-theme", "--format", "flutter"])
+        .arg(&theme));
+    assert!(output.status.success(), "{stderr}");
+    assert!(
+        stdout.contains("\nimport 'package:xds_ui/tokens.dart';\n"),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains("\nconst brandTheme = ThemeTokens(\n  light: ColorTokens(\n"),
+        "{stdout}"
+    );
+    assert!(stdout.contains("\n  dark: ColorTokens(\n"), "{stdout}");
+    assert!(!stdout.contains("acme"), "{stdout}");
+
+    // In a project it is typed by the project's own package.
+    let dart = temp.path().join("brand.dart");
+    let (output, stdout, stderr) = run(xds()
+        .current_dir(&project)
+        .args(["--json", "export-theme", "--format", "flutter", "--out"])
+        .arg(&dart)
+        .arg(&theme));
+    assert!(output.status.success(), "{stderr}");
+    let report: Value = serde_json::from_str(&stdout).unwrap();
+    assert_eq!(report["source"], "project");
+    let written = fs::read_to_string(&dart).unwrap();
+    assert!(
+        written.contains("\nimport 'package:orbit_ui/tokens.dart';\n"),
+        "{written}"
+    );
+
+    // Without --out and with --json, the file is in the result.
+    let (output, stdout, stderr) = run(xds()
+        .current_dir(&project)
+        .args(["--json", "export-theme", "--format", "flutter"])
+        .arg(&theme));
+    assert!(output.status.success(), "{stderr}");
+    let report: Value = serde_json::from_str(&stdout).unwrap();
+    assert!(
+        report["dart"]
+            .as_str()
+            .unwrap()
+            .contains("const brandTheme = ThemeTokens("),
+        "{report}"
+    );
+}
+
+#[test]
 fn checks_a_theme_from_a_project_or_the_embedded_release_without_applying_it() {
     let temp = TempDir::new().unwrap();
     let theme = temp.path().join("brand theme.json");

@@ -1,19 +1,19 @@
 import 'package:acme_ui/src/components.dart' as ui;
 import 'package:acme_ui/src/icon.dart' show parseSvgPath;
 import 'package:acme_ui/src/slider.dart' show snapSlider;
-import 'package:acme_ui/src/tokens/tokens.g.dart';
+import 'package:acme_ui/tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget screen(Widget child) => WidgetsApp(
-  color: ColorTokens.light.backgroundBase,
+  color: defaultTheme.light.backgroundBase,
   pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
     settings: settings,
     pageBuilder: (context, first, second) => builder(context),
   ),
   home: ui.AcmeTheme(
-    sizes: SizeTokens.touch,
+    input: Input.touch,
     child: Align(
       alignment: Alignment.topLeft,
       child: SizedBox(width: 340, child: child),

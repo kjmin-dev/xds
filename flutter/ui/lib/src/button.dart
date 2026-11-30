@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart' hide Icon;
 
+import 'defaults.dart';
 import 'icon.dart';
 import 'indicators.dart';
 import 'pressable.dart';
@@ -50,8 +51,8 @@ class Button extends StatelessWidget {
     super.key,
     required this.label,
     required this.onPressed,
-    this.variant = ButtonVariant.secondary,
-    this.size = ControlSize.md,
+    this.variant,
+    this.size,
     this.disabled = false,
     this.loading = false,
     this.fullWidth = false,
@@ -61,24 +62,31 @@ class Button extends StatelessWidget {
   });
   final String label;
   final VoidCallback? onPressed;
-  final ButtonVariant variant;
-  final ControlSize size;
+
+  /// Without one, it is the closest [Defaults]' or `secondary`.
+  final ButtonVariant? variant;
+
+  /// Without one, it is the closest [Defaults]' or `md`.
+  final ControlSize? size;
   final bool disabled, loading, fullWidth;
   final bool? selected;
   final IconName? iconStart, iconEnd;
   @override
-  Widget build(BuildContext context) => _Action(
-    label: label,
-    onPressed: onPressed,
-    variant: variant,
-    size: size,
-    disabled: disabled,
-    loading: loading,
-    fullWidth: fullWidth,
-    selected: selected,
-    iconStart: iconStart,
-    iconEnd: iconEnd,
-  );
+  Widget build(BuildContext context) {
+    final defaults = Defaults.of(context).button;
+    return _Action(
+      label: label,
+      onPressed: onPressed,
+      variant: variant ?? defaults.variant ?? ButtonVariant.secondary,
+      size: size ?? defaults.size ?? ControlSize.md,
+      disabled: disabled,
+      loading: loading,
+      fullWidth: fullWidth,
+      selected: selected,
+      iconStart: iconStart,
+      iconEnd: iconEnd,
+    );
+  }
 }
 
 class IconButton extends StatelessWidget {
@@ -87,8 +95,8 @@ class IconButton extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.onPressed,
-    this.variant = ButtonVariant.ghost,
-    this.size = ControlSize.md,
+    this.variant,
+    this.size,
     this.disabled = false,
     this.loading = false,
     this.selected,
@@ -96,23 +104,30 @@ class IconButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final IconName icon;
-  final ButtonVariant variant;
-  final ControlSize size;
+
+  /// Without one, it is the closest [Defaults]' or `ghost`.
+  final ButtonVariant? variant;
+
+  /// Without one, it is the closest [Defaults]' or `md`.
+  final ControlSize? size;
   final bool disabled, loading;
   final bool? selected;
   @override
-  Widget build(BuildContext context) => _Action(
-    label: label,
-    onPressed: onPressed,
-    variant: variant,
-    size: size,
-    disabled: disabled,
-    loading: loading,
-    fullWidth: false,
-    selected: selected,
-    iconStart: icon,
-    iconOnly: true,
-  );
+  Widget build(BuildContext context) {
+    final defaults = Defaults.of(context).iconButton;
+    return _Action(
+      label: label,
+      onPressed: onPressed,
+      variant: variant ?? defaults.variant ?? ButtonVariant.ghost,
+      size: size ?? defaults.size ?? ControlSize.md,
+      disabled: disabled,
+      loading: loading,
+      fullWidth: false,
+      selected: selected,
+      iconStart: icon,
+      iconOnly: true,
+    );
+  }
 }
 
 class _Action extends StatelessWidget {
@@ -160,9 +175,9 @@ class _Action extends StatelessWidget {
       ControlSize.lg => theme.sizes.controlLg,
     };
     final padding = switch (size) {
-      ControlSize.sm => SpaceTokens.s3,
-      ControlSize.md => SpaceTokens.s4,
-      ControlSize.lg => SpaceTokens.s6,
+      ControlSize.sm => theme.space.s3,
+      ControlSize.md => theme.space.s4,
+      ControlSize.lg => theme.space.s6,
     };
     final color = inactive ? c.buttonDisabledText : look.text;
     final outline = inactive
@@ -195,11 +210,11 @@ class _Action extends StatelessWidget {
               ? look.hover
               : look.background;
           return AnimatedScale(
-            scale: pressed ? MotionTokens.pressScale : 1,
-            curve: MotionTokens.easingStandard,
+            scale: pressed ? theme.motion.pressScale : 1,
+            curve: theme.motion.easingStandard,
             duration: theme.reducedMotion
                 ? Duration.zero
-                : MotionTokens.durationFast,
+                : theme.motion.durationFast,
             child: Container(
               width: iconOnly
                   ? height
@@ -213,16 +228,16 @@ class _Action extends StatelessWidget {
                 borderRadius: corner,
                 border: outline == null
                     ? null
-                    : Border.all(color: outline, width: BorderTokens.widthThin),
+                    : Border.all(color: outline, width: theme.border.widthThin),
                 boxShadow: variant == ButtonVariant.ghost || inactive
                     ? null
-                    : [ShadowTokens.subtle.toBoxShadow()],
+                    : [theme.shadow.subtle.toBoxShadow()],
               ),
               child: ExcludeSemantics(
                 child: Row(
                   mainAxisSize: fullWidth ? MainAxisSize.max : MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
-                  spacing: SpaceTokens.s2,
+                  spacing: theme.space.s2,
                   children: [
                     if (loading)
                       Spinner(size: ControlSize.sm, color: color)
@@ -236,8 +251,8 @@ class _Action extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: theme.text(
                             size == ControlSize.lg
-                                ? TypographyTokens.bodyStrong
-                                : TypographyTokens.label,
+                                ? theme.typography.bodyStrong
+                                : theme.typography.label,
                             color,
                           ),
                         ),

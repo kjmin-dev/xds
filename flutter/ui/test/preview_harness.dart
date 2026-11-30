@@ -47,7 +47,7 @@ Future<void> drawPreview(
   await tester.runAsync(() => precacheImage(specimenPicture, imageContext));
   await tester.pumpWidget(
     WidgetsApp(
-      color: ColorTokens.light.backgroundBase,
+      color: defaultTheme.light.backgroundBase,
       localizationsDelegates: const [GlobalWidgetsLocalizations.delegate],
       debugShowCheckedModeBanner: false,
       pageRouteBuilder: <T>(RouteSettings settings, WidgetBuilder builder) =>
@@ -59,7 +59,7 @@ Future<void> drawPreview(
         final themed = AcmeTheme(
           brightness: mode,
           fontFamily: 'PreviewRoboto',
-          sizes: SizeTokens.touch,
+          input: Input.touch,
           child: GlassTestSettings(allowed: true, child: navigator!),
         );
         return fullScreen
@@ -68,7 +68,7 @@ Future<void> drawPreview(
       },
       home: Builder(
         builder: (context) {
-          final colors = AcmeTheme.of(context).colors;
+          final theme = AcmeTheme.of(context), colors = theme.colors;
           final specimen = fullScreen
               ? child
               : SingleChildScrollView(
@@ -80,7 +80,7 @@ Future<void> drawPreview(
                         color: colors.backgroundBase,
                         child: Padding(
                           padding: EdgeInsets.all(
-                            viewportHeight > 844 ? 0 : SpaceTokens.s4,
+                            viewportHeight > 844 ? 0 : theme.space.s4,
                           ),
                           child: SizedBox(width: double.infinity, child: child),
                         ),

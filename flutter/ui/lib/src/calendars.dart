@@ -100,7 +100,7 @@ class _DatePickerState extends State<DatePicker> {
 
   @override
   Widget build(BuildContext context) {
-    final names = _DateNames.of(context), t = AcmeTheme.of(context);
+    final names = _DateNames.of(context), theme = AcmeTheme.of(context);
     final min = widget.min == null ? 0 : _month(widget.min!),
         max = widget.max == null ? 119999 : _month(widget.max!);
     final shown = _shown.clamp(min, max);
@@ -130,7 +130,9 @@ class _DatePickerState extends State<DatePicker> {
           onClose: () => setState(() => _open = false),
           child: Center(
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: t.sizes.calendarDay * 7),
+              constraints: BoxConstraints(
+                maxWidth: theme.sizes.calendarDay * 7,
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -150,9 +152,9 @@ class _DatePickerState extends State<DatePicker> {
                           child: Text(
                             names.month.format(_first(shown)),
                             textAlign: TextAlign.center,
-                            style: t.text(
-                              TypographyTokens.bodyStrong,
-                              t.colors.datePickerHeading,
+                            style: theme.text(
+                              theme.typography.bodyStrong,
+                              theme.colors.datePickerHeading,
                             ),
                           ),
                         ),
@@ -200,8 +202,8 @@ class _MonthButton extends StatelessWidget {
   final VoidCallback? onPressed;
   @override
   Widget build(BuildContext context) {
-    final t = AcmeTheme.of(context),
-        radius = BorderRadius.circular(t.sizes.buttonRadius);
+    final theme = AcmeTheme.of(context),
+        radius = BorderRadius.circular(theme.sizes.buttonRadius);
     return Semantics(
       label: label,
       button: true,
@@ -210,15 +212,15 @@ class _MonthButton extends StatelessWidget {
         onPressed: onPressed,
         radius: radius,
         builder: (pressed, hover) => Container(
-          width: t.sizes.controlSm,
-          height: t.sizes.controlSm,
+          width: theme.sizes.controlSm,
+          height: theme.sizes.controlSm,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: radius,
             color: pressed
-                ? t.colors.buttonGhostBackgroundPressed
+                ? theme.colors.buttonGhostBackgroundPressed
                 : hover
-                ? t.colors.buttonGhostBackgroundHover
+                ? theme.colors.buttonGhostBackgroundHover
                 : null,
           ),
           child: Icon(
@@ -226,8 +228,8 @@ class _MonthButton extends StatelessWidget {
             size: IconSize.sm,
             directional: true,
             color: onPressed == null
-                ? t.colors.textDisabled
-                : t.colors.buttonGhostText,
+                ? theme.colors.textDisabled
+                : theme.colors.buttonGhostText,
           ),
         ),
       ),
@@ -311,7 +313,7 @@ class _DateRangePickerState extends State<DateRangePicker> {
 
   @override
   Widget build(BuildContext context) {
-    final names = _DateNames.of(context), t = AcmeTheme.of(context);
+    final names = _DateNames.of(context), theme = AcmeTheme.of(context);
     final value = widget.value;
     final shown = value == null
         ? null
@@ -329,18 +331,18 @@ class _DateRangePickerState extends State<DateRangePicker> {
     final center = _opening.clamp(first, last);
     const centerKey = ValueKey('opening-month');
     Widget month(int index) => Padding(
-      padding: const EdgeInsets.only(bottom: SpaceTokens.s3),
+      padding: EdgeInsets.only(bottom: theme.space.s3),
       child: Column(
         children: [
           Semantics(
             header: true,
             child: Padding(
-              padding: const EdgeInsets.all(SpaceTokens.s2),
+              padding: EdgeInsets.all(theme.space.s2),
               child: Text(
                 names.month.format(_first(index)),
-                style: t.text(
-                  TypographyTokens.bodyStrong,
-                  t.colors.datePickerHeading,
+                style: theme.text(
+                  theme.typography.bodyStrong,
+                  theme.colors.datePickerHeading,
                 ),
               ),
             ),
@@ -366,11 +368,17 @@ class _DateRangePickerState extends State<DateRangePicker> {
         children: [
           Text(
             label,
-            style: t.text(TypographyTokens.footnote, t.colors.textSecondary),
+            style: theme.text(
+              theme.typography.footnote,
+              theme.colors.textSecondary,
+            ),
           ),
           Text(
             day == null ? '—' : names.medium.format(day),
-            style: t.text(TypographyTokens.bodyStrong, t.colors.textPrimary),
+            style: theme.text(
+              theme.typography.bodyStrong,
+              theme.colors.textPrimary,
+            ),
           ),
         ],
       ),
@@ -400,7 +408,7 @@ class _DateRangePickerState extends State<DateRangePicker> {
           title: widget.label,
           onClose: _close,
           child: Column(
-            spacing: SpaceTokens.s2,
+            spacing: theme.space.s2,
             children: [
               Row(
                 children: [
@@ -411,7 +419,7 @@ class _DateRangePickerState extends State<DateRangePicker> {
               Expanded(
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
-                    maxWidth: t.sizes.calendarDay * 7,
+                    maxWidth: theme.sizes.calendarDay * 7,
                   ),
                   child: Column(
                     children: [
@@ -442,6 +450,7 @@ class _DateRangePickerState extends State<DateRangePicker> {
                 label: widget.doneLabel,
                 onPressed: _close,
                 variant: ButtonVariant.primary,
+                size: ControlSize.md,
                 fullWidth: true,
               ),
             ],
@@ -457,7 +466,7 @@ class _Weekdays extends StatelessWidget {
   final _DateNames names;
   @override
   Widget build(BuildContext context) {
-    final t = AcmeTheme.of(context);
+    final theme = AcmeTheme.of(context);
     return ExcludeSemantics(
       child: Row(
         children: [
@@ -466,9 +475,9 @@ class _Weekdays extends StatelessWidget {
               child: Center(
                 child: Text(
                   name,
-                  style: t.text(
-                    TypographyTokens.footnote,
-                    t.colors.datePickerWeekday,
+                  style: theme.text(
+                    theme.typography.footnote,
+                    theme.colors.datePickerWeekday,
                   ),
                 ),
               ),
@@ -500,7 +509,7 @@ class _MonthGrid extends StatelessWidget {
   final bool Function(DateTime day)? allowed;
   @override
   Widget build(BuildContext context) {
-    final t = AcmeTheme.of(context), c = t.colors;
+    final theme = AcmeTheme.of(context), c = theme.colors;
     final first = _first(month),
         count = DateTime.utc(first.year, first.month + 1, 0).day;
     final offset = (first.weekday - names.firstWeekday) % 7,
@@ -516,11 +525,11 @@ class _MonthGrid extends StatelessWidget {
       label: names.month.format(first),
       child: LayoutBuilder(
         builder: (context, box) {
-          final cell = math.min(t.sizes.calendarDay, box.maxWidth / 7);
+          final cell = math.min(theme.sizes.calendarDay, box.maxWidth / 7);
           Widget dayCell(int row, int col) {
             final number = row * 7 + col - offset + 1;
             if (number < 1 || number > count) {
-              return SizedBox(width: cell, height: t.sizes.calendarDay);
+              return SizedBox(width: cell, height: theme.sizes.calendarDay);
             }
             final day = DateTime.utc(first.year, first.month, number);
             final isStart = day == a,
@@ -554,10 +563,10 @@ class _MonthGrid extends StatelessWidget {
               if (isEnd && endLabel != null) endLabel!,
               names.full.format(day),
             ].join(', ');
-            final corner = Radius.circular(RadiusTokens.full);
+            final corner = Radius.circular(theme.radius.full);
             return SizedBox(
               width: cell,
-              height: t.sizes.calendarDay,
+              height: theme.sizes.calendarDay,
               child: Semantics(
                 key: ValueKey(_key(day)),
                 label: full,
@@ -567,7 +576,7 @@ class _MonthGrid extends StatelessWidget {
                 child: Pressable(
                   minTarget: false,
                   onPressed: enabled ? () => choose(day) : null,
-                  radius: BorderRadius.circular(RadiusTokens.full),
+                  radius: BorderRadius.circular(theme.radius.full),
                   builder: (pressed, hover) => Stack(
                     alignment: Alignment.center,
                     children: [
@@ -609,7 +618,7 @@ class _MonthGrid extends StatelessWidget {
                               : null,
                           border: day == today && !edge
                               ? Border.all(
-                                  width: BorderTokens.widthThin,
+                                  width: theme.border.widthThin,
                                   color: c.datePickerTodayBorder,
                                 )
                               : null,
@@ -617,10 +626,10 @@ class _MonthGrid extends StatelessWidget {
                         child: ExcludeSemantics(
                           child: Text(
                             names.number.format(day),
-                            style: t.text(
+                            style: theme.text(
                               edge
-                                  ? TypographyTokens.bodyStrong
-                                  : TypographyTokens.body,
+                                  ? theme.typography.bodyStrong
+                                  : theme.typography.body,
                               color,
                             ),
                           ),

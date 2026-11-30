@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart' as w;
 
 import 'badges.dart';
+import 'defaults.dart';
 import 'icon.dart';
 import 'pressable.dart';
 import 'text.dart';
@@ -25,8 +26,8 @@ class Card extends w.StatelessWidget {
   final bool flush, selected;
   @override
   w.Widget build(w.BuildContext context) {
-    final c = AcmeTheme.of(context).colors;
-    final corner = w.BorderRadius.circular(RadiusTokens.lg);
+    final theme = AcmeTheme.of(context), c = theme.colors;
+    final corner = w.BorderRadius.circular(theme.radius.lg);
     w.Widget buildCard(bool pressed, bool hovered) => w.Container(
       decoration: w.BoxDecoration(
         color: pressed
@@ -35,12 +36,12 @@ class Card extends w.StatelessWidget {
             ? c.cardBackgroundHover
             : c.backgroundSurface,
         borderRadius: corner,
-        boxShadow: [ShadowTokens.subtle.toBoxShadow()],
+        boxShadow: [theme.shadow.subtle.toBoxShadow()],
       ),
       foregroundDecoration: w.BoxDecoration(
         border: w.Border.all(
           color: selected ? c.cardBorderSelected : c.borderDefault,
-          width: selected ? BorderTokens.widthThick : BorderTokens.widthThin,
+          width: selected ? theme.border.widthThick : theme.border.widthThin,
         ),
         borderRadius: corner,
       ),
@@ -51,25 +52,26 @@ class Card extends w.StatelessWidget {
         children: [
           ?media,
           w.Padding(
-            padding: w.EdgeInsets.all(flush ? 0 : SpaceTokens.s4),
+            padding: w.EdgeInsets.all(flush ? 0 : theme.space.s4),
             child: w.Column(
               crossAxisAlignment: w.CrossAxisAlignment.stretch,
-              spacing: flush ? 0 : SpaceTokens.s4,
+              spacing: flush ? 0 : theme.space.s4,
               children: [
                 if (title != null || description != null || actions != null)
                   w.Row(
                     crossAxisAlignment: w.CrossAxisAlignment.start,
-                    spacing: SpaceTokens.s3,
+                    spacing: theme.space.s3,
                     children: [
                       w.Expanded(
                         child: w.Column(
                           crossAxisAlignment: w.CrossAxisAlignment.start,
-                          spacing: SpaceTokens.s0_5,
+                          spacing: theme.space.s0_5,
                           children: [
                             if (title case final title?)
                               Text(
                                 title,
                                 variant: TextVariant.heading,
+                                tone: TextTone.inherit,
                                 heading: true,
                               ),
                             if (description case final desc?)
@@ -132,8 +134,8 @@ class ListRow extends w.StatelessWidget {
         minHeight: compact ? theme.sizes.listRowCompact : theme.sizes.listRow,
       ),
       padding: w.EdgeInsets.symmetric(
-        horizontal: SpaceTokens.s4,
-        vertical: compact ? SpaceTokens.s1 : SpaceTokens.s2,
+        horizontal: theme.space.s4,
+        vertical: compact ? theme.space.s1 : theme.space.s2,
       ),
       color: selected
           ? (pressed || hovered
@@ -145,14 +147,14 @@ class ListRow extends w.StatelessWidget {
           ? c.listRowBackgroundHover
           : null,
       child: w.Row(
-        spacing: SpaceTokens.s3,
+        spacing: theme.space.s3,
         children: [
           ?leading,
           w.Expanded(
             child: w.Column(
               crossAxisAlignment: w.CrossAxisAlignment.start,
               mainAxisSize: w.MainAxisSize.min,
-              spacing: SpaceTokens.s0_5,
+              spacing: theme.space.s0_5,
               children: [
                 Text(
                   title,
@@ -206,19 +208,23 @@ class Thumbnail extends w.StatelessWidget {
     super.key,
     this.src,
     this.alt = '',
-    this.ratio = ThumbnailRatio.ratio16x9,
+    this.ratio,
     this.badge,
     this.progress,
   });
   final w.ImageProvider? src;
   final String alt;
-  final ThumbnailRatio ratio;
+
+  /// Without one, it is the closest [Defaults]' or 16:9.
+  final ThumbnailRatio? ratio;
   final String? badge;
   final double? progress;
   @override
   w.Widget build(w.BuildContext context) {
-    final c = AcmeTheme.of(context).colors;
-    final ratioValue = switch (ratio) {
+    final theme = AcmeTheme.of(context), c = theme.colors;
+    final ratioValue = switch (ratio ??
+        Defaults.of(context).thumbnail.ratio ??
+        ThumbnailRatio.ratio16x9) {
       ThumbnailRatio.ratio16x9 => 16 / 9,
       ThumbnailRatio.ratio1x1 => 1.0,
       ThumbnailRatio.ratio4x3 => 4 / 3,
@@ -234,7 +240,7 @@ class Thumbnail extends w.StatelessWidget {
     final drawing = w.AspectRatio(
       aspectRatio: ratioValue,
       child: w.ClipRRect(
-        borderRadius: w.BorderRadius.circular(RadiusTokens.md),
+        borderRadius: w.BorderRadius.circular(theme.radius.md),
         child: w.Stack(
           fit: w.StackFit.expand,
           children: [
@@ -250,8 +256,8 @@ class Thumbnail extends w.StatelessWidget {
               placeholder,
             if (badge case final badge?)
               w.PositionedDirectional(
-                end: SpaceTokens.s2,
-                bottom: SpaceTokens.s2,
+                end: theme.space.s2,
+                bottom: theme.space.s2,
                 child: Badge(label: badge, tone: BadgeTone.overlay),
               ),
             if (fraction > 0)
@@ -259,7 +265,7 @@ class Thumbnail extends w.StatelessWidget {
                 start: 0,
                 end: 0,
                 bottom: 0,
-                height: SpaceTokens.s1,
+                height: theme.space.s1,
                 child: w.Container(
                   color: c.overlayBackground,
                   alignment: w.AlignmentDirectional.centerStart,
@@ -291,7 +297,7 @@ class MediaCard extends w.StatelessWidget {
   const MediaCard({
     super.key,
     required this.title,
-    this.layout = MediaLayout.vertical,
+    this.layout,
     this.src,
     this.alt = '',
     this.ratio = ThumbnailRatio.ratio16x9,
@@ -303,7 +309,9 @@ class MediaCard extends w.StatelessWidget {
     this.onPressed,
   });
   final String title, alt;
-  final MediaLayout layout;
+
+  /// Without one, it is the closest [Defaults]' or `vertical`.
+  final MediaLayout? layout;
   final w.ImageProvider? src;
   final ThumbnailRatio ratio;
   final String? badge;
@@ -313,8 +321,12 @@ class MediaCard extends w.StatelessWidget {
   final w.VoidCallback? onPressed;
   @override
   w.Widget build(w.BuildContext context) {
-    final c = AcmeTheme.of(context).colors;
-    final corner = w.BorderRadius.circular(RadiusTokens.lg);
+    final theme = AcmeTheme.of(context), c = theme.colors;
+    final layout =
+        this.layout ??
+        Defaults.of(context).mediaCard.layout ??
+        MediaLayout.vertical;
+    final corner = w.BorderRadius.circular(theme.radius.lg);
     final image = Thumbnail(
       src: src,
       alt: alt,
@@ -324,15 +336,20 @@ class MediaCard extends w.StatelessWidget {
     );
     final text = w.Row(
       crossAxisAlignment: w.CrossAxisAlignment.start,
-      spacing: SpaceTokens.s3,
+      spacing: theme.space.s3,
       children: [
         if (layout == MediaLayout.vertical && leading != null) leading!,
         w.Expanded(
           child: w.Column(
             crossAxisAlignment: w.CrossAxisAlignment.start,
-            spacing: SpaceTokens.s0_5,
+            spacing: theme.space.s0_5,
             children: [
-              Text(title, variant: TextVariant.bodyStrong, maxLines: 2),
+              Text(
+                title,
+                variant: TextVariant.bodyStrong,
+                tone: TextTone.inherit,
+                maxLines: 2,
+              ),
               for (final detail in meta)
                 Text(
                   detail,
@@ -347,7 +364,7 @@ class MediaCard extends w.StatelessWidget {
       ],
     );
     w.Widget body(bool pressed, bool hovered) => w.Container(
-      padding: const w.EdgeInsets.all(SpaceTokens.s2),
+      padding: w.EdgeInsets.all(theme.space.s2),
       decoration: w.BoxDecoration(
         color: pressed
             ? c.cardBackgroundPressed
@@ -359,12 +376,12 @@ class MediaCard extends w.StatelessWidget {
       child: layout == MediaLayout.vertical
           ? w.Column(
               mainAxisSize: w.MainAxisSize.min,
-              spacing: SpaceTokens.s3,
+              spacing: theme.space.s3,
               children: [image, text],
             )
           : w.Row(
               crossAxisAlignment: w.CrossAxisAlignment.start,
-              spacing: SpaceTokens.s3,
+              spacing: theme.space.s3,
               children: [
                 w.Flexible(flex: 2, child: image),
                 w.Expanded(flex: 3, child: text),

@@ -43,7 +43,7 @@ class Switch extends w.StatelessWidget {
         : checked
         ? c.switchTrackOn
         : c.switchTrack;
-    final thumb = s.switchHeight - 2 * SpaceTokens.s0_5;
+    final thumb = s.switchHeight - 2 * theme.space.s0_5;
     return w.Semantics(
       toggled: checked,
       enabled: !disabled,
@@ -53,21 +53,21 @@ class Switch extends w.StatelessWidget {
         builder: (_, _) => w.ExcludeSemantics(
           child: w.Row(
             mainAxisSize: w.MainAxisSize.min,
-            spacing: SpaceTokens.s2,
+            spacing: theme.space.s2,
             children: [
               w.Container(
                 width: s.switchWidth,
                 height: s.switchHeight,
-                padding: const w.EdgeInsets.all(SpaceTokens.s0_5),
+                padding: w.EdgeInsets.all(theme.space.s0_5),
                 decoration: w.BoxDecoration(
                   color: track,
-                  borderRadius: w.BorderRadius.circular(RadiusTokens.full),
+                  borderRadius: w.BorderRadius.circular(theme.radius.full),
                 ),
                 child: w.AnimatedAlign(
                   duration: theme.reducedMotion
                       ? Duration.zero
-                      : MotionTokens.durationFast,
-                  curve: MotionTokens.easingStandard,
+                      : theme.motion.durationFast,
+                  curve: theme.motion.easingStandard,
                   alignment: checked
                       ? w.AlignmentDirectional.centerEnd
                       : w.AlignmentDirectional.centerStart,
@@ -86,7 +86,7 @@ class Switch extends w.StatelessWidget {
                   child: w.Text(
                     label,
                     style: theme.text(
-                      TypographyTokens.body,
+                      theme.typography.body,
                       disabled ? c.textDisabled : c.textPrimary,
                     ),
                   ),
@@ -128,7 +128,7 @@ class Checkbox extends w.StatelessWidget {
         builder: (_, _) => w.ExcludeSemantics(
           child: w.Row(
             mainAxisSize: w.MainAxisSize.min,
-            spacing: SpaceTokens.s2,
+            spacing: theme.space.s2,
             children: [
               w.Container(
                 width: theme.sizes.checkbox,
@@ -136,12 +136,12 @@ class Checkbox extends w.StatelessWidget {
                 alignment: w.Alignment.center,
                 decoration: w.BoxDecoration(
                   color: fill,
-                  borderRadius: w.BorderRadius.circular(RadiusTokens.sm),
+                  borderRadius: w.BorderRadius.circular(theme.radius.sm),
                   border: checked || disabled
                       ? null
                       : w.Border.all(
                           color: c.checkboxBorder,
-                          width: BorderTokens.widthThick,
+                          width: theme.border.widthThick,
                         ),
                 ),
                 child: checked
@@ -159,7 +159,7 @@ class Checkbox extends w.StatelessWidget {
                   child: w.Text(
                     label,
                     style: theme.text(
-                      TypographyTokens.body,
+                      theme.typography.body,
                       disabled ? c.textDisabled : c.textPrimary,
                     ),
                   ),
@@ -203,9 +203,9 @@ class RadioGroup<T> extends w.StatelessWidget {
           builder: (context) => w.Column(
             mainAxisSize: w.MainAxisSize.min,
             crossAxisAlignment: w.CrossAxisAlignment.stretch,
-            spacing: SpaceTokens.s1,
+            spacing: theme.space.s1,
             children: [
-              Text(label, variant: TextVariant.label),
+              Text(label, variant: TextVariant.label, tone: TextTone.inherit),
               for (final option in options)
                 _ChoiceRadio<T>(
                   key: w.ValueKey(option.value),
@@ -223,15 +223,15 @@ class RadioGroup<T> extends w.StatelessWidget {
                           ? w.BoxDecoration(
                               border: w.Border.all(
                                 color: c.borderFocus,
-                                width: FocusTokens.width,
+                                width: theme.focus.width,
                               ),
                               borderRadius: w.BorderRadius.circular(
-                                RadiusTokens.sm,
+                                theme.radius.sm,
                               ),
                             )
                           : null,
                       child: w.Row(
-                        spacing: SpaceTokens.s2,
+                        spacing: theme.space.s2,
                         children: [
                           w.Container(
                             width: theme.sizes.radio,
@@ -246,7 +246,7 @@ class RadioGroup<T> extends w.StatelessWidget {
                                     : selected
                                     ? c.radioBorderChecked
                                     : c.radioBorder,
-                                width: BorderTokens.widthThick,
+                                width: theme.border.widthThick,
                               ),
                             ),
                             child: selected
@@ -272,7 +272,7 @@ class RadioGroup<T> extends w.StatelessWidget {
                                 w.Text(
                                   option.label,
                                   style: theme.text(
-                                    TypographyTokens.body,
+                                    theme.typography.body,
                                     off ? c.textDisabled : c.textPrimary,
                                   ),
                                 ),
@@ -280,7 +280,7 @@ class RadioGroup<T> extends w.StatelessWidget {
                                   w.Text(
                                     desc,
                                     style: theme.text(
-                                      TypographyTokens.detail,
+                                      theme.typography.detail,
                                       off ? c.textDisabled : c.textSecondary,
                                     ),
                                   ),
@@ -325,8 +325,8 @@ class SegmentedControl<T> extends w.StatelessWidget {
   w.Widget build(w.BuildContext context) {
     final theme = AcmeTheme.of(context);
     final colors = theme.colors;
-    const inset = SpaceTokens.s1;
-    final corner = w.BorderRadius.circular(RadiusTokens.md - inset);
+    final inset = theme.space.s1;
+    final corner = w.BorderRadius.circular(theme.radius.md - inset);
     final selected = options.indexWhere((option) => option.value == value);
     final group = w.RadioGroup<T>(
       groupValue: value,
@@ -341,8 +341,8 @@ class SegmentedControl<T> extends w.StatelessWidget {
               child: w.AnimatedAlign(
                 duration: theme.reducedMotion
                     ? Duration.zero
-                    : MotionTokens.durationFast,
-                curve: MotionTokens.easingStandard,
+                    : theme.motion.durationFast,
+                curve: theme.motion.easingStandard,
                 alignment: w.AlignmentDirectional(
                   options.length < 2
                       ? 0
@@ -358,9 +358,9 @@ class SegmentedControl<T> extends w.StatelessWidget {
                       borderRadius: corner,
                       border: w.Border.all(
                         color: colors.segmentedSelectedBorder,
-                        width: BorderTokens.widthThin,
+                        width: theme.border.widthThin,
                       ),
-                      boxShadow: [ShadowTokens.subtle.toBoxShadow()],
+                      boxShadow: [theme.shadow.subtle.toBoxShadow()],
                     ),
                   ),
                 ),
@@ -376,15 +376,15 @@ class SegmentedControl<T> extends w.StatelessWidget {
                     enabled: !option.disabled,
                     builder: (_, state) => w.Container(
                       alignment: w.Alignment.center,
-                      padding: const w.EdgeInsets.symmetric(
-                        horizontal: SpaceTokens.s4,
+                      padding: w.EdgeInsets.symmetric(
+                        horizontal: theme.space.s4,
                       ),
                       decoration: state.states.contains(w.WidgetState.focused)
                           ? w.BoxDecoration(
                               borderRadius: corner,
                               border: w.Border.all(
                                 color: colors.borderFocus,
-                                width: FocusTokens.width,
+                                width: theme.focus.width,
                               ),
                             )
                           : null,
@@ -393,7 +393,7 @@ class SegmentedControl<T> extends w.StatelessWidget {
                         maxLines: 1,
                         overflow: w.TextOverflow.ellipsis,
                         style: theme.text(
-                          TypographyTokens.label,
+                          theme.typography.label,
                           value == option.value
                               ? colors.segmentedSelectedText
                               : colors.segmentedText,
@@ -409,10 +409,10 @@ class SegmentedControl<T> extends w.StatelessWidget {
     );
     final track = w.Container(
       height: theme.sizes.controlMd,
-      padding: const w.EdgeInsets.all(inset),
+      padding: w.EdgeInsets.all(inset),
       decoration: w.BoxDecoration(
         color: colors.segmentedTrack,
-        borderRadius: w.BorderRadius.circular(RadiusTokens.md),
+        borderRadius: w.BorderRadius.circular(theme.radius.md),
       ),
       child: group,
     );
@@ -444,7 +444,7 @@ class Chip extends w.StatelessWidget {
   w.Widget build(w.BuildContext context) {
     final theme = AcmeTheme.of(context),
         c = theme.colors,
-        corner = w.BorderRadius.circular(RadiusTokens.full);
+        corner = w.BorderRadius.circular(theme.radius.full);
     final off = disabled || onPressed == null;
     final ink = off
         ? c.chipDisabledText
@@ -474,24 +474,24 @@ class Chip extends w.StatelessWidget {
                     : c.chipBackground);
           return w.Container(
             constraints: w.BoxConstraints(minHeight: theme.sizes.chip),
-            padding: const w.EdgeInsets.symmetric(horizontal: SpaceTokens.s3),
+            padding: w.EdgeInsets.symmetric(horizontal: theme.space.s3),
             decoration: w.BoxDecoration(
               color: bg,
               borderRadius: corner,
               border: selected && !off
                   ? w.Border.all(
                       color: c.chipSelectedBorder,
-                      width: BorderTokens.widthThin,
+                      width: theme.border.widthThin,
                     )
                   : null,
             ),
             child: w.Row(
               mainAxisSize: w.MainAxisSize.min,
-              spacing: SpaceTokens.s1,
+              spacing: theme.space.s1,
               children: [
                 if ((selected ? IconName.check : iconStart) case final icon?)
                   Icon(icon, size: IconSize.sm, color: ink),
-                w.Text(label, style: theme.text(TypographyTokens.label, ink)),
+                w.Text(label, style: theme.text(theme.typography.label, ink)),
               ],
             ),
           );
@@ -506,16 +506,19 @@ class ChipBar extends w.StatelessWidget {
   final String label;
   final List<w.Widget> children;
   @override
-  w.Widget build(w.BuildContext context) => w.Semantics(
-    container: true,
-    explicitChildNodes: true,
-    label: label,
-    child: w.SingleChildScrollView(
-      scrollDirection: w.Axis.horizontal,
-      padding: const w.EdgeInsets.all(FocusTokens.width),
-      child: w.Row(spacing: SpaceTokens.s2, children: children),
-    ),
-  );
+  w.Widget build(w.BuildContext context) {
+    final theme = AcmeTheme.of(context);
+    return w.Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: label,
+      child: w.SingleChildScrollView(
+        scrollDirection: w.Axis.horizontal,
+        padding: w.EdgeInsets.all(theme.focus.width),
+        child: w.Row(spacing: theme.space.s2, children: children),
+      ),
+    );
+  }
 }
 
 class Tabs<T> extends w.StatelessWidget {
@@ -558,29 +561,27 @@ class Tabs<T> extends w.StatelessWidget {
               return w.Container(
                 alignment: w.Alignment.center,
                 constraints: w.BoxConstraints(minHeight: theme.sizes.tab),
-                padding: const w.EdgeInsets.symmetric(
-                  horizontal: SpaceTokens.s3,
-                ),
+                padding: w.EdgeInsets.symmetric(horizontal: theme.space.s3),
                 decoration: w.BoxDecoration(
                   border: w.Border(
                     bottom: w.BorderSide(
                       color: selected ? c.tabsIndicator : c.tabsBorder,
                       width: selected
-                          ? BorderTokens.widthThick
-                          : BorderTokens.widthThin,
+                          ? theme.border.widthThick
+                          : theme.border.widthThin,
                     ),
                   ),
                 ),
                 child: w.Row(
                   mainAxisSize: w.MainAxisSize.min,
-                  spacing: SpaceTokens.s1,
+                  spacing: theme.space.s1,
                   children: [
                     if (item.icon case final icon?)
                       Icon(icon, size: IconSize.sm, color: color),
                     w.Text(
                       item.label,
                       maxLines: 1,
-                      style: theme.text(TypographyTokens.label, color),
+                      style: theme.text(theme.typography.label, color),
                     ),
                   ],
                 ),

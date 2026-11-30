@@ -8,21 +8,20 @@ import 'package:acme_ui/src/menus.dart';
 import 'package:acme_ui/src/modals.dart';
 import 'package:acme_ui/src/navigation.dart';
 import 'package:acme_ui/src/theme.dart';
-import 'package:acme_ui/src/tokens/tokens.g.dart';
+import 'package:acme_ui/tokens.dart';
 
-w.Widget _host(w.Widget child, {SizeTokens sizes = SizeTokens.touch}) =>
-    w.WidgetsApp(
-      color: ColorTokens.light.backgroundBase,
-      pageRouteBuilder: <T>(settings, builder) => w.PageRouteBuilder<T>(
-        settings: settings,
-        pageBuilder: (context, _, _) => builder(context),
-      ),
-      home: AcmeTheme(
-        sizes: sizes,
-        brightness: w.Brightness.light,
-        child: w.Center(child: child),
-      ),
-    );
+w.Widget _host(w.Widget child, {Input input = Input.touch}) => w.WidgetsApp(
+  color: defaultTheme.light.backgroundBase,
+  pageRouteBuilder: <T>(settings, builder) => w.PageRouteBuilder<T>(
+    settings: settings,
+    pageBuilder: (context, _, _) => builder(context),
+  ),
+  home: AcmeTheme(
+    input: input,
+    brightness: w.Brightness.light,
+    child: w.Center(child: child),
+  ),
+);
 
 Finder _day(String iso) => find.byKey(w.ValueKey(iso));
 
@@ -53,7 +52,7 @@ void main() {
       expect(done, findsOne);
       expect(
         done.evaluate().single.rect.height,
-        lessThanOrEqualTo(SizeTokens.touch.controlMd),
+        lessThanOrEqualTo(defaultTheme.touch.controlMd),
       );
       tester.semantics.tap(done);
       await tester.pumpAndSettle();
@@ -96,7 +95,7 @@ void main() {
     expect(action, findsOne);
     expect(
       action.evaluate().single.rect.height,
-      lessThanOrEqualTo(SizeTokens.touch.controlMd),
+      lessThanOrEqualTo(defaultTheme.touch.controlMd),
     );
     tester.semantics.tap(action);
     await tester.pumpAndSettle();
@@ -238,7 +237,7 @@ void main() {
       expect(next, findsOne);
       expect(
         next.evaluate().single.rect.height,
-        lessThanOrEqualTo(SizeTokens.touch.targetMin),
+        lessThanOrEqualTo(defaultTheme.touch.targetMin),
       );
       tester.semantics.tap(next);
       await tester.pumpAndSettle();
@@ -491,7 +490,7 @@ void main() {
               w.GestureDetector(onTap: show, child: const w.Text('Open menu')),
           items: [MenuItem(label: 'Rename', onSelected: () {})],
         ),
-        sizes: SizeTokens.pointer,
+        input: Input.pointer,
       ),
     );
     await tester.tap(find.text('Open menu'));

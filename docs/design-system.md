@@ -293,7 +293,7 @@ Append `&autoscroll=1` for the ten-second scroll. `&glass=native`, `blur` or `so
 <!-- @endif -->
 
 <!-- @if dart-flutter -->
-Flutter exposes the components through `package:acme_ui/acme_ui.dart` with `AcmeTheme` above the screen. Its token values are Dart constants including `Color`, `TextStyle` and `Duration`. The mobile sample takes the touch sizes. A `GlassScene` groups the backdrop filters of its bars. An open glass sheet samples the scrimmed page separately. The Flutter preview and reference tasks are listed in [the Flutter guide](../flutter/README.md).
+Flutter exposes the components through `package:acme_ui/acme_ui.dart` with `AcmeTheme` above the screen. Its token values are Dart values including `Color`, `TextStyle` and `Duration`, held in a `ThemeTokens` that `AcmeTheme` provides, and the components read them with `AcmeTheme.of(context)`. The mobile sample takes the touch sizes. A `GlassScene` groups the backdrop filters of its bars. An open glass sheet samples the scrimmed page separately. The Flutter preview and reference tasks are listed in [the Flutter guide](../flutter/README.md).
 <!-- @endif -->
 
 The token build checks glass text on both black and white backdrops in each color mode and theme. The foreground needs 4.5:1 contrast and the sheet handle needs 3:1. The opaque fallback uses `color.glass.fallback`. `glass.blur` is the Gaussian standard deviation in logical pixels, and `glass.saturation` multiplies the blurred backdrop's saturation before tinting.
@@ -328,7 +328,7 @@ Clearing the error state on edit avoids a common web form trap: when an invalid 
 | Package | `@acme/ui` on `@acme/ui-core` | `@acme/ui-solid` on `@acme/ui-core` | `@acme/ui-vue` on `@acme/ui-core` | `@acme/ui-svelte` on `@acme/ui-core` | `acme-ui` | `@acme/ui-native` | `kotlin/ui` | `acme_ui` |
 | Built on | Zag.js state machines and native inputs | Zag.js state machines and native inputs | Zag.js state machines and native inputs | Zag.js state machines and native inputs | GPUI Component | React Native primitives | Compose foundation | Flutter widgets |
 | Runs on | Browsers | Browsers | Browsers | Browsers | macOS | iOS, Android | Android, iOS, desktop (JVM) | iOS, Android |
-| Tokens arrive as | CSS custom properties and a Tailwind theme | CSS custom properties and a Tailwind theme | CSS custom properties and a Tailwind theme | CSS custom properties and a Tailwind theme | Rust values in a `Theme` that the app registers (`set_theme`) | TypeScript constants | Compose values (`Color`, `Dp`, `TextStyle`) in a `Theme` that `AcmeTheme` provides | Dart constants (`Color`, `TextStyle`, `Duration`) |
+| Tokens arrive as | CSS custom properties and a Tailwind theme | CSS custom properties and a Tailwind theme | CSS custom properties and a Tailwind theme | CSS custom properties and a Tailwind theme | Rust values in a `Theme` that the app registers (`set_theme`) | TypeScript constants | Compose values (`Color`, `Dp`, `TextStyle`) in a `Theme` that `AcmeTheme` provides | Dart values (`Color`, `TextStyle`, `Duration`) in a `ThemeTokens` that `AcmeTheme` provides |
 | Sizes | Follow the input device | Follow the input device | Follow the input device | Follow the input device | Pointer | Touch | Touch on phones, pointer on desktop | Touch |
 | Design preview | `/design` | `/design` | `/design` | `/design` | `acme --design` | `/design` | The button on the home screen | The button on the home screen or `/design` |
 

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart' as w;
 
 import 'button.dart';
+import 'defaults.dart';
 import 'icon.dart';
 import 'text.dart';
 import 'theme.dart';
@@ -12,18 +13,22 @@ class Badge extends w.StatelessWidget {
   const Badge({
     super.key,
     required this.label,
-    this.tone = BadgeTone.neutral,
+    this.tone,
     this.dot = false,
     this.icon,
   });
   final String label;
-  final BadgeTone tone;
+
+  /// Without one, it is the closest [Defaults]' or `neutral`.
+  final BadgeTone? tone;
   final bool dot;
   final IconName? icon;
   @override
   w.Widget build(w.BuildContext context) {
     final theme = AcmeTheme.of(context), c = theme.colors;
-    final (bg, fg) = switch (tone) {
+    final (bg, fg) = switch (tone ??
+        Defaults.of(context).badge.tone ??
+        BadgeTone.neutral) {
       BadgeTone.neutral => (c.badgeNeutralBackground, c.badgeNeutralText),
       BadgeTone.accent => (c.badgeAccentBackground, c.badgeAccentText),
       BadgeTone.success => (c.badgeSuccessBackground, c.badgeSuccessText),
@@ -33,19 +38,19 @@ class Badge extends w.StatelessWidget {
     };
     return w.Container(
       constraints: w.BoxConstraints(minHeight: theme.sizes.badge),
-      padding: const w.EdgeInsets.symmetric(horizontal: SpaceTokens.s2),
+      padding: w.EdgeInsets.symmetric(horizontal: theme.space.s2),
       decoration: w.BoxDecoration(
         color: bg,
-        borderRadius: w.BorderRadius.circular(RadiusTokens.full),
+        borderRadius: w.BorderRadius.circular(theme.radius.full),
       ),
       child: w.Row(
         mainAxisSize: w.MainAxisSize.min,
-        spacing: SpaceTokens.s1,
+        spacing: theme.space.s1,
         children: [
           if (dot)
             w.Container(
-              width: SpaceTokens.s1_5,
-              height: SpaceTokens.s1_5,
+              width: theme.space.s1_5,
+              height: theme.space.s1_5,
               decoration: w.BoxDecoration(color: fg, shape: w.BoxShape.circle),
             ),
           if (icon case final name?) Icon(name, size: IconSize.xs, color: fg),
@@ -54,7 +59,7 @@ class Badge extends w.StatelessWidget {
               label,
               maxLines: 1,
               overflow: w.TextOverflow.ellipsis,
-              style: theme.text(TypographyTokens.footnote, fg),
+              style: theme.text(theme.typography.footnote, fg),
             ),
           ),
         ],
@@ -87,15 +92,15 @@ class CountBadge extends w.StatelessWidget {
           minHeight: theme.sizes.countBadge,
           minWidth: theme.sizes.countBadge,
         ),
-        padding: const w.EdgeInsets.symmetric(horizontal: SpaceTokens.s1),
+        padding: w.EdgeInsets.symmetric(horizontal: theme.space.s1),
         decoration: w.BoxDecoration(
           color: c.badgeCountBackground,
-          borderRadius: w.BorderRadius.circular(RadiusTokens.full),
+          borderRadius: w.BorderRadius.circular(theme.radius.full),
         ),
         child: w.Text(
           value,
           textAlign: w.TextAlign.center,
-          style: theme.text(TypographyTokens.footnote, c.badgeCountText),
+          style: theme.text(theme.typography.footnote, c.badgeCountText),
         ),
       ),
     );
@@ -105,8 +110,8 @@ class CountBadge extends w.StatelessWidget {
       children: [
         child!,
         w.PositionedDirectional(
-          top: -SpaceTokens.s1,
-          end: -SpaceTokens.s1,
+          top: -theme.space.s1,
+          end: -theme.space.s1,
           child: badge,
         ),
       ],
@@ -120,7 +125,7 @@ class Banner extends w.StatelessWidget {
   const Banner({
     super.key,
     required this.message,
-    this.tone = BannerTone.info,
+    this.tone,
     this.title,
     this.action,
     this.onDismiss,
@@ -128,13 +133,17 @@ class Banner extends w.StatelessWidget {
   });
   final String message, dismissLabel;
   final String? title;
-  final BannerTone tone;
+
+  /// Without one, it is the closest [Defaults]' or `info`.
+  final BannerTone? tone;
   final w.Widget? action;
   final w.VoidCallback? onDismiss;
   @override
   w.Widget build(w.BuildContext context) {
     final theme = AcmeTheme.of(context), c = theme.colors;
-    final (bg, fg, mark) = switch (tone) {
+    final (bg, fg, mark) = switch (tone ??
+        Defaults.of(context).banner.tone ??
+        BannerTone.info) {
       BannerTone.info => (c.bannerInfoBackground, c.bannerInfoAccent, 'i'),
       BannerTone.success => (
         c.bannerSuccessBackground,
@@ -158,12 +167,12 @@ class Banner extends w.StatelessWidget {
       child: w.Container(
         decoration: w.BoxDecoration(
           color: bg,
-          borderRadius: w.BorderRadius.circular(RadiusTokens.md),
+          borderRadius: w.BorderRadius.circular(theme.radius.md),
         ),
-        padding: const w.EdgeInsets.all(SpaceTokens.s3),
+        padding: w.EdgeInsets.all(theme.space.s3),
         child: w.Row(
           crossAxisAlignment: w.CrossAxisAlignment.start,
-          spacing: SpaceTokens.s2,
+          spacing: theme.space.s2,
           children: [
             w.ExcludeSemantics(
               child: w.Container(
@@ -176,7 +185,7 @@ class Banner extends w.StatelessWidget {
                 ),
                 child: w.Text(
                   mark,
-                  style: theme.text(TypographyTokens.footnote, bg),
+                  style: theme.text(theme.typography.footnote, bg),
                 ),
               ),
             ),
@@ -185,11 +194,19 @@ class Banner extends w.StatelessWidget {
                 style: w.TextStyle(color: c.bannerText),
                 child: w.Column(
                   crossAxisAlignment: w.CrossAxisAlignment.start,
-                  spacing: SpaceTokens.s1,
+                  spacing: theme.space.s1,
                   children: [
                     if (title case final title?)
-                      Text(title, variant: TextVariant.label),
-                    Text(message, variant: TextVariant.detail),
+                      Text(
+                        title,
+                        variant: TextVariant.label,
+                        tone: TextTone.inherit,
+                      ),
+                    Text(
+                      message,
+                      variant: TextVariant.detail,
+                      tone: TextTone.inherit,
+                    ),
                     ?action,
                   ],
                 ),
@@ -200,6 +217,7 @@ class Banner extends w.StatelessWidget {
                 icon: IconName.x,
                 label: dismissLabel,
                 onPressed: onDismiss,
+                variant: ButtonVariant.ghost,
                 size: ControlSize.sm,
               ),
           ],

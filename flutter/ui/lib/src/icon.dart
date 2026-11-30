@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart' hide Icon;
 
+import 'defaults.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';
 
@@ -15,7 +16,7 @@ class Icon extends StatelessWidget {
   const Icon(
     this.name, {
     super.key,
-    this.size = IconSize.md,
+    this.size,
     this.color,
     this.filled = false,
     this.label,
@@ -23,7 +24,9 @@ class Icon extends StatelessWidget {
   });
 
   final IconName name;
-  final IconSize size;
+
+  /// Without one, it is the closest [Defaults]' or `md`.
+  final IconSize? size;
   final Color? color;
   final bool filled;
   final String? label;
@@ -33,7 +36,9 @@ class Icon extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = AcmeTheme.of(context);
     final sizes = theme.sizes;
-    final side = switch (size) {
+    final side = switch (size ??
+        Defaults.of(context).icon.size ??
+        IconSize.md) {
       IconSize.xs => sizes.iconXs,
       IconSize.sm => sizes.iconSm,
       IconSize.md => sizes.iconMd,

@@ -5,7 +5,6 @@ import 'package:flutter/widgets.dart' as w;
 
 import 'text.dart';
 import 'theme.dart';
-import 'tokens/tokens.g.dart';
 
 int _decimals(double value) {
   final parts = value.toString().split('e');
@@ -107,7 +106,11 @@ class _SliderState extends w.State<Slider> {
             w.Row(
               mainAxisAlignment: w.MainAxisAlignment.spaceBetween,
               children: [
-                Text(widget.label, variant: TextVariant.label),
+                Text(
+                  widget.label,
+                  variant: TextVariant.label,
+                  tone: TextTone.inherit,
+                ),
                 if (widget.showValue)
                   Text(
                     display,
@@ -167,7 +170,7 @@ class _SliderState extends w.State<Slider> {
                               decoration: w.BoxDecoration(
                                 color: c.sliderTrack,
                                 borderRadius: w.BorderRadius.circular(
-                                  RadiusTokens.full,
+                                  theme.radius.full,
                                 ),
                               ),
                               alignment: w.AlignmentDirectional.centerStart,
@@ -180,7 +183,7 @@ class _SliderState extends w.State<Slider> {
                                         ? c.sliderDisabledFill
                                         : c.sliderFill,
                                     borderRadius: w.BorderRadius.circular(
-                                      RadiusTokens.full,
+                                      theme.radius.full,
                                     ),
                                   ),
                                 ),
@@ -198,7 +201,7 @@ class _SliderState extends w.State<Slider> {
                                     color: focused
                                         ? c.borderFocus
                                         : c.sliderThumbBorder,
-                                    width: BorderTokens.widthThick,
+                                    width: theme.border.widthThick,
                                   ),
                                 ),
                               ),

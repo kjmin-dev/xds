@@ -127,7 +127,7 @@ class _GlassPreviewState extends State<GlassPreview> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AcmeTheme.of(context).colors;
+    final theme = AcmeTheme.of(context), colors = theme.colors;
     final rows = [
       ('Information', colors.statusInfoSubtle),
       ('Success', colors.statusSuccessSubtle),
@@ -147,10 +147,10 @@ class _GlassPreviewState extends State<GlassPreview> {
                 ColoredBox(
                   color: rows[index % rows.length].$2,
                   child: Padding(
-                    padding: const EdgeInsets.all(SpaceTokens.s4),
+                    padding: EdgeInsets.all(theme.space.s4),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: SpaceTokens.s1,
+                      spacing: theme.space.s1,
                       children: [
                         Text(
                           rows[index % rows.length].$1,
@@ -178,7 +178,7 @@ class _GlassPreviewState extends State<GlassPreview> {
           Align(
             alignment: Alignment.bottomCenter,
             child: Padding(
-              padding: const EdgeInsets.all(SpaceTokens.s3),
+              padding: EdgeInsets.all(theme.space.s3),
               child: TabBar(
                 surface: Surface.glass,
                 items: previewTabs,
@@ -195,7 +195,7 @@ class _GlassPreviewState extends State<GlassPreview> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: SpaceTokens.s4,
+              spacing: theme.space.s4,
               children: [
                 const Text(
                   'These collections are available offline.',

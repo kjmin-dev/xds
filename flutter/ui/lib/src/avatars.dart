@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import 'defaults.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';
 
@@ -13,11 +14,11 @@ double _diameter(SizeTokens s, AvatarSize size) => switch (size) {
   AvatarSize.lg => s.avatarLg,
   AvatarSize.xl => s.avatarXl,
 };
-TextStyle _type(AvatarSize size) => switch (size) {
-  AvatarSize.sm => TypographyTokens.footnote,
-  AvatarSize.md => TypographyTokens.label,
-  AvatarSize.lg => TypographyTokens.bodyStrong,
-  AvatarSize.xl => TypographyTokens.title,
+TextStyle _type(TypographyTokens type, AvatarSize size) => switch (size) {
+  AvatarSize.sm => type.footnote,
+  AvatarSize.md => type.label,
+  AvatarSize.lg => type.bodyStrong,
+  AvatarSize.xl => type.title,
 };
 
 String initials(String name, [int count = 2]) => name
@@ -29,18 +30,16 @@ String initials(String name, [int count = 2]) => name
     .join();
 
 class Avatar extends StatelessWidget {
-  const Avatar({
-    super.key,
-    required this.name,
-    this.size = AvatarSize.md,
-    this.src,
-  });
+  const Avatar({super.key, required this.name, this.size, this.src});
   final String name;
-  final AvatarSize size;
+
+  /// Without one, it is the closest [Defaults]' or `md`.
+  final AvatarSize? size;
   final ImageProvider? src;
   @override
   Widget build(BuildContext context) {
     final theme = AcmeTheme.of(context), c = theme.colors;
+    final size = this.size ?? Defaults.of(context).avatar.size ?? AvatarSize.md;
     final fallback = ColoredBox(
       color: c.avatarBackground,
       child: Center(
@@ -48,7 +47,7 @@ class Avatar extends StatelessWidget {
           initials(name, size == AvatarSize.sm ? 1 : 2),
           maxLines: 1,
           textScaler: TextScaler.noScaling,
-          style: theme.text(_type(size), c.avatarText),
+          style: theme.text(_type(theme.typography, size), c.avatarText),
         ),
       ),
     );
@@ -84,17 +83,21 @@ class AvatarStack extends StatelessWidget {
   const AvatarStack({
     super.key,
     required this.people,
-    this.size = AvatarSize.md,
+    this.size,
     this.max = 4,
     this.label,
   });
   final List<AvatarPerson> people;
-  final AvatarSize size;
+
+  /// Without one, it is the closest [Defaults]' or `md`.
+  final AvatarSize? size;
   final int max;
   final String? label;
   @override
   Widget build(BuildContext context) {
     final theme = AcmeTheme.of(context), c = theme.colors;
+    final size =
+        this.size ?? Defaults.of(context).avatarStack.size ?? AvatarSize.md;
     final d = _diameter(theme.sizes, size),
         stride = d * .75,
         count = math.min(people.length, math.max(0, max));
@@ -111,7 +114,10 @@ class AvatarStack extends StatelessWidget {
           child: Center(
             child: Text(
               '+$extra',
-              style: theme.text(_type(size), c.avatarOverflowText),
+              style: theme.text(
+                _type(theme.typography, size),
+                c.avatarOverflowText,
+              ),
             ),
           ),
         ),
@@ -138,7 +144,7 @@ class AvatarStack extends StatelessWidget {
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: c.avatarRing,
-                      width: BorderTokens.widthThick,
+                      width: theme.border.widthThick,
                       strokeAlign: BorderSide.strokeAlignOutside,
                     ),
                   ),

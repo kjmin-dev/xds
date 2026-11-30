@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart' as w;
 
+import 'defaults.dart';
 import 'theme.dart';
-import 'tokens/tokens.g.dart';
 
 enum TextVariant {
   display,
@@ -20,16 +20,20 @@ class Text extends w.StatelessWidget {
   const Text(
     this.text, {
     super.key,
-    this.variant = TextVariant.body,
-    this.tone = TextTone.inherit,
+    this.variant,
+    this.tone,
     this.heading = false,
     this.level,
     this.maxLines,
     this.align,
   });
   final String text;
-  final TextVariant variant;
-  final TextTone tone;
+
+  /// Without one, it is the closest [Defaults]' or `body`.
+  final TextVariant? variant;
+
+  /// Without one, it is the closest [Defaults]' or `inherit`: the color of the text around it.
+  final TextTone? tone;
   final bool heading;
   final int? level, maxLines;
   final w.TextAlign? align;
@@ -38,15 +42,18 @@ class Text extends w.StatelessWidget {
   w.Widget build(w.BuildContext context) {
     final theme = AcmeTheme.of(context);
     final c = theme.colors;
+    final defaults = Defaults.of(context).text;
+    final variant = this.variant ?? defaults.variant ?? TextVariant.body;
+    final tone = this.tone ?? defaults.tone ?? TextTone.inherit;
     final role = switch (variant) {
-      TextVariant.display => TypographyTokens.display,
-      TextVariant.title => TypographyTokens.title,
-      TextVariant.heading => TypographyTokens.heading,
-      TextVariant.body => TypographyTokens.body,
-      TextVariant.bodyStrong => TypographyTokens.bodyStrong,
-      TextVariant.label => TypographyTokens.label,
-      TextVariant.detail => TypographyTokens.detail,
-      TextVariant.footnote => TypographyTokens.footnote,
+      TextVariant.display => theme.typography.display,
+      TextVariant.title => theme.typography.title,
+      TextVariant.heading => theme.typography.heading,
+      TextVariant.body => theme.typography.body,
+      TextVariant.bodyStrong => theme.typography.bodyStrong,
+      TextVariant.label => theme.typography.label,
+      TextVariant.detail => theme.typography.detail,
+      TextVariant.footnote => theme.typography.footnote,
     };
     final color = switch (tone) {
       TextTone.primary => c.textPrimary,

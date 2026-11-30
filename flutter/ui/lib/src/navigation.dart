@@ -23,13 +23,13 @@ class TopBar extends StatelessWidget {
   final Surface surface;
   @override
   Widget build(BuildContext context) {
-    final t = AcmeTheme.of(context), c = t.colors, s = t.sizes;
+    final theme = AcmeTheme.of(context), c = theme.colors, s = theme.sizes;
     final bar = SizedBox(
       height: s.bar,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: SpaceTokens.s4),
+        padding: EdgeInsets.symmetric(horizontal: theme.space.s4),
         child: Row(
-          spacing: SpaceTokens.s3,
+          spacing: theme.space.s3,
           children: [
             if (onBack != null)
               Semantics(
@@ -37,7 +37,7 @@ class TopBar extends StatelessWidget {
                 label: backLabel,
                 child: Pressable(
                   onPressed: onBack,
-                  radius: BorderRadius.circular(RadiusTokens.full),
+                  radius: BorderRadius.circular(theme.radius.full),
                   builder: (_, _) => Center(
                     child: Container(
                       width: s.controlSm,
@@ -49,6 +49,7 @@ class TopBar extends StatelessWidget {
                       child: Center(
                         child: Icon(
                           IconName.chevronLeft,
+                          size: IconSize.md,
                           color: c.topBarAction,
                           directional: true,
                         ),
@@ -64,8 +65,8 @@ class TopBar extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: t.text(
-                    TypographyTokens.heading,
+                  style: theme.text(
+                    theme.typography.heading,
                     surface == Surface.glass ? c.glassForeground : c.topBarText,
                   ),
                 ),
@@ -107,12 +108,12 @@ class TabBar<T> extends StatelessWidget {
   final Surface surface;
   @override
   Widget build(BuildContext context) {
-    final t = AcmeTheme.of(context), c = t.colors;
-    final radius = BorderRadius.circular(RadiusTokens.full);
+    final theme = AcmeTheme.of(context), c = theme.colors;
+    final radius = BorderRadius.circular(theme.radius.full);
     final bar = SizedBox(
-      height: t.sizes.bar + SpaceTokens.s1 * 2,
+      height: theme.sizes.bar + theme.space.s1 * 2,
       child: Padding(
-        padding: const EdgeInsets.all(SpaceTokens.s1),
+        padding: EdgeInsets.all(theme.space.s1),
         child: Row(
           children: [
             for (final item in items)
@@ -150,11 +151,11 @@ class TabBar<T> extends StatelessWidget {
                                     color: color,
                                     size: IconSize.lg,
                                   ),
-                                  const SizedBox(height: SpaceTokens.s0_5),
+                                  SizedBox(height: theme.space.s0_5),
                                   Text(
                                     item.label,
-                                    style: t.text(
-                                      TypographyTokens.footnote,
+                                    style: theme.text(
+                                      theme.typography.footnote,
                                       color,
                                     ),
                                     maxLines: 1,
@@ -186,9 +187,9 @@ class TabBar<T> extends StatelessWidget {
                 borderRadius: radius,
                 border: Border.all(
                   color: c.tabBarBorder,
-                  width: BorderTokens.widthThin,
+                  width: theme.border.widthThin,
                 ),
-                boxShadow: [ShadowTokens.raised.toBoxShadow()],
+                boxShadow: [theme.shadow.raised.toBoxShadow()],
               ),
               child: bar,
             ),

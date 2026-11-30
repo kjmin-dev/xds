@@ -10,6 +10,7 @@ import 'modals.dart';
 import 'pressable.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';
+import 'tokens/types.dart';
 
 enum MenuAlign { start, end }
 
@@ -86,7 +87,7 @@ class Menu extends StatelessWidget {
         else
           ColoredBox(
             color: AcmeTheme.of(context).colors.menuBorder,
-            child: const SizedBox(height: BorderTokens.widthThin),
+            child: SizedBox(height: AcmeTheme.of(context).border.widthThin),
           ),
     ],
   );
@@ -166,7 +167,7 @@ class ChoiceField extends StatelessWidget {
   final VoidCallback onPressed;
   @override
   Widget build(BuildContext context) {
-    final t = AcmeTheme.of(context), c = t.colors;
+    final theme = AcmeTheme.of(context), c = theme.colors;
     return FieldFrame(
       label: label,
       description: description,
@@ -180,22 +181,22 @@ class ChoiceField extends StatelessWidget {
         button: true,
         child: Pressable(
           onPressed: disabled ? null : onPressed,
-          radius: BorderRadius.circular(RadiusTokens.md),
+          radius: BorderRadius.circular(theme.radius.md),
           builder: (_, _) => FieldBox(
             disabled: disabled,
             invalid: error != null,
             focused: open,
             child: ExcludeSemantics(
               child: Row(
-                spacing: SpaceTokens.s2,
+                spacing: theme.space.s2,
                 children: [
                   Expanded(
                     child: Text(
                       value ?? placeholder ?? '',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: t.text(
-                        TypographyTokens.body,
+                      style: theme.text(
+                        theme.typography.body,
                         disabled
                             ? c.textDisabled
                             : value == null
@@ -232,7 +233,7 @@ class _ChoiceRow extends StatelessWidget {
   final VoidCallback? onPressed;
   @override
   Widget build(BuildContext context) {
-    final t = AcmeTheme.of(context), c = t.colors;
+    final theme = AcmeTheme.of(context), c = theme.colors;
     final text = onPressed == null
         ? c.textDisabled
         : danger
@@ -251,10 +252,10 @@ class _ChoiceRow extends StatelessWidget {
       child: Pressable(
         onPressed: onPressed,
         builder: (pressed, hovered) => Container(
-          constraints: BoxConstraints(minHeight: t.sizes.listRowCompact),
-          padding: const EdgeInsets.symmetric(
-            horizontal: SpaceTokens.s3,
-            vertical: SpaceTokens.s2,
+          constraints: BoxConstraints(minHeight: theme.sizes.listRowCompact),
+          padding: EdgeInsets.symmetric(
+            horizontal: theme.space.s3,
+            vertical: theme.space.s2,
           ),
           decoration: BoxDecoration(
             color: pressed || hovered
@@ -264,22 +265,29 @@ class _ChoiceRow extends StatelessWidget {
                       ? c.menuItemBackgroundPressed
                       : c.menuItemBackgroundHover)
                 : null,
-            borderRadius: BorderRadius.circular(RadiusTokens.md),
+            borderRadius: BorderRadius.circular(theme.radius.md),
           ),
           child: Row(
-            spacing: SpaceTokens.s3,
+            spacing: theme.space.s3,
             children: [
               if (icon case final name?)
-                Icon(name, color: danger ? text : c.menuIcon),
+                Icon(
+                  name,
+                  size: IconSize.md,
+                  color: danger ? text : c.menuIcon,
+                ),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(label, style: t.text(TypographyTokens.body, text)),
+                    Text(label, style: theme.text(theme.typography.body, text)),
                     if (description case final desc?)
                       Text(
                         desc,
-                        style: t.text(TypographyTokens.detail, c.textSecondary),
+                        style: theme.text(
+                          theme.typography.detail,
+                          c.textSecondary,
+                        ),
                       ),
                   ],
                 ),
@@ -316,8 +324,7 @@ class _Choices extends StatefulWidget {
 class _ChoicesState extends State<_Choices> {
   final _controller = MenuController();
   bool _sheet = false;
-  bool get _pointer =>
-      identical(AcmeTheme.of(context).sizes, SizeTokens.pointer);
+  bool get _pointer => AcmeTheme.of(context).input == Input.pointer;
   @override
   void initState() {
     super.initState();
@@ -370,7 +377,7 @@ class _ChoicesState extends State<_Choices> {
         ],
       );
     }
-    final c = AcmeTheme.of(context).colors;
+    final theme = AcmeTheme.of(context), c = theme.colors;
     return RawMenuAnchor(
       controller: _controller,
       onOpen: () => setState(() {}),
@@ -382,7 +389,7 @@ class _ChoicesState extends State<_Choices> {
           screen.width,
           widget.matchWidth
               ? rect.width
-              : math.max(rect.width, SpaceTokens.s16 * 3),
+              : math.max(rect.width, theme.space.s16 * 3),
         );
         final left =
             ((widget.align == MenuAlign.start) ==
@@ -390,15 +397,15 @@ class _ChoicesState extends State<_Choices> {
                     ? rect.left
                     : rect.right - width)
                 .clamp(0.0, screen.width - width);
-        final below = screen.height - rect.bottom - SpaceTokens.s1;
-        final above = rect.top - SpaceTokens.s1;
+        final below = screen.height - rect.bottom - theme.space.s1;
+        final above = rect.top - theme.space.s1;
         final up =
             below < AcmeTheme.of(context).sizes.listRow * 3 && above > below;
         return Positioned(
           left: left,
           width: width,
-          top: up ? null : rect.bottom + SpaceTokens.s1,
-          bottom: up ? screen.height - rect.top + SpaceTokens.s1 : null,
+          top: up ? null : rect.bottom + theme.space.s1,
+          bottom: up ? screen.height - rect.top + theme.space.s1 : null,
           child: TapRegion(
             groupId: info.tapRegionGroupId,
             child: CallbackShortcuts(
@@ -414,10 +421,10 @@ class _ChoicesState extends State<_Choices> {
                   decoration: BoxDecoration(
                     color: c.menuBackground,
                     border: Border.all(color: c.menuBorder),
-                    borderRadius: BorderRadius.circular(RadiusTokens.md),
-                    boxShadow: [ShadowTokens.overlay.toBoxShadow()],
+                    borderRadius: BorderRadius.circular(theme.radius.md),
+                    boxShadow: [theme.shadow.overlay.toBoxShadow()],
                   ),
-                  padding: const EdgeInsets.all(SpaceTokens.s1),
+                  padding: EdgeInsets.all(theme.space.s1),
                   child: SingleChildScrollView(child: _items()),
                 ),
               ),

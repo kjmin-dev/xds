@@ -31,3 +31,6 @@ final class ShadowToken {
     );
   }
 }
+
+/// The input device a theme's sizes are for: a mouse or a trackpad, or fingers.
+enum Input { pointer, touch }

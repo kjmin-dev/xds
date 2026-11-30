@@ -3,10 +3,10 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import 'defaults.dart';
 import 'glass.dart';
 import 'pressable.dart';
 import 'theme.dart';
-import 'tokens/tokens.g.dart';
 
 class _PanelRoute extends PopupRoute<void> {
   _PanelRoute({
@@ -15,6 +15,8 @@ class _PanelRoute extends PopupRoute<void> {
     required this.scrim,
     required this.label,
     required this.duration,
+    required this.curve,
+    required this.pressScale,
     required this.sheet,
   });
   Widget content;
@@ -22,6 +24,10 @@ class _PanelRoute extends PopupRoute<void> {
   Color scrim;
   String label;
   final Duration duration;
+  final Curve curve;
+
+  /// How small a dialog starts as it scales in.
+  final double pressScale;
   final bool sheet;
   @override
   Color get barrierColor => scrim;
@@ -44,7 +50,7 @@ class _PanelRoute extends PopupRoute<void> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    final curve = animation.drive(CurveTween(curve: MotionTokens.easingEnter));
+    final curve = animation.drive(CurveTween(curve: this.curve));
     if (sheet) {
       return SlideTransition(
         position: curve.drive(
@@ -56,7 +62,7 @@ class _PanelRoute extends PopupRoute<void> {
     return FadeTransition(
       opacity: curve,
       child: ScaleTransition(
-        scale: curve.drive(Tween(begin: MotionTokens.pressScale, end: 1.0)),
+        scale: curve.drive(Tween(begin: pressScale, end: 1.0)),
         child: child,
       ),
     );
@@ -139,11 +145,14 @@ class _ModalState extends State<_Modal> {
         preview != false &&
         testSettings != false &&
         !MediaQuery.highContrastOf(context);
+    // The route is drawn above the app's navigator, outside the widgets around this one, so it
+    // takes their theme and defaults along.
     final content = AcmeTheme(
       brightness: theme.brightness,
+      input: theme.input,
+      theme: theme.tokens,
       fontFamily: theme.fontFamily,
-      sizes: theme.sizes,
-      child: body,
+      child: Defaults(value: Defaults.of(context), child: body),
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -173,8 +182,10 @@ class _ModalState extends State<_Modal> {
           duration: theme.reducedMotion
               ? Duration.zero
               : widget.sheet
-              ? MotionTokens.durationSlow
-              : MotionTokens.durationNormal,
+              ? theme.motion.durationSlow
+              : theme.motion.durationNormal,
+          curve: theme.motion.easingEnter,
+          pressScale: theme.motion.pressScale,
           sheet: widget.sheet,
         );
         _route = route;
@@ -269,52 +280,52 @@ class _SheetBodyState extends State<_SheetBody> {
 
   @override
   Widget build(BuildContext context) {
-    final t = AcmeTheme.of(context),
-        c = t.colors,
-        radius = BorderRadius.circular(RadiusTokens.xl);
+    final theme = AcmeTheme.of(context),
+        c = theme.colors,
+        radius = BorderRadius.circular(theme.radius.xl);
     final body = Column(
       mainAxisSize: widget.tall ? MainAxisSize.max : MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Center(
           child: Container(
-            margin: const EdgeInsets.only(
-              top: SpaceTokens.s2,
-              bottom: SpaceTokens.s3,
+            margin: EdgeInsets.only(
+              top: theme.space.s2,
+              bottom: theme.space.s3,
             ),
-            width: SpaceTokens.s8 + SpaceTokens.s1,
-            height: SpaceTokens.s1,
+            width: theme.space.s8 + theme.space.s1,
+            height: theme.space.s1,
             decoration: BoxDecoration(
               color: c.sheetHandle,
-              borderRadius: BorderRadius.circular(RadiusTokens.full),
+              borderRadius: BorderRadius.circular(theme.radius.full),
             ),
           ),
         ),
         if (widget.title case final title?)
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              SpaceTokens.s4,
-              SpaceTokens.s1,
-              SpaceTokens.s4,
-              SpaceTokens.s3,
+            padding: EdgeInsets.fromLTRB(
+              theme.space.s4,
+              theme.space.s1,
+              theme.space.s4,
+              theme.space.s3,
             ),
             child: Semantics(
               header: true,
               namesRoute: true,
               child: Text(
                 title,
-                style: t.text(TypographyTokens.heading, c.textPrimary),
+                style: theme.text(theme.typography.heading, c.textPrimary),
               ),
             ),
           ),
         Flexible(
           fit: widget.tall ? FlexFit.tight : FlexFit.loose,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              SpaceTokens.s4,
+            padding: EdgeInsets.fromLTRB(
+              theme.space.s4,
               0,
-              SpaceTokens.s4,
-              SpaceTokens.s4,
+              theme.space.s4,
+              theme.space.s4,
             ),
             child: widget.tall
                 ? widget.child
@@ -332,17 +343,17 @@ class _SheetBodyState extends State<_SheetBody> {
             decoration: BoxDecoration(
               color: c.sheetBackground,
               borderRadius: radius,
-              boxShadow: [ShadowTokens.overlay.toBoxShadow()],
+              boxShadow: [theme.shadow.overlay.toBoxShadow()],
             ),
             child: body,
           );
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(
-          SpaceTokens.s2,
-          SpaceTokens.s2,
-          SpaceTokens.s2,
-          MediaQuery.viewInsetsOf(context).bottom + SpaceTokens.s2,
+          theme.space.s2,
+          theme.space.s2,
+          theme.space.s2,
+          MediaQuery.viewInsetsOf(context).bottom + theme.space.s2,
         ),
         child: Align(
           alignment: Alignment.bottomCenter,
@@ -351,9 +362,9 @@ class _SheetBodyState extends State<_SheetBody> {
             heightFactor: widget.tall ? 0.9 : null,
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: _drag),
-              duration: _tracking || t.reducedMotion
+              duration: _tracking || theme.reducedMotion
                   ? Duration.zero
-                  : MotionTokens.durationFast,
+                  : theme.motion.durationFast,
               builder: (_, dy, child) =>
                   Transform.translate(offset: Offset(0, dy), child: child),
               child: Semantics(
@@ -414,7 +425,7 @@ class Dialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AcmeTheme.of(context), c = t.colors;
+    final theme = AcmeTheme.of(context), c = theme.colors;
     return _Modal(
       open: open,
       onClose: onClose,
@@ -422,38 +433,38 @@ class Dialog extends StatelessWidget {
       dismissible: dismissible,
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(SpaceTokens.s4),
+          padding: EdgeInsets.all(theme.space.s4),
           child: Center(
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: t.sizes.dialog),
+              constraints: BoxConstraints(maxWidth: theme.sizes.dialog),
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: c.dialogBackground,
-                  borderRadius: BorderRadius.circular(RadiusTokens.xl),
+                  borderRadius: BorderRadius.circular(theme.radius.xl),
                   border: Border.all(
                     color: c.dialogBorder,
-                    width: BorderTokens.widthThin,
+                    width: theme.border.widthThin,
                   ),
-                  boxShadow: [ShadowTokens.overlay.toBoxShadow()],
+                  boxShadow: [theme.shadow.overlay.toBoxShadow()],
                 ),
                 child: Semantics(
                   scopesRoute: true,
                   explicitChildNodes: true,
                   role: SemanticsRole.dialog,
                   child: Padding(
-                    padding: const EdgeInsets.all(SpaceTokens.s6),
+                    padding: EdgeInsets.all(theme.space.s6),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: SpaceTokens.s4,
+                      spacing: theme.space.s4,
                       children: [
                         Semantics(
                           namesRoute: true,
                           header: true,
                           child: Text(
                             title,
-                            style: t.text(
-                              TypographyTokens.title,
+                            style: theme.text(
+                              theme.typography.title,
                               c.dialogTitle,
                             ),
                           ),
@@ -463,13 +474,13 @@ class Dialog extends StatelessWidget {
                             child: SingleChildScrollView(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
-                                spacing: SpaceTokens.s3,
+                                spacing: theme.space.s3,
                                 children: [
                                   if (description case final text?)
                                     Text(
                                       text,
-                                      style: t.text(
-                                        TypographyTokens.body,
+                                      style: theme.text(
+                                        theme.typography.body,
                                         c.dialogText,
                                       ),
                                     ),
@@ -481,8 +492,8 @@ class Dialog extends StatelessWidget {
                         if (actions.isNotEmpty)
                           Wrap(
                             alignment: WrapAlignment.end,
-                            spacing: SpaceTokens.s2,
-                            runSpacing: SpaceTokens.s2,
+                            spacing: theme.space.s2,
+                            runSpacing: theme.space.s2,
                             children: actions,
                           ),
                       ],
@@ -511,13 +522,15 @@ class Toast extends StatefulWidget {
     required this.message,
     required this.onClose,
     this.action,
-    this.duration = MotionTokens.durationToast,
+    this.duration,
   });
   final bool open;
   final String message;
   final VoidCallback onClose;
   final ToastAction? action;
-  final Duration duration;
+
+  /// How long the toast stays. Without one, it is the theme's `motion.duration-toast`.
+  final Duration? duration;
   @override
   State<Toast> createState() => _ToastState();
 }
@@ -527,14 +540,16 @@ class _ToastState extends State<Toast> with SingleTickerProviderStateMixin {
   late final _animation = AnimationController(vsync: this);
   Timer? _timer;
   Duration? _motion;
+  Duration _stays = Duration.zero;
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final motion = AcmeTheme.of(context).reducedMotion
-        ? Duration.zero
-        : MotionTokens.durationNormal;
-    if (_motion != motion) {
+    final theme = AcmeTheme.of(context);
+    final motion = theme.duration(theme.motion.durationNormal);
+    final stays = widget.duration ?? theme.motion.durationToast;
+    if (_motion != motion || _stays != stays) {
       _motion = motion;
+      _stays = stays;
       _animation.duration = motion;
       _schedule();
     }
@@ -543,6 +558,7 @@ class _ToastState extends State<Toast> with SingleTickerProviderStateMixin {
   @override
   void didUpdateWidget(Toast old) {
     super.didUpdateWidget(old);
+    _stays = widget.duration ?? AcmeTheme.of(context).motion.durationToast;
     if (widget.open != old.open ||
         widget.message != old.message ||
         widget.duration != old.duration) {
@@ -552,8 +568,8 @@ class _ToastState extends State<Toast> with SingleTickerProviderStateMixin {
 
   void _schedule() {
     _timer?.cancel();
-    if (widget.open && widget.duration > Duration.zero) {
-      _timer = Timer(widget.duration, () => widget.onClose());
+    if (widget.open && _stays > Duration.zero) {
+      _timer = Timer(_stays, () => widget.onClose());
     }
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
@@ -580,29 +596,29 @@ class _ToastState extends State<Toast> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final t = AcmeTheme.of(context), c = t.colors;
+    final theme = AcmeTheme.of(context), c = theme.colors;
     final body = Semantics(
       liveRegion: true,
       container: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: c.toastBackground,
-          borderRadius: BorderRadius.circular(RadiusTokens.lg),
-          boxShadow: [ShadowTokens.raised.toBoxShadow()],
+          borderRadius: BorderRadius.circular(theme.radius.lg),
+          boxShadow: [theme.shadow.raised.toBoxShadow()],
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: SpaceTokens.s4,
-            vertical: SpaceTokens.s3,
+          padding: EdgeInsets.symmetric(
+            horizontal: theme.space.s4,
+            vertical: theme.space.s3,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
-            spacing: SpaceTokens.s3,
+            spacing: theme.space.s3,
             children: [
               Flexible(
                 child: Text(
                   widget.message,
-                  style: t.text(TypographyTokens.detail, c.toastText),
+                  style: theme.text(theme.typography.detail, c.toastText),
                 ),
               ),
               if (widget.action case final action?)
@@ -616,7 +632,10 @@ class _ToastState extends State<Toast> with SingleTickerProviderStateMixin {
                     builder: (_, _) => Center(
                       child: Text(
                         action.label,
-                        style: t.text(TypographyTokens.label, c.toastAction),
+                        style: theme.text(
+                          theme.typography.label,
+                          c.toastAction,
+                        ),
                       ),
                     ),
                   ),
@@ -632,20 +651,20 @@ class _ToastState extends State<Toast> with SingleTickerProviderStateMixin {
         child: Align(
           alignment: Alignment.bottomCenter,
           child: Padding(
-            padding: const EdgeInsets.all(SpaceTokens.s4),
+            padding: EdgeInsets.all(theme.space.s4),
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: t.sizes.toast),
+              constraints: BoxConstraints(maxWidth: theme.sizes.toast),
               child: AnimatedBuilder(
                 animation: _animation,
                 child: body,
                 builder: (_, child) {
-                  final progress = MotionTokens.easingEnter.transform(
+                  final progress = theme.motion.easingEnter.transform(
                     _animation.value,
                   );
                   return Opacity(
                     opacity: progress,
                     child: Transform.translate(
-                      offset: Offset(0, (1 - progress) * SpaceTokens.s4),
+                      offset: Offset(0, (1 - progress) * theme.space.s4),
                       child: child,
                     ),
                   );

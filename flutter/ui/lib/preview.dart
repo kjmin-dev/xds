@@ -93,18 +93,18 @@ class DesignPreview extends StatelessWidget {
     Widget section(BuildContext context, int index) {
       final (key, title, components) = previewSections[first + index];
       return Padding(
-        padding: const EdgeInsets.only(bottom: SpaceTokens.s8),
+        padding: EdgeInsets.only(bottom: theme.space.s8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: SpaceTokens.s3,
+          spacing: theme.space.s3,
           children: [
             Text(title, variant: TextVariant.title, heading: true, level: 2),
             if (key == 'colors') const _Colors(),
             if (key == 'sizes') const _Sizes(),
             if (key == 'icons')
               Wrap(
-                spacing: SpaceTokens.s3,
-                runSpacing: SpaceTokens.s3,
+                spacing: theme.space.s3,
+                runSpacing: theme.space.s3,
                 children: [
                   for (final icon in IconName.values)
                     Icon(icon, label: icon.name),
@@ -131,7 +131,7 @@ class DesignPreview extends StatelessWidget {
           )
         : !scrolls
         ? Padding(
-            padding: const EdgeInsets.all(SpaceTokens.s4),
+            padding: EdgeInsets.all(theme.space.s4),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -141,7 +141,7 @@ class DesignPreview extends StatelessWidget {
             ),
           )
         : ListView.builder(
-            padding: const EdgeInsets.all(SpaceTokens.s4),
+            padding: EdgeInsets.all(theme.space.s4),
             itemCount: previewSections.length - first,
             itemBuilder: section,
           );
@@ -188,22 +188,22 @@ class _Colors extends StatelessWidget {
       'glass',
     };
     return Wrap(
-      spacing: SpaceTokens.s3,
-      runSpacing: SpaceTokens.s3,
+      spacing: theme.space.s3,
+      runSpacing: theme.space.s3,
       children: [
         for (final (name, color) in theme.colors.entries)
           if (groups.contains(name.split('-').first))
             SizedBox(
               width: theme.sizes.avatarXl * 2,
               child: Row(
-                spacing: SpaceTokens.s2,
+                spacing: theme.space.s2,
                 children: [
                   Container(
-                    width: SpaceTokens.s6,
-                    height: SpaceTokens.s6,
+                    width: theme.space.s6,
+                    height: theme.space.s6,
                     decoration: BoxDecoration(
                       color: color,
-                      borderRadius: BorderRadius.circular(RadiusTokens.sm),
+                      borderRadius: BorderRadius.circular(theme.radius.sm),
                       border: Border.all(color: theme.colors.borderDefault),
                     ),
                   ),
@@ -223,27 +223,27 @@ class _Sizes extends StatelessWidget {
     final theme = AcmeTheme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: SpaceTokens.s3,
+      spacing: theme.space.s3,
       children: [
         Wrap(
-          spacing: SpaceTokens.s2,
-          runSpacing: SpaceTokens.s2,
+          spacing: theme.space.s2,
+          runSpacing: theme.space.s2,
           children: [
             for (final size in [
-              SpaceTokens.s1,
-              SpaceTokens.s2,
-              SpaceTokens.s3,
-              SpaceTokens.s4,
-              SpaceTokens.s6,
-              SpaceTokens.s8,
-              SpaceTokens.s12,
+              theme.space.s1,
+              theme.space.s2,
+              theme.space.s3,
+              theme.space.s4,
+              theme.space.s6,
+              theme.space.s8,
+              theme.space.s12,
             ])
               Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   SizedBox(
                     width: size,
-                    height: SpaceTokens.s4,
+                    height: theme.space.s4,
                     child: ColoredBox(color: theme.colors.accentDefault),
                   ),
                   Text('${size.toInt()}', variant: TextVariant.footnote),
@@ -252,18 +252,18 @@ class _Sizes extends StatelessWidget {
           ],
         ),
         Wrap(
-          spacing: SpaceTokens.s2,
+          spacing: theme.space.s2,
           children: [
             for (final radius in [
-              RadiusTokens.sm,
-              RadiusTokens.md,
-              RadiusTokens.lg,
-              RadiusTokens.xl,
-              RadiusTokens.full,
+              theme.radius.sm,
+              theme.radius.md,
+              theme.radius.lg,
+              theme.radius.xl,
+              theme.radius.full,
             ])
               Container(
-                width: SpaceTokens.s10,
-                height: SpaceTokens.s10,
+                width: theme.space.s10,
+                height: theme.space.s10,
                 decoration: BoxDecoration(
                   color: theme.colors.accentSubtle,
                   borderRadius: BorderRadius.circular(radius),

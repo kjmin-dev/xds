@@ -49,19 +49,19 @@ class _ComponentSpecimenState extends State<ComponentSpecimen> {
 
   Widget column(List<Widget> children) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: SpaceTokens.s3,
+    spacing: AcmeTheme.of(context).space.s3,
     children: children,
   );
   Widget wrap(List<Widget> children) => Wrap(
-    spacing: SpaceTokens.s2,
-    runSpacing: SpaceTokens.s2,
+    spacing: AcmeTheme.of(context).space.s2,
+    runSpacing: AcmeTheme.of(context).space.s2,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: children,
   );
 
   @override
   Widget build(BuildContext context) {
-    final ty = AcmeTheme.of(context);
+    final theme = AcmeTheme.of(context);
     switch (widget.name) {
       case 'Text':
         return column([
@@ -479,7 +479,7 @@ class _ComponentSpecimenState extends State<ComponentSpecimen> {
         return wrap([
           for (final ratio in ThumbnailRatio.values)
             SizedBox(
-              width: ty.sizes.avatarXl * 2,
+              width: theme.sizes.avatarXl * 2,
               child: Thumbnail(
                 ratio: ratio,
                 src: specimenPicture,
@@ -489,7 +489,7 @@ class _ComponentSpecimenState extends State<ComponentSpecimen> {
               ),
             ),
           SizedBox(
-            width: ty.sizes.avatarXl * 2,
+            width: theme.sizes.avatarXl * 2,
             child: Thumbnail(alt: 'No picture'),
           ),
         ]);
@@ -651,11 +651,11 @@ class _ComponentSpecimenState extends State<ComponentSpecimen> {
               child: Skeleton(
                 shape: shape,
                 width: shape == SkeletonShape.circle
-                    ? ty.sizes.avatarMd
-                    : ty.sizes.avatarXl * 2,
+                    ? theme.sizes.avatarMd
+                    : theme.sizes.avatarXl * 2,
                 height: shape == SkeletonShape.text
-                    ? SpaceTokens.s3
-                    : ty.sizes.avatarMd,
+                    ? theme.space.s3
+                    : theme.sizes.avatarMd,
               ),
             ),
         ]);

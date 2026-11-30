@@ -139,14 +139,18 @@ class _GlassSettings extends ChangeNotifier implements ValueListenable<bool> {
   }
 }
 
-final _filter = ui.ImageFilter.compose(
-  inner: ui.ImageFilter.blur(
-    sigmaX: GlassTokens.blur,
-    sigmaY: GlassTokens.blur,
-    tileMode: TileMode.clamp,
-  ),
-  outer: ui.ColorFilter.matrix(_saturation(GlassTokens.saturation)),
-);
+// One filter per theme's glass, so a panel keeps the same filter from one build to the next.
+final _filters = Expando<ui.ImageFilter>();
+
+ui.ImageFilter _filter(GlassTokens glass) =>
+    _filters[glass] ??= ui.ImageFilter.compose(
+      inner: ui.ImageFilter.blur(
+        sigmaX: glass.blur,
+        sigmaY: glass.blur,
+        tileMode: TileMode.clamp,
+      ),
+      outer: ui.ColorFilter.matrix(_saturation(glass.saturation)),
+    );
 
 List<double> _saturation(double s) {
   final r = .2126 * (1 - s), g = .7152 * (1 - s), b = .0722 * (1 - s);
@@ -188,8 +192,8 @@ class GlassPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = AcmeTheme.of(context).colors;
-    final shadow = (sheet ? ShadowTokens.overlay : ShadowTokens.raised)
+    final theme = AcmeTheme.of(context), c = theme.colors;
+    final shadow = (sheet ? theme.shadow.overlay : theme.shadow.raised)
         .toBoxShadow()
         .copyWith(color: c.glassShadow);
     Widget panel(bool blur) {
@@ -226,14 +230,17 @@ class GlassPanel extends StatelessWidget {
               borderRadius: radius,
               border: Border.all(
                 color: c.glassBorder,
-                width: BorderTokens.widthThin,
+                width: theme.border.widthThin,
               ),
             ),
             child: !blur
                 ? contents
                 : sheet
-                ? BackdropFilter(filter: _filter, child: contents)
-                : BackdropFilter.grouped(filter: _filter, child: contents),
+                ? BackdropFilter(filter: _filter(theme.glass), child: contents)
+                : BackdropFilter.grouped(
+                    filter: _filter(theme.glass),
+                    child: contents,
+                  ),
           ),
         ),
       );

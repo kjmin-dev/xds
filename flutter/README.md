@@ -13,7 +13,7 @@
 
 Android builds need the Android SDK. The home screen opens the design preview. From the app directory, `flutter run --route '/design?section=glass&theme=dark'` opens the dark glass scene directly. Add `&sheet=1` to open the sheet or `&autoscroll=1` to start the 10-second comparison scroll.
 
-Import `package:acme_ui/acme_ui.dart` and put `AcmeTheme` above the screen. Generated colors, sizes, type styles and icon paths are in `ui/lib/src/tokens/tokens.g.dart`. Change their sources under `design/tokens` and `design/icons` and run `mise run tokens`.
+Import `package:acme_ui/acme_ui.dart` and put `AcmeTheme` above the screen. It gives the components the generated `defaultTheme`, or the `ThemeTokens` it is given (`AcmeTheme(theme: …)`), and an `AcmeTheme` inside another applies to its own part of the screen. The components read every token from it with `AcmeTheme.of(context)`, and `Defaults` gives them a variant, size, tone, shape, ratio or layout when the app passes none. The generated colors, sizes, type styles and icon paths are in `ui/lib/src/tokens/tokens.g.dart`, exported by `package:acme_ui/tokens.dart`. Change their sources under `design/tokens` and `design/icons` and run `mise run tokens`.
 
 `TopBar`, `TabBar` and `BottomSheet` take `surface: Surface.glass`. A `GlassScene` shares the backdrop for its bars. A modal glass sheet reads the dimmed scene separately, and the covered bars become opaque until the sheet's exit completes. The native plugin listens for power and accessibility changes. The preview can select an available tier with `glass=blur` or `glass=solid`.
 

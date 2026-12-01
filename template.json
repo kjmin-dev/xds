@@ -26,6 +26,7 @@
     "flutter/ui/test/goldens",
     "docs/cli.md",
     "docs/library.md",
+    "docs/a2ui.md",
     "docs/web-library.md",
     "docs/compose-library.md",
     "docs/react-native-library.md",

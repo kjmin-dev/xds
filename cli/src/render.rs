@@ -203,8 +203,9 @@ pub fn with_wraps(
 }
 
 /// The component contract with only the selected clients, and without the components that
-/// none of them has, nor the differences that concern none of them. Written the way the rest of
-/// `design/` is.
+/// none of them has, nor the differences that concern none of them, nor what describes each
+/// component to an agent as A2UI: the A2UI catalogs and their generator stay in the template, so
+/// a project would keep entries that nothing reads. Written the way the rest of `design/` is.
 fn filter_components(
     contents: &[u8],
     manifest: &Manifest,
@@ -217,6 +218,9 @@ fn filter_components(
         )));
     };
     for component in components.iter_mut() {
+        if let Value::Object(component) = component {
+            component.shift_remove("a2ui");
+        }
         let Some(Value::Object(clients)) = component.get_mut("clients") else {
             continue;
         };

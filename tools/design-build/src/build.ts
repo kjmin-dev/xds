@@ -45,6 +45,10 @@ async function main(): Promise<number> {
   // @if template
   const { releaseVersion } = await import("../../../npm/release-version.ts");
   config.contractVersion = await releaseVersion(root);
+  // The A2UI catalogs are written from the component contract, not from the tokens, but they go
+  // stale the same way, so the same check keeps them current.
+  const { a2uiOutputs } = await import("../../../a2ui/catalog.ts");
+  outputs.push(...(await a2uiOutputs(root)));
   // @endif
   if (config.contractVersion) {
     const contract = themeContract(model, config.contractVersion);

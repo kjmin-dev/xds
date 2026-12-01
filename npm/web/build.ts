@@ -3,7 +3,8 @@
 //   node npm/web/build.ts [--out <dir>]
 //
 // @xds/tokens and @xds/core, and one package per framework (@xds/react, @xds/solid, @xds/vue,
-// @xds/svelte), all at the release version. They are built from the same sources the scaffold
+// @xds/svelte), all at the release version, with @xds/a2ui-react, which draws an agent's A2UI
+// surfaces with @xds/react. They are built from the same sources the scaffold
 // copies, and renamed from the placeholder `acme` to `xds` the way `xds create` renames a
 // project: package names, custom properties, utilities and part classes. Each framework package
 // carries two stylesheets: `styles.css`, finished, for an app with no build tools of xds's, and
@@ -42,6 +43,7 @@ const PACKAGES = {
   solid: { dir: "packages/ui-solid", from: "@acme/ui-solid", name: "@xds/solid" },
   vue: { dir: "packages/ui-vue", from: "@acme/ui-vue", name: "@xds/vue" },
   svelte: { dir: "packages/ui-svelte", from: "@acme/ui-svelte", name: "@xds/svelte" },
+  a2ui: { dir: "packages/a2ui-react", from: "@acme/a2ui-react", name: "@xds/a2ui-react" },
 } as const;
 type PackageKey = keyof typeof PACKAGES;
 const FRAMEWORKS: Framework[] = ["react", "solid", "vue", "svelte"];
@@ -54,6 +56,7 @@ const DESCRIPTIONS: Record<PackageKey, string> = {
   solid: "The xds design system's components for Solid.",
   vue: "The xds design system's components for Vue.",
   svelte: "The xds design system's components for Svelte.",
+  a2ui: "The xds design system as an A2UI catalog: an agent's surfaces drawn with @xds/react.",
 };
 
 // ----------------------------------------------------------------------------- helpers
@@ -198,6 +201,7 @@ async function buildJavaScript(key: PackageKey, dist: string) {
     case "tokens":
     case "core":
     case "react":
+    case "a2ui":
       await emitTypeScript(key, dist);
       return;
     case "solid": {
@@ -550,9 +554,10 @@ async function manifest(
       "design-tokens",
       "components",
       ...(key in { react: 1, solid: 1, vue: 1, svelte: 1 } ? [key] : []),
+      ...(key === "a2ui" ? ["a2ui", "react", "agent"] : []),
     ],
     license: PACKAGE_METADATA.license,
-    homepage: "https://github.com/kjmin-dev/xds/blob/main/docs/library.md",
+    homepage: `https://github.com/kjmin-dev/xds/blob/main/docs/${key === "a2ui" ? "a2ui-react" : "library"}.md`,
     bugs: PACKAGE_METADATA.bugs,
     repository: { ...PACKAGE_METADATA.repository, directory: PACKAGES[key].dir },
     type: "module",
@@ -616,6 +621,12 @@ function exportsOf(key: PackageKey): Record<string, unknown> {
         },
         ...STYLESHEETS,
       };
+    case "a2ui":
+      return {
+        ".": typed("./dist/index.d.ts", "./dist/index.js"),
+        "./preview": typed("./dist/preview.d.ts", "./dist/preview.js"),
+        "./styles.css": "./styles.css",
+      };
   }
 }
 
@@ -630,6 +641,28 @@ function readme(key: PackageKey): string {
   const docs = "https://github.com/kjmin-dev/xds/blob/main/docs/library.md";
   if (key === "core") {
     return `# ${name}\n\nWhat the xds web component libraries share. Install the package for your framework instead: \`@xds/react\`, \`@xds/solid\`, \`@xds/vue\` or \`@xds/svelte\`.\n\nSee [xds as a library](${docs}).\n`;
+  }
+  if (key === "a2ui") {
+    return [
+      `# ${name}`,
+      "",
+      "The xds design system as an [A2UI](https://a2ui.org) catalog: the surfaces an agent sends are drawn with the components of `@xds/react`, in the app's theme.",
+      "",
+      "```sh",
+      `npm install ${name} @xds/react @a2ui/react @a2ui/web_core zod`,
+      "```",
+      "",
+      "```js",
+      `import "@xds/react/styles.css";`,
+      `import "${name}/styles.css";`,
+      `import { xdsCatalog, xdsPointerCatalog } from "${name}";`,
+      "```",
+      "",
+      "Register the catalogs with A2UI's `MessageProcessor`, beside its basic catalog, and draw each surface with `A2uiSurface`. The stylesheet gives the basic catalog's components the app's colors, type and spacing.",
+      "",
+      "This package is a preview, as A2UI's renderers are. See [the guide](https://github.com/kjmin-dev/xds/blob/main/docs/a2ui-react.md).",
+      "",
+    ].join("\n");
   }
   if (key === "tokens") {
     return [
@@ -726,6 +759,11 @@ for (const key of Object.keys(PACKAGES) as PackageKey[]) {
       `${page.replace(/^(\/\*[\s\S]*?\*\/\s*)/, "$1@layer acme.base {\n")}}\n`,
     );
     extra.push("styles.css", "tailwind.css", "page.css");
+  }
+  if (key === "a2ui") {
+    // Plain CSS that reads the tokens' custom properties: nothing for Tailwind to compile.
+    await copyFile(join(root, PACKAGES.a2ui.dir, "src/styles.css"), join(target, "styles.css"));
+    extra.push("styles.css");
   }
   await writeJson(
     join(target, "package.json"),

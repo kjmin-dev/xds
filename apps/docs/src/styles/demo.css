@@ -1,5 +1,7 @@
 /* The stylesheet of a demo frame: the design system's own, exactly as an app imports it. */
 @import "@acme/ui/styles.css";
+/* The A2UI extension's: the basic catalog's components in the theme, for its example. */
+@import "@acme/a2ui-react/styles.css";
 
 @source "../demos";
 

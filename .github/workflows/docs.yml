@@ -32,6 +32,9 @@ on:
       # The touch-only components' examples draw its components with react-native-web.
       - packages/ui-native/**
       - packages/tokens/**
+      # The A2UI guide's example replays the extension's cases, and the site serves its catalogs.
+      - packages/a2ui-react/**
+      - a2ui/**
       - install.sh
       - .github/workflows/docs.yml
 

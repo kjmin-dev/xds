@@ -1,6 +1,6 @@
 # The A2UI extension
 
-This is a design, and nothing in it is built. It describes the first [extension](library.md#extensions) of the library: the component contract as a catalog that an agent can draw from, over [A2UI](https://a2ui.org/).
+This is the design of the first [extension](library.md#extensions) of the library, the component contract as a catalog that an agent can draw from over [A2UI](https://a2ui.org/), and the record of its work. Phases A0 to A2 are built: the catalogs, `xds a2ui catalog`, and `@xds/a2ui-react` with its cases and its consumer check. The package is not published yet. How an app uses it is in [A2UI for React](a2ui-react.md).
 
 An agent that answers with a form instead of a paragraph sends the app a description of the form, and the app draws it with its own components. A2UI is the format of that description. What an agent may name in it is a catalog: the components an app can draw, with their options. A renderer applies the agent's messages and draws each named component with the implementation the app registered for it.
 
@@ -14,7 +14,7 @@ Checked on 2026-12-01 against the pages under [Sources](#sources).
 | --- | --- |
 | The specification | v1.0 is current, and its page was last updated on 2026-06-08. It removed the `theme` property: color, type and spacing are the host's, and an agent chooses among semantic values such as a button's `variant` |
 | A catalog | A JSON Schema document with a `catalogId`, `components`, `functions` and optional `instructions` for the agent. The guide says to version the path of its URI on a breaking change. One surface may mix catalogs, each component naming its own with `@catalogId` |
-| The React renderer | `@a2ui/react` 0.16.1, for v0.9 to v1.0, with React 17 to 19 and `zod` as peers. An app writes implementations with `createComponentImplementation`, collects them in a `Catalog` and gives it to the `MessageProcessor`. The basic catalog's components are custom elements styled through `--a2ui-*` CSS variables. Whether an app may register its own implementation of one of them is not documented |
+| The React renderer | `@a2ui/react` 0.16.1, for v0.9 to v1.0, with React 17 to 19 and `zod` as peers. An app writes implementations with `createComponentImplementation`, collects them in a `Catalog` and gives it to the `MessageProcessor`. The basic catalog's components are custom elements styled through `--a2ui-*` CSS variables. Whether an app may register its own implementation of one of them is not documented. 0.17.0, with `@a2ui/web_core` 0.17.0, followed on 2026-12-01, and A2 is built on it |
 | Other official renderers | Lit and Angular; Flutter (`a2ui_flutter`, at v1.0), which takes a `CatalogImplementation`; SwiftUI; Jetpack Compose (`androidx.a2ui.compose`), on Android and at v0.9.1 |
 | Clients without an official renderer | Solid, Vue, Svelte, React Native and GPUI. The ecosystem page lists community renderers for Svelte and Compose Multiplatform at v1.0, for Vue at v0.9 and for React Native at v0.8, and none for Solid or in Rust |
 | A precedent | `material3-expressive-a2ui` puts a design system's components behind A2UI on `@a2ui/web_core`, and can be registered with `@a2ui/react` as a catalog |
@@ -30,6 +30,17 @@ Checked on 2026-12-01 against the pages under [Sources](#sources).
 | Parity | An [extension](library.md#extensions), outside the component contract | A client can have it only where a renderer exists |
 | First client | React | It has the official renderer, it is the default client of `xds create`, and the documentation site already draws live examples with it |
 | Upkeep | The current version of the specification, for at least six months after the first release | The renderer is 0.x, and v1.0 renamed keys and envelopes of v0.9.1 |
+
+## What A0 found
+
+Each question of A0 was answered in Google Chrome with `@a2ui/react` and `@a2ui/web_core` 0.17.0.
+
+| Question | Answer |
+| --- | --- |
+| One xds component from a stream | It works. `Catalog.fromJson` turns a catalog document into the schemas the renderer binds, and `createComponentImplementation` takes each with a view that draws the `@xds/react` component. A dynamic value bound to a path gets a setter (`setValue`, `setChecked`), an action becomes a function, and a list of children becomes their IDs. The React context reaches a child drawn with `buildChild`, so a Menu or a Tooltip around a Button drawn by the renderer opens from it. An item of a list whose schema is `oneOf` or `anyOf` is not resolved, so a Menu's separator is an item with `"separator": true` rather than a string. A component's ID must be a Unicode identifier (UAX #31): `menu_button`, not `menu-button` |
+| An app's implementations under the basic catalog's ID | It works. `basicCatalog.withEntries` keeps the basic catalog's ID, and an app's React implementation of `Text` drew in place of A2UI's, inside A2UI's own `Column`. A4 can be built |
+| The `--a2ui-*` variables | 139 custom properties, from `--a2ui-color-primary` and `--a2ui-spacing-m` to one group per component. Their defaults are a stylesheet the renderer adopts into the document, outside any cascade layer and with no specificity (`:where(:root)`), in `light-dark()`. The same stylesheet sets `color-scheme: light dark`, which wins over the published library's own rule for `data-theme`, since that one is in a cascade layer: the extension's stylesheet sets the mode again. The basic components draw in the light DOM, so their buttons and fields keep the browser's font unless the page resets them |
+| What the renderer adds to a bundle | A Vite production build of a React app is 67.6 KB, compressed with gzip. The renderer with the xds catalog adds 107.6 KB, and A2UI's basic catalog 30 KB more |
 
 ## What the extension is
 
@@ -61,14 +72,14 @@ The catalog is generated from `design/components.json`, and `mise run check:gene
 
 - **Descriptions.** A component's `purpose` and `accessibility` become its description and the catalog's `instructions`, so the rule that `primary` is used once per view reaches an agent as it reaches a person.
 - **Options.** Variants, sizes and tones become enumerations, and flags become booleans.
-- **What the contract lacks.** It does not say what type a field has, which props take a child, or which callback is an action. Each component gains an `a2ui` entry that names its bindable props, its child slots and its actions, checked against the React library's types. A component either has an entry or says why it stays out: a Toast or a Skeleton is the app's, not an agent's.
+- **What the contract lacks.** It does not say what type a field has, which props take a child, or which callback is an action. Each component gains an `a2ui` entry that types its props (a string, a list of items, a child, an action), names the value a person changes, which the renderer binds both ways, and says what the component does while a check fails: show the message as its error, as a field does, or be disabled, as a Button is. The React implementations, which pass the resolved props to the components, check the entries against the React library's types. A component either has an entry or says why it stays out: a Toast or a Skeleton is the app's, not an agent's, and a Sidebar, a TopBar or a TabBar is the app's own navigation.
 - **Layout and functions.** The catalog has no rows or columns and no functions of its own. A surface mixes catalogs: `Row`, `Column`, `List` and the functions come from the basic catalog, and the components from this one.
-- **Clients' differences.** The 36 components every client has are one catalog. The three touch-only and the two pointer-only components are two small catalogs, which a client registers when it has them.
+- **Clients' differences.** The components every client has are one catalog: 34 of the 36, without Toast and Skeleton. The touch-only and the pointer-only components are two small catalogs, which a client registers when it has them: BottomSheet, and Tooltip. An option only some clients have, such as the DateRangePicker's `doneLabel`, stays in the catalog, and its description says so.
 - **Versions.** The catalog's ID is a URI served by the documentation site, and its path carries the version, as A2UI's guide asks. Removing or renaming a component, an option or a value changes what an agent was prompted with, so it is breaking exactly as [the version policy](library.md#what-counts-as-breaking) says for the contract.
 
 ## The implementations on React
 
-The package is `@xds/a2ui-react`, a proposed name. In the template it is `packages/a2ui-react`.
+The package is `@xds/a2ui-react`. In the template it is `packages/a2ui-react`, and it stays there: `xds create` copies neither it nor the generator, and a new project's contract leaves out the `a2ui` entries.
 
 - For each component of the catalog, one `createComponentImplementation`: the schema comes from the generated catalog and is not written a second time, and the render passes the resolved props to the `@xds/react` component.
 - A component's callback sends its action. A field's value is bound both ways, as the renderer's own inputs are.
@@ -103,17 +114,17 @@ This is a later step, and it depends on the renderer accepting an app's implemen
 
 ## Documentation
 
-The extension has a page on the documentation site that replays recorded streams through the React renderer. No server and no model stand behind it.
+The extension has a page on the documentation site, [A2UI for React](a2ui-react.md), that replays the recorded streams through the React renderer. No server and no model stand behind it. The site also serves the catalogs at their IDs.
 
 ## Order of work
 
-| Phase | Work | Done when |
-| --- | --- | --- |
-| A0. Experiments | One xds component registered with `@a2ui/react` and drawn from a stream. Whether the basic catalog's ID takes an app's implementations. Which `--a2ui-*` variables exist. What the renderer adds to an app's bundle | Each has an answer |
-| A1. The catalog | The `a2ui` entries, the generator, the catalog documents, `xds a2ui catalog` and its MCP tool | The documents pass the core's validation and `check:generated` |
-| A2. React | `@xds/a2ui-react`, the stylesheet, the cases, the consumer check, the page on the site | The cases and the consumer check pass |
-| A3. First release | On the release train as `preview`. A row proposed for the ecosystem page's table of catalogs | The package is published |
-| A4. The basic catalog | Its components drawn with xds's, if A0 allows | The cases pass with the basic catalog |
+| Phase | Work | Done when | State |
+| --- | --- | --- | --- |
+| A0. Experiments | One xds component registered with `@a2ui/react` and drawn from a stream. Whether the basic catalog's ID takes an app's implementations. Which `--a2ui-*` variables exist. What the renderer adds to an app's bundle | Each has an answer | Done: [What A0 found](#what-a0-found) |
+| A1. The catalog | The `a2ui` entries, the generator, the catalog documents, `xds a2ui catalog` and its MCP tool | The documents pass the core's validation and `check:generated` | Done |
+| A2. React | `@xds/a2ui-react`, the stylesheet, the cases, the consumer check, the page on the site | The cases and the consumer check pass | Done |
+| A3. First release | On the release train as `preview`. A row proposed for the ecosystem page's table of catalogs | The package is published | Next |
+| A4. The basic catalog | Its components drawn with xds's, if A0 allows | The cases pass with the basic catalog | A0 allows it |
 
 Another client is added when its condition in [Which clients](#which-clients) holds and someone asks for it.
 
@@ -127,14 +138,14 @@ Three months after A3, the extension either has a sign from outside (an issue or
 - **Basic components cannot be replaced.** Then a surface of basic components is themed but is not drawn with xds's components, and the documentation says so.
 - **Peers.** The app adds the renderer and `zod`. They are declared, and nothing else is asked.
 - **A2UI may theme design systems itself.** Its roadmap plans declarative primitives styled to the design system. If that arrives, the stylesheet of this extension becomes smaller, which is the direction it should go.
-- **A large catalog.** 36 components with their instructions may be more than a prompt should carry. See the open questions.
+- **A large catalog.** 34 components with their instructions may be more than a prompt should carry. See the open questions.
 
 ## Open questions
 
-1. Whether `@a2ui/react` accepts an app's implementation of a basic component.
-2. Which contract components stay out of the catalog.
+1. Whether `@a2ui/react` accepts an app's implementation of a basic component. Answered by A0: it does.
+2. Which contract components stay out of the catalog. Answered by A1: Toast, Skeleton, Sidebar, TopBar and TabBar.
 3. How much of the catalog an agent needs in its prompt, and whether the catalog should be offered in parts.
-4. How the scaffold offers an extension: a target of its own in `template.json`, or a unit that a client's target may include.
+4. How the scaffold offers an extension: a target of its own in `template.json`, or a unit that a client's target may include. Until it is answered, the extension stays in the template, and a project has none of it.
 5. The contribution rules of the A2UI repository for work written with coding agents. Listing needs Google's contributor agreement.
 
 ## Not in this design

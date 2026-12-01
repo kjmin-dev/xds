@@ -1,0 +1,42 @@
+{
+  "name": "@acme/a2ui-react",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./preview": "./src/preview.tsx",
+    "./styles.css": "./src/styles.css"
+  },
+  "scripts": {
+    "dev": "vite dev",
+    "typecheck": "tsrs --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@a2ui/react": "^0.17.0",
+    "@a2ui/web_core": "^0.17.0",
+    "@acme/ui": "workspace:*",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@a2ui/react": "0.17.0",
+    "@a2ui/web_core": "0.17.0",
+    "@acme/tokens": "workspace:*",
+    "@acme/ui": "workspace:*",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "catalog:",
+    "@types/react-dom": "~19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "@vitest/browser-playwright": "^5.1.0",
+    "playwright": "^1.65.0",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tailwindcss": "^4.3.5",
+    "tsrs": "catalog:",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.0",
+    "zod": "3.25.76"
+  }
+}

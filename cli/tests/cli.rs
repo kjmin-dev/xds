@@ -613,6 +613,7 @@ fn mcp_serves_the_tools_over_stdio() {
     assert_eq!(
         names,
         [
+            "a2ui_catalog",
             "add",
             "component",
             "components",
@@ -646,6 +647,19 @@ fn mcp_serves_the_tools_over_stdio() {
             .expect("code")
             .contains("role=\"switch\"")
     );
+
+    // The A2UI catalog is the published document itself, which an agent writes messages from.
+    send(call(
+        40,
+        "a2ui_catalog",
+        serde_json::json!({ "name": "pointer" }),
+    ));
+    let catalog = result(&answer(40));
+    assert_eq!(
+        catalog["catalogId"],
+        "https://xds.studiocyf.app/a2ui/v1/pointer.json"
+    );
+    assert!(catalog["components"]["Tooltip"].is_object());
 
     // A tool that writes does nothing until it is told to.
     let directory = temp.path().join("project");

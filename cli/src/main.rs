@@ -1,6 +1,7 @@
 //! `xds` scaffolds a project from the cross-platform design system template: pick the client
 //! stacks, a name and a color theme, and get a repository that holds only those.
 
+mod a2ui;
 mod check_theme;
 mod commands;
 mod error;
@@ -77,6 +78,9 @@ enum Command {
     ExportTheme(check_theme::ExportArgs),
     /// Check a project: its record, its tokens, and whether the generated files are current
     Doctor(DoctorArgs),
+    /// The A2UI catalogs that describe the components to an agent
+    #[command(subcommand)]
+    A2ui(a2ui::Command),
     /// Serve the commands to an agent as a Model Context Protocol server on stdin and stdout
     Mcp,
 }
@@ -122,6 +126,7 @@ fn main() -> ExitCode {
         Command::CheckTheme(args) => check_theme::run(args, out),
         Command::ExportTheme(args) => check_theme::export(args, out),
         Command::Doctor(args) => inspect::doctor(args, out),
+        Command::A2ui(command) => a2ui::run(command, out),
         // The protocol owns stdout until the client hangs up; there is no result to print.
         Command::Mcp => {
             return match mcp::serve() {

@@ -49,8 +49,12 @@ const TEMPLATE_ONLY_PATHS: &[&str] = &[
     "docs/cli.md",
     "docs/library.md",
     "docs/a2ui.md",
+    "docs/a2ui-react.md",
+    "a2ui",
+    "packages/a2ui-react",
     "docs/images",
     ".github/workflows/release.yml",
+    ".github/workflows/a2ui.yml",
     "Cargo.lock",
     "pnpm-lock.yaml",
     "mise.lock",
@@ -1660,6 +1664,14 @@ fn creates_a_project_with_every_target() {
             "kotlin",
         ],
         &[],
+    );
+    // What describes the components to an agent as A2UI stays with the template's catalogs.
+    let contract = json(&tree, COMPONENTS_PATH);
+    let components = contract["components"].as_array().expect("components");
+    assert!(
+        components
+            .iter()
+            .all(|component| component.get("a2ui").is_none())
     );
     // Nothing of the template is lost: every embedded file is there, renamed.
     let names = Names::new("orbit", None).expect("a valid name");

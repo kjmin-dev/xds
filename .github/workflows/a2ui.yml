@@ -1,0 +1,26 @@
+name: A2UI
+
+# Fails when A2UI publishes a version of its specification newer than the one the extension's
+# catalogs are written for (a2ui/specification.ts). The extension keeps to the current version
+# (docs/a2ui.md), so a failure here is the task of moving to it.
+on:
+  workflow_dispatch:
+  schedule:
+    # Mondays, in the morning in Europe and the evening in Asia.
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  specification:
+    name: Specification version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: node
+      - run: node a2ui/specification.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

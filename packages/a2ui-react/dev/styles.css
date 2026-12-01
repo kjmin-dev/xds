@@ -1,0 +1,5 @@
+/* The components' stylesheet, with the page's own colors and font, and the extension's, as an
+   app takes them. */
+@import "@acme/ui/styles.css";
+@import "../src/styles.css";
+@import "./page.css";

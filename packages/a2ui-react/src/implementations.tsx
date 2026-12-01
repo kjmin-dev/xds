@@ -1,0 +1,506 @@
+// The xds components registered under the names of the catalogs. Each implementation takes the
+// props A2UI has resolved (values read from the data model, actions as functions, children as
+// IDs) and hands them to the @acme/ui component of the same name, which draws it as anywhere
+// else in the app: in the app's theme and modes, and with the app's Defaults for what the agent
+// leaves out.
+//
+// The props are typed from the generated catalogs, so the type checker holds each catalog to
+// the React library: an enumeration with a value the component does not take, or a prop of the
+// wrong type, does not compile.
+
+import { createComponentImplementation, type ReactComponentImplementation } from "@a2ui/react";
+import type { ComponentApi } from "@a2ui/web_core";
+import {
+  Accordion,
+  Avatar,
+  AvatarStack,
+  Badge,
+  Banner,
+  Button,
+  Card,
+  Checkbox,
+  Chip,
+  ChipBar,
+  CountBadge,
+  DatePicker,
+  DateRangePicker,
+  Dialog,
+  Divider,
+  EmptyState,
+  Icon,
+  IconButton,
+  ListRow,
+  MediaCard,
+  Menu,
+  ProgressBar,
+  RadioGroup,
+  SearchField,
+  SectionHeader,
+  SegmentedControl,
+  Select,
+  Slider,
+  Spinner,
+  Switch,
+  Tabs,
+  Text,
+  TextField,
+  Thumbnail,
+  Tooltip,
+} from "@acme/ui";
+import { Fragment, type ReactNode } from "react";
+import type {
+  ChildList,
+  CoreComponent,
+  PointerComponent,
+  ResolvedProps,
+} from "./generated/catalogs.ts";
+
+type BuildChild = (id: string, basePath?: string) => ReactNode;
+
+type View<Name extends keyof ResolvedProps> = (args: {
+  props: ResolvedProps[Name];
+  buildChild: BuildChild;
+}) => ReactNode;
+
+/** The views of a catalog's components, one for each: a missing one does not compile. */
+export type Views<Name extends keyof ResolvedProps> = { [Key in Name]: View<Key> };
+
+/** A child slot: the component the agent named, or nothing. */
+const child = (buildChild: BuildChild, id: string | undefined) =>
+  id === undefined ? undefined : buildChild(id);
+
+/**
+ * A list of children: the components the agent named, or one for each item of a list in the data
+ * model, each reading that item.
+ */
+function children(buildChild: BuildChild, list: ChildList | undefined): ReactNode {
+  if (!list || list.length === 0) return undefined;
+  return list.map((entry) =>
+    typeof entry === "string" ? (
+      <Fragment key={entry}>{buildChild(entry)}</Fragment>
+    ) : (
+      <Fragment key={`${entry.id} ${entry.basePath}`}>
+        {buildChild(entry.id, entry.basePath)}
+      </Fragment>
+    ),
+  );
+}
+
+/** An action, called the way a component calls its handler. */
+const send = (action: (() => Promise<void>) | undefined) =>
+  action === undefined ? undefined : () => void action();
+
+/** A day the components take: A2UI's value is any string until the agent's checks say more. */
+const day = (value: string | undefined) =>
+  value !== undefined && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : undefined;
+
+/**
+ * The message a field shows: what a failing check says, which comes from the person's input,
+ * before the agent's own error.
+ */
+const fieldError = (props: { error?: string; validationErrors?: readonly string[] }) =>
+  props.validationErrors?.[0] ?? props.error;
+
+/** A button is disabled while one of its checks fails, as A2UI's own Button is. */
+const blocked = (props: { disabled?: boolean; isValid?: boolean }) =>
+  props.disabled === true || props.isValid === false;
+
+/**
+ * A toggle that a person flips: when the agent bound `selected`, a press writes the other state
+ * before the action is sent, so the action's context reads the new one.
+ */
+const toggle =
+  (props: {
+    selected?: boolean;
+    setSelected: (value: boolean) => void;
+    onPress?: () => Promise<void>;
+  }) =>
+  () => {
+    if (props.selected !== undefined) props.setSelected(!props.selected);
+    void props.onPress?.();
+  };
+
+export const CORE_VIEWS: Views<CoreComponent> = {
+  Button: ({ props }) => (
+    <Button
+      variant={props.variant}
+      size={props.size}
+      iconStart={props.iconStart}
+      iconEnd={props.iconEnd}
+      disabled={blocked(props)}
+      loading={props.loading}
+      fullWidth={props.fullWidth}
+      selected={props.selected}
+      onPress={toggle(props)}
+    >
+      {props.label}
+    </Button>
+  ),
+  TextField: ({ props, buildChild }) => (
+    <TextField
+      label={props.label ?? ""}
+      value={props.value ?? ""}
+      onChange={props.setValue}
+      description={props.description}
+      error={fieldError(props)}
+      placeholder={props.placeholder}
+      leading={child(buildChild, props.leading)}
+      trailing={child(buildChild, props.trailing)}
+      rows={props.rows}
+      maxLength={props.maxLength}
+      disabled={props.disabled}
+      multiline={props.multiline}
+    />
+  ),
+  Text: ({ props }) => (
+    <Text variant={props.variant} tone={props.tone}>
+      {props.text}
+    </Text>
+  ),
+  Badge: ({ props }) => (
+    <Badge tone={props.tone} dot={props.dot} icon={props.icon}>
+      {props.label}
+    </Badge>
+  ),
+  CountBadge: ({ props, buildChild }) => (
+    <CountBadge count={props.count ?? 0} max={props.max} label={props.label}>
+      {child(buildChild, props.children)}
+    </CountBadge>
+  ),
+  Banner: ({ props }) => (
+    <Banner
+      tone={props.tone}
+      title={props.title}
+      action={
+        props.action && {
+          label: props.action.label ?? "",
+          onPress: () => void props.action?.onPress?.(),
+        }
+      }
+      onDismiss={send(props.onDismiss)}
+      dismissLabel={props.dismissLabel}
+    >
+      {props.message}
+    </Banner>
+  ),
+  Card: ({ props, buildChild }) => (
+    <Card
+      title={props.title}
+      description={props.description}
+      actions={children(buildChild, props.actions)}
+      media={child(buildChild, props.media)}
+      onPress={send(props.onPress)}
+      flush={props.flush}
+      selected={props.selected}
+    >
+      {children(buildChild, props.children)}
+    </Card>
+  ),
+  Divider: () => <Divider />,
+  Spinner: ({ props }) => <Spinner size={props.size} label={props.label} />,
+  Switch: ({ props }) => (
+    <Switch
+      label={props.label}
+      checked={props.checked ?? false}
+      onChange={props.setChecked}
+      disabled={props.disabled}
+    />
+  ),
+  Checkbox: ({ props }) => (
+    <Checkbox
+      label={props.label}
+      checked={props.checked ?? false}
+      onChange={props.setChecked}
+      disabled={props.disabled}
+    />
+  ),
+  SegmentedControl: ({ props }) => (
+    <SegmentedControl
+      options={(props.options ?? []).map((option) => ({
+        value: option.value ?? "",
+        label: option.label ?? "",
+      }))}
+      value={props.value ?? ""}
+      onChange={props.setValue}
+      aria-label={props.label ?? ""}
+      fullWidth={props.fullWidth}
+    />
+  ),
+  Avatar: ({ props }) => <Avatar name={props.name ?? ""} src={props.src} size={props.size} />,
+  AvatarStack: ({ props }) => (
+    <AvatarStack
+      people={(props.people ?? []).map((person) => ({ name: person.name ?? "", src: person.src }))}
+      max={props.max}
+      label={props.label}
+      size={props.size}
+    />
+  ),
+  ProgressBar: ({ props }) => <ProgressBar value={props.value ?? 0} label={props.label ?? ""} />,
+  Icon: ({ props }) =>
+    props.name === undefined ? null : (
+      <Icon name={props.name} label={props.label} size={props.size} filled={props.filled} />
+    ),
+  ListRow: ({ props, buildChild }) => (
+    <ListRow
+      title={props.title ?? ""}
+      description={props.description}
+      leading={child(buildChild, props.leading)}
+      trailing={child(buildChild, props.trailing)}
+      onPress={send(props.onPress)}
+      chevron={props.chevron}
+      disabled={props.disabled}
+      selected={props.selected}
+      compact={props.compact}
+    />
+  ),
+  IconButton: ({ props }) =>
+    props.icon === undefined ? null : (
+      <IconButton
+        icon={props.icon}
+        label={props.label ?? ""}
+        variant={props.variant}
+        size={props.size}
+        selected={props.selected}
+        disabled={blocked(props)}
+        loading={props.loading}
+        onPress={toggle(props)}
+      />
+    ),
+  Chip: ({ props }) => (
+    <Chip
+      label={props.label ?? ""}
+      iconStart={props.iconStart}
+      selected={props.selected}
+      disabled={props.disabled}
+      onPress={toggle(props)}
+    />
+  ),
+  ChipBar: ({ props, buildChild }) => (
+    <ChipBar label={props.label ?? ""}>{children(buildChild, props.children)}</ChipBar>
+  ),
+  Tabs: ({ props }) => (
+    <Tabs
+      items={(props.items ?? []).map((item) => ({
+        value: item.value ?? "",
+        label: item.label ?? "",
+        icon: item.icon,
+      }))}
+      value={props.value ?? ""}
+      onChange={props.setValue}
+      label={props.label ?? ""}
+      fullWidth={props.fullWidth}
+    />
+  ),
+  Menu: ({ props, buildChild }) => (
+    <Menu
+      trigger={child(buildChild, props.trigger)}
+      label={props.label ?? ""}
+      align={props.align}
+      items={(props.items ?? []).map((item) =>
+        item.separator
+          ? "separator"
+          : {
+              label: item.label ?? "",
+              icon: item.icon,
+              onSelect: () => void item.onSelect?.(),
+              danger: item.danger,
+              disabled: item.disabled,
+              selected: item.selected,
+            },
+      )}
+    />
+  ),
+  Dialog: ({ props, buildChild }) => (
+    <Dialog
+      open={props.open ?? false}
+      title={props.title ?? ""}
+      description={props.description}
+      dismissible={props.dismissible}
+      actions={children(buildChild, props.actions)}
+      onClose={() => {
+        props.setOpen(false);
+        void props.onClose?.();
+      }}
+    >
+      {children(buildChild, props.children)}
+    </Dialog>
+  ),
+  SearchField: ({ props }) => (
+    <SearchField
+      label={props.label ?? ""}
+      value={props.value ?? ""}
+      onChange={props.setValue}
+      onSubmit={send(props.onSubmit)}
+      placeholder={props.placeholder}
+      clearLabel={props.clearLabel}
+      disabled={props.disabled}
+    />
+  ),
+  RadioGroup: ({ props }) => (
+    <RadioGroup
+      label={props.label ?? ""}
+      options={(props.options ?? []).map((option) => ({
+        value: option.value ?? "",
+        label: option.label ?? "",
+        description: option.description,
+      }))}
+      value={props.value}
+      onChange={props.setValue}
+      error={fieldError(props)}
+      disabled={props.disabled}
+    />
+  ),
+  Select: ({ props }) => (
+    <Select
+      label={props.label ?? ""}
+      options={(props.options ?? []).map((option) => ({
+        value: option.value ?? "",
+        label: option.label ?? "",
+        description: option.description,
+      }))}
+      value={props.value}
+      onChange={props.setValue}
+      placeholder={props.placeholder}
+      description={props.description}
+      error={fieldError(props)}
+      disabled={props.disabled}
+    />
+  ),
+  DatePicker: ({ props }) => (
+    <DatePicker
+      label={props.label ?? ""}
+      value={day(props.value)}
+      onChange={props.setValue}
+      min={day(props.min)}
+      max={day(props.max)}
+      placeholder={props.placeholder}
+      description={props.description}
+      error={fieldError(props)}
+      previousLabel={props.previousLabel}
+      nextLabel={props.nextLabel}
+      disabled={props.disabled}
+    />
+  ),
+  DateRangePicker: ({ props }) => {
+    const start = day(props.value?.start);
+    const end = day(props.value?.end);
+    return (
+      <DateRangePicker
+        label={props.label ?? ""}
+        value={start && end ? { start, end } : undefined}
+        onChange={props.setValue}
+        min={day(props.min)}
+        max={day(props.max)}
+        minLength={props.minLength}
+        maxLength={props.maxLength}
+        placeholder={props.placeholder}
+        description={props.description}
+        error={fieldError(props)}
+        startLabel={props.startLabel}
+        endLabel={props.endLabel}
+        previousLabel={props.previousLabel}
+        nextLabel={props.nextLabel}
+        // `doneLabel` names the button of the touch clients' sheet, which the popup has not.
+        disabled={props.disabled}
+      />
+    );
+  },
+  Slider: ({ props }) => (
+    <Slider
+      label={props.label ?? ""}
+      value={props.value ?? props.min ?? 0}
+      onChange={props.setValue}
+      min={props.min}
+      max={props.max}
+      step={props.step}
+      disabled={props.disabled}
+      showValue={props.showValue}
+    />
+  ),
+  Thumbnail: ({ props }) => (
+    <Thumbnail
+      src={props.src}
+      alt={props.alt ?? ""}
+      ratio={props.ratio}
+      badge={props.badge}
+      progress={props.progress}
+    />
+  ),
+  MediaCard: ({ props, buildChild }) => (
+    <MediaCard
+      layout={props.layout}
+      src={props.src}
+      alt={props.alt}
+      ratio={props.ratio}
+      badge={props.badge}
+      progress={props.progress}
+      title={props.title ?? ""}
+      meta={props.meta}
+      leading={child(buildChild, props.leading)}
+      action={child(buildChild, props.action)}
+      onPress={send(props.onPress)}
+    />
+  ),
+  SectionHeader: ({ props }) => (
+    <SectionHeader
+      title={props.title ?? ""}
+      description={props.description}
+      icon={props.icon}
+      level={props.level}
+      action={
+        props.action && {
+          label: props.action.label ?? "",
+          onPress: () => void props.action?.onPress?.(),
+        }
+      }
+    />
+  ),
+  EmptyState: ({ props, buildChild }) =>
+    props.icon === undefined ? null : (
+      <EmptyState
+        icon={props.icon}
+        title={props.title ?? ""}
+        description={props.description}
+        action={child(buildChild, props.action)}
+      />
+    ),
+  Accordion: ({ props, buildChild }) => (
+    <Accordion
+      items={(props.items ?? []).map((item) => ({
+        value: item.value ?? "",
+        title: item.title ?? "",
+        description: item.description,
+        content: child(buildChild, item.content),
+      }))}
+      expanded={props.expanded ?? []}
+      onChange={props.setExpanded}
+      multiple={props.multiple}
+    />
+  ),
+};
+
+export const POINTER_VIEWS: Views<PointerComponent> = {
+  Tooltip: ({ props, buildChild }) => (
+    <Tooltip label={props.label ?? ""} shortcut={props.shortcut} placement={props.placement}>
+      {child(buildChild, props.children)}
+    </Tooltip>
+  ),
+};
+
+/**
+ * The components of a catalog as A2UI's React renderer takes them: each view under the API the
+ * catalog document gives it, so the schema an agent's message is checked against is the one
+ * the document publishes, not a copy of it.
+ */
+export function implementations<Name extends keyof ResolvedProps>(
+  apis: ReadonlyMap<string, ComponentApi>,
+  views: Views<Name>,
+): ReactComponentImplementation[] {
+  return (Object.entries(views) as [Name, View<Name>][]).map(([name, view]) => {
+    const api = apis.get(name);
+    if (!api) throw new Error(`The catalog has no ${name}`);
+    return createComponentImplementation(api, ({ props, buildChild }) =>
+      view({ props: props as unknown as ResolvedProps[Name], buildChild }),
+    );
+  });
+}

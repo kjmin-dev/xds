@@ -83,7 +83,28 @@
           "kind": "adapts",
           "note": "A capsule instead of a rounded rectangle, at the touch control heights: `size.button-radius` and `size.control` take their touch values. The web clients switch to them on a touch screen too (`pointer: coarse`); Compose keeps the pointer values on the desktop."
         }
-      ]
+      ],
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "description": "The text on the button. Say what pressing it does.",
+            "required": true
+          },
+          "iconStart": {
+            "type": "icon"
+          },
+          "iconEnd": {
+            "type": "icon"
+          },
+          "onPress": {
+            "type": "action",
+            "description": "Sent when the button is pressed. Leave it out of the trigger of a Menu, whose press opens the menu instead."
+          }
+        },
+        "value": "selected",
+        "checks": "disable"
+      }
     },
     {
       "name": "TextField",
@@ -147,6 +168,47 @@
           "source": "flutter/ui/lib/src/fields.dart",
           "symbol": "TextField"
         }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "string",
+            "description": "The text in the field. Bind it to a path, which the field writes as the person types.",
+            "required": true
+          },
+          "description": {
+            "type": "string",
+            "description": "A line under the label that says what to enter."
+          },
+          "error": {
+            "type": "string",
+            "description": "Says what is wrong with the value. A failing check shows its message here instead."
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "leading": {
+            "type": "child",
+            "description": "Inside the box, in front of the text: an icon or a unit."
+          },
+          "trailing": {
+            "type": "child",
+            "description": "Inside the box, after the text: an icon, a unit or a small button."
+          },
+          "rows": {
+            "type": "number",
+            "description": "The height of a multiline field, in lines."
+          },
+          "maxLength": {
+            "type": "number"
+          }
+        },
+        "value": "value",
+        "checks": "error"
       }
     },
     {
@@ -223,7 +285,16 @@
           "kind": "adapts",
           "note": "Compose takes the variant as the type role itself, `style = Typography.title`: the `TextStyle` that the `typography` tokens give each variant, rather than its name. A `Defaults` sets it the same way (`TextDefaults(style = …)`), and without one the text takes the type role of the component it is in."
         }
-      ]
+      ],
+      "a2ui": {
+        "props": {
+          "text": {
+            "type": "string",
+            "description": "The text to show.",
+            "required": true
+          }
+        }
+      }
     },
     {
       "name": "Badge",
@@ -282,6 +353,17 @@
           "source": "flutter/ui/lib/src/badges.dart",
           "symbol": "Badge"
         }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "icon": {
+            "type": "icon"
+          }
+        }
       }
     },
     {
@@ -333,6 +415,26 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/badges.dart",
           "symbol": "CountBadge"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "count": {
+            "type": "number",
+            "required": true
+          },
+          "max": {
+            "type": "number",
+            "description": "Above it the badge shows the maximum and a plus sign."
+          },
+          "label": {
+            "type": "string",
+            "description": "Says what is counted, for assistive technology, such as \"unread messages\"."
+          },
+          "children": {
+            "type": "child",
+            "description": "The component the count belongs to, such as an IconButton. Without it the badge stands alone."
+          }
         }
       }
     },
@@ -390,6 +492,41 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/badges.dart",
           "symbol": "Banner"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "message": {
+            "type": "string",
+            "required": true
+          },
+          "title": {
+            "type": "string"
+          },
+          "action": {
+            "type": "object",
+            "description": "A button in the banner.",
+            "props": {
+              "label": {
+                "type": "string",
+                "description": "The text of the button.",
+                "required": true
+              },
+              "onPress": {
+                "type": "action",
+                "description": "Sent when the button is pressed.",
+                "required": true
+              }
+            }
+          },
+          "onDismiss": {
+            "type": "action",
+            "description": "Sent when the banner's dismiss button is pressed. Without it there is no dismiss button."
+          },
+          "dismissLabel": {
+            "type": "string",
+            "description": "Names the dismiss button for assistive technology."
+          }
         }
       }
     },
@@ -455,6 +592,32 @@
           "source": "flutter/ui/lib/src/cards.dart",
           "symbol": "Card"
         }
+      },
+      "a2ui": {
+        "props": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "actions": {
+            "type": "children",
+            "description": "Buttons in the card's header. Left out of a card that has onPress."
+          },
+          "media": {
+            "type": "child",
+            "description": "A picture at the top of the card, such as a Thumbnail."
+          },
+          "onPress": {
+            "type": "action",
+            "description": "Makes the whole card a button."
+          },
+          "children": {
+            "type": "children",
+            "description": "What the card holds, under its header."
+          }
+        }
       }
     },
     {
@@ -499,6 +662,9 @@
           "source": "flutter/ui/lib/src/indicators.dart",
           "symbol": "Divider"
         }
+      },
+      "a2ui": {
+        "props": {}
       }
     },
     {
@@ -561,7 +727,15 @@
           "kind": "system",
           "note": "React Native draws the platform's own spinner at the size of the `size.spinner-*` tokens. iOS draws its spinner in two sizes only, so there `lg` is the large one, as `md` is."
         }
-      ]
+      ],
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "description": "Says what is loading, for assistive technology."
+          }
+        }
+      }
     },
     {
       "name": "Switch",
@@ -617,6 +791,15 @@
           "source": "flutter/ui/lib/src/choices.dart",
           "symbol": "Switch"
         }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          }
+        },
+        "value": "checked"
       }
     },
     {
@@ -673,6 +856,15 @@
           "source": "flutter/ui/lib/src/choices.dart",
           "symbol": "Checkbox"
         }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          }
+        },
+        "value": "checked"
       }
     },
     {
@@ -728,6 +920,38 @@
           "source": "flutter/ui/lib/src/choices.dart",
           "symbol": "SegmentedControl"
         }
+      },
+      "a2ui": {
+        "props": {
+          "options": {
+            "type": "list",
+            "description": "Two to five choices.",
+            "item": {
+              "value": {
+                "type": "key",
+                "description": "What the option stands for: the value that is bound when it is chosen.",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "description": "The text of the option.",
+                "required": true
+              }
+            },
+            "required": true
+          },
+          "value": {
+            "type": "string",
+            "description": "The value of the chosen option.",
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "description": "Names the control for assistive technology.",
+            "required": true
+          }
+        },
+        "value": "value"
       }
     },
     {
@@ -783,6 +1007,19 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/avatars.dart",
           "symbol": "Avatar"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "name": {
+            "type": "string",
+            "description": "Whose picture it is. Without a picture the avatar shows the name's initials.",
+            "required": true
+          },
+          "src": {
+            "type": "string",
+            "description": "The address of the picture."
+          }
         }
       }
     },
@@ -841,6 +1078,32 @@
           "source": "flutter/ui/lib/src/avatars.dart",
           "symbol": "AvatarStack"
         }
+      },
+      "a2ui": {
+        "props": {
+          "people": {
+            "type": "list",
+            "item": {
+              "name": {
+                "type": "string",
+                "required": true
+              },
+              "src": {
+                "type": "string",
+                "description": "The address of the picture."
+              }
+            },
+            "required": true
+          },
+          "max": {
+            "type": "number",
+            "description": "How many avatars to show before a count of the rest."
+          },
+          "label": {
+            "type": "string",
+            "description": "Names the group for assistive technology."
+          }
+        }
       }
     },
     {
@@ -889,6 +1152,20 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/indicators.dart",
           "symbol": "ProgressBar"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "value": {
+            "type": "number",
+            "description": "From 0 to 1.",
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "description": "Says what is progressing.",
+            "required": true
+          }
         }
       }
     },
@@ -948,6 +1225,18 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/icon.dart",
           "symbol": "Icon"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "name": {
+            "type": "icon",
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "description": "Names the icon for assistive technology. Leave it out of an icon that only decorates."
+          }
         }
       }
     },
@@ -1013,6 +1302,29 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/cards.dart",
           "symbol": "ListRow"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "title": {
+            "type": "string",
+            "required": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "leading": {
+            "type": "child",
+            "description": "In front of the text, such as an Avatar or an Icon."
+          },
+          "trailing": {
+            "type": "child",
+            "description": "After the text, such as a Badge or a Switch."
+          },
+          "onPress": {
+            "type": "action",
+            "description": "Makes the row a button."
+          }
         }
       }
     },
@@ -1096,7 +1408,26 @@
           "kind": "adapts",
           "note": "A circle instead of a rounded square, at the touch control heights: it takes Button's corner, `size.button-radius`, and `size.control` at their touch values. The web clients switch to them on a touch screen too (`pointer: coarse`); Compose keeps the pointer values on the desktop."
         }
-      ]
+      ],
+      "a2ui": {
+        "props": {
+          "icon": {
+            "type": "icon",
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "description": "Names the button: it has no visible text. Say what pressing it does.",
+            "required": true
+          },
+          "onPress": {
+            "type": "action",
+            "description": "Sent when the button is pressed. Leave it out of the trigger of a Menu, whose press opens the menu instead."
+          }
+        },
+        "value": "selected",
+        "checks": "disable"
+      }
     },
     {
       "name": "Chip",
@@ -1156,6 +1487,22 @@
           "source": "flutter/ui/lib/src/choices.dart",
           "symbol": "Chip"
         }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "iconStart": {
+            "type": "icon"
+          },
+          "onPress": {
+            "type": "action",
+            "description": "Sent when the chip is pressed, after a bound `selected` has changed."
+          }
+        },
+        "value": "selected"
       }
     },
     {
@@ -1204,6 +1551,20 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/choices.dart",
           "symbol": "ChipBar"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "description": "Names the group of chips for assistive technology.",
+            "required": true
+          },
+          "children": {
+            "type": "children",
+            "description": "The Chips.",
+            "required": true
+          }
         }
       }
     },
@@ -1263,6 +1624,40 @@
           "source": "flutter/ui/lib/src/choices.dart",
           "symbol": "Tabs"
         }
+      },
+      "a2ui": {
+        "props": {
+          "items": {
+            "type": "list",
+            "item": {
+              "value": {
+                "type": "key",
+                "description": "What the option stands for: the value that is bound when it is chosen.",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "description": "The text of the option.",
+                "required": true
+              },
+              "icon": {
+                "type": "icon"
+              }
+            },
+            "required": true
+          },
+          "value": {
+            "type": "string",
+            "description": "The value of the selected tab.",
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "description": "Names the tab list for assistive technology.",
+            "required": true
+          }
+        },
+        "value": "value"
       }
     },
     {
@@ -1329,7 +1724,64 @@
           "kind": "adapts",
           "note": "Opens as a BottomSheet titled with `label`, its items full list rows, instead of a popup of compact rows lined up with the trigger, so `align` changes nothing. A tap outside, a drag down or Back closes it without choosing. Compose on the desktop opens the popup, as the pointer clients do."
         }
-      ]
+      ],
+      "a2ui": {
+        "props": {
+          "trigger": {
+            "type": "child",
+            "description": "The Button or IconButton that opens the menu, with no onPress of its own.",
+            "required": true
+          },
+          "items": {
+            "type": "list",
+            "description": "The items in order. An item is either an action, with a label and onSelect, or `{\"separator\": true}`, a line between groups.",
+            "item": {
+              "separator": {
+                "type": "enum",
+                "description": "Makes the item a line between groups. It then takes nothing else.",
+                "values": [
+                  true
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "icon"
+              },
+              "onSelect": {
+                "type": "action",
+                "description": "Sent when the item is chosen."
+              },
+              "danger": {
+                "type": "boolean",
+                "description": "For an action that destroys."
+              },
+              "disabled": {
+                "type": "boolean"
+              },
+              "selected": {
+                "type": "boolean",
+                "description": "Shows a check mark beside the item."
+              }
+            },
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "description": "Names the menu for assistive technology.",
+            "required": true
+          },
+          "align": {
+            "type": "enum",
+            "description": "Which edge of the trigger the menu lines up with.",
+            "values": [
+              "start",
+              "end"
+            ]
+          }
+        }
+      }
     },
     {
       "name": "Dialog",
@@ -1400,7 +1852,31 @@
           "kind": "system",
           "note": "The browser draws the scrollbar of a body that does not fit, in its own colors and by the platform's rule for when one shows. GPUI draws its own in the dialog's padding: no track, and a thumb of `color.border.strong`, which is `color.text.secondary` under the pointer."
         }
-      ]
+      ],
+      "a2ui": {
+        "props": {
+          "title": {
+            "type": "string",
+            "required": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "children": {
+            "type": "children",
+            "description": "What the dialog holds, under its description."
+          },
+          "actions": {
+            "type": "children",
+            "description": "The dialog's buttons, at its foot."
+          },
+          "onClose": {
+            "type": "action",
+            "description": "Sent when the dialog closes, after a bound `open` has become false."
+          }
+        },
+        "value": "open"
+      }
     },
     {
       "name": "Toast",
@@ -1456,6 +1932,9 @@
           "source": "flutter/ui/lib/src/modals.dart",
           "symbol": "Toast"
         }
+      },
+      "a2ui": {
+        "omit": "A toast reports what the app did, and the app decides when one shows. A surface that needs to say something keeps it on screen with a Banner."
       }
     },
     {
@@ -1495,6 +1974,30 @@
         "desktop-gpui": {
           "source": "crates/acme-ui/src/overlays.rs",
           "symbol": "tooltip"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "shortcut": {
+            "type": "string",
+            "description": "A keyboard shortcut shown after the label, such as \"⌘K\"."
+          },
+          "placement": {
+            "type": "enum",
+            "values": [
+              "top",
+              "bottom"
+            ]
+          },
+          "children": {
+            "type": "child",
+            "description": "The component the tooltip describes, such as an IconButton.",
+            "required": true
+          }
         }
       }
     },
@@ -1551,6 +2054,9 @@
           "source": "flutter/ui/lib/src/indicators.dart",
           "symbol": "Skeleton"
         }
+      },
+      "a2ui": {
+        "omit": "A skeleton stands in for content the app is loading. An agent sends its content when it has it, and the surface draws nothing for a component that has not arrived."
       }
     },
     {
@@ -1610,6 +2116,31 @@
           "source": "flutter/ui/lib/src/fields.dart",
           "symbol": "SearchField"
         }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "string",
+            "description": "The query. Bind it to a path, which the field writes as the person types.",
+            "required": true
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "onSubmit": {
+            "type": "action",
+            "description": "Sent when the person submits the query with Enter."
+          },
+          "clearLabel": {
+            "type": "string",
+            "description": "Names the clear button for assistive technology."
+          }
+        },
+        "value": "value"
       }
     },
     {
@@ -1669,6 +2200,44 @@
           "source": "flutter/ui/lib/src/choices.dart",
           "symbol": "RadioGroup"
         }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "options": {
+            "type": "list",
+            "item": {
+              "value": {
+                "type": "key",
+                "description": "What the option stands for: the value that is bound when it is chosen.",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "description": "The text of the option.",
+                "required": true
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": true
+          },
+          "value": {
+            "type": "string",
+            "description": "The value of the chosen option. Bind it to a path, which the group writes.",
+            "required": true
+          },
+          "error": {
+            "type": "string",
+            "description": "Says what is wrong with the choice. A failing check shows its message here instead."
+          }
+        },
+        "value": "value",
+        "checks": "error"
       }
     },
     {
@@ -1748,7 +2317,52 @@
           "kind": "system",
           "note": "The browser draws the scrollbar of the list, thin and tinted with the text color where the browser allows. GPUI draws its own over the list's edge: no track, and a thumb of `color.border.strong`, which is `color.text.secondary` under the pointer."
         }
-      ]
+      ],
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "options": {
+            "type": "list",
+            "item": {
+              "value": {
+                "type": "key",
+                "description": "What the option stands for: the value that is bound when it is chosen.",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "description": "The text of the option.",
+                "required": true
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": true
+          },
+          "value": {
+            "type": "string",
+            "description": "The value of the chosen option. Bind it to a path, which the select writes.",
+            "required": true
+          },
+          "placeholder": {
+            "type": "string",
+            "description": "Shown while nothing is chosen."
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string",
+            "description": "Says what is wrong with the choice. A failing check shows its message here instead."
+          }
+        },
+        "value": "value",
+        "checks": "error"
+      }
     },
     {
       "name": "DatePicker",
@@ -1824,7 +2438,49 @@
           "kind": "adapts",
           "note": "The calendar opens in a BottomSheet titled with `label` instead of a popup under the field, its days at the touch value of `size.calendar-day` (48) unless seven of them are wider than the sheet. A tap outside, a drag down or Back closes it without choosing. Compose on the desktop opens the popup, as the pointer clients do. The web clients keep the popup on a touch screen, with the touch day size (`pointer: coarse`)."
         }
-      ]
+      ],
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "date",
+            "description": "The chosen day. Bind it to a path, which the picker writes.",
+            "required": true
+          },
+          "min": {
+            "type": "date",
+            "description": "The first day that can be chosen."
+          },
+          "max": {
+            "type": "date",
+            "description": "The last day that can be chosen."
+          },
+          "placeholder": {
+            "type": "string",
+            "description": "Shown while no day is chosen."
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string",
+            "description": "Says what is wrong with the day. A failing check shows its message here instead."
+          },
+          "previousLabel": {
+            "type": "string",
+            "description": "Names the button that shows the previous month."
+          },
+          "nextLabel": {
+            "type": "string",
+            "description": "Names the button that shows the next month."
+          }
+        },
+        "value": "value",
+        "checks": "error"
+      }
     },
     {
       "name": "DateRangePicker",
@@ -1925,7 +2581,69 @@
           "kind": "adapts",
           "note": "Where the platform has no formatter for a range of days (GPUI, Compose on the desktop JVM, and React Native, whose JavaScript engine Hermes has none), the field shows both days in the medium form joined by an en dash, \"Mar 10, 2026 – Mar 14, 2026\", where the others shorten what the two share, \"Mar 10 – 14, 2026\"."
         }
-      ]
+      ],
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "dateRange",
+            "description": "The chosen days. Bind it to a path, which the picker writes.",
+            "required": true
+          },
+          "min": {
+            "type": "date",
+            "description": "The first day that can be chosen."
+          },
+          "max": {
+            "type": "date",
+            "description": "The last day that can be chosen."
+          },
+          "minLength": {
+            "type": "number",
+            "description": "The fewest days a range may have."
+          },
+          "maxLength": {
+            "type": "number",
+            "description": "The most days a range may have."
+          },
+          "placeholder": {
+            "type": "string",
+            "description": "Shown while no range is chosen."
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string",
+            "description": "Says what is wrong with the range. A failing check shows its message here instead."
+          },
+          "startLabel": {
+            "type": "string",
+            "description": "Names the first day of the range."
+          },
+          "endLabel": {
+            "type": "string",
+            "description": "Names the last day of the range."
+          },
+          "previousLabel": {
+            "type": "string",
+            "description": "Names the button that shows the previous month."
+          },
+          "nextLabel": {
+            "type": "string",
+            "description": "Names the button that shows the next month."
+          },
+          "doneLabel": {
+            "type": "string",
+            "description": "Names the button that closes the calendar."
+          }
+        },
+        "value": "value",
+        "checks": "error"
+      }
     },
     {
       "name": "Slider",
@@ -1986,6 +2704,32 @@
           "source": "flutter/ui/lib/src/slider.dart",
           "symbol": "Slider"
         }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "number",
+            "description": "Bind it to a path, which the slider writes.",
+            "required": true
+          },
+          "min": {
+            "type": "number",
+            "description": "0 unless given."
+          },
+          "max": {
+            "type": "number",
+            "description": "100 unless given."
+          },
+          "step": {
+            "type": "number",
+            "description": "1 unless given."
+          }
+        },
+        "value": "value"
       }
     },
     {
@@ -2044,6 +2788,27 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/cards.dart",
           "symbol": "Thumbnail"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "src": {
+            "type": "string",
+            "description": "The address of the picture."
+          },
+          "alt": {
+            "type": "string",
+            "description": "Describes the picture for assistive technology.",
+            "required": true
+          },
+          "badge": {
+            "type": "string",
+            "description": "A short text over the corner, such as a duration."
+          },
+          "progress": {
+            "type": "number",
+            "description": "How much has been watched, from 0 to 1, as a bar along the bottom."
+          }
         }
       }
     },
@@ -2112,6 +2877,55 @@
           "source": "flutter/ui/lib/src/cards.dart",
           "symbol": "MediaCard"
         }
+      },
+      "a2ui": {
+        "props": {
+          "src": {
+            "type": "string",
+            "description": "The address of the picture."
+          },
+          "alt": {
+            "type": "string",
+            "description": "Describes the picture for assistive technology."
+          },
+          "ratio": {
+            "type": "enum",
+            "values": [
+              "16:9",
+              "1:1",
+              "4:3",
+              "9:16"
+            ]
+          },
+          "badge": {
+            "type": "string",
+            "description": "A short text over the picture's corner, such as a duration."
+          },
+          "progress": {
+            "type": "number",
+            "description": "How much has been watched, from 0 to 1."
+          },
+          "title": {
+            "type": "string",
+            "required": true
+          },
+          "meta": {
+            "type": "strings",
+            "description": "Short facts under the title, such as a channel and a date."
+          },
+          "leading": {
+            "type": "child",
+            "description": "In front of the text, such as an Avatar."
+          },
+          "action": {
+            "type": "child",
+            "description": "A control beside the text, such as an IconButton that opens a Menu."
+          },
+          "onPress": {
+            "type": "action",
+            "description": "Makes the card a button."
+          }
+        }
       }
     },
     {
@@ -2164,6 +2978,48 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/sections.dart",
           "symbol": "SectionHeader"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "title": {
+            "type": "string",
+            "required": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "icon"
+          },
+          "action": {
+            "type": "object",
+            "description": "A button at the end of the header, such as \"See all\".",
+            "props": {
+              "label": {
+                "type": "string",
+                "description": "The text of the button.",
+                "required": true
+              },
+              "onPress": {
+                "type": "action",
+                "description": "Sent when the button is pressed.",
+                "required": true
+              }
+            }
+          },
+          "level": {
+            "type": "enum",
+            "description": "The heading level, 2 unless given.",
+            "values": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
         }
       }
     },
@@ -2228,7 +3084,10 @@
           "kind": "system",
           "note": "The browser draws the scrollbar of the places when they do not fit, in its own colors and by the platform's rule for when one shows. GPUI draws its own over the sidebar's padding: no track, and a thumb of `color.border.strong`, which is `color.text.secondary` under the pointer."
         }
-      ]
+      ],
+      "a2ui": {
+        "omit": "The sidebar is the app's own navigation, around every surface an agent draws."
+      }
     },
     {
       "name": "EmptyState",
@@ -2279,6 +3138,25 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/sections.dart",
           "symbol": "EmptyState"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "icon": {
+            "type": "icon",
+            "required": true
+          },
+          "title": {
+            "type": "string",
+            "required": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "action": {
+            "type": "child",
+            "description": "A button that gets the person started."
+          }
         }
       }
     },
@@ -2338,6 +3216,40 @@
           "source": "flutter/ui/lib/src/sections.dart",
           "symbol": "Accordion"
         }
+      },
+      "a2ui": {
+        "props": {
+          "items": {
+            "type": "list",
+            "item": {
+              "value": {
+                "type": "key",
+                "description": "Names the item in `expanded`.",
+                "required": true
+              },
+              "title": {
+                "type": "string",
+                "required": true
+              },
+              "description": {
+                "type": "string",
+                "description": "A line under the title, shown whether the item is open or not."
+              },
+              "content": {
+                "type": "child",
+                "description": "What the item shows while it is open.",
+                "required": true
+              }
+            },
+            "required": true
+          },
+          "expanded": {
+            "type": "strings",
+            "description": "The values of the open items. Bind it to a path, which the accordion writes.",
+            "required": true
+          }
+        },
+        "value": "expanded"
       }
     },
     {
@@ -2389,7 +3301,10 @@
           "kind": "system",
           "note": "On iOS 26 and later, the content sits inside a system Liquid Glass view when transparency is allowed. Earlier iOS and Android 33 or later can blur the marked backdrop. Power saving, accessibility settings, low-memory Android devices and an unmarked backdrop use the opaque fallback."
         }
-      ]
+      ],
+      "a2ui": {
+        "omit": "The top bar is the app's own navigation, above every surface an agent draws."
+      }
     },
     {
       "name": "TabBar",
@@ -2439,7 +3354,10 @@
           "kind": "system",
           "note": "On iOS 26 and later, the content sits inside a system Liquid Glass view when transparency is allowed. Earlier iOS and Android 33 or later can blur the marked backdrop. Power saving, accessibility settings, low-memory Android devices and an unmarked backdrop use the opaque fallback."
         }
-      ]
+      ],
+      "a2ui": {
+        "omit": "The tab bar is the app's own navigation, below every surface an agent draws."
+      }
     },
     {
       "name": "BottomSheet",
@@ -2492,7 +3410,20 @@
           "kind": "system",
           "note": "On iOS 26 and later, the content sits inside a system Liquid Glass view when transparency is allowed. Earlier iOS and Android 33 or later can blur the marked backdrop. Power saving, accessibility settings, low-memory Android devices and an unmarked backdrop use the opaque fallback."
         }
-      ]
+      ],
+      "a2ui": {
+        "props": {
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "children",
+            "description": "What the sheet holds.",
+            "required": true
+          }
+        },
+        "value": "open"
+      }
     }
   ]
 }

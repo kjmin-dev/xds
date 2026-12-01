@@ -503,7 +503,7 @@ const libraryLinks: [RegExp, string][] = [
   [/\]\(gpui-library\.md(#[^)]+)?\)/g, "](/libraries/gpui/$1)"],
   [/\]\(flutter-library\.md(#[^)]+)?\)/g, "](/libraries/flutter/$1)"],
   // A design that is not built is read in the repository, not on the site.
-  [/\]\(agent-ui\.md(#[^)]+)?\)/g, `](${REPO}/docs/agent-ui.md$1)`],
+  [/\]\(a2ui\.md(#[^)]+)?\)/g, `](${REPO}/docs/a2ui.md$1)`],
   [/\]\(cli\.md#xds-check-theme-file\)/g, "](/cli/commands/#xds-check-theme-file)"],
   [/\]\(cli\.md#rehearsing-a-release\)/g, "](/cli/releasing/#rehearsing-a-release)"],
   [/\]\(\.\.\/([^)]+)\)/g, `](${REPO}/$1)`],

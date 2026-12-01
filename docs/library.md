@@ -154,7 +154,7 @@ The contract is the components. A package that is built on them without being on
 - It has its own table of the channels that have it, each `preview` or `stable`. A release is complete without it on the channels that lack it, so principle 2 holds for the contract and not for extensions.
 - It takes every color, size and spacing from the tokens of the theme contract, so a theme that passes the checker needs nothing more for it.
 
-No extension is built. The first design is [xds for agent-drawn interfaces](agent-ui.md): A2UI renderers for Solid and GPUI, and after them a chat kit over AG-UI.
+No extension is built. The first design is [the A2UI extension](a2ui.md): the contract as a catalog an agent can draw from, on the renderers A2UI maintains.
 
 ## Versions
 

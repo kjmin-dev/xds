@@ -48,6 +48,7 @@ const TEMPLATE_ONLY_PATHS: &[&str] = &[
     "LICENSE",
     "docs/cli.md",
     "docs/library.md",
+    "docs/agent-ui.md",
     "docs/images",
     ".github/workflows/release.yml",
     "Cargo.lock",

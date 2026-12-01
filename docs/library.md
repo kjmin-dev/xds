@@ -37,6 +37,7 @@ The two are the same components at the same version. A team may start with the l
 | Platform peer | Something the app must already have, at a version in a stated range: the framework, the UI toolkit |
 | Support window | The range of platform peer versions a release is tested against |
 | Stability level | `preview` or `stable`, per channel. It says how much the channel's own platform may still force breaking changes |
+| Extension | A package built on the components that is not one of them. It is outside the component contract, and says which channels have it |
 
 ## Channels
 
@@ -144,6 +145,16 @@ The aim is to offer no less than the systems apps already know, short of changin
 | Take the sources | No | No | No | No | No | Layer 8 |
 
 The one deliberate gap is new variants declared in the theme. It is the feature that makes two apps' "Button" differ in ways a shared contract cannot describe.
+
+## Extensions
+
+The contract is the components. A package that is built on them without being one of them is an extension.
+
+- It carries the release train's version, and is built from the same sources the scaffold copies, as the components are.
+- It has its own table of the channels that have it, each `preview` or `stable`. A release is complete without it on the channels that lack it, so principle 2 holds for the contract and not for extensions.
+- It takes every color, size and spacing from the tokens of the theme contract, so a theme that passes the checker needs nothing more for it.
+
+No extension is built. The first design is [xds for agent-drawn interfaces](agent-ui.md): A2UI renderers for Solid and GPUI, and after them a chat kit over AG-UI.
 
 ## Versions
 

@@ -1,6 +1,7 @@
 // Writes the pages that have a source elsewhere in the repository, so they cannot drift from it:
 //
 //   docs/cli.md, docs/design-system.md     ->  src/content/docs/cli, design-system
+//   docs/library.md, docs/*-library.md     ->  src/content/docs/libraries
 //   design/tokens, design/themes           ->  src/content/docs/tokens
 //   scripts/components.ts, template.json,
 //   design/components.json, captures.json  ->  src/content/docs/components, src/generated
@@ -76,6 +77,15 @@ type Plan = {
   intro?: boolean;
 };
 
+function assertNoBrokenLinks(source: string, body: string) {
+  const unresolved = [...body.matchAll(/\]\(((?:\.\.\/|[^)\s/]+?\.md(?:#[^)\s]*)?))\)/g)].map(
+    ([, target]) => target,
+  );
+  if (unresolved.length > 0) {
+    throw new Error(`${source}: unresolved relative link(s): ${unresolved.join(", ")}`);
+  }
+}
+
 async function guide(source: string, directory: string, plan: Plan[], links: [RegExp, string][]) {
   const parsed = sections(await readFile(join(root, source), "utf8"));
   const used = new Set<string>();
@@ -90,6 +100,7 @@ async function guide(source: string, directory: string, plan: Plan[], links: [Re
     let body = parts.length === 1 && first ? promote(first.body) : join2(parts);
     if (entry.intro) body = `${parsed.intro}\n\n${body}`;
     for (const [pattern, replacement] of links) body = body.replace(pattern, replacement);
+    assertNoBrokenLinks(source, body);
     await page(
       `${directory}/${entry.path}.md`,
       { title: entry.title, description: entry.description, order: index + 1 },
@@ -101,6 +112,19 @@ async function guide(source: string, directory: string, plan: Plan[], links: [Re
   if (missed.length > 0) {
     throw new Error(`${source}: no page takes the section(s) ${missed.join(", ")}`);
   }
+}
+
+/** Publishes one Markdown document as a single Starlight page, stripping its top-level heading. */
+async function docPage(
+  source: string,
+  destination: string,
+  frontmatter: { title: string; description: string; order: number },
+  links: [RegExp, string][],
+) {
+  let body = (await readFile(join(root, source), "utf8")).replace(/^# .*\n+/, "").trim();
+  for (const [pattern, replacement] of links) body = body.replace(pattern, replacement);
+  assertNoBrokenLinks(source, body);
+  await page(destination, frontmatter, body);
 }
 
 // ---------------------------------------------------------------- tokens
@@ -467,9 +491,21 @@ async function components() {
 
 // ---------------------------------------------------------------- run
 
-for (const directory of ["cli", "design-system", "tokens", "components"]) {
+for (const directory of ["cli", "libraries", "design-system", "tokens", "components"]) {
   await rm(join(content, directory), { recursive: true, force: true });
 }
+
+const libraryLinks: [RegExp, string][] = [
+  [/\]\(library\.md(#[^)]+)?\)/g, "](/libraries/overview/$1)"],
+  [/\]\(web-library\.md(#[^)]+)?\)/g, "](/libraries/web/$1)"],
+  [/\]\(react-native-library\.md(#[^)]+)?\)/g, "](/libraries/react-native/$1)"],
+  [/\]\(compose-library\.md(#[^)]+)?\)/g, "](/libraries/compose/$1)"],
+  [/\]\(gpui-library\.md(#[^)]+)?\)/g, "](/libraries/gpui/$1)"],
+  [/\]\(flutter-library\.md(#[^)]+)?\)/g, "](/libraries/flutter/$1)"],
+  [/\]\(cli\.md#xds-check-theme-file\)/g, "](/cli/commands/#xds-check-theme-file)"],
+  [/\]\(cli\.md#rehearsing-a-release\)/g, "](/cli/releasing/#rehearsing-a-release)"],
+  [/\]\(\.\.\/([^)]+)\)/g, `](${REPO}/$1)`],
+];
 
 await guide(
   "docs/cli.md",
@@ -516,8 +552,57 @@ await guide(
       take: ["Releasing"],
     },
   ],
-  [[/\]\(#themes\)/g, "](/cli/targets-and-themes/#themes)"]],
+  [[/\]\(#themes\)/g, "](/cli/targets-and-themes/#themes)"], ...libraryLinks],
 );
+
+for (const [index, entry] of [
+  {
+    source: "docs/library.md",
+    path: "overview",
+    title: "xds as a library",
+    description:
+      "Design for every published registry channel: package names, customization layers, stability levels, and versioning.",
+  },
+  {
+    source: "docs/web-library.md",
+    path: "web",
+    title: "Web (npm)",
+    description:
+      "Install and customize @xds/react, @xds/solid, @xds/vue, @xds/svelte, and @xds/tokens.",
+  },
+  {
+    source: "docs/react-native-library.md",
+    path: "react-native",
+    title: "React Native (npm)",
+    description: "Install and customize @xds/react-native in Expo and bare React Native apps.",
+  },
+  {
+    source: "docs/compose-library.md",
+    path: "compose",
+    title: "Compose Multiplatform (Maven Central)",
+    description:
+      "Install and customize io.github.kjmin-dev:xds-ui on Android, iOS, and desktop JVM.",
+  },
+  {
+    source: "docs/gpui-library.md",
+    path: "gpui",
+    title: "GPUI (crates.io)",
+    description: "Install and customize xds-ui and xds-tokens in Rust GPUI desktop apps.",
+  },
+  {
+    source: "docs/flutter-library.md",
+    path: "flutter",
+    title: "Flutter (pub.dev)",
+    description: "Install and customize xds_ui in Flutter apps.",
+  },
+].entries()) {
+  await docPage(
+    entry.source,
+    `libraries/${entry.path}.md`,
+    { title: entry.title, description: entry.description, order: index + 1 },
+    libraryLinks,
+  );
+}
 
 await guide(
   "docs/design-system.md",

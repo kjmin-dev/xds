@@ -1,21 +1,22 @@
 ---
 title: 시작하기
-description: xds로 새 프로젝트를 만들고 로컬에서 실행한 뒤 디자인 토큰을 수정하는 방법을 안내합니다.
+description: xds를 배포된 컴포넌트 라이브러리로 설치하거나 CLI로 새 프로젝트를 스캐폴딩하는 방법을 안내합니다.
 ---
 
-xds는 패키지로 설치해 쓰는 라이브러리가 아니라 프로젝트 템플릿입니다. `xds create`를 실행하면 디자인 토큰과 컴포넌트 라이브러리, 선택한 타깃별 샘플 앱이 새 저장소에 복사되므로 코드를 직접 수정해 쓸 수 있습니다.
+xds는 두 가지 방식으로 도입할 수 있습니다.
+
+- **라이브러리로 설치** — 기존 앱에 [웹](/ko/libraries/web/), [React Native](/ko/libraries/react-native/), [Compose Multiplatform](/ko/libraries/compose/), [GPUI](/ko/libraries/gpui/), [Flutter](/ko/libraries/flutter/)용 패키지를 설치해 사용합니다. 커스터마이징 단계와 버전 정책은 [라이브러리로서의 xds](/ko/libraries/overview/)(영문)를 참고하세요.
+- **프로젝트 템플릿으로 시작** — `xds create`로 디자인 토큰, 컴포넌트 라이브러리, 선택한 타깃별 샘플 앱을 새 저장소에 복사해 코드를 직접 소유하고 수정합니다.
 
 ## 프로젝트 만들기
 
-아직 정식 릴리스 전이라 저장소를 클론해 CLI를 직접 빌드해야 합니다.
+macOS와 Linux에서는 설치 스크립트로 `xds` CLI를 설치합니다. Windows에서는 [최신 GitHub 릴리스](https://github.com/kjmin-dev/xds/releases)에서 바이너리를 내려받을 수 있으며, 소스 빌드와 체크섬 검증은 [CLI 설치](/ko/cli/install/)(영문)를 참고하세요.
 
 ```sh
-git clone https://github.com/kjmin-dev/xds && cd xds
-mise install
-cargo install --path cli
+curl -fsSL https://raw.githubusercontent.com/kjmin-dev/xds/main/install.sh | sh
 ```
 
-빌드가 끝나면 새 프로젝트를 생성합니다.
+설치가 끝나면 새 프로젝트를 생성합니다.
 
 ```sh
 xds create my-app
@@ -69,6 +70,7 @@ mise run check
 
 ## 다음 문서
 
+- [라이브러리로서의 xds](/ko/libraries/overview/) — 스캐폴딩 없이 패키지 설치 및 커스터마이징 가이드 (영문)
 - [명령어](/ko/cli/commands/) — `xds` 명령어와 플래그 전체 레퍼런스 (영문)
 - [구조](/ko/design-system/overview/) — 토큰 계층과 컴포넌트 규격 (영문)
 - [컬러](/ko/tokens/colors/) — 라이트·다크 모드 전체 컬러 토큰 목록 (영문)

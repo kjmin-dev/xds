@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { isRecord, loadModel } from "./model.ts";
@@ -118,4 +119,64 @@ test("ramp files must provide exactly the preset's steps", async () => {
   assert.equal((await checkTheme(root, ramp, contract)).ok, true);
   delete ramp.palette.accent["500"];
   await assert.rejects(checkTheme(root, ramp, contract), /palette.accent.500/);
+});
+
+test("deprecated tokens are recorded in the contract, keep working, and warn on override", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "xds-deprecated-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await cp(tokens, dir, { recursive: true });
+
+  for (const file of ["color.light.json", "color.dark.json"]) {
+    const path = join(dir, file);
+    const json = JSON.parse(await readFile(path, "utf8")) as {
+      color: { text: { tertiary: Record<string, unknown> } };
+    };
+    json.color.text.tertiary.$deprecated = "use color.text.secondary";
+    await writeFile(path, `${JSON.stringify(json, null, 2)}\n`);
+  }
+  const basePath = join(dir, "base.json");
+  const baseJson = JSON.parse(await readFile(basePath, "utf8")) as {
+    glass: { blur: Record<string, unknown> };
+  };
+  baseJson.glass.blur.$deprecated = true;
+  await writeFile(basePath, `${JSON.stringify(baseJson, null, 2)}\n`);
+
+  const deprecatedContract = themeContract(await loadModel(dir), version);
+  assert.deepEqual(deprecatedContract.deprecated, {
+    "color.text.tertiary": "use color.text.secondary",
+    "glass.blur": "",
+  });
+
+  const result = await checkTheme(
+    root,
+    {
+      ...partial,
+      values: { "glass.blur": { value: 12, unit: "px" } },
+      light: { "color.text.tertiary": "{color.text.secondary}" },
+    },
+    deprecatedContract,
+  );
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.warnings, [
+    "values.glass.blur is deprecated",
+    "light.color.text.tertiary is deprecated: use color.text.secondary",
+  ]);
+});
+
+test("malformed or asymmetric $deprecated values fail token loading", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "xds-deprecated-bad-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await cp(tokens, dir, { recursive: true });
+
+  const lightPath = join(dir, "color.light.json");
+  const lightJson = JSON.parse(await readFile(lightPath, "utf8")) as {
+    color: { text: { tertiary: Record<string, unknown> } };
+  };
+  lightJson.color.text.tertiary.$deprecated = "use color.text.secondary";
+  await writeFile(lightPath, `${JSON.stringify(lightJson, null, 2)}\n`);
+  await assert.rejects(loadModel(dir), /same \$deprecated value in light and dark mode/);
+
+  lightJson.color.text.tertiary.$deprecated = false;
+  await writeFile(lightPath, `${JSON.stringify(lightJson, null, 2)}\n`);
+  await assert.rejects(loadModel(dir), /\$deprecated must be true or a non-empty string/);
 });

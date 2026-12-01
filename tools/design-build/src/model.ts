@@ -47,10 +47,27 @@ export type Value =
 export type InputMode = "pointer" | "touch";
 export const INPUT_MODES: readonly InputMode[] = ["pointer", "touch"];
 
-export type ColorToken = { path: string[]; description?: string; light: Rgba; dark: Rgba };
-export type ValueToken = { path: string[]; description?: string; value: Value };
+export type ColorToken = {
+  path: string[];
+  description?: string;
+  deprecated?: true | string;
+  light: Rgba;
+  dark: Rgba;
+};
+export type ValueToken = {
+  path: string[];
+  description?: string;
+  deprecated?: true | string;
+  value: Value;
+};
 /** A length that depends on the input mode, in pixels. */
-export type SizeToken = { path: string[]; description?: string; pointer: number; touch: number };
+export type SizeToken = {
+  path: string[];
+  description?: string;
+  deprecated?: true | string;
+  pointer: number;
+  touch: number;
+};
 
 export type Model = {
   /** Paths are relative to the top-level `color` group. */
@@ -62,7 +79,13 @@ export type Model = {
   icons?: Icon[];
 };
 
-type RawToken = { path: string[]; $type?: string; $value: unknown; $description?: string };
+type RawToken = {
+  path: string[];
+  $type?: string;
+  $value: unknown;
+  $description?: string;
+  $deprecated?: true | string;
+};
 
 export type TokenOverrides = Record<string, { $type: string; $value: unknown }>;
 export type ThemeOverrides = Partial<Record<Mode | InputMode | "values", TokenOverrides>>;
@@ -212,11 +235,23 @@ function merge(into: Group, from: Group): void {
 function flatten(group: Group, path: string[], type: string | undefined, out: RawToken[]): void {
   const inherited = typeof group.$type === "string" ? group.$type : type;
   if ("$value" in group) {
+    let deprecated: true | string | undefined;
+    if ("$deprecated" in group) {
+      if (
+        group.$deprecated === true ||
+        (typeof group.$deprecated === "string" && group.$deprecated.trim().length > 0)
+      ) {
+        deprecated = group.$deprecated;
+      } else {
+        fail(path, "$deprecated must be true or a non-empty string");
+      }
+    }
     out.push({
       path,
       $value: group.$value,
       ...(inherited ? { $type: inherited } : {}),
       ...(typeof group.$description === "string" ? { $description: group.$description } : {}),
+      ...(deprecated !== undefined ? { $deprecated: deprecated } : {}),
     });
     return;
   }
@@ -312,6 +347,9 @@ function pairUp<M extends string>(
     if (token.$type !== counterpart.$type) {
       fail(token.path, `must have the same type in ${first} and ${second} mode`);
     }
+    if (token.$deprecated !== counterpart.$deprecated) {
+      fail(token.path, `must have the same $deprecated value in ${first} and ${second} mode`);
+    }
     others.delete(key);
     each(token, counterpart);
   }
@@ -347,7 +385,10 @@ export async function loadModel(
   const colors: ColorToken[] = [];
   const values: ValueToken[] = [];
   pairUp(["light", "dark"], [light, dark], (token, counterpart) => {
-    const description = token.$description ? { description: token.$description } : {};
+    const meta = {
+      ...(token.$description ? { description: token.$description } : {}),
+      ...(token.$deprecated !== undefined ? { deprecated: token.$deprecated } : {}),
+    };
     if (token.path[0] === "palette") {
       // Checked even though it is not emitted: a bad ramp value would surface as a bad alias.
       parseColor(token.path, token.$value);
@@ -355,7 +396,7 @@ export async function loadModel(
       if (token.path[0] !== "color") fail(token.path, 'color tokens must live under "color"');
       colors.push({
         path: token.path.slice(1),
-        ...description,
+        ...meta,
         light: parseColor(token.path, token.$value),
         dark: parseColor(token.path, counterpart.$value),
       });
@@ -365,7 +406,7 @@ export async function loadModel(
       if (!isDeepStrictEqual(value, parseValue(counterpart))) {
         fail(token.path, "a shared value must resolve identically in light and dark mode");
       }
-      values.push({ path: token.path, ...description, value });
+      values.push({ path: token.path, ...meta, value });
     }
   });
 
@@ -377,6 +418,7 @@ export async function loadModel(
     sizes.push({
       path: token.path.slice(1),
       ...(token.$description ? { description: token.$description } : {}),
+      ...(token.$deprecated !== undefined ? { deprecated: token.$deprecated } : {}),
       pointer: parseUnit(token.path, token.$value, "px", "a size"),
       touch: parseUnit(token.path, counterpart.$value, "px", "a size"),
     });

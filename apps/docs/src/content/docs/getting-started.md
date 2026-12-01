@@ -1,18 +1,19 @@
 ---
 title: Getting started
-description: Scaffold a new xds project, run it locally, and customize the design tokens.
+description: Use xds as published component libraries or scaffold a standalone project with the xds CLI.
 ---
 
-xds is a project template rather than a package dependency. Running `xds create` copies the design tokens, component libraries, and a starter app for each selected target into a repository you own and edit directly.
+You can adopt xds in two ways:
+
+- **As a library** — Install the published component packages for an existing app on [Web](/libraries/web/), [React Native](/libraries/react-native/), [Compose Multiplatform](/libraries/compose/), [GPUI](/libraries/gpui/), or [Flutter](/libraries/flutter/). See [xds as a library](/libraries/overview/) for customization layers and versioning.
+- **As a project template** — Run `xds create` to copy the design tokens, component libraries, and starter apps for your chosen targets into a repository you own and edit directly.
 
 ## Create a project
 
-No prebuilt release of `xds` has been published yet. Until the first release is out, build it from a local checkout:
+Install the `xds` CLI on macOS or Linux with the installer script (on Windows, download the prebuilt binary from the [latest GitHub release](https://github.com/kjmin-dev/xds/releases); see [Install xds](/cli/install/) for source builds and checksums):
 
 ```sh
-git clone https://github.com/kjmin-dev/xds && cd xds
-mise install
-cargo install --path cli
+curl -fsSL https://raw.githubusercontent.com/kjmin-dev/xds/main/install.sh | sh
 ```
 
 Then scaffold a new project:
@@ -69,6 +70,7 @@ Every starter app includes a design preview screen showing all tokens and compon
 
 ## Next steps
 
+- [xds as a library](/libraries/overview/) — install and customize published packages without scaffolding.
 - [Commands](/cli/commands/) — full reference for `xds` commands and flags.
 - [How it fits together](/design-system/overview/) — token tiers, platform architecture, and the component contract.
 - [Colors](/tokens/colors/) — all semantic and component color tokens in light and dark modes.

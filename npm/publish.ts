@@ -17,25 +17,24 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { CHANNELS as RELEASE_CHANNELS, npmDistTag } from "./channels.ts";
 import { releaseVersion } from "./release-version.ts";
 
 const root = resolve(import.meta.dirname, "..");
 const dist = join(root, "npm/dist");
 const REGISTRY = "https://registry.npmjs.org/";
 
-type Channel = { tag: string; packages: () => Promise<string[]> };
+type Channel = { id: "web" | "react-native"; packages: () => Promise<string[]> };
 
 const CHANNELS: Record<string, Channel> = {
-  // A preview channel while its behavior library, Zag.js 2, is a prerelease (docs/library.md,
-  // "Stability levels"). The tokens, then what the frameworks share, then the frameworks.
+  // The tokens, then what the frameworks share, then the frameworks.
   web: {
-    tag: "preview",
+    id: "web",
     packages: async () =>
       ["tokens", "core", "react", "solid", "vue", "svelte"].map((name) => join(dist, "web", name)),
   },
-  // A preview channel while React Native is 0.x.
   "react-native": {
-    tag: "preview",
+    id: "react-native",
     packages: async () => [join(dist, "react-native/package")],
   },
 };
@@ -51,7 +50,7 @@ if (!channel || positionals.length !== 1) {
 }
 const dryRun = values["dry-run"];
 const version = await releaseVersion(root);
-const tag = version.includes("-") ? "next" : channel.tag;
+const tag = npmDistTag(RELEASE_CHANNELS[channel.id].stability, version);
 
 // GitHub Actions gives a secret that is not set as an empty variable.
 const token = process.env.NPM_TOKEN || undefined;

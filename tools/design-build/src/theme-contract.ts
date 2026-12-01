@@ -15,7 +15,25 @@ import {
 } from "./model.ts";
 import { listThemes } from "./themes.ts";
 
-export function themeContract(model: Model, version: string) {
+export type Contract = {
+  version: string;
+  colors: Record<string, string>;
+  sizes: Record<string, string>;
+  values: Record<string, string>;
+  deprecated?: Record<string, string>;
+};
+
+export function themeContract(model: Model, version: string): Contract {
+  const deprecated: Record<string, string> = {};
+  for (const { path, deprecated: note } of model.colors) {
+    if (note !== undefined) deprecated[`color.${path.join(".")}`] = note === true ? "" : note;
+  }
+  for (const { path, deprecated: note } of model.sizes) {
+    if (note !== undefined) deprecated[`size.${path.join(".")}`] = note === true ? "" : note;
+  }
+  for (const { path, deprecated: note } of model.values) {
+    if (note !== undefined) deprecated[path.join(".")] = note === true ? "" : note;
+  }
   return {
     version,
     colors: Object.fromEntries(
@@ -25,10 +43,10 @@ export function themeContract(model: Model, version: string) {
       model.sizes.map(({ path }) => [`size.${path.join(".")}`, "dimension"]),
     ),
     values: Object.fromEntries(model.values.map(({ path, value }) => [path.join("."), value.kind])),
+    ...(Object.keys(deprecated).length > 0 ? { deprecated } : {}),
   };
 }
 
-export type Contract = ReturnType<typeof themeContract>;
 const SECTIONS = ["values", ...MODES, ...INPUT_MODES] as const;
 
 function object(value: unknown, label: string): Record<string, unknown> {
@@ -142,7 +160,31 @@ export async function themeModel(root: string, input: unknown, contract: Contrac
   return loadModel(tokens, theme, overrides(file, contract));
 }
 
+/** Warnings for overrides targeting tokens that the contract marks deprecated. */
+export function deprecationWarnings(input: unknown, contract: Contract): string[] {
+  if (!contract.deprecated || !isRecord(input)) return [];
+  const warnings: string[] = [];
+  for (const section of SECTIONS) {
+    const entries = input[section];
+    if (!isRecord(entries)) continue;
+    for (const key of Object.keys(entries)) {
+      if (!Object.hasOwn(contract.deprecated, key)) continue;
+      const note = contract.deprecated[key];
+      warnings.push(
+        note ? `${section}.${key} is deprecated: ${note}` : `${section}.${key} is deprecated`,
+      );
+    }
+  }
+  return warnings;
+}
+
 export async function checkTheme(root: string, input: unknown, contract: Contract) {
   const failures = checkContrast(await themeModel(root, input, contract));
-  return { version: contract.version, ok: failures.length === 0, failures };
+  const warnings = deprecationWarnings(input, contract);
+  return {
+    version: contract.version,
+    ok: failures.length === 0,
+    failures,
+    ...(warnings.length > 0 ? { warnings } : {}),
+  };
 }

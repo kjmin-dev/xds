@@ -22,7 +22,7 @@ export default defineConfig({
       title: "xds",
       logo: { src: "./src/assets/xds-logo.svg", replacesTitle: true },
       description:
-        "Cross-platform design system template with shared DTCG tokens, component libraries for web, desktop, and mobile, and a CLI for scaffolding.",
+        "Cross-platform design system with shared DTCG tokens, published component libraries for web, desktop, and mobile, and a CLI for scaffolding.",
       defaultLocale: "root",
       locales: {
         root: { label: "English", lang: "en" },
@@ -36,7 +36,7 @@ export default defineConfig({
         starlightLlmsTxt({
           projectName: "xds",
           description:
-            "xds is a cross-platform design system template. DTCG design tokens compile to CSS, Tailwind, TypeScript, Rust, Kotlin, and Dart; matching component libraries ship for React, Solid, Vue, and Svelte (web), GPUI (desktop), React Native, Compose Multiplatform, and Flutter; and the `xds` CLI scaffolds a project with your chosen targets and color theme.",
+            "xds is a cross-platform design system available both as published component libraries (npm, Maven Central, crates.io, pub.dev) and as a project template scaffolded by the `xds` CLI. DTCG design tokens compile to CSS, Tailwind, TypeScript, Rust, Kotlin, and Dart; matching component libraries ship for React, Solid, Vue, and Svelte (web), GPUI (desktop), React Native, Compose Multiplatform, and Flutter.",
           // The Korean pages translate the English ones; one language is enough for a model.
           exclude: ["ko/**"],
           // A component page's chips repeat its Platforms section, which says it in words, and
@@ -62,6 +62,11 @@ export default defineConfig({
           label: "Start",
           translations: { ko: "시작하기" },
           items: [{ slug: "getting-started" }],
+        },
+        {
+          label: "Libraries",
+          translations: { ko: "라이브러리" },
+          items: [{ autogenerate: { directory: "libraries" } }],
         },
         {
           label: "CLI",

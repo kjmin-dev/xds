@@ -1,13 +1,16 @@
 ---
 title: xds
-description: Cross-platform design system template with shared DTCG tokens, component libraries for web, desktop, and mobile, and a CLI for scaffolding.
+description: Cross-platform design system with shared DTCG tokens, published component libraries for web, desktop, and mobile, and a CLI for scaffolding.
 template: splash
 hero:
-  tagline: One set of design tokens, matching component libraries for web, desktop, and mobile, and a CLI that scaffolds only the targets you pick.
+  tagline: One set of design tokens, matching component libraries for web, desktop, and mobile—installed from your registry or scaffolded with the xds CLI.
   actions:
     - text: Get started
       link: /getting-started/
       icon: right-arrow
+    - text: Libraries
+      link: /libraries/overview/
+      variant: secondary
     - text: Components
       link: /components/button/
       variant: minimal
@@ -33,8 +36,8 @@ import Demo from "../../components/Demo.astro";
     luminance across steps so contrast ratios stay intact, and `xds themes` previews them in your
     terminal.
   </Card>
-  <Card title="Scaffold only what you ship" icon="rocket">
-    `xds create` generates a standalone repository with your project name and selected targets. Add
-    another client later with `xds add`.
+  <Card title="Install as packages or scaffold" icon="rocket">
+    Use the published libraries from npm, Maven Central, crates.io, and pub.dev in an existing app,
+    or run `xds create` to scaffold a standalone repository with your chosen targets.
   </Card>
 </CardGrid>

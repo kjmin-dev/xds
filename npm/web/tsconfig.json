@@ -4,6 +4,6 @@
     "lib": ["ES2024", "ESNext.Disposable", "DOM", "DOM.Iterable"],
     "types": ["node"]
   },
-  // npm/publish.ts publishes every channel, and belongs to no package of its own.
-  "include": ["*.ts", "../publish.ts"]
+  // Shared release-train modules belong to no package of their own.
+  "include": ["*.ts", "../channels.ts", "../publish.ts", "../release-train.test.ts"]
 }

@@ -28,6 +28,8 @@ struct Report {
     version: String,
     ok: bool,
     failures: Vec<String>,
+    #[serde(default)]
+    warnings: Vec<String>,
 }
 
 #[derive(Debug, clap::Args)]
@@ -186,7 +188,13 @@ pub fn run(args: &Args, out: Out) -> Result<Value> {
     if output.status.success() != report.ok {
         return Err("the theme checker exited with an inconsistent result".into());
     }
-    let result = json!({ "source": checker.location.label(), "version": report.version, "ok": report.ok, "failures": report.failures });
+    let mut result = json!({ "source": checker.location.label(), "version": report.version, "ok": report.ok, "failures": report.failures });
+    if !report.warnings.is_empty() {
+        result["warnings"] = json!(report.warnings);
+        for warning in &report.warnings {
+            say!(out, "warning: {warning}");
+        }
+    }
     if report.ok {
         say!(
             out,

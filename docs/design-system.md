@@ -184,18 +184,18 @@ Even when a control is visually smaller than `target-min`, its hit area expands 
 
 ### Icons
 
-`design/icons` holds one SVG file per icon, drawn on a 24 by 24 grid with a 2px stroke and no fill. The 131 icons included with the template come from [Lucide](https://lucide.dev) (under the ISC license in `design/icons/LICENSE`). To add an icon, place its SVG file in that directory and run `mise run tokens`.
+`design/icons` holds one SVG file per icon, drawn on a 24 by 24 grid with a 2px stroke and no fill. The 143 icons included with the template come from [Lucide](https://lucide.dev) (under the ISC license in `design/icons/LICENSE`). To add an icon, place its SVG file in that directory and run `mise run tokens`.
 
 | Group | Icons |
 | --- | --- |
 | Navigation | `house`, `menu`, `search`, `compass`, `history`, `layout-grid`, `list`, the arrows and chevrons, `chevrons-up-down`, `chevron-first`, `chevron-last`, `ellipsis`, `ellipsis-vertical`, `external-link`, `log-out` |
-| Actions | `plus`, `minus`, `x`, `check`, `pencil`, `trash`, `copy`, `share-2`, `download`, `upload`, `cloud-upload`, `link`, `list-filter`, `sliders-horizontal`, `arrow-up-down`, `rotate-cw`, `undo-2`, `pin`, `flag`, `ban`, `grip-vertical`, `circle-plus`, `circle-minus`, `circle-x` |
-| Feedback | `thumbs-up`, `thumbs-down`, `heart`, `star`, `bookmark`, `message-square`, `smile`, `bell`, `bell-ring`, `bell-off` |
-| Status | `info`, `circle-alert`, `triangle-alert`, `circle-check`, `circle-help`, `check-check`, `square-check`, `lock`, `shield`, `eye`, `eye-off`, `clock`, `calendar`, `timer`, `sparkles`, `lightbulb`, `trending-up` |
+| Actions | `plus`, `minus`, `x`, `check`, `pencil`, `trash`, `copy`, `share-2`, `download`, `upload`, `cloud-upload`, `link`, `list-filter`, `sliders-horizontal`, `arrow-up-down`, `rotate-cw`, `undo-2`, `pin`, `flag`, `ban`, `grip-vertical`, `circle-plus`, `circle-minus`, `circle-x`, `send`, `paperclip`, `printer` |
+| Feedback | `thumbs-up`, `thumbs-down`, `heart`, `heart-off`, `star`, `star-half`, `star-off`, `bookmark`, `message-square`, `smile`, `bell`, `bell-ring`, `bell-off` |
+| Status | `info`, `circle-alert`, `triangle-alert`, `circle-check`, `circle-help`, `check-check`, `square-check`, `lock`, `lock-open`, `shield`, `eye`, `eye-off`, `clock`, `calendar`, `timer`, `sparkles`, `lightbulb`, `trending-up` |
 | People | `user`, `users`, `circle-user`, `user-plus`, `user-check`, `user-x` |
-| Objects | `settings`, `image`, `camera`, `mic`, `mail`, `globe`, `map-pin`, `file-text`, `keyboard`, `smartphone`, `laptop`, `tv`, `qr-code`, `bug`, `megaphone`, `palette`, `chart-column`, `sun-moon` |
+| Objects | `settings`, `image`, `camera`, `mic`, `mail`, `globe`, `map-pin`, `file-text`, `folder`, `keyboard`, `phone`, `smartphone`, `laptop`, `tv`, `qr-code`, `bug`, `megaphone`, `palette`, `chart-column`, `sun-moon` |
 | Commerce | `shopping-cart`, `shopping-bag`, `credit-card`, `tag` |
-| Media | `play`, `pause`, `square`, `skip-back`, `skip-forward`, `rotate-ccw`, `repeat`, `repeat-1`, `shuffle`, `volume-1`, `volume-2`, `volume-x`, `captions`, `maximize`, `picture-in-picture-2`, `cast`, `list-video`, `list-plus`, `list-x`, `video`, `clapperboard`, `radio`, `podcast`, `music`, `scissors`, `gamepad-2`, `trophy`, `newspaper`, `graduation-cap`, `shirt` |
+| Media | `play`, `pause`, `square`, `skip-back`, `skip-forward`, `rewind`, `fast-forward`, `rotate-ccw`, `repeat`, `repeat-1`, `shuffle`, `volume`, `volume-1`, `volume-2`, `volume-x`, `captions`, `maximize`, `picture-in-picture-2`, `cast`, `list-video`, `list-plus`, `list-x`, `video`, `clapperboard`, `radio`, `podcast`, `music`, `scissors`, `gamepad-2`, `trophy`, `newspaper`, `graduation-cap`, `shirt` |
 
 An icon can be drawn `filled`: the same shapes with a fill under the stroke. It marks a selected state by form, so the state does not depend on color alone: a heart that was pressed, a bookmark that is saved. Use it only for icons made of closed shapes, such as `heart`, `star`, `bookmark`, `thumbs-up`, and `bell`; an open shape such as `check` closes up into something else.
 

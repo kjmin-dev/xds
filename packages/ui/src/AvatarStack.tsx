@@ -19,8 +19,9 @@ export type AvatarStackProps = AvatarStackBaseProps & RootProps;
  */
 export function AvatarStack(props: AvatarStackProps) {
   const defaults = useDefaults("AvatarStack");
+  const { people, max, label, className, style } = props;
   // Settled here, so that the avatars take the stack's size and not an Avatar default.
-  const { people, max, size = defaults.size ?? "md", label, className, style } = props;
+  const size = props.size ?? defaults.size ?? "md";
   const stack = avatarStack(people, max, label);
   return (
     <span

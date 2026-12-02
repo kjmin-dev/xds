@@ -13,7 +13,8 @@ export type IconProps = IconBaseProps & RootProps;
  */
 export function Icon(props: IconProps) {
   const defaults = useDefaults("Icon");
-  const { name, size = defaults.size, filled = false, label, className, style } = props;
+  const { name, filled = false, label, className, style } = props;
+  const size = props.size ?? defaults.size;
   return (
     // No <title>: the icon is named through aria-label when `label` is given, and hidden otherwise.
     <svg

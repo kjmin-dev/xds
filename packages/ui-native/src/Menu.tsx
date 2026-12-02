@@ -1,5 +1,15 @@
-import { cloneElement, type ReactElement, type ReactNode, useRef, useState } from "react";
 import {
+  cloneElement,
+  Fragment,
+  memo,
+  type ReactElement,
+  type ReactNode,
+  useCallback,
+  useRef,
+  useState,
+} from "react";
+import {
+  FlatList,
   Pressable,
   ScrollView,
   type StyleProp,
@@ -10,9 +20,10 @@ import {
 } from "react-native";
 import { BottomSheet, useListDrags } from "./BottomSheet.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
+import { useLatest } from "./motion.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
-import { MenuOpen, themed, useColors } from "./theme.ts";
+import { MenuOpen, themed, useColors, useControl } from "./theme.ts";
 
 export type MenuItem =
   | {
@@ -64,6 +75,18 @@ export function Menu({ trigger, label, items, defaultOpen = false, style }: Menu
   const colors = useColors();
   const [open, setOpen] = useState(defaultOpen);
   const pressTrigger = trigger.props.onPress;
+  // One function for every row and every render, so that a row is drawn again only when what
+  // it shows changes.
+  const latestRef = useLatest(items);
+  const select = useCallback(
+    (index: number) => {
+      const item = latestRef.current[index];
+      if (!item || item.type === "separator") return;
+      item.onSelect();
+      setOpen(false);
+    },
+    [latestRef],
+  );
   return (
     <>
       <MenuOpen value={open}>
@@ -75,34 +98,27 @@ export function Menu({ trigger, label, items, defaultOpen = false, style }: Menu
         })}
       </MenuOpen>
       <BottomSheet open={open} onClose={() => setOpen(false)} title={label} style={style}>
-        <MenuList role="menu" label={label}>
-          {items.map((item, index) => {
-            if (item.type === "separator") {
-              return (
-                <View
-                  // Items have no identity of their own, and a menu does not reorder while open.
-                  key={index}
-                  style={[styles.separator, { backgroundColor: colors.menuBorder }]}
-                />
-              );
-            }
-            return (
+        <MenuList
+          role="menu"
+          label={label}
+          rows={items}
+          renderRow={(item, index) =>
+            item.type === "separator" ? (
+              <View style={[styles.separator, { backgroundColor: colors.menuBorder }]} />
+            ) : (
               <MenuRow
-                key={index}
                 role="menuitem"
                 label={item.label}
                 icon={item.icon}
                 danger={item.danger === true}
                 disabled={item.disabled === true}
                 selected={item.selected === true}
-                onPress={() => {
-                  item.onSelect();
-                  setOpen(false);
-                }}
+                index={index}
+                onPress={select}
               />
-            );
-          })}
-        </MenuList>
+            )
+          }
+        />
       </BottomSheet>
     </>
   );
@@ -111,21 +127,51 @@ export function Menu({ trigger, label, items, defaultOpen = false, style }: Menu
 /**
  * The rows of a sheet that holds a menu, or Select's options. A list taller than half the
  * screen scrolls inside the sheet, which then still leaves the screen behind it in sight.
+ *
+ * The rows are drawn here, from `rows`, and so only while the sheet is open: a closed Select
+ * with hundreds of options costs none of them. A list long enough to scroll well past the
+ * screen draws only the rows near the ones in sight.
  */
-export function MenuList({
+export function MenuList<Row>({
   role,
   label,
-  children,
+  rows,
+  rowKey = byIndex,
+  renderRow,
 }: {
   /** `menu` for a Menu; `list` for Select's options, where native platforms have no listbox. */
   role: "menu" | "list";
   label: string;
-  children: ReactNode;
+  rows: readonly Row[];
+  /** What tells a row from the others. Its place in the list, unless the rows have a name. */
+  rowKey?: (row: Row, index: number) => string;
+  renderRow: (row: Row, index: number) => ReactNode;
 }) {
   const styles = useStyles();
   const { height } = useWindowDimensions();
-  const list = useRef({ viewport: 0, content: 0 }).current;
-  const keep = useListDrags(() => list.content > list.viewport + 1);
+  const rowHeight = useControl().listRow;
+  const list = useRef({ viewport: 0, content: 0 });
+  // No row is lower than a list row, so more rows than fill the screen scroll for certain, in a
+  // list exactly half the screen tall. That is known before any row is measured, so the sheet
+  // has its height from its first frame.
+  const long = rows.length * rowHeight > height;
+  const keep = useListDrags(() => long || list.current.content > list.current.viewport + 1);
+  if (long) {
+    return (
+      <FlatList
+        role={role}
+        accessibilityLabel={label}
+        data={rows}
+        keyExtractor={rowKey}
+        renderItem={({ item, index }) => <View {...keep}>{renderRow(item, index)}</View>}
+        // Enough rows to fill the list as it opens, and a few screens of them around those in
+        // sight from then on.
+        initialNumToRender={Math.ceil(height / 2 / rowHeight) + 2}
+        windowSize={5}
+        style={[styles.items, { height: height / 2 }]}
+      />
+    );
+  }
   return (
     <ScrollView
       role={role}
@@ -136,16 +182,23 @@ export function MenuList({
       alwaysBounceVertical={false}
       style={[styles.items, { maxHeight: height / 2 }]}
       onLayout={(event) => {
-        list.viewport = event.nativeEvent.layout.height;
+        list.current.viewport = event.nativeEvent.layout.height;
       }}
       onContentSizeChange={(_, contentHeight) => {
-        list.content = contentHeight;
+        list.current.content = contentHeight;
       }}
     >
-      <View {...keep}>{children}</View>
+      <View {...keep}>
+        {rows.map((row, index) => (
+          <Fragment key={rowKey(row, index)}>{renderRow(row, index)}</Fragment>
+        ))}
+      </View>
     </ScrollView>
   );
 }
+
+// Menu's items have no identity of their own, and a menu does not reorder while it is open.
+const byIndex = (_: unknown, index: number) => String(index);
 
 export type MenuRowProps = {
   label: string;
@@ -159,60 +212,66 @@ export type MenuRowProps = {
   selected?: boolean;
   /** `menuitem` in a Menu. Select's options are buttons that say whether they are selected. */
   role: "menuitem" | "button";
-  onPress: () => void;
+  /** The row's place in the list, which `onPress` is called with. */
+  index: number;
+  /** The same function for every row, so that a row whose props are the same is not drawn again. */
+  onPress: (index: number) => void;
 };
 
 /** One row of a MenuList. */
-export function MenuRow({
-  label,
-  description,
-  icon,
-  danger = false,
-  disabled = false,
-  selected = false,
-  role,
-  onPress,
-}: MenuRowProps) {
-  const styles = useStyles();
-  const colors = useColors();
-  const text = disabled
-    ? colors.menuTextDisabled
-    : danger
-      ? colors.menuDangerText
-      : colors.menuText;
-  const iconColor = disabled || danger ? text : colors.menuIcon;
-  return (
-    <Pressable
-      role={role}
-      aria-disabled={disabled}
-      aria-selected={selected}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.item,
-        pressed && {
-          backgroundColor: danger
-            ? colors.menuDangerBackgroundHover
-            : colors.menuItemBackgroundPressed,
-        },
-      ]}
-    >
-      {icon && <Icon name={icon} size="md" color={iconColor} />}
-      <View style={styles.label}>
-        <Text tone="inherit" numberOfLines={1} style={{ color: text }}>
-          {label}
-        </Text>
-        {description && (
-          <Text variant="detail" tone="secondary">
-            {description}
+export const MenuRow = memo(
+  ({
+    label,
+    description,
+    icon,
+    danger = false,
+    disabled = false,
+    selected = false,
+    role,
+    index,
+    onPress,
+  }: MenuRowProps) => {
+    const styles = useStyles();
+    const colors = useColors();
+    const text = disabled
+      ? colors.menuTextDisabled
+      : danger
+        ? colors.menuDangerText
+        : colors.menuText;
+    const iconColor = disabled || danger ? text : colors.menuIcon;
+    return (
+      <Pressable
+        role={role}
+        aria-disabled={disabled}
+        aria-selected={selected}
+        disabled={disabled}
+        onPress={() => onPress(index)}
+        style={({ pressed }) => [
+          styles.item,
+          pressed && {
+            backgroundColor: danger
+              ? colors.menuDangerBackgroundHover
+              : colors.menuItemBackgroundPressed,
+          },
+        ]}
+      >
+        {icon && <Icon name={icon} size="md" color={iconColor} />}
+        <View style={styles.label}>
+          <Text tone="inherit" numberOfLines={1} style={{ color: text }}>
+            {label}
           </Text>
-        )}
-      </View>
-      {/* A mark, so the current choice does not depend on color. */}
-      {selected && <Icon name="check" size="md" color={text} />}
-    </Pressable>
-  );
-}
+          {description && (
+            <Text variant="detail" tone="secondary">
+              {description}
+            </Text>
+          )}
+        </View>
+        {/* A mark, so the current choice does not depend on color. */}
+        {selected && <Icon name="check" size="md" color={text} />}
+      </Pressable>
+    );
+  },
+);
 
 const useStyles = themed(({ border, radius, space, size }) => {
   const control = size.touch;

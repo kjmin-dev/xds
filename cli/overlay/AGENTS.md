@@ -57,6 +57,9 @@ Acme is built around a shared design system: a single set of design tokens and a
 - Build app screens from the design system's components. Application code must import the project's component library, never the UI library underneath it.
 - Design tokens are the source of truth. To change a color, size, or text style, edit the files in `design/tokens`, run `mise run tokens`, and commit both the token sources and the generated files. Never edit a generated file directly.
 - Do not hardcode hex colors in screens or components. Use semantic color tokens (`text.secondary`, `border.default`, `status.danger`); colors needed by a single component belong in that component's group in both `color.light.json` and `color.dark.json`.
+<!-- @if react-compiler -->
+- The React components and the apps that draw them are compiled by React Compiler, so a component is drawn again only when what it reads has changed. The compiler leaves out, silently, a component or a hook it cannot follow, and `mise run check:js` fails when it leaves out one of the component library's (`tools/react-compiler`). Do not read or write a ref while a component renders; where a function has to stay as it is, opt it out with a `"use no memo"` directive and a comment that says why.
+<!-- @endif -->
 - Every foreground and background color pair rendered together must have an entry in `tools/design-build/src/contrast.ts`. `mise run tokens` fails and reports the offending pair if any combination falls below its required contrast ratio.
 - Always use a typographic role (`body`, `label`, `heading`) for text rather than a raw font size.
 <!-- @if ui-core -->

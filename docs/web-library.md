@@ -135,6 +135,7 @@ import { Dialog } from "./components/xds/Dialog.tsx";
 - **What a copy still imports.** Components that a copy draws, such as the Button in a Banner, come from `@xds/react`, or from their copies when they have been ejected too. Hooks, types and helpers that components share come from `@xds/react/base`. Both are public: a release that changes a name in `@xds/react/base` is breaking.
 - **Components that share a source** are ejected together: Button and IconButton; TextField and SearchField; Select, DatePicker and DateRangePicker.
 - **Packages.** Copies of components built on Zag.js import its packages directly. `xds eject` prints the install command for any the app lacks, at the versions the library uses.
+- **React Compiler.** The library's components are published compiled by React Compiler. A copy is source: it is compiled when the app runs the compiler itself, and is drawn again in full on every render when it does not. Every copy keeps to the compiler's rules, so the app can turn it on for them.
 - **Files already present.** Nothing in the app is replaced without `--force`. A copy written before another component was ejected keeps importing that component from `@xds/react`, and `xds eject` names those files so their imports can be changed by hand.
 - **A newer library.** A copy does not change when `@xds/react` is upgraded, though the next eject brings `parts.ts` and `base.css` up to the installed version if the app has not changed them. `xds eject --list` shows the version each component came from and which files no longer match their copies. To take a newer version, commit the copies, run `xds eject <component> --force`, and review the difference.
 
@@ -145,6 +146,7 @@ The MCP server offers the same as the `eject` tool (a dry run unless `write` is 
 `node npm/web/build.ts` builds the six packages into `npm/dist/web`. It:
 
 - compiles the TypeScript with tsrs, Vue with Vite and vue-tsc, and Svelte with svelte-package;
+- compiles the React components with [React Compiler](https://react.dev/learn/react-compiler), as the scaffolded app's Vite plugin does, and fails if the compiler leaves a component or a hook out. A component drawn again with the props it had reuses what it drew, whether or not the app runs the compiler too; the compiled components import `react/compiler-runtime`, which is part of React 19;
 - builds the Solid package twice: once as JSX source and once compiled for the DOM;
 - compiles `styles.css` with Tailwind into the `xds` layer, and writes `tailwind.css` for Tailwind apps;
 - writes the sources `xds eject` copies into `@xds/react`'s `eject` directory, with a manifest that says which files each component needs, and formats them with oxfmt;

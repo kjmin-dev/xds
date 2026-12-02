@@ -35,3 +35,10 @@ export function useTrigger<T extends object>(own: T, inert = false): T {
     : trigger;
   return mergeProps(overlays, own as TriggerProps) as T;
 }
+
+/**
+ * Zag's `mergeProps` for props whose handlers read a ref. React Compiler lets such a handler be
+ * handed to a hook, which by React's rules does not call it while rendering, and to no other
+ * function a component calls as it renders.
+ */
+export const useMergedProps: typeof mergeProps = (...sets) => mergeProps(...sets);

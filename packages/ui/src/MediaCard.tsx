@@ -33,7 +33,6 @@ export type MediaCardProps = MediaCardBaseProps &
 export function MediaCard(props: MediaCardProps) {
   const defaults = useDefaults("MediaCard");
   const {
-    layout = defaults.layout ?? "vertical",
     src,
     alt = "",
     // The card's own, so that a Thumbnail default the app sets does not reach its picture.
@@ -48,6 +47,7 @@ export function MediaCard(props: MediaCardProps) {
     className,
     style,
   } = props;
+  const layout = props.layout ?? defaults.layout ?? "vertical";
   const ids = mediaCardIds(useId(), meta);
   // On a pressable card the button says all of this, so the parts are hidden from assistive
   // technology and only the action is left beside it.

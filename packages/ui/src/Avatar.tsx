@@ -20,7 +20,8 @@ export type AvatarProps = AvatarBaseProps & RootProps;
  */
 export function Avatar(props: AvatarProps) {
   const defaults = useDefaults("Avatar");
-  const { name, src, size = defaults.size, className, style } = props;
+  const { name, src, className, style } = props;
+  const size = props.size ?? defaults.size;
   const picture = usePicture(src);
   return (
     <span
@@ -37,9 +38,7 @@ export function Avatar(props: AvatarProps) {
           alt=""
           aria-hidden="true"
           className={pictureClass(picture.loaded === true)}
-          ref={picture.ref}
-          onLoad={picture.onLoad}
-          onError={picture.onError}
+          {...picture.image}
         />
       )}
     </span>

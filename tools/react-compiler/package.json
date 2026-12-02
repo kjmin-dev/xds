@@ -1,0 +1,18 @@
+{
+  "name": "@acme/react-compiler",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"src/**/*.test.ts\"",
+    "typecheck": "tsrs --noEmit"
+  },
+  "devDependencies": {
+    "@babel/core": "catalog:",
+    "@babel/plugin-syntax-typescript": "^7.29.7",
+    "@babel/plugin-transform-react-jsx": "^7.29.7",
+    "@types/babel__core": "catalog:",
+    "@types/node": "^26.0.0",
+    "babel-plugin-react-compiler": "catalog:",
+    "tsrs": "catalog:"
+  }
+}

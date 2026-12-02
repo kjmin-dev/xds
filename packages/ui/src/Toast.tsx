@@ -1,6 +1,6 @@
 import { motion } from "@acme/tokens";
 import { classes, rootPart, TOAST_PARTS, type ToastBaseProps } from "@acme/ui-core";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { RootProps } from "./root.ts";
 
 export type ToastProps = ToastBaseProps &
@@ -30,8 +30,7 @@ export function Toast({
   const [focused, setFocused] = useState(false);
   const held = hovered || focused;
   // The timer must not start over because the app handed over a new function on a render.
-  const close = useRef(onClose);
-  close.current = onClose;
+  const close = useEffectEvent(onClose);
 
   // The region is in the top layer for as long as the component is mounted, empty or not: a
   // screen reader only announces what is added to a region it already knows.
@@ -49,7 +48,7 @@ export function Toast({
       setFocused(false);
     }
     if (!open || held || duration <= 0) return;
-    const timer = setTimeout(() => close.current(), duration);
+    const timer = setTimeout(() => close(), duration);
     return () => clearTimeout(timer);
   }, [open, held, duration]);
 

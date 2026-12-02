@@ -34,10 +34,15 @@
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
+    "@babel/core": "catalog:",
+    "@rolldown/plugin-babel": "^0.3.2",
     "@tailwindcss/vite": "^4.3.5",
+    "@types/babel__core": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "~19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
     "@vitest/browser-playwright": "^5.1.0",
+    "babel-plugin-react-compiler": "catalog:",
     "playwright": "^1.65.0",
     "react": "catalog:",
     "react-dom": "catalog:",

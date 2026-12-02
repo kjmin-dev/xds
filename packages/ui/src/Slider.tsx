@@ -10,6 +10,7 @@ import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
 import * as slider from "@zag-js/slider";
 import { useId, useRef } from "react";
 import type { RootProps } from "./root.ts";
+import { useMergedProps } from "./trigger.ts";
 
 export type SliderProps = SliderBaseProps &
   RootProps & {
@@ -66,7 +67,7 @@ export function Slider({
       if (next !== undefined) api.setThumbValue(0, next);
     },
   });
-  const control = mergeProps(api.getControlProps(), {
+  const control = useMergedProps(api.getControlProps(), {
     // No focus ring after a press. This handler runs before Zag's.
     onPointerDown: (event: { button: number }) => {
       if (!disabled) focusThumbOnPress(event, thumbElement.current);

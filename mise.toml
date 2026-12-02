@@ -156,6 +156,16 @@ run = [
   # rules, a directive for one of them looks unused, and `oxlint --fix` in fmt would delete it.
   "pnpm exec oxlint --type-aware --report-unused-disable-directives-severity=error",
   "pnpm --recursive --if-present run typecheck",
+  # @if react-compiler
+  # React Compiler leaves out a component or a hook it cannot follow without saying so. The apps
+  # and the published packages are compiled with it, so one left out is a failure here.
+  # @endif
+  # @if web-react
+  "node tools/react-compiler/src/check.ts packages/ui/src",
+  # @endif
+  # @if mobile-react-native
+  "node tools/react-compiler/src/check.ts packages/ui-native/src",
+  # @endif
   "pnpm --recursive --if-present run test",
   # @if ui-core
   # A production build of a web app catches what the type checker cannot: unresolved imports,

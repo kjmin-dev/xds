@@ -37,4 +37,10 @@ export { Portal } from "./portal.tsx";
 export { usePresence } from "./presence.ts";
 export type { RootProps } from "./root.ts";
 export { TooltipBeside } from "./Tooltip.tsx";
-export { TriggerContext, type TriggerProps, useProvideTrigger, useTrigger } from "./trigger.ts";
+export {
+  TriggerContext,
+  type TriggerProps,
+  useMergedProps,
+  useProvideTrigger,
+  useTrigger,
+} from "./trigger.ts";

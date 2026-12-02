@@ -24,7 +24,8 @@ export type ThumbnailProps = ThumbnailBaseProps & RootProps;
  */
 export function Thumbnail(props: ThumbnailProps) {
   const defaults = useDefaults("Thumbnail");
-  const { src, alt, ratio = defaults.ratio, badge, progress, className, style } = props;
+  const { src, alt, badge, progress, className, style } = props;
+  const ratio = props.ratio ?? defaults.ratio;
   const picture = usePicture(src);
   const watched = thumbnailWatched(progress);
   return (
@@ -45,9 +46,7 @@ export function Thumbnail(props: ThumbnailProps) {
             alt=""
             aria-hidden="true"
             className={pictureClass(picture.loaded === true)}
-            ref={picture.ref}
-            onLoad={picture.onLoad}
-            onError={picture.onError}
+            {...picture.image}
           />
         )}
       </span>

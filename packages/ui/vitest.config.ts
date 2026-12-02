@@ -1,11 +1,14 @@
+import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
+import { reactCompilerPreset } from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   // The components are tested with the stylesheet they ship with: what is visible, and what
-  // takes a press, depends on it.
-  plugins: [tailwindcss()],
+  // takes a press, depends on it. And compiled by React Compiler, as an app and the published
+  // package have them.
+  plugins: [babel({ presets: [reactCompilerPreset()] }), tailwindcss()],
   test: {
     name: "browser",
     include: ["test/**/*.test.tsx"],

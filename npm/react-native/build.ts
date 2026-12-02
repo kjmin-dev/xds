@@ -4,10 +4,12 @@
 //   node npm/react-native/build.ts [--out <dir>]
 //
 // @xds/react-native, at the release version: the components of packages/ui-native compiled to
-// JavaScript with their declarations, the tokens they draw with inside the package (the channel
+// JavaScript by tsrs and React Compiler, with their declarations, the tokens they draw with
+// inside the package (the channel
 // is one package, docs/library.md), the preset themes as values, and the native module the glass
 // surfaces read the system's settings with. It is renamed from the placeholder `acme` to `xds`
-// the way `xds create` renames a project, and the build fails if `acme` is left anywhere.
+// the way `xds create` renames a project, and the build fails if `acme` is left anywhere, or if
+// React Compiler leaves a component or a hook out.
 
 import { execFileSync } from "node:child_process";
 import { copyFile, cp, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
@@ -16,6 +18,7 @@ import { parseArgs } from "node:util";
 import { emitTypeScriptTheme } from "../../tools/design-build/src/emit.ts";
 import { loadModel } from "../../tools/design-build/src/model.ts";
 import { listThemes } from "../../tools/design-build/src/themes.ts";
+import { compileLibrary } from "../../tools/react-compiler/src/library.ts";
 import { PACKAGE_METADATA } from "../package-metadata.ts";
 import { releaseVersion } from "../release-version.ts";
 
@@ -58,12 +61,19 @@ function renamed(text: string): string {
 
 /**
  * Compiles a workspace package's TypeScript with tsrs: the JavaScript, and the declarations with
- * their documentation. Relative imports name the `.js` files that are emitted.
+ * their documentation. Relative imports name the files that are emitted. With `jsx`, the JSX is
+ * left in the JavaScript, for React Compiler to read.
  */
-function compile(dir: string, out: string) {
+function compile(dir: string, out: string, jsx?: "preserve") {
   const tsrs = join(root, "npm/react-native/node_modules/.bin/tsrs");
   const common = ["-p", dir, "--noEmit", "false", "--rootDir", dir, "--outDir", out];
-  run(tsrs, [...common, "--rewriteRelativeImportExtensions", "--declaration", "false"], root);
+  run(
+    tsrs,
+    [...common, "--rewriteRelativeImportExtensions", "--declaration", "false"].concat(
+      jsx ? ["--jsx", jsx] : [],
+    ),
+    root,
+  );
   run(tsrs, [...common, "--declaration", "--emitDeclarationOnly"], root);
 }
 
@@ -123,7 +133,10 @@ export async function buildPackage(out: string): Promise<string> {
   await rm(out, { recursive: true, force: true });
   await mkdir(work, { recursive: true });
 
-  compile(join(root, "packages/ui-native"), join(work, "ui-native"));
+  compile(join(root, "packages/ui-native"), join(work, "ui-native"), "preserve");
+  // An app is not asked to run React Compiler over its dependencies, and most do not: the
+  // components are published compiled, as the scaffolded app's Babel preset compiles them.
+  await compileLibrary(join(work, "ui-native/src"));
   compile(join(root, "packages/tokens"), join(work, "tokens"));
   const lib = join(target, "lib");
   await cp(join(work, "ui-native/src"), lib, { recursive: true });

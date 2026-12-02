@@ -14,14 +14,9 @@ export type TextProps = TextBaseProps &
 
 export function Text(props: TextProps) {
   const defaults = useDefaults("Text");
-  const {
-    variant = defaults.variant,
-    tone = defaults.tone,
-    as: Element = "p",
-    className,
-    style,
-    children,
-  } = props;
+  const { as: Element = "p", className, style, children } = props;
+  const variant = props.variant ?? defaults.variant;
+  const tone = props.tone ?? defaults.tone;
   return (
     <Element
       className={classes(rootPart("Text"), textClass({ variant, tone }), className)}

@@ -1,14 +1,14 @@
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import {
   type AccessibilityActionEvent,
   I18nManager,
-  PanResponder,
   Platform,
   type StyleProp,
   StyleSheet,
   View,
   type ViewStyle,
 } from "react-native";
+import { usePanHandlers } from "./motion.ts";
 import { formatValue, fraction, snap, valueAt } from "./sliderValues.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
@@ -55,8 +55,12 @@ export function Slider({
   const along = fraction(value, range);
 
   // The responder is created once, so it reads what changes through refs.
+  // Not `useLatest`: a move also writes the value it sent here, ahead of the render that brings
+  // it back.
   const latest = useRef({ value, onChange, range, disabled, thumb });
-  latest.current = { value, onChange, range, disabled, thumb };
+  useLayoutEffect(() => {
+    latest.current = { value, onChange, range, disabled, thumb };
+  });
   const width = useRef(0);
   const startX = useRef(0);
   const moveTo = (next: number) => {
@@ -65,8 +69,12 @@ export function Slider({
     latest.current.value = next;
     latest.current.onChange(next);
   };
-  const pan = useRef(
-    PanResponder.create({
+  const panHandlers = usePanHandlers(() => {
+    const dragTo = (x: number) => {
+      const { thumb, range } = latest.current;
+      moveTo(valueAt(x, width.current, thumb, I18nManager.isRTL, range));
+    };
+    return {
       onStartShouldSetPanResponder: () => !latest.current.disabled,
       onMoveShouldSetPanResponder: () => !latest.current.disabled,
       // A drag that strays up or down still belongs to the slider, not to a scroll view around it.
@@ -74,28 +82,11 @@ export function Slider({
       onPanResponderGrant: (event) => {
         // The track and the thumb take no touches, so the point is measured from this view.
         startX.current = event.nativeEvent.locationX;
-        moveTo(
-          valueAt(
-            startX.current,
-            width.current,
-            latest.current.thumb,
-            I18nManager.isRTL,
-            latest.current.range,
-          ),
-        );
+        dragTo(startX.current);
       },
-      onPanResponderMove: (_, gesture) =>
-        moveTo(
-          valueAt(
-            startX.current + gesture.dx,
-            width.current,
-            latest.current.thumb,
-            I18nManager.isRTL,
-            latest.current.range,
-          ),
-        ),
-    }),
-  ).current;
+      onPanResponderMove: (_, gesture) => dragTo(startX.current + gesture.dx),
+    };
+  });
 
   const adjust = (event: AccessibilityActionEvent) => {
     if (disabled) return;
@@ -139,7 +130,7 @@ export function Slider({
         onLayout={(event) => {
           width.current = event.nativeEvent.layout.width;
         }}
-        {...pan.panHandlers}
+        {...panHandlers}
         style={styles.area}
       >
         {/* The rail is where the thumb's center travels: half a thumb in from each end, so the

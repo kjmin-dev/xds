@@ -2,7 +2,7 @@
 // the calendar drawn from the `date-picker` tokens (a month's heading, the weekday initials, the
 // days of a month with their circles and a range's band).
 
-import { useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import {
   type CalendarNames,
@@ -16,6 +16,7 @@ import {
 } from "./calendarDays.ts";
 import { type DayMarks, isSelected } from "./dateRange.ts";
 import { Icon } from "./Icon.tsx";
+import { useLatest } from "./motion.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { FieldMessage, fieldOutline } from "./TextField.tsx";
@@ -219,8 +220,8 @@ export function MonthGrid({
   min,
   max,
   marks,
-  choosable = () => true,
-  dayName = (_, name) => name,
+  choosable = anyDay,
+  dayName = plainName,
   onPress,
 }: {
   month: IsoMonth;
@@ -237,6 +238,10 @@ export function MonthGrid({
   const styles = useStyles();
   const dayHeight = useControl().calendarDay;
   const weeks = monthWeeks(month, names.firstDay);
+  // One function for every day and every render: a press that changes which days are marked
+  // then draws those days again, and not the rest of the month.
+  const latestRef = useLatest(onPress);
+  const press = useCallback((day: IsoDate) => latestRef.current(day), [latestRef]);
   return (
     <View role="grid" aria-label={names.month(month)}>
       {weeks.map((week) => (
@@ -257,13 +262,48 @@ export function MonthGrid({
                 today={day === today}
                 reachable={reachable}
                 choosable={reachable && choosable(day)}
-                onPress={() => onPress(day)}
+                onPress={press}
               />
             );
           })}
         </View>
       ))}
     </View>
+  );
+}
+
+const anyDay = () => true;
+const plainName = (_: DayMarks, name: string) => name;
+
+type DayProps = {
+  day: IsoDate;
+  name: string;
+  width: number;
+  marks: DayMarks;
+  today: boolean;
+  reachable: boolean;
+  choosable: boolean;
+  onPress: (day: IsoDate) => void;
+};
+
+/**
+ * Whether a day is drawn the same from both sets of props. Its marks are a new object on every
+ * render of the month, so they are compared by what they hold.
+ */
+function sameDay(before: DayProps, after: DayProps): boolean {
+  return (
+    before.day === after.day &&
+    before.name === after.name &&
+    before.width === after.width &&
+    before.today === after.today &&
+    before.reachable === after.reachable &&
+    before.choosable === after.choosable &&
+    before.onPress === after.onPress &&
+    before.marks.start === after.marks.start &&
+    before.marks.end === after.marks.end &&
+    before.marks.preview === after.marks.preview &&
+    before.marks.band?.leading === after.marks.band?.leading &&
+    before.marks.band?.trailing === after.marks.band?.trailing
   );
 }
 
@@ -274,25 +314,7 @@ export function MonthGrid({
  * @param reachable False for a day outside `min` and `max`, which is shown and cannot be chosen.
  * @param choosable False also for a day a range's length does not allow as its end.
  */
-function Day({
-  day,
-  name,
-  width,
-  marks,
-  today,
-  reachable,
-  choosable,
-  onPress,
-}: {
-  day: IsoDate;
-  name: string;
-  width: number;
-  marks: DayMarks;
-  today: boolean;
-  reachable: boolean;
-  choosable: boolean;
-  onPress: () => void;
-}) {
+const Day = memo(({ day, name, width, marks, today, reachable, choosable, onPress }: DayProps) => {
   const styles = useStyles();
   const { border, space } = useTheme();
   // A day's square, unless seven of them are wider than the room.
@@ -320,7 +342,7 @@ function Day({
       aria-selected={isSelected(marks)}
       aria-disabled={!choosable}
       disabled={!choosable}
-      onPress={onPress}
+      onPress={() => onPress(day)}
       style={[styles.day, { width, height: DAY }]}
     >
       {({ pressed }) => {
@@ -381,7 +403,7 @@ function Day({
       }}
     </Pressable>
   );
-}
+}, sameDay);
 
 /**
  * Where a day's piece of the band lies: from its middle where an end's circle covers it, or from

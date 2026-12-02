@@ -92,6 +92,7 @@ An option passed to the component wins over the closest `Defaults`. A `Defaults`
 `node npm/react-native/build.ts` builds the package into `npm/dist/react-native/package`. It:
 
 - compiles the components of `packages/ui-native` and the tokens of `packages/tokens` with tsrs, into JavaScript and declarations, with the tokens inside the package;
+- compiles the components with [React Compiler](https://react.dev/learn/react-compiler), as the scaffolded app's Babel preset does, and fails if the compiler leaves a component or a hook out. The package needs nothing for it: the compiled components import `react/compiler-runtime`, which is part of React 19;
 - adds the preset themes, written as `xds export-theme --format react-native` writes a theme file, and the native module with its Expo module configuration;
 - renames `acme` to `xds` the way `xds create` renames a project, and fails if `acme` is left anywhere.
 
@@ -109,3 +110,27 @@ Each app is type-checked with its own TypeScript and bundled by Metro for iOS an
 A screen is taken once the app has drawn its first frame, the system's splash window is gone and two pictures in a row are the same. A pair that differs is taken again, twice at most, before it counts. Nothing is built or drawn for iOS: Metro bundles every app for iOS, and the native module's iOS half is the one the scaffolded app builds.
 
 CI runs this check on every change, up to the bundles (`--skip-android`). The release workflow runs it whole and publishes the package only after it passes.
+
+## Rendering
+
+The components are published compiled by React Compiler: one that is drawn again with the props it had reuses what it drew, whether or not the app runs the compiler too. An app that does run it (`"experiments": { "reactCompiler": true }` in an Expo app's `app.json`) keeps the same elements from one render to the next where nothing changed, and React then skips those components altogether.
+
+What costs most where there are many of something is kept low by the components themselves:
+
+- A Select or a Menu draws its rows only while its sheet is open, and a list long enough to scroll well past the screen (more rows than fill the screen's height) through a `FlatList`, so that a list of hundreds opens as fast as one of a dozen. Choosing draws again the rows whose check mark changed.
+- An Accordion draws the body of an item from the first time it opens, and keeps it from then on. Pass the same `items` from one render to the next where they have not changed: an item is drawn again only when its own entry or its open state changes.
+- A calendar draws again the days whose marks changed, not the month.
+- Every component that moves asks the system once, together, whether the person wants less motion.
+
+### Measuring rendering
+
+The Expo app of this repository has a screen that measures the components, for comparing a change before and after it. It is not part of a project `xds create` makes. Run the app without the development build's checks, which cost more than what is measured (`pnpm exec expo start --no-dev --minify` in `apps/mobile`), and open one of:
+
+| Address | What it draws | What it reports |
+| --- | --- | --- |
+| `/bench?case=rerender` | A screen of 40 rows, some 280 components, whose owner renders again 100 times with one number changed | The time of a render and commit that changes nothing. `&app=plain` draws the screen as an app without React Compiler writes it |
+| `/bench?case=accordion` | An accordion of 24 items with six rows each; twelve are opened, closed and opened again | The time to draw it, the time of each change, and the frames the JavaScript thread got meanwhile |
+| `/bench?case=select` | A Select with 300 options: closed while its owner renders 100 times, then open | The time of a render while closed, the time to draw the open list, and the frames the UI thread got while the sheet came in |
+| `/bench?case=calendar` | A DatePicker with its calendar open, whose chosen day moves 28 times | The time to draw the month again for each change |
+
+A case starts by itself and ends with one `XDS_BENCH` line of JSON, on the screen and in the device's log. Changing anything in the address, such as `&run=2`, runs it again. On the iOS simulator, `xcrun simctl openurl booted "exp://<host>:8081/--/bench?case=select"` opens a case in Expo Go, and `xcrun simctl spawn booted log stream --predicate 'eventMessage CONTAINS "XDS_BENCH"'` prints the lines. Times are of the JavaScript thread, from the start of the render to the end of the commit; a simulator's are for comparing with each other, not with a phone's.

@@ -1,0 +1,13 @@
+{
+  "name": "@acme/ci",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"src/**/*.test.ts\"",
+    "typecheck": "tsrs --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.0",
+    "tsrs": "catalog:"
+  }
+}

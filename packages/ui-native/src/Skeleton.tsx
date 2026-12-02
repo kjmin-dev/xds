@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import {
   Animated,
   type DimensionValue,
@@ -9,7 +9,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { useDefaults } from "./defaults.ts";
-import { useReducedMotion } from "./motion.ts";
+import { useAnimated, useReducedMotion } from "./motion.ts";
 import { themed, useColors, useControl, useTheme } from "./theme.ts";
 
 export type SkeletonProps = {
@@ -47,7 +47,7 @@ export function Skeleton({ shape: givenShape, width, height, style }: SkeletonPr
   const colors = useColors();
   const reduced = useReducedMotion();
   // How much of the highlight shows over the fill: 0 none, 1 all of it.
-  const pulse = useRef(new Animated.Value(0)).current;
+  const pulse = useAnimated(0);
 
   useEffect(() => {
     // With less motion asked for, the skeleton keeps still.

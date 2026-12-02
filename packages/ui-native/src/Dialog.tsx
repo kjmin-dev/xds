@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import {
   Animated,
   Easing,
@@ -11,7 +11,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useReducedMotion } from "./motion.ts";
+import { useAnimated, useReducedMotion } from "./motion.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors, useTheme } from "./theme.ts";
@@ -56,7 +56,7 @@ export function Dialog({
   const reduced = useReducedMotion();
   const insets = useSafeAreaInsets();
   // 0 is hidden, 1 shown. The modal stays mounted until the way out has played.
-  const progress = useRef(new Animated.Value(0)).current;
+  const progress = useAnimated(0);
   const [mounted, setMounted] = useState(open);
 
   useEffect(() => {

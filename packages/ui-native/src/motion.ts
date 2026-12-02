@@ -1,25 +1,92 @@
-import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Animated } from "react-native";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  AccessibilityInfo,
+  Animated,
+  type GestureResponderHandlers,
+  PanResponder,
+  type PanResponderCallbacks,
+} from "react-native";
 import { useTheme } from "./theme.ts";
+
+// One answer for the whole app, and one listener: a screen may hold dozens of buttons and
+// switches, and each asking the system for itself would cost a native call and a subscription
+// apiece, and draw every one of them again when the answer arrived.
+let reducedMotion = false;
+// Counts the answers asked for and the changes heard, so that an answer that arrives after a
+// later one is not taken for the latest.
+let latestAnswer = 0;
+let systemSubscription: { remove: () => void } | undefined;
+const motionListeners = new Set<() => void>();
+
+function setReducedMotion(reduced: boolean) {
+  latestAnswer += 1;
+  if (reduced === reducedMotion) return;
+  reducedMotion = reduced;
+  for (const listener of motionListeners) listener();
+}
+
+function subscribeToMotion(listener: () => void) {
+  motionListeners.add(listener);
+  if (motionListeners.size === 1) {
+    systemSubscription = AccessibilityInfo.addEventListener(
+      "reduceMotionChanged",
+      setReducedMotion,
+    );
+    // Asked again whenever the first component starts to listen: the setting may have changed
+    // while none did.
+    latestAnswer += 1;
+    const asked = latestAnswer;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((reduced) => {
+        if (asked === latestAnswer) setReducedMotion(reduced);
+      })
+      // Without an answer motion stays as it was, until the listener reports a change.
+      .catch(() => {});
+  }
+  return () => {
+    motionListeners.delete(listener);
+    if (motionListeners.size === 0) {
+      systemSubscription?.remove();
+      systemSubscription = undefined;
+    }
+  };
+}
+
+const getReducedMotion = () => reducedMotion;
+const getServerReducedMotion = () => false;
 
 /** Whether the person asked the system for less motion. */
 export function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    let current = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((enabled) => {
-        if (current) setReduced(enabled);
-      })
-      // Without an answer motion stays on, until the listener below reports a change.
-      .catch(() => {});
-    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduced);
-    return () => {
-      current = false;
-      subscription.remove();
-    };
-  }, []);
-  return reduced;
+  return useSyncExternalStore(subscribeToMotion, getReducedMotion, getServerReducedMotion);
+}
+
+/** An animated value that lives as long as the component, starting at `initial`. */
+export function useAnimated(initial: number): Animated.Value {
+  const [value] = useState(() => new Animated.Value(initial));
+  return value;
+}
+
+/**
+ * A ref to what the latest committed render was given, for a handler that is made once and
+ * called long after, such as a gesture's. Give it a name that ends in `Ref`: that is how React
+ * Compiler knows a ref that one of our own hooks returns, and leaves reading it out of what a
+ * handler depends on.
+ */
+export function useLatest<T>(value: T): { current: T } {
+  const latest = useRef(value);
+  useLayoutEffect(() => {
+    latest.current = value;
+  });
+  return latest;
+}
+
+/**
+ * The handlers of a pan responder made once, when the component is first drawn. What they need
+ * from a later render they read through a ref (`useLatest`).
+ */
+export function usePanHandlers(callbacks: () => PanResponderCallbacks): GestureResponderHandlers {
+  const [responder] = useState(() => PanResponder.create(callbacks()));
+  return responder.panHandlers;
 }
 
 type Spring = { stiffness: number; damping: number };
@@ -40,7 +107,7 @@ export function useSpring(target: number, given?: Spring): Animated.Value {
   const { motion } = useTheme();
   const token = given ?? motion.spring.default;
   const reduced = useReducedMotion();
-  const value = useRef(new Animated.Value(target)).current;
+  const value = useAnimated(target);
   useEffect(() => {
     if (reduced) {
       value.setValue(target);

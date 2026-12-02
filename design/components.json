@@ -3217,6 +3217,16 @@
           "symbol": "Accordion"
         }
       },
+      "differences": [
+        {
+          "clients": [
+            "mobile-react-native",
+            "kotlin-compose"
+          ],
+          "kind": "adapts",
+          "note": "The body of a closed item is not drawn until the item opens. React Native keeps it drawn once it has, so what is in it keeps its state from the first opening on, and an accordion of many items costs only those that were opened. Compose draws it only while the item is open or moving, so what is in it starts again each time. The web clients draw every body from the start and hide it, which lets the browser's find in page open it."
+        }
+      ],
       "a2ui": {
         "props": {
           "items": {

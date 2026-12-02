@@ -4,7 +4,6 @@ import {
   Easing,
   type GestureResponderHandlers,
   Modal,
-  PanResponder,
   Pressable,
   type StyleProp,
   StyleSheet,
@@ -15,7 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassMaterial, type Surface } from "./Glass";
 import { PreviewGlassTier } from "./glassPreview.ts";
-import { useReducedMotion } from "./motion.ts";
+import { useAnimated, useLatest, usePanHandlers, useReducedMotion } from "./motion.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { type Theme, themed, useColors, useTheme } from "./theme.ts";
@@ -76,7 +75,7 @@ function Sheet({
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   // 0 is fully open, 1 fully off screen. The modal stays mounted until the way out has played.
-  const progress = useRef(new Animated.Value(1)).current;
+  const progress = useAnimated(1);
   const [mounted, setMounted] = useState(open);
   const [height, setHeight] = useState(windowHeight);
 
@@ -110,8 +109,7 @@ function Sheet({
   // How far the sheet moves from open to gone, which a drag divides to move `progress`.
   const travel = height + insets.bottom + space[4];
   // The responder is created once, so it reads what changes through refs.
-  const latest = useRef({ travel, height, reduced, onClose, motion });
-  latest.current = { travel, height, reduced, onClose, motion };
+  const latestRef = useLatest({ travel, height, reduced, onClose, motion });
   const drag = useRef({
     // Where `progress` was when the sheet took the gesture: it may still be rising.
     from: 0,
@@ -119,63 +117,61 @@ function Sheet({
     down: undefined as boolean | undefined,
     // Whether the sheet has seen the gesture move since it was granted.
     moved: false,
-  }).current;
-  const pan = useRef(
-    PanResponder.create({
-      // The Modal around the sheet takes every touch nothing inside it takes, and then never
-      // asks inside again while the finger moves, so the sheet takes the touch as it starts.
-      // A control or a list in the sheet takes its own first, being deeper.
-      onStartShouldSetPanResponder: () => {
-        drag.down = undefined;
-        return true;
-      },
-      // A drag that starts on a control (a button, a row) moves the sheet once it is plainly
-      // a drag down. A list that scrolls keeps its own (see MenuList).
-      onMoveShouldSetPanResponder: (_, gesture) => {
-        const down = isDragDown(gesture);
-        if (down) drag.down = true;
-        return down;
-      },
-      // A drag the sheet took from a control is the sheet's alone. A touch it took as it started
-      // may be on a scroll view the owner put in the sheet, which it leaves free to scroll.
-      onShouldBlockNativeResponder: () => drag.down === true,
-      // React Native grants before it asks the current responder to let go, so this may run for
-      // a gesture the sheet then does not get: what the sheet does waits for the first move.
-      onPanResponderGrant: () => {
-        drag.moved = false;
-      },
-      onPanResponderMove: (_, gesture) => {
-        if (!drag.moved) {
-          drag.moved = true;
-          drag.from = 0;
-          progress.stopAnimation((value) => {
-            drag.from = value;
-          });
-        }
-        if (drag.down === undefined && Math.hypot(gesture.dx, gesture.dy) > DRAG_SLOP)
-          drag.down = isDragDown(gesture);
-        if (!drag.down) return;
-        const { travel } = latest.current;
-        progress.setValue(clamp(drag.from + Math.max(0, gesture.dy) / travel));
-      },
-      // Once the sheet moves with the finger, nothing else takes the gesture from it.
-      onPanResponderTerminationRequest: () => drag.down !== true,
-      onPanResponderRelease: (_, gesture) => {
-        if (!drag.down) return;
-        // A quarter of the way down, or a quick flick, is a decision to close.
-        const { height, reduced, onClose, motion } = latest.current;
-        if (gesture.dy > height / 4 || gesture.vy > FLICK) {
-          setReleases((count) => count + 1);
-          onClose();
-        } else {
-          settle(progress, reduced, motion);
-        }
-      },
-      onPanResponderTerminate: () => {
-        if (drag.down) settle(progress, latest.current.reduced, latest.current.motion);
-      },
-    }),
-  ).current;
+  });
+  const panHandlers = usePanHandlers(() => ({
+    // The Modal around the sheet takes every touch nothing inside it takes, and then never
+    // asks inside again while the finger moves, so the sheet takes the touch as it starts.
+    // A control or a list in the sheet takes its own first, being deeper.
+    onStartShouldSetPanResponder: () => {
+      drag.current.down = undefined;
+      return true;
+    },
+    // A drag that starts on a control (a button, a row) moves the sheet once it is plainly
+    // a drag down. A list that scrolls keeps its own (see MenuList).
+    onMoveShouldSetPanResponder: (_, gesture) => {
+      const down = isDragDown(gesture);
+      if (down) drag.current.down = true;
+      return down;
+    },
+    // A drag the sheet took from a control is the sheet's alone. A touch it took as it started
+    // may be on a scroll view the owner put in the sheet, which it leaves free to scroll.
+    onShouldBlockNativeResponder: () => drag.current.down === true,
+    // React Native grants before it asks the current responder to let go, so this may run for
+    // a gesture the sheet then does not get: what the sheet does waits for the first move.
+    onPanResponderGrant: () => {
+      drag.current.moved = false;
+    },
+    onPanResponderMove: (_, gesture) => {
+      if (!drag.current.moved) {
+        drag.current.moved = true;
+        drag.current.from = 0;
+        progress.stopAnimation((value) => {
+          drag.current.from = value;
+        });
+      }
+      if (drag.current.down === undefined && Math.hypot(gesture.dx, gesture.dy) > DRAG_SLOP)
+        drag.current.down = isDragDown(gesture);
+      if (!drag.current.down) return;
+      const { travel } = latestRef.current;
+      progress.setValue(clamp(drag.current.from + Math.max(0, gesture.dy) / travel));
+    },
+    // Once the sheet moves with the finger, nothing else takes the gesture from it.
+    onPanResponderTerminationRequest: () => drag.current.down !== true,
+    onPanResponderRelease: (_, gesture) => {
+      if (!drag.current.down) return;
+      // A quarter of the way down, or a quick flick, is a decision to close.
+      const { height, reduced, onClose, motion } = latestRef.current;
+      if (gesture.dy > height / 4 || gesture.vy > FLICK) {
+        setReleases((count) => count + 1);
+        onClose();
+      } else {
+        settle(progress, reduced, motion);
+      }
+    },
+    onPanResponderTerminate: () => {
+      if (drag.current.down) settle(progress, latestRef.current.reduced, latestRef.current.motion);
+    },
+  }));
 
   if (!mounted) return null;
   const content = (
@@ -221,7 +217,7 @@ function Sheet({
         // React Native 0.88 turns `aria-modal` into VoiceOver's modal flag on a Pressable only,
         // not on a View, so the sheet keeps the older prop.
         accessibilityViewIsModal
-        {...pan.panHandlers}
+        {...panHandlers}
         onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
         style={[
           styles.sheet,
@@ -260,18 +256,15 @@ function Sheet({
  */
 export function useListDrags(scrolls: () => boolean): GestureResponderHandlers {
   // The handlers are made once, so they call the latest `scrolls`.
-  const latest = useRef(scrolls);
-  latest.current = scrolls;
-  return useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => latest.current(),
-      onMoveShouldSetPanResponder: (_, gesture) =>
-        latest.current() && Math.abs(gesture.dy) > DRAG_SLOP,
-      onPanResponderTerminationRequest: () => !latest.current(),
-      // The scroll view scrolls by itself; this only keeps the drag from the sheet.
-      onShouldBlockNativeResponder: () => false,
-    }),
-  ).current.panHandlers;
+  const latestRef = useLatest(scrolls);
+  return usePanHandlers(() => ({
+    onStartShouldSetPanResponder: () => latestRef.current(),
+    onMoveShouldSetPanResponder: (_, gesture) =>
+      latestRef.current() && Math.abs(gesture.dy) > DRAG_SLOP,
+    onPanResponderTerminationRequest: () => !latestRef.current(),
+    // The scroll view scrolls by itself; this only keeps the drag from the sheet.
+    onShouldBlockNativeResponder: () => false,
+  }));
 }
 
 /** How much of the screen's height a TallSheet takes, as Compose's tall sheet does. */

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import {
   AccessibilityInfo,
   Animated,
@@ -10,7 +10,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useReducedMotion } from "./motion.ts";
+import { useAnimated, useReducedMotion } from "./motion.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors, useTheme } from "./theme.ts";
@@ -42,11 +42,10 @@ export function Toast({ open, onClose, message, action, duration: given, style }
   const reduced = useReducedMotion();
   const insets = useSafeAreaInsets();
   // 0 is hidden, 1 shown. The toast stays mounted until the way out has played.
-  const progress = useRef(new Animated.Value(0)).current;
+  const progress = useAnimated(0);
   const [mounted, setMounted] = useState(open);
   // The timer runs from when the toast opens, whatever the handler is by the time it ends.
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  const close = useEffectEvent(onClose);
 
   useEffect(() => {
     if (open) setMounted(true);
@@ -64,7 +63,7 @@ export function Toast({ open, onClose, message, action, duration: given, style }
 
   useEffect(() => {
     if (!open || duration <= 0) return;
-    const timer = setTimeout(() => onCloseRef.current(), duration);
+    const timer = setTimeout(() => close(), duration);
     return () => clearTimeout(timer);
   }, [open, duration]);
 

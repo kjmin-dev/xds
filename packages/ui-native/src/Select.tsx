@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import {
   Platform,
   Pressable,
@@ -10,6 +10,7 @@ import {
 import { BottomSheet } from "./BottomSheet.tsx";
 import { Icon } from "./Icon.tsx";
 import { MenuList, MenuRow } from "./Menu.tsx";
+import { useLatest } from "./motion.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { FieldMessage, fieldOutline } from "./TextField.tsx";
@@ -77,6 +78,18 @@ export function Select<Value extends string>({
   // While its list is open the field is the one in use, and is outlined as a TextField is
   // while it has focus.
   const outline = fieldOutline(useTheme(), colors, open, error !== undefined);
+  // One function for every option and every render, so that choosing draws again the two
+  // options whose check mark changed, and not the rest of the list.
+  const latestRef = useLatest({ options, onChange });
+  const choose = useCallback(
+    (index: number) => {
+      const option = latestRef.current.options[index];
+      if (!option) return;
+      latestRef.current.onChange(option.value);
+      setOpen(false);
+    },
+    [latestRef],
+  );
 
   return (
     <View style={[styles.field, style]}>
@@ -123,25 +136,28 @@ export function Select<Value extends string>({
       </Pressable>
       <FieldMessage error={error} description={description} />
       <BottomSheet open={open} onClose={() => setOpen(false)} title={label}>
-        <MenuList role="list" label={label}>
-          {options.map((option) => (
+        <MenuList
+          role="list"
+          label={label}
+          rows={options}
+          rowKey={optionKey}
+          renderRow={(option, index) => (
             <MenuRow
-              key={option.value}
               role="button"
               label={option.label}
               description={option.description}
               selected={option.value === value}
-              onPress={() => {
-                onChange(option.value);
-                setOpen(false);
-              }}
+              index={index}
+              onPress={choose}
             />
-          ))}
-        </MenuList>
+          )}
+        />
       </BottomSheet>
     </View>
   );
 }
+
+const optionKey = (option: SelectOption<string>) => option.value;
 
 const useStyles = themed(({ radius, size, space }) =>
   StyleSheet.create({

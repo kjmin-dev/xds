@@ -209,18 +209,18 @@ function RangeCalendar({
   // The space a month's section keeps above its heading, between it and the days, and below.
   const sectionSpace = space[2] + space[2] + space[4];
   const layouts = useMemo(() => {
+    const layouts: { index: number; offset: number; length: number }[] = [];
     let offset = 0;
-    return months.map((month, index) => {
+    for (const [index, month] of months.entries()) {
       const weeks = monthWeeks(month, names.firstDay).length;
       const length = sectionSpace + heading + gridHeight(weeks, day);
-      const layout = { index, offset, length };
-      // oxlint-disable-next-line react/immutability -- Array.map runs synchronously, and offset is local to this layout calculation.
+      layouts.push({ index, offset, length });
       offset += length;
-      return layout;
-    });
+    }
+    return layouts;
   }, [day, heading, months, names.firstDay, sectionSpace]);
-  const list = useRef({ viewport: 0, content: 0 }).current;
-  const keep = useListDrags(() => list.content > list.viewport + 1);
+  const list = useRef({ viewport: 0, content: 0 });
+  const keep = useListDrags(() => list.current.content > list.current.viewport + 1);
 
   return (
     <View style={styles.calendar} onLayout={(event) => measure(event.nativeEvent.layout.width)}>
@@ -261,10 +261,10 @@ function RangeCalendar({
           windowSize={5}
           style={styles.list}
           onLayout={(event) => {
-            list.viewport = event.nativeEvent.layout.height;
+            list.current.viewport = event.nativeEvent.layout.height;
           }}
           onContentSizeChange={(_, height) => {
-            list.content = height;
+            list.current.content = height;
           }}
           renderItem={({ item: month }) => (
             <View {...keep} style={styles.section}>

@@ -33,8 +33,10 @@ env:
 # drops the oldest.
 jobs:
   # @if template
-  # Which jobs the change needs: tools/ci/src/affected.ts says how it decides. A push to main runs
-  # the jobs for what it changed since the push before, and a run by hand runs every job.
+  # Which jobs the change needs: tools/ci/src/affected.ts says how it decides. A pull request runs
+  # the libraries' consumer checks with --quick, which leaves out pictures of the custom theme
+  # that the default theme's already cover (docs/library.md); a push to main runs them whole, for
+  # what it changed since the push before, and a run by hand runs every job whole.
   plan:
     name: Plan
     runs-on: ubuntu-latest
@@ -391,7 +393,9 @@ jobs:
         with:
           name: ci-build
       - run: tar -xzf ci-build.tar.gz
-      - run: mise run check:library-web -- --frameworks ${{ matrix.framework }} --skip-build --xds target/debug/xds
+      - run: >-
+          mise run check:library-web -- --frameworks ${{ matrix.framework }}
+          --skip-build --xds target/debug/xds ${{ needs.plan.outputs.quick }}
 
   # It installs every web package, which @xds/a2ui-react depends on, but scaffolds nothing.
   a2ui-react:
@@ -480,7 +484,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       # --no-verify: the consumer builds the packaged crates itself, as cargo's verification would
       # a second time, with other settings. The release verifies them before it publishes.
-      - run: mise run check:library-gpui -- --no-verify
+      - run: mise run check:library-gpui -- --no-verify ${{ needs.plan.outputs.quick }}
 
   # The design preview drawn off screen by flutter test, and the app built for Android; the
   # release builds it for the iOS simulator as well.

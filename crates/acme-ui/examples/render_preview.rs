@@ -2,10 +2,11 @@
 //! time, and the preview with each overlay open, in both color modes.
 //!
 //! ```text
-//! cargo run --package acme-ui --example render_preview -- <directory>
+//! cargo run --package acme-ui --example render_preview -- <directory> [--pages <n>]
 //! ```
 //!
-//! The pictures are `page-<n>-<mode>.png` and `<overlay>-<mode>.png`. GPUI draws them with the
+//! The pictures are `page-<n>-<mode>.png` and `<overlay>-<mode>.png`. `--pages <n>` draws the
+//! first `n` pages of each mode, and every overlay. GPUI draws them with the
 //! Metal renderer a window uses, at the main display's scale, on a clock that only moves when
 //! this program moves it. So two builds of the components that draw the same pixels give the
 //! same files on the same Mac, which is what the library's consumer check compares
@@ -41,10 +42,23 @@ const HEIGHT: f32 = 820.0;
 const FRAME: Duration = Duration::from_millis(128);
 const FRAMES: usize = 8;
 
+fn usage() -> ! {
+    eprintln!("usage: render_preview <directory> [--pages <n>]");
+    std::process::exit(2);
+}
+
 fn main() {
-    let Some(out) = std::env::args().nth(1).map(PathBuf::from) else {
-        eprintln!("usage: render_preview <directory>");
-        std::process::exit(2);
+    let mut args = std::env::args().skip(1);
+    let Some(out) = args.next().map(PathBuf::from) else {
+        usage();
+    };
+    let most_pages = match args.next().as_deref() {
+        None => usize::MAX,
+        Some("--pages") => args
+            .next()
+            .and_then(|pages| pages.parse().ok())
+            .unwrap_or_else(|| usage()),
+        Some(_) => usage(),
     };
     std::fs::create_dir_all(&out).expect("the output directory could not be made");
 
@@ -67,7 +81,7 @@ fn main() {
         let (window, preview) = open(&mut cx, 0.0, None);
         settle(&mut cx, window);
         let height = cx.read(|cx| f32::from(preview.read(cx).scroll_height()));
-        let pages = (height / HEIGHT).ceil() as usize + 1;
+        let pages = ((height / HEIGHT).ceil() as usize + 1).min(most_pages);
         for page in 0..pages {
             // The last page stops where the page does.
             let offset = (page as f32 * HEIGHT).min(height);

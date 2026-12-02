@@ -65,6 +65,41 @@ jobs:
           key: ${{ steps.pnpm-store.outputs.cache-primary-key }}
 
   # @endif
+  # @if template
+  # The CLI that the libraries' consumer checks scaffold with, and the npm packages they install,
+  # built once for all of them.
+  build:
+    name: CLI and npm packages
+    runs-on: ubuntu-latest
+    env:
+      # The binary is run, never debugged, and travels to the other jobs as an artifact.
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: rust node pnpm
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo build --package xds
+      - run: mise run build:packages
+      # A tarball keeps the binary executable, which an artifact's zip does not.
+      - run: tar -czf ci-build.tar.gz target/debug/xds npm/dist/web npm/dist/react-native
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ci-build
+          path: ci-build.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
+  # @endif
   # @if desktop-gpui
   rust:
     name: Rust
@@ -258,9 +293,11 @@ jobs:
   # The libraries' external consumer checks (check:libraries), as far as they run without an
   # emulator or macOS, and the GPUI library's, which runs on macOS, so that a change that breaks a
   # library fails here rather than in the release, which runs them whole before it publishes.
-  # Each builds the CLI to scaffold its reference projects.
+  # They scaffold their reference projects with the CLI of the build job, and the npm ones install
+  # its packages.
   library-web:
     name: Web library (${{ matrix.framework }})
+    needs: build
     runs-on: ubuntu-latest
     # The check takes over half an hour on a runner, nearly all of it in each framework's
     # captures, so the frameworks run side by side.
@@ -272,21 +309,23 @@ jobs:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
-          install_args: rust node pnpm
+          install_args: node pnpm
           cache_save: ${{ github.ref == 'refs/heads/main' }}
       - uses: actions/cache/restore@v6
         with:
           path: ~/.local/share/pnpm/store
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/download-artifact@v8
         with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: mise run check:library-web -- --frameworks ${{ matrix.framework }}
+          name: ci-build
+      - run: tar -xzf ci-build.tar.gz
+      - run: mise run check:library-web -- --frameworks ${{ matrix.framework }} --skip-build --xds target/debug/xds
 
-  # It builds every web package, which @xds/a2ui-react depends on, but scaffolds nothing.
+  # It installs every web package, which @xds/a2ui-react depends on, but scaffolds nothing.
   a2ui-react:
     name: A2UI extension
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -299,39 +338,43 @@ jobs:
           path: ~/.local/share/pnpm/store
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
-      - run: mise run check:a2ui-react
+      - uses: actions/download-artifact@v8
+        with:
+          name: ci-build
+      - run: tar -xzf ci-build.tar.gz
+      - run: mise run check:a2ui-react -- --skip-build
 
   library-react-native:
     name: React Native library
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
-          install_args: rust node pnpm
+          install_args: node pnpm
           cache_save: ${{ github.ref == 'refs/heads/main' }}
       - uses: actions/cache/restore@v6
         with:
           path: ~/.local/share/pnpm/store
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/download-artifact@v8
         with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: mise run check:library-react-native -- --skip-android
+          name: ci-build
+      - run: tar -xzf ci-build.tar.gz
+      - run: mise run check:library-react-native -- --skip-android --skip-build --xds target/debug/xds
 
   library-compose:
     name: Compose library
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
-          install_args: rust node java
+          install_args: node java
           cache_save: ${{ github.ref == 'refs/heads/main' }}
-      - uses: Swatinem/rust-cache@v2
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
       # The Kotlin job's cache: the projects the check makes take the same dependencies.
       - uses: actions/cache/restore@v6
         with:
@@ -340,9 +383,13 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ runner.os }}-${{ hashFiles('kotlin/**') }}
           restore-keys: gradle-${{ runner.os }}-
-      - run: mise run check:library-compose -- --platforms desktop
+      - uses: actions/download-artifact@v8
+        with:
+          name: ci-build
+      - run: tar -xzf ci-build.tar.gz
+      - run: mise run check:library-compose -- --platforms desktop --xds target/debug/xds
 
-  # GPUI draws the design preview with Metal, off screen.
+  # GPUI draws the design preview with Metal, off screen. It builds its own CLI, for macOS.
   library-gpui:
     name: GPUI library (macOS)
     runs-on: macos-latest
@@ -363,16 +410,14 @@ jobs:
   # release builds it for the iOS simulator as well.
   library-flutter:
     name: Flutter library
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
-          install_args: rust node flutter java
+          install_args: node flutter java
           cache_save: ${{ github.ref == 'refs/heads/main' }}
-      - uses: Swatinem/rust-cache@v2
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
       # The Flutter job's cache: the app the check makes takes the same Gradle dependencies.
       - uses: actions/cache/restore@v6
         with:
@@ -383,5 +428,9 @@ jobs:
           restore-keys: |
             gradle-flutter-${{ runner.os }}-
             gradle-${{ runner.os }}-
-      - run: mise run check:library-flutter -- --platforms render,android
+      - uses: actions/download-artifact@v8
+        with:
+          name: ci-build
+      - run: tar -xzf ci-build.tar.gz
+      - run: mise run check:library-flutter -- --platforms render,android --xds target/debug/xds
   # @endif

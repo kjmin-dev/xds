@@ -183,11 +183,6 @@ run = [
   # @if web-svelte
   "pnpm --filter @acme/web-svelte build",
   # @endif
-  # @if template
-  # The libraries' npm packages: each build fails when it leaves the placeholder name in them.
-  "node npm/web/build.ts",
-  "node npm/react-native/build.ts",
-  # @endif
   # @if mobile-react-native
   # Neither is visible to the type checker: a native package that has moved off the version the
   # Expo SDK expects, and an import that Metro cannot resolve for iOS or Android.
@@ -248,6 +243,14 @@ run = [
 description = "Build the documentation site, which fails on a page whose source is missing"
 depends = ["install"]
 run = "pnpm --filter @acme/docs build"
+
+# The libraries' npm packages, which their consumer checks install: each build fails when it
+# leaves the placeholder name in them. CI builds them once, in the build job, for every check
+# that installs them.
+[tasks."build:packages"]
+description = "Build the web library's and the React Native library's npm packages into npm/dist"
+depends = ["install"]
+run = ["node npm/web/build.ts", "node npm/react-native/build.ts"]
 
 # The libraries' external consumer checks. Each builds a library's packages, installs them in
 # new apps outside the repository and compares those apps' design previews with scaffolded ones,
@@ -386,8 +389,7 @@ run = [
     "check:workflows",
   ] },
   # @if template
-  # After the others: check:js builds the libraries' packages into the directories these
-  # checks build them into.
+  # After the others, which they take longer than all together.
   { task = "check:libraries" },
   # @endif
 ]

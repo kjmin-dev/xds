@@ -281,7 +281,7 @@ For example, save this as `brand.json`. It inherits the ocean preset, uses the p
 
 ```json
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "preset": "ocean",
   "light": { "color.field.text": "{color.text.primary}" },
   "touch": { "size.control.md": { "value": 48, "unit": "px" } }
@@ -553,7 +553,7 @@ No Rust code changes are needed when adding a stack that follows this structure.
 
 ## Releasing
 
-The release train uses the version in `cli/Cargo.toml` for the CLI, the generated theme contract and every library package. Run `mise run tokens` after changing that version. Add channel-labelled entries under `## Unreleased` in the root `CHANGELOG.md` as changes land. Before tagging, move those entries under a heading such as `## 0.1.0` and commit the changelog and generated contract. The tag workflow requires one nonempty section with the exact version and publishes that section as its release notes. A prerelease tag produces a GitHub prerelease and uses npm’s `next` tag.
+The release train uses the version in `cli/Cargo.toml` for the CLI, the generated theme contract and every library package. Run `mise run tokens` after changing that version, and give `npm/web/consumer/brand.json`, the theme file of the consumer checks, the same `version`: a theme file names the contract version it was written for. Add channel-labelled entries under `## Unreleased` in the root `CHANGELOG.md` as changes land. Before tagging, move those entries under a heading such as `## 0.1.0` and commit the changelog and generated contract. The tag workflow requires one nonempty section with the exact version and publishes that section as its release notes. A prerelease tag produces a GitHub prerelease and uses npm’s `next` tag.
 
 Push the matching tag when the release is ready.
 

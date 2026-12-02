@@ -620,6 +620,8 @@ fn mcp_serves_the_tools_over_stdio() {
             "contrast",
             "create",
             "doctor",
+            "eject",
+            "ejected",
             "list",
             "theme",
             "tokens"

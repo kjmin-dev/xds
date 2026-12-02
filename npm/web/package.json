@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node build.ts",
     "consumer": "node consumer.ts",
-    "test": "node --test ../release-train.test.ts",
+    "test": "node --test ../release-train.test.ts eject.test.ts",
     "typecheck": "tsrs --noEmit"
   },
   "devDependencies": {

@@ -132,7 +132,19 @@ const camel = (name: string) =>
     ? name
     : name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
 
-export function Preview({ screen }: { screen: Screen }) {
+/**
+ * Components to draw in place of the library's, by name: an app's ejected copies (`xds eject`),
+ * which the design preview then shows as it shows the library's.
+ */
+export type PreviewComponents = { [N in ComponentName]?: ComponentType<Given<N>> };
+
+export function Preview({
+  screen,
+  components,
+}: {
+  screen: Screen;
+  components?: PreviewComponents;
+}) {
   const [state, setState] = useState(screen.state);
   useEffect(() => screen.mount?.(), [screen]);
   const host: Host<ReactNode> = {
@@ -155,7 +167,9 @@ export function Preview({ screen }: { screen: Screen }) {
       const type =
         slot.kind === "element"
           ? slot.tag
-          : (COMPONENTS[slot.name] as ComponentType<Record<string, unknown>>);
+          : ((components?.[slot.name] ?? COMPONENTS[slot.name]) as ComponentType<
+              Record<string, unknown>
+            >);
       return createElement(type, props, ...slot.children.map(host.draw));
     },
   };

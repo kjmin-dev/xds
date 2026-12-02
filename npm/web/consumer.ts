@@ -14,6 +14,10 @@
 // theme, and once with a custom theme (consumer/brand.json), which the library app applies with
 // the stylesheet `xds export-theme` writes, and the scaffolded app with its token build.
 //
+// For React it draws the preview a third time, in an app with Tailwind CSS that ejected every
+// component with `xds eject --all` and hands the copies to the preview: the copies must
+// type-check there and draw what the package draws.
+//
 // `--xds <binary>` names the CLI to scaffold with; by default it is built from this repository.
 
 import { execFileSync } from "node:child_process";
@@ -211,16 +215,17 @@ async function pack(): Promise<Record<string, string>> {
 
 /**
  * A new app with nothing but the framework, Vite and the packed packages, which takes the
- * finished stylesheet. With `tailwind`, an app with Tailwind CSS of its own instead, which takes
- * the unbuilt one.
+ * finished stylesheet. With Tailwind CSS of its own instead (`tailwind`), it takes the unbuilt
+ * one; an `ejected` app has Tailwind CSS too, and draws the copies `xds eject` writes.
  */
 async function consumerApp(
   framework: Framework,
   tarballs: Record<string, string>,
   brand: string,
-  tailwind: boolean,
+  variant: "finished" | "tailwind" | "ejected",
 ) {
-  const dir = join(work, tailwind ? `${framework}-tailwind` : framework);
+  const tailwind = variant !== "finished";
+  const dir = join(work, variant === "finished" ? framework : `${framework}-${variant}`);
   await rm(dir, { recursive: true, force: true });
   await mkdir(join(dir, "src"), { recursive: true });
   const { dependencies, devDependencies, overrides } = await frameworkPackages(framework);
@@ -262,7 +267,20 @@ async function consumerApp(
   );
   const [main, source] = MAIN[framework];
   await writeFile(join(dir, "index.html"), INDEX.replace("MAIN", main));
-  await writeFile(join(dir, "src", main), source);
+  await writeFile(
+    join(dir, "src", main),
+    variant === "ejected"
+      ? source
+          .replace(
+            'import "./styles.js";',
+            'import "./styles.js";\nimport { ejected } from "./ejected.js";',
+          )
+          .replace(
+            "<Preview screen={designPreview()} />",
+            "<Preview screen={designPreview()} components={ejected} />",
+          )
+      : source,
+  );
   await writeFile(
     join(dir, "src/styles.js"),
     (tailwind
@@ -279,6 +297,7 @@ async function consumerApp(
         `@import "@xds/${framework}/tailwind.css";`,
         '@import "tailwindcss";',
         `@import "@xds/${framework}/page.css";`,
+        ...(variant === "ejected" ? ['@import "./components/xds/styles.css";'] : []),
         "",
       ].join("\n"),
     );
@@ -296,7 +315,82 @@ async function consumerApp(
       : VITE_CONFIG[framework],
   );
   run("npm", ["install", "--no-audit", "--no-fund", "--loglevel=error"], dir);
+  if (variant === "ejected") await eject(dir);
   return dir;
+}
+
+/** The React app's own types, for the type check of the copies. */
+const TYPES = ["@types/react", "@types/react-dom"];
+
+/**
+ * Ejects every component into the app, installs what `xds eject` says the copies need, and
+ * type-checks the copies with the repository's compiler settings. `src/ejected.js` then hands
+ * every copy to the preview by its name.
+ */
+async function eject(dir: string) {
+  if (!xds) throw new Error("the xds binary is resolved before the apps are made");
+  const output = execFileSync(xds, ["eject", "--all", "--json", "--prefix", "app"], {
+    cwd: dir,
+    encoding: "utf8",
+  });
+  const result = JSON.parse(output) as {
+    dir: string;
+    dependencies: Record<string, string>;
+    ejected: { components: string[] }[];
+  };
+  const ui = JSON.parse(await readFile(join(root, "packages/ui/package.json"), "utf8")) as {
+    devDependencies: Record<string, string>;
+  };
+  const catalog = await readFile(join(root, "pnpm-workspace.yaml"), "utf8");
+  const types = TYPES.map((name) => {
+    const declared = ui.devDependencies[name] ?? "";
+    const version =
+      declared === "catalog:"
+        ? catalog.match(new RegExp(`^\\s+"?${name.replace("/", "\\/")}"?:\\s*(\\S+)`, "m"))?.[1]
+        : declared;
+    if (!version) throw new Error(`packages/ui has no version of ${name}`);
+    return `${name}@${version}`;
+  });
+  const packages = Object.entries(result.dependencies).map(
+    ([name, version]) => `${name}@${version}`,
+  );
+  run(
+    "npm",
+    ["install", "--no-audit", "--no-fund", "--loglevel=error", ...packages, ...types],
+    dir,
+  );
+
+  const base = JSON.parse(await readFile(join(root, "tsconfig.base.json"), "utf8")) as {
+    compilerOptions: Record<string, unknown>;
+  };
+  await writeFile(
+    join(dir, "tsconfig.json"),
+    `${JSON.stringify(
+      {
+        compilerOptions: {
+          ...base.compilerOptions,
+          lib: ["ES2024", "DOM", "DOM.Iterable"],
+          jsx: "react-jsx",
+          types: [],
+        },
+        include: [result.dir],
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  run(join(here, "node_modules/.bin/tsrs"), ["-p", "tsconfig.json"], dir);
+
+  const names = result.ejected.flatMap(({ components }) => components);
+  await writeFile(
+    join(dir, "src/ejected.js"),
+    [
+      ...names.map((name) => `import { ${name} } from "./components/xds/${name}.tsx";`),
+      "",
+      `export const ejected = { ${names.join(", ")} };`,
+      "",
+    ].join("\n"),
+  );
 }
 
 async function listen(server: ViteDevServer, servers: ViteDevServer[]) {
@@ -355,13 +449,21 @@ try {
   const compare = await browser.newPage();
   for (const framework of frameworks) {
     const finished = await listen(
-      await devServer(await consumerApp(framework, tarballs, brand, false)),
+      await devServer(await consumerApp(framework, tarballs, brand, "finished")),
       servers,
     );
     const unbuilt = await listen(
-      await devServer(await consumerApp(framework, tarballs, brand, true)),
+      await devServer(await consumerApp(framework, tarballs, brand, "tailwind")),
       servers,
     );
+    // `xds eject` copies React components only.
+    const ejected =
+      framework === "react"
+        ? await listen(
+            await devServer(await consumerApp(framework, tarballs, brand, "ejected")),
+            servers,
+          )
+        : undefined;
     const app = join(scaffold, SCAFFOLDED[framework].dir);
     const scaffolded = await listen(await devServer(app), servers);
     const branded = await listen(
@@ -376,6 +478,12 @@ try {
       ["custom theme", finished, branded, "&xds-theme=brand"],
       ["with Tailwind", unbuilt, scaffolded, ""],
       ["with Tailwind, custom theme", unbuilt, branded, "&xds-theme=brand"],
+      ...(ejected
+        ? ([
+            ["ejected", ejected, scaffolded, ""],
+            ["ejected, custom theme", ejected, branded, "&xds-theme=brand"],
+          ] as const)
+        : []),
     ] as const) {
       for (const width of WIDTHS) {
         for (const theme of THEMES) {

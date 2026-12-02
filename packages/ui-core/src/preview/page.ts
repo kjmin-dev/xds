@@ -33,13 +33,14 @@ export const OVERLAYS: {
 } = {
   menu: { section: "Menu", press: "click" },
   select: { section: "Controls", press: "click" },
-  // The first date picker's field, after the section's selects.
-  datepicker: { section: "Controls", press: "click", control: ".acme-date-picker__trigger" },
+  // The first date picker's field, after the section's selects. The part classes are matched by
+  // their ending, so that a copy that `xds eject` names with an app's prefix is found too.
+  datepicker: { section: "Controls", press: "click", control: '[class*="-date-picker__trigger"]' },
   // The first date range picker's field, Stay.
   daterange: {
     section: "Controls",
     press: "click",
-    control: ".acme-date-range-picker .acme-date-picker__trigger",
+    control: '[class*="-date-range-picker"] [class*="-date-picker__trigger"]',
   },
   tooltip: { section: "Buttons", press: "focus" },
   dialog: { section: undefined, press: undefined },

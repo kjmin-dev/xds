@@ -1,0 +1,1297 @@
+//! `xds eject`: copies React components from the installed `@xds/react` into an app, as the
+//! app's own sources (docs/web-library.md, "Eject a component").
+//!
+//! The package carries the copies (`eject/files`) and a manifest that says what goes with what
+//! (`eject/manifest.json`, written by npm/web/eject.ts). Each copy is taken from the version the
+//! app has installed, so the CLI and the library need not be the same release. The app keeps a
+//! record, `xds-eject.json`, of what was ejected, from which version, and what each file held,
+//! so `--list` can say which copies the app has changed since.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
+use std::fs;
+use std::path::{Component, Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use sha2::{Digest as _, Sha256};
+
+use crate::error::{Context as _, Error, Result};
+use crate::output::Out;
+use crate::say;
+
+/// The package that carries the copies.
+pub const LIBRARY: &str = "@xds/react";
+/// Where the base of every copy comes from.
+const BASE: &str = "@xds/react/base";
+/// The app's record of what it ejected, beside its package.json.
+pub const RECORD: &str = "xds-eject.json";
+/// The shape of `eject/manifest.json` that this CLI reads.
+const FORMAT: u64 = 1;
+/// Stands for the app's prefix in the copies.
+const PREFIX: &str = "{{prefix}}";
+/// Where the copies go when neither the flag nor the record says.
+const DEFAULT_DIR: &str = "src/components/xds";
+/// The stylesheet that imports every copied stylesheet, which the app imports once.
+const STYLES: &str = "styles.css";
+/// Beside a file the app changed, the version `xds eject` would have written.
+const MERGE_SUFFIX: &str = ".xds-new";
+
+#[derive(Debug, Default, clap::Args)]
+pub struct Args {
+    /// Components to eject, by name (`Button`, `date-picker`). Components that share a source
+    /// file are ejected together
+    #[arg(value_name = "COMPONENT")]
+    pub components: Vec<String>,
+    /// Eject every component
+    #[arg(long, conflicts_with = "components")]
+    pub all: bool,
+    /// List what was ejected, and which ejected files differ from what was copied
+    #[arg(long, conflicts_with_all = ["components", "all", "force", "dry_run", "dir", "prefix"])]
+    pub list: bool,
+    /// The app: the directory of its package.json [default: the current directory]
+    #[arg(long, value_name = "DIR")]
+    pub project: Option<PathBuf>,
+    /// Where the copies go, relative to the app [default: the record's, or src/components/xds]
+    #[arg(long, value_name = "DIR")]
+    pub dir: Option<PathBuf>,
+    /// What the copies' class names start with, in place of `xds` [default: the record's, or the
+    /// app's package name]
+    #[arg(long)]
+    pub prefix: Option<String>,
+    /// Copy again a component that was ejected, and replace files that are in the way. The support
+    /// files the app changed (parts.ts, base.css) stay
+    #[arg(long)]
+    pub force: bool,
+    /// Print what would be written and write nothing
+    #[arg(long)]
+    pub dry_run: bool,
+}
+
+// ---------------------------------------------------------------- the package's manifest
+
+#[derive(Debug, Deserialize)]
+struct Manifest {
+    format: u64,
+    version: String,
+    support: Vec<String>,
+    styles: Vec<String>,
+    groups: Vec<Group>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Group {
+    components: Vec<String>,
+    files: Vec<GroupFile>,
+    dependencies: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct GroupFile {
+    path: String,
+    imports: Vec<ComponentImport>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ComponentImport {
+    component: String,
+    local: String,
+    library: String,
+}
+
+/// The installed library: its version and the directory of its copies.
+struct Package {
+    eject: PathBuf,
+    manifest: Manifest,
+}
+
+impl Package {
+    /// The `@xds/react` the app resolves, as Node finds it: in `node_modules` here or above.
+    fn find(project: &Path) -> Result<Self> {
+        let start = std::path::absolute(project).context(project.display())?;
+        let directory = start
+            .ancestors()
+            .map(|directory| directory.join("node_modules").join(LIBRARY))
+            .find(|directory| directory.join("package.json").is_file())
+            .ok_or_else(|| {
+                Error::Message(format!(
+                    "{LIBRARY} is not installed in {}. Install it first: npm install {LIBRARY}@preview",
+                    project.display()
+                ))
+            })?;
+        let installed: Value = read_json(&directory.join("package.json"))?;
+        let version = installed["version"].as_str().unwrap_or("?").to_owned();
+        let eject = directory.join("eject");
+        let manifest_path = eject.join("manifest.json");
+        if !manifest_path.is_file() {
+            return Err(Error::Message(format!(
+                "{LIBRARY} {version} has no sources to eject: it was published before `xds eject`. \
+                 Upgrade it to a later release."
+            )));
+        }
+        let manifest: Manifest = read_json(&manifest_path)?;
+        if manifest.format != FORMAT {
+            return Err(Error::Message(format!(
+                "{LIBRARY} {version} describes its sources in a newer shape than this xds reads. \
+                 Upgrade xds to {version} or later."
+            )));
+        }
+        Ok(Self { eject, manifest })
+    }
+
+    fn copy(&self, path: &str) -> Result<String> {
+        let file = self.eject.join("files").join(path);
+        fs::read_to_string(&file).context(file.display())
+    }
+
+    /// The group of a component, by its name as the contract writes it or in kebab case.
+    fn group_of(&self, name: &str) -> Option<&Group> {
+        let wanted = name.replace('-', "").to_lowercase();
+        self.manifest.groups.iter().find(|group| {
+            group
+                .components
+                .iter()
+                .any(|component| component.to_lowercase() == wanted)
+        })
+    }
+
+    fn component_names(&self) -> Vec<&str> {
+        self.manifest
+            .groups
+            .iter()
+            .flat_map(|group| group.components.iter().map(String::as_str))
+            .collect()
+    }
+}
+
+// ---------------------------------------------------------------- the app's record
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct Record {
+    library: String,
+    prefix: String,
+    dir: String,
+    /// Each ejected component, with the version it was copied from.
+    components: BTreeMap<String, String>,
+    /// Each file `xds eject` wrote, with what it held.
+    files: BTreeMap<String, Written>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+struct Written {
+    version: String,
+    sha256: String,
+}
+
+impl Record {
+    fn read(project: &Path) -> Result<Option<Self>> {
+        let path = project.join(RECORD);
+        if !path.is_file() {
+            return Ok(None);
+        }
+        read_json(&path).map(Some)
+    }
+
+    fn text(&self) -> String {
+        let mut text = serde_json::to_string_pretty(self).expect("a record can be written");
+        text.push('\n');
+        text
+    }
+
+    /// Whether `path` holds what `xds eject` wrote to it.
+    fn unchanged(&self, directory: &Path, path: &str) -> Option<bool> {
+        let written = self.files.get(path)?;
+        let text = fs::read(directory.join(path)).ok()?;
+        Some(sha256(&text) == written.sha256)
+    }
+}
+
+fn read_json<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<T> {
+    let text = fs::read_to_string(path).context(path.display())?;
+    serde_json::from_str(&text).context(path.display())
+}
+
+/// The copies' names are the library's, which spells the extension in lower case.
+fn is_stylesheet(path: &str) -> bool {
+    Path::new(path)
+        .extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("css"))
+}
+
+/// `bytes` with CRLF line ends turned into LF, so that a checkout that writes CRLF
+/// (`core.autocrlf`) does not look like a change to every copy.
+fn lf(bytes: &[u8]) -> Vec<u8> {
+    let mut text = Vec::with_capacity(bytes.len());
+    for (index, &byte) in bytes.iter().enumerate() {
+        if !(byte == b'\r' && bytes.get(index + 1) == Some(&b'\n')) {
+            text.push(byte);
+        }
+    }
+    text
+}
+
+/// Whether the file at `path` holds `text`, whatever its line ends.
+fn holds(path: &Path, text: &str) -> bool {
+    fs::read(path).is_ok_and(|bytes| lf(&bytes) == lf(text.as_bytes()))
+}
+
+fn sha256(bytes: &[u8]) -> String {
+    Sha256::digest(lf(bytes))
+        .iter()
+        .fold(String::with_capacity(64), |mut hex, byte| {
+            let _ = write!(hex, "{byte:02x}");
+            hex
+        })
+}
+
+// ---------------------------------------------------------------- names and places
+
+/// What is wrong with a prefix, or `None` when it can start a class name of the app's.
+fn prefix_problem(prefix: &str) -> Option<&'static str> {
+    let allowed = |character: char| character.is_ascii_lowercase() || character.is_ascii_digit();
+    Some(if prefix.is_empty() {
+        "is empty"
+    } else if !prefix.starts_with(|first: char| first.is_ascii_lowercase()) {
+        "has to start with a lowercase letter"
+    } else if !prefix.chars().all(allowed) {
+        "may only hold lowercase letters and digits"
+    } else if prefix.len() > 40 {
+        "is longer than 40 characters"
+    } else if prefix == "xds" {
+        "is the library's own: its stylesheet would style the copies"
+    } else {
+        return None;
+    })
+}
+
+/// A prefix made from the app's package name: `@acme-co/web-app` → `webapp`.
+fn prefix_from_package(name: &str) -> Option<String> {
+    let bare = name.rsplit('/').next().unwrap_or(name);
+    let prefix: String = bare
+        .chars()
+        .filter(char::is_ascii_alphanumeric)
+        .collect::<String>()
+        .to_ascii_lowercase();
+    prefix_problem(&prefix).is_none().then_some(prefix)
+}
+
+/// The directory of the copies as the record keeps it: relative, with `/`.
+fn normalize_dir(dir: &Path) -> Result<String> {
+    // Names and `.` only: on Windows, `\copies` and `C:copies` are not absolute, yet joining
+    // either to the app leaves it.
+    let mut parts = Vec::new();
+    for part in dir.components() {
+        match part {
+            Component::Normal(name) => parts.push(name.to_string_lossy().into_owned()),
+            Component::CurDir => {}
+            _ => {
+                return Err(Error::Message(format!(
+                    "--dir {} has to be a directory inside the app, relative to it.",
+                    dir.display()
+                )));
+            }
+        }
+    }
+    if parts.is_empty() {
+        return Err(Error::Message(
+            "--dir has to name a directory inside the app, not the app itself.".to_owned(),
+        ));
+    }
+    Ok(parts.join("/"))
+}
+
+/// The command that installs `packages` with the app's package manager, found by its lockfile.
+fn install_command(project: &Path, packages: &BTreeMap<String, String>) -> String {
+    let start = std::path::absolute(project).unwrap_or_else(|_| project.to_path_buf());
+    let manager = start
+        .ancestors()
+        .find_map(|directory| {
+            [
+                ("pnpm-lock.yaml", "pnpm add"),
+                ("yarn.lock", "yarn add"),
+                ("bun.lock", "bun add"),
+                ("bun.lockb", "bun add"),
+                ("package-lock.json", "npm install"),
+            ]
+            .into_iter()
+            .find(|(lockfile, _)| directory.join(lockfile).is_file())
+            .map(|(_, command)| command)
+        })
+        .unwrap_or("npm install");
+    let list: Vec<String> = packages
+        .iter()
+        .map(|(name, version)| format!("{name}@{version}"))
+        .collect();
+    format!("{manager} {}", list.join(" "))
+}
+
+// ---------------------------------------------------------------- imports
+
+/// An `import { … } from "…";` statement of a copy, where it is and what it names.
+struct Import {
+    start: usize,
+    end: usize,
+    from: String,
+    names: Vec<(String, bool)>,
+}
+
+/// The named imports at the top level of a module. A statement may span lines.
+fn named_imports(text: &str) -> Vec<Import> {
+    let mut found = Vec::new();
+    let mut offset = 0;
+    for line in text.split_inclusive('\n') {
+        let start = offset;
+        offset += line.len();
+        if !line.starts_with("import ") || found.iter().any(|import: &Import| import.end > start) {
+            continue;
+        }
+        let Some(close) = text[start..].find(';').map(|index| start + index + 1) else {
+            continue;
+        };
+        let statement = &text[start..close];
+        let (Some(open), Some(shut), Some(from)) = (
+            statement.find('{'),
+            statement.find('}'),
+            statement.split("from \"").nth(1),
+        ) else {
+            continue;
+        };
+        let whole_type = statement[..open].contains(" type ");
+        let names = statement[open + 1..shut]
+            .split(',')
+            .map(str::trim)
+            .filter(|name| !name.is_empty())
+            .map(|name| match name.strip_prefix("type ") {
+                Some(rest) => (rest.to_owned(), true),
+                None => (name.to_owned(), whole_type),
+            })
+            .collect();
+        let end = if text[close..].starts_with('\n') {
+            close + 1
+        } else {
+            close
+        };
+        found.push(Import {
+            start,
+            end,
+            from: from.trim_end_matches("\";").to_owned(),
+            names,
+        });
+    }
+    found
+}
+
+/// The order of names in the library's imports: letter by letter regardless of case, an
+/// upper-case letter before the same letter in lower case (as npm/web/eject.ts sorts them).
+fn compare_names(a: &str, b: &str) -> std::cmp::Ordering {
+    for (x, y) in a.chars().zip(b.chars()) {
+        if x == y {
+            continue;
+        }
+        let (lower_x, lower_y) = (x.to_ascii_lowercase(), y.to_ascii_lowercase());
+        if lower_x != lower_y {
+            return lower_x.cmp(&lower_y);
+        }
+        return if x.is_ascii_uppercase() {
+            std::cmp::Ordering::Less
+        } else {
+            std::cmp::Ordering::Greater
+        };
+    }
+    a.len().cmp(&b.len())
+}
+
+/// One statement for `names`, on one line when it fits in 100 columns, as oxfmt writes it.
+fn import_statement(names: &[(String, bool)], from: &str) -> String {
+    let all_types = names.iter().all(|(_, is_type)| *is_type);
+    let list: Vec<String> = names
+        .iter()
+        .map(|(name, is_type)| {
+            if *is_type && !all_types {
+                format!("type {name}")
+            } else {
+                name.clone()
+            }
+        })
+        .collect();
+    let head = if all_types { "import type " } else { "import " };
+    let line = format!("{head}{{ {} }} from \"{from}\";", list.join(", "));
+    if line.len() <= 100 {
+        return line;
+    }
+    let mut lines = format!("{head}{{\n");
+    for item in list {
+        let _ = writeln!(lines, "  {item},");
+    }
+    let _ = write!(lines, "}} from \"{from}\";");
+    lines
+}
+
+/// Merges the statements that import from the library or its base into one each, at the place
+/// of the first: a component taken from the library adds one beside those the copy had.
+fn merge_library_imports(text: &str) -> String {
+    let mut result = text.to_owned();
+    for from in [LIBRARY, BASE] {
+        let imports = named_imports(&result);
+        let same: Vec<&Import> = imports
+            .iter()
+            .filter(|import| import.from == from)
+            .collect();
+        let [first, rest @ ..] = same.as_slice() else {
+            continue;
+        };
+        if rest.is_empty() {
+            continue;
+        }
+        let mut names: Vec<(String, bool)> = Vec::new();
+        for import in &same {
+            for (name, is_type) in &import.names {
+                match names.iter_mut().find(|(existing, _)| existing == name) {
+                    // A name imported as a value and as a type is a value.
+                    Some(existing) => existing.1 &= *is_type,
+                    None => names.push((name.clone(), *is_type)),
+                }
+            }
+        }
+        names.sort_by(|a, b| compare_names(&a.0, &b.0));
+        // From the end, so the places of the earlier statements stay where they were found.
+        for import in rest.iter().rev() {
+            result.replace_range(import.start..import.end, "");
+        }
+        result.replace_range(
+            first.start..first.end,
+            &format!("{}\n", import_statement(&names, from)),
+        );
+    }
+    result
+}
+
+// ---------------------------------------------------------------- the command
+
+pub fn run(args: &Args, out: Out) -> Result<Value> {
+    let project = args.project.clone().unwrap_or_else(|| PathBuf::from("."));
+    let package_json = project.join("package.json");
+    if !package_json.is_file() {
+        return Err(Error::Message(format!(
+            "{} has no package.json. Run xds eject in the directory of a web app, or point at one \
+             with --project.",
+            project.display()
+        )));
+    }
+    let package = Package::find(&project)?;
+    let record = Record::read(&project)?;
+    if args.list {
+        return Ok(list(&project, &package, record.as_ref(), out));
+    }
+    if args.components.is_empty() && !args.all {
+        return Err(Error::Message(format!(
+            "Name the components to eject, or pass --all. Components: {}",
+            package.component_names().join(", ")
+        )));
+    }
+
+    let app: Value = read_json(&package_json)?;
+    let prefix = match (&args.prefix, &record) {
+        (Some(prefix), Some(record)) if *prefix != record.prefix => {
+            return Err(Error::Message(format!(
+                "The components of this app were ejected with the prefix \"{}\", which their \
+                 class names start with. One app keeps one prefix: leave --prefix out.",
+                record.prefix
+            )));
+        }
+        (Some(prefix), _) => prefix.clone(),
+        (None, Some(record)) => record.prefix.clone(),
+        (None, None) => app["name"]
+            .as_str()
+            .and_then(prefix_from_package)
+            .ok_or_else(|| {
+                Error::Message(
+                    "The app's package name makes no prefix for the copies' class names. Choose \
+                     one with --prefix: lowercase letters and digits, starting with a letter."
+                        .to_owned(),
+                )
+            })?,
+    };
+    if let Some(problem) = prefix_problem(&prefix) {
+        return Err(Error::Message(format!(
+            "The prefix \"{prefix}\" {problem}. The copies' class names start with it."
+        )));
+    }
+    let dir = match (&args.dir, &record) {
+        (Some(dir), Some(record)) if normalize_dir(dir)? != record.dir => {
+            return Err(Error::Message(format!(
+                "The components of this app were ejected into {}, where they import each other. \
+                 Leave --dir out.",
+                record.dir
+            )));
+        }
+        (Some(dir), _) => normalize_dir(dir)?,
+        (None, Some(record)) => record.dir.clone(),
+        (None, None) => DEFAULT_DIR.to_owned(),
+    };
+    let directory = project.join(&dir);
+    let mut record = record.unwrap_or_else(|| Record {
+        library: LIBRARY.to_owned(),
+        prefix: prefix.clone(),
+        dir: dir.clone(),
+        ..Record::default()
+    });
+    let manifest = &package.manifest;
+
+    // The groups asked for, each once, in the manifest's order.
+    let mut wanted: BTreeSet<usize> = BTreeSet::new();
+    if args.all {
+        wanted.extend(0..manifest.groups.len());
+    }
+    for name in &args.components {
+        let group = package.group_of(name).ok_or_else(|| {
+            Error::Message(format!(
+                "There is no component \"{name}\" to eject. Components: {}",
+                package.component_names().join(", ")
+            ))
+        })?;
+        wanted.extend(
+            manifest
+                .groups
+                .iter()
+                .position(|other| std::ptr::eq(other, group)),
+        );
+    }
+    let (already, groups): (Vec<&Group>, Vec<&Group>) = wanted
+        .iter()
+        .map(|index| &manifest.groups[*index])
+        .partition(|group| {
+            !args.force
+                && group
+                    .components
+                    .iter()
+                    .all(|component| record.components.contains_key(component))
+        });
+    let skipped: Vec<&str> = already
+        .iter()
+        .flat_map(|group| group.components.iter().map(String::as_str))
+        .collect();
+
+    // Every component ejected once this is done: a copy imports those from beside itself.
+    let ejected: BTreeSet<&str> = record
+        .components
+        .keys()
+        .map(String::as_str)
+        .chain(
+            groups
+                .iter()
+                .flat_map(|group| group.components.iter().map(String::as_str)),
+        )
+        .collect();
+
+    // What each file will hold.
+    let mut planned: Vec<(String, String)> = Vec::new();
+    for group in &groups {
+        for file in &group.files {
+            let mut text = package.copy(&file.path)?.replace(PREFIX, &prefix);
+            for import in &file.imports {
+                if ejected.contains(import.component.as_str()) {
+                    continue;
+                }
+                let line = format!("{}\n", import.local);
+                if !text.contains(&line) {
+                    return Err(Error::Message(format!(
+                        "{LIBRARY} {} is damaged: its copy of {} has no line {}",
+                        manifest.version, file.path, import.local
+                    )));
+                }
+                text = text.replacen(&line, &format!("{}\n", import.library), 1);
+            }
+            planned.push((file.path.clone(), merge_library_imports(&text)));
+        }
+    }
+
+    // Files already there: the app's own, or copies written before. Without --force, only a
+    // support file that still holds what was written is replaced.
+    let mut in_the_way = Vec::new();
+    let mut kept = Vec::new();
+    for (path, _) in &planned {
+        if directory.join(path).exists() && !args.force {
+            in_the_way.push(path.clone());
+        }
+    }
+    if !groups.is_empty() {
+        for path in &manifest.support {
+            let text = package.copy(path)?.replace(PREFIX, &prefix);
+            if !directory.join(path).exists() {
+                planned.push((path.clone(), text));
+                continue;
+            }
+            match record.unchanged(&directory, path) {
+                // Still what was written: brought up to the installed version.
+                Some(true) => {
+                    if !holds(&directory.join(path), &text) {
+                        planned.push((path.clone(), text));
+                    }
+                }
+                // The app's change stays, with --force too: every copy depends on it.
+                Some(false) => kept.push(path.clone()),
+                None if args.force => planned.push((path.clone(), text)),
+                None => in_the_way.push(path.clone()),
+            }
+        }
+    }
+    if !in_the_way.is_empty() {
+        return Err(Error::Message(format!(
+            "These files are in the way in {dir}: {}. Pass --force to replace them.",
+            in_the_way.join(", ")
+        )));
+    }
+
+    // The stylesheet that imports the copies' stylesheets, in the library's order.
+    let mut conflicts = Vec::new();
+    let mut stylesheet_new = false;
+    let written_paths: BTreeSet<&str> = planned
+        .iter()
+        .map(|(path, _)| path.as_str())
+        .chain(record.files.keys().map(String::as_str))
+        .collect();
+    if !groups.is_empty() {
+        let mut sheets: Vec<&str> = manifest
+            .styles
+            .iter()
+            .map(String::as_str)
+            .filter(|sheet| written_paths.contains(sheet))
+            .collect();
+        // A stylesheet copied from an earlier release that this one no longer has.
+        for path in record.files.keys() {
+            if is_stylesheet(path) && path != STYLES && !sheets.contains(&path.as_str()) {
+                sheets.push(path);
+            }
+        }
+        let mut text = format!(
+            "/*\n * Written by `xds eject`, which writes it again when it ejects a component: \
+             import it once\n * in the app's stylesheet, after Tailwind CSS. The stylesheets of \
+             the ejected\n * components, in the order of {LIBRARY}'s stylesheet.\n */\n"
+        );
+        for sheet in sheets {
+            let _ = writeln!(text, "@import \"./{sheet}\";");
+        }
+        let on_disk = directory.join(STYLES);
+        if !on_disk.exists() {
+            stylesheet_new = true;
+            planned.push((STYLES.to_owned(), text));
+        } else if holds(&on_disk, &text) {
+            // Already imports what it should.
+        } else if record.unchanged(&directory, STYLES) == Some(true) {
+            planned.push((STYLES.to_owned(), text));
+        } else if record
+            .files
+            .get(STYLES)
+            .is_some_and(|written| written.sha256 == sha256(text.as_bytes()))
+        {
+            // The app changed it, and nothing was ejected since that it would have to import.
+        } else {
+            conflicts.push(STYLES.to_owned());
+            planned.push((format!("{STYLES}{MERGE_SUFFIX}"), text));
+        }
+    }
+
+    // The packages the copies import that the app does not have yet.
+    let has = |name: &str| {
+        ["dependencies", "devDependencies", "peerDependencies"]
+            .iter()
+            .any(|field| app[field].get(name).is_some())
+    };
+    let missing: BTreeMap<String, String> = groups
+        .iter()
+        .flat_map(|group| group.dependencies.iter())
+        .filter(|(name, _)| !has(name))
+        .map(|(name, version)| (name.clone(), version.clone()))
+        .collect();
+    let tailwind = has("tailwindcss");
+
+    // Copies written before that take a component from the library which is ejected now.
+    let mut stale: Vec<(String, String)> = Vec::new();
+    for group in &manifest.groups {
+        for file in &group.files {
+            if planned.iter().any(|(path, _)| *path == file.path)
+                || !record.files.contains_key(&file.path)
+            {
+                continue;
+            }
+            let Ok(text) = fs::read_to_string(directory.join(&file.path)) else {
+                continue;
+            };
+            for import in &file.imports {
+                let newly = groups
+                    .iter()
+                    .any(|group| group.components.contains(&import.component));
+                if newly && !text.contains(&import.local) {
+                    stale.push((file.path.clone(), import.component.clone()));
+                }
+            }
+        }
+    }
+
+    if !args.dry_run {
+        fs::create_dir_all(&directory).context(directory.display())?;
+        for (path, text) in &planned {
+            let file = directory.join(path);
+            fs::write(&file, text).context(file.display())?;
+            // What a file written beside the app's own holds is what `xds eject` wrote for that
+            // file last, so the next eject asks for a merge only when it has more to import.
+            let recorded = path.strip_suffix(MERGE_SUFFIX).unwrap_or(path);
+            record.files.insert(
+                recorded.to_owned(),
+                Written {
+                    version: manifest.version.clone(),
+                    sha256: sha256(text.as_bytes()),
+                },
+            );
+        }
+        for group in &groups {
+            for component in &group.components {
+                record
+                    .components
+                    .insert(component.clone(), manifest.version.clone());
+            }
+        }
+        if !groups.is_empty() {
+            let path = project.join(RECORD);
+            fs::write(&path, record.text()).context(path.display())?;
+        }
+    }
+
+    Ok(report(
+        out,
+        &Report {
+            dry_run: args.dry_run,
+            version: &manifest.version,
+            prefix: &prefix,
+            dir: &dir,
+            groups: &groups,
+            asked: &args.components,
+            skipped: &skipped,
+            planned: &planned,
+            kept: &kept,
+            conflicts: &conflicts,
+            missing: &missing,
+            install: (!missing.is_empty()).then(|| install_command(&project, &missing)),
+            tailwind,
+            stylesheet_new,
+            stale: &stale,
+        },
+    ))
+}
+
+struct Report<'a> {
+    dry_run: bool,
+    version: &'a str,
+    prefix: &'a str,
+    dir: &'a str,
+    groups: &'a [&'a Group],
+    asked: &'a [String],
+    skipped: &'a [&'a str],
+    planned: &'a [(String, String)],
+    kept: &'a [String],
+    conflicts: &'a [String],
+    missing: &'a BTreeMap<String, String>,
+    install: Option<String>,
+    tailwind: bool,
+    stylesheet_new: bool,
+    stale: &'a [(String, String)],
+}
+
+fn report(out: Out, report: &Report<'_>) -> Value {
+    let style = out.style;
+    let written: Vec<&str> = report
+        .planned
+        .iter()
+        .map(|(path, _)| path.as_str())
+        .collect();
+    let stylesheet = format!("{}/{STYLES}", report.dir);
+    let result = json!({
+        "dryRun": report.dry_run,
+        "library": LIBRARY,
+        "version": report.version,
+        "prefix": report.prefix,
+        "dir": report.dir,
+        "ejected": report.groups.iter().map(|group| json!({
+            "components": group.components,
+            "files": group.files.iter().map(|file| &file.path).collect::<Vec<_>>(),
+        })).collect::<Vec<_>>(),
+        "skipped": report.skipped,
+        "written": written,
+        "kept": report.kept,
+        "conflicts": report.conflicts,
+        "dependencies": report.missing,
+        "install": report.install,
+        "tailwind": report.tailwind,
+        "stylesheet": stylesheet,
+        "stale": report.stale.iter().map(|(file, component)| json!({
+            "file": file,
+            "component": component,
+        })).collect::<Vec<_>>(),
+    });
+    if out.json {
+        return result;
+    }
+
+    if report.groups.is_empty() {
+        say!(
+            out,
+            "{} already ejected. Pass --force to copy {} again over the app's changes.",
+            report.skipped.join(", "),
+            if report.skipped.len() == 1 {
+                "it"
+            } else {
+                "them"
+            }
+        );
+        return result;
+    }
+    let verb = if report.dry_run {
+        "Would eject"
+    } else {
+        "Ejected"
+    };
+    say!(
+        out,
+        "{verb} from {LIBRARY} {} into {}",
+        report.version,
+        style.bold(report.dir)
+    );
+    for group in report.groups {
+        let names = group.components.join(", ");
+        say!(out, "  {}", style.cyan(&names));
+        // A component that was not asked for comes because it shares a source with one that was.
+        let asked: Vec<String> = report
+            .asked
+            .iter()
+            .map(|name| name.replace('-', "").to_lowercase())
+            .collect();
+        let extra: Vec<&str> = group
+            .components
+            .iter()
+            .filter(|component| !asked.contains(&component.to_lowercase()))
+            .map(String::as_str)
+            .collect();
+        if !report.asked.is_empty() && !extra.is_empty() && extra.len() < group.components.len() {
+            say!(
+                out,
+                "    {}",
+                style.dim(&format!(
+                    "with {}, which shares its sources",
+                    extra.join(", ")
+                ))
+            );
+        }
+    }
+    if !report.skipped.is_empty() {
+        say!(
+            out,
+            "  {}",
+            style.dim(&format!("already ejected: {}", report.skipped.join(", ")))
+        );
+    }
+    let copies: usize = report.groups.iter().map(|group| group.files.len()).sum();
+    say!(
+        out,
+        "  {copies} files, their class names starting {}-",
+        report.prefix
+    );
+    for path in report.kept {
+        say!(
+            out,
+            "  {}",
+            style.dim(&format!("kept {path}, which the app has changed"))
+        );
+    }
+    for path in report.conflicts {
+        say!(
+            out,
+            "  {} {path} was changed in the app: the new version is beside it as {path}{MERGE_SUFFIX}",
+            style.yellow("merge by hand:")
+        );
+    }
+    // The copies that take a component from the library which is ejected now, one line each.
+    let mut stale: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for (file, component) in report.stale {
+        stale.entry(file).or_default().push(component);
+    }
+    for (file, components) in stale {
+        say!(
+            out,
+            "  {} {file} still imports {} from {LIBRARY}; import from ./{}.tsx to use the copies",
+            style.dim("note:"),
+            components.join(", "),
+            components.join(".tsx, ./")
+        );
+    }
+
+    say!(out);
+    say!(out, "Next steps");
+    if let Some(install) = &report.install {
+        say!(out, "  {install}");
+    }
+    if report.stylesheet_new {
+        // As a stylesheet in src/ imports it, or one beside package.json.
+        let (from, path) = match report.dir.strip_prefix("src/") {
+            Some(rest) => ("src/", format!("./{rest}/{STYLES}")),
+            None => ("the app's root", format!("./{}/{STYLES}", report.dir)),
+        };
+        say!(
+            out,
+            "  Import {stylesheet} once, after Tailwind CSS. From a stylesheet in {from}:"
+        );
+        say!(
+            out,
+            "    @import \"{LIBRARY}/tailwind.css\";\n    @import \"tailwindcss\";\n    @import \"{path}\";"
+        );
+    }
+    if !report.tailwind {
+        say!(
+            out,
+            "  {} The copies take their utilities from the app's Tailwind CSS (4.1 or later), which \
+             the app does not have yet.",
+            style.yellow("Tailwind CSS:")
+        );
+    }
+    say!(
+        out,
+        "  Import the components from {} instead of {LIBRARY}.",
+        report.dir
+    );
+    result
+}
+
+/// `--list`: the ejected components, and the state of every file `xds eject` wrote.
+fn list(project: &Path, package: &Package, record: Option<&Record>, out: Out) -> Value {
+    let installed = &package.manifest.version;
+    let Some(record) = record else {
+        say!(out, "Nothing was ejected in {}.", project.display());
+        return json!({
+            "library": LIBRARY,
+            "installed": installed,
+            "components": [],
+            "files": [],
+        });
+    };
+    let directory = project.join(&record.dir);
+    let files: Vec<Value> = record
+        .files
+        .iter()
+        .map(|(path, written)| {
+            let state = match fs::read(directory.join(path)) {
+                Err(_) => "missing",
+                Ok(text) if sha256(&text) == written.sha256 => "unchanged",
+                Ok(_) => "changed",
+            };
+            json!({ "path": path, "version": written.version, "state": state })
+        })
+        .collect();
+    let components: Vec<Value> = record
+        .components
+        .iter()
+        .map(|(name, version)| json!({ "name": name, "version": version }))
+        .collect();
+    let result = json!({
+        "library": LIBRARY,
+        "installed": installed,
+        "prefix": record.prefix,
+        "dir": record.dir,
+        "components": components,
+        "files": files,
+    });
+    if out.json {
+        return result;
+    }
+    let style = out.style;
+    say!(
+        out,
+        "Ejected into {}, class names {}-*; {LIBRARY} {installed} is installed",
+        style.bold(&record.dir),
+        record.prefix
+    );
+    for (name, version) in &record.components {
+        let note = if version == installed {
+            String::new()
+        } else {
+            style.yellow(&format!("  from {version}"))
+        };
+        say!(out, "  {}{note}", style.cyan(name));
+    }
+    let changed: Vec<&Value> = files
+        .iter()
+        .filter(|file| file["state"] != "unchanged")
+        .collect();
+    if changed.is_empty() {
+        say!(out, "Every file holds what was copied.");
+    } else {
+        say!(out, "Changed since they were copied:");
+        for file in changed {
+            say!(
+                out,
+                "  {} {}",
+                file["path"].as_str().unwrap_or_default(),
+                style.dim(file["state"].as_str().unwrap_or_default())
+            );
+        }
+    }
+    result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn makes_a_prefix_from_the_package_name() {
+        assert_eq!(
+            prefix_from_package("@acme-co/web-app").as_deref(),
+            Some("webapp")
+        );
+        assert_eq!(prefix_from_package("Orbit").as_deref(), Some("orbit"));
+        assert_eq!(prefix_from_package("2048-game"), None);
+        assert_eq!(prefix_from_package("xds"), None);
+    }
+
+    #[test]
+    fn keeps_the_copies_inside_the_app() {
+        assert_eq!(
+            normalize_dir(Path::new("./src/ui")).ok().as_deref(),
+            Some("src/ui")
+        );
+        normalize_dir(Path::new("../shared")).unwrap_err();
+        normalize_dir(Path::new(".")).unwrap_err();
+        normalize_dir(&std::path::absolute("copies").expect("a path")).unwrap_err();
+        #[cfg(windows)]
+        for dir in [r"\copies", "C:copies"] {
+            normalize_dir(Path::new(dir)).unwrap_err();
+        }
+    }
+
+    #[test]
+    fn a_copy_with_crlf_line_ends_holds_what_was_written() {
+        assert_eq!(sha256(b"a\r\nb\r\n"), sha256(b"a\nb\n"));
+        assert_ne!(sha256(b"a\rb"), sha256(b"ab"), "a lone CR is text");
+    }
+
+    /// An app with a package that has two components to eject: Card, with a stylesheet, and
+    /// Divider, without one.
+    fn app() -> tempfile::TempDir {
+        let temp = tempfile::tempdir().expect("a temporary directory");
+        let write = |path: &str, text: &str| {
+            let path = temp.path().join(path);
+            fs::create_dir_all(path.parent().expect("a parent")).expect("a directory");
+            fs::write(path, text).expect("a file");
+        };
+        write(
+            "package.json",
+            r#"{ "name": "shop", "devDependencies": { "tailwindcss": "4" } }"#,
+        );
+        let package = format!("node_modules/{LIBRARY}");
+        write(
+            &format!("{package}/package.json"),
+            r#"{ "version": "1.0.0" }"#,
+        );
+        let manifest = json!({
+            "format": FORMAT,
+            "library": LIBRARY,
+            "version": "1.0.0",
+            "prefix": PREFIX,
+            "support": ["parts.ts", "base.css"],
+            "styles": ["base.css", "card.css"],
+            "groups": [
+                {
+                    "components": ["Card"],
+                    "files": [{ "path": "Card.tsx", "imports": [] }, { "path": "card.css", "imports": [] }],
+                    "dependencies": {},
+                },
+                {
+                    "components": ["Divider"],
+                    "files": [{ "path": "Divider.tsx", "imports": [] }],
+                    "dependencies": {},
+                },
+            ],
+        });
+        write(
+            &format!("{package}/eject/manifest.json"),
+            &manifest.to_string(),
+        );
+        for (path, text) in [
+            ("Card.tsx", "export const Card = \"{{prefix}}-card\";\n"),
+            ("card.css", ".{{prefix}}-card {}\n"),
+            (
+                "Divider.tsx",
+                "export const Divider = \"{{prefix}}-divider\";\n",
+            ),
+            ("parts.ts", "export const PREFIX = \"{{prefix}}\";\n"),
+            ("base.css", "[class^=\"{{prefix}}-\"] {}\n"),
+        ] {
+            write(&format!("{package}/eject/files/{path}"), text);
+        }
+        temp
+    }
+
+    fn eject(project: &Path, components: &[&str]) -> Value {
+        let args = Args {
+            components: components.iter().map(|name| (*name).to_owned()).collect(),
+            all: false,
+            list: false,
+            project: Some(project.to_path_buf()),
+            dir: None,
+            prefix: None,
+            force: false,
+            dry_run: false,
+        };
+        run(&args, Out::plain()).expect("eject succeeds")
+    }
+
+    fn states(project: &Path) -> BTreeMap<String, String> {
+        let package = Package::find(project).expect("the package");
+        let record = Record::read(project).expect("a record");
+        let listed = list(project, &package, record.as_ref(), Out::plain());
+        listed["files"]
+            .as_array()
+            .expect("files")
+            .iter()
+            .map(|file| {
+                (
+                    file["path"].as_str().expect("a path").to_owned(),
+                    file["state"].as_str().expect("a state").to_owned(),
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn writes_the_copies_under_the_apps_prefix_and_records_them() {
+        let temp = app();
+        let project = temp.path();
+        eject(project, &["card"]);
+        let dir = project.join(DEFAULT_DIR);
+        assert_eq!(
+            fs::read_to_string(dir.join("card.css")).expect("the stylesheet"),
+            format!("{}.shop-card {{}}\n", header_of(&dir.join("card.css")))
+        );
+        let styles = fs::read_to_string(dir.join(STYLES)).expect("the index");
+        assert!(styles.ends_with("@import \"./base.css\";\n@import \"./card.css\";\n"));
+        assert!(states(project).values().all(|state| state == "unchanged"));
+    }
+
+    #[test]
+    fn a_checkout_with_crlf_line_ends_changes_no_copy() {
+        let temp = app();
+        let project = temp.path();
+        eject(project, &["Card"]);
+        let dir = project.join(DEFAULT_DIR);
+        for path in ["Card.tsx", "parts.ts", STYLES] {
+            let text = fs::read_to_string(dir.join(path)).expect("a copy");
+            fs::write(dir.join(path), text.replace('\n', "\r\n")).expect("rewritten");
+        }
+        assert!(states(project).values().all(|state| state == "unchanged"));
+        let result = eject(project, &["Divider"]);
+        assert_eq!(result["conflicts"], json!([]));
+        assert_eq!(result["kept"], json!([]));
+    }
+
+    #[test]
+    fn a_stylesheet_index_the_app_changed_is_merged_only_when_it_has_more_to_import() {
+        let temp = app();
+        let project = temp.path();
+        eject(project, &["Divider"]);
+        let dir = project.join(DEFAULT_DIR);
+        let index = dir.join(STYLES);
+        let mut text = fs::read_to_string(&index).expect("the index");
+        text.push_str("@import \"./mine.css\";\n");
+        fs::write(&index, &text).expect("changed");
+
+        // Card brings a stylesheet: the index has to import it, and the app merges.
+        let result = eject(project, &["Card"]);
+        assert_eq!(result["conflicts"], json!([STYLES]));
+        let merged = fs::read_to_string(dir.join(format!("{STYLES}{MERGE_SUFFIX}"))).expect("new");
+        assert!(merged.contains("./card.css"));
+        assert_eq!(fs::read_to_string(&index).expect("kept"), text);
+        fs::remove_file(dir.join(format!("{STYLES}{MERGE_SUFFIX}"))).expect("merged");
+
+        // Nothing more to import: the app's index stays, and no merge is asked for again.
+        let mut args = Args {
+            components: vec!["Divider".to_owned()],
+            all: false,
+            list: false,
+            project: Some(project.to_path_buf()),
+            dir: None,
+            prefix: None,
+            force: true,
+            dry_run: false,
+        };
+        let result = run(&args, Out::plain()).expect("eject succeeds");
+        assert_eq!(result["conflicts"], json!([]));
+        assert!(!dir.join(format!("{STYLES}{MERGE_SUFFIX}")).exists());
+        assert_eq!(states(project)[STYLES], "changed");
+
+        args.dir = Some(PathBuf::from("../elsewhere"));
+        run(&args, Out::plain()).unwrap_err();
+    }
+
+    /// The comment `xds eject` starts a copy with.
+    fn header_of(path: &Path) -> String {
+        let text = fs::read_to_string(path).expect("a copy");
+        let end = text.find("*/\n").map_or(0, |index| index + 3);
+        text[..end].to_owned()
+    }
+
+    #[test]
+    fn merges_the_imports_from_the_library_and_its_base() {
+        let text = "import { useDefaults, type RootProps } from \"@xds/react/base\";\n\
+                    import type { ReactNode } from \"react\";\n\
+                    import { Icon } from \"@xds/react\";\n\
+                    import { classes } from \"./parts.ts\";\n\
+                    import { Spinner } from \"@xds/react\";\n\
+                    import { PlaceRow } from \"@xds/react/base\";\n\
+                    \n\
+                    export function Button() {}\n";
+        assert_eq!(
+            merge_library_imports(text),
+            "import { PlaceRow, type RootProps, useDefaults } from \"@xds/react/base\";\n\
+             import type { ReactNode } from \"react\";\n\
+             import { Icon, Spinner } from \"@xds/react\";\n\
+             import { classes } from \"./parts.ts\";\n\
+             \n\
+             export function Button() {}\n"
+        );
+    }
+
+    #[test]
+    fn merges_a_statement_that_spans_lines() {
+        let text = "import {\n  usePresence,\n  type RootProps,\n} from \"@xds/react/base\";\n\
+                    import { TooltipBeside } from \"@xds/react/base\";\n";
+        assert_eq!(
+            merge_library_imports(text),
+            "import { type RootProps, TooltipBeside, usePresence } from \"@xds/react/base\";\n"
+        );
+    }
+
+    #[test]
+    fn leaves_one_statement_alone() {
+        let text = "import { Icon } from \"@xds/react\";\nimport { x } from \"./x.ts\";\n";
+        assert_eq!(merge_library_imports(text), text);
+    }
+
+    #[test]
+    fn sorts_names_as_the_library_does() {
+        let mut names = vec![
+            "afterAnimations",
+            "AvatarSize",
+            "AVATAR_SIZE",
+            "buttonClass",
+        ];
+        names.sort_by(|a, b| compare_names(a, b));
+        assert_eq!(
+            names,
+            [
+                "AVATAR_SIZE",
+                "AvatarSize",
+                "afterAnimations",
+                "buttonClass"
+            ]
+        );
+    }
+}

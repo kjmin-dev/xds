@@ -8,18 +8,19 @@ import { type ActionListener, MessageProcessor, type SurfaceModel } from "@a2ui/
 import { basicCatalog } from "@a2ui/web_core/catalogs/basic/v1";
 import { useEffect, useState } from "react";
 import { type Case, CASES } from "./cases.ts";
-import { xdsCatalog, xdsPointerCatalog } from "./index.ts";
+import { xdsBasicCatalog, xdsCatalog, xdsPointerCatalog } from "./index.ts";
 
 export { type Case, CASES, type Expected, type Step, type Target } from "./cases.ts";
 
 /**
  * A processor that has taken every message of the case, with the catalogs an app on the web
- * registers: the basic catalog for layout and functions, and both xds catalogs.
+ * registers: the basic catalog for layout and functions, and both xds catalogs. A case of an
+ * agent that knows only the basic catalog has it drawn with xds.
  */
 export function replay(entry: Case, onAction?: ActionListener): Processor {
   // The basic catalog's components are web components, which A2uiSurface draws beside React ones.
   const processor = new MessageProcessor<ReactCatalogComponent>(
-    [basicCatalog, xdsCatalog, xdsPointerCatalog],
+    [entry.xdsBasic ? xdsBasicCatalog : basicCatalog, xdsCatalog, xdsPointerCatalog],
     onAction,
   );
   // The cases are written as plain objects; the processor checks every message against the

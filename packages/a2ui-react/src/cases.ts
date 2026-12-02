@@ -27,7 +27,9 @@ export type Step =
   /** Presses a key, such as `Enter` or `Escape`. */
   | { press: string }
   /** Rests the pointer on an element. */
-  | { hover: Target };
+  | { hover: Target }
+  /** Checks what is on screen between two steps, such as a dialog that the next one closes. */
+  | { see: Expected };
 
 /** What a person should meet on screen, and in which state. */
 export type Expected = Target & {
@@ -58,6 +60,11 @@ export type Case = {
   actions: readonly { name: string; context?: Record<string, unknown> }[];
   /** Values the data model holds after the steps, by path. */
   data?: Readonly<Record<string, unknown>>;
+  /**
+   * Draws the basic catalog with xds (`xdsBasicCatalog`) in place of A2UI's own components: the
+   * stream of an agent that knows only the basic catalog.
+   */
+  xdsBasic?: true;
 };
 
 const surface = (surfaceId: string, dataModel: Record<string, unknown> = {}) => ({
@@ -93,6 +100,17 @@ const required = (to: string, message: string) => ({
   condition: { "@call": "required", catalogId: BASIC, args: { value: path(to) } },
   message,
 });
+
+/** A surface of the basic catalog alone, as an agent that knows no other writes it. */
+const basicSurface = (surfaceId: string, dataModel: Record<string, unknown> = {}) => ({
+  version: "1.0",
+  createSurface: { surfaceId, catalogId: BASIC, dataModel },
+});
+
+/** A picture that needs no network: a square of two colors, as a data URL. */
+const PICTURE = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9"><rect width="16" height="9" fill="#6d7fd6"/><rect width="8" height="9" fill="#3b4a9c"/></svg>',
+)}`;
 
 export const CASES: readonly Case[] = [
   {
@@ -685,5 +703,344 @@ export const CASES: readonly Case[] = [
     ],
     actions: [{ name: "send", context: { note: "Back at three" } }],
     data: { "/note": "Back at three" },
+  },
+  {
+    name: "basic-form",
+    title: "The basic catalog drawn with xds: a form",
+    description:
+      "An agent that knows only A2UI's basic catalog asks for a booking. Its fields, choices, slider, dates, checkbox and button are drawn with the xds components, with their checks.",
+    xdsBasic: true,
+    messages: [
+      basicSurface("basic_form", {
+        stay: {
+          name: "",
+          code: "",
+          notes: "",
+          nights: 1,
+          room: ["double"],
+          extras: [],
+          guests: 2,
+          day: "2026-03-10",
+          arrival: "",
+          departure: "",
+          terms: false,
+        },
+      }),
+      {
+        version: "1.0",
+        updateComponents: {
+          surfaceId: "basic_form",
+          components: [
+            {
+              id: "root",
+              component: "Column",
+              children: [
+                "heading",
+                "name",
+                "code",
+                "nights",
+                "notes",
+                "room",
+                "extras",
+                "guests",
+                "day",
+                "arrival",
+                "departure",
+                "terms",
+                "book",
+              ],
+            },
+            { id: "heading", component: "Text", text: "Book a room" },
+            {
+              id: "name",
+              component: "TextField",
+              label: "Name",
+              value: path("/stay/name"),
+              placeholder: "As on your passport",
+              "@checks": [required("/stay/name", "Enter the guest's name.")],
+            },
+            {
+              id: "code",
+              component: "TextField",
+              label: "Door code",
+              value: path("/stay/code"),
+              variant: "obscured",
+            },
+            {
+              id: "nights",
+              component: "TextField",
+              label: "Nights",
+              value: path("/stay/nights"),
+              variant: "number",
+            },
+            {
+              id: "notes",
+              component: "TextField",
+              label: "Notes",
+              value: path("/stay/notes"),
+              variant: "longText",
+            },
+            {
+              id: "room",
+              component: "ChoicePicker",
+              label: "Room",
+              options: [
+                { value: "single", label: "Single" },
+                { value: "double", label: "Double" },
+                { value: "suite", label: "Suite" },
+              ],
+              value: path("/stay/room"),
+            },
+            {
+              id: "extras",
+              component: "ChoicePicker",
+              label: "Extras",
+              variant: "multipleSelection",
+              options: [
+                { value: "breakfast", label: "Breakfast" },
+                { value: "parking", label: "Parking" },
+              ],
+              value: path("/stay/extras"),
+              "@checks": [required("/stay/extras", "Choose at least one extra.")],
+            },
+            {
+              id: "guests",
+              component: "Slider",
+              label: "Guests",
+              min: 1,
+              max: 4,
+              steps: 3,
+              value: path("/stay/guests"),
+            },
+            {
+              id: "day",
+              component: "DateTimeInput",
+              label: "Day",
+              enableDate: true,
+              value: path("/stay/day"),
+              min: "2026-03-01",
+              max: "2026-03-31",
+            },
+            {
+              id: "arrival",
+              component: "DateTimeInput",
+              label: "Arrival",
+              enableTime: true,
+              value: path("/stay/arrival"),
+            },
+            {
+              id: "departure",
+              component: "DateTimeInput",
+              label: "Departure",
+              enableDate: true,
+              enableTime: true,
+              value: path("/stay/departure"),
+            },
+            {
+              id: "terms",
+              component: "CheckBox",
+              label: "I accept the terms",
+              value: path("/stay/terms"),
+              "@checks": [{ condition: path("/stay/terms"), message: "Accept the terms to book." }],
+            },
+            {
+              id: "book",
+              component: "Button",
+              child: "book_label",
+              variant: "primary",
+              action: event("book", {
+                name: path("/stay/name"),
+                room: path("/stay/room"),
+                extras: path("/stay/extras"),
+                guests: path("/stay/guests"),
+                day: path("/stay/day"),
+              }),
+              "@checks": [
+                required("/stay/name", "Enter the guest's name."),
+                required("/stay/extras", "Choose at least one extra."),
+                { condition: path("/stay/terms"), message: "Accept the terms to book." },
+              ],
+            },
+            { id: "book_label", component: "Text", text: "Book" },
+          ],
+        },
+      },
+    ],
+    screen: [
+      { role: "textbox", name: "Name", value: "", invalid: true },
+      { role: "spinbutton", name: "Nights", value: "1" },
+      { role: "textbox", name: "Notes", value: "" },
+      { role: "radio", name: "Double", checked: true },
+      { role: "group", name: "Extras", invalid: true },
+      { role: "checkbox", name: "Breakfast", checked: false },
+      { role: "slider", name: "Guests", value: "2" },
+      { role: "button", name: "Day", exact: false },
+      { role: "checkbox", name: "I accept the terms", checked: false },
+      { role: "button", name: "Book", disabled: true },
+    ],
+    steps: [
+      { fill: { role: "textbox", name: "Name" }, text: "Ada Lovelace" },
+      { clickText: "Suite" },
+      { clickText: "Breakfast" },
+      { click: { role: "button", name: "Day", exact: false } },
+      { click: { role: "button", name: "March 12, 2026", exact: false } },
+      { clickText: "I accept the terms" },
+      { click: { role: "button", name: "Book" } },
+    ],
+    after: [
+      { role: "textbox", name: "Name", value: "Ada Lovelace", invalid: false },
+      { role: "radio", name: "Suite", checked: true },
+      { role: "group", name: "Extras", invalid: false },
+      { role: "button", name: "Book", disabled: false },
+    ],
+    actions: [
+      {
+        name: "book",
+        context: {
+          name: "Ada Lovelace",
+          room: ["suite"],
+          extras: ["breakfast"],
+          guests: 2,
+          day: "2026-03-12",
+        },
+      },
+    ],
+    data: {
+      "/stay/room": ["suite"],
+      "/stay/extras": ["breakfast"],
+      "/stay/day": "2026-03-12",
+      "/stay/terms": true,
+    },
+  },
+  {
+    name: "basic-content",
+    title: "The basic catalog drawn with xds: content",
+    description:
+      "Text, pictures, icons, a card, tabs, a modal, dividers and chips from the basic catalog, drawn with the xds components.",
+    xdsBasic: true,
+    messages: [
+      basicSurface("basic_content", { tags: ["quiet"] }),
+      {
+        version: "1.0",
+        updateComponents: {
+          surfaceId: "basic_content",
+          components: [
+            {
+              id: "root",
+              component: "Column",
+              children: ["host", "card", "tabs", "tags", "divider", "actions"],
+            },
+            {
+              id: "host",
+              component: "Row",
+              align: "center",
+              children: ["host_avatar", "host_words", "host_rule", "host_star"],
+            },
+            {
+              id: "host_avatar",
+              component: "Image",
+              url: PICTURE,
+              variant: "avatar",
+              description: "Grace Hopper",
+            },
+            { id: "host_words", component: "Column", children: ["host_name", "host_note"] },
+            { id: "host_name", component: "Text", text: "Grace Hopper" },
+            { id: "host_note", component: "Text", text: "Your host", variant: "caption" },
+            { id: "host_rule", component: "Divider", axis: "vertical" },
+            {
+              id: "host_star",
+              component: "Icon",
+              name: "star",
+              "@accessibility": { label: "Favorite host" },
+            },
+            { id: "card", component: "Card", child: "card_body" },
+            { id: "card_body", component: "Column", children: ["card_picture", "card_text"] },
+            {
+              id: "card_picture",
+              component: "Image",
+              url: PICTURE,
+              description: "The garden room",
+              variant: "mediumFeature",
+            },
+            { id: "card_text", component: "Text", text: "The garden room faces south." },
+            {
+              id: "tabs",
+              component: "Tabs",
+              tabs: [
+                { title: "Overview", child: "overview" },
+                { title: "Rules", child: "rules" },
+              ],
+            },
+            { id: "overview", component: "Text", text: "Check in from three." },
+            { id: "rules", component: "Text", text: "No parties after ten." },
+            {
+              id: "tags",
+              component: "ChoicePicker",
+              label: "Tags",
+              variant: "multipleSelection",
+              displayStyle: "chips",
+              filterable: true,
+              options: [
+                { value: "quiet", label: "Quiet" },
+                { value: "garden", label: "Garden" },
+                { value: "view", label: "Sea view" },
+              ],
+              value: path("/tags"),
+            },
+            { id: "divider", component: "Divider" },
+            { id: "actions", component: "Row", align: "center", children: ["details", "share"] },
+            {
+              id: "details",
+              component: "Modal",
+              trigger: "details_button",
+              content: "details_text",
+            },
+            {
+              id: "details_button",
+              component: "Button",
+              child: "details_label",
+              action: event("details"),
+            },
+            { id: "details_label", component: "Text", text: "House details" },
+            { id: "details_text", component: "Text", text: "Towels are in the hall cupboard." },
+            {
+              id: "share",
+              component: "Button",
+              child: "share_icon",
+              variant: "borderless",
+              action: event("share"),
+              "@accessibility": { label: "Share" },
+            },
+            { id: "share_icon", component: "Icon", name: "share" },
+          ],
+        },
+      },
+    ],
+    screen: [
+      { role: "img", name: "Grace Hopper" },
+      { role: "img", name: "Favorite host" },
+      { role: "img", name: "The garden room" },
+      { role: "heading", name: "Grace Hopper", absent: true },
+      { role: "tab", name: "Overview", selected: true },
+      { role: "button", name: "Quiet", pressed: true },
+      { role: "button", name: "Share" },
+    ],
+    steps: [
+      { click: { role: "button", name: "House details" } },
+      { see: { role: "dialog", name: "House details" } },
+      { press: "Escape" },
+      { click: { role: "tab", name: "Rules" } },
+      { fill: { role: "textbox", name: "Tags" }, text: "sea" },
+      { click: { role: "button", name: "Sea view" } },
+      { click: { role: "button", name: "Share" } },
+    ],
+    after: [
+      { role: "dialog", name: "House details", absent: true },
+      { role: "tab", name: "Rules", selected: true },
+      { role: "button", name: "Garden", absent: true },
+      { role: "button", name: "Sea view", pressed: true },
+    ],
+    actions: [{ name: "details" }, { name: "share" }],
+    data: { "/tags": ["quiet", "view"] },
   },
 ];

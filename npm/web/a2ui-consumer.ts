@@ -186,6 +186,16 @@ async function capture(page: Page, url: string, cases: string[], width: number, 
     await page.waitForLoadState("networkidle");
     // A dialog the stream opens animates in.
     await page.waitForTimeout(800);
+    // A full-page picture of a page taller than the window draws the rest beyond it, where Chrome
+    // rasterizes an edge at a fractional position differently from one picture to the next: the
+    // window is made as tall as the page.
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    if (height > 900) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+      );
+    }
     // Spinners move: every animation is shown at its first frame.
     await page.evaluate(() => {
       for (const animation of document.getAnimations()) {
@@ -207,7 +217,9 @@ const tarballs = await pack();
 const app = await consumerApp(tarballs);
 // The cases' names, from the source both pages draw.
 const cases = [
-  ...(await readFile(join(extension, "src/cases.ts"), "utf8")).matchAll(/^ {4}name: "(\w+)",$/gm),
+  ...(await readFile(join(extension, "src/cases.ts"), "utf8")).matchAll(
+    /^ {4}name: "([\w-]+)",$/gm,
+  ),
 ].map((match) => match[1] ?? "");
 if (cases.length === 0) throw new Error("packages/a2ui-react/src/cases.ts has no cases");
 

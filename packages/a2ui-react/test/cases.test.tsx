@@ -3,13 +3,14 @@
 // receives and the values the data model holds.
 
 import type { ActionPayload } from "@a2ui/web_core";
+import { basicCatalog } from "@a2ui/web_core/catalogs/basic/v1";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, test } from "vitest";
-import { type Locator, page, userEvent } from "vitest/browser";
 import "@acme/ui/styles.css";
 import "../src/styles.css";
-import { CATALOG_DOCUMENTS } from "../src/index.ts";
+import { type Locator, page, userEvent } from "vitest/browser";
+import { BASIC_DRAWN, BASIC_ICONS, BASIC_KEPT, CATALOG_DOCUMENTS } from "../src/index.ts";
 import {
   CASES,
   type Expected,
@@ -74,6 +75,7 @@ async function perform(step: Step) {
   else if ("clickText" in step) await page.getByText(step.clickText, { exact: true }).click();
   else if ("fill" in step) await find(step.fill).fill(step.text);
   else if ("press" in step) await userEvent.keyboard(`{${step.press}}`);
+  else if ("see" in step) await meets(step.see);
   else await find(step.hover).hover();
 }
 
@@ -103,9 +105,10 @@ describe("cases", () => {
   }
 });
 
-test("the cases draw every component of the catalogs a web app registers", () => {
-  const drawn = new Set(
-    CASES.flatMap((entry) =>
+/** The components a list of cases draws, by name. */
+const drawnBy = (cases: typeof CASES) =>
+  new Set(
+    cases.flatMap((entry) =>
       entry.messages.flatMap((message) => {
         const update = message.updateComponents as
           | { components?: { component: string }[] }
@@ -114,8 +117,29 @@ test("the cases draw every component of the catalogs a web app registers", () =>
       }),
     ),
   );
+
+test("the cases draw every component of the catalogs a web app registers", () => {
+  const drawn = drawnBy(CASES);
   const missing = [CATALOG_DOCUMENTS.core, CATALOG_DOCUMENTS.pointer]
     .flatMap((document) => Object.keys(document.components))
     .filter((component) => !drawn.has(component));
   expect(missing).toEqual([]);
+});
+
+test("the cases of the basic catalog draw every component xds draws for it", () => {
+  const drawn = drawnBy(CASES.filter((entry) => entry.xdsBasic));
+  expect(BASIC_DRAWN.filter((component) => !drawn.has(component))).toEqual([]);
+});
+
+test("xds draws every component of the basic catalog but layout and players", () => {
+  expect([...BASIC_KEPT].sort()).toEqual(["AudioPlayer", "Column", "List", "Row", "Video"]);
+});
+
+test("every icon of the basic catalog has an xds icon", () => {
+  const icon = basicCatalog.toJson() as {
+    components: { Icon: { properties: { name: { oneOf: { enum?: string[] }[] } } } };
+  };
+  const names = icon.components.Icon.properties.name.oneOf.flatMap((entry) => entry.enum ?? []);
+  expect(names.length).toBeGreaterThan(0);
+  expect(Object.keys(BASIC_ICONS).sort()).toEqual([...names].sort());
 });

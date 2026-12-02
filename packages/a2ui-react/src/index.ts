@@ -4,6 +4,11 @@
 //
 //   const processor = new MessageProcessor([basicCatalog, xdsCatalog, xdsPointerCatalog]);
 //
+// `xdsBasicCatalog` is the basic catalog with its components drawn by xds where xds has them,
+// for an agent that knows only the basic catalog. It takes the basic catalog's place:
+//
+//   const processor = new MessageProcessor([xdsBasicCatalog, xdsCatalog, xdsPointerCatalog]);
+//
 // The catalogs are the documents a2ui/catalog.ts writes from the component contract, so an
 // agent prompted with a document reaches the same components here. See docs/a2ui-react.md.
 
@@ -47,4 +52,5 @@ export const CATALOG_DOCUMENTS = {
   touch: TOUCH_CATALOG,
 } as const;
 
+export { BASIC_DRAWN, BASIC_ICONS, BASIC_KEPT, xdsBasicCatalog } from "./basic.tsx";
 export type { CatalogDocument, ResolvedProps } from "./generated/catalogs.ts";

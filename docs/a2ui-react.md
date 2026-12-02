@@ -2,12 +2,12 @@
 
 An agent that answers with a form instead of a paragraph can send the app an [A2UI](https://a2ui.org/) surface: a description of the form, which the app draws with its own components. `@xds/a2ui-react` lets a React app draw those surfaces with the xds components, in its own theme. The design behind it is in [the A2UI extension](a2ui.md).
 
-The package is a preview, as A2UI's renderer is, and it is not published yet: it joins the release train in phase A3 of the design. Until then it is built and checked on every change, and this page describes it as it will be published.
+`@xds/a2ui-react` is an [extension](library.md#extensions) of the web channel, and has `preview` stability while A2UI's React renderer is 0.x. Every release publishes it with the web packages, at their version, after they are published, under the `preview` dist-tag, and only once its consumer check passes.
 
 | Part | Contents |
 | --- | --- |
 | The catalogs | Three JSON documents an agent writes its messages from, one per set of clients, generated from the component contract |
-| `@xds/a2ui-react` | The xds components of `@xds/react` registered under the catalogs' names, the stylesheet that puts A2UI's own components in the app's theme, and the recorded cases at `./preview` |
+| `@xds/a2ui-react` | The xds components of `@xds/react` registered under the catalogs' names, A2UI's basic catalog with its components drawn by xds, the stylesheet that puts A2UI's own components in the app's theme, and the recorded cases at `./preview` |
 | `xds a2ui catalog` | The catalogs on the command line, and as the `a2ui_catalog` tool of `xds mcp` |
 
 ## The catalogs
@@ -36,7 +36,7 @@ The path of each ID carries the version, `v1`, which changes only when a compone
 ## Install
 
 ```sh
-npm install @xds/a2ui-react @xds/react @a2ui/react @a2ui/web_core zod
+npm install @xds/a2ui-react@preview @xds/react@preview @a2ui/react @a2ui/web_core zod
 ```
 
 `@xds/react`, `@a2ui/react`, `@a2ui/web_core`, `zod` and React are peers: the app has its own, and the package asks for no other. It was checked with `@a2ui/react` and `@a2ui/web_core` 0.17, which draw A2UI 1.0.
@@ -72,6 +72,35 @@ The touch catalog is for clients with a touch screen. Its BottomSheet has no web
 - **Checks.** A field shows the message of a failing check as its error, and a Button with checks is disabled while one fails, as A2UI's own Button is.
 - **Theme.** The components take the app's theme, its mode and its `Defaults`, as everywhere else: an agent chooses a variant, never a color.
 
+## An agent that knows only the basic catalog
+
+An agent written for A2UI's basic catalog names its components, `Button`, `TextField` or `ChoicePicker`, under the basic catalog's ID, and knows nothing of xds. `xdsBasicCatalog` is that catalog, with the same ID, document and functions, with its components drawn by the xds components wherever xds has one. The agent's messages and the checks they pass do not change; only what draws them does. Register it in place of `basicCatalog`, never beside it, since both have the basic catalog's ID:
+
+```tsx
+import { xdsBasicCatalog, xdsCatalog, xdsPointerCatalog } from "@xds/a2ui-react";
+
+const processor = new MessageProcessor([xdsBasicCatalog, xdsCatalog, xdsPointerCatalog], (action) =>
+  agent.send(action),
+);
+```
+
+| Basic component | Drawn with |
+| --- | --- |
+| `Text` | Text: `body` as `body`, `caption` as `footnote` in the secondary tone. Inside a Button it is the button's label |
+| `Button` | Button: `default` as `secondary`, `primary` as `primary`, `borderless` as `ghost`, with its child as the label. Disabled while a check fails |
+| `TextField` | TextField: `longText` as `multiline`, `number` as a number input, `obscured` as a password input |
+| `CheckBox` | Checkbox, with the message of a failing check under it |
+| `ChoicePicker` | RadioGroup for one choice, a group of Checkbox for several, a ChipBar of Chip with `chips`, and a SearchField that filters the options with `filterable` |
+| `Slider` | Slider, showing its value. `steps` becomes the size of one step |
+| `DateTimeInput` | DatePicker for a date. A time, or a date and a time, is the field's native input, as A2UI's is: the contract has no time picker |
+| `Card`, `Divider`, `Tabs` | The component of the same name. A Tabs shows the selected tab's child under the row |
+| `Modal` | Dialog, opened by any press inside the trigger, and titled by the agent's accessible name or, without one, by the label of the control pressed. Escape and the scrim close it |
+| `Icon` | Icon: each of the basic catalog's 59 names has an xds icon. A drawing given as `svgPath` is not drawn |
+| `Image` | Avatar for `avatar`, and Thumbnail for the others: square for `icon` and `smallFeature`, 16:9 for the rest. Its address is checked as A2UI's own Image checks it |
+| `Row`, `Column`, `List`, `Video`, `AudioPlayer` | A2UI's own, in the app's theme (below) |
+
+`fit` and the components' `weight` other than as a share of a row or a column are the parts of the basic catalog this leaves out. A Text renders Markdown only when the app gives A2UI's `MarkdownComponentContext` a component for it, as A2UI's own Text needs.
+
 ## A2UI's components in the app's theme
 
 An agent may also draw A2UI's basic components, and a surface always has its rows and columns. Those are A2UI's own, styled by `--a2ui-*` custom properties. `@xds/a2ui-react/styles.css` sets them from the xds tokens, so they take the app's colors, type, spacing and radii in both modes, and under a theme applied to part of the page.
@@ -85,7 +114,7 @@ Import it after `@xds/react/styles.css`. An app that sets one of the `--a2ui-*` 
 
 ## The recorded cases
 
-`@xds/a2ui-react/preview` holds eight recorded cases: a form with checks, a status with actions, choices bound to the data model, a menu and a tooltip, a dialog, a list drawn from the data model, dates and a select, and A2UI's basic components in the theme. Each one is the messages an agent sends, what a person does, and what should follow: the actions the agent gets back, the values the data model holds, and what is on screen. Between them they draw every component of the web catalogs.
+`@xds/a2ui-react/preview` holds ten recorded cases: a form with checks, a status with actions, choices bound to the data model, a menu and a tooltip, a dialog, a list drawn from the data model, dates and a select, A2UI's basic components in the theme, and two streams of an agent that knows only the basic catalog, a form and a page of content, drawn with `xdsBasicCatalog`. Each one is the messages an agent sends, what a person does, and what should follow: the actions the agent gets back, the values the data model holds, and what is on screen. Between them they draw every component of the web catalogs and every basic component xds draws.
 
 <!-- demo: a2ui -->
 
@@ -94,5 +123,6 @@ Import it after `@xds/react/styles.css`. An app that sets one of the `--a2ui-*` 
 ## How it is checked
 
 - **The catalogs.** `mise run check:generated` fails when a document is older than the contract. A test validates each document against A2UI's own definition of a catalog, loads it into the renderer's core and checks that the core writes it back unchanged.
+- **The basic catalog.** Tests check that every icon name of the basic catalog has an xds icon, and that xds draws every basic component but the layouts and the players, so a release of the renderer that changes the basic catalog fails them.
 - **The cases.** The package's browser tests replay every case through the renderer, in Google Chrome, and check what is on screen, the actions sent and the data model.
 - **A consumer.** `mise run check:a2ui-react` packs the package with `@xds/react`, installs them with npm in a new React app outside the repository, and compares every case there, pixel by pixel, with the same case drawn from the sources, at a desktop and a phone width in both color modes. CI runs it for every change that can reach it.

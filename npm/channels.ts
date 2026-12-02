@@ -1,8 +1,9 @@
 // The single declaration of every library channel's stability level and release-train contract
-// (docs/library.md, "Stability levels" and "Order of work").
+// (docs/library.md, "Stability levels" and "Order of work"), and of every extension's on the
+// channels that have it (docs/library.md, "Extensions").
 //
-// Each channel is explicitly `stable` or `preview`. npm's dist-tag comes from this file, and
-// npm/release-train.test.ts checks that the release workflow and channel docs agree with it.
+// Each channel and extension is explicitly `stable` or `preview`. npm's dist-tag comes from this
+// file, and npm/release-train.test.ts checks that the release workflow and the docs agree with it.
 
 export type Stability = "stable" | "preview";
 export type Registry = "npm" | "maven-central" | "crates.io" | "pub.dev";
@@ -65,6 +66,32 @@ export const CHANNELS: Record<ChannelId, ChannelSpec> = {
     packages: ["xds_ui"],
     doc: "docs/flutter-library.md",
     releaseJob: "flutter-publish",
+  },
+};
+
+export type ExtensionId = "a2ui-react";
+
+/**
+ * An extension on one channel: built on the channel's packages, carrying the release's version,
+ * and published by a job of its own after the channel's, so that a release is complete without
+ * it (docs/library.md, "Extensions").
+ */
+export type ExtensionSpec = Omit<ChannelSpec, "id"> & {
+  id: ExtensionId;
+  /** The channel whose packages it is built on and whose release job it follows. */
+  channel: ChannelId;
+};
+
+export const EXTENSIONS: Record<ExtensionId, ExtensionSpec> = {
+  "a2ui-react": {
+    id: "a2ui-react",
+    channel: "web",
+    registry: "npm",
+    stability: "preview",
+    previewReason: "A2UI's React renderer is 0.x",
+    packages: ["@xds/a2ui-react"],
+    doc: "docs/a2ui-react.md",
+    releaseJob: "a2ui-react",
   },
 };
 

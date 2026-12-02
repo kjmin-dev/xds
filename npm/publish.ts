@@ -7,10 +7,20 @@
 // dependency order, under the channel's dist-tag; a prerelease version goes out under `next`.
 // A version npm already has is skipped, so a rerun after a partial failure publishes the rest.
 //
-// NPM_TOKEN authenticates, through a configuration file of this run's own, so a run on a
-// developer's machine never reads or changes their npm configuration. With --dry-run nothing is
-// published: npm packs each package as it would publish it, and the token must be one npm
-// accepts. The rehearsal fails when it is missing or refused, after it has packed every package.
+// A package publishes by npm's trusted publishing where npm lets this repository's release
+// workflow publish it: in a job with the `id-token: write` permission, GitHub issues an ID token
+// for npm that names the repository and the workflow, and npm exchanges it for a token that may
+// publish that one package for an hour. Such a package is published with provenance. A package
+// npm does not let the workflow publish, as a new one that npm does not have yet, publishes with
+// NPM_TOKEN, which npm stops taking for publishing in January 2027 (docs/cli.md, "Trusted
+// publishing on npm"). Either goes to npm through a configuration file of this run's own, so a
+// run on a developer's machine never reads or changes their npm configuration.
+//
+// With --dry-run nothing is published: npm packs each package as it would publish it, and each
+// package must have a way to be published. npm must exchange the workflow's ID token for one,
+// which mints a token that is never used, or else take NPM_TOKEN. The rehearsal fails when a
+// package has neither, after it has packed every package, and warns for each one that still
+// needs NPM_TOKEN.
 
 import { spawnSync } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -61,20 +71,29 @@ const tag = npmDistTag(
 );
 
 // GitHub Actions gives a secret that is not set as an empty variable.
-const token = process.env.NPM_TOKEN || undefined;
-if (!token && !dryRun) throw new Error("Set NPM_TOKEN to a token that may publish the packages.");
+const npmToken = process.env.NPM_TOKEN || undefined;
 
 const work = await mkdtemp(join(tmpdir(), "xds-npm-publish-"));
-const userconfig = join(work, "npmrc");
-// The file names the variable, so the token itself is never written to disk. npm fails on a
-// variable it cannot find, so without a token the line is left out.
-// oxlint-disable-next-line eslint/no-template-curly-in-string -- npm reads ${NPM_TOKEN}, not JS
-const auth = "//registry.npmjs.org/:_authToken=${NPM_TOKEN}\n";
-await writeFile(userconfig, `registry=${REGISTRY}\n${token ? auth : ""}`);
-const env = { ...process.env, npm_config_userconfig: userconfig };
+// Two configuration files: one that reads npm anonymously, and one that authenticates with the
+// token in XDS_NPM_AUTH. The file names the variable, so no token is ever written to disk.
+const anonymous = join(work, "anonymous.npmrc");
+const authenticated = join(work, "authenticated.npmrc");
+await writeFile(anonymous, `registry=${REGISTRY}\n`);
+await writeFile(
+  authenticated,
+  `registry=${REGISTRY}\n//registry.npmjs.org/:_authToken=\${XDS_NPM_AUTH}\n`,
+);
 
 /** Runs npm outside the repository, so that no project configuration applies. */
-function npm(args: string[], output: "pipe" | "inherit" = "pipe") {
+function npm(
+  args: string[],
+  { output = "pipe", token }: { output?: "pipe" | "inherit"; token?: string } = {},
+) {
+  const env = {
+    ...process.env,
+    npm_config_userconfig: token ? authenticated : anonymous,
+    XDS_NPM_AUTH: token ?? "",
+  };
   const result = spawnSync("npm", [...args, "--registry", REGISTRY], {
     cwd: work,
     env,
@@ -93,19 +112,68 @@ function published(name: string, version: string): boolean {
   throw new Error(`npm could not look up ${name}@${version}:\n${result.stderr.trim()}`);
 }
 
+/**
+ * An ID token for npm from GitHub Actions, or why there is none. A token lives a few minutes,
+ * so each package asks for its own.
+ */
+async function idToken(): Promise<{ token: string } | { none: string }> {
+  const url = process.env.ACTIONS_ID_TOKEN_REQUEST_URL;
+  const bearer = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+  if (!url || !bearer) {
+    return {
+      none: process.env.GITHUB_ACTIONS
+        ? "the job lacks the id-token: write permission"
+        : "this is not a GitHub Actions run",
+    };
+  }
+  const request = new URL(url);
+  request.searchParams.set("audience", "npm:registry.npmjs.org");
+  const response = await fetch(request, {
+    headers: { Accept: "application/json", Authorization: `Bearer ${bearer}` },
+  });
+  if (!response.ok) return { none: `GitHub issued no ID token (${response.status})` };
+  return { token: ((await response.json()) as { value: string }).value };
+}
+
+/**
+ * A token that may publish this one package, from npm's trusted publishing, or why npm refused:
+ * a package npm does not have answers 404, and one whose trusted publishers do not include this
+ * repository's release workflow answers 401.
+ */
+async function trusted(name: string): Promise<{ token: string } | { refused: string }> {
+  const id = await idToken();
+  if ("none" in id) return { refused: id.none };
+  const response = await fetch(
+    `${REGISTRY}-/npm/v1/oidc/token/exchange/package/${name.replace("/", "%2F")}`,
+    { method: "POST", headers: { Authorization: `Bearer ${id.token}` } },
+  );
+  if (response.ok) return { token: ((await response.json()) as { token: string }).token };
+  const body = (await response.text()).trim();
+  return { refused: `npm refused the exchange (${response.status}${body ? `: ${body}` : ""})` };
+}
+
+/** Whether npm takes NPM_TOKEN, asked once: undefined when it does, else why not. */
+let tokenProblem: string | undefined | null = null;
+function npmTokenProblem(): string | undefined {
+  if (tokenProblem !== null) return tokenProblem;
+  if (!npmToken) tokenProblem = "NPM_TOKEN is not set";
+  else {
+    const whoami = npm(["whoami"], { token: npmToken });
+    if (whoami.status === 0) {
+      console.log(`npm accepts NPM_TOKEN, a token of ${whoami.stdout.trim()}.`);
+      tokenProblem = undefined;
+    } else tokenProblem = `npm does not accept NPM_TOKEN:\n${whoami.stderr.trim()}`;
+  }
+  return tokenProblem;
+}
+
+/** Says something a GitHub Actions run shows as a warning on its summary. */
+function warn(message: string) {
+  console.log(process.env.GITHUB_ACTIONS ? `::warning::${message}` : `Warning: ${message}`);
+}
+
 const problems: string[] = [];
 try {
-  if (dryRun) {
-    if (!token) {
-      problems.push("NPM_TOKEN is not set, so npm would refuse to publish.");
-    } else {
-      const whoami = npm(["whoami"]);
-      if (whoami.status === 0)
-        console.log(`npm accepts NPM_TOKEN, a token of ${whoami.stdout.trim()}.`);
-      else problems.push(`npm does not accept NPM_TOKEN:\n${whoami.stderr.trim()}`);
-    }
-  }
-
   for (const dir of await channel.packages()) {
     const manifest = JSON.parse(await readFile(join(dir, "package.json"), "utf8")) as {
       name: string;
@@ -121,9 +189,30 @@ try {
       console.log(`${manifest.name}@${version} is already published, so a release skips it.`);
       continue;
     }
+
+    const exchange = await trusted(manifest.name);
+    let token: string | undefined;
     const args = ["publish", dir, "--access", "public", "--tag", tag];
+    if ("token" in exchange) {
+      console.log(`npm lets this workflow publish ${manifest.name} by trusted publishing.`);
+      token = exchange.token;
+      args.push("--provenance");
+    } else {
+      const problem = npmTokenProblem();
+      if (problem) {
+        const reason = `${manifest.name}: trusted publishing is not set up (${exchange.refused}), and ${problem}.`;
+        if (!dryRun) throw new Error(`npm would refuse to publish ${reason}`);
+        problems.push(reason);
+      } else {
+        token = npmToken;
+        warn(
+          `${manifest.name} publishes with NPM_TOKEN, since trusted publishing is not set up for it (${exchange.refused}). npm stops taking such tokens for publishing in January 2027: see "Trusted publishing on npm" in docs/cli.md.`,
+        );
+      }
+    }
+
     if (dryRun) args.push("--dry-run");
-    if (npm(args, "inherit").status !== 0) {
+    if (npm(args, { output: "inherit", token }).status !== 0) {
       throw new Error(`npm publish ${dryRun ? "--dry-run " : ""}failed for ${manifest.name}`);
     }
   }

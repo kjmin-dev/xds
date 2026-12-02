@@ -9,7 +9,9 @@ name: Release
 # @xds/solid, @xds/vue, @xds/svelte, @xds/core and @xds/tokens) and the React Native library
 # (@xds/react-native) go to npm at the same version once their external consumer checks pass,
 # and so does the A2UI extension for React (@xds/a2ui-react), after the web packages.
-# Publishing to npm needs the NPM_TOKEN secret, a token that may publish under @xds. The Compose
+# npm takes them by trusted publishing from this workflow's run for the tag, for each package
+# whose settings on npm allow it, and the others need the NPM_TOKEN secret, a token that may
+# publish under @xds, until January 2027, when npm stops taking it (docs/cli.md). The Compose
 # library (io.github.kjmin-dev:xds-ui) goes to Maven Central at the same version once its
 # consumer check passes on the desktop and on Android. That needs the MAVEN_CENTRAL_USERNAME and
 # MAVEN_CENTRAL_PASSWORD secrets, a Central Portal user token, and SIGNING_KEY and
@@ -24,12 +26,12 @@ name: Release
 # A run started by hand (Actions > Release > Run workflow, or `gh workflow run release.yml`) is a
 # rehearsal of a release from the commit it runs on, at the version in cli/Cargo.toml: every job
 # builds and checks what it would publish, and nothing is released or published. Each publishing
-# step is rehearsed instead: npm packs each package and must accept NPM_TOKEN, Maven Central
-# validates the signed bundle, which the rehearsal then drops, cargo packages the crates and
-# crates.io must let CARGO_REGISTRY_TOKEN publish them, and pub validates the Flutter package,
-# which pub.dev must already have, and GitHub must issue the job a token for pub.dev. It fails
-# when a secret a release needs is missing or refused, and its summary shows the GitHub release
-# a tag would create.
+# step is rehearsed instead: npm packs each package and must let the run publish each one, by
+# trusted publishing or with NPM_TOKEN, Maven Central validates the signed bundle, which the
+# rehearsal then drops, cargo packages the crates and crates.io must let CARGO_REGISTRY_TOKEN
+# publish them, and pub validates the Flutter package, which pub.dev must already have, and
+# GitHub must issue the job a token for pub.dev. It fails when a secret a release needs is
+# missing or refused, and its summary shows the GitHub release a tag would create.
 #
 # Actions are pinned to a commit, because a tag can be moved to other code, and these jobs can
 # write a release and publish to npm.
@@ -199,6 +201,11 @@ jobs:
     name: Web library packages
     needs: release
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # npm's trusted publishing takes the ID token GitHub issues the job, which names this
+      # repository and this workflow (docs/cli.md, "Trusted publishing on npm").
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -246,6 +253,11 @@ jobs:
     # have been published (docs/library.md, "Extensions").
     needs: web
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # npm's trusted publishing takes the ID token GitHub issues the job, which names this
+      # repository and this workflow (docs/cli.md, "Trusted publishing on npm").
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -283,6 +295,11 @@ jobs:
     needs: release
     # The Android emulator needs KVM, which the Linux runners have and the macOS ones do not.
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # npm's trusted publishing takes the ID token GitHub issues the job, which names this
+      # repository and this workflow (docs/cli.md, "Trusted publishing on npm").
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -76,6 +76,10 @@ test("the GPUI library builds its own CLI on macOS", () => {
   assert.deepEqual(jobsFor("crates/acme-ui/src/button.rs"), ["rust", "desktop", "library-gpui"]);
 });
 
+test("a change to the release workflow runs the test that holds it to the channels", () => {
+  assert.deepEqual(jobsFor(".github/workflows/release.yml"), ["js", "rust"]);
+});
+
 test("the longest path decides", () => {
   assert.ok(jobsFor("npm/web/consumer/brand.json").includes("library-gpui"));
   assert.ok(!jobsFor("npm/web/consumer.ts").includes("library-gpui"));

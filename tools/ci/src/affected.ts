@@ -135,6 +135,8 @@ export const RULES: Record<string, Need[] | typeof ALL> = {
   "CHANGELOG.md": ["docs"],
   "CONTRIBUTING.md": ["docs"],
   "tools/deploy": ["js"],
+  // npm/release-train.test.ts holds its jobs to the channels of npm/channels.ts.
+  ".github/workflows/release.yml": ["js"],
   "tools/lint": ["js"],
   // Read by the CLI's tests, or by no check at all; the generated job lints the workflows.
   "AGENTS.md": [],
@@ -143,7 +145,6 @@ export const RULES: Record<string, Need[] | typeof ALL> = {
   "install.sh": [],
   skills: [],
   ".claude-plugin": [],
-  ".github/workflows/release.yml": [],
   ".github/workflows/docs.yml": [],
   ".github/workflows/preview.yml": [],
   ".github/workflows/a2ui.yml": [],

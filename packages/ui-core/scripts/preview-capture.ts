@@ -17,10 +17,7 @@ export async function capture(page: Page, url: string, width: number, theme: str
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${url}/design?theme=${theme}${open ? `&open=${open}` : ""}${query}`);
     await page.waitForSelector("main section");
-    await page.evaluate(() => document.fonts.ready);
-    await page.waitForLoadState("networkidle");
-    // An overlay opens in the frame after the first, and then animates in.
-    await page.waitForTimeout(open ? 1200 : 400);
+    await settle(page);
     // Spinners and skeletons move: every animation is shown at its first frame.
     await page.evaluate(() => {
       for (const animation of document.getAnimations()) {
@@ -40,6 +37,64 @@ export async function capture(page: Page, url: string, width: number, theme: str
     shots.set(`open=${open}`, await page.screenshot());
   }
   return shots;
+}
+
+/**
+ * How long the page must stay still to be taken, and the longest it is waited for. An overlay
+ * opens in the frame after the first and then animates in, over a fifth of a second; a frame
+ * in which nothing changed and nothing animated may still come before it opens, so one quiet
+ * frame is not enough.
+ */
+const QUIET_MS = 150;
+const SETTLE_LIMIT_MS = 3000;
+
+/**
+ * Waits until the page has its fonts and pictures, and then until it has stayed still for
+ * QUIET_MS: nothing added to it or changed in it, and nothing animating that ends. What repeats
+ * (a spinner, a skeleton's pulse) never ends, and is stopped at its first frame afterwards.
+ */
+async function settle(page: Page) {
+  await page.evaluate(
+    async ({ quiet, limit }) => {
+      const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      const pictures = () =>
+        Promise.all([...document.images].map((image) => image.decode().catch(() => undefined)));
+      await document.fonts.ready;
+      await pictures();
+      const started = performance.now();
+      let changed = started;
+      const observer = new MutationObserver(() => {
+        changed = performance.now();
+      });
+      observer.observe(document.body, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        characterData: true,
+      });
+      try {
+        for (;;) {
+          await frame();
+          const now = performance.now();
+          const moving = document
+            .getAnimations()
+            .some(
+              (animation) =>
+                animation.playState === "running" &&
+                animation.effect?.getComputedTiming().iterations !== Infinity,
+            );
+          if (moving) changed = now;
+          if (now - changed >= quiet || now - started >= limit) break;
+        }
+      } finally {
+        observer.disconnect();
+      }
+      // An overlay may have brought pictures of its own.
+      await pictures();
+      await frame();
+    },
+    { quiet: QUIET_MS, limit: SETTLE_LIMIT_MS },
+  );
 }
 
 /** How many pixels of two PNG images differ, counted in the page; -1 when the sizes differ. */

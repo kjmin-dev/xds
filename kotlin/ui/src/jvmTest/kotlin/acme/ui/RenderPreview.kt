@@ -26,6 +26,10 @@ import org.jetbrains.skia.EncodedImageFormat
 // Two pixels per dp, like most phones and laptops, so the images are sharp when zoomed.
 private const val Scale = 2f
 
+// Six frames 80 ms apart: the half second that thirty frames 16 ms apart took.
+private const val Frames = 6
+private const val FrameNanos = 80_000_000L
+
 // Replacing the image loader is "delicate" because it must happen before anything asks for one.
 // Nothing has here: it is the first thing the program does.
 @OptIn(DelicateCoilApi::class)
@@ -129,16 +133,19 @@ private fun draw(file: File, width: Int, height: Int?, content: @Composable () -
     val tall = height?.let { (it * Scale).toInt() } ?: measureHeight(pixels, content)
     val scene = ImageComposeScene(pixels, tall, Density(Scale), content = content)
     try {
-        // Half a second of frames, so what animates on appearing has settled: the sheet slides
-        // in, the dialog and the toast fade in. Each frame's image is closed before the next is
-        // drawn: while one is open, drawing copies every pixel for it, in Skia's memory, which
-        // the JVM does not count and frees late. The whole preview at a desktop width is 175 MB
-        // a frame; left open, the frames took the renderer to nearly twice the memory, and a CI
-        // runner on Linux stopped while it drew.
+        // Half a second on the scene's clock, so what animates on appearing has settled: the
+        // sheet slides in, the dialog and the toast fade in. The clock takes it in a few long
+        // steps rather than a frame's worth at a time: an animation reads the clock when a frame
+        // is drawn, so it ends where it would, and a frame of the whole preview takes a fifth of
+        // a second to draw. Each frame's image is closed before the next is drawn: while one is
+        // open, drawing copies every pixel for it, in Skia's memory, which the JVM does not count
+        // and frees late. The whole preview at a desktop width is 175 MB a frame; left open, the
+        // frames took the renderer to nearly twice the memory, and a CI runner on Linux stopped
+        // while it drew.
         var image = scene.render()
-        for (frame in 1..30) {
+        for (frame in 1..Frames) {
             image.close()
-            image = scene.render(nanoTime = frame * 16_000_000L)
+            image = scene.render(nanoTime = frame * FrameNanos)
         }
         try {
             file.writeBytes(image.encodeToData(EncodedImageFormat.PNG)!!.bytes)

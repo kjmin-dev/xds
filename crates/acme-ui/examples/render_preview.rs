@@ -35,9 +35,11 @@ const HEIGHT: f32 = 820.0;
 /// How far the clock moves between two frames, and how many frames a picture waits. A second
 /// is enough for the page to be laid out and scrolled, its pictures to be decoded and an
 /// overlay's entrance to finish. What repeats, a spinner or a skeleton's pulse, is caught at the
-/// same moment of its cycle on every run.
-const FRAME: Duration = Duration::from_millis(16);
-const FRAMES: usize = 64;
+/// same moment of its cycle on every run. The clock takes that second in a few long steps rather
+/// than a frame's worth at a time: an animation reads the clock when a frame is drawn, so it ends
+/// where it would, and drawing the whole window takes most of the time a picture costs.
+const FRAME: Duration = Duration::from_millis(128);
+const FRAMES: usize = 8;
 
 fn main() {
     let Some(out) = std::env::args().nth(1).map(PathBuf::from) else {

@@ -4,6 +4,7 @@
 mod a2ui;
 mod check_theme;
 mod commands;
+mod eject;
 mod error;
 mod inspect;
 mod json;
@@ -78,6 +79,8 @@ enum Command {
     ExportTheme(check_theme::ExportArgs),
     /// Check a project: its record, its tokens, and whether the generated files are current
     Doctor(DoctorArgs),
+    /// Copy React components from the app's @xds/react into the app, as its own sources
+    Eject(eject::Args),
     /// The A2UI catalogs that describe the components to an agent
     #[command(subcommand)]
     A2ui(a2ui::Command),
@@ -126,6 +129,7 @@ fn main() -> ExitCode {
         Command::CheckTheme(args) => check_theme::run(args, out),
         Command::ExportTheme(args) => check_theme::export(args, out),
         Command::Doctor(args) => inspect::doctor(args, out),
+        Command::Eject(args) => eject::run(args, out),
         Command::A2ui(command) => a2ui::run(command, out),
         // The protocol owns stdout until the client hangs up; there is no result to print.
         Command::Mcp => {

@@ -1,0 +1,132 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { test } from "node:test";
+import { BASE, kebab, LIBRARY, planEject, PREFIX } from "./eject.ts";
+
+const root = resolve(import.meta.dirname, "../..");
+const plan = await planEject(root);
+
+/** The names a module exports, from its `export … from` statements. */
+async function exported(path: string): Promise<Set<string>> {
+  const text = await readFile(join(root, path), "utf8");
+  const names = new Set<string>();
+  for (const [, list] of text.matchAll(/^export\s+(?:type\s+)?\{([^}]*)\}\s+from/gm)) {
+    for (const part of (list ?? "").split(",")) {
+      const name = part
+        .trim()
+        .replace(/^type\s+/, "")
+        .split(/\s+as\s+/)
+        .pop();
+      if (name) names.add(name);
+    }
+  }
+  return names;
+}
+
+test("every React component of the contract is in exactly one group", async () => {
+  const contract = JSON.parse(await readFile(join(root, "design/components.json"), "utf8")) as {
+    components: { name: string; clients: Record<string, unknown> }[];
+  };
+  const web = contract.components
+    .filter(({ clients }) => clients["web-react"])
+    .map(({ name }) => name);
+  const grouped = plan.groups.flatMap(({ components }) => components);
+  assert.deepEqual([...grouped].sort(), [...web].sort());
+});
+
+// A new group changes what `xds eject` copies for a component: one more component in a copy is
+// a decision, not a side effect of a class name in a new file.
+test("only the components that share a source are ejected together", () => {
+  const shared = plan.groups
+    .filter(({ components }) => components.length > 1)
+    .map(({ components }) => components.join(" + "));
+  assert.deepEqual(shared, [
+    "Button + IconButton",
+    "TextField + SearchField",
+    "Select + DatePicker + DateRangePicker",
+  ]);
+});
+
+test("the base exports exactly what the copies take from it", async () => {
+  const exports = await exported("packages/ui/src/base.ts");
+  const missing = [...plan.base.keys()].filter((name) => !exports.has(name));
+  assert.deepEqual(missing, [], `packages/ui/src/base.ts does not export what the copies import`);
+  const unused = [...exports].filter((name) => !plan.base.has(name));
+  assert.deepEqual(unused, [], "packages/ui/src/base.ts exports what no copy imports");
+});
+
+test("what the copies take from the library is in its entry", async () => {
+  const exports = await exported("packages/ui/src/index.ts");
+  assert.deepEqual(
+    [...plan.library].filter((name) => !exports.has(name)),
+    [],
+  );
+});
+
+test("a copy imports only its group's files, the support files, the library and packages", () => {
+  const support = new Set(plan.support.map(({ path }) => `./${path}`));
+  for (const group of plan.groups) {
+    const own = new Set(group.files.map(({ path }) => `./${path}`));
+    for (const file of group.files) {
+      const others = new Set(file.imports.map(({ local }) => local));
+      for (const match of file.text.matchAll(/^(?:import|export)[^;]*?from "([^"]+)";$/gm)) {
+        const [statement, from = ""] = match;
+        if (from.startsWith(".")) {
+          assert.ok(
+            own.has(from) || support.has(from) || others.has(statement),
+            `${file.path}: ${statement}`,
+          );
+        } else {
+          assert.ok(!from.startsWith("@acme/") || from === BASE, `${file.path}: ${statement}`);
+        }
+      }
+      for (const { library } of file.imports) {
+        for (const [, from] of library.matchAll(/from "([^"]+)"/g)) {
+          assert.ok(from === LIBRARY || from === BASE, `${file.path}: ${library}`);
+        }
+      }
+    }
+  }
+});
+
+test("a copy names its own part classes with the app's prefix, and no other", () => {
+  for (const group of plan.groups) {
+    const roots = group.components.map(kebab);
+    for (const file of group.files) {
+      for (const name of roots) {
+        const left = new RegExp(`(?<![\\w-])acme-${name}(?=__|--|[^\\w-]|$)`).exec(file.text);
+        assert.equal(left, null, `${file.path} keeps ${left?.[0]}`);
+      }
+      // What takes the prefix is a part of the group's components or a keyframe it defines.
+      for (const [, name = ""] of file.text.matchAll(/\{\{prefix\}\}-([a-z][\w-]*)/g)) {
+        const part = roots.some(
+          (root) => name === root || name.startsWith(`${root}__`) || name.startsWith(`${root}--`),
+        );
+        const keyframe = group.files.some(({ text }) =>
+          text.includes(`@keyframes ${PREFIX}-${name} `),
+        );
+        assert.ok(part || keyframe, `${file.path}: ${PREFIX}-${name}`);
+      }
+    }
+  }
+});
+
+test("every package a copy imports is a dependency of the library", async () => {
+  const manifest = JSON.parse(await readFile(join(root, "packages/ui/package.json"), "utf8")) as {
+    dependencies: Record<string, string>;
+  };
+  for (const group of plan.groups) {
+    for (const name of group.dependencies) {
+      assert.ok(name in manifest.dependencies, `${group.components.join(", ")}: ${name}`);
+    }
+  }
+});
+
+test("the stylesheets come in the library's order, after the base styles", () => {
+  assert.equal(plan.styles[0], "base.css");
+  const copied = plan.groups.flatMap(({ files }) =>
+    files.filter(({ path }) => path.endsWith(".css")).map(({ path }) => path),
+  );
+  assert.deepEqual(plan.styles.slice(1).sort(), [...copied].sort());
+});

@@ -4,7 +4,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { isRecord, loadModel } from "./model.ts";
-import { checkTheme, readContract, themeContract } from "./theme-contract.ts";
+import {
+  checkTheme,
+  readContract,
+  themeContract,
+  themeModel,
+  writeThemeTokens,
+} from "./theme-contract.ts";
+import { applyTheme } from "./themes.ts";
 
 const root = join(import.meta.dirname, "../../..");
 const tokens = join(root, "design/tokens");
@@ -179,4 +186,33 @@ test("malformed or asymmetric $deprecated values fail token loading", async (t) 
   lightJson.color.text.tertiary.$deprecated = false;
   await writeFile(lightPath, `${JSON.stringify(lightJson, null, 2)}\n`);
   await assert.rejects(loadModel(dir), /\$deprecated must be true or a non-empty string/);
+});
+
+test("a theme file written into a project's tokens builds what the checker checked", async () => {
+  const project = await mkdtemp(join(tmpdir(), "xds-theme-tokens-"));
+  try {
+    await cp(join(root, "design"), join(project, "design"), { recursive: true });
+    const input = {
+      version,
+      preset: "ocean",
+      light: {
+        "color.field.text": "{color.text.primary}",
+        // Shared by both modes in base.json: the light mode's file takes the change.
+        "color.scrim": { colorSpace: "srgb", components: [0, 0, 0], alpha: 0.4, hex: "#000000" },
+      },
+      touch: { "size.control.md": { value: 52, unit: "px" } },
+      values: { "radius.lg": { value: 14, unit: "px" } },
+    };
+    const expected = await themeModel(root, input, contract);
+    await applyTheme(project, "ocean");
+    const changed = await writeThemeTokens(project, input, contract);
+    assert.deepEqual(changed.sort(), [
+      "design/tokens/base.json",
+      "design/tokens/color.light.json",
+      "design/tokens/size.touch.json",
+    ]);
+    assert.deepEqual(await loadModel(join(project, "design/tokens")), expected);
+  } finally {
+    await rm(project, { recursive: true, force: true });
+  }
 });

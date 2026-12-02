@@ -8,7 +8,8 @@
 // copies, and renamed from the placeholder `acme` to `xds` the way `xds create` renames a
 // project: package names, custom properties, utilities and part classes. Each framework package
 // carries two stylesheets: `styles.css`, finished, for an app with no build tools of xds's, and
-// `tailwind.css`, for an app that compiles it with its own Tailwind CSS.
+// `tailwind.css`, for an app that compiles it with its own Tailwind CSS. @xds/react also carries
+// the sources `xds eject` copies into an app (eject.ts).
 
 import { execFileSync } from "node:child_process";
 import { copyFile, cp, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
@@ -25,6 +26,7 @@ import { listThemes } from "../../tools/design-build/src/themes.ts";
 import { compileLibrary } from "../../tools/react-compiler/src/library.ts";
 import { PACKAGE_METADATA } from "../package-metadata.ts";
 import { releaseVersion } from "../release-version.ts";
+import { planEject, verifyEject, writeEject } from "./eject.ts";
 
 const root = resolve(import.meta.dirname, "../..");
 const here = import.meta.dirname;
@@ -112,12 +114,13 @@ async function catalog(): Promise<Record<string, string>> {
 function rename(text: string): string {
   let renamed = text;
   for (const { from, name } of Object.values(PACKAGES)) {
-    renamed = renamed.replace(new RegExp(`${from.replace("/", "\\/")}(?=["'/\`])`, "g"), name);
+    // A name ends at a quote, a slash or a backtick, or at the backslash before a quote in JSON.
+    renamed = renamed.replace(new RegExp(`${from.replace("/", "\\/")}(?=["'/\`\\\\])`, "g"), name);
   }
   return renamed.replaceAll("acme", "xds").replaceAll("Acme", "Xds").replaceAll("ACME", "XDS");
 }
 
-const TEXT = new Set([".js", ".jsx", ".ts", ".css", ".svelte", ".json", ".md", ".map"]);
+const TEXT = new Set([".js", ".jsx", ".ts", ".tsx", ".css", ".svelte", ".json", ".md", ".map"]);
 
 async function renameTree(dir: string) {
   for (const file of await files(dir)) {
@@ -596,6 +599,8 @@ function exportsOf(key: PackageKey): Record<string, unknown> {
       return {
         ".": typed("./dist/index.d.ts", "./dist/index.js"),
         "./preview": typed("./dist/preview.d.ts", "./dist/preview.js"),
+        // What a component that `xds eject` copied into an app takes from the library.
+        "./base": typed("./dist/base.d.ts", "./dist/base.js"),
         ...STYLESHEETS,
       };
     case "solid":
@@ -766,6 +771,24 @@ for (const key of Object.keys(PACKAGES) as PackageKey[]) {
       `${page.replace(/^(\/\*[\s\S]*?\*\/\s*)/, "$1@layer acme.base {\n")}}\n`,
     );
     extra.push("styles.css", "tailwind.css", "page.css");
+  }
+  if (key === "react") {
+    // The sources of `xds eject`, which reads them from the installed package: a copy is then
+    // always of the version the app has.
+    const source = await readJson<Manifest>(join(root, PACKAGES.react.dir, "package.json"));
+    await writeEject(await planEject(root), join(target, "eject"), release, (name) => {
+      const declared = source.dependencies?.[name];
+      if (!declared) throw new Error(`a copy imports ${name}, which @acme/ui does not depend on`);
+      return published(declared, name, versions, release);
+    });
+    // The imports a copy's own were rewritten to, in the order and shape the repository's
+    // formatter gives the library's sources.
+    const copies = (await files(join(target, "eject/files"))).filter((file) =>
+      /\.tsx?$/.test(file),
+    );
+    run(join(root, "node_modules/.bin/oxfmt"), copies, root);
+    await verifyEject(join(target, "eject"));
+    extra.push("eject");
   }
   if (key === "a2ui") {
     // Plain CSS that reads the tokens' custom properties: nothing for Tailwind to compile.

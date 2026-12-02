@@ -14,6 +14,7 @@ use serde_json::Value;
 
 use crate::a2ui::{self, CatalogArgs};
 use crate::commands::{self, AddArgs, CreateArgs, ThemeArgs};
+use crate::eject;
 use crate::error::Error;
 use crate::inspect::{self, ComponentsArgs, ContrastArgs, DoctorArgs, TokensArgs};
 use crate::output::Out;
@@ -95,6 +96,8 @@ struct CreateRequest {
     /// Target ids, or `["all"]`.
     targets: Vec<String>,
     theme: Option<String>,
+    /// A theme file, as `xds check-theme` takes it, instead of `theme`: the project starts with it.
+    theme_file: Option<PathBuf>,
     /// Display name. Defaults to the name, capitalized.
     title: Option<String>,
     /// Write the files. Without it this is a dry run.
@@ -122,6 +125,28 @@ struct ThemeRequest {
     name: String,
     project: Option<PathBuf>,
     /// Change the project. Without it this is a dry run.
+    #[serde(default)]
+    write: bool,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct EjectRequest {
+    /// Component names, such as `Button`. Components that share a source come together.
+    #[serde(default)]
+    components: Vec<String>,
+    /// Every component.
+    #[serde(default)]
+    all: bool,
+    /// The web app: the directory of its package.json, with @xds/react installed.
+    project: Option<PathBuf>,
+    /// Where the copies go, relative to the app. Defaults to src/components/xds.
+    dir: Option<PathBuf>,
+    /// What the copies' class names start with. Defaults to the app's package name.
+    prefix: Option<String>,
+    /// Copy again over a component already ejected.
+    #[serde(default)]
+    force: bool,
+    /// Write the files. Without it this is a dry run.
     #[serde(default)]
     write: bool,
 }
@@ -226,6 +251,7 @@ impl Server {
                 title: request.title,
                 targets: Some(request.targets),
                 theme: request.theme,
+                theme_file: request.theme_file,
                 yes: true,
                 dry_run: !request.write,
                 force: request.force,
@@ -242,6 +268,38 @@ impl Server {
                 targets: request.targets,
                 project: request.project,
                 dry_run: !request.write,
+            },
+            out(),
+        ))
+    }
+
+    #[tool(
+        description = "Copy React components from the app's @xds/react into the app as its own \
+                       sources. Dry run unless `write` is true."
+    )]
+    fn eject(&self, Parameters(request): Parameters<EjectRequest>) -> CallToolResult {
+        reply(eject::run(
+            &eject::Args {
+                components: request.components,
+                all: request.all,
+                list: false,
+                project: request.project,
+                dir: request.dir,
+                prefix: request.prefix,
+                force: request.force,
+                dry_run: !request.write,
+            },
+            out(),
+        ))
+    }
+
+    #[tool(description = "What was ejected into a web app, and which copies the app changed.")]
+    fn ejected(&self, Parameters(request): Parameters<ProjectRequest>) -> CallToolResult {
+        reply(eject::run(
+            &eject::Args {
+                list: true,
+                project: request.project,
+                ..eject::Args::default()
             },
             out(),
         ))

@@ -139,7 +139,7 @@ impl Source<'_> {
 }
 
 impl Theme {
-    fn parse(name: &str, text: &str) -> Result<Self> {
+    pub fn parse(name: &str, text: &str) -> Result<Self> {
         let content: Value = serde_json::from_str(text).map_err(|error| error.to_string())?;
         let mut ramps = Map::new();
         for ramp in RAMPS {

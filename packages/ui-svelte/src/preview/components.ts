@@ -42,12 +42,14 @@ import {
   Tooltip,
 } from "../index.ts";
 
+type Table = { readonly [N in ComponentName]: Component<Components<Snippet>[N]> };
+
 /**
  * Every component the data can name, each taking the props the data gives it, with a snippet
  * for each node. They are imported by name: a namespace import of the entry would put every
  * component in the chunk that the app's own screens load too.
  */
-export const COMPONENTS = {
+const components = {
   Accordion,
   Avatar,
   AvatarStack,
@@ -87,11 +89,18 @@ export const COMPONENTS = {
   Thumbnail,
   Toast,
   Tooltip,
-} satisfies { [N in ComponentName]: Component<Components<Snippet>[N]> };
+} satisfies Table;
+
+/**
+ * The table under a type of its own: inferred, its type would name the class that Svelte gives
+ * each component, which a declaration file cannot name, and the published package would ship
+ * this module without one.
+ */
+export const COMPONENTS: Table = components;
 
 // `satisfies` checks the type of each prop a component takes against the data's, but lets a
 // component lack one (see Lacking). This names each component that lacks any, with the props it
 // lacks.
 type Taken<C> = C extends Component<infer P> ? keyof P : never;
-type Lacks<N extends ComponentName> = Lacking<N, Taken<(typeof COMPONENTS)[N]>>;
+type Lacks<N extends ComponentName> = Lacking<N, Taken<(typeof components)[N]>>;
 ({}) satisfies { [N in ComponentName as [Lacks<N>] extends [never] ? never : N]: Lacks<N> };

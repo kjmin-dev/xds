@@ -24,14 +24,15 @@ Both commands run `scripts/generate.ts` first to sync pages whose sources live e
 | Pages | Source |
 | --- | --- |
 | CLI, Design system | `docs/cli.md`, `docs/design-system.md` |
-| Libraries | `docs/library.md`, `docs/*-library.md` |
+| Libraries | `docs/library.md`, `docs/*-library.md`, `docs/a2ui-react.md` |
 | Tokens | `design/tokens`, `design/themes` |
-| Components | `apps/docs/scripts/components.ts` |
+| Components | `apps/docs/scripts/components.ts`, `design/components.json`, `apps/docs/captures.json` |
 | `/install.sh` | `install.sh` |
+| `/a2ui/v1/*.json` | `a2ui/generated/v1/*.json` |
 
 The build also outputs `/llms.txt`, `/llms-full.txt`, and `/llms-small.txt`, plus a plain Markdown version of every English page with `.md` replacing the trailing slash (for example, `/components/button.md`).
 
-Each component page starts with a live example. Web components render directly from `packages/ui` via `src/demos/index.tsx` at `/demo/<name>/`. Touch-only components (`TopBar`, `TabBar`, and `BottomSheet`) have no web implementation, so they render a small screen built with `@acme/ui-native` via [react-native-web](https://necolas.github.io/react-native-web/) at `/demo-native/<name>/`, framed at phone dimensions so bottom sheets stay contained inside the frame. `scripts/react-native-web.ts` configures Vite to match Metro's web module resolution, and `pnpm --filter @acme/docs test` verifies tab order, roles, selection, focus trapping, and shadows in headless Google Chrome. The frame tracks the site's color mode rather than the OS preference through `ColorSchemeOverride` from `@acme/ui-native/scheme`.
+Each component page starts with a live example. Web components render directly from `packages/ui` via `src/demos/index.tsx` at `/demo/<name>/` (which also replays the recorded [A2UI](/libraries/a2ui-react/) streams from `@acme/a2ui-react/preview` at `/demo/a2ui/`). Touch-only components (`TopBar`, `TabBar`, and `BottomSheet`) have no web implementation, so they render a small screen built with `@acme/ui-native` via [react-native-web](https://necolas.github.io/react-native-web/) at `/demo-native/<name>/`, framed at phone dimensions so bottom sheets stay contained inside the frame. `scripts/react-native-web.ts` configures Vite to match Metro's web module resolution, and `pnpm --filter @acme/docs test` verifies tab order, roles, selection, focus trapping, and shadows in headless Google Chrome. The frame tracks the site's color mode rather than the OS preference through `ColorSchemeOverride` from `@acme/ui-native/scheme`.
 
 The sidebar and web component pages link to the design preview using the `PREVIEW_SITE` environment variable. When `PREVIEW_SITE` is unset, links point to the local dev server (`mise run //web:dev`). When set to an empty string (such as in a fork without `PREVIEW_SITE` configured), preview links are omitted. The build fails if a component references a preview section that does not exist.
 
@@ -88,7 +89,7 @@ Each `wrangler.jsonc` binds its site to a Workers Custom Domain (`xds.studiocyf.
 
 In a fork, replace each `pattern` with a hostname in your zone and update `DOCS_SITE` and `PREVIEW_SITE` to match. To use `workers.dev` URLs instead, remove the `routes` entries and set `workers_dev` to `true`; the sites will be served at `xds-docs.<your-subdomain>.workers.dev` and `xds-preview.<your-subdomain>.workers.dev`.
 
-The documentation site also serves the CLI installer script:
+The documentation site also serves the CLI installer script and, at `/a2ui/v1/`, the A2UI catalog documents at their IDs:
 
 ```sh
 curl -fsSL https://xds.studiocyf.app/install.sh | sh
@@ -96,4 +97,4 @@ curl -fsSL https://xds.studiocyf.app/install.sh | sh
 
 ## GitHub Pages
 
-You can host the site on GitHub Pages instead, without moving DNS to Cloudflare. Build with `mise run //docs:build`, upload `apps/docs/dist` using `actions/upload-pages-artifact`, and deploy with `actions/deploy-pages`. For a custom subdomain, configure it in the repository's Pages settings and point a CNAME record to `kjmin-dev.github.io`. Note that GitHub Pages ignores `_headers`, so `/install.sh` uses GitHub's default content type and static assets inherit its 10-minute cache lifetime instead of immutable caching.
+You can host the site on GitHub Pages instead, without moving DNS to Cloudflare. Build with `mise run //docs:build`, upload `apps/docs/dist` using `actions/upload-pages-artifact`, and deploy with `actions/deploy-pages`. For a custom subdomain, configure it in the repository's Pages settings and point a CNAME record to `kjmin-dev.github.io`. Note that GitHub Pages ignores `_headers`, so `/install.sh` uses GitHub's default content type, `/a2ui/*` omits `Access-Control-Allow-Origin: *`, and static assets inherit GitHub's 10-minute cache lifetime instead of immutable caching.

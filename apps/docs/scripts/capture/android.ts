@@ -71,10 +71,16 @@ async function build(workspace: Workspace) {
     // Neither a Gradle daemon nor a Kotlin one is left running after the build.
     // Metro also reads workspace packages outside the app. Gradle tracks the app directory
     // only, so refresh just this bundle task when reusing a release build for captures.
-    words(
-      `:app:createBundleReleaseJsAndAssets --rerun :app:assembleRelease -PreactNativeArchitectures=${ABI} --console=plain --no-daemon ` +
-        "-Pkotlin.compiler.execution.strategy=in-process",
-    ),
+    [
+      // With the Kotlin compiler in-process, the one Gradle JVM also compiles every native
+      // module and runs R8, which outgrows the 2 GB heap of the gradle.properties that
+      // `expo prebuild` writes.
+      "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m",
+      ...words(
+        `:app:createBundleReleaseJsAndAssets --rerun :app:assembleRelease -PreactNativeArchitectures=${ABI} --console=plain --no-daemon ` +
+          "-Pkotlin.compiler.execution.strategy=in-process",
+      ),
+    ],
     { cwd: android, log },
   );
   return join(android, "app/build/outputs/apk/release/app-release.apk");

@@ -5,7 +5,7 @@ description: Use xds as published component libraries or scaffold a standalone p
 
 You can adopt xds in two ways:
 
-- **As a library** — Install the published component packages for an existing app on [Web](/libraries/web/), [React Native](/libraries/react-native/), [Compose Multiplatform](/libraries/compose/), [GPUI](/libraries/gpui/), or [Flutter](/libraries/flutter/). See [xds as a library](/libraries/overview/) for customization layers and versioning.
+- **As a library** — Install the published component packages for an existing app on [Web](/libraries/web/), [React Native](/libraries/react-native/), [Compose Multiplatform](/libraries/compose/), [GPUI](/libraries/gpui/), or [Flutter](/libraries/flutter/) (plus [`@xds/a2ui-react`](/libraries/a2ui-react/) for [A2UI](https://a2ui.org/) agent surfaces on React). In React apps, `xds eject` can also copy individual components into your source tree while keeping the rest on the package. See [xds as a library](/libraries/overview/) for customization layers and versioning.
 - **As a project template** — Run `xds create` to copy the design tokens, component libraries, and starter apps for your chosen targets into a repository you own and edit directly.
 
 ## Create a project
@@ -22,10 +22,11 @@ Then scaffold a new project:
 xds create my-app
 ```
 
-By default, `xds` prompts for a project name, the targets to include, and a color theme, starting from the defaults (the directory name, `web-react`, and `indigo`). Pass flags to skip the prompts, or pass `--yes` to accept all defaults:
+By default, `xds` prompts for a project name, the targets to include, and a color theme, starting from the defaults (the directory name, `web-react`, and `indigo`). Pass flags to skip the prompts (including `--theme-file` to start from a custom theme file), or pass `--yes` to accept all defaults:
 
 ```sh
 xds create my-app --name orbit --targets web-react,kotlin-compose --theme ocean
+xds create my-app --name orbit --targets web-react --theme-file brand.json
 xds create my-app --yes
 ```
 

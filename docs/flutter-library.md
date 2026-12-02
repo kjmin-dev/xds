@@ -15,7 +15,7 @@ The Flutter channel has `preview` stability: the date pickers format their dates
 ```yaml
 # pubspec.yaml of a Flutter app
 dependencies:
-  xds_ui: ^0.1.0
+  xds_ui: ^0.2.0
 ```
 
 Nothing else from xds is required: no token build, no CLI and no Material or Cupertino library. The components draw on Flutter's widgets layer.
@@ -134,7 +134,7 @@ Build it, then point an app at it in its `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  xds_ui: ^0.1.0
+  xds_ui: ^0.2.0
 
 dependency_overrides:
   xds_ui:

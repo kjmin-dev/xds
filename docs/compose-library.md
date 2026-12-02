@@ -13,7 +13,7 @@ The Compose channel has `preview` stability while kotlinx-datetime is 0.x: a `Da
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.kjmin-dev:xds-ui:0.1.0")
+            implementation("io.github.kjmin-dev:xds-ui:0.2.0")
         }
     }
 }

@@ -328,7 +328,7 @@ Clearing the error state on edit avoids a common web form trap: when an invalid 
 | Package | `@acme/ui` on `@acme/ui-core` | `@acme/ui-solid` on `@acme/ui-core` | `@acme/ui-vue` on `@acme/ui-core` | `@acme/ui-svelte` on `@acme/ui-core` | `acme-ui` | `@acme/ui-native` | `kotlin/ui` | `acme_ui` |
 | Built on | Zag.js state machines and native inputs | Zag.js state machines and native inputs | Zag.js state machines and native inputs | Zag.js state machines and native inputs | GPUI Component | React Native primitives | Compose foundation | Flutter widgets |
 | Runs on | Browsers | Browsers | Browsers | Browsers | macOS | iOS, Android | Android, iOS, desktop (JVM) | iOS, Android |
-| Tokens arrive as | CSS custom properties and a Tailwind theme | CSS custom properties and a Tailwind theme | CSS custom properties and a Tailwind theme | CSS custom properties and a Tailwind theme | Rust values in a `Theme` that the app registers (`set_theme`) | TypeScript constants | Compose values (`Color`, `Dp`, `TextStyle`) in a `Theme` that `AcmeTheme` provides | Dart values (`Color`, `TextStyle`, `Duration`) in a `ThemeTokens` that `AcmeTheme` provides |
+| Tokens arrive as | CSS custom properties and a Tailwind theme | CSS custom properties and a Tailwind theme | CSS custom properties and a Tailwind theme | CSS custom properties and a Tailwind theme | Rust values in a `Theme` that the app registers (`set_theme`) | TypeScript values in a `Theme` that `AcmeTheme` provides | Compose values (`Color`, `Dp`, `TextStyle`) in a `Theme` that `AcmeTheme` provides | Dart values (`Color`, `TextStyle`, `Duration`) in a `ThemeTokens` that `AcmeTheme` provides |
 | Sizes | Follow the input device | Follow the input device | Follow the input device | Follow the input device | Pointer | Touch | Touch on phones, pointer on desktop | Touch |
 | Design preview | `/design` | `/design` | `/design` | `/design` | `acme --design` | `/design` | The button on the home screen | The button on the home screen or `/design` |
 
@@ -364,6 +364,7 @@ The web apps share a single design preview defined as typed data in `packages/ui
 | Desktop | `mise run //desktop:design` or `acme --design` | The button in the home window | Follows the system. Use the window toggle button, or pass `--light` or `--dark` |
 | Mobile | The `/design` screen | The button on the home screen | Follows the system |
 | Kotlin | `mise run //kotlin:design` on desktop; the home screen button elsewhere | The button on the home screen | Follows the system. Includes an in-app mode switch |
+| Flutter | `mise run //flutter:ios` or `mise run //flutter:android` (`mise run //flutter:render` renders the screens off screen) | The button on the home screen, or `/design` | Follows the system. Includes an in-app mode switch, or `?theme=light` and `?theme=dark` |
 
 To support automated screenshot scripts that cannot scroll or tap interactively: web sections expose URL hash anchors (`/design#buttons`) and `?open=<overlay>`, the desktop binary accepts `--scroll <pixels>` and `--open <overlay>`, and the mobile preview accepts `?section=<key>` (such as `navigation`), `?from=<section number>`, `?sheet=1`, `?menu=1`, `?select=1`, `?datepicker=1`, `?daterange=1`, `?dialog=1`, and `?toast=1`. The overlays are `menu`, `select`, `dialog`, `toast`, and, on the pointer clients, `tooltip`; the web previews and the desktop binary also open `datepicker` and `daterange` (the first date range picker with its calendar).
 
@@ -403,7 +404,7 @@ Two intentional departures from those systems:
 | --- | --- | --- |
 | Zag.js | The web libraries run on a 2.0 prerelease, and its stylesheet selects on Zag's state attributes, which can change before 2.0 is stable | Every `@zag-js` package is pinned to the same exact version. Run the behavior tests and check the design previews when moving to another |
 | GPUI Component | Still on 0.x with weekly releases | Pinned to an exact version and wrapped behind `acme-ui` |
-| Mobile | The design preview has been checked on the iOS simulator in both light and dark modes, but Android and physical devices have not been checked | |
+| Mobile | Checked on the iOS simulator and Android emulator in both light and dark modes, but physical devices have not been checked | |
 | Desktop accessibility | Has not been tested with a screen reader | |
 | Korean line breaking on Android | React Native does not expose a word-boundary line-break option on Android | |
 | Localization | No localization framework is included | |

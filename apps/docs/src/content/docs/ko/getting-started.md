@@ -5,7 +5,7 @@ description: xds를 배포된 컴포넌트 라이브러리로 설치하거나 CL
 
 xds는 두 가지 방식으로 도입할 수 있습니다.
 
-- **라이브러리로 설치** — 기존 앱에 [웹](/ko/libraries/web/), [React Native](/ko/libraries/react-native/), [Compose Multiplatform](/ko/libraries/compose/), [GPUI](/ko/libraries/gpui/), [Flutter](/ko/libraries/flutter/)용 패키지를 설치해 사용합니다. 커스터마이징 단계와 버전 정책은 [라이브러리로서의 xds](/ko/libraries/overview/)(영문)를 참고하세요.
+- **라이브러리로 설치** — 기존 앱에 [웹](/ko/libraries/web/), [React Native](/ko/libraries/react-native/), [Compose Multiplatform](/ko/libraries/compose/), [GPUI](/ko/libraries/gpui/), [Flutter](/ko/libraries/flutter/)용 패키지를 설치해 사용합니다(React에서 에이전트 [A2UI](https://a2ui.org/) 화면을 그리는 [`@xds/a2ui-react`](/ko/libraries/a2ui-react/) 확장 포함). React 앱에서는 `xds eject`로 필요한 컴포넌트만 앱 소스로 복사하고 나머지는 패키지로 유지할 수도 있습니다. 커스터마이징 단계와 버전 정책은 [라이브러리로서의 xds](/ko/libraries/overview/)(영문)를 참고하세요.
 - **프로젝트 템플릿으로 시작** — `xds create`로 디자인 토큰, 컴포넌트 라이브러리, 선택한 타깃별 샘플 앱을 새 저장소에 복사해 코드를 직접 소유하고 수정합니다.
 
 ## 프로젝트 만들기
@@ -22,10 +22,11 @@ curl -fsSL https://raw.githubusercontent.com/kjmin-dev/xds/main/install.sh | sh
 xds create my-app
 ```
 
-옵션 없이 실행하면 프로젝트 이름, 포함할 타깃, 컬러 테마를 차례로 입력받습니다. 기본값은 디렉터리 이름, `web-react`, `indigo`입니다. 대화형 입력을 건너뛰려면 플래그를 직접 넘기거나 `--yes`로 기본값을 그대로 사용합니다.
+옵션 없이 실행하면 프로젝트 이름, 포함할 타깃, 컬러 테마를 차례로 입력받습니다. 기본값은 디렉터리 이름, `web-react`, `indigo`입니다. 대화형 입력을 건너뛰려면 플래그를 직접 넘기거나(커스텀 테마 파일로 시작할 때는 `--theme-file`), `--yes`로 기본값을 그대로 사용합니다.
 
 ```sh
 xds create my-app --name orbit --targets web-react,kotlin-compose --theme ocean
+xds create my-app --name orbit --targets web-react --theme-file brand.json
 xds create my-app --yes
 ```
 

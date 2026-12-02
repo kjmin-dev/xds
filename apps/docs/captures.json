@@ -6,9 +6,9 @@
       "platform": "ios",
       "client": "mobile-react-native",
       "source": "a Release build in the iOS 26.5 Simulator (iPhone 17 Pro)",
-      "date": "2026-11-19",
+      "date": "2026-12-02",
       "alt": "A bottom sheet titled Due date over the dimmed design preview, holding the calendar for March 2026 drawn from the tokens between buttons for the months before and after, with the 10th chosen and the days before the 5th greyed out.",
-      "inputs": "sha256:18eb279910ca004544cede009619bfdfe460305a0199d0f295175dbedebc689b"
+      "inputs": "sha256:aa62477f0d484c6e606dc74ef9574050a5ab6e95f4bcbc8243ce2dbe5e97bd89"
     },
     {
       "name": "datepicker",
@@ -16,9 +16,9 @@
       "platform": "android",
       "client": "mobile-react-native",
       "source": "a Release build in the Android 16 emulator (Pixel 10 Pro)",
-      "date": "2026-11-19",
+      "date": "2026-12-03",
       "alt": "A bottom sheet titled Due date over the dimmed design preview, holding the calendar for March 2026 drawn from the tokens between buttons for the months before and after, with the 10th chosen and the days before the 5th greyed out.",
-      "inputs": "sha256:18eb279910ca004544cede009619bfdfe460305a0199d0f295175dbedebc689b"
+      "inputs": "sha256:aa62477f0d484c6e606dc74ef9574050a5ab6e95f4bcbc8243ce2dbe5e97bd89"
     },
     {
       "name": "datepicker",
@@ -26,9 +26,9 @@
       "platform": "compose",
       "client": "kotlin-compose",
       "source": "an off-screen render of a 390 × 844 dp phone screen on the desktop JVM",
-      "date": "2026-11-19",
+      "date": "2026-12-02",
       "alt": "A bottom sheet titled Due date over the dimmed design preview, holding the calendar for March 2026 drawn from the tokens between buttons for the months before and after, with the 10th chosen and the days before the 5th greyed out.",
-      "inputs": "sha256:cefb16815ed466b6a11409690df88ef5301088d4b86d638c0dd4565924849f46"
+      "inputs": "sha256:44c09d52f5dc4a59262c84d15642a3f1a4f3faf6248df03e95d2d1e4bde099fe"
     },
     {
       "name": "datepicker",
@@ -36,9 +36,9 @@
       "platform": "flutter",
       "client": "dart-flutter",
       "source": "the Flutter widget tests on Linux",
-      "date": "2026-11-20",
+      "date": "2026-12-02",
       "alt": "A single-date calendar sheet with month controls and a selected day.",
-      "inputs": "sha256:a9a94a7a96165593b3f7ada56dcde73c46eed5a3914946279508722d46923e0f"
+      "inputs": "sha256:06b2cd48e43c9c1d04eb81f28b146b13fff1587ca8d3ce77c9d0834950f416d4"
     },
     {
       "name": "daterange",
@@ -46,9 +46,9 @@
       "platform": "ios",
       "client": "mobile-react-native",
       "source": "a Release build in the iOS 26.5 Simulator (iPhone 17 Pro)",
-      "date": "2026-11-19",
+      "date": "2026-12-02",
       "alt": "A tall bottom sheet titled Stay over the dimmed design preview: Check-in Mar 10, 2026 and Check-out Mar 14, 2026 at the top, the weekday initials, March 2026 with a band from the 10th to the 14th between two filled circles and the days before the 5th greyed out, April 2026 under it with the days after the 20th greyed out, and a Done button at the bottom.",
-      "inputs": "sha256:dfdeba13cabce1aa966e7221f70661367da8231ec91a4059af31d60d4c122bf0"
+      "inputs": "sha256:d6a19ef4af371a16c10e323d9546a425552e8a4c7fcb1ae03fc87b6a67d93420"
     },
     {
       "name": "daterange",
@@ -56,9 +56,9 @@
       "platform": "android",
       "client": "mobile-react-native",
       "source": "a Release build in the Android 16 emulator (Pixel 10 Pro)",
-      "date": "2026-11-19",
+      "date": "2026-12-03",
       "alt": "A tall bottom sheet titled Stay over the dimmed design preview: Check-in Mar 10, 2026 and Check-out Mar 14, 2026 at the top, the weekday initials, March 2026 with a band from the 10th to the 14th between two filled circles and the days before the 5th greyed out, April 2026 under it with the days after the 20th greyed out, and a Done button at the bottom.",
-      "inputs": "sha256:dfdeba13cabce1aa966e7221f70661367da8231ec91a4059af31d60d4c122bf0"
+      "inputs": "sha256:d6a19ef4af371a16c10e323d9546a425552e8a4c7fcb1ae03fc87b6a67d93420"
     },
     {
       "name": "daterange",
@@ -66,9 +66,9 @@
       "platform": "compose",
       "client": "kotlin-compose",
       "source": "an off-screen render of a 390 × 844 dp phone screen on the desktop JVM",
-      "date": "2026-11-19",
+      "date": "2026-12-02",
       "alt": "A tall bottom sheet titled Stay over the dimmed design preview: Check-in Mar 10, 2026 and Check-out Mar 14, 2026 at the top, the weekday initials, March 2026 with a band from the 10th to the 14th between two filled circles and the days before the 5th greyed out, April 2026 under it with the days after the 20th greyed out, and a Done button at the bottom.",
-      "inputs": "sha256:cefb16815ed466b6a11409690df88ef5301088d4b86d638c0dd4565924849f46"
+      "inputs": "sha256:44c09d52f5dc4a59262c84d15642a3f1a4f3faf6248df03e95d2d1e4bde099fe"
     },
     {
       "name": "daterange",
@@ -76,9 +76,9 @@
       "platform": "flutter",
       "client": "dart-flutter",
       "source": "the Flutter widget tests on Linux",
-      "date": "2026-11-20",
+      "date": "2026-12-02",
       "alt": "A date range in a calendar sheet with the start, end, and days between them marked.",
-      "inputs": "sha256:0b96eea0ce1ebd25f0f3dc6f31157f447bb44650b031eef6b96be218d034759d"
+      "inputs": "sha256:9ca9a91e944b0bfa425bef563faecaf0d031158954ce2ebe650f34bc53f23d4e"
     },
     {
       "name": "glass-blur",
@@ -86,9 +86,9 @@
       "platform": "ios",
       "client": "mobile-react-native",
       "source": "a Release build in the iOS 26.5 Simulator (iPhone 17 Pro)",
-      "date": "2026-11-20",
+      "date": "2026-12-02",
       "alt": "A blurred top bar and tab bar over a scrolling collection of colored rows.",
-      "inputs": "sha256:d4da77fc059bcfcd3b3a5e9ea96910a9d6372f584e6a105f99cbcde42dff49ea"
+      "inputs": "sha256:5bde88a5bf6a9b481176ca27150d02fc08ab22f096c07a40146b2502350d5aed"
     },
     {
       "name": "glass-blur",
@@ -96,9 +96,9 @@
       "platform": "android",
       "client": "mobile-react-native",
       "source": "a Release build in the Android 16 emulator (Pixel 10 Pro)",
-      "date": "2026-11-20",
+      "date": "2026-12-03",
       "alt": "A blurred top bar and tab bar over a scrolling collection of colored rows.",
-      "inputs": "sha256:22e33da2769f235ee61f832f9997d2df1a0b6f74dcd4752dab93429316a8654f"
+      "inputs": "sha256:97aef409ed869fd52c7cb54d403633dbbd8114851ceaf2df70e87901747ae7d7"
     },
     {
       "name": "glass-blur",
@@ -106,9 +106,9 @@
       "platform": "compose",
       "client": "kotlin-compose",
       "source": "an off-screen render of a 390 × 844 dp phone screen on the desktop JVM",
-      "date": "2026-11-19",
+      "date": "2026-12-02",
       "alt": "A blurred top bar and tab bar over a scrolling collection of colored rows.",
-      "inputs": "sha256:0312ff094431aba3dc01208c421bb8bac554d3a898a767bcadf52859739453d7"
+      "inputs": "sha256:3441275a073b23d1191972fc7130013c3bd7634ec928fd21a5b7221a6507ec7c"
     },
     {
       "name": "glass-blur",
@@ -116,9 +116,9 @@
       "platform": "flutter",
       "client": "dart-flutter",
       "source": "the Flutter widget tests on Linux",
-      "date": "2026-11-20",
+      "date": "2026-12-02",
       "alt": "The top bar and tab bar blur colored collection rows.",
-      "inputs": "sha256:f76deae27ac2c04ba7c0c1f7b3ad2643902ca86d2ad5cd210a507314ba4e28ad"
+      "inputs": "sha256:101b54d5fbb6159afe8c4183b37af672fbb9f2b200ae9f36ac288c1bc221bc14"
     },
     {
       "name": "glass-native",
@@ -126,9 +126,9 @@
       "platform": "ios",
       "client": "mobile-react-native",
       "source": "a Release build in the iOS 26.5 Simulator (iPhone 17 Pro)",
-      "date": "2026-11-20",
+      "date": "2026-12-02",
       "alt": "Collections and its tabs drawn inside iOS Liquid Glass above colored rows.",
-      "inputs": "sha256:d4da77fc059bcfcd3b3a5e9ea96910a9d6372f584e6a105f99cbcde42dff49ea"
+      "inputs": "sha256:5bde88a5bf6a9b481176ca27150d02fc08ab22f096c07a40146b2502350d5aed"
     },
     {
       "name": "glass-sheet-blur",
@@ -136,9 +136,9 @@
       "platform": "ios",
       "client": "mobile-react-native",
       "source": "a Release build in the iOS 26.5 Simulator (iPhone 17 Pro)",
-      "date": "2026-11-20",
+      "date": "2026-12-02",
       "alt": "Collection details inside a strongly tinted glass sheet over the dimmed list.",
-      "inputs": "sha256:75505401346ba8cb8ce3fea1b22d5b1b5384a8121fea0e24a3ce3fd88c4b6de8"
+      "inputs": "sha256:8fbab054be0bc8855b576c37a50419592694ea2328b751adc0ad0981b07de887"
     },
     {
       "name": "glass-sheet-blur",
@@ -146,9 +146,9 @@
       "platform": "android",
       "client": "mobile-react-native",
       "source": "a Release build in the Android 16 emulator (Pixel 10 Pro)",
-      "date": "2026-11-20",
+      "date": "2026-12-03",
       "alt": "Collection details inside a strongly tinted glass sheet over the dimmed list.",
-      "inputs": "sha256:61b0bf77c752d8e8c108d476c0cde9a3e0ea2f340a77be04342dca74063f8c44"
+      "inputs": "sha256:342820803954b222436a02079040cdb939f50f1aeaae1394f9ac6cf345dee482"
     },
     {
       "name": "glass-sheet-blur",
@@ -156,9 +156,9 @@
       "platform": "compose",
       "client": "kotlin-compose",
       "source": "an off-screen render of a 390 × 844 dp phone screen on the desktop JVM",
-      "date": "2026-11-19",
+      "date": "2026-12-02",
       "alt": "Collection details inside a strongly tinted glass sheet over the dimmed list.",
-      "inputs": "sha256:a9a29adb22f0e84b31471c4c63f55d17360197f6c736f897ea3a7dae9a56146d"
+      "inputs": "sha256:abd414418f1f9979c9d0b6adf988f5d06729f9cd92bdf8e034a845735b910b86"
     },
     {
       "name": "glass-sheet-blur",
@@ -166,9 +166,9 @@
       "platform": "flutter",
       "client": "dart-flutter",
       "source": "the Flutter widget tests on Linux",
-      "date": "2026-11-20",
+      "date": "2026-12-02",
       "alt": "A tinted modal sheet over the dimmed collection.",
-      "inputs": "sha256:edcd49e3b0ea6744596c197d63cae118e99cec4806a810e74a4b91596bc7786a"
+      "inputs": "sha256:60531003170b7f6e2ae9cc688c35615c6e8e84934914d09838fa8578c563af34"
     },
     {
       "name": "glass-sheet-native",
@@ -176,9 +176,9 @@
       "platform": "ios",
       "client": "mobile-react-native",
       "source": "a Release build in the iOS 26.5 Simulator (iPhone 17 Pro)",
-      "date": "2026-11-20",
+      "date": "2026-12-02",
       "alt": "Collection details in a native Liquid Glass bottom sheet over the dimmed list.",
-      "inputs": "sha256:75505401346ba8cb8ce3fea1b22d5b1b5384a8121fea0e24a3ce3fd88c4b6de8"
+      "inputs": "sha256:8fbab054be0bc8855b576c37a50419592694ea2328b751adc0ad0981b07de887"
     },
     {
       "name": "glass-sheet-solid",
@@ -186,9 +186,9 @@
       "platform": "ios",
       "client": "mobile-react-native",
       "source": "a Release build in the iOS 26.5 Simulator (iPhone 17 Pro)",
-      "date": "2026-11-20",
+      "date": "2026-12-02",
       "alt": "Collection details inside the opaque fallback sheet over the dimmed list.",
-      "inputs": "sha256:75505401346ba8cb8ce3fea1b22d5b1b5384a8121fea0e24a3ce3fd88c4b6de8"
+      "inputs": "sha256:8fbab054be0bc8855b576c37a50419592694ea2328b751adc0ad0981b07de887"
     },
     {
       "name": "glass-sheet-solid",
@@ -196,9 +196,9 @@
       "platform": "android",
       "client": "mobile-react-native",
       "source": "a Release build in the Android 16 emulator (Pixel 10 Pro)",
-      "date": "2026-11-20",
+      "date": "2026-12-03",
       "alt": "Collection details inside the opaque fallback sheet over the dimmed list.",
-      "inputs": "sha256:61b0bf77c752d8e8c108d476c0cde9a3e0ea2f340a77be04342dca74063f8c44"
+      "inputs": "sha256:342820803954b222436a02079040cdb939f50f1aeaae1394f9ac6cf345dee482"
     },
     {
       "name": "glass-sheet-solid",
@@ -206,9 +206,9 @@
       "platform": "compose",
       "client": "kotlin-compose",
       "source": "an off-screen render of a 390 × 844 dp phone screen on the desktop JVM",
-      "date": "2026-11-19",
+      "date": "2026-12-02",
       "alt": "Collection details inside the opaque fallback sheet over the dimmed list.",
-      "inputs": "sha256:a9a29adb22f0e84b31471c4c63f55d17360197f6c736f897ea3a7dae9a56146d"
+      "inputs": "sha256:abd414418f1f9979c9d0b6adf988f5d06729f9cd92bdf8e034a845735b910b86"
     },
     {
       "name": "glass-sheet-solid",
@@ -216,9 +216,9 @@
       "platform": "flutter",
       "client": "dart-flutter",
       "source": "the Flutter widget tests on Linux",
-      "date": "2026-11-20",
+      "date": "2026-12-02",
       "alt": "An opaque modal sheet over the dimmed collection.",
-      "inputs": "sha256:0f825e9b01a31c6198c05876479ac080a33de56cf8312e5e258f6a0457e3bbb9"
+      "inputs": "sha256:8674121ec25388f91c6a799d8add7261442a5bad4a7cfa2a369b1084401344de"
     },
     {
       "name": "glass-solid",
@@ -226,9 +226,9 @@
       "platform": "ios",
       "client": "mobile-react-native",
       "source": "a Release build in the iOS 26.5 Simulator (iPhone 17 Pro)",
-      "date": "2026-11-20",
+      "date": "2026-12-02",
       "alt": "The same collection with opaque navigation bars for reduced transparency.",
-      "inputs": "sha256:d4da77fc059bcfcd3b3a5e9ea96910a9d6372f584e6a105f99cbcde42dff49ea"
+      "inputs": "sha256:5bde88a5bf6a9b481176ca27150d02fc08ab22f096c07a40146b2502350d5aed"
     },
     {
       "name": "glass-solid",
@@ -236,9 +236,9 @@
       "platform": "android",
       "client": "mobile-react-native",
       "source": "a Release build in the Android 16 emulator (Pixel 10 Pro)",
-      "date": "2026-11-20",
+      "date": "2026-12-03",
       "alt": "The same collection with opaque navigation bars for reduced transparency.",
-      "inputs": "sha256:22e33da2769f235ee61f832f9997d2df1a0b6f74dcd4752dab93429316a8654f"
+      "inputs": "sha256:97aef409ed869fd52c7cb54d403633dbbd8114851ceaf2df70e87901747ae7d7"
     },
     {
       "name": "glass-solid",
@@ -246,9 +246,9 @@
       "platform": "compose",
       "client": "kotlin-compose",
       "source": "an off-screen render of a 390 × 844 dp phone screen on the desktop JVM",
-      "date": "2026-11-19",
+      "date": "2026-12-02",
       "alt": "The same collection with opaque navigation bars for reduced transparency.",
-      "inputs": "sha256:0312ff094431aba3dc01208c421bb8bac554d3a898a767bcadf52859739453d7"
+      "inputs": "sha256:3441275a073b23d1191972fc7130013c3bd7634ec928fd21a5b7221a6507ec7c"
     },
     {
       "name": "glass-solid",
@@ -256,9 +256,9 @@
       "platform": "flutter",
       "client": "dart-flutter",
       "source": "the Flutter widget tests on Linux",
-      "date": "2026-11-20",
+      "date": "2026-12-02",
       "alt": "Opaque navigation bars over the collection rows.",
-      "inputs": "sha256:33ba001d9b40f7dd4017897781773d0c324a086ba3a42df2dcadfe01d3abf6d8"
+      "inputs": "sha256:267fb1713c24b416be9bf28a8bb539eb11480bfc0915572bf1bd4a556ff777c6"
     },
     {
       "name": "navigation",
@@ -266,9 +266,9 @@
       "platform": "ios",
       "client": "mobile-react-native",
       "source": "a Release build in the iOS 26.5 Simulator (iPhone 17 Pro)",
-      "date": "2026-11-19",
+      "date": "2026-12-02",
       "alt": "A phone screen showing the Navigation section of the design preview: a top bar titled Settings with a back button and an Edit button, a button labeled Open a bottom sheet, and a floating tab bar with Home, Search and Profile, Home selected.",
-      "inputs": "sha256:89c1a8505df882a79a13578baf8a02815936d57295a80e5f91ed12250ac2d9f5"
+      "inputs": "sha256:d64ab48fff824efaee59c466e7544c1b5aba7919a95e7803f7398bb29ee80222"
     },
     {
       "name": "navigation",
@@ -276,9 +276,9 @@
       "platform": "android",
       "client": "mobile-react-native",
       "source": "a Release build in the Android 16 emulator (Pixel 10 Pro)",
-      "date": "2026-11-19",
+      "date": "2026-12-03",
       "alt": "A phone screen showing the Navigation section of the design preview: a top bar titled Settings with a back button and an Edit button, a button labeled Open a bottom sheet, and a floating tab bar with Home, Search and Profile, Home selected.",
-      "inputs": "sha256:89c1a8505df882a79a13578baf8a02815936d57295a80e5f91ed12250ac2d9f5"
+      "inputs": "sha256:d64ab48fff824efaee59c466e7544c1b5aba7919a95e7803f7398bb29ee80222"
     },
     {
       "name": "navigation",
@@ -286,9 +286,9 @@
       "platform": "compose",
       "client": "kotlin-compose",
       "source": "an off-screen render of a 390 × 844 dp phone screen on the desktop JVM",
-      "date": "2026-11-19",
+      "date": "2026-12-02",
       "alt": "A phone screen showing the Navigation section of the design preview: a top bar titled Settings with a back button and an Edit button, a floating tab bar with Home, Search and Profile, Home selected, and a button labeled Open the sheet.",
-      "inputs": "sha256:9792f2260415d44d0402aefe00e0213e1533d801f167e1e54f1ac3f1ae34782d"
+      "inputs": "sha256:b52bfc6471626fff48be3aa766c1fc30d6c80181a7a31c4c74c8cbcb40098334"
     },
     {
       "name": "navigation",
@@ -296,9 +296,9 @@
       "platform": "flutter",
       "client": "dart-flutter",
       "source": "the Flutter widget tests on Linux",
-      "date": "2026-11-20",
+      "date": "2026-12-02",
       "alt": "The navigation samples show a top bar, a tab bar with its current destination selected, and an action to open a sheet.",
-      "inputs": "sha256:615100847b73ac87df30a69ffbfa0c01ba0d4f6d3a7641a990700bdc3d44a086"
+      "inputs": "sha256:ef8afd570e0ab619fbc0dfb9867dc8e9f32e68b09de4a57db989d140405ef82e"
     },
     {
       "name": "sheet",
@@ -306,10 +306,10 @@
       "platform": "ios",
       "client": "mobile-react-native",
       "source": "a Release build in the iOS 26.5 Simulator (iPhone 17 Pro)",
-      "date": "2026-11-19",
+      "date": "2026-12-02",
       "alt": "A bottom sheet risen from the bottom of a phone screen over the dimmed design preview, with a handle, the title Share report, a line of text, a Copy link button and a Cancel button.",
       "clip": true,
-      "inputs": "sha256:574a9153b6f736b5e4e5ee1e53f96c77a059511763eb86cdc81c7c27b7a5ed41"
+      "inputs": "sha256:1dad0c302be4c38c264362efece41ccbff729a5b234fe8cc2686a65736df5445"
     },
     {
       "name": "sheet",
@@ -317,9 +317,9 @@
       "platform": "android",
       "client": "mobile-react-native",
       "source": "a Release build in the Android 16 emulator (Pixel 10 Pro)",
-      "date": "2026-11-19",
+      "date": "2026-12-03",
       "alt": "A bottom sheet risen from the bottom of a phone screen over the dimmed design preview, with a handle, the title Share report, a line of text, a Copy link button and a Cancel button.",
-      "inputs": "sha256:574a9153b6f736b5e4e5ee1e53f96c77a059511763eb86cdc81c7c27b7a5ed41"
+      "inputs": "sha256:1dad0c302be4c38c264362efece41ccbff729a5b234fe8cc2686a65736df5445"
     },
     {
       "name": "sheet",
@@ -327,9 +327,9 @@
       "platform": "compose",
       "client": "kotlin-compose",
       "source": "an off-screen render of a 390 × 844 dp phone screen on the desktop JVM",
-      "date": "2026-11-19",
+      "date": "2026-12-02",
       "alt": "A bottom sheet risen from the bottom of a phone screen over the dimmed design preview, with a handle, the title Share the report, a line of text, a Copy the link button and a Cancel button.",
-      "inputs": "sha256:f91aee630e083e8ce90b0d5caf66091227b7433ac6fab404bb4064599e71a8cf"
+      "inputs": "sha256:8d00293e48e176cdd3fb85245bb705449ceb4d620298b670ac0215b594c5bfd9"
     },
     {
       "name": "sheet",
@@ -337,9 +337,9 @@
       "platform": "flutter",
       "client": "dart-flutter",
       "source": "the Flutter widget tests on Linux",
-      "date": "2026-11-20",
+      "date": "2026-12-02",
       "alt": "An open bottom sheet with its title, actions and drag handle.",
-      "inputs": "sha256:9538642b4c5f2038e9291ef0b43833bac3c840ae57fa2ad86117093c1ace20b3"
+      "inputs": "sha256:d7097a710ba54ea5aa18299fe943b661aa88e1fb7556c6b6062b36361707c024"
     }
   ]
 }

@@ -536,7 +536,7 @@ Within this repository, marker lines act as ordinary comments so every block rem
 
 Files under `cli/overlay` are written over the generated project root with the same conditional block filtering and placeholder renaming. That is where the generated project's `README.md`, `AGENTS.md`, and `CLAUDE.md` come from.
 
-`design/components.json` is cut down like `design/build.json`: a project gets the components its clients have, each with the source files of those clients only, and only the `differences` that concern one of them.
+`design/components.json` is cut down like `design/build.json`: a project gets the components its clients have, each with the source files of those clients only, only the `differences` that concern one of them, and without the template's `a2ui` catalog metadata.
 
 Binary files (detected by a NUL byte within the first 8 KB) are copied verbatim.
 
@@ -566,7 +566,7 @@ git push origin v0.1.0
 
 Once the consumer checks pass, the same workflow publishes the platform libraries:
 
-- **npm (`NPM_TOKEN`):** Web and React Native packages under `@xds`, published in dependency order by `npm/publish.ts` (requires a token that can publish without OTP).
+- **npm (`NPM_TOKEN`):** Web, React Native, and A2UI React (`@xds/a2ui-react`, published after the web packages) under `@xds`, published in dependency order by `npm/publish.ts` (requires a token that can publish without OTP).
 - **Maven Central (`MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY`, `SIGNING_PASSWORD`):** Compose library under `io.github.kjmin-dev`, uploaded by `maven/upload.ts`. `SIGNING_KEY` is an ASCII-armored PGP private key whose public half is uploaded to a public key server.
 - **crates.io (`CARGO_REGISTRY_TOKEN`):** GPUI crates, published by `crates-io/publish.ts` (requires a token scoped to `publish-new` and `publish-update`).
 - **pub.dev (no secret):** Flutter package `xds_ui`, published by `pub-dev/publish.ts` with the token GitHub issues the job for pub.dev (automated publishing, which the package's admin page allows for this repository and the tag pattern `v{{version}}`). pub.dev creates a package only for a person, so the first version is published by hand ([the Flutter library](flutter-library.md#how-the-package-is-published)).

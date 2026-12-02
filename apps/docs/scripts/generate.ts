@@ -1,7 +1,8 @@
 // Writes the pages that have a source elsewhere in the repository, so they cannot drift from it:
 //
 //   docs/cli.md, docs/design-system.md     ->  src/content/docs/cli, design-system
-//   docs/library.md, docs/*-library.md     ->  src/content/docs/libraries
+//   docs/library.md, docs/*-library.md,
+//   docs/a2ui-react.md                     ->  src/content/docs/libraries
 //   design/tokens, design/themes           ->  src/content/docs/tokens
 //   scripts/components.ts, template.json,
 //   design/components.json, captures.json  ->  src/content/docs/components, src/generated
@@ -21,6 +22,7 @@ import {
 import { listThemes } from "../../../tools/design-build/src/themes.ts";
 import { loadCapturePages, warningLine } from "./capture-pages.ts";
 import { COMPONENTS } from "./components.ts";
+import { demoFrame } from "./plain-markdown.ts";
 import { list, loadPlatforms, optionPill, platformsSection, reach } from "./platforms.ts";
 import { previewAnchor, previewLink } from "./preview.ts";
 
@@ -135,13 +137,9 @@ async function docPage(
 
 /**
  * Where a guide shows a live example: an HTML comment, which GitHub does not draw, becomes the
- * example's frame, as on the component pages (src/components/Demo.astro). The frame is written
- * out because a guide is Markdown, not MDX; `data-demo` stays its first attribute for
- * scripts/demo-frames.ts.
+ * example's frame (`demoFrame`), as on the component pages (src/components/Demo.astro).
  */
 const DEMO_MARKER = /<!-- demo: ([\w-]+) -->/g;
-const demoFrame = (_: string, name: string) =>
-  `<div style="border: 1px solid var(--sl-color-hairline); border-radius: var(--acme-radius-lg); overflow: hidden"><iframe data-demo="${name}" title="${name} example" src="/demo/${name}/" style="display: block; width: 100%; height: 8rem; border: 0"></iframe></div>`;
 
 // ---------------------------------------------------------------- tokens
 

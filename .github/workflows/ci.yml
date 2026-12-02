@@ -186,13 +186,15 @@ jobs:
 
   # @endif
   # @if desktop-electron
+  # On Linux, where runners are many, rather than on macOS, where they are few: the shell and its
+  # check are the same on both.
   desktop-electron:
     name: Electron
     # @if template
     needs: plan
     if: contains(fromJSON(needs.plan.outputs.jobs), 'desktop-electron')
     # @endif
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -204,7 +206,14 @@ jobs:
           path: ~/.local/share/pnpm/store
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
-      - run: mise run //desktop-electron:check
+      # Ubuntu 24.04 keeps programs from making the user namespaces that Chromium's sandbox
+      # needs, so the shell would not start with its sandbox, as it runs on a desktop.
+      - run: |
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+      # The shell opens windows, on a display of its own.
+      - run: xvfb-run --auto-servernum mise run //desktop-electron:check
 
   # @endif
   # @if desktop-tauri

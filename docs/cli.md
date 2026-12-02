@@ -566,12 +566,27 @@ git push origin v0.1.0
 
 Once the consumer checks pass, the same workflow publishes the platform libraries:
 
-- **npm (`NPM_TOKEN`):** Web, React Native, and A2UI React (`@xds/a2ui-react`, published after the web packages) under `@xds`, published in dependency order by `npm/publish.ts` (requires a token that can publish without OTP).
+- **npm (trusted publishing, or `NPM_TOKEN`):** Web and React Native packages under `@xds`, and the A2UI extension for React, published in dependency order by `npm/publish.ts`, with provenance, by [trusted publishing](#trusted-publishing-on-npm). A package npm does not yet let the workflow publish, as one npm does not have yet, publishes with `NPM_TOKEN` (a token that can publish without OTP), which npm stops taking for publishing in January 2027.
 - **Maven Central (`MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY`, `SIGNING_PASSWORD`):** Compose library under `io.github.kjmin-dev`, uploaded by `maven/upload.ts`. `SIGNING_KEY` is an ASCII-armored PGP private key whose public half is uploaded to a public key server.
 - **crates.io (`CARGO_REGISTRY_TOKEN`):** GPUI crates, published by `crates-io/publish.ts` (requires a token scoped to `publish-new` and `publish-update`).
 - **pub.dev (no secret):** Flutter package `xds_ui`, published by `pub-dev/publish.ts` with the token GitHub issues the job for pub.dev (automated publishing, which the package's admin page allows for this repository and the tag pattern `v{{version}}`). pub.dev creates a package only for a person, so the first version is published by hand ([the Flutter library](flutter-library.md#how-the-package-is-published)).
 
 Each publisher skips versions already present in its registry, so a partially failed release can be safely retried.
+
+### Trusted publishing on npm
+
+npm publishes a package from this repository's release workflow when the package's settings name the workflow as a trusted publisher. In a job with the `id-token: write` permission, GitHub issues an ID token for npm that names the repository and the workflow file; `npm/publish.ts` exchanges it with npm for a token that may publish that one package for an hour, and publishes it with provenance. No secret is involved. npm stops taking `NPM_TOKEN` for publishing in January 2027, so every package moves to trusted publishing before then.
+
+npm sets a trusted publisher only on a package it has, so a new package's first version publishes with `NPM_TOKEN`, and the rehearsal warns for each package that still does. To set one up, a maintainer with two-factor authentication, on each package's **Settings > Trusted publishing** page on npmjs.com, or with npm 11.15 or later:
+
+```sh
+for name in tokens core react solid vue svelte react-native a2ui-react; do
+  npm trust github "@xds/$name" --repository kjmin-dev/xds --file release.yml --allow-publish --yes
+  sleep 2
+done
+```
+
+The organization or user is `kjmin-dev`, the repository `xds`, the workflow `release.yml`, with no environment, and the configuration allows `npm publish`: one that allows only `npm stage publish` would hold every release until someone approves it. npm drops a configuration that has not published within two days, so set it up just before pushing a release's tag, and check it first with a rehearsal. Once every package has published by trusted publishing, set each one's **Settings > Publishing access** to **Require two-factor authentication and disallow tokens**, and delete the `NPM_TOKEN` secret.
 
 ### Rehearsing a release
 
@@ -583,7 +598,7 @@ gh workflow run release.yml --ref main
 
 A manual dispatch (or **Actions > Release > Run workflow**) rehearses the release at the version in `cli/Cargo.toml`. Every job runs end to end—building all five CLI binaries and running the full consumer checks (including Android emulator and iOS)—without creating or publishing anything:
 
-- npm packs every package and verifies `NPM_TOKEN`.
+- npm packs every package, and each must have a way to be published: npm exchanges the job's ID token for a token that may publish it, which is never used, or else accepts `NPM_TOKEN`. A package that still needs `NPM_TOKEN` is shown as a warning.
 - The Compose bundle is signed with `SIGNING_KEY`, validated by Maven Central (namespace and PGP key server lookup), and then dropped.
 - Cargo packages the GPUI crates and verifies publish permissions for `CARGO_REGISTRY_TOKEN`.
 - pub validates the Flutter package, pub.dev must already have it, and GitHub must issue the job a token for pub.dev. pub.dev accepts that token only from a tag's push, so the rehearsal cannot have it accepted.

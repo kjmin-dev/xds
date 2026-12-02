@@ -12,7 +12,7 @@ The CLI ships the theme contract and can check a custom theme file. The web, Com
 | How far the look can change | Without limit | As far as the customization model below reaches |
 | Fits | A new product that wants its own design system | An existing app that wants components and a theme |
 
-The two are the same components at the same version. A team may start with the library and move to the scaffold later, when it needs more than the customization model offers ("ejecting"). The reverse move is not supported, because a scaffolded project has usually changed its sources.
+The two are the same components at the same version. A team that needs more than the customization model offers does not have to leave the library: it [ejects](#eject) the components it wants to own, which become its sources, and keeps the others as a dependency. A team that wants the whole design system as its own starts a scaffold instead, with its theme: `xds create --theme-file brand.json` starts the project with the same theme file the library's apps use. Moving the rest of an existing app onto the scaffold is the team's own work, and the reverse move is not supported, because a scaffolded project has usually changed its sources.
 
 ## Principles
 
@@ -103,7 +103,7 @@ An app reaches for the first layer that does what it needs. Each layer is narrow
 | 5. Component tokens | One component's own colors and sizes | Token values | Parity. Contrast only if checked again |
 | 6. Component defaults | Which variant, size or tone a component takes when the app passes none | A setting per component | All |
 | 7. Instance | Layout around a component, and the platform's own styling hook on a component or one of its parts | Per use | The component's behavior and accessibility. The look is the app's |
-| 8. Eject | Anything | The scaffold | None from the library: the app owns the sources |
+| 8. Eject | Anything in one component | `xds eject <component>`: its sources in the app | None for that component: the app owns its sources. The other components keep theirs |
 
 Rules that make the layers hold together:
 
@@ -113,6 +113,19 @@ Rules that make the layers hold together:
 - **Parts are the stable handle.** Layer 7 addresses a component through its documented parts and states. What is not a documented part is internal and may change in any release.
 - **Not offered inside the library:** new variants, sizes or tones for an existing component, and changes to a component's structure or behavior. An app wraps the component, or ejects. Keeping these out is what lets the contract promise the same component on every client.
 - **System-drawn pieces stay the system's.** Where the platform draws a piece, the theme reaches only as far as the platform lets it, and the contract's differences say so.
+
+### Eject
+
+Ejecting copies one component's sources out of the installed library into the app, renames the copy's part classes to the app's prefix so that the copy and the library never style each other, and records what was copied, from which version, so the app can see what it has changed since. The copy keeps reading the library's tokens, so the app's theme still reaches it, and takes what components share from a public entry of the library rather than copying it. There is one way to eject: by component. An app that wants every component as its own sources ejects them all, and keeps the library for what they share.
+
+| Channel | Eject |
+| --- | --- |
+| npm, web: React | `preview`: [`xds eject`](web-library.md#eject-a-component) |
+| npm, web: Solid, Vue, Svelte | Not yet |
+| npm, React Native | Not yet |
+| crates.io, Maven Central, pub.dev | Not yet |
+
+A channel gets eject when apps ask for it, and only with a consumer check of its own: every component is ejected into a new app, which must draw the design preview as the scaffolded app does, pixel for pixel.
 
 ### How a theme reaches each channel
 

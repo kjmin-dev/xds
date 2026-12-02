@@ -112,7 +112,10 @@ struct Checker {
 
 impl Checker {
     fn new(project: Option<&Path>) -> Result<Self> {
-        let location = Location::find(project)?;
+        Self::at(Location::find(project)?)
+    }
+
+    fn at(location: Location) -> Result<Self> {
         theme::check_node()?;
         let work = tempdir().context("creating a temporary directory for the theme checker")?;
         // The binary supplies the code even when the user points at another project's data.
@@ -124,6 +127,7 @@ impl Checker {
             "src/contrast.ts",
             "src/theme-contract.ts",
             "src/check-theme.ts",
+            "src/apply-theme.ts",
             "src/emit.ts",
             "src/icons.ts",
             "src/export-theme.ts",
@@ -133,10 +137,7 @@ impl Checker {
         }
         if matches!(location, Location::Embedded) {
             for (path, file) in &template.files {
-                if path == "design/theme-contract.json"
-                    || path.starts_with("design/tokens/")
-                    || path.starts_with("design/themes/")
-                {
+                if is_design_file(path) {
                     render::write_file(work.path(), path, file)?;
                 }
             }
@@ -163,6 +164,13 @@ impl Checker {
 }
 
 const SCRIPT_DIR: &str = "tools/design-build";
+
+/// The design files the token tools read: the contract, the tokens and the themes.
+fn is_design_file(path: &str) -> bool {
+    path == "design/theme-contract.json"
+        || path.starts_with("design/tokens/")
+        || path.starts_with("design/themes/")
+}
 
 /// The checker's JSON, or the error it printed instead.
 fn report<T: for<'a> Deserialize<'a>>(file: &Path, output: &Output) -> Result<T> {
@@ -414,6 +422,84 @@ fn theme_identifier(name: &str, title: &str) -> String {
         |_| crate::rename::capitalize(name),
         |names| names.identifier().to_owned(),
     )
+}
+
+/// What a theme file given to `xds create --theme-file` is.
+pub enum ThemeFile {
+    /// Overrides on a preset, or a full theme: the name of the preset whose ramps the palette
+    /// takes.
+    Preset(String),
+    /// An accent and neutral palette file, which becomes a theme of the project's own, named
+    /// after the file.
+    Palette(theme::Theme),
+}
+
+/// Reads what kind of theme `file` is. Whether it is a valid one is the checker's to say.
+pub fn read_theme_file(file: &Path, default_preset: &str) -> Result<ThemeFile> {
+    let text = fs::read_to_string(file).context(file.display())?;
+    let content: Value = serde_json::from_str(&text).context(file.display())?;
+    if content.get("palette").is_none() {
+        // The checker refuses a preset that is not a string, before anything is written.
+        let preset = content.get("preset").and_then(Value::as_str);
+        return Ok(ThemeFile::Preset(
+            preset.unwrap_or(default_preset).to_owned(),
+        ));
+    }
+    let name = default_name(file);
+    if name.is_empty() {
+        return Err(format!(
+            "{}: a palette file names its theme, so its name needs a letter or a digit",
+            file.display()
+        )
+        .into());
+    }
+    Ok(ThemeFile::Palette(
+        theme::Theme::parse(&name, &text).context(file.display())?,
+    ))
+}
+
+#[derive(Deserialize)]
+struct Applied {
+    version: String,
+    ok: bool,
+    failures: Vec<String>,
+    #[serde(default)]
+    warnings: Vec<String>,
+    changed: Vec<String>,
+}
+
+/// Checks a theme file as `check-theme` does against the template's tokens and, when it passes,
+/// writes the tokens it sets into the template's token files. Returns each token file that
+/// changed, by its path in a project, with its new contents. `xds create` takes them before it
+/// asks anything or writes a file, which it can because the placeholder name is in none of the
+/// design files: a new project starts with the template's.
+pub fn apply_theme_file(file: &Path, out: Out) -> Result<Vec<(String, Vec<u8>)>> {
+    let checker = Checker::at(Location::Embedded)?;
+    let version = env!("CARGO_PKG_VERSION");
+    let output = checker.run("apply-theme.ts", &[file.as_os_str(), OsStr::new(version)])?;
+    let applied: Applied = report(file, &output)?;
+    for warning in &applied.warnings {
+        say!(out, "warning: {warning}");
+    }
+    if !applied.ok {
+        for failure in &applied.failures {
+            say!(out, "{failure}");
+        }
+        return Err(Error::Failed(json!({
+            "themeFile": file.display().to_string(),
+            "version": applied.version,
+            "ok": false,
+            "failures": applied.failures,
+        })));
+    }
+    applied
+        .changed
+        .into_iter()
+        .map(|path| {
+            let contents = fs::read(checker.root().join(&path)).context(&path)?;
+            Ok((path, contents))
+        })
+        .collect()
 }
 
 #[cfg(test)]

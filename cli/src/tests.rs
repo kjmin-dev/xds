@@ -16,6 +16,7 @@ use serde_json::Value;
 use tempfile::TempDir;
 
 use crate::commands::{self, AddArgs, CreateArgs, MERGE_SUFFIX, ThemeArgs};
+use crate::error::Error;
 use crate::inspect::{self, COMPONENTS_PATH, Location};
 use crate::manifest::{TEMPLATE_ONLY, Target, is_under, manifest};
 use crate::markers;
@@ -2048,6 +2049,154 @@ fn create_with_a_theme_writes_its_ramps_into_the_palette() {
             "the ocean accent is in the generated CSS"
         );
     }
+}
+
+/// Writes a theme file into `temp` under `name`.
+fn theme_file(temp: &TempDir, name: &str, content: &Value) -> PathBuf {
+    let path = temp.path().join(name);
+    fs::write(&path, content.to_string()).expect("the theme file is written");
+    path
+}
+
+#[test]
+fn create_with_a_theme_file_starts_the_project_with_its_tokens() {
+    // The checker and the writer of the tokens are the token tools, which run on Node.
+    if theme::check_node().is_err() {
+        return;
+    }
+    let temp = TempDir::new().expect("a temporary directory");
+    let directory = temp.path().join("project");
+    let file = theme_file(
+        &temp,
+        "brand.json",
+        &serde_json::json!({
+            "version": env!("CARGO_PKG_VERSION"),
+            "preset": "ocean",
+            "light": { "color.field.text": "{color.text.primary}" },
+            "values": { "radius.lg": { "value": 14, "unit": "px" } },
+        }),
+    );
+    let args = CreateArgs {
+        theme_file: Some(file),
+        ..create_args(&directory, &[WEB])
+    };
+    let result = commands::create(&args, Out::plain()).expect("create succeeds");
+    assert_eq!(
+        result["themeTokens"],
+        serde_json::json!(["design/tokens/base.json", "design/tokens/color.light.json"])
+    );
+    assert_eq!(result["tokens"], "regenerated");
+
+    let tree = read_tree(&directory);
+    let record: Record = serde_json::from_str(&text(&tree, RECORD)).expect("a valid record");
+    assert_eq!(record.theme, "ocean", "the preset is the project's theme");
+    assert!(theme::is_applied(
+        &text(&tree, PALETTE_PATH),
+        &embedded_theme("ocean")
+    ));
+    let base = json(&tree, "design/tokens/base.json");
+    assert_eq!(
+        base["radius"]["lg"]["$value"],
+        serde_json::json!({ "value": 14, "unit": "px" })
+    );
+    assert_eq!(
+        base["radius"]["lg"]["$description"], "Containers: cards, dialogs.",
+        "a token keeps what the file does not set"
+    );
+    assert!(
+        text(&tree, "packages/tokens/src/generated/theme.css").contains("--orbit-radius-lg: 14px;"),
+        "the generated files follow the token sources"
+    );
+}
+
+#[test]
+fn create_with_a_palette_file_gives_the_project_a_theme_of_its_own() {
+    if theme::check_node().is_err() {
+        return;
+    }
+    let temp = TempDir::new().expect("a temporary directory");
+    let palette: Value = serde_json::from_str(
+        &Source::Embedded(template())
+            .read("design/themes/ocean.json")
+            .expect("the ocean theme"),
+    )
+    .expect("a theme parses");
+    let file = theme_file(&temp, "Brand Palette.json", &palette);
+    let directory = temp.path().join("project");
+    let args = CreateArgs {
+        theme_file: Some(file),
+        ..create_args(&directory, &[WEB])
+    };
+    let result = commands::create(&args, Out::plain()).expect("create succeeds");
+    assert_eq!(result["theme"], "brand-palette");
+    assert_eq!(result["themeTokens"], serde_json::json!([]));
+
+    let tree = read_tree(&directory);
+    let record: Record = serde_json::from_str(&text(&tree, RECORD)).expect("a valid record");
+    assert_eq!(record.theme, "brand-palette");
+    assert_eq!(
+        text(&tree, "design/themes/brand-palette.json"),
+        Source::Embedded(template())
+            .read("design/themes/ocean.json")
+            .expect("the ocean theme"),
+        "the theme is written as the token tools write JSON"
+    );
+    assert!(theme::is_applied(
+        &text(&tree, PALETTE_PATH),
+        &embedded_theme("ocean")
+    ));
+
+    // A palette file named after a preset would hide it from `xds theme`.
+    let clash = theme_file(&temp, "ocean.json", &palette);
+    let error = commands::create(
+        &CreateArgs {
+            theme_file: Some(clash),
+            ..create_args(&temp.path().join("clash"), &[WEB])
+        },
+        Out::plain(),
+    )
+    .expect_err("the name of a preset");
+    assert!(error.to_string().contains("Rename the file"), "{error}");
+    assert!(!temp.path().join("clash").exists());
+}
+
+#[test]
+fn create_writes_nothing_for_a_theme_file_that_fails_its_checks() {
+    if theme::check_node().is_err() {
+        return;
+    }
+    let temp = TempDir::new().expect("a temporary directory");
+    let file = theme_file(
+        &temp,
+        "brand.json",
+        &serde_json::json!({
+            "version": env!("CARGO_PKG_VERSION"),
+            "preset": "indigo",
+            "dark": { "color.text.primary": "{color.background.base}" },
+        }),
+    );
+    let directory = temp.path().join("project");
+    let error = commands::create(
+        &CreateArgs {
+            theme_file: Some(file.clone()),
+            ..create_args(&directory, &[WEB])
+        },
+        Out::plain(),
+    )
+    .expect_err("the theme fails");
+    let Error::Failed(report) = error else {
+        panic!("a failed check, not {error}");
+    };
+    assert_eq!(report["ok"], false);
+    assert!(!directory.exists(), "nothing is written");
+
+    let both = CreateArgs {
+        theme: Some("ocean".to_owned()),
+        theme_file: Some(file),
+        ..create_args(&directory, &[WEB])
+    };
+    let error = commands::create(&both, Out::plain()).expect_err("a preset and a theme file");
+    assert!(error.to_string().contains("not both"), "{error}");
 }
 
 #[test]

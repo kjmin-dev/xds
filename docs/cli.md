@@ -80,7 +80,7 @@ Themes
 
 ```text
 xds create <directory> [--name <name>] [--title <title>] [--targets <a,b|all>]
-                       [--theme <theme>] [--yes] [--dry-run] [--force]
+                       [--theme <theme> | --theme-file <file>] [--yes] [--dry-run] [--force]
 ```
 
 When run interactively in a terminal, `xds create my-app` prompts for any options not supplied via flags:
@@ -122,6 +122,7 @@ Run
 | `--wrap` | Web target to include and run in the selected desktop shells |
 | `--targets` | Comma-separated target IDs, or `all` for every target |
 | `--theme` | Theme name. Defaults to `indigo` |
+| `--theme-file` | A [theme file](#xds-check-theme-file) to start the project with, in place of `--theme`. See below |
 | `--yes`, `-y` | Skip interactive prompts and use defaults for any omitted flags: the project name comes from the directory name, the targets are the default targets (`web-react`, marked `(default)` in `xds list`), and the theme defaults to `indigo` |
 | `--dry-run` | Print the file paths that would be written without writing anything to disk |
 | `--force` | Allow scaffolding into a non-empty directory. Existing files at matching paths are overwritten, while unrelated files are left untouched |
@@ -139,6 +140,15 @@ What a scaffolded project contains:
 Files specific to maintaining this template repository are excluded: this repository's own README, license, contributing guide, the CLI itself, and lockfiles. Because a scaffolded project contains a custom subset of workspace packages, it needs its own lockfiles; running `mise run check` for the first time resolves dependencies and generates them.
 
 Run `mise run fmt` once before running `mise run check` for the first time. The template source is formatted for the placeholder name `acme`; substituting a different project name can push lines past the formatter's line-length limit or change alphabetical import ordering (such as `orbit_tokens`), causing the formatting check in `mise run check` to fail until the formatter has been run. Projects that only include the Kotlin stack do not have a `fmt` task and can skip this step.
+
+#### Starting with a theme file
+
+`--theme-file brand.json` starts the project with the same theme file that apps using the libraries pass to `xds export-theme`, so a team that moves from the library to a scaffold keeps its brand. The file is checked as `xds check-theme` checks it against the template's tokens before anything is asked or written; if a check fails, `create` prints the failures, writes nothing and exits with 1. Checking it needs Node 22.18 or later.
+
+- **A preset with overrides, or a full theme.** The palette takes the ramps of the file's `preset` (`indigo` when it names none), which `.xds.json` records as the project's theme. Each token the file sets is written into the token file that holds it for its section: `color.light.json` and `color.dark.json` for `light` and `dark` (a color both modes share is set in each mode's file), `size.pointer.json` and `size.touch.json`, and `base.json` for `values`. The generated files are then built from them.
+- **An accent and neutral palette file.** It becomes a theme of the project's own in `design/themes/`, named after the file (`Brand Palette.json` is `brand-palette`), and the project's theme. `xds theme` can switch to a preset and back to it. A file named after a preset is refused.
+
+`--json` adds `themeFile` and `themeTokens`, the token files the theme file changed.
 
 When `--title` contains spaces, `Acme` inside code identifiers is replaced with the space-stripped title: `--title "Orbit Notes"` turns `AcmeTheme` into `OrbitNotesTheme` while turning `<title>Acme</title>` into `<title>Orbit Notes</title>`.
 
@@ -326,6 +336,36 @@ Runs a set of health checks on a project and reports each one as `ok`, `warning`
 
 The command exits with code 1 if any check fails. Warnings do not affect the exit code.
 
+### `xds eject <component>...`
+
+Copies React components from the `@xds/react` installed in an app into that app, as its own sources: [Eject a component](web-library.md#eject-a-component) says what is written and what the app does with it. Run it from the app's directory (the one with `package.json`), or pass `--project <dir>`.
+
+```console
+$ xds eject Dialog
+Ejected from @xds/react 0.1.0 into src/components/xds
+  Dialog
+  3 files, their class names starting shop-
+
+Next steps
+  npm install @zag-js/dialog@2.0.0-next.4 @zag-js/react@2.0.0-next.4
+  Import src/components/xds/styles.css once, after Tailwind CSS. From a stylesheet in src/:
+    @import "@xds/react/tailwind.css";
+    @import "tailwindcss";
+    @import "./components/xds/styles.css";
+  Import the components from src/components/xds instead of @xds/react.
+```
+
+| Flag | Meaning |
+| --- | --- |
+| `--all` | Eject every component |
+| `--list` | List the ejected components, the version each came from, and the files that differ from what was copied |
+| `--dir` | Where the copies go, relative to the app. Defaults to `src/components/xds`, then to the directory recorded in `xds-eject.json` |
+| `--prefix` | What the copies' class names start with in place of `xds`. Defaults to the app's package name, in lowercase letters and digits, then to the recorded prefix |
+| `--force` | Copy a component again and replace files in the way. The shared files the app changed stay |
+| `--dry-run` | Print what would be written and write nothing |
+
+The copies come from the installed package, so the CLI's version does not have to match the library's. Components that share a source are ejected together, and the command names them. `xds eject` never runs a package manager: it prints the install command for the packages the copies import that the app lacks.
+
 ### `xds a2ui catalog [name]`
 
 Describes one of the [A2UI](https://a2ui.org/) catalogs, the documents an agent writes A2UI messages from to have an app draw the xds components: `core` (the components every client has, the default), `pointer` or `touch`. It prints the catalog's ID and its components; `--json` prints the document itself, to give an agent.
@@ -409,9 +449,10 @@ claude mcp add xds -- xds mcp
 | `contrast` | Computes the contrast ratio between two colors or color tokens |
 | `doctor` | Runs project health checks |
 | `create`, `add`, `theme` | Scaffolds a project, adds targets, or applies a theme |
+| `eject`, `ejected` | Copies React components from an app's `@xds/react` into the app, or lists what was ejected |
 | `a2ui_catalog` | Returns an A2UI catalog of the components, `core`, `pointer` or `touch`, as the document an agent writes messages from |
 
-Each tool returns the same JSON payload as the corresponding CLI command with `--json`. `create`, `add`, and `theme` run in dry-run mode unless `"write": true` is passed. The read-only tools accept an optional `project` directory; when omitted, they inspect the server's working directory, or fall back to the embedded template if the working directory is not a project.
+Each tool returns the same JSON payload as the corresponding CLI command with `--json`. `create`, `add`, `theme` and `eject` run in dry-run mode unless `"write": true` is passed. The read-only tools accept an optional `project` directory; when omitted, they inspect the server's working directory, or fall back to the embedded template if the working directory is not a project.
 
 Agents with shell access do not need the MCP server; running the CLI commands with `--json` produces identical output.
 

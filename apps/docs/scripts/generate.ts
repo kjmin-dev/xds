@@ -542,7 +542,7 @@ await guide(
       path: "commands",
       title: "Commands",
       description:
-        "Reference for xds list, create, add, themes, theme, tokens, components, contrast, check-theme, export-theme, doctor, and a2ui catalog.",
+        "Reference for xds list, create, add, themes, theme, tokens, components, contrast, check-theme, export-theme, doctor, eject, and a2ui catalog.",
       take: ["Commands"],
     },
     {

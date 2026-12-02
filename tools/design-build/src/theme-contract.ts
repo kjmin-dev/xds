@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { checkContrast } from "./contrast.ts";
@@ -89,6 +89,14 @@ function overrides(file: Record<string, unknown>, contract: Contract) {
     sections[section] = changes;
   }
   return sections;
+}
+
+/**
+ * The tokens a theme file that names a preset (or is a full theme) sets, by section: what
+ * `xds create --theme-file` writes into the project's token files.
+ */
+export function themeOverrides(input: unknown, contract: Contract): ThemeOverrides {
+  return overrides(object(input, "theme"), contract);
 }
 
 /** A generated palette file uses the same accent and neutral steps as a built-in preset. */
@@ -187,4 +195,80 @@ export async function checkTheme(root: string, input: unknown, contract: Contrac
     failures,
     ...(warnings.length > 0 ? { warnings } : {}),
   };
+}
+
+type Group = Record<string, unknown>;
+
+/**
+ * The token files a section's tokens are looked for in, and written to: the first. A color both
+ * modes share is in base.json, and a mode's file, which the build lays over it, takes a change
+ * to it for that mode.
+ */
+const TOKEN_FILES = {
+  light: ["color.light.json", "base.json"],
+  dark: ["color.dark.json", "base.json"],
+  pointer: ["size.pointer.json"],
+  touch: ["size.touch.json"],
+  values: ["base.json"],
+} as const;
+
+/** The token at `path` in a token file, if the file defines one there. */
+function tokenAt(document: Group, path: string[]): Group | undefined {
+  let node: unknown = document;
+  for (const key of path) {
+    if (!isRecord(node) || !Object.hasOwn(node, key)) return undefined;
+    node = node[key];
+  }
+  return isRecord(node) && Object.hasOwn(node, "$value") ? node : undefined;
+}
+
+/**
+ * Sets the token's `$value`, given the token it lays over in another file: its description and
+ * the rest come along, and the groups on its path are made where the file has none.
+ */
+function setToken(document: Group, path: string[], value: unknown, over: Group | undefined) {
+  let node = document;
+  for (const key of path) {
+    if (!isRecord(node[key])) node[key] = key === path.at(-1) ? { ...over } : {};
+    node = node[key] as Group;
+  }
+  node.$value = value;
+}
+
+/**
+ * Writes the tokens a theme file sets into the project's token files, so that the token build
+ * gives what the checker checked once palette.json holds the preset's ramps. A palette file sets
+ * only the ramps, and writes nothing here. Returns the files that changed.
+ */
+export async function writeThemeTokens(
+  root: string,
+  input: unknown,
+  contract: Contract,
+): Promise<string[]> {
+  if (isRecord(input) && Object.hasOwn(input, "palette")) return [];
+  const tokens = join(root, "design/tokens");
+  const documents = new Map<string, Group>();
+  const open = async (name: string) => {
+    const known = documents.get(name);
+    if (known) return known;
+    const document = object(JSON.parse(await readFile(join(tokens, name), "utf8")), name);
+    documents.set(name, document);
+    return document;
+  };
+  const changed: string[] = [];
+  for (const [section, overrides] of Object.entries(themeOverrides(input, contract))) {
+    const [first, ...rest] = TOKEN_FILES[section as keyof typeof TOKEN_FILES];
+    for (const [key, { $value }] of Object.entries(overrides ?? {})) {
+      const path = key.split(".");
+      let held = tokenAt(await open(first), path);
+      for (const name of rest) held ??= tokenAt(await open(name), path);
+      if (!held) throw new TokenError(`no token file of ${section} holds ${key}`);
+      setToken(await open(first), path, $value, held);
+      if (!changed.includes(first)) changed.push(first);
+    }
+  }
+  for (const name of changed) {
+    await writeFile(join(tokens, name), `${JSON.stringify(documents.get(name), null, 2)}\n`);
+  }
+  return changed.map((name) => `design/tokens/${name}`);
 }

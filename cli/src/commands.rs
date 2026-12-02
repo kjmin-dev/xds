@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 
+use crate::check_theme::{self, ThemeFile};
 use crate::error::{Context as _, Error, Result};
 use crate::manifest::{self as target_manifest, Manifest, Target, manifest};
 use crate::output::Out;
@@ -14,10 +15,10 @@ use crate::preview::{Layout, Preview};
 use crate::prompt::{self, Choice};
 use crate::rename::{self, Names};
 use crate::render::{self, BUILD_CONFIG, RECORD, Record};
-use crate::say;
 use crate::style::Style;
 use crate::template::{File, template};
-use crate::theme::{self, PALETTE_PATH, Regenerated, Source, Theme};
+use crate::theme::{self, PALETTE_PATH, Regenerated, Source, THEMES_DIR, Theme};
+use crate::{json, say};
 
 /// The suffix of a file written next to one that `add` did not dare to replace.
 pub const MERGE_SUFFIX: &str = ".xds-new";
@@ -42,6 +43,11 @@ pub struct CreateArgs {
     /// Color theme (see `xds themes`)
     #[arg(long)]
     pub theme: Option<String>,
+    /// A theme file, as `xds check-theme` takes it: a preset with overrides, a full theme, or an
+    /// accent and neutral palette file. The project starts with it, and nothing is written unless
+    /// it passes the checks
+    #[arg(long, value_name = "FILE", conflicts_with = "theme")]
+    pub theme_file: Option<PathBuf>,
     /// Ask nothing: the name comes from the directory, and the targets and the theme are the
     /// default ones, unless a flag says otherwise
     #[arg(long, short)]
@@ -306,11 +312,45 @@ pub fn create(args: &CreateArgs, out: Out) -> Result<Value> {
         .as_ref()
         .map(|ids| select_targets(manifest, ids).and_then(prepare))
         .transpose()?;
-    let flag_theme = args
+    // Clap keeps the two apart on the command line; this keeps them apart for the MCP server.
+    if args.theme.is_some() && args.theme_file.is_some() {
+        return Err(Error::Message(
+            "Pass --theme or --theme-file, not both: a theme file names its preset.".to_owned(),
+        ));
+    }
+    let mut flag_theme = args
         .theme
         .as_ref()
-        .map(|name| find_theme(&themes, name))
+        .map(|name| find_theme(&themes, name).cloned())
         .transpose()?;
+    // A theme file is checked here, so that one that fails asks nothing and writes nothing.
+    let mut theme_tokens = Vec::new();
+    let mut own_theme = None;
+    if let Some(file) = &args.theme_file {
+        match check_theme::read_theme_file(file, &manifest.default_theme)? {
+            ThemeFile::Preset(name) => {
+                flag_theme = Some(find_theme(&themes, &name)?.clone());
+            }
+            ThemeFile::Palette(theme) => {
+                if themes.iter().any(|preset| preset.name == theme.name) {
+                    return Err(Error::Message(format!(
+                        "{} would become the project's theme \"{}\", which is the name of a \
+                         preset. Rename the file.",
+                        file.display(),
+                        theme.name
+                    )));
+                }
+                let text = fs::read_to_string(file).context(file.display())?;
+                let content: Value = serde_json::from_str(&text).context(file.display())?;
+                own_theme = Some((
+                    format!("{THEMES_DIR}/{}.json", theme.name),
+                    json::stringify(&content),
+                ));
+                flag_theme = Some(theme);
+            }
+        }
+        theme_tokens = check_theme::apply_theme_file(file, out)?;
+    }
 
     // A program reading JSON cannot answer a question either.
     let interactive = !args.yes && !out.json && prompt::is_interactive();
@@ -432,8 +472,10 @@ pub fn create(args: &CreateArgs, out: Out) -> Result<Value> {
 
     let theme = match flag_theme {
         Some(theme) => theme,
-        None if interactive => pick_theme(style, &source, &themes, &manifest.default_theme)?,
-        None => find_theme(&themes, &manifest.default_theme)?,
+        None if interactive => {
+            pick_theme(style, &source, &themes, &manifest.default_theme)?.clone()
+        }
+        None => find_theme(&themes, &manifest.default_theme)?.clone(),
     };
 
     let mut files = render::with_wraps(template, manifest, &targets, &names, &wraps)?;
@@ -443,10 +485,33 @@ pub fn create(args: &CreateArgs, out: Out) -> Result<Value> {
         .get_mut(PALETTE_PATH)
         .ok_or_else(|| Error::Message(format!("the template has no {PALETTE_PATH}")))?;
     let palette_text = String::from_utf8(palette.contents.clone()).context(PALETTE_PATH)?;
-    let themed = !theme::is_applied(&palette_text, theme);
+    let themed = !theme::is_applied(&palette_text, &theme);
     if themed {
-        palette.contents = theme::apply(&palette_text, theme)?.into_bytes();
+        palette.contents = theme::apply(&palette_text, &theme)?.into_bytes();
     }
+    // `xds theme` finds a palette file's theme among the project's own, as it does a preset.
+    if let Some((path, text)) = &own_theme {
+        files.insert(
+            path.clone(),
+            File {
+                contents: text.clone().into_bytes(),
+                executable: false,
+            },
+        );
+    }
+    for (path, contents) in &theme_tokens {
+        let file = files
+            .get_mut(path)
+            .ok_or_else(|| Error::Message(format!("the template has no {path}")))?;
+        file.contents.clone_from(contents);
+    }
+    // The theme file's tokens are in the token sources, and the generated files follow them.
+    let regenerate = themed || !theme_tokens.is_empty();
+    let theme_file = args
+        .theme_file
+        .as_ref()
+        .map(|file| file.display().to_string());
+    let changed: Vec<&str> = theme_tokens.iter().map(|(path, _)| path.as_str()).collect();
     files.insert(
         RECORD.to_owned(),
         Record {
@@ -465,6 +530,8 @@ pub fn create(args: &CreateArgs, out: Out) -> Result<Value> {
             "title": names.title,
             "targets": ids,
             "theme": theme.name,
+            "themeFile": theme_file,
+            "themeTokens": changed,
             "wraps": wraps,
             "files": files.keys().collect::<Vec<_>>(),
             "tokens": regenerated,
@@ -483,7 +550,10 @@ pub fn create(args: &CreateArgs, out: Out) -> Result<Value> {
         for (shell, web) in &wraps {
             say!(out, "  wraps    {shell} → {web}");
         }
-        say!(out, "  theme    {}", theme.name);
+        match &theme_file {
+            Some(file) => say!(out, "  theme    {}, with {file}", theme.name),
+            None => say!(out, "  theme    {}", theme.name),
+        }
         say!(out, "  files    {}", files.len());
     };
 
@@ -493,7 +563,7 @@ pub fn create(args: &CreateArgs, out: Out) -> Result<Value> {
         for path in files.keys() {
             say!(out, "  {path}");
         }
-        if themed {
+        if regenerate {
             say!(
                 out,
                 "\nThe generated token files would then be rewritten for the {} theme.",
@@ -501,7 +571,7 @@ pub fn create(args: &CreateArgs, out: Out) -> Result<Value> {
             );
         }
         say!(out, "\n{}", style.dim("Dry run: nothing was written."));
-        return Ok(result(if themed {
+        return Ok(result(if regenerate {
             "would-regenerate"
         } else {
             "current"
@@ -511,7 +581,7 @@ pub fn create(args: &CreateArgs, out: Out) -> Result<Value> {
     render::write(directory, &files)?;
     details("Created");
     let mut tokens = "current";
-    if themed {
+    if regenerate {
         say!(out);
         match theme::regenerate(directory) {
             Regenerated::Done => {

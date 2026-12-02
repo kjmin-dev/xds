@@ -60,14 +60,10 @@ export function RadioGroup<Value extends string = string>({
               // The description is inside the pressable row, so the row's text would name the
               // radio together with it. The label alone names it; the description describes it.
               aria-labelledby={`${id}-${index}`}
-              aria-describedby={
-                [
-                  option.description ? `${id}-${index}-description` : undefined,
-                  invalid ? errorId : undefined,
-                ]
-                  .filter(Boolean)
-                  .join(" ") || undefined
-              }
+              aria-describedby={ids(
+                option.description ? `${id}-${index}-description` : undefined,
+                invalid ? errorId : undefined,
+              )}
               // oxlint-disable-next-line jsx-a11y/role-supports-aria-props -- on each radio as well as the group, so it is heard on the radio that has focus
               aria-invalid={invalid || undefined}
               onChange={() => onChange(option.value)}
@@ -104,3 +100,6 @@ export function RadioGroup<Value extends string = string>({
     </div>
   );
 }
+
+/** The ids that are there, as `aria-describedby` takes them, or nothing when none is. */
+const ids = (...all: (string | undefined)[]) => all.filter(Boolean).join(" ") || undefined;

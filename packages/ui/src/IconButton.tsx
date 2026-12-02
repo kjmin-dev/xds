@@ -27,8 +27,6 @@ export function IconButton(props: IconButtonProps) {
   const {
     icon,
     label,
-    variant = defaults.variant ?? "ghost",
-    size = defaults.size ?? "md",
     selected,
     disabled = false,
     loading = false,
@@ -36,6 +34,8 @@ export function IconButton(props: IconButtonProps) {
     className,
     style,
   } = props;
+  const variant = props.variant ?? defaults.variant ?? "ghost";
+  const size = props.size ?? defaults.size ?? "md";
   const attributes = useTrigger(
     {
       // The recipe gives the root part, `acme-icon-button`.

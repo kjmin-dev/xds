@@ -10,14 +10,14 @@ import {
   opensOnPress,
 } from "@acme/ui-core";
 import * as menu from "@zag-js/menu";
-import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
+import { normalizeProps, useMachine } from "@zag-js/react";
 import { type MouseEvent, type PointerEvent, type ReactNode, useId, useRef } from "react";
 import { Icon } from "./Icon.tsx";
 import { useModalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
 import { usePresence } from "./presence.ts";
 import type { RootProps } from "./root.ts";
-import { TriggerContext, type TriggerProps, useProvideTrigger } from "./trigger.ts";
+import { TriggerContext, type TriggerProps, useMergedProps, useProvideTrigger } from "./trigger.ts";
 
 export type { MenuItem } from "@acme/ui-core";
 
@@ -62,7 +62,7 @@ export function Menu({ trigger, label, items, align = "start", className, style 
   // Whether the last press on the trigger opened the menu, which its click must then not do.
   const pressOpened = useRef(false);
   const provided = useProvideTrigger(
-    mergeProps<TriggerProps>(triggerProps, {
+    useMergedProps<TriggerProps>(triggerProps, {
       // Added to the control's own class; the trigger looks pressed while its menu is open.
       className: "acme-menu__trigger",
       // A mouse opens the menu as its button goes down; touch and pen open it on the click,
@@ -97,7 +97,7 @@ export function Menu({ trigger, label, items, align = "start", className, style 
   const surface = useRef<HTMLDivElement>(null);
   useModalPopover(api.open, () => positioner.current);
   const present = usePresence(api.open, () => [surface.current]);
-  const content = mergeProps(api.getContentProps(), {
+  const content = useMergedProps(api.getContentProps(), {
     className: classes("acme-menu", className),
     style,
     // This handler runs before Zag's.

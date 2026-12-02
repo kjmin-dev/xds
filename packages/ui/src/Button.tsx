@@ -22,8 +22,6 @@ export type ButtonProps = ButtonBaseProps &
 export function Button(props: ButtonProps) {
   const defaults = useDefaults("Button");
   const {
-    variant = defaults.variant ?? "secondary",
-    size = defaults.size ?? "md",
     iconStart,
     iconEnd,
     selected,
@@ -37,6 +35,8 @@ export function Button(props: ButtonProps) {
     style,
     children,
   } = props;
+  const variant = props.variant ?? defaults.variant ?? "secondary";
+  const size = props.size ?? defaults.size ?? "md";
   const icon = BUTTON_ICON[size];
   const attributes = useTrigger(
     {

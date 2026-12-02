@@ -1,9 +1,18 @@
+import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
-import react from "@vitejs/plugin-react";
+import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), preloadScreen()],
+  plugins: [
+    react(),
+    // React Compiler, over the app and the component library it imports as source: a component
+    // is drawn again only when what it reads has changed. `mise run check:js` fails when the
+    // compiler leaves one of the library's components out.
+    babel({ presets: [reactCompilerPreset()] }),
+    tailwindcss(),
+    preloadScreen(),
+  ],
   server: { port: 5173, strictPort: true },
 });
 

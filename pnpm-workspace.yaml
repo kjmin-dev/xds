@@ -46,6 +46,14 @@ catalog:
   # @endif
   react-dom: 19.3.0
   # @endif
+  # @if react-compiler
+  # React Compiler, and the Babel it runs on. The React apps compile with it in their bundlers,
+  # and tools/react-compiler checks and builds the React libraries with it: one exact version,
+  # so that what the check passes is what an app and a published package are compiled with.
+  babel-plugin-react-compiler: 1.0.0
+  "@babel/core": ^7.29.13
+  "@types/babel__core": ^7.20.5
+  # @endif
   # These two move together. tsrs, which type-checks and runs the type-aware lint rules on the
   # command line, is a Rust port built from one TypeScript commit, and typescript is the version
   # editors are pointed at, so both are exact pins: a range would let one of them move without the

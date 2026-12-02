@@ -35,16 +35,8 @@ export type BannerProps = BannerBaseProps &
  */
 export function Banner(props: BannerProps) {
   const defaults = useDefaults("Banner");
-  const {
-    tone = defaults.tone,
-    title,
-    action,
-    onDismiss,
-    dismissLabel = "Dismiss",
-    className,
-    style,
-    children,
-  } = props;
+  const { title, action, onDismiss, dismissLabel = "Dismiss", className, style, children } = props;
+  const tone = props.tone ?? defaults.tone;
   return (
     <div
       role={bannerRole(tone)}

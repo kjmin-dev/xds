@@ -6,6 +6,8 @@
     "apps/docs",
     "apps/web/wrangler.jsonc",
     "apps/web/public/_headers",
+    "apps/mobile/app/bench.tsx",
+    "apps/mobile/src/Bench.tsx",
     "tools/deploy",
     "npm",
     "maven",
@@ -71,6 +73,9 @@
     "ui-core": {
       "paths": ["packages/ui-core"]
     },
+    "react-compiler": {
+      "paths": ["tools/react-compiler"]
+    },
     "rust-workspace": {
       "paths": ["Cargo.toml"]
     }
@@ -85,7 +90,7 @@
       "platforms": ["Web"],
       "input": "pointer",
       "paths": ["apps/web", "packages/ui"],
-      "requires": ["js-workspace", "js-tokens", "ui-core"],
+      "requires": ["js-workspace", "js-tokens", "ui-core", "react-compiler"],
       "outputs": ["css", "tailwind", "typescript"],
       "format": "mise run fmt",
       "run": [
@@ -201,7 +206,7 @@
       "platforms": ["iOS", "Android"],
       "input": "touch",
       "paths": ["apps/mobile", "packages/ui-native", "tools/lint/react-native.ts"],
-      "requires": ["js-workspace", "js-tokens"],
+      "requires": ["js-workspace", "js-tokens", "react-compiler"],
       "outputs": ["typescript"],
       "format": "mise run fmt",
       "run": [

@@ -33,6 +33,7 @@
   },
   "devDependencies": {
     "@types/react": "catalog:",
+    "babel-plugin-react-compiler": "catalog:",
     "tsrs": "catalog:",
     "typescript": "catalog:"
   },

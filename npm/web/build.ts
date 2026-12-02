@@ -22,6 +22,7 @@ import { build as viteBuild, type InlineConfig, type PluginOption } from "vite";
 import { emitThemeCss } from "../../tools/design-build/src/emit.ts";
 import { loadModel } from "../../tools/design-build/src/model.ts";
 import { listThemes } from "../../tools/design-build/src/themes.ts";
+import { compileLibrary } from "../../tools/react-compiler/src/library.ts";
 import { PACKAGE_METADATA } from "../package-metadata.ts";
 import { releaseVersion } from "../release-version.ts";
 
@@ -200,9 +201,15 @@ async function buildJavaScript(key: PackageKey, dist: string) {
   switch (key) {
     case "tokens":
     case "core":
-    case "react":
     case "a2ui":
       await emitTypeScript(key, dist);
+      return;
+    case "react":
+      // Published compiled by React Compiler, as the scaffolded app's bundler compiles the
+      // components: an app's own compiler leaves its dependencies alone. It reads the JSX, so
+      // tsrs leaves that in and the compiler's step turns it into calls to the runtime.
+      await emitTypeScript(key, dist, "preserve");
+      await compileLibrary(dist);
       return;
     case "solid": {
       // `solid` is the export condition Solid's own build tools look for: the components with

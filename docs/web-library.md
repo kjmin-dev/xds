@@ -103,6 +103,7 @@ Each component's root element has the class `xds-` followed by the component nam
 `node npm/web/build.ts` builds the six packages into `npm/dist/web`. It:
 
 - compiles the TypeScript with tsrs, Vue with Vite and vue-tsc, and Svelte with svelte-package;
+- compiles the React components with [React Compiler](https://react.dev/learn/react-compiler), as the scaffolded app's Vite plugin does, and fails if the compiler leaves a component or a hook out. A component drawn again with the props it had reuses what it drew, whether or not the app runs the compiler too; the compiled components import `react/compiler-runtime`, which is part of React 19;
 - builds the Solid package twice: once as JSX source and once compiled for the DOM;
 - compiles `styles.css` with Tailwind into the `xds` layer, and writes `tailwind.css` for Tailwind apps;
 - renames `acme` to `xds` the way `xds create` renames a project, and fails if `acme` is left anywhere.

@@ -21,9 +21,13 @@ export function Defaults({ value, children }: DefaultsProps) {
   const outer = useContext(DefaultsContext);
   // An app usually writes `value` inline, a new object on every render. Compared by what it
   // holds, it does not hand every component inside a new context value each time.
+  // The defaults are names of options, so they survive the trip through text, and the merged
+  // value then depends on nothing but that text.
   const key = JSON.stringify(value);
-  // oxlint-disable-next-line react/exhaustive-deps -- `key` stands for `value`, by content
-  const merged = useMemo(() => mergeDefaults(outer, value), [outer, key]);
+  const merged = useMemo(
+    () => mergeDefaults(outer, JSON.parse(key) as ComponentDefaults),
+    [outer, key],
+  );
   return <DefaultsContext value={merged}>{children}</DefaultsContext>;
 }
 

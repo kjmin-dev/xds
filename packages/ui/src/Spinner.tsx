@@ -11,7 +11,8 @@ export type SpinnerProps = SpinnerBaseProps & RootProps;
  */
 export function Spinner(props: SpinnerProps) {
   const defaults = useDefaults("Spinner");
-  const { size = defaults.size, label, className, style } = props;
+  const { label, className, style } = props;
+  const size = props.size ?? defaults.size;
   return (
     <span
       className={classes(rootPart("Spinner"), "inline-flex shrink-0", className)}

@@ -19,7 +19,8 @@ export type SkeletonProps = SkeletonBaseProps & RootProps;
  */
 export function Skeleton(props: SkeletonProps) {
   const defaults = useDefaults("Skeleton");
-  const { shape = defaults.shape, width, height, className, style } = props;
+  const { width, height, className, style } = props;
+  const shape = props.shape ?? defaults.shape;
   return (
     <span
       aria-hidden="true"

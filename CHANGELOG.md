@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.0.0
+
+- **Release** — xds 1.0. The release train of 1.0.0-rc.1 published every channel from its tag by automation, as [Order of work](docs/library.md#order-of-work) asks of 1.0: npm by trusted publishing, Maven Central, crates.io, and pub.dev by automated publishing. 1.0.0 carries the same libraries. From here a breaking change is a major release, as [What counts as breaking](docs/library.md#what-counts-as-breaking) sets out, where before 1.0 it was a minor one. Every channel stays `preview`, for the reason its guide gives, so its platform peers may still move in a minor release ([Stability levels](docs/library.md#stability-levels)).
+- **CI** — The `CI` job, the one check `main` requires, passes only when every job the plan chose passed. It looked for a failed or cancelled job, and a job no runner picked up, which reports neither, let it pass.
+
 ## 1.0.0-rc.1
 
 - **Release** — The candidate for 1.0. Its whole release train publishes from its tag by automation, the first to: npm by trusted publishing, Maven Central, crates.io, and pub.dev by automated publishing, where 0.2.0 was published by hand. Every channel stays `preview`, for the reason its guide gives, and keeps the promises of [Stability levels](docs/library.md#stability-levels); npm publishes the candidate under `next`.

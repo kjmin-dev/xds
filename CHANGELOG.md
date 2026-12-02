@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.0.0-rc.1
+
+- **Release** — The candidate for 1.0. Its whole release train publishes from its tag by automation, the first to: npm by trusted publishing, Maven Central, crates.io, and pub.dev by automated publishing, where 0.2.0 was published by hand. Every channel stays `preview`, for the reason its guide gives, and keeps the promises of [Stability levels](docs/library.md#stability-levels); npm publishes the candidate under `next`.
 - **Web library** — `@xds/svelte` ships the declaration of its design preview's component table (`dist/preview/components.d.ts`), which its build left out: the table's inferred type named the class Svelte gives each component, which a declaration file cannot name.
 - **Scaffold** — `Cargo.lock` takes pin-project-lite 0.2.19, since crates.io yanked 0.2.17.
 

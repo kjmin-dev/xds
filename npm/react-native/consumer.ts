@@ -47,6 +47,12 @@ const OLDEST = "0.86.3";
 if (!PEERS["react-native"].startsWith(`>=${OLDEST.replace(/\.\d+$/, ".0")}`)) {
   throw new Error(`build.ts no longer starts the React Native range at ${OLDEST}`);
 }
+/**
+ * The React Native CLI that makes the apps without Expo: the one the template of NEWEST asks
+ * for, which makes OLDEST's app too. It moves with NEWEST. `latest` let a release of the CLI
+ * reach the check the moment it was published, before npm had all of its packages.
+ */
+const CLI = "20.2.0";
 
 const { values: options } = parseArgs({
   options: {
@@ -215,7 +221,7 @@ async function bareConsumer(
     "npx",
     [
       "--yes",
-      "@react-native-community/cli@latest",
+      `@react-native-community/cli@${CLI}`,
       "init",
       name,
       "--version",

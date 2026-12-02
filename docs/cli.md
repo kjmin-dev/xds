@@ -18,12 +18,12 @@ The script downloads the prebuilt binary for your platform from the latest [GitH
 
 | Variable | Meaning | Default |
 | --- | --- | --- |
-| `XDS_VERSION` | Specific release version to install, such as `0.1.0` | Latest release |
+| `XDS_VERSION` | Specific release version to install, such as `0.2.0` | Latest release |
 | `XDS_INSTALL_DIR` | Directory where the binary is installed | `$HOME/.local/bin` |
 | `XDS_DOWNLOAD_BASE` | Custom URL or local directory containing the release archives, overriding GitHub Releases | |
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/kjmin-dev/xds/main/install.sh | XDS_VERSION=0.1.0 XDS_INSTALL_DIR=/usr/local/bin sh
+curl -fsSL https://raw.githubusercontent.com/kjmin-dev/xds/main/install.sh | XDS_VERSION=0.2.0 XDS_INSTALL_DIR=/usr/local/bin sh
 ```
 
 Prebuilt binaries are published for macOS (arm64, x86_64), statically linked Linux (arm64, x86_64), and Windows (x86_64).

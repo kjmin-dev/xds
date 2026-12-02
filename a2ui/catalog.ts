@@ -1,0 +1,555 @@
+// Writes the xds catalogs for A2UI from the component contract, design/components.json, and
+// checks each component's `a2ui` entry against it. `mise run tokens` writes them and
+// `mise run check:generated` fails when they are stale, as with the token files:
+//
+//   a2ui/generated/v1/{catalog,pointer,touch}.json      the catalog documents, served by the
+//                                                         documentation site under their IDs
+//   packages/a2ui-react/src/generated/catalogs.ts         the same documents for the React
+//                                                         implementations, with the props each
+//                                                         implementation receives as types
+//
+// A catalog names what an agent may draw, so its names and options are the contract's. What the
+// contract does not say, an `a2ui` entry adds: the type of each field, the props a component
+// takes beyond its fields (a Button's label), the one value a person changes, which A2UI binds
+// both ways, and what the component does while one of A2UI's checks fails. A component that
+// belongs to the app and not to an agent's surface has `omit` with the reason instead.
+//
+// Like the token generator, this needs Node and nothing installed.
+
+import { readdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
+
+/** The version of A2UI's specification the catalogs are written for. */
+export const PROTOCOL_VERSION = "1.0";
+
+/**
+ * Where the documentation site serves the catalogs. A catalog's ID is its address, and the
+ * version in the path changes when a catalog changes in a way that breaks what an agent was
+ * prompted with (docs/a2ui.md, "Versions").
+ */
+export const CATALOG_BASE = "https://xds.studiocyf.app/a2ui/v1/";
+
+const BASIC_CATALOG = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json";
+const COMMON = "common_types.json#/$defs/";
+const JSON_SCHEMA = "https://json-schema.org/draft/2020-12/schema";
+
+export type CatalogName = "core" | "pointer" | "touch";
+
+const CATALOGS: Record<CatalogName, { file: string; title: string; description: string }> = {
+  core: {
+    file: "catalog.json",
+    title: "xds",
+    description:
+      "The components of the xds design system that every client has, drawn in the app's own theme.",
+  },
+  pointer: {
+    file: "pointer.json",
+    title: "xds for a pointer",
+    description:
+      "The xds components that only clients with a mouse or a trackpad have: the web and the desktop.",
+  },
+  touch: {
+    file: "touch.json",
+    title: "xds for touch",
+    description:
+      "The xds components that only clients for a touch screen have: React Native, Compose and Flutter.",
+  },
+};
+
+export const catalogId = (name: CatalogName) => `${CATALOG_BASE}${CATALOGS[name].file}`;
+
+// ----------------------------------------------------------------------------- the contract
+
+type PropType =
+  | "string"
+  | "number"
+  | "boolean"
+  | "strings"
+  | "date"
+  | "dateRange"
+  | "icon"
+  | "key"
+  | "child"
+  | "children"
+  | "action"
+  | "enum"
+  | "list"
+  | "object";
+
+type Prop = {
+  type: PropType;
+  description?: string;
+  required?: boolean;
+  /** The values of an `enum`. */
+  values?: (string | number | boolean)[];
+  /** The props of each item of a `list`. */
+  item?: Record<string, Prop>;
+  /** The props of an `object`. */
+  props?: Record<string, Prop>;
+};
+
+export type Entry =
+  | { omit: string }
+  | {
+      props: Record<string, Prop>;
+      /** The prop or flag a person changes, which A2UI binds both ways. */
+      value?: string;
+      /**
+       * What the component does while one of A2UI's checks fails: show its message as the
+       * component's `error`, or be disabled, as a button that submits a form is.
+       */
+      checks?: "error" | "disable";
+    };
+
+export type Component = {
+  name: string;
+  purpose: string;
+  accessibility: string;
+  options?: Record<string, string[]>;
+  clients: Record<string, unknown>;
+  differences?: { option?: string; value?: string; kind: string; note: string }[];
+  a2ui?: Entry;
+};
+
+const TYPES = new Set<PropType>([
+  "string",
+  "number",
+  "boolean",
+  "strings",
+  "date",
+  "dateRange",
+  "icon",
+  "key",
+  "child",
+  "children",
+  "action",
+  "enum",
+  "list",
+  "object",
+]);
+
+/** The types A2UI binds to a path, so that a component can write the value back. */
+const BINDABLE = new Set<PropType>(["string", "number", "boolean", "strings", "date", "dateRange"]);
+
+/** Option groups that hold names rather than values. */
+const NAME_GROUPS = new Set(["flags", "fields"]);
+
+class CatalogError extends Error {}
+
+function checkProp(where: string, name: string, prop: Prop) {
+  if (!TYPES.has(prop.type)) throw new CatalogError(`${where}: ${name} has no type A2UI knows`);
+  if (prop.type === "enum" && !prop.values?.length)
+    throw new CatalogError(`${where}: ${name} is an enum without values`);
+  if (prop.type === "list" || prop.type === "object") {
+    const props = prop.type === "list" ? prop.item : prop.props;
+    if (!props || Object.keys(props).length === 0)
+      throw new CatalogError(`${where}: ${name} has no ${prop.type === "list" ? "item" : "props"}`);
+    for (const [inner, innerProp] of Object.entries(props))
+      checkProp(`${where}.${name}`, inner, innerProp);
+  }
+}
+
+/**
+ * The contract's own names reach an agent unchanged: every field is a prop, every flag a boolean
+ * and every other option an enumeration, so an entry may add props but not rename or drop one.
+ */
+export function checkEntry(component: Component, entry: Entry) {
+  const where = `design/components.json: ${component.name}.a2ui`;
+  if ("omit" in entry) {
+    if (Object.keys(entry).length !== 1 || !entry.omit.trim())
+      throw new CatalogError(`${where}: give only the reason it is left out, in "omit"`);
+    return;
+  }
+  const options = component.options ?? {};
+  const flags = options.flags ?? [];
+  for (const [name, prop] of Object.entries(entry.props)) {
+    checkProp(where, name, prop);
+    if (flags.includes(name) || (name in options && !NAME_GROUPS.has(name)))
+      throw new CatalogError(
+        `${where}: ${name} is an option of the contract, which gives its type`,
+      );
+  }
+  for (const field of options.fields ?? []) {
+    if (!(field in entry.props))
+      throw new CatalogError(`${where}: the contract's field ${field} has no prop`);
+  }
+  if (entry.value !== undefined) {
+    const prop = entry.props[entry.value];
+    if (!flags.includes(entry.value) && (!prop || !BINDABLE.has(prop.type)))
+      throw new CatalogError(`${where}: value ${entry.value} is not a flag or a prop A2UI binds`);
+  }
+  if (entry.checks === "error" && entry.props.error?.type !== "string")
+    throw new CatalogError(`${where}: checks needs an error prop to show their messages in`);
+  if (entry.checks === "disable" && !flags.includes("disabled"))
+    throw new CatalogError(`${where}: checks needs a disabled flag to disable the component`);
+  if (entry.checks !== undefined && entry.checks !== "error" && entry.checks !== "disable")
+    throw new CatalogError(`${where}: checks is "error" or "disable"`);
+}
+
+// ----------------------------------------------------------------------------- the documents
+
+type Schema = Record<string, unknown>;
+
+const ref = (name: string, description?: string): Schema => ({
+  $ref: `${COMMON}${name}`,
+  ...(description ? { description } : {}),
+});
+
+function propSchema(prop: Prop, defs: Set<string>): Schema {
+  const description = prop.description;
+  switch (prop.type) {
+    case "string":
+      return ref("DynamicString", description);
+    case "number":
+      return ref("DynamicNumber", description);
+    case "boolean":
+      return ref("DynamicBoolean", description);
+    case "strings":
+      return ref("DynamicStringList", description);
+    case "date":
+      return ref(
+        "DynamicString",
+        ["A day, written YYYY-MM-DD.", description].filter(Boolean).join(" "),
+      );
+    case "dateRange":
+      defs.add("DateRange");
+      return {
+        oneOf: [{ $ref: "#/$defs/DateRange" }, { $ref: `${COMMON}DataBinding` }],
+        ...(description ? { description } : {}),
+      };
+    case "icon":
+      defs.add("IconName");
+      return { $ref: "#/$defs/IconName", ...(description ? { description } : {}) };
+    case "key":
+      return { type: "string", ...(description ? { description } : {}) };
+    case "child":
+      return ref("Child", description);
+    case "children":
+      return ref("ChildList", description);
+    case "action":
+      return ref("Action", description);
+    case "enum": {
+      const values = prop.values ?? [];
+      return {
+        type: typeof values[0],
+        enum: values,
+        ...(description ? { description } : {}),
+      };
+    }
+    case "list":
+      return {
+        type: "array",
+        ...(description ? { description } : {}),
+        items: objectSchema(prop.item ?? {}, defs),
+      };
+    case "object":
+      return { ...objectSchema(prop.props ?? {}, defs), ...(description ? { description } : {}) };
+  }
+}
+
+function objectSchema(props: Record<string, Prop>, defs: Set<string>): Schema {
+  const required = Object.entries(props)
+    .filter(([, prop]) => prop.required)
+    .map(([name]) => name);
+  return {
+    type: "object",
+    properties: Object.fromEntries(
+      Object.entries(props).map(([name, prop]) => [name, propSchema(prop, defs)]),
+    ),
+    ...(required.length > 0 ? { required } : {}),
+    additionalProperties: false,
+  };
+}
+
+/**
+ * A component's definition, laid out as the definitions of A2UI's basic catalog are. Its own
+ * props come first, then the contract's options, then its flags.
+ */
+function componentSchema(
+  component: Component,
+  entry: Exclude<Entry, { omit: string }>,
+  defs: Set<string>,
+) {
+  const properties: Schema = { component: { const: component.name } };
+  const required = ["component"];
+  for (const [name, prop] of Object.entries(entry.props)) {
+    // An option only some clients have is still the contract's: an agent may give it, and a
+    // client without it leaves it out, as the contract's differences say.
+    const only = component.differences?.find(
+      (difference) => difference.kind === "only" && difference.option === name && !difference.value,
+    );
+    const described = only
+      ? {
+          ...prop,
+          description: [prop.description, `Only some clients use it: ${only.note}`]
+            .filter(Boolean)
+            .join(" "),
+        }
+      : prop;
+    properties[name] = propSchema(described, defs);
+    if (prop.required) required.push(name);
+  }
+  for (const [group, values] of Object.entries(component.options ?? {})) {
+    if (NAME_GROUPS.has(group)) continue;
+    properties[group] = { type: "string", enum: values };
+  }
+  for (const flag of component.options?.flags ?? []) {
+    properties[flag] = ref(
+      "DynamicBoolean",
+      flag === entry.value ? "Bind it to a path, which the component writes." : undefined,
+    );
+  }
+  const own = { type: "object", properties, required };
+  return entry.checks
+    ? { type: "object", description: component.purpose, allOf: [ref("Checkable"), own] }
+    : { ...own, description: component.purpose };
+}
+
+function instructions(name: CatalogName, components: Component[]): string {
+  const id = catalogId(name);
+  const which = {
+    core: "the components of the xds design system that every client has",
+    pointer:
+      "the xds components that only clients with a pointer have, beside those of the xds catalog",
+    touch: "the xds components that only clients for touch have, beside those of the xds catalog",
+  }[name];
+  const lines = [
+    `These are ${which}. The app draws them in its own theme, in light and dark mode, so a component takes no colors, fonts or sizes: choose among its variants, sizes and tones instead.`,
+    "",
+    `Lay them out with Row, Column and List from A2UI's basic catalog, which has no xds counterpart. A surface mixes catalogs: create it with ${name === "core" ? "this catalog" : `the xds catalog (${catalogId("core")})`} as its default, give Row, Column and List \`"@catalogId": "${BASIC_CATALOG}"\`, and give a function call, such as \`required\` in a check or \`formatString\`, \`"catalogId": "${BASIC_CATALOG}"\`. ${name === "core" ? "" : `Give each component of this catalog \`"@catalogId": "${id}"\`. `}Leave out a component's options to take the app's defaults.`,
+    "",
+    "A component that a person changes (a field, a switch, a select) reads its value from a path in the data model and writes it back there: bind `value`, or `checked`, `selected`, `open` or `expanded`, with `{\"@path\": ...}`. An action, such as a Button's `onPress`, sends an event to the agent; put the paths it needs in the event's `context`. A field shows the message of a failing check in `@checks` as its error, and a Button with checks is disabled while one fails.",
+    "",
+    "## Accessibility",
+    "",
+    ...components.map((component) => `- ${component.name}: ${component.accessibility}`),
+  ];
+  return lines.join("\n");
+}
+
+function document(name: CatalogName, components: Component[], icons: string[]) {
+  const defs = new Set<string>();
+  const definitions: Schema = {};
+  for (const component of components) {
+    const entry = component.a2ui;
+    if (!entry || "omit" in entry) continue;
+    definitions[component.name] = componentSchema(component, entry, defs);
+  }
+  // A2UI's definition of a catalog asks for these two unions, which a message's component and a
+  // function call are checked against. These catalogs have no functions of their own: an agent
+  // calls the basic catalog's, so the union of functions is empty, as A2UI writes it.
+  const $defs: Schema = {
+    anyComponent: {
+      oneOf: Object.keys(definitions).map((component) => ({ $ref: `#/components/${component}` })),
+      discriminator: { propertyName: "component" },
+    },
+    anyFunction: { not: {} },
+  };
+  if (defs.has("IconName")) {
+    $defs.IconName = {
+      type: "string",
+      enum: icons,
+      description: "The name of an icon of the design system.",
+    };
+  }
+  if (defs.has("DateRange")) {
+    $defs.DateRange = {
+      type: "object",
+      description: "Two days, written YYYY-MM-DD: the first and the last of a range.",
+      properties: { start: { type: "string" }, end: { type: "string" } },
+      required: ["start", "end"],
+      additionalProperties: false,
+    };
+  }
+  const id = catalogId(name);
+  return {
+    $schema: JSON_SCHEMA,
+    $id: id,
+    protocolVersion: PROTOCOL_VERSION,
+    title: CATALOGS[name].title,
+    description: CATALOGS[name].description,
+    catalogId: id,
+    instructions: instructions(
+      name,
+      components.filter((component) => component.a2ui && !("omit" in component.a2ui)),
+    ),
+    components: definitions,
+    $defs,
+  };
+}
+
+// ----------------------------------------------------------------------------- TypeScript
+
+/** The type a component receives for a prop once A2UI has resolved it. */
+function resolved(prop: Prop, icon: string): string {
+  switch (prop.type) {
+    case "string":
+    case "date":
+    case "key":
+      return "string";
+    case "number":
+      return "number";
+    case "boolean":
+      return "boolean";
+    case "strings":
+      return "string[]";
+    case "dateRange":
+      return "{ start: string; end: string }";
+    case "icon":
+      return icon;
+    case "child":
+      return "string";
+    case "children":
+      return "ChildList";
+    case "action":
+      return "() => Promise<void>";
+    case "enum":
+      return (prop.values ?? []).map((value) => JSON.stringify(value)).join(" | ");
+    case "list":
+      return `readonly ${resolvedObject(prop.item ?? {}, icon, "  ")}[]`;
+    case "object":
+      return resolvedObject(prop.props ?? {}, icon, "  ");
+  }
+}
+
+/**
+ * Every prop is optional, required or not: a value bound to a path the data model does not hold
+ * yet resolves to nothing, and an implementation has to draw something then too.
+ */
+function resolvedObject(props: Record<string, Prop>, icon: string, indent: string) {
+  const fields = Object.entries(props).map(
+    ([name, prop]) => `${indent}  ${name}?: ${resolved(prop, icon)};`,
+  );
+  return `{\n${fields.join("\n")}\n${indent}}`;
+}
+
+const capitalized = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
+
+function typeScript(
+  byCatalog: Record<CatalogName, Component[]>,
+  documents: Record<CatalogName, unknown>,
+  icons: string[],
+) {
+  const out: string[] = [
+    "// Generated by a2ui/catalog.ts from design/components.json. Do not edit.",
+    "",
+    "/** A catalog document, as A2UI's `Catalog.fromJson` reads it. */",
+    "export type CatalogDocument = Record<string, unknown> & {",
+    "  catalogId: string;",
+    "  components: Record<string, unknown>;",
+    "};",
+    "",
+    "/**",
+    " * What a `children` prop resolves to: the IDs of its components, each with the path in the data",
+    " * model it reads from when the list is a template over a list there.",
+    " */",
+    "export type ChildList = readonly (string | { id: string; basePath: string })[];",
+    "",
+    `/** The icons the catalogs name. */`,
+    `export type CatalogIcon = ${icons.map((icon) => JSON.stringify(icon)).join(" | ")};`,
+    "",
+  ];
+  for (const name of Object.keys(CATALOGS) as CatalogName[]) {
+    out.push(
+      `export const ${name.toUpperCase()}_CATALOG: CatalogDocument = ${JSON.stringify(documents[name], null, 2)};`,
+      "",
+    );
+  }
+  out.push(
+    "/** The props of each component of the catalogs, as an implementation receives them. */",
+    "export type ResolvedProps = {",
+  );
+  for (const component of Object.values(byCatalog).flat()) {
+    const entry = component.a2ui;
+    if (!entry || "omit" in entry) continue;
+    const props: Record<string, Prop> = { ...entry.props };
+    for (const [group, values] of Object.entries(component.options ?? {})) {
+      if (!NAME_GROUPS.has(group)) props[group] = { type: "enum", values };
+    }
+    for (const flag of component.options?.flags ?? []) props[flag] = { type: "boolean" };
+    const body = resolvedObject(props, "CatalogIcon", "  ").slice(0, -4);
+    const extra: string[] = [];
+    if (entry.value) {
+      const bound = props[entry.value];
+      if (!bound) throw new CatalogError(`${component.name}: no prop ${entry.value}`);
+      extra.push(
+        `    set${capitalized(entry.value)}: (value: ${resolved(bound, "CatalogIcon")}) => void;`,
+      );
+    }
+    if (entry.checks)
+      extra.push("    isValid?: boolean;", "    validationErrors?: readonly string[];");
+    out.push(
+      `  ${component.name}: ${body}${extra.length > 0 ? `\n${extra.join("\n")}` : ""}\n  };`,
+    );
+  }
+  out.push("};", "");
+  for (const name of Object.keys(CATALOGS) as CatalogName[]) {
+    const names = byCatalog[name]
+      .filter((component) => component.a2ui && !("omit" in component.a2ui))
+      .map((component) => JSON.stringify(component.name));
+    out.push(`export type ${capitalized(name)}Component = ${names.join(" | ") || "never"};`);
+  }
+  out.push("");
+  return out.join("\n");
+}
+
+// ----------------------------------------------------------------------------- outputs
+
+/** Which catalog a component belongs to: the one for every client, or for one input only. */
+async function partition(root: string, components: Component[]) {
+  const manifest = JSON.parse(await readFile(join(root, "template.json"), "utf8")) as {
+    targets: { id: string; input: "pointer" | "touch" }[];
+  };
+  const inputs = new Map(manifest.targets.map((target) => [target.id, target.input]));
+  const all = new Set(components.flatMap((component) => Object.keys(component.clients)));
+  const byCatalog: Record<CatalogName, Component[]> = { core: [], pointer: [], touch: [] };
+  for (const component of components) {
+    const clients = Object.keys(component.clients);
+    const kinds = new Set(clients.map((client) => inputs.get(client)));
+    if (clients.length === all.size) byCatalog.core.push(component);
+    else if (kinds.size === 1 && kinds.has("pointer")) byCatalog.pointer.push(component);
+    else if (kinds.size === 1 && kinds.has("touch")) byCatalog.touch.push(component);
+    else
+      throw new CatalogError(
+        `design/components.json: ${component.name} is on some clients of both inputs, which no catalog describes`,
+      );
+  }
+  return byCatalog;
+}
+
+/** The files to write: paths from the repository's root, and their contents. */
+export async function a2uiOutputs(root: string): Promise<[path: string, content: string][]> {
+  const contract = JSON.parse(await readFile(join(root, "design/components.json"), "utf8")) as {
+    components: Component[];
+  };
+  for (const component of contract.components) {
+    if (!component.a2ui)
+      throw new CatalogError(
+        `design/components.json: ${component.name} has no a2ui entry: give it props, or say in "omit" why an agent may not draw it`,
+      );
+    checkEntry(component, component.a2ui);
+  }
+  const icons = (await readdir(join(root, "design/icons")))
+    .filter((file) => file.endsWith(".svg"))
+    .map((file) => file.slice(0, -4))
+    .sort();
+  const byCatalog = await partition(root, contract.components);
+  const documents = Object.fromEntries(
+    (Object.keys(CATALOGS) as CatalogName[]).map((name) => [
+      name,
+      document(name, byCatalog[name], icons),
+    ]),
+  ) as Record<CatalogName, unknown>;
+  return [
+    ...(Object.keys(CATALOGS) as CatalogName[]).map(
+      (name) =>
+        [
+          `a2ui/generated/v1/${CATALOGS[name].file}`,
+          `${JSON.stringify(documents[name], null, 2)}\n`,
+        ] as [string, string],
+    ),
+    ["packages/a2ui-react/src/generated/catalogs.ts", typeScript(byCatalog, documents, icons)],
+  ];
+}
+
+export { CatalogError };

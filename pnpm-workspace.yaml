@@ -26,6 +26,7 @@ packages:
   - packages/*
   - tools/*
   # @if template
+  - a2ui
   - npm/web
   - npm/react-native
   - maven
@@ -157,6 +158,13 @@ minimumReleaseAgeExclude:
   - "@zag-js/utils@2.0.0-next.4"
   # @if web-vue
   - "@zag-js/vue@2.0.0-next.4"
+  # @endif
+  # @if template
+  # The A2UI extension's renderer was less than a day old when it was added. Drop these once it
+  # is older than pnpm's minimum release age.
+  - "@a2ui/markdown-it@0.2.5"
+  - "@a2ui/react@0.17.0"
+  - "@a2ui/web_core@0.17.0"
   # @endif
 # @endif
 # @if template

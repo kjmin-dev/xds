@@ -20,6 +20,7 @@ An xds project stores all design decisions in `design/tokens` and compiles them 
 | Which components exist, and where is each implemented? | `xds components --json`, `xds components Button --code --json` |
 | Does a foreground/background color pair meet WCAG contrast requirements? | `xds contrast text.secondary background.surface --min 4.5 --json` |
 | Is the project in a valid, consistent state? | `xds doctor --json` |
+| What may an agent draw with A2UI, and with which props? | `xds a2ui catalog --json` (`pointer` or `touch` for the input-specific components) |
 
 When run inside a project directory, these commands inspect the project's own files. Outside a project, they inspect the template embedded in `xds`. If `xds` is not installed, you can read the underlying data in `design/tokens/*.json` and `design/components.json`.
 

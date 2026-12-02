@@ -1,0 +1,11 @@
+/* The page's layout: one column of cases. Plain CSS that reads the tokens, so that the A2UI
+   consumer check lays out its app, which has no Tailwind CSS, with the same file. */
+
+main {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--acme-space-8);
+  max-width: 36rem;
+  padding: var(--acme-space-6);
+}

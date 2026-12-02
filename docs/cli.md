@@ -326,6 +326,17 @@ Runs a set of health checks on a project and reports each one as `ok`, `warning`
 
 The command exits with code 1 if any check fails. Warnings do not affect the exit code.
 
+### `xds a2ui catalog [name]`
+
+Describes one of the [A2UI](https://a2ui.org/) catalogs, the documents an agent writes A2UI messages from to have an app draw the xds components: `core` (the components every client has, the default), `pointer` or `touch`. It prints the catalog's ID and its components; `--json` prints the document itself, to give an agent.
+
+```sh
+xds a2ui catalog
+xds a2ui catalog pointer --json > pointer.json
+```
+
+The catalogs are compiled into `xds` and are the documents served at their IDs, so the command reads no project and needs no network. [A2UI for React](a2ui-react.md) says how an app draws what an agent sends.
+
 ### `xds mcp`
 
 Starts a [Model Context Protocol](https://modelcontextprotocol.io) server communicating over stdin and stdout. See [For scripts and agents](#for-scripts-and-agents).
@@ -398,6 +409,7 @@ claude mcp add xds -- xds mcp
 | `contrast` | Computes the contrast ratio between two colors or color tokens |
 | `doctor` | Runs project health checks |
 | `create`, `add`, `theme` | Scaffolds a project, adds targets, or applies a theme |
+| `a2ui_catalog` | Returns an A2UI catalog of the components, `core`, `pointer` or `touch`, as the document an agent writes messages from |
 
 Each tool returns the same JSON payload as the corresponding CLI command with `--json`. `create`, `add`, and `theme` run in dry-run mode unless `"write": true` is passed. The read-only tools accept an optional `project` directory; when omitted, they inspect the server's working directory, or fall back to the embedded template if the working directory is not a project.
 

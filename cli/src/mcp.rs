@@ -12,6 +12,7 @@ use rmcp::{ServerHandler, ServiceExt as _, schemars, tool, tool_handler, tool_ro
 use serde::Deserialize;
 use serde_json::Value;
 
+use crate::a2ui::{self, CatalogArgs};
 use crate::commands::{self, AddArgs, CreateArgs, ThemeArgs};
 use crate::error::Error;
 use crate::inspect::{self, ComponentsArgs, ContrastArgs, DoctorArgs, TokensArgs};
@@ -125,6 +126,12 @@ struct ThemeRequest {
     write: bool,
 }
 
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct A2uiCatalogRequest {
+    /// `core` (every client's components, the default), `pointer` or `touch`.
+    name: Option<String>,
+}
+
 #[derive(Debug, Clone)]
 struct Server {
     tool_router: ToolRouter<Self>,
@@ -190,6 +197,13 @@ impl Server {
             },
             out(),
         ))
+    }
+
+    #[tool(
+        description = "The A2UI catalog of the xds components: the document an agent writes A2UI messages from."
+    )]
+    fn a2ui_catalog(&self, Parameters(request): Parameters<A2uiCatalogRequest>) -> CallToolResult {
+        reply(a2ui::catalog(&CatalogArgs { name: request.name }, out()))
     }
 
     #[tool(description = "Check a project: record, tokens, theme, generated files.")]

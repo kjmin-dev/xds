@@ -226,6 +226,17 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: mise run check:library-web -- --frameworks ${{ matrix.framework }}
 
+  # It builds every web package, which @xds/a2ui-react depends on, but scaffolds nothing.
+  a2ui-react:
+    name: A2UI extension
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: node pnpm
+      - run: mise run check:a2ui-react
+
   library-react-native:
     name: React Native library
     runs-on: ubuntu-latest

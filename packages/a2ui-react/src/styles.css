@@ -1,0 +1,113 @@
+/* A2UI's basic catalog in the app's theme. Its components (Row, Column, List, and the others an
+   agent may draw beside the xds ones) take their look from `--a2ui-*` custom properties, which
+   this sets from the design tokens, so a surface of basic components follows the app's colors,
+   type and spacing, in light and dark mode and under a theme applied to part of the page.
+
+   A2UI's defaults sit in an unlayered stylesheet the renderer adopts at the end of the page, with
+   no specificity (`:where(:root)`). These rules are unlayered too, with a selector's
+   specificity, so they win over the defaults whatever their order; an app that sets one of the
+   properties itself does it after importing this stylesheet. They are set again on every element
+   that applies a theme, so the tokens they read are that theme's. */
+
+:root,
+[data-acme-theme] {
+  --a2ui-color-background: var(--acme-color-background-base);
+  --a2ui-color-on-background: var(--acme-color-text-primary);
+  --a2ui-color-surface: var(--acme-color-background-surface);
+  --a2ui-color-on-surface: var(--acme-color-text-primary);
+
+  --a2ui-color-primary: var(--acme-color-accent-default);
+  --a2ui-color-primary-hover: var(--acme-color-accent-hover);
+  --a2ui-color-primary-dark: var(--acme-color-accent-pressed);
+  --a2ui-color-primary-light: var(--acme-color-accent-subtle);
+  --a2ui-color-on-primary: var(--acme-color-text-on-accent);
+
+  --a2ui-color-secondary: var(--acme-color-button-secondary-background);
+  --a2ui-color-secondary-hover: var(--acme-color-button-secondary-background-hover);
+  --a2ui-color-secondary-dark: var(--acme-color-button-secondary-background-pressed);
+  --a2ui-color-secondary-light: var(--acme-color-button-secondary-background);
+  --a2ui-color-on-secondary: var(--acme-color-button-secondary-text);
+
+  --a2ui-color-border: var(--acme-color-border-default);
+  --a2ui-border-width: var(--acme-border-width-thin);
+  --a2ui-border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
+  --a2ui-border-radius: var(--acme-radius-md);
+
+  --a2ui-color-input: var(--acme-color-field-background);
+  --a2ui-color-on-input: var(--acme-color-field-text);
+  --a2ui-textfield-border: var(--acme-border-width-thin) solid var(--acme-color-field-border);
+  --a2ui-textfield-color-border-focus: var(--acme-color-field-border-focus);
+  --a2ui-textfield-color-error: var(--acme-color-field-border-invalid);
+
+  --a2ui-font-family-title: var(--acme-font-family-sans);
+  --a2ui-font-size: var(--acme-typography-body-size);
+  --a2ui-font-size-xs: var(--acme-font-size-xs);
+  --a2ui-font-size-s: var(--acme-font-size-sm);
+  --a2ui-font-size-m: var(--acme-font-size-md);
+  --a2ui-font-size-l: var(--acme-font-size-lg);
+  --a2ui-font-size-xl: var(--acme-font-size-xl);
+  --a2ui-font-size-2xl: var(--acme-font-size-2xl);
+  --a2ui-line-height-headings: var(--acme-font-line-height-tight);
+  --a2ui-line-height-body: var(--acme-typography-body-line-height);
+  --a2ui-label-font-size: var(--acme-typography-label-size);
+  --a2ui-label-font-weight: var(--acme-typography-label-weight);
+  --a2ui-text-caption-color: var(--acme-color-text-secondary);
+  --a2ui-text-a-color: var(--acme-color-text-accent);
+
+  /* Row, Column and List hold the xds components, so their gaps are the spacing the
+     components keep between each other in the app. */
+  --a2ui-grid-base: var(--acme-space-2);
+  --a2ui-spacing-xs: var(--acme-space-1);
+  --a2ui-spacing-s: var(--acme-space-2);
+  --a2ui-spacing-m: var(--acme-space-3);
+  --a2ui-spacing-l: var(--acme-space-4);
+  --a2ui-spacing-xl: var(--acme-space-6);
+  --a2ui-row-gap: var(--acme-space-3);
+  --a2ui-column-gap: var(--acme-space-4);
+  --a2ui-list-gap: var(--acme-space-3);
+
+  --a2ui-card-background: var(--acme-color-background-surface);
+  --a2ui-card-border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
+  --a2ui-card-border-radius: var(--acme-radius-lg);
+  --a2ui-modal-background: var(--acme-color-dialog-background);
+  --a2ui-modal-border-radius: var(--acme-radius-xl);
+  --a2ui-modal-box-shadow: var(--acme-shadow-overlay);
+  --a2ui-modal-backdrop-bg: var(--acme-color-scrim);
+  --a2ui-divider-border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
+  --a2ui-icon-color: var(--acme-color-text-secondary);
+}
+
+/* A2UI's defaults also set the color scheme, unlayered: `:where(:root) { color-scheme: light
+   dark }`. An unlayered rule wins over any rule in a cascade layer, and the published library
+   keeps its own, which follow `data-theme`, in its `xds` layer, so the page would keep to the
+   system's mode. The library's rules are set again here, unlayered, as the tokens set them. */
+:root {
+  color-scheme: light dark;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* The basic catalog's controls are the browser's buttons and inputs, which keep the browser's
+   font unless the page resets them. The library resets only its own elements, so these take the
+   page's font here, as the xds components do. With no specificity, A2UI's own rules for them
+   win. */
+:where(
+    a2ui-basic-button,
+    a2ui-basic-textfield,
+    a2ui-checkbox,
+    a2ui-choicepicker,
+    a2ui-datetimeinput,
+    a2ui-modal,
+    a2ui-slider,
+    a2ui-tabs
+  )
+  :where(button, input, textarea) {
+  font: inherit;
+  letter-spacing: inherit;
+}

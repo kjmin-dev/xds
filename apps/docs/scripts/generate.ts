@@ -6,10 +6,11 @@
 //   scripts/components.ts, template.json,
 //   design/components.json, captures.json  ->  src/content/docs/components, src/generated
 //   install.sh                             ->  public/install.sh
+//   a2ui/generated/v1/*.json               ->  public/a2ui/v1, served at the catalogs' IDs
 //
 // Everything written here is ignored by git. Runs before `astro dev` and `astro build`.
 
-import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   type ColorToken,
@@ -119,13 +120,28 @@ async function docPage(
   source: string,
   destination: string,
   frontmatter: { title: string; description: string; order: number },
-  links: [RegExp, string][],
+  links: [RegExp, string | ((match: string, ...groups: string[]) => string)][],
 ) {
   let body = (await readFile(join(root, source), "utf8")).replace(/^# .*\n+/, "").trim();
-  for (const [pattern, replacement] of links) body = body.replace(pattern, replacement);
+  for (const [pattern, replacement] of links) {
+    body =
+      typeof replacement === "string"
+        ? body.replace(pattern, replacement)
+        : body.replace(pattern, replacement);
+  }
   assertNoBrokenLinks(source, body);
   await page(destination, frontmatter, body);
 }
+
+/**
+ * Where a guide shows a live example: an HTML comment, which GitHub does not draw, becomes the
+ * example's frame, as on the component pages (src/components/Demo.astro). The frame is written
+ * out because a guide is Markdown, not MDX; `data-demo` stays its first attribute for
+ * scripts/demo-frames.ts.
+ */
+const DEMO_MARKER = /<!-- demo: ([\w-]+) -->/g;
+const demoFrame = (_: string, name: string) =>
+  `<div style="border: 1px solid var(--sl-color-hairline); border-radius: var(--acme-radius-lg); overflow: hidden"><iframe data-demo="${name}" title="${name} example" src="/demo/${name}/" style="display: block; width: 100%; height: 8rem; border: 0"></iframe></div>`;
 
 // ---------------------------------------------------------------- tokens
 
@@ -502,6 +518,7 @@ const libraryLinks: [RegExp, string][] = [
   [/\]\(compose-library\.md(#[^)]+)?\)/g, "](/libraries/compose/$1)"],
   [/\]\(gpui-library\.md(#[^)]+)?\)/g, "](/libraries/gpui/$1)"],
   [/\]\(flutter-library\.md(#[^)]+)?\)/g, "](/libraries/flutter/$1)"],
+  [/\]\(a2ui-react\.md(#[^)]+)?\)/g, "](/libraries/a2ui-react/$1)"],
   // A design that is not built is read in the repository, not on the site.
   [/\]\(a2ui\.md(#[^)]+)?\)/g, `](${REPO}/docs/a2ui.md$1)`],
   [/\]\(cli\.md#xds-check-theme-file\)/g, "](/cli/commands/#xds-check-theme-file)"],
@@ -525,7 +542,7 @@ await guide(
       path: "commands",
       title: "Commands",
       description:
-        "Reference for xds list, create, add, themes, theme, tokens, components, contrast, check-theme, export-theme, and doctor.",
+        "Reference for xds list, create, add, themes, theme, tokens, components, contrast, check-theme, export-theme, doctor, and a2ui catalog.",
       take: ["Commands"],
     },
     {
@@ -597,12 +614,19 @@ for (const [index, entry] of [
     title: "Flutter (pub.dev)",
     description: "Install and customize xds_ui in Flutter apps.",
   },
+  {
+    source: "docs/a2ui-react.md",
+    path: "a2ui-react",
+    title: "A2UI for React (npm)",
+    description:
+      "Draw an agent's A2UI surfaces with the xds components: the catalogs, @xds/a2ui-react, and its recorded cases.",
+  },
 ].entries()) {
   await docPage(
     entry.source,
     `libraries/${entry.path}.md`,
     { title: entry.title, description: entry.description, order: index + 1 },
-    libraryLinks,
+    [...libraryLinks, [DEMO_MARKER, demoFrame]],
   );
 }
 
@@ -658,4 +682,11 @@ await tokens();
 await components();
 await mkdir(join(import.meta.dirname, "../public"), { recursive: true });
 await copyFile(join(root, "install.sh"), join(import.meta.dirname, "../public/install.sh"));
-console.log("docs: wrote the generated pages and public/install.sh");
+// A catalog's ID is the address it is served at, which an agent or a person may open to read it.
+const catalogs = join(import.meta.dirname, "../public/a2ui/v1");
+await rm(catalogs, { recursive: true, force: true });
+await mkdir(catalogs, { recursive: true });
+for (const file of await readdir(join(root, "a2ui/generated/v1"))) {
+  await copyFile(join(root, "a2ui/generated/v1", file), join(catalogs, file));
+}
+console.log("docs: wrote the generated pages, public/install.sh and public/a2ui/v1");

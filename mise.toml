@@ -250,6 +250,14 @@ description = "Install the web library's packages in new apps and compare their 
 depends = ["install"]
 run = "node npm/web/consumer.ts"
 
+# The A2UI extension's package, @xds/a2ui-react, in a new React app with A2UI's renderer, in
+# Google Chrome. It compares every recorded case there with the same case drawn from the sources,
+# since no scaffolded project has the extension. docs/a2ui-react.md says what it compares.
+[tasks."check:a2ui-react"]
+description = "Install the A2UI extension's package in a new React app and compare its recorded cases with the sources"
+depends = ["install"]
+run = "node npm/web/a2ui-consumer.ts"
+
 # The React Native package, in an Expo app and in apps on the oldest and newest React Native it
 # supports: it type-checks and bundles them, then compares their design previews on an Android
 # emulator. That needs a JDK and the Android SDK with an emulator system image;
@@ -291,6 +299,7 @@ description = "Run the libraries' consumer checks as CI does, without an emulato
 depends = ["install"]
 run = [
   "node npm/web/consumer.ts",
+  "node npm/web/a2ui-consumer.ts",
   "node npm/react-native/consumer.ts --skip-android",
   "node maven/consumer.ts --platforms desktop",
   "node pub-dev/consumer.ts --platforms render,android",

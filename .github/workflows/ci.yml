@@ -22,6 +22,10 @@ env:
   MISE_AUTO_INSTALL: "false"
 
 # Every job runs the same mise tasks a developer runs locally: `mise run check` is all of them.
+#
+# Caches are saved on main only, where every branch can read them; a pull request's would serve
+# that pull request alone, and the repository's caches share a limit of 10 GB, past which GitHub
+# drops the oldest.
 jobs:
   generated:
     name: Generated code and workflows
@@ -31,6 +35,7 @@ jobs:
       - uses: jdx/mise-action@v5
         with:
           install_args: node actionlint
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run check:generated
       - run: mise run check:workflows
 
@@ -43,7 +48,21 @@ jobs:
       - uses: jdx/mise-action@v5
         with:
           install_args: node pnpm
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      # The packages pnpm downloads. This job installs every one the lockfile names, so it is the
+      # one that saves them, and the other jobs only read them.
+      - id: pnpm-store
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
       - run: mise run check:js
+      - if: github.ref == 'refs/heads/main' && steps.pnpm-store.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.local/share/pnpm/store
+          key: ${{ steps.pnpm-store.outputs.cache-primary-key }}
 
   # @endif
   # @if desktop-gpui
@@ -58,7 +77,10 @@ jobs:
           # Node runs the xds test that compares `xds theme` with the TypeScript tool.
           # @endif
           install_args: rust node
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run check:rust
 
   desktop:
@@ -69,7 +91,10 @@ jobs:
       - uses: jdx/mise-action@v5
         with:
           install_args: rust
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run check:desktop
 
   # @endif
@@ -82,6 +107,12 @@ jobs:
       - uses: jdx/mise-action@v5
         with:
           install_args: node pnpm
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
       - run: mise run //desktop-electron:check
 
   # @endif
@@ -94,7 +125,15 @@ jobs:
       - uses: jdx/mise-action@v5
         with:
           install_args: rust node pnpm
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev
       - run: mise run //desktop-tauri:check
 
@@ -108,11 +147,10 @@ jobs:
       - uses: jdx/mise-action@v5
         with:
           install_args: java
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
       # Without a cache, Gradle spends a minute and a half downloading dependencies before it
       # builds anything, then builds everything. The key changes only with kotlin/, so a change
       # elsewhere restores the build cache of the same sources and every task comes from it.
-      # Only main saves: a pull request's entry would serve that pull request alone, and the
-      # entries are large.
       - id: gradle-cache
         uses: actions/cache/restore@v6
         with:
@@ -140,15 +178,18 @@ jobs:
       - uses: jdx/mise-action@v5
         with:
           install_args: flutter java
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
       # Avoid cold Maven Central downloads (which can hit HTTP 429 on shared runners) by reusing
       # the Gradle cache. Falls back to the Kotlin job's cache when no Flutter entry exists yet.
+      # The key follows the Android build alone: an entry is over 2 GB, and one more for each
+      # change elsewhere would push the other caches out.
       - id: gradle-cache
         uses: actions/cache/restore@v6
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-flutter-${{ runner.os }}-${{ hashFiles('flutter/app/android/**', 'mise.toml') }}
+          key: gradle-flutter-${{ runner.os }}-${{ hashFiles('flutter/app/android/**') }}
           restore-keys: |
             gradle-flutter-${{ runner.os }}-
             gradle-${{ runner.os }}-
@@ -185,6 +226,12 @@ jobs:
       - uses: jdx/mise-action@v5
         with:
           install_args: node pnpm
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
       - run: mise run check:docs
 
   # The Rust job tests xds on Linux. It ships for macOS and Windows as well, where paths and the
@@ -202,7 +249,10 @@ jobs:
       - uses: jdx/mise-action@v5
         with:
           install_args: rust node
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run check:cli
 
   # The libraries' external consumer checks (check:libraries), as far as they run without an
@@ -223,7 +273,15 @@ jobs:
       - uses: jdx/mise-action@v5
         with:
           install_args: rust node pnpm
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run check:library-web -- --frameworks ${{ matrix.framework }}
 
   # It builds every web package, which @xds/a2ui-react depends on, but scaffolds nothing.
@@ -235,6 +293,12 @@ jobs:
       - uses: jdx/mise-action@v5
         with:
           install_args: node pnpm
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
       - run: mise run check:a2ui-react
 
   library-react-native:
@@ -245,7 +309,15 @@ jobs:
       - uses: jdx/mise-action@v5
         with:
           install_args: rust node pnpm
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run check:library-react-native -- --skip-android
 
   library-compose:
@@ -256,7 +328,10 @@ jobs:
       - uses: jdx/mise-action@v5
         with:
           install_args: rust node java
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # The Kotlin job's cache: the projects the check makes take the same dependencies.
       - uses: actions/cache/restore@v6
         with:
@@ -276,8 +351,13 @@ jobs:
       - uses: jdx/mise-action@v5
         with:
           install_args: rust node
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
       - uses: Swatinem/rust-cache@v2
-      - run: mise run check:library-gpui
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # --no-verify: the consumer builds the packaged crates itself, as cargo's verification would
+      # a second time, with other settings. The release verifies them before it publishes.
+      - run: mise run check:library-gpui -- --no-verify
 
   # The design preview drawn off screen by flutter test, and the app built for Android; the
   # release builds it for the iOS simulator as well.
@@ -289,14 +369,17 @@ jobs:
       - uses: jdx/mise-action@v5
         with:
           install_args: rust node flutter java
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # The Flutter job's cache: the app the check makes takes the same Gradle dependencies.
       - uses: actions/cache/restore@v6
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-flutter-${{ runner.os }}-${{ hashFiles('flutter/app/android/**', 'mise.toml') }}
+          key: gradle-flutter-${{ runner.os }}-${{ hashFiles('flutter/app/android/**') }}
           restore-keys: |
             gradle-flutter-${{ runner.os }}-
             gradle-${{ runner.os }}-

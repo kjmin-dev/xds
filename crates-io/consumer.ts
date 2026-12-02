@@ -1,7 +1,7 @@
 // The GPUI library's external consumer check: what must pass before the crates join a release
 // (docs/library.md, L4).
 //
-//   node crates-io/consumer.ts [--skip-build] [--xds <binary>]
+//   node crates-io/consumer.ts [--skip-build] [--no-verify] [--xds <binary>]
 //
 // It builds the crates with build.ts, then consumes them from a new crate outside this
 // repository, which has nothing of xds's but its dependency on `xds-ui` at the release version,
@@ -18,6 +18,9 @@
 //
 // GPUI draws with Metal, so the check runs on macOS. `--xds <binary>` names the CLI to scaffold
 // and export with; by default it is built from this repository.
+//
+// `--no-verify` packages the crates without cargo building each of them first: the consumer
+// builds them from what was packaged anyway, which CI relies on; the release verifies them.
 
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -37,6 +40,7 @@ const THEMES: Theme[] = ["default", "brand"];
 const { values: options } = parseArgs({
   options: {
     "skip-build": { type: "boolean", default: false },
+    "no-verify": { type: "boolean", default: false },
     xds: { type: "string" },
   },
 });
@@ -212,7 +216,7 @@ const crates = options["skip-build"]
   ? (Object.fromEntries(
       CRATES.map((name) => [name, join(dist, "unpacked", `${name}-${version}`)]),
     ) as Record<Crate, string>)
-  : await buildCrates(dist, xds);
+  : await buildCrates(dist, xds, { verify: !options["no-verify"] });
 await rm(work, { recursive: true, force: true });
 await rm(out, { recursive: true, force: true });
 await mkdir(work, { recursive: true });

@@ -227,11 +227,12 @@ run = [
 ]
 
 [tasks."check:desktop"]
-description = "Lint, test, and build the desktop app and its UI crate (macOS)"
+description = "Lint and test the desktop app and its UI crate (macOS)"
 run = [
   "cargo clippy --package acme-desktop --package acme-ui --all-targets -- --deny warnings",
+  # The test builds link the app and the crate as the app's build does, and Clippy has checked
+  # the app's own code, so a third build would add nothing.
   "cargo test --package acme-desktop --package acme-ui",
-  "cargo build --package acme-desktop",
 ]
 
 # @endif

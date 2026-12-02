@@ -255,9 +255,14 @@ async function checkGpuiKit(unpacked: string) {
 
 /**
  * Builds the crates into `out`: `<crate>-<version>.crate` for each, and its contents unpacked in
- * `out/unpacked/<crate>-<version>`. Returns the unpacked directories.
+ * `out/unpacked/<crate>-<version>`. Returns the unpacked directories. Without `verify`, cargo
+ * packages the crates without building them, for a caller that builds what it unpacks.
  */
-export async function buildCrates(out: string, xds: string): Promise<Record<Crate, string>> {
+export async function buildCrates(
+  out: string,
+  xds: string,
+  { verify = true }: { verify?: boolean } = {},
+): Promise<Record<Crate, string>> {
   if (process.platform !== "darwin") {
     throw new Error("The GPUI crates are built and checked on macOS, where GPUI draws.");
   }
@@ -270,7 +275,7 @@ export async function buildCrates(out: string, xds: string): Promise<Record<Crat
   const { command, env } = cargo();
   const packages = CRATES.flatMap((name) => ["--package", name]);
   // Each crate is built from its packaged sources, against the other one as packaged.
-  run(command, ["package", ...packages], project, env);
+  run(command, ["package", ...(verify ? [] : ["--no-verify"]), ...packages], project, env);
 
   const packaged = join(env.CARGO_TARGET_DIR ?? "", "package");
   const unpacked = join(out, "unpacked");

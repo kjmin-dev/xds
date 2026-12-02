@@ -9,6 +9,7 @@
     "apps/mobile/app/bench.tsx",
     "apps/mobile/src/Bench.tsx",
     "tools/deploy",
+    "tools/ci",
     "npm",
     "maven",
     "crates-io",

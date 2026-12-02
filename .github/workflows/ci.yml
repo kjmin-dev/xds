@@ -4,10 +4,15 @@ on:
   push:
     branches: [main]
   pull_request:
+  # By hand, every job runs.
+  workflow_dispatch:
 
+# A push replaces the run of the one before it on a pull request. On main every run finishes,
+# each in a group of its own, since a queued run would otherwise give way to the next: each
+# checks what its push changed, which the next one does not look at again.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -22,7 +27,45 @@ env:
   MISE_AUTO_INSTALL: "false"
 
 # Every job runs the same mise tasks a developer runs locally: `mise run check` is all of them.
+#
+# Caches are saved on main only, where every branch can read them; a pull request's would serve
+# that pull request alone, and the repository's caches share a limit of 10 GB, past which GitHub
+# drops the oldest.
 jobs:
+  # @if template
+  # Which jobs the change needs: tools/ci/src/affected.ts says how it decides. A pull request runs
+  # the libraries' consumer checks with --quick, which leaves out pictures of the custom theme
+  # that the default theme's already cover (docs/library.md); a push to main runs them whole, for
+  # what it changed since the push before, and a run by hand runs every job whole.
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+      web: ${{ steps.plan.outputs.web }}
+      quick: ${{ steps.plan.outputs.quick }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # A pull request's merge commit and the base it merges into; on main, the history back
+          # to the push before.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: node
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          case "$EVENT" in
+            pull_request) node tools/ci/src/affected.ts --base HEAD^1 --quick ;;
+            push) node tools/ci/src/affected.ts --base "$BEFORE" ;;
+            *) node tools/ci/src/affected.ts --all ;;
+          esac
+
+  # @endif
   generated:
     name: Generated code and workflows
     runs-on: ubuntu-latest
@@ -31,22 +74,81 @@ jobs:
       - uses: jdx/mise-action@v5
         with:
           install_args: node actionlint
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run check:generated
       - run: mise run check:workflows
 
   # @if js-workspace
   js:
     name: TypeScript
+    # @if template
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'js')
+    # @endif
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
           install_args: node pnpm
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      # The packages pnpm downloads. This job installs every one the lockfile names, so it is the
+      # one that saves them, and the other jobs only read them.
+      - id: pnpm-store
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
       - run: mise run check:js
+      - if: github.ref == 'refs/heads/main' && steps.pnpm-store.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.local/share/pnpm/store
+          key: ${{ steps.pnpm-store.outputs.cache-primary-key }}
+
+  # @endif
+  # @if template
+  # The CLI that the libraries' consumer checks scaffold with, and the npm packages they install,
+  # built once for all of them.
+  build:
+    name: CLI and npm packages
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'build')
+    runs-on: ubuntu-latest
+    env:
+      # The binary is run, never debugged, and travels to the other jobs as an artifact.
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: rust node pnpm
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo build --package xds
+      - run: mise run build:packages
+      # A tarball keeps the binary executable, which an artifact's zip does not.
+      - run: tar -czf ci-build.tar.gz target/debug/xds npm/dist/web npm/dist/react-native
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ci-build
+          path: ci-build.tar.gz
+          if-no-files-found: error
+          retention-days: 1
 
   # @endif
   # @if desktop-gpui
+  # @if template
+  # It runs for every change: the CLI's tests read every file of the template.
+  # @endif
   rust:
     name: Rust
     runs-on: ubuntu-latest
@@ -58,43 +160,84 @@ jobs:
           # Node runs the xds test that compares `xds theme` with the TypeScript tool.
           # @endif
           install_args: rust node
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run check:rust
 
   desktop:
     name: Desktop (macOS)
+    # @if template
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'desktop')
+    # @endif
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
           install_args: rust
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run check:desktop
 
   # @endif
   # @if desktop-electron
+  # On Linux, where runners are many, rather than on macOS, where they are few: the shell and its
+  # check are the same on both.
   desktop-electron:
     name: Electron
-    runs-on: macos-latest
+    # @if template
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'desktop-electron')
+    # @endif
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
           install_args: node pnpm
-      - run: mise run //desktop-electron:check
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      # Ubuntu 24.04 keeps programs from making the user namespaces that Chromium's sandbox
+      # needs, so the shell would not start with its sandbox, as it runs on a desktop.
+      - run: |
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+      # The shell opens windows, on a display of its own.
+      - run: xvfb-run --auto-servernum mise run //desktop-electron:check
 
   # @endif
   # @if desktop-tauri
   desktop-tauri:
     name: Tauri
+    # @if template
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'desktop-tauri')
+    # @endif
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
           install_args: rust node pnpm
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev
       - run: mise run //desktop-tauri:check
 
@@ -102,17 +245,20 @@ jobs:
   # @if kotlin-compose
   kotlin:
     name: Kotlin
+    # @if template
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'kotlin')
+    # @endif
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
           install_args: java
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
       # Without a cache, Gradle spends a minute and a half downloading dependencies before it
       # builds anything, then builds everything. The key changes only with kotlin/, so a change
       # elsewhere restores the build cache of the same sources and every task comes from it.
-      # Only main saves: a pull request's entry would serve that pull request alone, and the
-      # entries are large.
       - id: gradle-cache
         uses: actions/cache/restore@v6
         with:
@@ -134,21 +280,28 @@ jobs:
   # @if dart-flutter
   flutter:
     name: Flutter (Android and widget goldens)
+    # @if template
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'flutter')
+    # @endif
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
           install_args: flutter java
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
       # Avoid cold Maven Central downloads (which can hit HTTP 429 on shared runners) by reusing
       # the Gradle cache. Falls back to the Kotlin job's cache when no Flutter entry exists yet.
+      # The key follows the Android build alone: an entry is over 2 GB, and one more for each
+      # change elsewhere would push the other caches out.
       - id: gradle-cache
         uses: actions/cache/restore@v6
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-flutter-${{ runner.os }}-${{ hashFiles('flutter/app/android/**', 'mise.toml') }}
+          key: gradle-flutter-${{ runner.os }}-${{ hashFiles('flutter/app/android/**') }}
           restore-keys: |
             gradle-flutter-${{ runner.os }}-
             gradle-${{ runner.os }}-
@@ -179,18 +332,28 @@ jobs:
   # @if template
   docs:
     name: Documentation site
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'docs')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
           install_args: node pnpm
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
       - run: mise run check:docs
 
   # The Rust job tests xds on Linux. It ships for macOS and Windows as well, where paths and the
   # terminal differ.
   cli:
     name: CLI (${{ matrix.os }})
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'cli')
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -202,61 +365,103 @@ jobs:
       - uses: jdx/mise-action@v5
         with:
           install_args: rust node
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run check:cli
 
   # The libraries' external consumer checks (check:libraries), as far as they run without an
   # emulator or macOS, and the GPUI library's, which runs on macOS, so that a change that breaks a
   # library fails here rather than in the release, which runs them whole before it publishes.
-  # Each builds the CLI to scaffold its reference projects.
+  # They scaffold their reference projects with the CLI of the build job, and the npm ones install
+  # its packages.
   library-web:
     name: Web library (${{ matrix.framework }})
+    needs: [plan, build]
+    if: needs.plan.outputs.web != '[]'
     runs-on: ubuntu-latest
     # The check takes over half an hour on a runner, nearly all of it in each framework's
-    # captures, so the frameworks run side by side.
+    # captures, so the frameworks run side by side: those the change touches.
     strategy:
       fail-fast: false
       matrix:
-        framework: [react, solid, vue, svelte]
+        framework: ${{ fromJSON(needs.plan.outputs.web) }}
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
-          install_args: rust node pnpm
-      - uses: Swatinem/rust-cache@v2
-      - run: mise run check:library-web -- --frameworks ${{ matrix.framework }}
+          install_args: node pnpm
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - uses: actions/download-artifact@v8
+        with:
+          name: ci-build
+      - run: tar -xzf ci-build.tar.gz
+      - run: >-
+          mise run check:library-web -- --frameworks ${{ matrix.framework }}
+          --skip-build --xds target/debug/xds ${{ needs.plan.outputs.quick }}
 
-  # It builds every web package, which @xds/a2ui-react depends on, but scaffolds nothing.
+  # It installs every web package, which @xds/a2ui-react depends on, but scaffolds nothing.
   a2ui-react:
     name: A2UI extension
+    needs: [plan, build]
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'a2ui-react')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
           install_args: node pnpm
-      - run: mise run check:a2ui-react
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - uses: actions/download-artifact@v8
+        with:
+          name: ci-build
+      - run: tar -xzf ci-build.tar.gz
+      - run: mise run check:a2ui-react -- --skip-build
 
   library-react-native:
     name: React Native library
+    needs: [plan, build]
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'library-react-native')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
-          install_args: rust node pnpm
-      - uses: Swatinem/rust-cache@v2
-      - run: mise run check:library-react-native -- --skip-android
+          install_args: node pnpm
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - uses: actions/download-artifact@v8
+        with:
+          name: ci-build
+      - run: tar -xzf ci-build.tar.gz
+      - run: mise run check:library-react-native -- --skip-android --skip-build --xds target/debug/xds
 
   library-compose:
     name: Compose library
+    needs: [plan, build]
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'library-compose')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
-          install_args: rust node java
-      - uses: Swatinem/rust-cache@v2
+          install_args: node java
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
       # The Kotlin job's cache: the projects the check makes take the same dependencies.
       - uses: actions/cache/restore@v6
         with:
@@ -265,40 +470,86 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ runner.os }}-${{ hashFiles('kotlin/**') }}
           restore-keys: gradle-${{ runner.os }}-
-      - run: mise run check:library-compose -- --platforms desktop
+      - uses: actions/download-artifact@v8
+        with:
+          name: ci-build
+      - run: tar -xzf ci-build.tar.gz
+      - run: mise run check:library-compose -- --platforms desktop --xds target/debug/xds
 
-  # GPUI draws the design preview with Metal, off screen.
+  # GPUI draws the design preview with Metal, off screen. It builds its own CLI, for macOS.
   library-gpui:
     name: GPUI library (macOS)
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'library-gpui')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
           install_args: rust node
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
       - uses: Swatinem/rust-cache@v2
-      - run: mise run check:library-gpui
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # --no-verify: the consumer builds the packaged crates itself, as cargo's verification would
+      # a second time, with other settings. The release verifies them before it publishes.
+      - run: mise run check:library-gpui -- --no-verify ${{ needs.plan.outputs.quick }}
 
   # The design preview drawn off screen by flutter test, and the app built for Android; the
   # release builds it for the iOS simulator as well.
   library-flutter:
     name: Flutter library
+    needs: [plan, build]
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'library-flutter')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
-          install_args: rust node flutter java
-      - uses: Swatinem/rust-cache@v2
+          install_args: node flutter java
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
       # The Flutter job's cache: the app the check makes takes the same Gradle dependencies.
       - uses: actions/cache/restore@v6
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-flutter-${{ runner.os }}-${{ hashFiles('flutter/app/android/**', 'mise.toml') }}
+          key: gradle-flutter-${{ runner.os }}-${{ hashFiles('flutter/app/android/**') }}
           restore-keys: |
             gradle-flutter-${{ runner.os }}-
             gradle-${{ runner.os }}-
-      - run: mise run check:library-flutter -- --platforms render,android
+      - uses: actions/download-artifact@v8
+        with:
+          name: ci-build
+      - run: tar -xzf ci-build.tar.gz
+      - run: mise run check:library-flutter -- --platforms render,android --xds target/debug/xds
+
+  # The one check the main branch requires. It fails when a job failed or was cancelled, and
+  # passes when every other job passed or was not needed.
+  ci:
+    name: CI
+    needs:
+      - plan
+      - generated
+      - js
+      - build
+      - rust
+      - desktop
+      - desktop-electron
+      - desktop-tauri
+      - kotlin
+      - flutter
+      - docs
+      - cli
+      - library-web
+      - a2ui-react
+      - library-react-native
+      - library-compose
+      - library-gpui
+      - library-flutter
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
   # @endif

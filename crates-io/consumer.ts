@@ -1,7 +1,7 @@
 // The GPUI library's external consumer check: what must pass before the crates join a release
 // (docs/library.md, L4).
 //
-//   node crates-io/consumer.ts [--skip-build] [--xds <binary>]
+//   node crates-io/consumer.ts [--skip-build] [--no-verify] [--quick] [--xds <binary>]
 //
 // It builds the crates with build.ts, then consumes them from a new crate outside this
 // repository, which has nothing of xds's but its dependency on `xds-ui` at the release version,
@@ -18,6 +18,12 @@
 //
 // GPUI draws with Metal, so the check runs on macOS. `--xds <binary>` names the CLI to scaffold
 // and export with; by default it is built from this repository.
+//
+// `--no-verify` packages the crates without cargo building each of them first: the consumer
+// builds them from what was packaged anyway, which CI relies on; the release verifies them.
+// `--quick`, which CI passes on a pull request, draws the custom theme on the first page of the
+// preview and every overlay rather than on every page: a theme sets colors and nothing else, and
+// the default theme has been compared on every page.
 
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -37,6 +43,8 @@ const THEMES: Theme[] = ["default", "brand"];
 const { values: options } = parseArgs({
   options: {
     "skip-build": { type: "boolean", default: false },
+    "no-verify": { type: "boolean", default: false },
+    quick: { type: "boolean", default: false },
     xds: { type: "string" },
   },
 });
@@ -193,9 +201,11 @@ async function compare(
 function checkThemed(drawn: Map<Theme, Map<string, Buffer>>) {
   const plain = drawn.get("default") ?? new Map<string, Buffer>();
   const branded = drawn.get("brand") ?? new Map<string, Buffer>();
-  const same = [...plain].filter(([name, picture]) => branded.get(name)?.equals(picture));
-  console.log(`the custom theme changes ${plain.size - same.length} of ${plain.size} pictures`);
-  if (same.length === plain.size) {
+  // With --quick the custom theme is drawn on fewer pictures than the default one.
+  const both = [...plain].filter(([name]) => branded.has(name));
+  const same = both.filter(([name, picture]) => branded.get(name)?.equals(picture));
+  console.log(`the custom theme changes ${both.length - same.length} of ${both.length} pictures`);
+  if (same.length === both.length) {
     differences++;
     console.log("  the custom theme changed nothing");
   }
@@ -212,7 +222,7 @@ const crates = options["skip-build"]
   ? (Object.fromEntries(
       CRATES.map((name) => [name, join(dist, "unpacked", `${name}-${version}`)]),
     ) as Record<Crate, string>)
-  : await buildCrates(dist, xds);
+  : await buildCrates(dist, xds, { verify: !options["no-verify"] });
 await rm(work, { recursive: true, force: true });
 await rm(out, { recursive: true, force: true });
 await mkdir(work, { recursive: true });
@@ -237,15 +247,16 @@ const consumer = await consumerCrate(xds, reference, crates, version);
 const drawn = new Map<Theme, Map<string, Buffer>>();
 for (const theme of THEMES) {
   const scaffolded = join(work, `scaffold-${theme}`);
+  const pages = options.quick && theme === "brand" ? ["--pages", "1"] : [];
   await writeFile(tokensFile, theme === "brand" ? brandTokens : defaultTokens);
   run(
     command,
-    ["run", "--package", "xds-ui", "--example", "render_preview", "--", scaffolded],
+    ["run", "--package", "xds-ui", "--example", "render_preview", "--", scaffolded, ...pages],
     reference,
     env,
   );
   const library = join(work, `library-${theme}`);
-  run(command, ["run", "--", library], consumer, { ...env, XDS_CONSUMER_THEME: theme });
+  run(command, ["run", "--", library, ...pages], consumer, { ...env, XDS_CONSUMER_THEME: theme });
   const drawnByLibrary = await pictures(library);
   drawn.set(theme, drawnByLibrary);
   await compare(`${theme} theme`, await pictures(scaffolded), drawnByLibrary);

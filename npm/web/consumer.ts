@@ -19,6 +19,8 @@
 // type-check there and draw what the package draws.
 //
 // `--xds <binary>` names the CLI to scaffold with; by default it is built from this repository.
+// `--quick`, which CI passes on a pull request, leaves out the custom theme where it meets a way
+// of taking the components that the default theme already shows to draw alike (QUICK).
 
 import { execFileSync } from "node:child_process";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -49,6 +51,7 @@ const { values: options } = parseArgs({
     frameworks: { type: "string", default: "react,solid,vue,svelte" },
     "skip-build": { type: "boolean", default: false },
     xds: { type: "string" },
+    quick: { type: "boolean", default: false },
   },
 });
 const frameworks = options.frameworks.split(",") as Framework[];
@@ -62,6 +65,20 @@ const out = join(tmpdir(), "xds-consumer-compare");
  * or a shade off across a larger area, as a rounded color would be.
  */
 const TOLERANCE: Tolerance = { delta: 8, pixels: 16 };
+
+/**
+ * What `--quick` leaves out. A theme sets colors and nothing else, so it is compared at every
+ * width and in both modes with the finished stylesheet, and the other ways of taking the
+ * components are compared with the default theme. The custom theme is compared with Tailwind CSS
+ * as well, at one width, since its stylesheet orders its layers with Tailwind's; the ejected
+ * copies read the theme's colors from the same variables as the package's components do.
+ */
+function leftOutWhenQuick(label: string, width: number) {
+  return (
+    label === "ejected, custom theme" ||
+    (label === "with Tailwind, custom theme" && width !== WIDTHS[0])
+  );
+}
 
 /** The scaffolded app each framework's package is compared with, and its target. */
 const SCAFFOLDED: Record<Framework, { dir: string; target: string }> = {
@@ -486,6 +503,7 @@ try {
         : []),
     ] as const) {
       for (const width of WIDTHS) {
+        if (options.quick && leftOutWhenQuick(label, width)) continue;
         for (const theme of THEMES) {
           const key = `${reference} ${width} ${theme}`;
           const both = async (tab = page) =>

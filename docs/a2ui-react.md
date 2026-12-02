@@ -95,4 +95,4 @@ Import it after `@xds/react/styles.css`. An app that sets one of the `--a2ui-*` 
 
 - **The catalogs.** `mise run check:generated` fails when a document is older than the contract. A test validates each document against A2UI's own definition of a catalog, loads it into the renderer's core and checks that the core writes it back unchanged.
 - **The cases.** The package's browser tests replay every case through the renderer, in Google Chrome, and check what is on screen, the actions sent and the data model.
-- **A consumer.** `mise run check:a2ui-react` packs the package with `@xds/react`, installs them with npm in a new React app outside the repository, and compares every case there, pixel by pixel, with the same case drawn from the sources, at a desktop and a phone width in both color modes. CI runs it on every change.
+- **A consumer.** `mise run check:a2ui-react` packs the package with `@xds/react`, installs them with npm in a new React app outside the repository, and compares every case there, pixel by pixel, with the same case drawn from the sources, at a desktop and a phone width in both color modes. CI runs it for every change that can reach it.

@@ -113,7 +113,7 @@ An option passed to the component wins over the closest `Defaults`. A `Defaults`
 - repeats the comparison with a custom theme ([`npm/web/consumer/brand.json`](../npm/web/consumer/brand.json), which the web library's check uses too). The library's app gives the theme widget the constant `xds export-theme --format flutter` writes. The scaffolded project draws it with its token build. The check fails if the custom theme changes none of the library's pictures, which would show only that both sides ignore it;
 - builds the app, which shows the design preview in the custom theme, for Android, and on macOS for the iOS simulator. That compiles the package's Dart with the app's, and its native part from the package as pub.dev serves it.
 
-CI runs the comparison and the Android build on every change, on Linux. The release workflow runs them with the release's own CLI, builds the app for the iOS simulator on macOS, keeps the directory it checked as the run's `flutter-package` artifact, and publishes it with `node pub-dev/publish.ts` once both pass.
+CI runs the comparison and the Android build for every change that can reach the package, on Linux. The release workflow runs them with the release's own CLI, builds the app for the iOS simulator on macOS, keeps the directory it checked as the run's `flutter-package` artifact, and publishes it with `node pub-dev/publish.ts` once both pass.
 
 ## How the package is published
 

@@ -75,6 +75,8 @@
   --a2ui-modal-backdrop-bg: var(--acme-color-scrim);
   --a2ui-divider-border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
   --a2ui-icon-color: var(--acme-color-text-secondary);
+  --a2ui-image-icon-size: var(--acme-size-icon-lg);
+  --a2ui-image-avatar-size: var(--acme-size-avatar-lg);
 }
 
 /* A2UI's defaults also set the color scheme, unlayered: `:where(:root) { color-scheme: light
@@ -110,4 +112,39 @@
   :where(button, input, textarea) {
   font: inherit;
   letter-spacing: inherit;
+}
+
+/* What xds draws in place of the basic catalog's components (basic.tsx) around the xds ones: a
+   control with the message of a failing check under it, a group of checkboxes, the panel under
+   a row of tabs, a modal's trigger and a vertical divider. In a cascade layer of their own, as
+   the library's styles are, so that an app's styles win. */
+@layer acme-a2ui {
+  .acme-a2ui-field,
+  .acme-a2ui-tabs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-2);
+    min-width: 0;
+  }
+
+  .acme-a2ui-tabs {
+    gap: var(--acme-space-4);
+  }
+
+  /* The message's live region stays in the page, so that a message is announced when it
+     appears, and takes back the gap before it while it is empty. */
+  .acme-a2ui-check-error:empty {
+    margin-top: calc(var(--acme-space-2) * -1);
+  }
+
+  /* The trigger is laid out where the basic Modal stands; the wrapper only hears its presses. */
+  .acme-a2ui-trigger {
+    display: contents;
+  }
+
+  .acme-a2ui-divider--vertical {
+    width: var(--acme-border-width-thin);
+    height: auto;
+    align-self: stretch;
+  }
 }

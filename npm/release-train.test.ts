@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
-import { CHANNELS, npmDistTag } from "./channels.ts";
+import { CHANNELS, EXTENSIONS, npmDistTag } from "./channels.ts";
 import { releaseVersion } from "./release-version.ts";
 
 const root = resolve(import.meta.dirname, "..");
@@ -16,8 +16,11 @@ function workflowJob(yaml: string, name: string): string {
   return match[1] ?? "";
 }
 
+/** Every channel and every extension: each is published from the same tag. */
+const RELEASED = [...Object.values(CHANNELS), ...Object.values(EXTENSIONS)];
+
 test("every channel declares an explicit stability level and a reason when preview", () => {
-  for (const channel of Object.values(CHANNELS)) {
+  for (const channel of RELEASED) {
     assert.ok(channel.stability === "stable" || channel.stability === "preview");
     assert.ok(channel.packages.length > 0, `${channel.id} must declare at least one package`);
     if (channel.stability === "preview") {
@@ -41,7 +44,7 @@ test("npmDistTag maps prereleases to next, preview channels to preview, and stab
 
 test("every channel's documentation names its packages and declared stability level", async () => {
   const overview = await readFile(join(root, "docs/library.md"), "utf8");
-  for (const channel of Object.values(CHANNELS)) {
+  for (const channel of RELEASED) {
     const doc = await readFile(join(root, channel.doc), "utf8");
     assert.ok(
       doc.includes(`\`${channel.stability}\``),
@@ -59,7 +62,7 @@ test("every channel's documentation names its packages and declared stability le
 
 test("release.yml publishes and rehearses every channel from the same tag", async () => {
   const yaml = await readFile(join(root, ".github/workflows/release.yml"), "utf8");
-  for (const channel of Object.values(CHANNELS)) {
+  for (const channel of RELEASED) {
     const block = workflowJob(yaml, channel.releaseJob);
     assert.ok(
       block.includes("if: github.event_name == 'push'"),
@@ -68,6 +71,19 @@ test("release.yml publishes and rehearses every channel from the same tag", asyn
     assert.ok(
       block.includes("if: github.event_name != 'push'") && block.includes("--dry-run"),
       `${channel.releaseJob} must rehearse publishing with --dry-run`,
+    );
+  }
+});
+
+test("an extension publishes only after the channel it is built on", async () => {
+  const yaml = await readFile(join(root, ".github/workflows/release.yml"), "utf8");
+  for (const extension of Object.values(EXTENSIONS)) {
+    const block = workflowJob(yaml, extension.releaseJob);
+    const needs = block.match(/^ {4}needs: (.+)$/m)?.[1] ?? "";
+    const jobs = needs.replace(/[[\]\s]/g, "").split(",");
+    assert.ok(
+      jobs.includes(CHANNELS[extension.channel].releaseJob),
+      `${extension.releaseJob} must need ${CHANNELS[extension.channel].releaseJob}`,
     );
   }
 });

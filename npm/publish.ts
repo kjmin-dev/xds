@@ -1,6 +1,6 @@
-// Publishes one channel's npm packages for a release, or rehearses it:
+// Publishes one channel's or extension's npm packages for a release, or rehearses it:
 //
-//   node npm/publish.ts <web|react-native> [--dry-run]
+//   node npm/publish.ts <web|react-native|a2ui-react> [--dry-run]
 //
 // Every package is under the @xds scope: nothing of xds is published under a name of its own.
 // The packages are the ones the channel's build wrote under npm/dist, and they go out in
@@ -17,14 +17,14 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { CHANNELS as RELEASE_CHANNELS, npmDistTag } from "./channels.ts";
+import { EXTENSIONS, CHANNELS as RELEASE_CHANNELS, npmDistTag } from "./channels.ts";
 import { releaseVersion } from "./release-version.ts";
 
 const root = resolve(import.meta.dirname, "..");
 const dist = join(root, "npm/dist");
 const REGISTRY = "https://registry.npmjs.org/";
 
-type Channel = { id: "web" | "react-native"; packages: () => Promise<string[]> };
+type Channel = { id: "web" | "react-native" | "a2ui-react"; packages: () => Promise<string[]> };
 
 const CHANNELS: Record<string, Channel> = {
   // The tokens, then what the frameworks share, then the frameworks.
@@ -36,6 +36,11 @@ const CHANNELS: Record<string, Channel> = {
   "react-native": {
     id: "react-native",
     packages: async () => [join(dist, "react-native/package")],
+  },
+  // Built with the web packages, into npm/dist/web, and published after them.
+  "a2ui-react": {
+    id: "a2ui-react",
+    packages: async () => [join(dist, "web", "a2ui")],
   },
 };
 
@@ -50,7 +55,10 @@ if (!channel || positionals.length !== 1) {
 }
 const dryRun = values["dry-run"];
 const version = await releaseVersion(root);
-const tag = npmDistTag(RELEASE_CHANNELS[channel.id].stability, version);
+const tag = npmDistTag(
+  (channel.id === "a2ui-react" ? EXTENSIONS[channel.id] : RELEASE_CHANNELS[channel.id]).stability,
+  version,
+);
 
 // GitHub Actions gives a secret that is not set as an empty variable.
 const token = process.env.NPM_TOKEN || undefined;

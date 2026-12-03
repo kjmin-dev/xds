@@ -380,7 +380,11 @@ function checkJavaScript(app: App, expo: boolean) {
   }
 }
 
-/** Builds an app's release APK for this machine's processor. */
+/**
+ * Builds an app's release APK for this machine's processor. Every build comes before the
+ * emulator starts, and leaves no Gradle daemon behind to hold the memory the emulator needs, nor
+ * the Kotlin daemon, which stops with the last Gradle daemon that uses it (maven/consumer.ts).
+ */
 function assemble(android: string, rebundle = false): string {
   run(
     join(android, "gradlew"),
@@ -388,6 +392,7 @@ function assemble(android: string, rebundle = false): string {
       ...(rebundle ? [":app:createBundleReleaseJsAndAssets", "--rerun"] : []),
       ":app:assembleRelease",
       `-PreactNativeArchitectures=${ABI}`,
+      "--no-daemon",
       "--console=plain",
       "--quiet",
     ],

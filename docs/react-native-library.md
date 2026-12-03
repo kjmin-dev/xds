@@ -130,7 +130,7 @@ An option passed to the component wins over the closest `Defaults`. A `Defaults`
 - an Expo app on the template's Expo SDK and React Native 0.88: the scaffolded project's app, with its imports of the project's packages turned into imports of the library;
 - a React Native 0.88 app and a React Native 0.86 app without Expo, made from the React Native template, with only the required peers. They show the same design screen, without the glass section's benchmark, which needs Reanimated.
 
-Each app is type-checked with its own TypeScript and bundled by Metro for iOS and Android. Then each is built for Android and run on an emulator that the check makes from an installed system image and deletes afterwards. Every section of the design preview and every overlay is compared, pixel by pixel, in both modes:
+Each app is type-checked with its own TypeScript and bundled by Metro for iOS and Android. Then each is built for Android and run on an emulator that the check makes from an installed system image and deletes afterwards. The builds keep no Gradle daemon, and so no Kotlin daemon, running once they finish: on CI's runners, memory the daemons keep makes the emulator's pictures slower. Every section of the design preview and every overlay is compared, pixel by pixel, in both modes:
 
 - the Expo app's screens with those of a project that `xds create` makes from this repository under the name `xds`;
 - the React Native 0.86 app's screens with the React Native 0.88 app's;

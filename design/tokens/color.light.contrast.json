@@ -1,0 +1,55 @@
+{
+  "$description": "What changes at more contrast, in light mode: the setting a person turns on for text and edges that stand out more (prefers-contrast: more on the web, Increase Contrast on iOS and macOS, High contrast text on Android). Only tokens of color.light.json, each by a stronger step of the same ramp.",
+  "color": {
+    "text": {
+      "secondary": {
+        "$type": "color",
+        "$value": "{palette.neutral.700}"
+      },
+      "tertiary": {
+        "$type": "color",
+        "$value": "{palette.neutral.700}"
+      },
+      "disabled": {
+        "$type": "color",
+        "$value": "{palette.neutral.500}"
+      },
+      "accent": {
+        "$type": "color",
+        "$value": "{palette.accent.700}"
+      }
+    },
+    "border": {
+      "default": {
+        "$type": "color",
+        "$value": "{palette.neutral.500}"
+      },
+      "control": {
+        "$type": "color",
+        "$value": "{palette.neutral.600}"
+      },
+      "strong": {
+        "$type": "color",
+        "$value": "{palette.neutral.700}"
+      },
+      "focus": {
+        "$type": "color",
+        "$value": "{palette.accent.700}"
+      }
+    },
+    "accent": {
+      "default": {
+        "$type": "color",
+        "$value": "{palette.accent.700}"
+      },
+      "hover": {
+        "$type": "color",
+        "$value": "{palette.accent.800}"
+      },
+      "pressed": {
+        "$type": "color",
+        "$value": "{palette.accent.900}"
+      }
+    }
+  }
+}

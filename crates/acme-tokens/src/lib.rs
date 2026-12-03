@@ -36,6 +36,24 @@ pub enum Mode {
     Dark,
 }
 
+/// The contrast the colors are drawn at: standard, or the more a person asks the system for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum Contrast {
+    #[default]
+    Standard,
+    More,
+}
+
+impl MoreContrast {
+    /// The color tokens at more contrast for one [`Mode`].
+    pub const fn colors(&self, mode: Mode) -> &Colors {
+        match mode {
+            Mode::Light => &self.light,
+            Mode::Dark => &self.dark,
+        }
+    }
+}
+
 impl Theme {
     /// The color tokens for one [`Mode`].
     pub const fn colors(&self, mode: Mode) -> &Colors {

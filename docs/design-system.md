@@ -52,6 +52,7 @@ Generated files are committed to the repository. CI runs `mise run check:generat
 | A pressable area is at least 24px (2.5.8); touch follows iOS 44pt and Android 48dp | Size tokens are separated by input device. Touch uses 48, satisfying both platform guidelines |
 | A focus indicator is at least 2px thick (2.4.13) | Focus ring width and offset are defined as tokens |
 | People can enlarge text (1.4.4) | Mobile respects the system text size setting, and controls set a minimum height rather than a fixed height |
+| A person's request for more contrast is respected | Each client switches to the more-contrast colors on the platform's setting, and the token build checks every pairing at both contrasts. The web also draws with the system's own colors in forced-colors mode. See [More contrast](#more-contrast) |
 | Reduced-motion settings are respected | When reduced motion is active, the spinner pulses slowly instead of rotating, and presses, switches, and sheets change state without animating. The Compose desktop app is the exception, since the JVM cannot read the OS setting |
 
 The three-tier token structure follows the same model used in Material Design 3 (reference, system, component) and GitHub Primer (base, functional, component).
@@ -64,6 +65,7 @@ The three-tier token structure follows the same model used in Material Design 3 
 | --- | --- |
 | `palette.json` | Six raw color ramps referenced by other tokens. Excluded from generated platform code. The accent and neutral ramps come from the active theme |
 | `color.light.json`, `color.dark.json` | Semantic colors and component colors. Every token name must exist in both modes |
+| `color.light.contrast.json`, `color.dark.contrast.json` | The colors that more contrast changes, laid over the mode's file. See [More contrast](#more-contrast) |
 | `base.json` | Space, radius, border, focus, type, motion, and shadow tokens, plus the scrim color |
 | `size.pointer.json`, `size.touch.json` | Control sizes per input device |
 
@@ -126,6 +128,28 @@ node tools/design-build/src/make-theme.ts coral --hue 25 --chroma 0.9 --descript
 ```
 
 The status ramps (red, green, amber, blue) remain fixed across themes so that warnings and errors look consistent regardless of the active accent color.
+
+### More contrast
+
+A person who finds the standard colors hard to tell apart can ask the system for more contrast. Every client then draws a second set of colors: secondary and tertiary text as dark as body text allows, borders that stand out, and in light mode a deeper accent. `color.light.contrast.json` and `color.dark.contrast.json` hold only the tokens that change. The build lays each one over its mode's file and resolves the aliases again, so a component color that refers to one of them (a field's border, a switch's track) changes with it.
+
+| Client | The system's setting | The app's own choice |
+| --- | --- | --- |
+| Web | `prefers-contrast: more`: Increase Contrast on macOS and iOS, a contrast theme on Windows | `data-contrast="more"` or `"standard"` on any element, as `data-theme` is for the mode |
+| React Native | Increase Contrast on iOS, High contrast text on Android, `prefers-contrast` on the web | `<AcmeTheme contrast="more">`; `useContrast()` reads the one in effect |
+| Compose | The contrast level on Android 14 and later, Increase Contrast on iOS | `AcmeTheme(contrast = Contrast.More)`; `LocalContrast` reads it |
+| Flutter | Increase Contrast on iOS (`MediaQuery.highContrastOf`) | `AcmeTheme(contrast: Contrast.more)` |
+| GPUI | Increase Contrast on macOS, read again whenever a window of the app becomes active | `acme_ui::set_contrast(Contrast::More, cx)` |
+
+The design previews show it on request: `?contrast=more` on the web and in the Expo app, `--more-contrast` in the desktop app and in `render_preview`.
+
+The token build checks every pairing in `contrast.ts` at both contrasts, and a pairing at more contrast may not have less contrast than it has at the standard one: a darker accent that would help light mode loses contrast against dark surfaces, which is why dark mode keeps its accent. These choices follow from how themes work:
+
+- The contrast files refer to the palette by step (`neutral.700`, `accent.700`), never to colors. A theme swaps the ramps, so its more-contrast colors come from its own ramps, and since every theme matches `indigo`'s luminance step by step, every theme passes at more contrast too.
+- A theme file's color applies at both contrasts. It names one value for a token, and the checker holds that value to both contrasts' pairings, so a theme cannot pass at the standard contrast and fail at more.
+- Themes exported with `xds export-theme` carry the more-contrast colors beside the standard ones: `colors.more` for React Native, `lightMore` and `darkMore` for Compose and Flutter, `<NAME>_MORE_CONTRAST` for GPUI, which the app registers with `set_more_contrast`, and the `prefers-contrast` and `data-contrast` rules in CSS. A theme exported before them has none, and keeps its colors at more contrast.
+
+Windows' contrast themes go further: in forced-colors mode the browser replaces every color with a few of the system's. Shadows disappear, and fills take the page's color. The web components keep their meaning there: a checked box, a switch that is on, a selected segment, the selected days of a date picker and the row under the keyboard take the system's highlight, tracks and thumbs take the text's color, and a tooltip and a toast are outlined, since their shadow was their edge. The rules are `forced-colors` variants and media queries in `packages/ui-core`.
 
 ### Typography
 
@@ -416,3 +440,4 @@ Two intentional departures from those systems:
 | Desktop accessibility | Has not been tested with a screen reader | |
 | Korean line breaking on Android | React Native does not expose a word-boundary line-break option on Android | |
 | Localization | No localization framework is included | |
+| More contrast | Android before 14 offers apps no contrast setting, and the JVM cannot read the desktop's | High contrast text is read on React Native; elsewhere the app passes `contrast` itself |

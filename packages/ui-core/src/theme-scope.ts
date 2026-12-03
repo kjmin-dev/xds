@@ -1,30 +1,31 @@
 const MODE_ATTR = "data-theme";
 const THEME_ATTR = "data-acme-theme";
+const CONTRAST_ATTR = "data-contrast";
 
 export type ThemeScope = {
   mode?: string;
   theme?: string;
+  contrast?: string;
 };
 
 /**
- * Finds the nearest subtree color mode and theme attributes around `origin`, ignoring attributes
- * on `<html>` because those already inherit into `document.body`.
+ * Finds the nearest subtree color mode, theme and contrast attributes around `origin`, ignoring
+ * attributes on `<html>` because those already inherit into `document.body`.
  */
 export function readThemeScope(origin: Element | null | undefined): ThemeScope {
   if (!origin || typeof document === "undefined") return {};
   const root = document.documentElement;
-  const modeHost = origin.closest(`[${MODE_ATTR}]`);
-  const themeHost = origin.closest(`[${THEME_ATTR}]`);
-  const mode =
-    modeHost && modeHost !== root ? (modeHost.getAttribute(MODE_ATTR) ?? undefined) : undefined;
-  const theme =
-    themeHost && themeHost !== root ? (themeHost.getAttribute(THEME_ATTR) ?? undefined) : undefined;
-  return { mode, theme };
+  const read = (name: string) => {
+    const host = origin.closest(`[${name}]`);
+    return host && host !== root ? (host.getAttribute(name) ?? undefined) : undefined;
+  };
+  return { mode: read(MODE_ATTR), theme: read(THEME_ATTR), contrast: read(CONTRAST_ATTR) };
 }
 
 /**
- * Mirrors the nearest subtree `[data-theme]` and `[data-acme-theme]` onto `target` (typically a
- * portaled overlay wrapper in `document.body`) and keeps them synchronized when ancestors change.
+ * Mirrors the nearest subtree `[data-theme]`, `[data-acme-theme]` and `[data-contrast]` onto
+ * `target` (typically a portaled overlay wrapper in `document.body`) and keeps them synchronized
+ * when ancestors change.
  */
 export function syncThemeScope(
   origin: Element | null | undefined,
@@ -32,18 +33,25 @@ export function syncThemeScope(
 ): () => void {
   if (!origin || !target || typeof document === "undefined") return () => {};
   const apply = () => {
-    const { mode, theme } = readThemeScope(origin);
-    if (mode !== undefined) target.setAttribute(MODE_ATTR, mode);
-    else target.removeAttribute(MODE_ATTR);
-    if (theme !== undefined) target.setAttribute(THEME_ATTR, theme);
-    else target.removeAttribute(THEME_ATTR);
+    const scope = readThemeScope(origin);
+    for (const [name, value] of [
+      [MODE_ATTR, scope.mode],
+      [THEME_ATTR, scope.theme],
+      [CONTRAST_ATTR, scope.contrast],
+    ] as const) {
+      if (value !== undefined) target.setAttribute(name, value);
+      else target.removeAttribute(name);
+    }
   };
   apply();
   if (typeof MutationObserver === "undefined") return () => {};
   const observer = new MutationObserver(apply);
   let node: Element | null = origin;
   while (node && node !== document.documentElement) {
-    observer.observe(node, { attributes: true, attributeFilter: [MODE_ATTR, THEME_ATTR] });
+    observer.observe(node, {
+      attributes: true,
+      attributeFilter: [MODE_ATTR, THEME_ATTR, CONTRAST_ATTR],
+    });
     node = node.parentElement;
   }
   return () => observer.disconnect();

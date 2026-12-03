@@ -53,7 +53,17 @@ export type ColorToken = {
   deprecated?: true | string;
   light: Rgba;
   dark: Rgba;
+  /**
+   * Its colors at more contrast, when either differs: what the person's setting for more
+   * contrast draws (`color.<mode>.contrast.json`, and every token that refers to one there).
+   */
+  more?: { light: Rgba; dark: Rgba };
 };
+
+/** The color of a token in a mode, at the contrast the person asked for. */
+export function colorAt(token: ColorToken, mode: Mode, more: boolean): Rgba {
+  return more && token.more ? token.more[mode] : token[mode];
+}
 export type ValueToken = {
   path: string[];
   description?: string;
@@ -369,18 +379,51 @@ export async function loadModel(
 ): Promise<Model> {
   // The palette is loaded so that the color files can refer to it, and then left out: only
   // colors with a meaning reach the platforms.
-  const colorFiles = (mode: Mode) => [
+  const colorFiles = (mode: Mode, more = false) => [
     "palette.json",
     ...(theme ? [theme] : []),
     "base.json",
     `color.${mode}.json`,
+    // More contrast changes some of the mode's tokens, and with them every token that refers to
+    // one. A theme's own value for a token still wins: its file is checked at both contrasts.
+    ...(more ? [`color.${mode}.contrast.json`] : []),
   ];
-  const [light, dark, pointer, touch] = await Promise.all([
-    loadFiles(tokensDir, colorFiles("light"), { ...overrides.values, ...overrides.light }),
-    loadFiles(tokensDir, colorFiles("dark"), { ...overrides.values, ...overrides.dark }),
+  const lightOverrides = { ...overrides.values, ...overrides.light };
+  const darkOverrides = { ...overrides.values, ...overrides.dark };
+  const [light, dark, moreLight, moreDark, pointer, touch] = await Promise.all([
+    loadFiles(tokensDir, colorFiles("light"), lightOverrides),
+    loadFiles(tokensDir, colorFiles("dark"), darkOverrides),
+    loadFiles(tokensDir, colorFiles("light", true), lightOverrides),
+    loadFiles(tokensDir, colorFiles("dark", true), darkOverrides),
     loadFiles(tokensDir, ["size.pointer.json"], overrides.pointer),
     loadFiles(tokensDir, ["size.touch.json"], overrides.touch),
   ]);
+  const moreOf = (mode: Mode, base: RawToken[], more: RawToken[]) => {
+    const byPath = new Map(more.map((token) => [token.path.join("."), token]));
+    const paths = new Set(base.map((token) => token.path.join(".")));
+    for (const token of more) {
+      if (!paths.has(token.path.join("."))) {
+        fail(
+          token.path,
+          `color.${mode}.contrast.json may only change a token of color.${mode}.json`,
+        );
+      }
+      if (
+        token.$type !== "color" &&
+        !isDeepStrictEqual(
+          token.$value,
+          base.find((other) => other.path.join(".") === token.path.join("."))?.$value,
+        )
+      ) {
+        fail(token.path, "more contrast changes colors, and nothing else");
+      }
+    }
+    return byPath;
+  };
+  const moreTokens = {
+    light: moreOf("light", light, moreLight),
+    dark: moreOf("dark", dark, moreDark),
+  };
 
   const colors: ColorToken[] = [];
   const values: ValueToken[] = [];
@@ -394,12 +437,22 @@ export async function loadModel(
       parseColor(token.path, token.$value);
     } else if (token.$type === "color") {
       if (token.path[0] !== "color") fail(token.path, 'color tokens must live under "color"');
-      colors.push({
+      const color: ColorToken = {
         path: token.path.slice(1),
         ...meta,
         light: parseColor(token.path, token.$value),
         dark: parseColor(token.path, counterpart.$value),
-      });
+      };
+      const key = token.path.join(".");
+      const at = (mode: Mode) => parseColor(token.path, moreTokens[mode].get(key)?.$value);
+      const more = { light: at("light"), dark: at("dark") };
+      if (
+        !isDeepStrictEqual(more.light, color.light) ||
+        !isDeepStrictEqual(more.dark, color.dark)
+      ) {
+        color.more = more;
+      }
+      colors.push(color);
     } else {
       const value = parseValue(token);
       // A shared shadow can reference a color. Every client emits one value for it.

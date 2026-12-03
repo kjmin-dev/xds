@@ -20,7 +20,7 @@ export type CheckboxBaseProps = {
  * The box, drawn beside the hidden input. The outline is what makes an empty box visible; a
  * filled one does not need it.
  */
-export const checkboxBoxClass = `flex size-acme-checkbox shrink-0 items-center justify-center rounded-acme-sm border-2 border-acme-checkbox-border text-acme-checkbox-mark peer-checked:border-0 peer-checked:bg-acme-checkbox-background-checked peer-disabled:border-0 peer-disabled:bg-acme-checkbox-disabled-background peer-disabled:text-acme-checkbox-disabled-mark *:opacity-0 peer-checked:*:opacity-100 ${PEER_FOCUS}`;
+export const checkboxBoxClass = `flex size-acme-checkbox shrink-0 items-center justify-center rounded-acme-sm border-2 border-acme-checkbox-border text-acme-checkbox-mark peer-checked:border-0 peer-checked:bg-acme-checkbox-background-checked peer-disabled:border-0 peer-disabled:bg-acme-checkbox-disabled-background peer-disabled:text-acme-checkbox-disabled-mark *:opacity-0 peer-checked:*:opacity-100 forced-colors:peer-checked:bg-[Highlight] forced-colors:peer-checked:text-[HighlightText] forced-colors:peer-disabled:border-2 forced-colors:peer-disabled:border-[GrayText] forced-colors:peer-disabled:text-[GrayText] ${PEER_FOCUS}`;
 
 /** The check mark inside the box: a 16 by 16 path, `CHECKBOX_MARK`. */
 export const checkboxMarkClass = "size-3/4";

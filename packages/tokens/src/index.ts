@@ -8,7 +8,7 @@ import type { colors, defaultTheme } from "./generated/tokens.ts";
 
 export * from "./generated/tokens.ts";
 
-export type ColorMode = keyof typeof colors;
+export type ColorMode = Exclude<keyof typeof colors, "more">;
 export type ColorName = keyof (typeof colors)["light"];
 
 /** The weights a font has a face for, as React Native's text style takes them. */
@@ -31,9 +31,19 @@ type Widen<T> = T extends string
           readonly [Key in keyof T]: Key extends "fontWeight" ? FontWeight : Widen<T[Key]>;
         } & (T extends { fontWeight: number } ? { readonly fontFamily?: string } : unknown);
 
+type Generated = Widen<typeof defaultTheme>;
+type ModeColors = Generated["colors"]["light"];
+
 /**
  * A full set of token values: the colors of both modes, the sizes of both input devices and the
  * shared values, in the shape of `defaultTheme`. `xds export-theme --format react-native` writes
- * one from a theme file.
+ * one from a theme file. `colors.more` holds, for each mode, the colors that more contrast
+ * changes; a theme written before it existed has none, and keeps its colors at more contrast.
  */
-export type Theme = Widen<typeof defaultTheme>;
+export type Theme = Omit<Generated, "colors"> & {
+  readonly colors: {
+    readonly light: ModeColors;
+    readonly dark: ModeColors;
+    readonly more?: { readonly light: Partial<ModeColors>; readonly dark: Partial<ModeColors> };
+  };
+};

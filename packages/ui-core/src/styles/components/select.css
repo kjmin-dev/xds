@@ -306,6 +306,21 @@
     line-height: var(--acme-typography-footnote-line-height);
     color: var(--acme-color-text-secondary);
   }
+
+  /* Forced colors draw every fill in the page's color, so the row under the pointer or the
+     keyboard takes the system's highlight. The browser draws a backplate in the page's color behind text in forced colors,
+     which would hide the highlight's text, so these keep their colors, which are the system's. */
+  @media (forced-colors: active) {
+    .acme-select__item[data-highlighted] {
+      forced-color-adjust: none;
+      background-color: Highlight;
+      color: HighlightText;
+    }
+
+    .acme-select__item[data-highlighted] * {
+      color: inherit;
+    }
+  }
 }
 
 /* The list grows a little as it fades in, from the side of the field it opens on. The scale

@@ -70,6 +70,59 @@ void main() {
     expect(inner.colors, same(_custom.light));
   });
 
+  testWidgets('more contrast follows the system unless a theme sets one', (
+    tester,
+  ) async {
+    late AcmeThemeData system, other, standard;
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery(
+          data: const MediaQueryData(highContrast: true),
+          child: AcmeTheme(
+            child: Builder(
+              builder: (context) {
+                system = AcmeTheme.of(context);
+                return Column(
+                  children: [
+                    AcmeTheme(
+                      theme: _custom,
+                      child: Builder(
+                        builder: (context) {
+                          other = AcmeTheme.of(context);
+                          return const SizedBox();
+                        },
+                      ),
+                    ),
+                    AcmeTheme(
+                      contrast: Contrast.standard,
+                      child: Builder(
+                        builder: (context) {
+                          standard = AcmeTheme.of(context);
+                          return const SizedBox();
+                        },
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(system.contrast, Contrast.more);
+    expect(system.colors, same(defaultTheme.lightMore));
+    expect(
+      system.colors.textSecondary,
+      isNot(defaultTheme.light.textSecondary),
+    );
+    // A theme without colors at more contrast keeps its own there.
+    expect(other.contrast, Contrast.more);
+    expect(other.colors, same(_custom.light));
+    expect(standard.colors, same(defaultTheme.light));
+  });
+
   testWidgets('the components draw with the theme they are given', (
     tester,
   ) async {

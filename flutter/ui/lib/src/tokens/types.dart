@@ -34,3 +34,6 @@ final class ShadowToken {
 
 /// The input device a theme's sizes are for: a mouse or a trackpad, or fingers.
 enum Input { pointer, touch }
+
+/// The contrast the colors are drawn at: standard, or the more a person asks the system for.
+enum Contrast { standard, more }

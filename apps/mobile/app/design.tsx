@@ -11,6 +11,7 @@
 
 import { colors as defaultColors, icons } from "@acme/tokens";
 import {
+  AcmeTheme,
   Accordion,
   type AccordionItem,
   Avatar,
@@ -363,7 +364,19 @@ const COLOR_NAMES = (
   Object.keys(defaultColors.light) as (keyof typeof defaultColors.light)[]
 ).filter((name) => !COMPONENT_COLORS.test(name));
 
-export default function Design() {
+/** `?contrast=more` or `?contrast=standard` draws the screen at that contrast, whatever the system's. */
+export default function DesignScreen() {
+  const { contrast } = useLocalSearchParams<{ contrast?: string }>();
+  return contrast === "more" || contrast === "standard" ? (
+    <AcmeTheme contrast={contrast}>
+      <Design />
+    </AcmeTheme>
+  ) : (
+    <Design />
+  );
+}
+
+function Design() {
   const styles = useStyles();
   const { colors: tokenColors, motion, radius, size, space, typography } = useTheme();
   const colors = useColors();

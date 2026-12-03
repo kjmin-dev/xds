@@ -56,7 +56,10 @@ pub use pagination::Pagination;
 pub use popover::{Popover, PopoverPlacement};
 pub use preview::{DesignPreview, PreviewOverlay};
 pub use table::{SortDirection, Table, TableColumn, TableRow, TableSort};
-pub use theme::{TypographyExt, color, font, init, mode, palette, set_mode, set_theme, theme};
+pub use theme::{
+    TypographyExt, color, contrast, font, init, mode, palette, set_contrast, set_mode,
+    set_more_contrast, set_theme, theme,
+};
 pub use time_picker::TimePicker;
 pub use toast_queue::{QueuedToast, TOAST_QUEUE_WAITING, ToastQueue, queue_toast};
 

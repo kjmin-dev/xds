@@ -19,7 +19,7 @@ export const TOAST_PARTS = {
   region:
     "pointer-events-none fixed inset-x-0 top-auto bottom-0 m-0 w-full max-w-none justify-center overflow-visible border-0 bg-transparent p-4 pb-[calc(var(--acme-space-4)+env(safe-area-inset-bottom))] [&:popover-open]:flex",
   toast:
-    "pointer-events-auto flex max-w-acme-toast animate-[acme-toast-enter_var(--acme-motion-duration-normal)_var(--acme-motion-easing-enter)] items-center gap-4 rounded-acme-md bg-acme-toast-background px-4 py-3 text-acme-toast-text shadow-acme-raised motion-reduce:animate-none",
+    "pointer-events-auto flex max-w-acme-toast animate-[acme-toast-enter_var(--acme-motion-duration-normal)_var(--acme-motion-easing-enter)] items-center gap-4 rounded-acme-md bg-acme-toast-background px-4 py-3 text-acme-toast-text shadow-acme-raised motion-reduce:animate-none forced-colors:outline forced-colors:outline-(length:--acme-border-width-thin) forced-colors:outline-[CanvasText]",
   message: "min-w-0 text-acme-detail",
   // Pulled into the toast's padding, so a pressable area of the minimum size does not make a
   // one-line toast taller.

@@ -8,7 +8,7 @@ description = "Build the desktop app for release"
 run = "cargo build --release --package acme-desktop"
 
 [tasks.design]
-description = "Open the design preview: every token and GPUI component (add --light or --dark)"
+description = "Open the design preview: every token and GPUI component (add --light or --dark, and --more-contrast)"
 run = "cargo run --package acme-desktop -- --design"
 
 [tasks.render]

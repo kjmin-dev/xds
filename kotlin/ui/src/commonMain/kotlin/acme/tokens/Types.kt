@@ -9,13 +9,16 @@ import androidx.compose.ui.unit.Dp
 /** A color mode. Each one has a full set of color tokens. */
 enum class Mode { Light, Dark }
 
+/** The contrast the colors are drawn at: standard, or the more a person asks the system for. */
+enum class Contrast { Standard, More }
+
 /** How the person points at the screen. Each one has a full set of sizes. */
 enum class Input { Pointer, Touch }
 
 /** The color tokens of a mode. */
-fun Theme.colors(mode: Mode): Colors = when (mode) {
-    Mode.Light -> light
-    Mode.Dark -> dark
+fun Theme.colors(mode: Mode, contrast: Contrast = Contrast.Standard): Colors = when (mode) {
+    Mode.Light -> if (contrast == Contrast.More) lightMore else light
+    Mode.Dark -> if (contrast == Contrast.More) darkMore else dark
 }
 
 /** The sizes for an input device. */

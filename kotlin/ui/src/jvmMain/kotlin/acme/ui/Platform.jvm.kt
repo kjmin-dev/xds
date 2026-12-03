@@ -1,5 +1,6 @@
 package acme.ui
 
+import acme.tokens.Contrast
 import acme.tokens.Input
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -26,6 +27,11 @@ actual val platformInput: Input = Input.Pointer
 // The JVM has no API for the desktop's reduce-motion setting.
 @Composable
 internal actual fun systemReducedMotion(): Boolean = false
+
+// The JVM reads no accessibility setting of the desktop: an app that does passes its contrast to
+// AcmeTheme.
+@Composable
+internal actual fun systemContrast(): Contrast = Contrast.Standard
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable

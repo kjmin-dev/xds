@@ -16,6 +16,13 @@ const SYSTEM_UI_FONT: &str = ".SystemUIFont";
 /// theme applies to the whole app, as GPUI Component's own theme does.
 struct Registered {
     theme: &'static tokens::Theme,
+    /// The theme's colors at more contrast. A theme registered without them keeps its colors.
+    more: Option<&'static tokens::MoreContrast>,
+    /// The contrast the components draw at.
+    contrast: tokens::Contrast,
+    /// Whether the contrast follows the system's setting. Turns `false` once the app chooses one
+    /// with [`set_contrast`].
+    follow_system_contrast: bool,
     /// The family the components draw text in: the first of the theme's list that GPUI draws
     /// itself. GPUI takes one family, not a CSS list, and when that family is missing it draws
     /// its own fallback (Helvetica on macOS) at regular weight, whatever weight was asked for. So
@@ -87,18 +94,26 @@ const fn mode_for_appearance(appearance: WindowAppearance) -> tokens::Mode {
     }
 }
 
-/// Watches each window's OS appearance while the app has not overridden the mode with [`set_mode`].
+/// Watches each window's OS appearance while the app has not overridden the mode with [`set_mode`],
+/// and the system's contrast while it has not chosen one with [`set_contrast`].
 struct AppearancePlugin {
-    _subscription: Subscription,
+    _subscriptions: [Subscription; 2],
 }
 
 impl AppearancePlugin {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let subscription = cx.observe_window_appearance(window, |_, window, cx| {
+        let appearance = cx.observe_window_appearance(window, |_, window, cx| {
             follow_appearance(window.appearance(), cx);
         });
+        // macOS says nothing to a window when Increase Contrast changes, and it changes in System
+        // Settings, so the setting is read again when a window of the app is active again.
+        let activation = cx.observe_window_activation(window, |_, window, cx| {
+            if window.is_window_active() {
+                follow_contrast(system_contrast(), cx);
+            }
+        });
         Self {
-            _subscription: subscription,
+            _subscriptions: [appearance, activation],
         }
     }
 }
@@ -129,6 +144,9 @@ impl RootPlugin for AppearancePlugin {}
 pub fn init(cx: &mut App) {
     gpui_kit::init(cx);
     register(&tokens::DEFAULT_THEME, true, cx);
+    let registered = cx.global_mut::<Registered>();
+    registered.contrast = system_contrast();
+    registered.follow_system_contrast = true;
     apply_mode(mode_for_appearance(cx.window_appearance()), cx);
     Root::register_plugin::<AppearancePlugin>(cx, AppearancePlugin::new);
 }
@@ -136,7 +154,8 @@ pub fn init(cx: &mut App) {
 /// Registers `theme` with the app, after [`init`]: every component draws with it from the next
 /// frame on, in the color mode in effect. A theme is a constant, such as a preset or what
 /// `xds export-theme --format gpui` writes, so it lives as long as the app; one made while the
-/// app runs is given a static place with `Box::leak` once.
+/// app runs is given a static place with `Box::leak` once. Its colors at more contrast are
+/// registered after it with [`set_more_contrast`]; until then it draws its own colors there.
 pub fn set_theme(theme: &'static tokens::Theme, cx: &mut App) {
     let follow_system = cx
         .try_global::<Registered>()
@@ -145,10 +164,29 @@ pub fn set_theme(theme: &'static tokens::Theme, cx: &mut App) {
     apply_mode(mode(cx), cx);
 }
 
+/// Registers the colors at more contrast of the theme in effect, which `xds export-theme --format
+/// gpui` writes beside the theme (`<NAME>_MORE_CONTRAST`). The components draw them while the
+/// contrast in effect is [`tokens::Contrast::More`].
+pub fn set_more_contrast(more: &'static tokens::MoreContrast, cx: &mut App) {
+    if cx.has_global::<Registered>() {
+        cx.global_mut::<Registered>().more = Some(more);
+        apply_mode(mode(cx), cx);
+    }
+}
+
 fn register(theme: &'static tokens::Theme, follow_system: bool, cx: &mut App) {
     let family = first_drawn(theme.font.family_sans, |family| draws(cx, family)).into();
+    let (contrast, follow_system_contrast) = cx
+        .try_global::<Registered>()
+        .map_or((tokens::Contrast::Standard, true), |registered| {
+            (registered.contrast, registered.follow_system_contrast)
+        });
     cx.set_global(Registered {
         theme,
+        // The default theme's are known; another theme's come with `set_more_contrast`.
+        more: std::ptr::eq(theme, &tokens::DEFAULT_THEME).then_some(&tokens::DEFAULT_MORE_CONTRAST),
+        contrast,
+        follow_system_contrast,
         family,
         follow_system,
     });
@@ -197,9 +235,66 @@ pub fn mode(cx: &App) -> tokens::Mode {
     }
 }
 
-/// The color tokens of the theme in effect, for the current mode.
+/// The color tokens of the theme in effect, for the current mode and contrast.
 pub fn palette(cx: &App) -> &'static tokens::Colors {
-    theme(cx).colors(mode(cx))
+    colors(mode(cx), cx)
+}
+
+fn colors(mode: tokens::Mode, cx: &App) -> &'static tokens::Colors {
+    match cx.try_global::<Registered>() {
+        Some(Registered {
+            more: Some(more),
+            contrast: tokens::Contrast::More,
+            ..
+        }) => more.colors(mode),
+        _ => theme(cx).colors(mode),
+    }
+}
+
+/// The contrast the components draw at.
+pub fn contrast(cx: &App) -> tokens::Contrast {
+    cx.try_global::<Registered>()
+        .map_or_default(|registered| registered.contrast)
+}
+
+/// Switches every component to standard or more contrast, stops following the system's setting,
+/// and redraws the windows.
+pub fn set_contrast(contrast: tokens::Contrast, cx: &mut App) {
+    if cx.has_global::<Registered>() {
+        let registered = cx.global_mut::<Registered>();
+        registered.contrast = contrast;
+        registered.follow_system_contrast = false;
+        apply_mode(mode(cx), cx);
+    }
+}
+
+/// Whether the system is set to more contrast: Increase Contrast on macOS. GPUI does not say, so
+/// it is asked of `AppKit`.
+#[cfg(all(target_os = "macos", not(test)))]
+fn system_contrast() -> tokens::Contrast {
+    if objc2_app_kit::NSWorkspace::sharedWorkspace().accessibilityDisplayShouldIncreaseContrast() {
+        tokens::Contrast::More
+    } else {
+        tokens::Contrast::Standard
+    }
+}
+
+/// Standard where the platform's setting is not read, and in tests, which must not depend on the
+/// machine they run on.
+#[cfg(not(all(target_os = "macos", not(test))))]
+const fn system_contrast() -> tokens::Contrast {
+    tokens::Contrast::Standard
+}
+
+/// Takes the system's contrast, unless the app chose one with [`set_contrast`].
+fn follow_contrast(system: tokens::Contrast, cx: &mut App) {
+    let Some(registered) = cx.try_global::<Registered>() else {
+        return;
+    };
+    if registered.follow_system_contrast && registered.contrast != system {
+        cx.global_mut::<Registered>().contrast = system;
+        apply_mode(mode(cx), cx);
+    }
 }
 
 /// Switches every component to light or dark, stops tracking OS appearance changes, and redraws
@@ -219,7 +314,7 @@ fn apply_mode(mode: tokens::Mode, cx: &mut App) {
     Theme::change(theme_mode, None, cx);
 
     let registered = theme(cx);
-    let c = registered.colors(mode);
+    let c = colors(mode, cx);
     let family = font_family_name(cx);
     let theme = Theme::global_mut(cx);
 
@@ -324,8 +419,8 @@ mod tests {
     use gpui_kit::component::scroll::ScrollbarMode;
 
     use super::{
-        SYSTEM_UI_FONT, color, first_drawn, follow_appearance, gpui_weight, init, mode, set_mode,
-        set_theme,
+        SYSTEM_UI_FONT, color, contrast, first_drawn, follow_appearance, follow_contrast,
+        gpui_weight, init, mode, palette, set_contrast, set_mode, set_more_contrast, set_theme,
     };
 
     #[gpui_kit::test]
@@ -344,6 +439,39 @@ mod tests {
             set_mode(tokens::Mode::Light, cx);
             follow_appearance(WindowAppearance::Dark, cx);
             assert_eq!(mode(cx), tokens::Mode::Light);
+        });
+    }
+
+    #[gpui_kit::test]
+    fn more_contrast_draws_the_theme_s_colors_at_more_contrast(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            init(cx);
+            set_mode(tokens::Mode::Light, cx);
+            assert_eq!(contrast(cx), tokens::Contrast::Standard);
+            assert_eq!(palette(cx), &tokens::DEFAULT_THEME.light);
+
+            // The system asks for more contrast, and the app has not chosen one.
+            follow_contrast(tokens::Contrast::More, cx);
+            assert_eq!(palette(cx), &tokens::DEFAULT_MORE_CONTRAST.light);
+            assert_ne!(palette(cx), &tokens::DEFAULT_THEME.light);
+            // GPUI Component's own parts take the same colors.
+            assert_eq!(
+                Theme::global(cx).ring,
+                color(tokens::DEFAULT_MORE_CONTRAST.light.border_focus)
+            );
+
+            // A theme registered without its colors at more contrast keeps its own there.
+            static OTHER: tokens::Theme = tokens::DEFAULT_THEME;
+            set_theme(&OTHER, cx);
+            assert_eq!(contrast(cx), tokens::Contrast::More);
+            assert_eq!(palette(cx), &OTHER.light);
+            set_more_contrast(&tokens::DEFAULT_MORE_CONTRAST, cx);
+            assert_eq!(palette(cx), &tokens::DEFAULT_MORE_CONTRAST.light);
+
+            // The app's choice wins over the system's from then on.
+            set_contrast(tokens::Contrast::Standard, cx);
+            follow_contrast(tokens::Contrast::More, cx);
+            assert_eq!(palette(cx), &OTHER.light);
         });
     }
 

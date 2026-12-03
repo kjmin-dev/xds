@@ -8,6 +8,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.FiniteAnimationSpec
 import acme.tokens.Colors
+import acme.tokens.Contrast
 import acme.tokens.DefaultTheme
 import acme.tokens.Focus
 import acme.tokens.Input
@@ -60,6 +61,9 @@ import androidx.compose.ui.unit.offset
 
 /** The color mode in effect. */
 val LocalMode = staticCompositionLocalOf { Mode.Light }
+
+/** The contrast in effect. */
+val LocalContrast = staticCompositionLocalOf { Contrast.Standard }
 
 /**
  * The input device the sizes in effect are for. Components that take a different form for each
@@ -121,6 +125,8 @@ fun systemMode(): Mode = if (isSystemInDarkTheme()) Mode.Dark else Mode.Light
  *   weight the type roles use. Without one, it is that of the theme composable around this one, or
  *   the platform's font: a theme's `font.family` names fonts for the web, which Compose cannot
  *   load by name.
+ * @param contrast Standard or more contrast. Without one, it is that of the theme composable
+ *   around this one, or the system's setting when there is none.
  */
 @Composable
 fun AcmeTheme(
@@ -128,11 +134,13 @@ fun AcmeTheme(
     input: Input = if (LocalThemed.current) LocalInput.current else platformInput,
     theme: Theme = LocalTheme.current,
     fontFamily: FontFamily? = LocalFontFamily.current,
+    // After the others, so that a call that gives them in order still means what it did.
+    contrast: Contrast = if (LocalThemed.current) LocalContrast.current else systemContrast(),
     content: @Composable () -> Unit,
 ) {
     // The theme with its type roles in the family: what the components read from LocalTheme.
     val drawn = remember(theme, fontFamily) { if (fontFamily == null) theme else theme.drawnIn(fontFamily) }
-    val colors = drawn.colors(mode)
+    val colors = drawn.colors(mode, contrast)
     val sizes = drawn.sizes(input)
     val platform = LocalViewConfiguration.current
     // Compose widens the area that reacts to a touch up to this size, whatever is drawn. Taking
@@ -154,6 +162,7 @@ fun AcmeTheme(
         LocalTheme provides drawn,
         LocalFontFamily provides fontFamily,
         LocalMode provides mode,
+        LocalContrast provides contrast,
         LocalInput provides input,
         LocalColors provides colors,
         LocalSizes provides sizes,

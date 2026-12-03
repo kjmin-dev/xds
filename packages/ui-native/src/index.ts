@@ -62,11 +62,13 @@ export { TopBar, type TopBarProps } from "./TopBar.tsx";
 export {
   AcmeTheme,
   type Colors,
+  type Contrast,
   type ControlSize,
   type Fonts,
   type Theme,
   themed,
   useColors,
+  useContrast,
   useScheme,
   useTheme,
 } from "./theme.ts";

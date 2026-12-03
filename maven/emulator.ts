@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, openSync, readdirSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { decodePng } from "./png.ts";
 
 const NAME = "xds-maven-consumer";
 const ABI = process.arch === "arm64" ? "arm64-v8a" : "x86_64";
@@ -171,6 +172,7 @@ export async function startEmulator(work: string, log: string): Promise<Emulator
       }
     }
   };
+  const screenshot = () => adb(["exec-out", "screencap", "-p"]);
   const stop = () => {
     spawnSync(adbPath, ["-s", serial, "emu", "kill"]);
     emulator.kill("SIGKILL");
@@ -208,22 +210,50 @@ export async function startEmulator(work: string, log: string): Promise<Emulator
     shell("svc power stayon true");
     shell("settings put system screen_off_timeout 2147483647");
     shell("wm dismiss-keyguard");
-    // System UI's demo mode: the same clock, battery and signal in every picture.
-    shell("settings put global sysui_demo_allowed 1");
-    for (const command of [
-      "enter",
-      "clock -e hhmm 0941",
-      "battery -e level 100 -e plugged false",
-      "network -e wifi show -e level 4 -e fully true",
-      "network -e mobile hide",
-      "notifications -e visible false",
-    ]) {
-      shell(`am broadcast -a com.android.systemui.demo -e command ${command}`);
+    // System UI's demo mode: the same clock, battery and signal in every picture. Without it
+    // the clock moves and the emulator's mobile signal rises and falls, so two pictures of the
+    // same screen taken a moment apart can differ in the status bar. On a system booted for the
+    // first time the setting that allows it can be lost while the boot settles, and then the
+    // commands do nothing and say nothing. So the clock is set to two times, and the status bar
+    // must change with it, before the pictures start.
+    const statusBar = () => {
+      const image = decodePng(screenshot());
+      // A twentieth of the height is within the status bar of every phone's screen.
+      return image.pixels.subarray(0, Math.ceil(image.height / 20) * image.width * image.channels);
+    };
+    const demo = (commands: string[]) => {
+      for (const command of commands) {
+        shell(`am broadcast -a com.android.systemui.demo -e command ${command}`);
+      }
+    };
+    for (let attempt = 1; ; attempt++) {
+      shell("settings put global sysui_demo_allowed 1");
+      demo(["enter", "clock -e hhmm 1200"]);
+      await sleep(1000);
+      const noon = statusBar();
+      demo([
+        "clock -e hhmm 0941",
+        "battery -e level 100 -e plugged false",
+        "network -e wifi show -e level 4 -e fully true",
+        "network -e mobile hide",
+        "notifications -e visible false",
+      ]);
+      await sleep(1000);
+      const set = statusBar();
+      demo(["clock -e hhmm 1200"]);
+      await sleep(1000);
+      const again = statusBar();
+      demo(["clock -e hhmm 0941"]);
+      await sleep(1000);
+      // The real clock cannot go back to what it showed: only demo mode draws noon twice.
+      if (noon.equals(again) && !noon.equals(set) && set.equals(statusBar())) break;
+      if (attempt === 10) throw new Error("System UI did not take its demo mode in ten tries");
+      console.log(`  the status bar did not take demo mode; trying again (${attempt})`);
+      await sleep(5000);
     }
-    await sleep(2000);
   } catch (error) {
     stop();
     throw error;
   }
-  return { adb, screenshot: () => adb(["exec-out", "screencap", "-p"]), stop };
+  return { adb, screenshot, stop };
 }

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Release** — The Android checks of the Compose and React Native libraries make sure System UI's demo mode took before they take pictures: on an emulator booted for the first time, the setting that allows it could be lost, the commands did nothing, and the status bar kept the real clock and a mobile signal that rose and fell between two pictures of the same screen. That failed `v1.0.0`'s Compose check four times and `v1.0.1`'s React Native check once, on 57 or 87 pixels of the status bar (#91).
+
 ## 1.0.1
 
 - **Release** — When the check of the Compose library or of the React Native library on Android fails, its job keeps both sides of each picture that differs as an artifact (`compose-android-differences`, `react-native-differences-<app>-<theme>`). `v1.0.0`'s Compose check failed twice on one picture of 100 that the same sources draw the same in a rehearsal, and left nothing to look at (#91).

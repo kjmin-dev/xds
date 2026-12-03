@@ -9,6 +9,7 @@ import {
   AvatarStack,
   Badge,
   Banner,
+  Breadcrumb,
   Button,
   type ButtonVariant,
   Card,
@@ -621,6 +622,34 @@ const DETAILS = [
   { value: "linked", label: "Linked issues" },
 ] as const;
 
+function BreadcrumbDemo() {
+  const [moved, setMoved] = useState("Nothing opened yet.");
+  return (
+    <div className="flex flex-col gap-3">
+      <Breadcrumb
+        items={[
+          { label: "Home", href: "#top" },
+          { label: "Projects", onPress: () => setMoved("Opened Projects.") },
+          { label: "Website redesign" },
+        ]}
+      />
+      <div className="max-w-56">
+        <Breadcrumb
+          items={[
+            { label: "Home", href: "#top" },
+            { label: "Settings", onPress: () => setMoved("Opened Settings.") },
+            { label: "Notifications", onPress: () => setMoved("Opened Notifications.") },
+            { label: "Email and messages" },
+          ]}
+        />
+      </div>
+      <Text variant="detail" tone="secondary">
+        {moved}
+      </Text>
+    </div>
+  );
+}
+
 function TabsDemo() {
   const [page, setPage] = useState<(typeof PAGES)[number]["value"]>("overview");
   const [detail, setDetail] = useState<(typeof DETAILS)[number]["value"]>("comments");
@@ -1227,6 +1256,7 @@ const DEMOS = {
   link: LinkDemo,
   "chip-bar": ChipBarDemo,
   tabs: TabsDemo,
+  breadcrumb: BreadcrumbDemo,
   menu: MenuDemo,
   dialog: DialogDemo,
   toast: ToastDemo,

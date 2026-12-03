@@ -877,6 +877,43 @@ export const COMPONENTS: Component[] = [
     preview: "Tabs",
   },
   {
+    slug: "breadcrumb",
+    name: "Breadcrumb",
+    summary: "Where the current view sits in the app, as a trail of links to the places above it.",
+    guidance: [
+      "Use it in an app whose views nest more than two levels deep, above the view's title. It does not replace the back button or the sidebar.",
+      'Every place but the last is a `Link`. The last is the current view, which is not a link and is marked `aria-current="page"`.',
+      "It is a navigation landmark named by `label`, or by `breadcrumb` from `Labels`.",
+      "A long trail wraps between places, never between a place and the chevron after it. The chevron mirrors in a right-to-left layout.",
+      "On Flutter a place has no address: the app opens it in its `onPressed`.",
+    ],
+    example: `import { Breadcrumb } from "@acme/ui";
+
+<Breadcrumb
+  items={[
+    { label: "Home", href: "/" },
+    { label: "Projects", onPress: () => navigate("/projects") },
+    { label: "Website redesign" },
+  ]}
+/>`,
+    exampleLanguage: "tsx",
+    props: [
+      {
+        name: "items",
+        type: "{ label: string; href?: string; onPress?: () => void }[]",
+        description:
+          "Required. The places from the top of the app down to the current one, which is the last; its `href` and `onPress` are not used.",
+      },
+      {
+        name: "label",
+        type: "string",
+        description: "Names the landmark. Defaults to `breadcrumb` from `Labels`.",
+      },
+    ],
+    demo: "web",
+    preview: "Navigation",
+  },
+  {
     slug: "menu",
     name: "Menu",
     summary: "Contextual action list anchored to a trigger control.",

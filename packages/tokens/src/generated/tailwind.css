@@ -136,6 +136,10 @@
   --color-acme-chip-selected-text: var(--acme-color-chip-selected-text);
   --color-acme-chip-disabled-background: var(--acme-color-chip-disabled-background);
   --color-acme-chip-disabled-text: var(--acme-color-chip-disabled-text);
+  --color-acme-link-text: var(--acme-color-link-text);
+  --color-acme-link-text-hover: var(--acme-color-link-text-hover);
+  --color-acme-link-text-pressed: var(--acme-color-link-text-pressed);
+  --color-acme-link-disabled-text: var(--acme-color-link-disabled-text);
   --color-acme-tabs-border: var(--acme-color-tabs-border);
   --color-acme-tabs-text: var(--acme-color-tabs-text);
   --color-acme-tabs-text-hover: var(--acme-color-tabs-text-hover);

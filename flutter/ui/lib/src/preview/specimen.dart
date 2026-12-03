@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/widgets.dart' as w show Text;
+
 import '../../acme_ui.dart';
 
 /// The preview and its golden tests use the same offline picture on every host.
@@ -69,6 +71,24 @@ class _ComponentSpecimenState extends State<ComponentSpecimen> {
           wrap([
             for (final tone in TextTone.values) Text(tone.name, tone: tone),
           ]),
+        ]);
+      case 'Link':
+        return column([
+          wrap([
+            Link(label: 'Terms of service', onPressed: toggleSample),
+            // The app opens https://example.com here: a Flutter link has no address.
+            Link(label: 'example.com', external: true, onPressed: () {}),
+            Link(label: 'Unavailable', disabled: true, onPressed: toggleSample),
+          ]),
+          w.Text.rich(
+            TextSpan(
+              children: [
+                const TextSpan(text: 'Read the '),
+                Link(label: 'privacy policy', onPressed: toggleSample).span,
+                const TextSpan(text: ' before you create an account.'),
+              ],
+            ),
+          ),
         ]);
       case 'Icon':
         return column([

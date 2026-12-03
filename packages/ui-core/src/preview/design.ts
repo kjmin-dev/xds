@@ -15,6 +15,7 @@ import {
   controls,
   dialog,
   emptyState,
+  links,
   list,
   media,
   menu,
@@ -32,7 +33,7 @@ type Content = (open: Overlay | undefined) => readonly Child<DesignState>[];
 // The titles keep their literal types here, so that page.ts can only name a section that exists.
 const sections = [
   ["Colors", colorSpecimens],
-  ["Typography", typographySpecimens],
+  ["Typography", () => [...typographySpecimens(), ...links()]],
   ["Space, radius, size", spaceSpecimens],
   ["Icons", iconSpecimens],
   ["Buttons", buttons],
@@ -107,6 +108,7 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     dismissed: false,
     picked: true,
     opened: "Nothing opened yet.",
+    linked: "Nothing followed yet.",
     place: "messages",
     question: ["seats"],
     preferences: ["notifications", "language"],

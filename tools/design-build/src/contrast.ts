@@ -189,6 +189,9 @@ const PAIRS: Pair[] = [
     TEXT,
   ),
   ...on("chip.selected-border", ["chip.selected-background", ...SURFACES], PART),
+  ...["link.text", "link.text-hover", "link.text-pressed"].flatMap((text) =>
+    on(text, SURFACES, TEXT),
+  ),
   ...["tabs.text", "tabs.text-hover", "tabs.text-selected"].flatMap((text) =>
     on(text, SURFACES, TEXT),
   ),

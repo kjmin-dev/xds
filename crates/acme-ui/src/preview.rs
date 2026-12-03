@@ -29,7 +29,7 @@ use gpui_kit::{
 use crate::{
     Accordion, AccordionItem, Avatar, AvatarSize, AvatarStack, Badge, BadgeTone, Banner,
     BannerTone, ButtonVariant, Chip, ChipBar, ControlSize, CountBadge, DatePicker, DateRange,
-    DateRangePicker, Dialog, EmptyState, IconSize, ListRow, MediaCard, MediaCardLayout, Menu,
+    DateRangePicker, Dialog, EmptyState, IconSize, Link, ListRow, MediaCard, MediaCardLayout, Menu,
     MenuAlign, MenuItem, Person, ProgressBar, RadioGroup, RadioOption, SearchField, SectionHeader,
     SegmentedControl, Select, SelectOption, Sidebar, SidebarItem, SidebarSection, Skeleton,
     SkeletonShape, Slider, SpinnerSize, TabItem, Tabs, TextField, TextVariant, Thumbnail,
@@ -759,6 +759,27 @@ impl Render for DesignPreview {
             )
             .child(text("다람쥐 헌 쳇바퀴에 타고파. The quick brown fox 123").variant(variant))
         });
+        let links = labelled("link", secondary, t)
+            .typography(t.typography.body)
+            .child(Link::new("link-plain", "Forgot your password?").on_click(|_, _, _| {}))
+            .child(
+                Link::new("link-external", "Visit example.com")
+                    .href("https://example.com")
+                    .external(true),
+            )
+            .child(Link::new("link-disabled", "Download the report").disabled(true));
+        // GPUI cannot lay an element out inside a run of text, so the sentence is laid out as
+        // a row of its pieces, which wraps between them and not inside them.
+        let link_in_text = labelled("link in text", secondary, t).child(
+            div()
+                .flex()
+                .flex_wrap()
+                .typography(t.typography.body)
+                .text_color(color(colors.text_primary))
+                .child("Read the ")
+                .child(Link::new("link-in-text", "terms of service").on_click(|_, _, _| {}))
+                .child(" before you sign up."),
+        );
 
         let spaces = spaces(t).map(|(name, value)| {
             div()
@@ -1767,7 +1788,12 @@ impl Render for DesignPreview {
             .p(px(t.space.s6))
             .child(header)
             .child(section("Colors", t).children(color_groups))
-            .child(section("Typography", t).children(texts))
+            .child(
+                section("Typography", t)
+                    .children(texts)
+                    .child(links)
+                    .child(link_in_text),
+            )
             .child(
                 section("Space, radius, size", t)
                     .child(labelled("space", secondary, t).children(spaces))

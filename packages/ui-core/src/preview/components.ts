@@ -23,6 +23,7 @@ import type { DialogBaseProps } from "../dialog.ts";
 import type { EmptyStateBaseProps } from "../empty-state.ts";
 import type { IconBaseProps } from "../icon.ts";
 import type { ComponentLabels } from "../labels.ts";
+import type { LinkBaseProps } from "../link.ts";
 import type { ListRowBaseProps } from "../list-row.ts";
 import type { MediaCardBaseProps } from "../media-card.ts";
 import type { MenuBaseProps } from "../menu.ts";
@@ -82,6 +83,7 @@ interface Own<N> {
   EmptyState: EmptyStateBaseProps & { action?: N };
   Icon: IconBaseProps & { class?: string };
   IconButton: IconButtonBaseProps & Focus & { onPress?: () => void };
+  Link: LinkBaseProps & Focus & { onPress?: () => void; children: N };
   ListRow: ListRowBaseProps & { leading?: N; trailing?: N; onPress?: () => void };
   MediaCard: MediaCardBaseProps & { leading?: N; action?: N; onPress?: () => void };
   Menu: MenuBaseProps & { trigger: N };

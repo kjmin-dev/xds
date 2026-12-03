@@ -12,6 +12,7 @@ export type Scenario =
   | "selection"
   | "radio-group"
   | "tabs"
+  | "link"
   | "menu"
   | "select"
   | "date-picker"
@@ -161,6 +162,27 @@ function tabs(): Screen {
     { page: "overview" },
     ui.Tabs({ items: PAGES, label: "Workspace pages", ...bind("page") }),
   );
+}
+
+export const LINKS = {
+  page: "Back to the top",
+  external: "Example",
+  action: "Show the terms",
+  disabled: "Unavailable",
+} as const;
+
+// A link of each kind, and a button after the disabled one, for where Tab goes past it.
+function link(): Screen {
+  const { ui, el, screen } = builder<{ presses: number }>();
+  const press = (state: { presses: number }) => ({ presses: state.presses + 1 });
+  return screen({ presses: 0 }, [
+    ui.Link({ href: "#top" }, LINKS.page),
+    ui.Link({ href: "https://example.com", external: true }, LINKS.external),
+    ui.Link({ onPress: press }, LINKS.action),
+    ui.Link({ onPress: press, disabled: true }, LINKS.disabled),
+    ui.Button({}, "After"),
+    el("p", {}, "Presses: ", (state) => String(state.presses)),
+  ]);
 }
 
 function menu(): Screen {
@@ -403,6 +425,7 @@ export const PART_NAMES = [
   "empty-state",
   "icon",
   "icon-button",
+  "link",
   "list-row",
   "media-card",
   "menu",
@@ -460,6 +483,7 @@ function parts(): Screen {
     ui.EmptyState({ ...app("empty-state"), icon: "search", title: "Nothing here" }),
     ui.Icon({ ...app("icon"), name: "search" }),
     ui.IconButton({ ...app("icon-button"), icon: "search", label: "Search" }),
+    ui.Link({ ...app("link"), href: "#top" }, "Link"),
     ui.ListRow({ ...app("list-row"), title: "Row" }),
     ui.MediaCard({ ...app("media-card"), title: "Media", src: "" }),
     ui.Menu({
@@ -587,6 +611,7 @@ export const SCREENS: Record<Scenario, Screen> = {
   selection: selection(),
   "radio-group": radioGroup(),
   tabs: tabs(),
+  link: link(),
   menu: menu(),
   select: select(),
   "date-picker": datePicker(),

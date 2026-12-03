@@ -42,6 +42,7 @@ export { default as Icon, type IconProps } from "./Icon.vue";
 export { default as IconButton, type IconButtonProps } from "./IconButton.vue";
 export type { ComponentLabels } from "@acme/ui-core";
 export { default as Labels, type LabelsProps } from "./Labels.vue";
+export { default as Link, type LinkProps } from "./Link.vue";
 export { default as ListRow, type ListRowProps } from "./ListRow.vue";
 export { default as MediaCard, type MediaCardProps } from "./MediaCard.vue";
 export { default as Menu, type MenuItem, type MenuProps } from "./Menu.vue";

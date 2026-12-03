@@ -10,6 +10,8 @@ export type DesignState = {
   liked: boolean;
   saved: boolean;
   pinned: boolean;
+  // Typography
+  linked: string;
   // Text fields
   email: string;
   query: string;

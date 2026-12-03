@@ -5,7 +5,7 @@ import 'src/preview/specimen.dart';
 /// Section keys and one-based indices match the React Native preview.
 const previewSections = <(String, String, List<String>)>[
   ('colors', 'Colors', []),
-  ('text', 'Typography', ['Text']),
+  ('text', 'Typography', ['Text', 'Link']),
   ('sizes', 'Space, radius, size', []),
   ('icons', 'Icons', ['Icon']),
   ('buttons', 'Buttons', ['Button', 'IconButton', 'Spinner']),

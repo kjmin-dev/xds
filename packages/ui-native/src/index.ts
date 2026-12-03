@@ -46,6 +46,8 @@ export { Text, type TextProps, type TextTone, type TextVariant } from "./Text.ts
 export { TextField, type TextFieldProps } from "./TextField.tsx";
 export { Thumbnail, type ThumbnailProps, type ThumbnailRatio } from "./Thumbnail.tsx";
 export { Toast, type ToastProps } from "./Toast.tsx";
+export { ToastQueue, type ToastQueueProps } from "./ToastQueue.tsx";
+export { type QueuedToast, queueToast } from "./toastQueue.ts";
 export { TopBar, type TopBarProps } from "./TopBar.tsx";
 export {
   AcmeTheme,

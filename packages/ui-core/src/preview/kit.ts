@@ -1,6 +1,7 @@
 // The state of the design preview, and the functions its sections are written with.
 
 import type { DateRange } from "../date-range-picker.ts";
+import type { QueuedToast } from "../toast-queue.ts";
 import { builder, type Child } from "./model.ts";
 
 /** Every value the design preview's controls hold, by slot. */
@@ -55,6 +56,9 @@ export type DesignState = {
   asking: boolean;
   copyName: string;
   toast: boolean;
+  /** The toasts the queue shows in turn, and how many reports have been archived. */
+  queued: readonly Omit<QueuedToast, "action">[];
+  archived: number;
   deleted: boolean;
 };
 

@@ -70,4 +70,6 @@ export { default as Text, type TextProps } from "./Text.vue";
 export { default as TextField, type TextFieldProps } from "./TextField.vue";
 export { default as Thumbnail, type ThumbnailProps, type ThumbnailRatio } from "./Thumbnail.vue";
 export { default as Toast, type ToastProps } from "./Toast.vue";
+export { default as ToastQueue, type ToastQueueProps } from "./ToastQueue.vue";
+export { type QueuedToast, queueToast } from "@acme/ui-core";
 export { default as Tooltip, type TooltipProps } from "./Tooltip.vue";

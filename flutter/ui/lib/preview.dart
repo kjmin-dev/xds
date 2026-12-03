@@ -37,7 +37,7 @@ const previewSections = <(String, String, List<String>)>[
   ),
   ('menu', 'Menu', ['Menu', 'Popover']),
   ('dialog', 'Dialog', ['Dialog']),
-  ('toast', 'Toast', ['Toast']),
+  ('toast', 'Toast', ['Toast', 'ToastQueue']),
   ('skeleton', 'Skeleton', ['Skeleton']),
   ('empty', 'Empty state', ['EmptyState']),
   ('accordion', 'Accordion', ['Accordion']),

@@ -5,6 +5,7 @@ import type { BadgeTone } from "../badge.ts";
 import type { BannerTone } from "../banner.ts";
 import type { ButtonVariant, ControlSize } from "../button.ts";
 import type { ThumbnailRatio } from "../thumbnail.ts";
+import { queueToast } from "../toast-queue.ts";
 import {
   BROKEN,
   COUNTRIES,
@@ -1099,7 +1100,37 @@ export const toast = (open: Overlay | undefined) => [
     // The scripted mode keeps it, so a capture does not race the timer.
     ...(open === "toast" ? { duration: 0 } : {}),
   }),
+  row(
+    "queue",
+    ui.Button(
+      {
+        onPress: (state) => ({
+          queued: REPORTS.reduce(
+            (queued, report, index) =>
+              queueToast(queued, {
+                id: state.archived + index,
+                message: `The ${report} report is archived.`,
+              }),
+            state.queued,
+          ),
+          archived: state.archived + REPORTS.length,
+        }),
+      },
+      "Archive three reports",
+    ),
+    ui.Text({ variant: "detail", tone: "secondary", as: "span" }, (state) =>
+      state.queued.length === 0
+        ? "Nothing to show."
+        : `${state.queued.length} to show, one at a time.`,
+    ),
+  ),
+  ui.ToastQueue({
+    toasts: (state) => state.queued,
+    onClose: (state, id) => ({ queued: state.queued.filter((toast) => toast.id !== id) }),
+  }),
 ];
+
+const REPORTS = ["weekly", "monthly", "yearly"] as const;
 
 export const skeleton = () => [
   row(

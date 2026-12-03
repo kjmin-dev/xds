@@ -9,6 +9,7 @@ import 'package:acme_ui/src/modals.dart';
 import 'package:acme_ui/src/navigation.dart';
 import 'package:acme_ui/src/popover.dart';
 import 'package:acme_ui/src/theme.dart';
+import 'package:acme_ui/src/toast_queue.dart';
 import 'package:acme_ui/tokens.dart';
 
 w.Widget _host(w.Widget child, {Input input = Input.touch}) => w.WidgetsApp(
@@ -480,6 +481,81 @@ void main() {
       expect(find.text('Report saved'), findsNothing);
     },
   );
+  group('toast queue', () {
+    List<QueuedToast> add(List<String> messages) => messages.fold(
+      const [],
+      (queue, message) => queueToast(
+        queue,
+        QueuedToast(id: '${queue.length}$message', message: message),
+      ),
+    );
+
+    test('a toast joins the end, and the same message as the last to wait '
+        'takes its place', () {
+      expect(add(['Archived', 'Moved']).map((t) => t.message), [
+        'Archived',
+        'Moved',
+      ]);
+      final saved = add(['Saved', 'Saved', 'Saved', 'Saved']);
+      expect(saved.map((t) => t.id), ['0Saved', '2Saved']);
+    });
+
+    test('no more than a few wait, and the oldest makes way', () {
+      final toasts = add(['One', 'Two', 'Three', 'Four', 'Five']);
+      expect(toasts.length, 1 + toastQueueWaiting);
+      expect(toasts.map((t) => t.message), ['One', 'Three', 'Four', 'Five']);
+    });
+
+    test('a queue closes the toast the app took out, then waits', () {
+      final toasts = add(['Archived', 'Moved']);
+      expect(toastQueueStep(const [], null), ToastQueueStep.idle);
+      expect(toastQueueStep(toasts, null), ToastQueueStep.wait);
+      expect(toastQueueStep(toasts, toasts[0].id), ToastQueueStep.keep);
+      expect(
+        toastQueueStep(toasts.sublist(1), toasts[0].id),
+        ToastQueueStep.close,
+      );
+    });
+
+    testWidgets('it shows the toasts one at a time, in order', (tester) async {
+      var toasts = [
+        const QueuedToast(id: 1, message: 'Archived'),
+        const QueuedToast(id: 2, message: 'Moved'),
+      ];
+      final closed = <Object>[];
+      await tester.pumpWidget(
+        _host(
+          w.StatefulBuilder(
+            builder: (context, refresh) => ToastQueue(
+              toasts: toasts,
+              onClose: (id) => refresh(() {
+                closed.add(id);
+                toasts = [
+                  for (final toast in toasts)
+                    if (toast.id != id) toast,
+                ];
+              }),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pumpAndSettle();
+      expect(find.text('Archived'), findsOneWidget);
+      expect(find.text('Moved'), findsNothing);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(closed, [1]);
+      expect(find.text('Archived'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pumpAndSettle();
+      expect(find.text('Moved'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(closed, [1, 2]);
+      expect(find.text('Moved'), findsNothing);
+    });
+  });
   testWidgets('pointer menu anchors to the trigger and closes on Escape', (
     tester,
   ) async {

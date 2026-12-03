@@ -36,6 +36,8 @@ class _ComponentSpecimenState extends State<ComponentSpecimen> {
   );
   late bool open = widget.initiallyOpen;
   bool dismissed = false;
+  List<QueuedToast> queued = const [];
+  int archived = 0;
 
   static const choices = [
     ChoiceOption('home', 'Home'),
@@ -724,6 +726,40 @@ class _ComponentSpecimenState extends State<ComponentSpecimen> {
             duration: widget.initiallyOpen
                 ? Duration.zero
                 : const Duration(seconds: 4),
+          ),
+        ]);
+      case 'ToastQueue':
+        return column([
+          Button(
+            label: 'Archive three reports',
+            variant: ButtonVariant.secondary,
+            onPressed: () => setState(() {
+              for (final report in const ['weekly', 'monthly', 'yearly']) {
+                queued = queueToast(
+                  queued,
+                  QueuedToast(
+                    id: archived++,
+                    message: 'The $report report is archived.',
+                  ),
+                );
+              }
+            }),
+          ),
+          Text(
+            queued.isEmpty
+                ? 'Nothing to show.'
+                : '${queued.length} to show, one at a time.',
+            variant: TextVariant.detail,
+            tone: TextTone.secondary,
+          ),
+          ToastQueue(
+            toasts: queued,
+            onClose: (id) => setState(
+              () => queued = [
+                for (final toast in queued)
+                  if (toast.id != id) toast,
+              ],
+            ),
           ),
         ]);
       case 'Skeleton':

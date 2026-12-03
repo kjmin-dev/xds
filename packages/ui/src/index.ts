@@ -50,4 +50,5 @@ export { Text, type TextProps, type TextTone, type TextVariant } from "./Text.ts
 export { TextField, type TextFieldProps } from "./TextField.tsx";
 export { Thumbnail, type ThumbnailProps, type ThumbnailRatio } from "./Thumbnail.tsx";
 export { Toast, type ToastProps } from "./Toast.tsx";
+export { type QueuedToast, queueToast, ToastQueue, type ToastQueueProps } from "./ToastQueue.tsx";
 export { Tooltip, type TooltipProps } from "./Tooltip.tsx";

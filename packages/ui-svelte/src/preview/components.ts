@@ -44,6 +44,7 @@ import {
   TextField,
   Thumbnail,
   Toast,
+  ToastQueue,
   Tooltip,
 } from "../index.ts";
 
@@ -98,6 +99,7 @@ const components = {
   TextField,
   Thumbnail,
   Toast,
+  ToastQueue,
   Tooltip,
 } satisfies Table;
 

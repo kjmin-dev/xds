@@ -31,11 +31,12 @@ use crate::{
     BannerTone, Breadcrumb, BreadcrumbItem, ButtonVariant, Chip, ChipBar, ControlSize, CountBadge,
     DatePicker, DateRange, DateRangePicker, Dialog, EmptyState, IconSize, Link, ListRow, MediaCard,
     MediaCardLayout, Menu, MenuAlign, MenuItem, Pagination, Person, Popover, PopoverPlacement,
-    ProgressBar, RadioGroup, RadioOption, SearchField, SectionHeader, SegmentedControl, Select,
-    SelectOption, Sidebar, SidebarItem, SidebarSection, Skeleton, SkeletonShape, Slider,
-    SpinnerSize, TabItem, Tabs, TextField, TextVariant, Thumbnail, ThumbnailRatio, Toast,
-    TooltipPlacement, TypographyExt as _, button, card, checkbox, color, divider, icon,
-    icon_button, icon_filled, mode, palette, set_mode, spinner, switch, text, theme, tooltip,
+    ProgressBar, QueuedToast, RadioGroup, RadioOption, SearchField, SectionHeader,
+    SegmentedControl, Select, SelectOption, Sidebar, SidebarItem, SidebarSection, Skeleton,
+    SkeletonShape, Slider, SpinnerSize, TabItem, Tabs, TextField, TextVariant, Thumbnail,
+    ThumbnailRatio, Toast, ToastQueue, TooltipPlacement, TypographyExt as _, button, card,
+    checkbox, color, divider, icon, icon_button, icon_filled, mode, palette, queue_toast, set_mode,
+    spinner, switch, text, theme, tooltip,
 };
 
 /// Component colors are shown by the components that use them, not as swatches.
@@ -348,6 +349,9 @@ fn landscape(t: &tokens::Theme) -> Arc<Image> {
 
 const VIEWS: [&str; 3] = ["Day", "Week", "Month"];
 
+/// The reports the Toast section's queue archives at once, one toast each.
+const REPORTS: [&str; 3] = ["weekly", "monthly", "yearly"];
+
 const VARIANTS: [(&str, ButtonVariant); 4] = [
     ("primary", ButtonVariant::Primary),
     ("secondary", ButtonVariant::Secondary),
@@ -419,6 +423,9 @@ pub struct DesignPreview {
     copy_name: Entity<InputState>,
     toast_open: bool,
     draft_deleted: bool,
+    /// The toasts the queue shows in turn, and how many reports have been archived.
+    queued: Vec<QueuedToast>,
+    archived: u64,
     billing: SharedString,
     delivery: Option<SharedString>,
     country: Option<SharedString>,
@@ -523,6 +530,8 @@ impl DesignPreview {
             copy_name,
             toast_open: false,
             draft_deleted: true,
+            queued: Vec::new(),
+            archived: 0,
             billing: "yearly".into(),
             delivery: None,
             country: None,
@@ -2375,7 +2384,43 @@ impl Render for DesignPreview {
                                 .text_color(color(secondary)),
                             ),
                     )
-                    .child(toast),
+                    .child(
+                        labelled("queue", secondary, t)
+                            .child(
+                                button("archive-reports", "Archive three reports")
+                                    .variant(ButtonVariant::Secondary)
+                                    .control_size(ControlSize::Md)
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        for report in REPORTS {
+                                            let toast = QueuedToast::new(
+                                                this.archived,
+                                                format!("The {report} report is archived."),
+                                            );
+                                            queue_toast(&mut this.queued, toast);
+                                            this.archived += 1;
+                                        }
+                                        cx.notify();
+                                    })),
+                            )
+                            .child(
+                                text(if self.queued.is_empty() {
+                                    "Nothing to show.".to_owned()
+                                } else {
+                                    format!("{} to show, one at a time.", self.queued.len())
+                                })
+                                .variant(TextVariant::Detail)
+                                .text_color(color(secondary)),
+                            ),
+                    )
+                    .child(toast)
+                    .child(
+                        ToastQueue::new("report-toasts", self.queued.clone()).on_close(
+                            cx.listener(|this, id: &u64, _, cx| {
+                                this.queued.retain(|toast| toast.id() != *id);
+                                cx.notify();
+                            }),
+                        ),
+                    ),
             )
             .child(
                 section("Skeleton", t)

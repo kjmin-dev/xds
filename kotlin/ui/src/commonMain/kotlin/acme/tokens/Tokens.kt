@@ -204,6 +204,19 @@ interface Colors {
     val breadcrumbSeparator: Color
     /** The place the person is at, the last of the trail. Not a link, so not in the link color. */
     val breadcrumbCurrent: Color
+    /** A page number, and the chevron of a step. */
+    val paginationText: Color
+    /** A page or a step has no fill until it is hovered, as a ghost button. */
+    val paginationBackgroundHover: Color
+    val paginationBackgroundPressed: Color
+    /** The page shown. The accent outline marks it too, so it does not depend on the fill alone. */
+    val paginationBackgroundCurrent: Color
+    val paginationBorderCurrent: Color
+    val paginationTextCurrent: Color
+    /** A step with no page to go to: back on the first page, on on the last. */
+    val paginationTextDisabled: Color
+    /** The ellipsis that stands for the pages left out. */
+    val paginationGap: Color
     /** The hairline the tabs stand on. */
     val tabsBorder: Color
     val tabsText: Color
@@ -470,6 +483,14 @@ interface Colors {
         "link-disabled-text" to linkDisabledText,
         "breadcrumb-separator" to breadcrumbSeparator,
         "breadcrumb-current" to breadcrumbCurrent,
+        "pagination-text" to paginationText,
+        "pagination-background-hover" to paginationBackgroundHover,
+        "pagination-background-pressed" to paginationBackgroundPressed,
+        "pagination-background-current" to paginationBackgroundCurrent,
+        "pagination-border-current" to paginationBorderCurrent,
+        "pagination-text-current" to paginationTextCurrent,
+        "pagination-text-disabled" to paginationTextDisabled,
+        "pagination-gap" to paginationGap,
         "tabs-border" to tabsBorder,
         "tabs-text" to tabsText,
         "tabs-text-hover" to tabsTextHover,
@@ -1078,6 +1099,14 @@ private object DefaultLightColors : Colors {
     override val linkDisabledText = Color(0xFFA9A9B4)
     override val breadcrumbSeparator = Color(0xFF5C5C66)
     override val breadcrumbCurrent = Color(0xFF18181C)
+    override val paginationText = Color(0xFF18181C)
+    override val paginationBackgroundHover = Color(0xFFECECF0)
+    override val paginationBackgroundPressed = Color(0xFFE2E2E8)
+    override val paginationBackgroundCurrent = Color(0xFFEEF2FF)
+    override val paginationBorderCurrent = Color(0xFF4F46E5)
+    override val paginationTextCurrent = Color(0xFF18181C)
+    override val paginationTextDisabled = Color(0xFFA9A9B4)
+    override val paginationGap = Color(0xFF5C5C66)
     override val tabsBorder = Color(0xFFE2E2E8)
     override val tabsText = Color(0xFF5C5C66)
     override val tabsTextHover = Color(0xFF18181C)
@@ -1301,6 +1330,14 @@ private object DefaultDarkColors : Colors {
     override val linkDisabledText = Color(0xFF5C5C66)
     override val breadcrumbSeparator = Color(0xFFA9A9B4)
     override val breadcrumbCurrent = Color(0xFFF5F5F7)
+    override val paginationText = Color(0xFFF5F5F7)
+    override val paginationBackgroundHover = Color(0xFF2C2C33)
+    override val paginationBackgroundPressed = Color(0xFF44444C)
+    override val paginationBackgroundCurrent = Color(0xFF1E1B4B)
+    override val paginationBorderCurrent = Color(0xFF5B5EF0)
+    override val paginationTextCurrent = Color(0xFFF5F5F7)
+    override val paginationTextDisabled = Color(0xFF5C5C66)
+    override val paginationGap = Color(0xFFA9A9B4)
     override val tabsBorder = Color(0xFF2C2C33)
     override val tabsText = Color(0xFFA9A9B4)
     override val tabsTextHover = Color(0xFFF5F5F7)

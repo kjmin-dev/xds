@@ -33,7 +33,7 @@ const previewSections = <(String, String, List<String>)>[
   (
     'navigation',
     'Navigation',
-    ['TopBar', 'TabBar', 'Breadcrumb', 'BottomSheet'],
+    ['TopBar', 'TabBar', 'Breadcrumb', 'Pagination', 'BottomSheet'],
   ),
   ('menu', 'Menu', ['Menu']),
   ('dialog', 'Dialog', ['Dialog']),

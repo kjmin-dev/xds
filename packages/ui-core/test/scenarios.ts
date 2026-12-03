@@ -14,6 +14,7 @@ export type Scenario =
   | "tabs"
   | "link"
   | "breadcrumb"
+  | "pagination"
   | "menu"
   | "select"
   | "date-picker"
@@ -198,6 +199,26 @@ function breadcrumb(): Screen {
       ],
     }),
     el("p", {}, "Moved: ", (state) => String(state.moved)),
+  ]);
+}
+
+/**
+ * A pagination whose page the screen keeps and shows, one whose owner keeps page 2 whatever is
+ * pressed, and one that keeps its own, from the last page, with its own names for the steps.
+ */
+function pagination(): Screen {
+  const { ui, el, bind, screen } = builder<{ results: number }>();
+  return screen({ results: 1 }, [
+    ui.Pagination({ count: 12, ...bind("results") }),
+    el("p", {}, "Showing page ", (state) => String(state.results)),
+    ui.Pagination({ label: "Kept", count: 3, value: 2, onChange: keep }),
+    ui.Pagination({
+      label: "Own",
+      count: 8,
+      defaultValue: 8,
+      previousLabel: "Back",
+      nextLabel: "On",
+    }),
   ]);
 }
 
@@ -446,6 +467,7 @@ export const PART_NAMES = [
   "list-row",
   "media-card",
   "menu",
+  "pagination",
   "progress-bar",
   "radio-group",
   "search-field",
@@ -514,6 +536,7 @@ function parts(): Screen {
       trigger: ui.Button({ id: "app-trigger", "data-testid": "app-trigger" }, "Options"),
       items: [{ label: "Rename", onSelect: change }],
     }),
+    ui.Pagination({ ...app("pagination"), count: 3, value: 1, onChange: change }),
     ui.ProgressBar({ ...app("progress-bar"), label: "Upload", value: 40 }),
     ui.RadioGroup({
       ...app("radio-group"),
@@ -634,6 +657,7 @@ export const SCREENS: Record<Scenario, Screen> = {
   tabs: tabs(),
   link: link(),
   breadcrumb: breadcrumb(),
+  pagination: pagination(),
   menu: menu(),
   select: select(),
   "date-picker": datePicker(),

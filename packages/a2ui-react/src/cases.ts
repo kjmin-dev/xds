@@ -314,6 +314,38 @@ export const CASES: readonly Case[] = [
     actions: [{ name: "terms", context: {} }],
   },
   {
+    name: "results",
+    title: "Pages of results",
+    description:
+      "A pagination bound to the data model: the steps and the pages write the page to show, which the agent reads to send the next results.",
+    messages: [
+      surface("results", { results: { page: 1 } }),
+      components("results", [
+        column("root", ["summary", "pages"]),
+        { id: "summary", component: "Text", text: "118 orders, 10 to a page." },
+        { id: "pages", component: "Pagination", count: 12, value: path("/results/page") },
+      ]),
+    ],
+    screen: [
+      { role: "navigation", name: "Pagination" },
+      { role: "button", name: "Previous page" },
+      { role: "button", name: "1", exact: true },
+      { role: "button", name: "12", exact: true },
+      { role: "button", name: "Next page" },
+    ],
+    steps: [
+      { click: { role: "button", name: "Next page" } },
+      { click: { role: "button", name: "Next page" } },
+      { click: { role: "button", name: "12", exact: true } },
+    ],
+    after: [
+      { role: "button", name: "10", exact: true },
+      { role: "button", name: "2", exact: true, absent: true },
+    ],
+    actions: [],
+    data: { "/results/page": 12 },
+  },
+  {
     name: "settings",
     title: "Choices",
     description:

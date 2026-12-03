@@ -111,6 +111,7 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     leave: undefined,
     filters: ["open", "review"],
     page: "overview",
+    results: 4,
     dismissed: false,
     picked: true,
     opened: "Nothing opened yet.",

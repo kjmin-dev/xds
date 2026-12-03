@@ -2,6 +2,7 @@ import 'package:acme_ui/src/components.dart' as ui;
 import 'package:acme_ui/src/icon.dart' show parseSvgPath;
 import 'package:acme_ui/src/navigation.dart' as nav;
 import 'package:acme_ui/src/slider.dart' show snapSlider;
+import 'package:acme_ui/src/pagination.dart' show clampPage, paginationEntries;
 import 'package:acme_ui/tokens.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
@@ -694,6 +695,68 @@ void main() {
       expect(chevrons.every((icon) => icon.directional), isTrue);
       await tester.tap(find.text('Projects'));
       expect(pressed, ['Projects']);
+      semantics.dispose();
+    },
+  );
+  test(
+    'a pagination shows five pages at most and no gap for a single page',
+    () {
+      expect(paginationEntries(3, 5), [1, 2, 3, 4, 5]);
+      expect(paginationEntries(4, 12), [1, null, 4, null, 12]);
+      expect(paginationEntries(40, 12), [1, null, 10, 11, 12]);
+      expect(clampPage(40, 12), 12);
+      expect(clampPage(3, 0), 1);
+      for (var count = 1; count <= 30; count++) {
+        for (var page = 1; page <= count; page++) {
+          final entries = paginationEntries(page, count);
+          expect(entries.length, lessThanOrEqualTo(5));
+          expect(entries, contains(page));
+          for (var index = 1; index < entries.length - 1; index++) {
+            if (entries[index] != null) continue;
+            expect(entries[index + 1]! - entries[index - 1]!, greaterThan(2));
+          }
+        }
+      }
+    },
+  );
+
+  testWidgets(
+    'a pagination names its steps, marks the page shown, and stays on the last page',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      var value = 11;
+      await tester.pumpWidget(
+        screen(
+          StatefulBuilder(
+            builder: (context, setState) => ui.Pagination(
+              count: 12,
+              value: value,
+              onChanged: (next) => setState(() => value = next),
+            ),
+          ),
+        ),
+      );
+      expect(
+        tester.getSemantics(find.byType(ui.Pagination)),
+        isSemantics(label: 'Pagination'),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('11')),
+        isSemantics(isButton: true, isSelected: true),
+      );
+      await tester.tap(find.bySemanticsLabel('Next page'));
+      await tester.pump();
+      expect(value, 12);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Next page')),
+        isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),
+      );
+      await tester.tap(find.bySemanticsLabel('Next page'));
+      await tester.pump();
+      expect(value, 12);
+      await tester.tap(find.text('1'));
+      await tester.pump();
+      expect(value, 1);
       semantics.dispose();
     },
   );

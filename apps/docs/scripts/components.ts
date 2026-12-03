@@ -914,6 +914,55 @@ export const COMPONENTS: Component[] = [
     preview: "Navigation",
   },
   {
+    slug: "pagination",
+    name: "Pagination",
+    summary: "Moves through a list split into pages.",
+    guidance: [
+      "Use it for results or records that come a page at a time. A list that grows as it scrolls needs none.",
+      "It shows the first and the last pages and the page shown, with an ellipsis for those left out: five pages at most, so the row keeps its width and fits a phone held upright. Near either end the three pages there are shown, so an ellipsis never stands for a single page.",
+      'The page shown is outlined as well as tinted, and marked `aria-current="page"`.',
+      "A step with no page to go to is unavailable (`aria-disabled`) but stays in the tab order, so the focus is not lost at either end. Its chevron mirrors in a right-to-left layout.",
+      "It is a navigation landmark named by `label`, or by `pagination` from `Labels`; the steps take `previousPage` and `nextPage`.",
+    ],
+    example: `import { Pagination } from "@acme/ui";
+
+<Pagination count={12} value={page} onChange={setPage} />
+<Pagination count={12} defaultValue={1} label="Search results" />`,
+    exampleLanguage: "tsx",
+    props: [
+      { name: "count", type: "number", description: "Required. How many pages there are." },
+      {
+        name: "value",
+        type: "number",
+        description:
+          "The page shown, from 1. Given, the app keeps it; otherwise the pagination keeps its own.",
+      },
+      { name: "defaultValue", type: "number", description: "The first page shown. Defaults to 1." },
+      {
+        name: "onChange",
+        type: "(value: number) => void",
+        description: "Called with the page to show.",
+      },
+      {
+        name: "label",
+        type: "string",
+        description: "Names the landmark. Defaults to `pagination` from `Labels`.",
+      },
+      {
+        name: "previousLabel",
+        type: "string",
+        description: "Names the step back. Defaults to `previousPage` from `Labels`.",
+      },
+      {
+        name: "nextLabel",
+        type: "string",
+        description: "Names the step on. Defaults to `nextPage` from `Labels`.",
+      },
+    ],
+    demo: "web",
+    preview: "Navigation",
+  },
+  {
     slug: "menu",
     name: "Menu",
     summary: "Contextual action list anchored to a trigger control.",

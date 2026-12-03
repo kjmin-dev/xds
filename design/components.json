@@ -1723,6 +1723,92 @@
       }
     },
     {
+      "name": "Pagination",
+      "purpose": "Moves through a list split into pages: a step back, the first and the last pages, the page shown, and a step on. For results or records that come a page at a time; a list that grows as it scrolls needs none.",
+      "options": {
+        "fields": [
+          "count",
+          "value",
+          "label",
+          "previousLabel",
+          "nextLabel"
+        ]
+      },
+      "states": [
+        "hover",
+        "focus",
+        "pressed",
+        "current",
+        "disabled"
+      ],
+      "accessibility": "A navigation landmark named by `label` (`pagination` from Labels). Every page is a button named by its number, and the page shown is the current page (`aria-current=\"page\"` on the web, selected elsewhere). The steps are buttons named by `previousLabel` and `nextLabel` (`previousPage` and `nextPage` from Labels); a step with no page to go to is unavailable but stays focusable, so the focus is not lost at either end. The ellipsis and the chevrons are decoration, and the chevrons mirror in a right-to-left layout.",
+      "tokens": [
+        "color.pagination",
+        "size.control"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Pagination.tsx",
+          "symbol": "Pagination"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Pagination.tsx",
+          "symbol": "Pagination"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Pagination.vue",
+          "symbol": "Pagination"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Pagination.svelte",
+          "symbol": "Pagination"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/pagination.rs",
+          "symbol": "Pagination"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Pagination.tsx",
+          "symbol": "Pagination"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Pagination.kt",
+          "symbol": "Pagination"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/pagination.dart",
+          "symbol": "Pagination"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "count": {
+            "type": "number",
+            "description": "How many pages there are.",
+            "required": true
+          },
+          "value": {
+            "type": "number",
+            "description": "The page shown, from 1. Bind it to a path, which the pagination writes.",
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "description": "Names the landmark for assistive technology. \"Pagination\" unless given."
+          },
+          "previousLabel": {
+            "type": "string",
+            "description": "Names the step back a page."
+          },
+          "nextLabel": {
+            "type": "string",
+            "description": "Names the step on a page."
+          }
+        },
+        "value": "value"
+      }
+    },
+    {
       "name": "ChipBar",
       "purpose": "A row of chips that scrolls sideways when it does not fit, and never wraps.",
       "options": {
@@ -3738,6 +3824,24 @@
       "default": "Breadcrumb",
       "components": [
         "Breadcrumb"
+      ]
+    },
+    "pagination": {
+      "default": "Pagination",
+      "components": [
+        "Pagination"
+      ]
+    },
+    "previousPage": {
+      "default": "Previous page",
+      "components": [
+        "Pagination"
+      ]
+    },
+    "nextPage": {
+      "default": "Next page",
+      "components": [
+        "Pagination"
       ]
     }
   }

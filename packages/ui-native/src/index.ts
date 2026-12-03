@@ -9,6 +9,7 @@ export { Badge, type BadgeTone } from "./Badge.tsx";
 export { Banner, type BannerTone } from "./Banner.tsx";
 export { BottomSheet, type BottomSheetProps } from "./BottomSheet.tsx";
 export { Breadcrumb, type BreadcrumbItem, type BreadcrumbProps } from "./Breadcrumb.tsx";
+export { Pagination, type PaginationProps } from "./Pagination.tsx";
 export { Button, type ButtonProps, type ButtonVariant } from "./Button.tsx";
 export { Card, type CardProps, Divider } from "./Card.tsx";
 export { Checkbox, type CheckboxProps } from "./Checkbox.tsx";

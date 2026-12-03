@@ -16,6 +16,7 @@ mod labels;
 mod link;
 mod navigation;
 mod overlays;
+mod pagination;
 mod preview;
 mod theme;
 
@@ -45,6 +46,7 @@ pub use overlays::{
     Dialog, Menu, MenuAlign, MenuItem, Select, SelectOption, Toast, Tooltip, TooltipPlacement,
     tooltip,
 };
+pub use pagination::Pagination;
 pub use preview::{DesignPreview, PreviewOverlay};
 pub use theme::{TypographyExt, color, font, init, mode, palette, set_mode, set_theme, theme};
 

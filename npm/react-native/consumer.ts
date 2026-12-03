@@ -36,7 +36,7 @@ import { decodePng, differingPixels, isBlank } from "../../maven/png.ts";
 import { emitTypeScript } from "../../tools/design-build/src/emit.ts";
 import { loadIcons } from "../../tools/design-build/src/icons.ts";
 import { readContract, themeModel } from "../../tools/design-build/src/theme-contract.ts";
-import { buildPackage, NAME, PEERS, root } from "./build.ts";
+import { buildPackage, NAME, nativeModuleVersions, PEERS, root } from "./build.ts";
 
 type Theme = "default" | "brand";
 const THEMES: Theme[] = ["default", "brand"];
@@ -504,6 +504,15 @@ const packed = JSON.parse(
   }),
 ) as { filename: string }[];
 const tarball = join(work, packed[0]?.filename ?? "");
+
+// What an app's build says the native module is: the release, as package.json says.
+const { version } = await readJson<{ version: string }>(join(packageDir, "package.json"));
+for (const [path, said] of Object.entries(await nativeModuleVersions(packageDir))) {
+  if (said !== version) {
+    throw new Error(`${path} gives the native module version ${said}, not ${version}`);
+  }
+}
+console.log(`The native module's Gradle build and podspec say ${version}, as package.json does.`);
 
 let xds = options.xds;
 if (!xds) {

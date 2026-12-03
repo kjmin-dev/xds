@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **React Native library** — The native module says the release's version: its Gradle build and its podspec said 0.1.0 in every release, so an app's build listed `xds-react-native (0.1.0)` whatever it had installed (#83). The podspec's homepage and source point at this repository instead of a placeholder, and the consumer check fails if the module's version differs from the package's.
+
 ## 1.0.0
 
 - **Release** — xds 1.0. The release train of 1.0.0-rc.1 published every channel from its tag by automation, as [Order of work](docs/library.md#order-of-work) asks of 1.0: npm by trusted publishing, Maven Central, crates.io, and pub.dev by automated publishing. 1.0.0 carries those libraries with the fixes below. From here a breaking change is a major release, as [What counts as breaking](docs/library.md#what-counts-as-breaking) sets out, where before 1.0 it was a minor one. Every channel stays `preview`, for the reason its guide gives, so its platform peers may still move in a minor release ([Stability levels](docs/library.md#stability-levels)).

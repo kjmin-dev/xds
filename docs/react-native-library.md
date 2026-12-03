@@ -94,7 +94,8 @@ An option passed to the component wins over the closest `Defaults`. A `Defaults`
 - compiles the components of `packages/ui-native` and the tokens of `packages/tokens` with tsrs, into JavaScript and declarations, with the tokens inside the package;
 - compiles the components with [React Compiler](https://react.dev/learn/react-compiler), as the scaffolded app's Babel preset does, and fails if the compiler leaves a component or a hook out. The package needs nothing for it: the compiled components import `react/compiler-runtime`, which is part of React 19;
 - adds the preset themes, written as `xds export-theme --format react-native` writes a theme file, and the native module with its Expo module configuration;
-- renames `acme` to `xds` the way `xds create` renames a project, and fails if `acme` is left anywhere.
+- renames `acme` to `xds` the way `xds create` renames a project, and fails if `acme` is left anywhere;
+- gives the native module the release's version in its Gradle build and its podspec, which an app's build prints beside the module, with the podspec's homepage and source pointing at this repository. The consumer check fails if either says another version than `package.json`.
 
 `node npm/react-native/consumer.ts` (`mise run check:library-react-native`) is the external consumer check for this channel. It packs the package and installs it with npm into three new apps outside the repository:
 

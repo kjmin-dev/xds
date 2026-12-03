@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.0.2
+
+- **React Native library** — `@xds/react-native` 1.0.1 was not published: its check on Android failed on the emulator's status bar, not on anything the library draws (#91). 1.0.2 is its first release since 1.0.0 and carries 1.0.1's change (the native module's version, #87). The other channels published 1.0.1 and take 1.0.2 with no change of their own.
 - **Release** — The Android checks of the Compose and React Native libraries compare pictures of the apps only. The emulator's status bar was meant to show System UI's demo mode, but System UI often had not yet read the setting that allows it when the check asked, and ignored the request; the pictures then showed the real clock and the emulator's changing mobile signal, a screen was taken again whenever either changed between the two apps' pictures, and `v1.0.0`'s Compose check failed on one (#91). The check now waits until System UI is in demo mode, and takes no picture outside it. A screen passes when any of its pictures in the one app is the same as any in the other, the log says where each difference is, and a failing job keeps every picture taken of a screen that differs, not only its two sides (the Compose job's artifact is now `compose-android-differences-<theme>`). The Compose check on Android runs as two jobs at the same time, one for each theme, and `maven/consumer.ts` takes `--theme`.
 
 ## 1.0.1

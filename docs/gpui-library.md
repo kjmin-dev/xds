@@ -92,7 +92,10 @@ A tooltip describes the control it holds, as the web's `aria-describedby` does: 
 
 ```rust
 use xds_ui::gpui_kit::prelude::FluentBuilder as _;
-use xds_ui::gpui_kit::{App, IntoElement, RenderOnce, Role, StatefulInteractiveElement as _, Window, div};
+use xds_ui::gpui_kit::{
+    App, InteractiveElement as _, IntoElement, RenderOnce, Role, StatefulInteractiveElement as _,
+    Window, div,
+};
 
 #[derive(IntoElement)]
 struct Swatch;

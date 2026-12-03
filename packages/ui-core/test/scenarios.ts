@@ -5,6 +5,7 @@
 
 import type { DateRange } from "../src/date-range-picker.ts";
 import { builder, type Screen } from "../src/preview/model.ts";
+import { queueToast } from "../src/toast-queue.ts";
 
 /** The screens behavior.ts checks; SCREENS, at the end, says what each one draws. */
 export type Scenario =
@@ -25,6 +26,7 @@ export type Scenario =
   | "accordion"
   | "tooltip"
   | "toast"
+  | "toast-queue"
   | "defaults"
   | "labels"
   | "parts"
@@ -432,6 +434,38 @@ function toast(): Screen {
   ]);
 }
 
+/** The messages the toast queue's screen raises at once, in order, and one raised again. */
+export const QUEUED = [
+  "The weekly report is archived.",
+  "The monthly report is archived.",
+] as const;
+
+/**
+ * A button that raises two toasts at once and one that raises the first again, through the
+ * queue's own rule, `queueToast`; and how many are left to show.
+ */
+function toastQueue(): Screen {
+  type Queued = { id: number; message: string; duration: number };
+  const { ui, el, screen } = builder<{ queued: readonly Queued[]; raised: number }>();
+  const raise = (state: { queued: readonly Queued[]; raised: number }, messages: string[]) => ({
+    queued: messages.reduce(
+      (queued, message, index) =>
+        queueToast(queued, { id: state.raised + index, message, duration: TOAST.duration }),
+      state.queued,
+    ),
+    raised: state.raised + messages.length,
+  });
+  return screen({ queued: [], raised: 0 }, [
+    ui.Button({ onPress: (state) => raise(state, [...QUEUED]) }, "Archive two"),
+    ui.Button({ onPress: (state) => raise(state, [QUEUED[1]]) }, "Archive the monthly again"),
+    el("p", {}, "Left: ", (state) => String(state.queued.length)),
+    ui.ToastQueue({
+      toasts: (state) => state.queued,
+      onClose: (state, id) => ({ queued: state.queued.filter((toast) => toast.id !== id) }),
+    }),
+  ]);
+}
+
 // A component's defaults come from the closest Defaults around it, merged with the outer ones;
 // what the screen gives the component itself wins.
 function defaults(): Screen {
@@ -712,6 +746,7 @@ export const SCREENS: Record<Scenario, Screen> = {
   accordion: accordion(),
   tooltip: tooltip(),
   toast: toast(),
+  "toast-queue": toastQueue(),
   defaults: defaults(),
   labels: labels(),
   parts: parts(),

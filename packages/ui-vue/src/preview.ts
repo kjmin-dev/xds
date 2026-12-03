@@ -78,6 +78,7 @@ import {
   TextField,
   Thumbnail,
   Toast,
+  ToastQueue,
   Tooltip,
 } from "./index.ts";
 
@@ -188,6 +189,7 @@ const COMPONENTS = {
   TextField,
   Thumbnail,
   Toast,
+  ToastQueue,
   Tooltip,
 };
 

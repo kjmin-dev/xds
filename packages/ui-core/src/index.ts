@@ -66,6 +66,13 @@ export {
   paginationEntries,
 } from "./pagination.ts";
 export { POPOVER_PARTS, type PopoverBaseProps } from "./popover.ts";
+export {
+  type QueuedToast,
+  queueToast,
+  TOAST_QUEUE_WAITING,
+  type ToastQueueBaseProps,
+  toastQueueStep,
+} from "./toast-queue.ts";
 export { CARD_PARTS, type CardBaseProps, cardClass, cardMediaClass } from "./card.ts";
 export {
   CHECKBOX_MARK,

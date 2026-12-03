@@ -45,6 +45,7 @@ import type { TabsBaseProps } from "../tabs.ts";
 import type { SearchFieldBaseProps, TextFieldBaseProps } from "../text-field.ts";
 import type { TextBaseProps } from "../text.ts";
 import type { ThumbnailBaseProps } from "../thumbnail.ts";
+import type { QueuedToast, ToastQueueBaseProps } from "../toast-queue.ts";
 import type { ToastBaseProps } from "../toast.ts";
 import type { TooltipBaseProps } from "../tooltip.ts";
 
@@ -118,6 +119,11 @@ interface Own<N> {
     };
   Thumbnail: ThumbnailBaseProps;
   Toast: ToastBaseProps & { onClose: () => void };
+  // The data's toasts have no action: an action's handler would be a function in the state.
+  ToastQueue: Omit<ToastQueueBaseProps, "toasts"> & {
+    toasts: readonly Omit<QueuedToast, "action">[];
+    onClose: (id: QueuedToast["id"]) => void;
+  };
   Tooltip: TooltipBaseProps & { children: N };
 }
 

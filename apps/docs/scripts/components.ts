@@ -1168,6 +1168,46 @@ export const COMPONENTS: Component[] = [
     preview: "Toast",
   },
   {
+    slug: "toast-queue",
+    name: "ToastQueue",
+    summary: "Shows the app's toasts one at a time, in the order they were raised.",
+    guidance: [
+      "Use where toasts can be raised close together, such as one per item of a bulk action, or from parts of the app that do not know of each other. A single `Toast` is enough where only one can be raised at a time.",
+      "The app keeps the list: add a toast with `queueToast` and take it out in `onClose`. The queue shows the first, and the next `motion.duration.normal` after the one before has gone, so each is read and announced as a message of its own.",
+      "`queueToast` keeps at most three waiting, the oldest making way for a new one, and a toast that says what the last to wait says takes its place: a toast that waited too long no longer says what just happened.",
+      "Each toast is a `Toast`: it stays for its own `duration`, its timer pauses under the pointer and the focus on the web, and its action closes it.",
+    ],
+    example: `import { queueToast, type QueuedToast, ToastQueue } from "@acme/ui";
+
+const [toasts, setToasts] = useState<QueuedToast[]>([]);
+const archive = (report: Report) =>
+  setToasts((toasts) =>
+    queueToast(toasts, { id: report.id, message: \`\${report.name} is archived.\` }),
+  );
+
+<ToastQueue
+  toasts={toasts}
+  onClose={(id) => setToasts((toasts) => toasts.filter((toast) => toast.id !== id))}
+/>`,
+    exampleLanguage: "tsx",
+    props: [
+      {
+        name: "toasts",
+        type: "QueuedToast[]",
+        description:
+          "Required. The toasts to show, oldest first: each an `id`, a `message`, and an optional `action` and `duration`, as Toast takes them.",
+      },
+      {
+        name: "onClose",
+        type: "(id: string | number) => void",
+        description:
+          "Required. Called with a toast's id when its time is up or its action ran. Take it out of `toasts`.",
+      },
+    ],
+    demo: "web",
+    preview: "Toast",
+  },
+  {
     slug: "tooltip",
     name: "Tooltip",
     summary: "Short text hint shown on pointer hover or keyboard focus.",

@@ -126,6 +126,8 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     asking: false,
     copyName: "Weekly report, my copy",
     toast: open === "toast",
+    queued: [],
+    archived: 0,
     deleted: open === "toast",
   };
   const page = el(

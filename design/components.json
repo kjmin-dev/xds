@@ -2335,6 +2335,72 @@
       }
     },
     {
+      "name": "ToastQueue",
+      "purpose": "Shows the app's toasts one at a time, in the order they were raised, so that toasts raised together are each read and none covers another.",
+      "options": {
+        "fields": [
+          "toasts",
+          "onClose"
+        ],
+        "flags": []
+      },
+      "states": [],
+      "accessibility": "Each toast is announced as a message of its own: the next one comes `motion.duration.normal` after the last has gone, never in its place. At most three wait behind the one shown, and one that repeats the last to wait takes its place, so a burst of toasts does not keep a screen reader talking long after the moment has passed.",
+      "tokens": [
+        "color.toast",
+        "size.toast",
+        "motion.duration.toast",
+        "motion.duration.normal"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/ToastQueue.tsx",
+          "symbol": "ToastQueue"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/ToastQueue.tsx",
+          "symbol": "ToastQueue"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/ToastQueue.vue",
+          "symbol": "ToastQueue"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/ToastQueue.svelte",
+          "symbol": "ToastQueue"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/toast_queue.rs",
+          "symbol": "ToastQueue"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/ToastQueue.tsx",
+          "symbol": "ToastQueue"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/ToastQueue.kt",
+          "symbol": "ToastQueue"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/toast_queue.dart",
+          "symbol": "ToastQueue"
+        }
+      },
+      "differences": [
+        {
+          "option": "toasts",
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "adapts",
+          "note": "A toast's id is a `u64`, where the other clients take any value the app compares: a number the app counts up is what the other clients' previews give too, and it keeps `QueuedToast` cheap to clone on every frame."
+        }
+      ],
+      "a2ui": {
+        "omit": "A toast reports what the app did, and the app decides when one shows. A surface that needs to say something keeps it on screen with a Banner."
+      }
+    },
+    {
       "name": "Tooltip",
       "purpose": "Names a control when the pointer rests on it or the keyboard focuses it. Pointer clients only: there is no hover on a touch screen.",
       "options": {

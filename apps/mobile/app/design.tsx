@@ -47,6 +47,8 @@ import {
   Pagination,
   Popover,
   type MenuItem,
+  type QueuedToast,
+  queueToast,
   ProgressBar,
   RadioGroup,
   SearchField,
@@ -66,6 +68,7 @@ import {
   Thumbnail,
   type ThumbnailProps,
   Toast,
+  ToastQueue,
   TopBar,
   useColors,
   useTheme,
@@ -118,6 +121,9 @@ const PICTURE =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAn0lEQVR42mNITvuYkfY+N/1tUfrrsoyX1RnPGzKetmY+7sp82J91f3LW3RlZt+dm31yUfX15ztU1OVcYSFK9IecSA0mqt+ZeYCBJ9a7ccwwkqd6fd4aBJNVH8k4xkKT6ZN4JBpJUn80/xkCS6kv5RxhIUn294BADSarvFBxgIEn1w4J9DCSpfla4h4Ek1a8KdzGQpPp90Q4GklR/KdoGANKd6y5LxwwKAAAAAElFTkSuQmCC";
 /** Not a picture at all, to show an avatar whose picture fails. */
 const BROKEN_PICTURE = "data:image/png;base64,AAAA";
+
+// The reports the Toast section's queue archives at once, one toast each.
+const REPORTS = ["weekly", "monthly", "yearly"] as const;
 
 const PEOPLE = [
   { name: "Ada Lovelace", src: PICTURE },
@@ -329,6 +335,8 @@ export default function Design() {
   const [sheet, setSheet] = useState(params.section !== "glass" && params.sheet === "1");
   const [dialog, setDialog] = useState(params.dialog === "1");
   const [toast, setToast] = useState(params.toast === "1");
+  const [queued, setQueued] = useState<readonly QueuedToast[]>([]);
+  const [archived, setArchived] = useState(0);
 
   const sections = [
     <Section key="colors" title="Colors">
@@ -1054,6 +1062,28 @@ export default function Design() {
       <View style={styles.row}>
         <Button label="Archive the report" onPress={() => setToast(true)} />
       </View>
+      <View style={styles.row}>
+        <Button
+          variant="secondary"
+          label="Archive three reports"
+          onPress={() => {
+            setQueued((current) =>
+              REPORTS.reduce(
+                (next, report, index) =>
+                  queueToast(next, {
+                    id: archived + index,
+                    message: `The ${report} report is archived.`,
+                  }),
+                current,
+              ),
+            );
+            setArchived((count) => count + REPORTS.length);
+          }}
+        />
+        <Text variant="detail" tone="secondary">
+          {queued.length === 0 ? "Nothing to show." : `${queued.length} to show, one at a time.`}
+        </Text>
+      </View>
     </Section>,
 
     <Section key="skeleton" title="Skeleton">
@@ -1188,6 +1218,10 @@ export default function Design() {
         action={{ label: "Undo", onPress: () => {} }}
         // Opened by a script, it stays until the picture is taken.
         duration={params.toast === "1" ? 0 : motion.duration.toast}
+      />
+      <ToastQueue
+        toasts={queued}
+        onClose={(id) => setQueued((current) => current.filter((item) => item.id !== id))}
       />
     </View>
   );

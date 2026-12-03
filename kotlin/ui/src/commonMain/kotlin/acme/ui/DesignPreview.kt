@@ -1360,8 +1360,31 @@ private fun ToastSection(open: Boolean) {
             action = ToastAction("Undo") {},
             duration = if (open) 0 else Motion.durationToast,
         )
+        var queued by remember { mutableStateOf(emptyList<QueuedToast>()) }
+        var archived by remember { mutableStateOf(0) }
+        Samples {
+            Button(
+                "Archive three reports",
+                variant = ButtonVariant.Secondary,
+                onClick = {
+                    queued = Reports.foldIndexed(queued) { index, next, report ->
+                        queueToast(next, QueuedToast(archived + index, "The $report report is archived."))
+                    }
+                    archived += Reports.size
+                },
+            )
+            Text(
+                if (queued.isEmpty()) "Nothing to show." else "${queued.size} to show, one at a time.",
+                style = Typography.detail,
+                tone = TextTone.Secondary,
+            )
+        }
+        ToastQueue(toasts = queued, onClose = { id -> queued = queued.filter { it.id != id } })
     }
 }
+
+/** The reports the Toast section's queue archives at once, one toast each. */
+private val Reports = listOf("weekly", "monthly", "yearly")
 
 @Composable
 private fun SkeletonSection() {

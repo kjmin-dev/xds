@@ -70,4 +70,6 @@ export { default as Text, type TextProps } from "./Text.svelte";
 export { default as TextField, type TextFieldProps } from "./TextField.svelte";
 export { default as Thumbnail, type ThumbnailProps, type ThumbnailRatio } from "./Thumbnail.svelte";
 export { default as Toast, type ToastProps } from "./Toast.svelte";
+export { default as ToastQueue, type ToastQueueProps } from "./ToastQueue.svelte";
+export { type QueuedToast, queueToast } from "@acme/ui-core";
 export { default as Tooltip, type TooltipProps } from "./Tooltip.svelte";

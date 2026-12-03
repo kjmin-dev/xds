@@ -441,4 +441,34 @@ class ComponentBehaviorTest {
             scene.close()
         }
     }
+
+    @Test
+    fun aToastQueueShowsItsToastsOneAtATimeInOrder() {
+        var toasts by mutableStateOf(listOf(QueuedToast(1, "Archived", duration = 100), QueuedToast(2, "Moved", duration = 100)))
+        val closed = mutableListOf<Any>()
+        val scene = render {
+            AcmeTheme(Mode.Light, Input.Pointer) {
+                ToastQueue(toasts = toasts, onClose = { id ->
+                    closed += id
+                    toasts = toasts.filter { it.id != id }
+                })
+            }
+        }
+        // The queue waits on the wall clock and the scene recomposes only when it draws, so the
+        // test draws a frame every 10 ms.
+        fun advance(ms: Long, from: Long) {
+            var now = from
+            while (now < from + ms * 1_000_000) {
+                now += 10_000_000
+                scene.render(now).close()
+                Thread.sleep(10)
+            }
+        }
+        try {
+            advance(1500, 0)
+            assertEquals(listOf<Any>(1, 2), closed, "The toasts did not each show and close, in order")
+        } finally {
+            scene.close()
+        }
+    }
 }

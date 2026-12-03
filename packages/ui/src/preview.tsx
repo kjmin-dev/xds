@@ -65,6 +65,7 @@ import {
   TextField,
   Thumbnail,
   Toast,
+  ToastQueue,
   Tooltip,
 } from "./index.ts";
 
@@ -124,6 +125,7 @@ const COMPONENTS = {
   TextField,
   Thumbnail,
   Toast,
+  ToastQueue,
   Tooltip,
 } satisfies { [N in ComponentName]: ComponentType<Given<N>> };
 

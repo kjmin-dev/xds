@@ -110,7 +110,7 @@ Each app is type-checked with its own TypeScript and bundled by Metro for iOS an
 
 A screen is taken once the app has drawn its first frame, the system's splash window is gone and two pictures in a row are the same. A pair that differs is taken again, twice at most, before it counts. Nothing is built or drawn for iOS: Metro bundles every app for iOS, and the native module's iOS half is the one the scaffolded app builds.
 
-CI runs this check for every change that can reach the package, up to the bundles (`--skip-android`). The release workflow runs it whole and publishes the package only after it passes.
+CI runs this check for every change that can reach the package, up to the bundles (`--skip-android`). `--app expo` or `--app bare` (the two apps without Expo) and `--theme default` or `--theme brand` narrow a run to some of the apps and themes; a run with the custom theme alone draws the library's app with the default theme too, until a screen differs, so it still fails when the theme changes nothing. The release workflow builds the package once, runs the whole check as four jobs at the same time, one for each app and theme, on the files it built, and publishes those files only after all four pass. Most of the check is the emulator's pictures, which one job took more than an hour to draw.
 
 ## Rendering
 

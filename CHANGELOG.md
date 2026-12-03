@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **React Native library** — The native module says the release's version: its Gradle build and its podspec said 0.1.0 in every release, so an app's build listed `xds-react-native (0.1.0)` whatever it had installed (#83). The podspec's homepage and source point at this repository instead of a placeholder, and the consumer check fails if the module's version differs from the package's.
+- **Release** — The React Native library's check runs as four jobs at the same time, one for each app (the Expo app, and the two without Expo) and each theme, on the package one job builds, and a last job publishes that package once all four pass. The check took one job more than an hour, most of it the emulator's pictures, and set the length of every release (#81). `npm/react-native/consumer.ts` takes `--app` and `--theme` to run part of it.
 
 ## 1.0.0
 

@@ -290,16 +290,50 @@ jobs:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: mise exec -- node npm/publish.ts a2ui-react --dry-run
 
+  # The React Native library is built once, here, and the jobs below check and publish these
+  # same files. Its check is mostly the emulator's pictures, so each app is checked with each
+  # theme in a job of its own, at the same time (docs/react-native-library.md).
   react-native:
     name: React Native library
     needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
+        with:
+          install_args: node pnpm
+          # What is built here is published, so no tool comes from a cache another run wrote.
+          cache: false
+
+      - run: mise exec -- pnpm install --frozen-lockfile
+
+      # Builds the package into npm/dist/react-native/package.
+      - name: Build the package
+        run: mise exec -- node npm/react-native/build.ts
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: react-native-package
+          path: npm/dist/react-native/package/
+          if-no-files-found: error
+
+  react-native-android:
+    name: React Native library (${{ matrix.app }}, ${{ matrix.theme }} theme)
+    needs: react-native
     # The Android emulator needs KVM, which the Linux runners have and the macOS ones do not.
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      # npm's trusted publishing takes the ID token GitHub issues the job, which names this
-      # repository and this workflow (docs/cli.md, "Trusted publishing on npm").
-      id-token: write
+    strategy:
+      # Each job checks something the others do not: a failure in one still lets the others
+      # show what they find.
+      fail-fast: false
+      matrix:
+        # `expo` compares the Expo app with the scaffolded app, `bare` the app on the oldest
+        # React Native the package supports with the one on the newest.
+        app: [expo, bare]
+        theme: [default, brand]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -308,7 +342,6 @@ jobs:
       - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
         with:
           install_args: node pnpm java
-          # What is built here is published, so no tool comes from a cache another run wrote.
           cache: false
 
       # The check scaffolds its reference app with the binary this release ships.
@@ -319,6 +352,11 @@ jobs:
 
       - name: Unpack the binary
         run: mkdir -p binary && tar -xzf archives/xds-x86_64-unknown-linux-musl.tar.gz -C binary
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: react-native-package
+          path: npm/dist/react-native/package
 
       - run: mise exec -- pnpm install --frozen-lockfile
 
@@ -333,13 +371,51 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
             emulator platform-tools "system-images;android-36;google_apis;x86_64" > /dev/null
 
-      # Builds the package into npm/dist/react-native, installs it in an Expo app and in apps on
-      # the oldest and newest supported React Native, type-checks and bundles them, and compares
-      # their design previews with a scaffolded app's on an emulator, pixel by pixel.
-      - name: Build and check the package
-        run: mise exec -- node npm/react-native/consumer.ts --xds binary/xds
+      # Installs the package in the app or apps of this job, type-checks and bundles them, and
+      # compares their design previews on an emulator, pixel by pixel, with this job's theme.
+      - name: Check the package
+        env:
+          APP: ${{ matrix.app }}
+          THEME: ${{ matrix.theme }}
+        run: >-
+          mise exec -- node npm/react-native/consumer.ts --skip-build --xds binary/xds
+          --app "$APP" --theme "$THEME"
 
-      # Under `preview` while React Native is 0.x (docs/library.md, "Stability levels").
+      # Both sides of each screen that differs, and each picture taken of it, so that a failure
+      # can be seen without running the job again.
+      # The check writes them under the system's temporary directory, /tmp on the runner.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: react-native-differences-${{ matrix.app }}-${{ matrix.theme }}
+          path: /tmp/xds-rn-consumer-compare/
+          if-no-files-found: ignore
+
+  react-native-publish:
+    name: Publish the React Native library
+    needs: [react-native, react-native-android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # npm's trusted publishing takes the ID token GitHub issues the job, which names this
+      # repository and this workflow (docs/cli.md, "Trusted publishing on npm").
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
+        with:
+          install_args: node
+          cache: false
+
+      # The files every check above consumed.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: react-native-package
+          path: npm/dist/react-native/package
+
       - name: Publish
         if: github.event_name == 'push'
         env:
@@ -396,11 +472,19 @@ jobs:
           path: maven/dist/repository/
           if-no-files-found: error
 
+  # The Compose library's check on Android is mostly the emulator's pictures, so each theme is
+  # checked in a job of its own, at the same time (docs/compose-library.md).
   maven-android:
-    name: Compose library on Android
+    name: Compose library on Android (${{ matrix.theme }} theme)
     needs: maven
     # The Android emulator needs KVM, which the Linux runners have and the macOS ones do not.
     runs-on: ubuntu-latest
+    strategy:
+      # Each job checks something the other does not: a failure in one still lets the other
+      # show what it finds.
+      fail-fast: false
+      matrix:
+        theme: [default, brand]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -438,7 +522,21 @@ jobs:
       # Consumes the library from an Android app outside the repository and compares its design
       # preview with a scaffolded project's Android app, pixel by pixel, on an emulator.
       - name: Check the library on Android
-        run: mise exec -- node maven/consumer.ts --skip-build --platforms android --xds binary/xds
+        env:
+          THEME: ${{ matrix.theme }}
+        run: >-
+          mise exec -- node maven/consumer.ts --skip-build --platforms android --xds binary/xds
+          --theme "$THEME"
+
+      # Both sides of each picture that differs, and each picture taken of it, so that a failure
+      # can be seen without running the job again.
+      # The check writes them under the system's temporary directory, /tmp on the runner.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: compose-android-differences-${{ matrix.theme }}
+          path: /tmp/xds-maven-consumer-compare/
+          if-no-files-found: ignore
 
   maven-publish:
     name: Publish the Compose library

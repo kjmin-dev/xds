@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, openSync, readdirSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { decodePng, type Difference, difference, type Image } from "./png.ts";
 
 const NAME = "xds-maven-consumer";
 const ABI = process.arch === "arm64" ? "arm64-v8a" : "x86_64";
@@ -75,6 +76,11 @@ export type Emulator = {
   adb(args: string[]): Buffer;
   /** The screen as a PNG. */
   screenshot(): Buffer;
+  /**
+   * Whether System UI is in demo mode, as the emulator was set up; when it is not, it is asked to
+   * enter it again, and the answer is false: a picture taken before then shows the real clock.
+   */
+  demoMode(): Promise<boolean>;
   stop(): void;
 };
 
@@ -208,22 +214,144 @@ export async function startEmulator(work: string, log: string): Promise<Emulator
     shell("svc power stayon true");
     shell("settings put system screen_off_timeout 2147483647");
     shell("wm dismiss-keyguard");
-    // System UI's demo mode: the same clock, battery and signal in every picture.
-    shell("settings put global sysui_demo_allowed 1");
-    for (const command of [
-      "enter",
-      "clock -e hhmm 0941",
-      "battery -e level 100 -e plugged false",
-      "network -e wifi show -e level 4 -e fully true",
-      "network -e mobile hide",
-      "notifications -e visible false",
-    ]) {
-      shell(`am broadcast -a com.android.systemui.demo -e command ${command}`);
+    if (!(await enterDemoMode(adb))) {
+      throw new Error("System UI did not enter demo mode: the pictures would show the real clock");
     }
     await sleep(2000);
   } catch (error) {
     stop();
     throw error;
   }
-  return { adb, screenshot: () => adb(["exec-out", "screencap", "-p"]), stop };
+  return {
+    adb,
+    screenshot: () => adb(["exec-out", "screencap", "-p"]),
+    demoMode: async () => {
+      if (demoModeState(adb).entered) return true;
+      console.log("  emulator: System UI left demo mode; it is asked to enter it again");
+      if (!(await enterDemoMode(adb))) throw new Error("System UI did not enter demo mode again");
+      return false;
+    },
+    stop,
+  };
+}
+
+/** What System UI says of its demo mode. */
+function demoModeState(adb: (args: string[]) => Buffer) {
+  const state = adb([
+    "shell",
+    "dumpsys",
+    "activity",
+    "service",
+    "com.android.systemui/.SystemUIService",
+    "DemoModeController",
+  ]).toString();
+  return {
+    allowed: state.includes("isDemoModeAllowed=true"),
+    entered: state.includes("isInDemoMode=true"),
+  };
+}
+
+/**
+ * Puts System UI in demo mode: the same clock, battery and signal in every picture. Otherwise
+ * the status bar shows the time, which can turn to the next minute between the two pictures of
+ * a pair, and the emulator's mobile signal, whose strength changes on its own.
+ *
+ * System UI reads `sysui_demo_allowed` through an observer, a moment after it is written, and
+ * drops a command it gets before then; so does System UI that starts again. Each step waits
+ * until System UI says it took the one before, and the whole is tried again a few times.
+ */
+async function enterDemoMode(adb: (args: string[]) => Buffer): Promise<boolean> {
+  const broadcast = (command: string) =>
+    adb([
+      "shell",
+      "am",
+      "broadcast",
+      "-a",
+      "com.android.systemui.demo",
+      "-e",
+      "command",
+      ...command.split(" "),
+    ]);
+  const until = async (test: () => boolean) => {
+    for (let waited = 0; waited < 10_000; waited += 250) {
+      if (test()) return true;
+      await sleep(250);
+    }
+    return false;
+  };
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    adb(["shell", "settings", "put", "global", "sysui_demo_allowed", "1"]);
+    if (!(await until(() => demoModeState(adb).allowed))) continue;
+    broadcast("enter");
+    if (!(await until(() => demoModeState(adb).entered))) continue;
+    for (const command of [
+      "clock -e hhmm 0941",
+      "battery -e level 100 -e plugged false",
+      "network -e wifi show -e level 4 -e fully true",
+      "network -e mobile hide",
+      "notifications -e visible false",
+    ]) {
+      broadcast(command);
+    }
+    return true;
+  }
+  return false;
+}
+
+/** What `takeSame` took of one screen. */
+export type Takes = {
+  /** The pictures of each app, in the order they were taken. */
+  reference: Buffer[];
+  library: Buffer[];
+  /** A picture of each that are the same, pixel for pixel, or the last of each when none are. */
+  pair: [reference: Buffer, library: Buffer];
+  same: boolean;
+};
+
+/**
+ * Takes a screen of two apps, one right after the other, until a picture of the one is the same,
+ * pixel for pixel, as any picture of the other, `attempts` times at most. A screen can settle a
+ * frame apart from one launch to the next, in either app, so each new picture is held against
+ * every picture of the other app, not only the one taken beside it: the check still asks for two
+ * pictures that are the same, and three tries give nine pairs instead of three.
+ */
+export async function takeSame(
+  take: () => Promise<[reference: Buffer, library: Buffer]>,
+  retaken: (found: Difference | undefined) => void,
+  attempts = 3,
+): Promise<Takes> {
+  const reference: Buffer[] = [];
+  const library: Buffer[] = [];
+  const decoded = new Map<Buffer, Image>();
+  const image = (picture: Buffer) => {
+    let found = decoded.get(picture);
+    if (!found) {
+      found = decodePng(picture);
+      decoded.set(picture, found);
+    }
+    return found;
+  };
+  // The same pixels may be encoded differently; only the pixels count.
+  const same = (a: Buffer, b: Buffer) =>
+    a.equals(b) || difference(image(a), image(b))?.pixels === 0;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    const [ours, theirs] = await take();
+    reference.push(ours);
+    library.push(theirs);
+    const found = ours.equals(theirs) ? undefined : difference(image(ours), image(theirs));
+    if (ours.equals(theirs) || found?.pixels === 0) {
+      return { reference, library, pair: [ours, theirs], same: true };
+    }
+    const earlier = library.find((picture) => picture !== theirs && same(ours, picture));
+    if (earlier) return { reference, library, pair: [ours, earlier], same: true };
+    const before = reference.find((picture) => picture !== ours && same(picture, theirs));
+    if (before) return { reference, library, pair: [before, theirs], same: true };
+    if (attempt < attempts) retaken(found);
+  }
+  return {
+    reference,
+    library,
+    pair: [reference.at(-1) ?? Buffer.alloc(0), library.at(-1) ?? Buffer.alloc(0)],
+    same: false,
+  };
 }

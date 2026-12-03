@@ -38,7 +38,7 @@ export const CHANNELS: Record<ChannelId, ChannelSpec> = {
     previewReason: "React Native is 0.x",
     packages: ["@xds/react-native"],
     doc: "docs/react-native-library.md",
-    releaseJob: "react-native",
+    releaseJob: "react-native-publish",
   },
   compose: {
     id: "compose",

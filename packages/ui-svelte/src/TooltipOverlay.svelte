@@ -6,7 +6,7 @@
 -->
 <script lang="ts">
   import { motion, space } from "@acme/tokens";
-  import { classes } from "@acme/ui-core";
+  import { classes, readCssMs, readCssPx } from "@acme/ui-core";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
   import * as tooltip from "@zag-js/tooltip";
   import type { Snippet } from "svelte";
@@ -32,13 +32,17 @@
   const id = $props.id();
   const service = useMachine(tooltip.machine, () => ({
     id,
-    openDelay: motion.duration.tooltipDelay,
+    openDelay: readCssMs(
+      null,
+      "--acme-motion-duration-tooltip-delay",
+      motion.duration.tooltipDelay,
+    ),
     closeDelay: 0,
     // It stays and follows its control when the page scrolls, for as long as the control keeps
     // focus or the pointer. Tabbing to a control out of view scrolls the page, and a tooltip
     // closed by that scroll would never show for it.
     closeOnScroll: false,
-    positioning: { placement: placement(), gutter: space[1] },
+    positioning: { placement: placement(), gutter: readCssPx(null, "--acme-space-1", space[1]) },
   }));
   const api = $derived(tooltip.connect(service, normalizeProps));
   provideTrigger(() => api.getTriggerProps() as TriggerProps);

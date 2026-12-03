@@ -1,5 +1,5 @@
 import { classes, type TextFieldBaseProps } from "@acme/ui-core";
-import { children, createUniqueId, type Element, onSettled, Show } from "solid-js";
+import { children, createEffect, createUniqueId, type Element, onSettled, Show } from "solid-js";
 import { keepValue } from "./controlled.ts";
 import type { RootProps } from "./root.ts";
 
@@ -40,6 +40,13 @@ export function TextField(props: TextFieldProps) {
     if (input instanceof HTMLTextAreaElement) input.setSelectionRange(0, 0);
     if (props.autoFocus) input.focus();
   });
+
+  createEffect(
+    () => [props.error, props.multiline] as const,
+    ([error]) => {
+      input?.setCustomValidity(error ?? "");
+    },
+  );
 
   // The attributes the input and the text area share. `box` when the input draws the box
   // itself, which it does until something sits inside the box beside the text.

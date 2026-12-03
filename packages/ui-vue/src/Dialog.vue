@@ -8,6 +8,7 @@ import { type DialogBaseProps, leaveEscapeToFields } from "@acme/ui-core";
 import * as dialog from "@zag-js/dialog";
 import { normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, useId, useTemplateRef } from "vue";
+import Portal from "./Portal.vue";
 import { usePresence } from "./presence.ts";
 import { TriggerScope } from "./trigger.ts";
 
@@ -55,7 +56,7 @@ const present = usePresence(
 </script>
 
 <template>
-  <Teleport v-if="present" to="body">
+  <Portal v-if="present">
     <!-- Nothing inside opens an overlay from a control outside it. -->
     <TriggerScope :trigger="null">
       <!-- A press on the scrim keeps the focus in the dialog: a dialog that cannot be dismissed
@@ -86,5 +87,5 @@ const present = usePresence(
         </section>
       </div>
     </TriggerScope>
-  </Teleport>
+  </Portal>
 </template>

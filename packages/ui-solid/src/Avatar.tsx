@@ -36,6 +36,7 @@ export function Avatar(props: AvatarProps) {
       <Show when={picture.loaded() !== false && props.src}>
         {(src) => (
           <img
+            ref={(element) => picture.sync(element, src())}
             src={src()}
             // The name is on the avatar itself; a second one on the picture would be read twice.
             alt=""

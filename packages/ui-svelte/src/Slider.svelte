@@ -35,6 +35,8 @@
     step = 1,
     disabled,
     showValue,
+    name,
+    locale,
     onChange,
     class: className,
     style,
@@ -44,6 +46,7 @@
   const pageSize = $derived(sliderPageSize({ min, max, step }));
   const service = useMachine(slider.machine, () => ({
     id,
+    name,
     value: [value],
     // One thumb, so one number.
     onValueChange: (details: slider.ValueChangeDetails) => onChange(details.value[0] ?? min),
@@ -54,7 +57,7 @@
     disabled,
     // The thumb's center is on the value, at the ends too; the band is inset to make room.
     thumbAlignment: "center" as const,
-    getAriaValueText: (details: { value: number }) => sliderValueText(details.value),
+    getAriaValueText: (details: { value: number }) => sliderValueText(details.value, locale),
   }));
   const api = $derived(slider.connect(service, normalizeProps));
   let thumbElement = $state<HTMLDivElement>();
@@ -70,7 +73,10 @@
           step,
           pageSize,
         });
-        if (next !== undefined) api.setThumbValue(0, next);
+        if (next !== undefined) {
+          event.preventDefault();
+          api.setThumbValue(0, next);
+        }
       },
     }),
   );
@@ -97,7 +103,7 @@
   {#if showValue}
     <!-- Read when asked for, not at every step: the slider itself announces its value. -->
     <output {...api.getValueTextProps()} aria-live="off" class="acme-slider__output"
-      >{sliderValueText(api.value[0] ?? value)}</output
+      >{sliderValueText(api.value[0] ?? value, locale)}</output
     >
   {/if}
   <div {...control} class="acme-slider__control">

@@ -68,6 +68,10 @@
     if (untrack(() => autoFocus)) input.focus();
   };
 
+  const syncValidity: Attachment<HTMLInputElement | HTMLTextAreaElement> = (input) => {
+    input.setCustomValidity(error ?? "");
+  };
+
   function oninput(event: Event & { currentTarget: HTMLInputElement | HTMLTextAreaElement }) {
     onChange(event.currentTarget.value);
     // While a composition is open the text belongs to the input method; it ends with
@@ -88,6 +92,7 @@
   {#if multiline}
     <textarea
       {@attach settle}
+      {@attach syncValidity}
       {rows}
       {id}
       class={box ? "acme-text-field__input acme-text-field__control" : "acme-text-field__input"}
@@ -108,6 +113,7 @@
   {:else}
     <input
       {@attach settle}
+      {@attach syncValidity}
       {type}
       {id}
       class={box ? "acme-text-field__input acme-text-field__control" : "acme-text-field__input"}

@@ -5,7 +5,7 @@
 // Use it to filter or search what is on the screen. For a value that is saved with a form,
 // use a TextField, which has a visible label.
 import { classes, rootPart, type SearchFieldBaseProps } from "@acme/ui-core";
-import { useTemplateRef } from "vue";
+import { getCurrentInstance, useTemplateRef } from "vue";
 import { keepValue } from "./controlled.ts";
 import Icon from "./Icon.vue";
 
@@ -23,6 +23,7 @@ const emit = defineEmits<{
   submit: [value: string];
 }>();
 const input = useTemplateRef("input");
+const instance = getCurrentInstance();
 
 function edit(event: Event) {
   const field = event.currentTarget as HTMLInputElement;
@@ -35,7 +36,10 @@ function settle(event: CompositionEvent) {
 function key(event: KeyboardEvent) {
   // While a composition is open, Enter and Escape belong to the input method.
   if (event.isComposing) return;
-  if (event.key === "Enter") emit("submit", value.value);
+  if (event.key === "Enter") {
+    if (instance?.vnode.props?.onSubmit) event.preventDefault();
+    emit("submit", value.value);
+  }
   if (event.key === "Escape" && value.value !== "") {
     event.stopPropagation();
     value.value = "";
@@ -59,6 +63,7 @@ function clear() {
       <input
         ref="input"
         type="text"
+        role="searchbox"
         class="acme-text-field__input"
         :aria-label="label"
         enterkeyhint="search"

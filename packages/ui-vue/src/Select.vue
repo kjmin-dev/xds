@@ -10,15 +10,18 @@
 import { space } from "@acme/tokens";
 import {
   keepListKeys,
+  readCssPx,
   type SelectBaseProps,
   type SelectOption,
   selectOptionIds,
+  underlayLayerStyle,
 } from "@acme/ui-core";
 import * as select from "@zag-js/select";
 import { normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, useId, useTemplateRef } from "vue";
 import Icon from "./Icon.vue";
 import { useModalPopover } from "./modal-popover.ts";
+import Portal from "./Portal.vue";
 import { usePresence } from "./presence.ts";
 
 export type { SelectOption } from "@acme/ui-core";
@@ -68,10 +71,10 @@ const service = useMachine(
     name,
     positioning: {
       placement: "bottom-start" as const,
-      gutter: space[1],
+      gutter: readCssPx(null, "--acme-space-1", space[1]),
       sameWidth: true,
       // The list keeps this far from the window's edges.
-      overflowPadding: space[3],
+      overflowPadding: readCssPx(null, "--acme-space-3", space[3]),
     },
   })),
 );
@@ -148,10 +151,13 @@ const content = computed(() => {
       </span>
       <Icon name="chevrons-up-down" size="sm" class="text-acme-field-placeholder" />
     </button>
-    <!-- One line under the box: the help, or the error in its place. -->
-    <div v-if="invalid || description" class="acme-select__footer">
-      <span v-if="invalid" :id="errorId" class="acme-select__error">{{ error }}</span>
-      <span v-else :id="descriptionId" class="acme-select__description">{{ description }}</span>
+    <!-- One line under the box: the help, or the error in its place. The error stays mounted as
+         a live region so assistive technology announces it when it appears. -->
+    <div class="acme-select__footer">
+      <span v-if="!invalid && description" :id="descriptionId" class="acme-select__description">
+        {{ description }}
+      </span>
+      <span :id="errorId" class="acme-select__error" aria-live="polite">{{ error }}</span>
     </div>
     <!-- What a form submits; the first option stands for no choice. Zag's props hide it from
          assistive technology, which uses the trigger. -->
@@ -161,10 +167,15 @@ const content = computed(() => {
         {{ option.label }}
       </option>
     </select>
-    <Teleport to="body">
+    <Portal>
       <!-- Takes a press outside, which then only closes the list. The focus stays in the list
            until the list hands it back to the field. -->
-      <div v-if="api.open" class="acme-select__underlay" @mousedown.prevent />
+      <div
+        v-if="api.open"
+        class="acme-select__underlay"
+        :style="underlayLayerStyle(api.getPositionerProps().style)"
+        @mousedown.prevent
+      />
       <div ref="positioner" v-bind="api.getPositionerProps()" class="acme-select__positioner">
         <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
         <div v-bind="content" ref="surface" :hidden="!present" class="acme-select__content">
@@ -202,6 +213,6 @@ const content = computed(() => {
           </div>
         </div>
       </div>
-    </Teleport>
+    </Portal>
   </div>
 </template>

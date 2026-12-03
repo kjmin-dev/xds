@@ -1,5 +1,5 @@
 import { BUTTON_ICON, type ButtonBaseProps, buttonClass, classes, isHeld } from "@acme/ui-core";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { useDefaults } from "./Defaults.tsx";
 import { Icon } from "./Icon.tsx";
 import type { RootProps } from "./root.ts";
@@ -57,9 +57,13 @@ export function Button(props: ButtonProps) {
       "data-pending": loading ? "" : undefined,
       "aria-pressed": selected,
       "aria-label": label,
-      onClick: () => {
-        // The press was taken already.
-        if (!loading) onPress?.();
+      onClick: (event: MouseEvent<HTMLButtonElement>) => {
+        // The press was taken already: block keyboard Enter/Space form submit or reset too.
+        if (loading) {
+          event.preventDefault();
+          return;
+        }
+        onPress?.();
       },
     },
     loading,

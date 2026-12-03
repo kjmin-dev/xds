@@ -28,6 +28,7 @@
 </script>
 
 <script lang="ts">
+  import { space } from "@acme/tokens";
   import {
     classes,
     DATE_PICKER_NAV_CLASS,
@@ -48,7 +49,9 @@
     rangeMonths,
     rangeMonthViews,
     rangeSummary,
+    readCssPx,
     shownRange,
+    underlayLayerStyle,
   } from "@acme/ui-core";
   import * as datePicker from "@zag-js/date-picker";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
@@ -63,7 +66,7 @@
 
   const id = $props.id();
   const ids = datePickerIds(id);
-  const locale = datePickerLocale();
+  const locale = $derived(datePickerLocale(props.locale));
   // A start alone while the end is chosen; null while the calendar shows the chosen range.
   let draft = $state.raw<RangeDraft | null>(null);
   let months = $state(1);
@@ -75,6 +78,7 @@
       months,
       onDraft: (next) => (draft = next),
       onChange,
+      gutter: readCssPx(null, "--acme-space-1", space[1]),
     }),
   );
   const api = $derived(datePicker.connect(service, normalizeProps));
@@ -141,16 +145,14 @@
       <Icon name="calendar" size="sm" class="text-acme-field-placeholder" />
     </button>
   </div>
-  <!-- One line under the box: the help, or the error in its place. -->
-  {#if invalid || props.description}
-    <div class="acme-date-picker__footer">
-      {#if invalid}
-        <span id={ids.error} class="acme-date-picker__error">{props.error}</span>
-      {:else}
-        <span id={ids.description} class="acme-date-picker__description">{props.description}</span>
-      {/if}
-    </div>
-  {/if}
+  <!-- One line under the box: the help, or the error in its place. The error stays mounted as
+       a live region so assistive technology announces it when it appears. -->
+  <div class="acme-date-picker__footer">
+    {#if !invalid && props.description}
+      <span id={ids.description} class="acme-date-picker__description">{props.description}</span>
+    {/if}
+    <span id={ids.error} class="acme-date-picker__error" aria-live="polite">{props.error}</span>
+  </div>
   <!-- What a form submits. Zag gives the names to its text inputs, which are not drawn. -->
   {#if props.startName !== undefined}
     <input type="hidden" name={props.startName} value={props.value?.start ?? ""} />
@@ -163,7 +165,11 @@
       <!-- Takes a press outside, which then only closes the calendar. The focus stays in the
          calendar until it hands it back to the field. -->
       <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <div class="acme-date-picker__underlay" onmousedown={(event) => event.preventDefault()}></div>
+      <div
+        class="acme-date-picker__underlay"
+        style:--layer-index={underlayLayerStyle(api.getPositionerProps().style)?.["--layer-index"]}
+        onmousedown={(event) => event.preventDefault()}
+      ></div>
     {/if}
     <div {...api.getPositionerProps()} bind:this={positioner} class="acme-date-picker__positioner">
       <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->

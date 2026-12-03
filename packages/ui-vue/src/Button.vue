@@ -52,9 +52,13 @@ const attributes = useTrigger(
     "data-pending": loading ? "" : undefined,
     "aria-pressed": selected === undefined ? undefined : selected ? "true" : "false",
     "aria-label": ariaLabel,
-    onClick: () => {
-      // The press was taken already.
-      if (!loading) emit("press");
+    onClick: (event: MouseEvent) => {
+      // The press was taken already: block keyboard Enter/Space form submit or reset too.
+      if (loading) {
+        event.preventDefault();
+        return;
+      }
+      emit("press");
     },
   }),
   () => loading,

@@ -2,9 +2,11 @@ import { space } from "@acme/tokens";
 import {
   classes,
   keepListKeys,
+  readCssPx,
   type SelectBaseProps,
   type SelectOption,
   selectOptionIds,
+  underlayLayerStyle,
 } from "@acme/ui-core";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
 import * as select from "@zag-js/select";
@@ -75,10 +77,10 @@ export function Select<Value extends string = string>({
     name,
     positioning: {
       placement: "bottom-start",
-      gutter: space[1],
+      gutter: readCssPx(null, "--acme-space-1", space[1]),
       sameWidth: true,
       // The list keeps this far from the window's edges.
-      overflowPadding: space[3],
+      overflowPadding: readCssPx(null, "--acme-space-3", space[3]),
     },
   });
   const api = select.connect(service, normalizeProps);
@@ -115,6 +117,7 @@ export function Select<Value extends string = string>({
   };
   useModalPopover(api.open, () => positioner.current);
   const present = usePresence(api.open, () => [surface.current]);
+  const positionerProps = api.getPositionerProps();
   return (
     <div
       {...mergeProps(api.getRootProps(), { className: classes("acme-select", className), style })}
@@ -143,20 +146,18 @@ export function Select<Value extends string = string>({
         </span>
         <Icon name="chevrons-up-down" size="sm" className="text-acme-field-placeholder" />
       </button>
-      {/* One line under the box: the help, or the error in its place. */}
-      {(invalid || description) && (
-        <div className="acme-select__footer">
-          {invalid ? (
-            <span id={errorId} className="acme-select__error">
-              {error}
-            </span>
-          ) : (
-            <span id={descriptionId} className="acme-select__description">
-              {description}
-            </span>
-          )}
-        </div>
-      )}
+      {/* One line under the box: the help, or the error in its place. The error stays mounted as
+          a live region so assistive technology announces it when it appears. */}
+      <div className="acme-select__footer">
+        {!invalid && description && (
+          <span id={descriptionId} className="acme-select__description">
+            {description}
+          </span>
+        )}
+        <span id={errorId} className="acme-select__error" aria-live="polite">
+          {error}
+        </span>
+      </div>
       {/* What a form submits; the first option stands for no choice. */}
       <select {...api.getHiddenSelectProps()}>
         {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- Zag's props hide the select from assistive technology, which uses the trigger */}
@@ -172,9 +173,13 @@ export function Select<Value extends string = string>({
           // Takes a press outside, which then only closes the list. The focus stays in the
           // list until the list hands it back to the field.
           // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is
-          <div className="acme-select__underlay" onMouseDown={(event) => event.preventDefault()} />
+          <div
+            className="acme-select__underlay"
+            style={underlayLayerStyle(positionerProps.style)}
+            onMouseDown={(event) => event.preventDefault()}
+          />
         )}
-        <div {...api.getPositionerProps()} ref={positioner} className="acme-select__positioner">
+        <div {...positionerProps} ref={positioner} className="acme-select__positioner">
           {/* Shown until its exit animation ends; Zag would hide it as it closes. */}
           <div {...content} ref={surface} hidden={!present} className="acme-select__content">
             <div {...api.getListProps()} className="acme-select__list">

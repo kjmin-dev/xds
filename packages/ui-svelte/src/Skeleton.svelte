@@ -23,12 +23,20 @@
   const shape = $derived(ownShape ?? defaults().shape);
 
   const box = $derived(skeletonSize({ shape, width, height }));
+  // The app's `style` comes after the computed box dimensions so it wins when overriding width/height.
+  const combinedStyle = $derived(
+    [
+      box.width !== undefined ? `width:${box.width}` : "",
+      box.height !== undefined ? `height:${box.height}` : "",
+      style ?? "",
+    ]
+      .filter(Boolean)
+      .join(";"),
+  );
 </script>
 
 <span
   aria-hidden="true"
   class={classes(rootPart("Skeleton"), skeletonClass(shape), className)}
-  {style}
-  style:width={box.width}
-  style:height={box.height}
+  style={combinedStyle || undefined}
 ></span>

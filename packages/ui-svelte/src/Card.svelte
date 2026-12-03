@@ -54,7 +54,7 @@
   {#if media}
     <svelte:element this={tags.box} class={cardMediaClass(flush)}>{@render media()}</svelte:element>
   {/if}
-  {#if title || (actions && !pressable)}
+  {#if title || description || (actions && !pressable)}
     <svelte:element this={tags.header} class={CARD_PARTS.header}>
       <svelte:element this={tags.box} class={CARD_PARTS.heading}>
         {#if title}

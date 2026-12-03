@@ -349,6 +349,15 @@ fn landscape(t: &tokens::Theme) -> Arc<Image> {
 
 const VIEWS: [&str; 3] = ["Day", "Week", "Month"];
 
+/// The days the select of several chooses reminders on.
+const WEEKDAYS: [(&str, &str); 5] = [
+    ("mon", "Monday"),
+    ("tue", "Tuesday"),
+    ("wed", "Wednesday"),
+    ("thu", "Thursday"),
+    ("fri", "Friday"),
+];
+
 /// The reports the Toast section's queue archives at once, one toast each.
 const REPORTS: [&str; 3] = ["weekly", "monthly", "yearly"];
 
@@ -426,6 +435,7 @@ pub struct DesignPreview {
     /// The toasts the queue shows in turn, and how many reports have been archived.
     queued: Vec<QueuedToast>,
     archived: u64,
+    reminder_days: Vec<SharedString>,
     billing: SharedString,
     delivery: Option<SharedString>,
     country: Option<SharedString>,
@@ -532,6 +542,7 @@ impl DesignPreview {
             draft_deleted: true,
             queued: Vec::new(),
             archived: 0,
+            reminder_days: vec!["mon".into(), "thu".into()],
             billing: "yearly".into(),
             delivery: None,
             country: None,
@@ -1232,6 +1243,23 @@ impl Render for DesignPreview {
                         )
                         .placeholder("Choose a language")
                         .error(Some("Choose the language of the app.")),
+                    ))
+                    .child(field(
+                        Select::new(
+                            "reminder-days",
+                            "Reminder days",
+                            WEEKDAYS.map(|(value, label)| SelectOption::new(value, label)),
+                        )
+                        .placeholder("Choose days")
+                        .description("Choose as many as you like.")
+                        .multiple(true)
+                        .values(self.reminder_days.clone())
+                        .on_values_change(cx.listener(
+                            |this, values: &Vec<SharedString>, _, cx| {
+                                this.reminder_days.clone_from(values);
+                                cx.notify();
+                            },
+                        )),
                     ))
                     .child(field(
                         Select::new("region", "Region", countries())

@@ -37,6 +37,7 @@ class _ComponentSpecimenState extends State<ComponentSpecimen> {
   late bool open = widget.initiallyOpen;
   bool dismissed = false;
   List<QueuedToast> queued = const [];
+  Set<String> reminderDays = {'mon', 'thu'};
   int archived = 0;
 
   static const choices = [
@@ -319,6 +320,20 @@ class _ComponentSpecimenState extends State<ComponentSpecimen> {
             value: selection,
             onChanged: choose,
             defaultOpen: widget.initiallyOpen,
+          ),
+          Select<String>.multiple(
+            label: 'Reminder days',
+            placeholder: 'Choose days',
+            description: 'Choose as many as you like.',
+            options: const [
+              SelectOption(value: 'mon', label: 'Monday'),
+              SelectOption(value: 'tue', label: 'Tuesday'),
+              SelectOption(value: 'wed', label: 'Wednesday'),
+              SelectOption(value: 'thu', label: 'Thursday'),
+              SelectOption(value: 'fri', label: 'Friday'),
+            ],
+            values: reminderDays,
+            onValuesChanged: (days) => setState(() => reminderDays = days),
           ),
           Select<String>(
             label: 'Archive',

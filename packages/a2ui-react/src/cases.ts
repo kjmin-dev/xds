@@ -630,6 +630,48 @@ export const CASES: readonly Case[] = [
     data: { "/share/open": false },
   },
   {
+    name: "reminders",
+    title: "A select of several",
+    description:
+      "A select with `multiple`, its values bound: the person adds a day and takes one away with the list open, then sends the days with an action, which the agent reads in the options' order.",
+    messages: [
+      surface("reminders", { reminders: { days: ["mon", "thu"] } }),
+      components("reminders", [
+        column("root", ["days", "save"]),
+        {
+          id: "days",
+          component: "Select",
+          label: "Reminder days",
+          multiple: true,
+          values: path("/reminders/days"),
+          options: [
+            { value: "mon", label: "Monday" },
+            { value: "tue", label: "Tuesday" },
+            { value: "wed", label: "Wednesday" },
+            { value: "thu", label: "Thursday" },
+          ],
+        },
+        {
+          id: "save",
+          component: "Button",
+          label: "Save",
+          onPress: event("save", { days: path("/reminders/days") }),
+        },
+      ]),
+    ],
+    screen: [{ role: "button", name: "Monday, Thursday Reminder days", expanded: false }],
+    steps: [
+      { click: { role: "button", name: "Monday, Thursday Reminder days" } },
+      { click: { role: "option", name: "Tuesday" } },
+      { click: { role: "option", name: "Monday" } },
+      { press: "Escape" },
+      { click: { role: "button", name: "Save" } },
+    ],
+    after: [{ role: "button", name: "Tuesday, Thursday Reminder days", expanded: false }],
+    actions: [{ name: "save", context: { days: ["tue", "thu"] } }],
+    data: { "/reminders/days": ["tue", "thu"] },
+  },
+  {
     name: "library",
     title: "A list from the data model",
     description:

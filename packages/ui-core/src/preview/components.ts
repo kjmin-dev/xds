@@ -103,7 +103,10 @@ interface Own<N> {
     };
   SectionHeader: SectionHeaderBaseProps & { action?: Action };
   SegmentedControl: SegmentedControlBaseProps<string> & { onChange?: (value: string) => void };
-  Select: SelectBaseProps & { onChange?: (value: string) => void };
+  Select: SelectBaseProps & {
+    onChange?: (value: string) => void;
+    onValuesChange?: (values: string[]) => void;
+  };
   Sidebar: SidebarBaseProps & { onChange: (value: string) => void; header?: N; footer?: N };
   Skeleton: SkeletonBaseProps;
   Slider: SliderBaseProps & { onChange?: (value: number) => void };

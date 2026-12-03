@@ -627,6 +627,47 @@ export function describeBehavior(mount: Mount) {
       await expect.element(country).toHaveTextContent("Japan");
     });
 
+    test("with multiple, each choice adds or takes away an option, and the list stays", async () => {
+      await mount("select");
+      const days = selectField("Reminder days");
+      await expect.element(days).toHaveTextContent("Monday, Thursday");
+      await days.click();
+      const list = page.getByRole("listbox");
+      await expect.element(list).toHaveAttribute("aria-multiselectable", "true");
+      await list.getByRole("option", { name: "Tuesday" }).click();
+      await expect.element(list).toBeVisible();
+      await expect
+        .element(list.getByRole("option", { name: "Tuesday" }))
+        .toHaveAttribute("aria-selected", "true");
+      // In the options' order, whatever order they were chosen in.
+      await expect.element(page.getByText("Days: mon tue thu")).toBeVisible();
+      await list.getByRole("option", { name: "Monday" }).click();
+      await expect
+        .element(list.getByRole("option", { name: "Monday" }))
+        .toHaveAttribute("aria-selected", "false");
+      await expect.element(page.getByText("Days: tue thu")).toBeVisible();
+      await userEvent.keyboard("{Escape}");
+      await expect.element(list).not.toBeInTheDocument();
+      await expect.element(days).toHaveTextContent("Tuesday, Thursday");
+      await expect.element(days).toHaveFocus();
+    });
+
+    test("with multiple, Enter chooses the option in focus and keeps the list", async () => {
+      await mount("select");
+      const days = selectField("Reminder days");
+      await days.click();
+      await expect.element(page.getByRole("listbox")).toBeVisible();
+      await userEvent.keyboard("w");
+      await expect
+        .poll(() => isFocused(page.getByRole("option", { name: "Wednesday" })))
+        .toBe(true);
+      await userEvent.keyboard("{Enter}");
+      await expect.element(page.getByText("Days: mon wed thu")).toBeVisible();
+      await expect.element(page.getByRole("listbox")).toBeVisible();
+      await userEvent.keyboard("{Enter}");
+      await expect.element(page.getByText("Days: mon thu")).toBeVisible();
+    });
+
     test("Escape closes the list without choosing", async () => {
       await mount("select");
       const plan = selectField("Plan");

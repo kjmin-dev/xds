@@ -429,6 +429,9 @@ export const CORE_VIEWS: Views<CoreComponent> = {
       }))}
       value={props.value}
       onChange={props.setValue}
+      multiple={props.multiple}
+      values={props.values}
+      onValuesChange={props.setValues}
       placeholder={props.placeholder}
       description={props.description}
       error={fieldError(props)}

@@ -673,6 +673,15 @@ private fun ControlsSection(selectOpen: Boolean, datePickerOpen: Boolean, dateRa
             placeholder = "Choose a time zone",
             error = if (zone == null) "Choose a time zone to see the right times." else null,
         )
+        var reminderDays by remember { mutableStateOf(setOf("mon", "thu")) }
+        Select(
+            label = "Reminder days",
+            options = Weekdays,
+            values = reminderDays,
+            onValuesChange = { reminderDays = it },
+            placeholder = "Choose days",
+            description = "Choose as many as you like.",
+        )
         Select(
             label = "Currency",
             options = listOf(SelectOption("krw", "Korean won")),
@@ -1382,6 +1391,15 @@ private fun ToastSection(open: Boolean) {
         ToastQueue(toasts = queued, onClose = { id -> queued = queued.filter { it.id != id } })
     }
 }
+
+/** The days the select of several chooses reminders on. */
+private val Weekdays = listOf(
+    SelectOption("mon", "Monday"),
+    SelectOption("tue", "Tuesday"),
+    SelectOption("wed", "Wednesday"),
+    SelectOption("thu", "Thursday"),
+    SelectOption("fri", "Friday"),
+)
 
 /** The reports the Toast section's queue archives at once, one toast each. */
 private val Reports = listOf("weekly", "monthly", "yearly")

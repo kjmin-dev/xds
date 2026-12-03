@@ -103,6 +103,7 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     plan: "team",
     country: undefined,
     timeZone: undefined,
+    reminderDays: ["mon", "thu"],
     volume: 60,
     fontSize: 16,
     dueDate: "2026-03-10",

@@ -67,6 +67,11 @@ export const COUNTRIES = ["Canada", "France", "Germany", "Japan", "Korea"].map((
 
 export const COUNTRY_PLACEHOLDER = "Choose a country";
 
+export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday"].map((label) => ({
+  value: label.slice(0, 3).toLowerCase(),
+  label,
+}));
+
 // Far from any day the tests run on, so that no cell is today; a Tuesday, with a minimum five
 // days earlier, in a month of 31 days.
 export const DUE = { value: "2026-03-10", min: "2026-03-05", max: "2026-04-20" } as const;
@@ -289,8 +294,12 @@ function popover(): Screen {
 }
 
 function select(): Screen {
-  const { ui, bind, screen } = builder<{ plan: string; country: string | undefined }>();
-  return screen({ plan: "team", country: undefined }, [
+  const { ui, el, bind, screen } = builder<{
+    plan: string;
+    country: string | undefined;
+    days: readonly string[];
+  }>();
+  return screen({ plan: "team", country: undefined, days: ["mon", "thu"] }, [
     ui.Select({ label: "Plan", options: PLANS, ...bind("plan") }),
     ui.Select({
       label: "Country",
@@ -298,6 +307,15 @@ function select(): Screen {
       options: COUNTRIES,
       ...bind("country"),
     }),
+    ui.Select({
+      label: "Reminder days",
+      options: WEEKDAYS,
+      multiple: true,
+      values: (state) => state.days,
+      onValuesChange: (_, days) => ({ days }),
+    }),
+    // What the app is given, in the order it is given.
+    el("p", {}, "Days: ", (state) => state.days.join(" ")),
   ]);
 }
 

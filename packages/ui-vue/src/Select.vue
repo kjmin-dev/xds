@@ -7,12 +7,18 @@
 // The field is a button that says it opens a list box and whether the list is open. In the list
 // the arrow keys move, typing jumps to an option, and Enter chooses. The chosen option is
 // selected for assistive technology and marked with a check.
+//
+// With `multiple`, any number of options can be chosen: choosing one adds it or takes it away,
+// the list stays open, and `v-model:values` (`valuesChange`) gets them all. The list box says
+// that several can be chosen.
 import { space } from "@acme/tokens";
 import {
   keepListKeys,
+  orderedValues,
   readCssPx,
   type SelectBaseProps,
   type SelectOption,
+  selectedLabels,
   selectOptionIds,
   underlayLayerStyle,
 } from "@acme/ui-core";
@@ -43,14 +49,32 @@ const {
   error,
   name,
   disabled = false,
+  multiple = false,
+  values: givenValues,
+  defaultValues,
 } = defineProps<SelectProps<Value>>();
-const emit = defineEmits<{ "update:value": [value: Value] }>();
+const emit = defineEmits<{
+  "update:value": [value: Value];
+  /** The chosen options of a select with `multiple`, in the options' order. */
+  "update:values": [values: Value[]];
+  valuesChange: [values: Value[]];
+}>();
 const { value, set } = useControllable<Value | undefined>(
   "value",
   () => given,
   () => defaultValue,
   (next) => {
     if (next !== undefined) emit("update:value", next);
+  },
+);
+
+const { value: values, set: setValues } = useControllable<readonly Value[]>(
+  "values",
+  () => givenValues,
+  () => defaultValues ?? [],
+  (next) => {
+    emit("update:values", [...next]);
+    emit("valuesChange", [...next]);
   },
 );
 
@@ -71,11 +95,18 @@ const service = useMachine(
   computed(() => ({
     id,
     collection: collection.value,
-    value: value.value === undefined ? [] : [value.value],
+    value: multiple ? [...values.value] : value.value === undefined ? [] : [value.value],
     onValueChange: (details: select.ValueChangeDetails<SelectOption<Value>>) => {
+      if (multiple) {
+        setValues(orderedValues(options, details.value as Value[]));
+        return;
+      }
       const next = details.value[0];
       if (next !== undefined) set(next as Value);
     },
+    multiple,
+    // Several are chosen one after another, so the list stays until the person closes it.
+    closeOnSelect: !multiple,
     disabled,
     invalid: invalid.value,
     name,
@@ -157,7 +188,7 @@ const content = computed(() => {
       <!-- The chosen option's label alone: the list's rows also hold a description and a
            check, which do not belong in the field. -->
       <span v-bind="api.getValueTextProps()" :id="valueId" class="acme-select__value">
-        {{ api.valueAsString || placeholder }}
+        {{ (multiple ? selectedLabels(options, values) : api.valueAsString) || placeholder }}
       </span>
       <Icon name="chevrons-up-down" size="sm" class="text-acme-field-placeholder" />
     </button>
@@ -169,10 +200,10 @@ const content = computed(() => {
       </span>
       <span :id="errorId" class="acme-select__error" aria-live="polite">{{ error }}</span>
     </div>
-    <!-- What a form submits; the first option stands for no choice. Zag's props hide it from
-         assistive technology, which uses the trigger. -->
+    <!-- What a form submits; in a select of one, the first option stands for no choice. Zag's
+         props hide it from assistive technology, which uses the trigger. -->
     <select v-bind="api.getHiddenSelectProps()">
-      <option value="" />
+      <option v-if="!multiple" value="" />
       <option v-for="option in options" :key="option.value" :value="option.value">
         {{ option.label }}
       </option>

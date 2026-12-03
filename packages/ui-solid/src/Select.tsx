@@ -3,9 +3,11 @@ import {
   classes,
   isControlled,
   keepListKeys,
+  orderedValues,
   readCssPx,
   type SelectBaseProps,
   type SelectOption,
+  selectedLabels,
   selectOptionIds,
   underlayLayerStyle,
 } from "@acme/ui-core";
@@ -25,6 +27,8 @@ export type { SelectOption } from "@acme/ui-core";
 export type SelectProps<Value extends string = string> = SelectBaseProps<Value> &
   RootProps & {
     onChange?: (value: Value) => void;
+    /** Called with the chosen options of a select with `multiple`, in the options' order. */
+    onValuesChange?: (values: Value[]) => void;
   };
 
 type KeyHandler = (event: KeyboardEvent) => void;
@@ -41,6 +45,10 @@ type KeyHandler = (event: KeyboardEvent) => void;
  *
  * Without `value` it keeps its own choice, from `defaultValue`. Given `value`, even as
  * `undefined`, it shows that.
+ *
+ * With `multiple`, any number of options can be chosen: choosing one adds it or takes it away,
+ * the list stays open, and `onValuesChange` gets them all. The list box says that several can
+ * be chosen.
  */
 export function Select<Value extends string = string>(props: SelectProps<Value>) {
   const id = createUniqueId();
@@ -56,6 +64,13 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
       if (next !== undefined) props.onChange?.(next);
     },
   });
+  const values = createControllable<readonly Value[]>({
+    controlled: () => isControlled(props, "values"),
+    value: () => props.values ?? [],
+    defaultValue: () => props.defaultValues ?? [],
+    onChange: (next) => props.onValuesChange?.([...next]),
+  });
+  const multiple = () => props.multiple ?? false;
   const collection = createMemo(() =>
     select.collection<SelectOption<Value>>({
       items: [...props.options],
@@ -68,11 +83,22 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
     // The app's id goes on the root, where Zag looks for it by this one.
     ids: { root: props.id },
     collection: collection(),
-    value: value.value() === undefined ? [] : [value.value() as Value],
+    value: multiple()
+      ? [...values.value()]
+      : value.value() === undefined
+        ? []
+        : [value.value() as Value],
     onValueChange: (details: select.ValueChangeDetails<SelectOption<Value>>) => {
+      if (multiple()) {
+        values.set(orderedValues(props.options, details.value as Value[]));
+        return;
+      }
       const next = details.value[0];
       if (next !== undefined) value.set(next as Value);
     },
+    multiple: multiple(),
+    // Several are chosen one after another, so the list stays until the person closes it.
+    closeOnSelect: !multiple(),
     disabled: props.disabled,
     invalid: invalid(),
     name: props.name,
@@ -160,7 +186,8 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
         {/* The chosen option's label alone: the list's rows also hold a description and a
             check, which do not belong in the field. */}
         <span {...api().getValueTextProps()} id={valueId} class="acme-select__value">
-          {api().valueAsString || props.placeholder}
+          {(multiple() ? selectedLabels(props.options, values.value()) : api().valueAsString) ||
+            props.placeholder}
         </span>
         <Icon name="chevrons-up-down" size="sm" class="text-acme-field-placeholder" />
       </button>
@@ -176,10 +203,12 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
           {props.error}
         </span>
       </div>
-      {/* What a form submits; the first option stands for no choice. */}
+      {/* What a form submits; in a select of one, the first option stands for no choice. */}
       <select {...api().getHiddenSelectProps()}>
-        {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- Zag's props hide the select from assistive technology, which uses the trigger */}
-        <option value="" />
+        <Show when={!multiple()}>
+          {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- Zag's props hide the select from assistive technology, which uses the trigger */}
+          <option value="" />
+        </Show>
         <For each={props.options}>
           {(option) => <option value={option.value}>{option.label}</option>}
         </For>

@@ -101,9 +101,10 @@ export function PartText({
   tone,
   heading = false,
   numberOfLines,
+  allowFontScaling,
   style,
   children,
-}: TextProps) {
+}: TextProps & { allowFontScaling?: boolean }) {
   const colors = useColors();
   const { typography } = useTheme();
   const inherited = useContext(ContentColor);
@@ -112,6 +113,7 @@ export function PartText({
     <NativeText
       {...(heading ? { role: "heading" as const } : {})}
       {...(numberOfLines ? { numberOfLines } : {})}
+      {...(allowFontScaling === undefined ? {} : { allowFontScaling })}
       // Android has no equivalent yet.
       lineBreakStrategyIOS="hangul-word"
       style={[variantStyle(typography, variant), color ? { color } : null, style]}

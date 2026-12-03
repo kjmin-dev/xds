@@ -68,7 +68,7 @@ const surface = computed(() =>
       </component>
       <component
         :is="tags.header"
-        v-if="title || (slots.actions && !pressable)"
+        v-if="title || description || (slots.actions && !pressable)"
         :class="CARD_PARTS.header"
       >
         <component :is="tags.box" :class="CARD_PARTS.heading">

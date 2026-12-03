@@ -9,6 +9,8 @@ publish.workspace = true
 tauri-build = { version = "2.7.4", features = [] }
 
 [dependencies]
+# Opens a website the app links to in the system's browser, as Tauri's opener plugin does.
+open = "5.4.5"
 tauri = { version = "2.12.5", features = [] }
 
 [lints]

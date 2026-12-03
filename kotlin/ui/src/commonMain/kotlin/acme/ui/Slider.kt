@@ -139,15 +139,18 @@ fun Slider(
                 .onKeyEvent { event ->
                     if (!enabled || event.type != KeyEventType.KeyDown) return@onKeyEvent false
                     // Right is toward the larger values only when the track reads left to right.
-                    val forward = if (ltr) 1 else -1
-                    val steps = when (event.key) {
-                        Key.DirectionRight -> forward
-                        Key.DirectionLeft -> -forward
-                        Key.DirectionUp -> 1
-                        Key.DirectionDown -> -1
+                    val key = when (event.key) {
+                        Key.DirectionRight -> if (ltr) SliderKey.Increase else SliderKey.Decrease
+                        Key.DirectionLeft -> if (ltr) SliderKey.Decrease else SliderKey.Increase
+                        Key.DirectionUp -> SliderKey.Increase
+                        Key.DirectionDown -> SliderKey.Decrease
+                        Key.PageUp -> SliderKey.PageUp
+                        Key.PageDown -> SliderKey.PageDown
+                        Key.MoveHome -> SliderKey.Home
+                        Key.MoveEnd -> SliderKey.End
                         else -> return@onKeyEvent false
                     }
-                    choose(latest + steps * step)
+                    choose(sliderKeyTarget(latest, min, max, step, key))
                     true
                 }
                 .focusable(enabled, interactions)
@@ -210,6 +213,29 @@ fun Slider(
                 },
         )
     }
+}
+
+/** A key that adjusts a [Slider], in left-to-right order. */
+internal enum class SliderKey { Increase, Decrease, PageUp, PageDown, Home, End }
+
+/**
+ * The next value for a [Slider] after [key] from [current]. When [step] is not positive, arrow
+ * keys move by 1% of the range and Page Up / Page Down move by 10% of the range.
+ */
+internal fun sliderKeyTarget(current: Float, min: Float, max: Float, step: Float, key: SliderKey): Float {
+    if (max <= min) return min
+    val span = max - min
+    val unit = if (step > 0f) step else span / 100f
+    val page = if (step > 0f) maxOf(step, span / 10f) else span / 10f
+    val target = when (key) {
+        SliderKey.Increase -> current + unit
+        SliderKey.Decrease -> current - unit
+        SliderKey.PageUp -> current + page
+        SliderKey.PageDown -> current - page
+        SliderKey.Home -> min
+        SliderKey.End -> max
+    }
+    return snapped(target, min, max, step)
 }
 
 /** [value] moved to the nearest of the values the slider stops at, inside the range. */

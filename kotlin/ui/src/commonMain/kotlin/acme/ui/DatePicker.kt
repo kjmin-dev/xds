@@ -207,6 +207,9 @@ internal fun CalendarField(
     val colors = LocalColors.current
     val sizes = LocalSizes.current
     var open by remember { mutableStateOf(initiallyOpen) }
+    LaunchedEffect(enabled) {
+        if (!enabled) open = false
+    }
     // Opened from the keyboard, the calendar shows where the focus is in it from the start.
     // Opened by a press it does so once a key is used, as a focus ring on the web does.
     var byKeyboard by remember { mutableStateOf(false) }
@@ -270,7 +273,11 @@ internal fun CalendarField(
                         contentDescription = label
                         if (shown != null) stateDescription = shown
                         // A screen reader calls the field collapsed or expanded.
-                        if (open) collapse { close(); true } else expand { open = true; true }
+                        if (open) {
+                            collapse { close(); true }
+                        } else if (enabled) {
+                            expand { open = true; true }
+                        }
                         if (error != null) error(error)
                     }
                     .padding(horizontal = Space.s3),

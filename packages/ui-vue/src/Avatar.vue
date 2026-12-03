@@ -32,6 +32,7 @@ const picture = usePicture(() => src);
     {{ avatarInitials(name, options.size)
     }}<img
       v-if="picture.loaded.value !== false && src"
+      :ref="(el) => picture.sync(el, src)"
       :src="src"
       alt=""
       aria-hidden="true"

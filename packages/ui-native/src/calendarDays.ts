@@ -128,15 +128,25 @@ export function localDay(now: Date): IsoDate {
 
 // ---------------------------------------------------------------- names
 
+const mediumFormatters = new Map<string | undefined, Intl.DateTimeFormat>();
+
+/** Cached UTC medium-style formatter for `locale` (or the device's default locale). */
+export function mediumFormatter(locale?: string): Intl.DateTimeFormat {
+  let formatter = mediumFormatters.get(locale);
+  if (formatter === undefined) {
+    formatter = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
+    mediumFormatters.set(locale, formatter);
+  }
+  return formatter;
+}
+
 /**
  * The day as the field shows it: the locale's medium form ("Mar 10, 2026", "2026. 3. 10."), in
  * the device's locale unless one is given. Read at noon UTC and formatted in UTC, so no time
  * zone can move it to another day.
  */
 export function formatDay(value: IsoDate, locale?: string): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(
-    noon(value),
-  );
+  return mediumFormatter(locale).format(noon(value));
 }
 
 /** What a screen reader calls the field: the day or the placeholder it shows, then its label. */

@@ -53,6 +53,9 @@ const PAIRS: Pair[] = [
   // Secondary text reads on a selected surface at rest and under a pointer, not while pressed.
   ...on("text.secondary", ["accent.subtle", "accent.subtle-hover"], TEXT),
   ...on("text.on-inverse", ["background.inverse"], TEXT),
+  // Checked here as well as through the toast's action, which takes it, so a component that
+  // takes it later is covered by this pair.
+  ...on("text.accent-on-inverse", ["background.inverse"], TEXT),
   // The overlay sits on pictures, so it has to carry its text over the lightest and the darkest.
   {
     foreground: "overlay.text",
@@ -328,6 +331,14 @@ export function contrastRatio(foreground: Rgba, background: Rgba): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
+/**
+ * A ratio to two places, rounded down: rounded to the nearest, 4.496 would print as 4.50 beside
+ * the 4.5 it falls short of.
+ */
+export function floor2(ratio: number): string {
+  return (Math.floor(ratio * 100) / 100).toFixed(2);
+}
+
 /** Returns one message per failing pair. An empty list means every pair passes. */
 export function checkContrast(model: Model): string[] {
   const byPath = new Map(model.colors.map((token) => [token.path.join("."), token]));
@@ -352,7 +363,7 @@ export function checkContrast(model: Model): string[] {
           const where = pair.over ? ` over rgb(${backdrop.r} ${backdrop.g} ${backdrop.b})` : "";
           failures.push(
             `${pair.foreground} on ${layers.toReversed().join(" over ")}${where} (${mode}): ` +
-              `${ratio.toFixed(2)}:1, needs ${pair.minimum}:1`,
+              `${floor2(ratio)}:1, needs ${pair.minimum}:1`,
           );
         }
       }

@@ -3,19 +3,28 @@
 import { computed, ref } from "vue";
 
 /**
- * Follows the loading of the picture at `src()`. `loaded` is undefined while it loads, then
- * true or false. The result is remembered with the address it belongs to, so a new `src` starts
- * over without a watcher.
- *
- * A picture that is in the cache still reports its load in a later task, after the listeners
- * are attached, so no check of `complete` is needed on a page rendered in the browser.
+ * Follows the loading of the picture at `src()`. `loaded` is undefined while it loads, then true
+ * or false. The result is remembered with the address it belongs to, so a new `src` starts over
+ * without a watcher.
  */
 export function usePicture(src: () => string | undefined) {
   const picture = ref<{ src: string; loaded: boolean }>();
+  const loaded = computed(() =>
+    picture.value !== undefined && picture.value.src === src() ? picture.value.loaded : undefined,
+  );
   return {
-    loaded: computed(() =>
-      picture.value !== undefined && picture.value.src === src() ? picture.value.loaded : undefined,
-    ),
+    loaded,
+    // On a page rendered by a server the picture can finish loading or fail before Vue listens.
+    sync: (image: unknown, address: string) => {
+      if (
+        image instanceof HTMLImageElement &&
+        image.getAttribute("src") === address &&
+        image.complete &&
+        loaded.value === undefined
+      ) {
+        picture.value = { src: address, loaded: image.naturalWidth > 0 };
+      }
+    },
     onLoad: (address: string) => (picture.value = { src: address, loaded: true }),
     onError: (address: string) => (picture.value = { src: address, loaded: false }),
   };

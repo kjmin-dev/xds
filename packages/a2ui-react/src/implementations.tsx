@@ -9,7 +9,7 @@
 // wrong type, does not compile.
 
 import { createComponentImplementation, type ReactComponentImplementation } from "@a2ui/react";
-import type { ComponentApi } from "@a2ui/web_core";
+import { type ComponentApi, sanitizeMediaUrl } from "@a2ui/web_core";
 import {
   Accordion,
   Avatar,
@@ -90,9 +90,21 @@ function children(buildChild: BuildChild, list: ChildList | undefined): ReactNod
 const send = (action: (() => Promise<void>) | undefined) =>
   action === undefined ? undefined : () => void action();
 
-/** A day the components take: A2UI's value is any string until the agent's checks say more. */
-const day = (value: string | undefined) =>
-  value !== undefined && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : undefined;
+/** A valid calendar day: rejects malformed strings and impossible dates like 2026-02-30. */
+const day = (value: string | undefined) => {
+  if (value === undefined) return undefined;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return undefined;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const d = Number(match[3]);
+  const check = new Date(Date.UTC(year, month - 1, d));
+  return check.getUTCFullYear() === year &&
+    check.getUTCMonth() === month - 1 &&
+    check.getUTCDate() === d
+    ? value
+    : undefined;
+};
 
 /**
  * The message a field shows: what a failing check says, which comes from the person's input,
@@ -226,10 +238,15 @@ export const CORE_VIEWS: Views<CoreComponent> = {
       fullWidth={props.fullWidth}
     />
   ),
-  Avatar: ({ props }) => <Avatar name={props.name ?? ""} src={props.src} size={props.size} />,
+  Avatar: ({ props }) => (
+    <Avatar name={props.name ?? ""} src={sanitizeMediaUrl(props.src)} size={props.size} />
+  ),
   AvatarStack: ({ props }) => (
     <AvatarStack
-      people={(props.people ?? []).map((person) => ({ name: person.name ?? "", src: person.src }))}
+      people={(props.people ?? []).map((person) => ({
+        name: person.name ?? "",
+        src: sanitizeMediaUrl(person.src),
+      }))}
       max={props.max}
       label={props.label}
       size={props.size}
@@ -387,7 +404,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
     return (
       <DateRangePicker
         label={props.label ?? ""}
-        value={start && end ? { start, end } : undefined}
+        value={start && end && start <= end ? { start, end } : undefined}
         onChange={props.setValue}
         min={day(props.min)}
         max={day(props.max)}
@@ -419,7 +436,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
   ),
   Thumbnail: ({ props }) => (
     <Thumbnail
-      src={props.src}
+      src={sanitizeMediaUrl(props.src)}
       alt={props.alt ?? ""}
       ratio={props.ratio}
       badge={props.badge}
@@ -429,7 +446,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
   MediaCard: ({ props, buildChild }) => (
     <MediaCard
       layout={props.layout}
-      src={props.src}
+      src={sanitizeMediaUrl(props.src)}
       alt={props.alt}
       ratio={props.ratio}
       badge={props.badge}

@@ -51,15 +51,17 @@ export function useSheetWidth(): [width: number, measure: (width: number) => voi
  * chosen day each time; and today's date, which is read as it opens rather than while drawing,
  * since a screen can stay up past midnight.
  */
-export function useCalendarOpen(initiallyOpen: boolean) {
-  const [open, setOpen] = useState(initiallyOpen);
+export function useCalendarOpen(initiallyOpen: boolean, disabled = false) {
+  const [open, setOpen] = useState(initiallyOpen && !disabled);
   const [openings, setOpenings] = useState(0);
   const [today, setToday] = useState(() => localDay(new Date()));
+  if (disabled && open) setOpen(false);
   return {
-    open,
+    open: open && !disabled,
     openings,
     today,
     show: () => {
+      if (disabled) return;
       setToday(localDay(new Date()));
       setOpenings((count) => count + 1);
       setOpen(true);
@@ -393,6 +395,8 @@ const Day = memo(({ day, name, width, marks, today, reachable, choosable, onPres
                 // Today is bolder as well as ringed, so that it is not told by color alone.
                 variant={today ? "body-strong" : "body"}
                 tone="inherit"
+                // The day circle is a fixed square, so the number does not scale past it.
+                allowFontScaling={false}
                 style={{ color: text }}
               >
                 {Number(day.slice(8))}

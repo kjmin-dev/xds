@@ -249,9 +249,15 @@ class _InputState extends w.State<_Input>
 
   void _reconcile() {
     if (controller.text == widget.value) return;
-    final selection = controller.selection;
-    // Preserve the IME composing range during acknowledgements and keep both selection ends
-    // inside the accepted text when the caller transforms or rejects an edit.
+    final current = controller.value;
+    final selection = current.selection;
+    final composing = current.composing;
+    final keepComposing =
+        composing.isValid &&
+        composing.isNormalized &&
+        composing.end <= widget.value.length;
+    // Preserve the IME composing range while it still fits in the accepted text, and keep both
+    // selection ends inside the text when the caller transforms or rejects an edit.
     controller.value = w.TextEditingValue(
       text: widget.value,
       selection: selection.isValid
@@ -261,8 +267,10 @@ class _InputState extends w.State<_Input>
                 0,
                 widget.value.length,
               ),
+              affinity: selection.affinity,
             )
           : w.TextSelection.collapsed(offset: widget.value.length),
+      composing: keepComposing ? composing : w.TextRange.empty,
     );
   }
 
@@ -293,7 +301,9 @@ class _InputState extends w.State<_Input>
       hint: widget.error ?? widget.description,
       enabled: !widget.disabled,
       child: w.Stack(
-        alignment: w.AlignmentDirectional.centerStart,
+        alignment: widget.rows > 1
+            ? w.AlignmentDirectional.topStart
+            : w.AlignmentDirectional.centerStart,
         children: [
           if (widget.value.isEmpty && widget.placeholder != null)
             w.ExcludeSemantics(

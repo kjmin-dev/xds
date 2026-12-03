@@ -60,11 +60,12 @@ class Icon extends StatelessWidget {
         mirrored: mirrored,
       ),
     );
+    if (label == null) return ExcludeSemantics(child: drawing);
     return Semantics(
       label: label,
-      image: label != null,
+      image: true,
       excludeSemantics: true,
-      child: label == null ? ExcludeSemantics(child: drawing) : drawing,
+      child: drawing,
     );
   }
 }

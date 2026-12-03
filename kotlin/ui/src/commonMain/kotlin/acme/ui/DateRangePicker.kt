@@ -488,7 +488,8 @@ internal fun monthsForWidth(width: Dp): Int = if (width >= TwoMonthsFrom) 2 else
 internal fun monthsBetween(min: LocalDate?, max: LocalDate?, opening: YearMonth): List<YearMonth> {
     val first = min?.yearMonth ?: opening.minus(12, DateTimeUnit.MONTH)
     val last = max?.yearMonth ?: opening.plus(24, DateTimeUnit.MONTH)
-    return (first..last).toList()
+    // An inverted min..max range would otherwise produce an empty list.
+    return if (first > last) listOf(opening) else (first..last).toList()
 }
 
 /** The [count] months shown side by side from [first]. */

@@ -88,7 +88,7 @@ export function DatePicker({
 }: DatePickerProps) {
   const styles = useStyles();
   const names = useCalendarNames();
-  const calendar = useCalendarOpen(defaultOpen && !disabled);
+  const calendar = useCalendarOpen(defaultOpen, disabled);
 
   return (
     <View style={[styles.field, style]}>

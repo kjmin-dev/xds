@@ -82,6 +82,13 @@
           "input": "touch",
           "kind": "adapts",
           "note": "A capsule instead of a rounded rectangle, at the touch control heights: `size.button-radius` and `size.control` take their touch values. The web clients switch to them on a touch screen too (`pointer: coarse`); Compose keeps the pointer values on the desktop."
+        },
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "system",
+          "note": "GPUI Component draws a disabled button by fading its enabled colors to half or less of their opacity, with the label in `color.text.secondary`, instead of with the disabled colors of the `button` group."
         }
       ],
       "a2ui": {
@@ -169,6 +176,15 @@
           "symbol": "TextField"
         }
       },
+      "differences": [
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "adapts",
+          "note": "An invalid field keeps its border at `border.width-thin` and draws a second outline of that width around it, in `color.field.border-invalid`, where the other clients thicken the border itself: GPUI has no inset shadow."
+        }
+      ],
       "a2ui": {
         "props": {
           "label": {
@@ -494,6 +510,18 @@
           "symbol": "Banner"
         }
       },
+      "differences": [
+        {
+          "clients": [
+            "desktop-gpui",
+            "mobile-react-native",
+            "dart-flutter",
+            "kotlin-compose"
+          ],
+          "kind": "adapts",
+          "note": "The tone's mark is a sign inside a circle of the tone's accent: i, a check, ! and a cross. The web clients draw an icon of its own shape for each tone instead: a circled i, a circled check, a triangle with !, and a circled !."
+        }
+      ],
       "a2ui": {
         "props": {
           "message": {
@@ -792,6 +820,15 @@
           "symbol": "Switch"
         }
       },
+      "differences": [
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "system",
+          "note": "GPUI Component draws a disabled switch by fading its enabled colors to half or less of their opacity, with the label in `color.text.secondary`, instead of with the disabled colors of the `switch` group."
+        }
+      ],
       "a2ui": {
         "props": {
           "label": {
@@ -857,6 +894,15 @@
           "symbol": "Checkbox"
         }
       },
+      "differences": [
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "system",
+          "note": "GPUI Component draws a disabled checkbox by fading its enabled colors to half or less of their opacity, with the label in `color.text.secondary`, instead of with the disabled colors of the `checkbox` group."
+        }
+      ],
       "a2ui": {
         "props": {
           "label": {
@@ -2433,10 +2479,11 @@
         {
           "clients": [
             "mobile-react-native",
+            "dart-flutter",
             "kotlin-compose"
           ],
           "kind": "adapts",
-          "note": "The calendar opens in a BottomSheet titled with `label` instead of a popup under the field, its days at the touch value of `size.calendar-day` (48) unless seven of them are wider than the sheet. A tap outside, a drag down or Back closes it without choosing. Compose on the desktop opens the popup, as the pointer clients do. The web clients keep the popup on a touch screen, with the touch day size (`pointer: coarse`)."
+          "note": "The calendar opens in a BottomSheet titled with `label` instead of a popup under the field, its days at the touch value of `size.calendar-day` (48) unless seven of them are wider than the sheet. A tap outside, a drag down or Back closes it without choosing. Compose on the desktop opens the popup, as the pointer clients do; Flutter opens the sheet on the desktop too, with the pointer day size. The web clients keep the popup on a touch screen, with the touch day size (`pointer: coarse`)."
         }
       ],
       "a2ui": {
@@ -2556,7 +2603,7 @@
         {
           "input": "touch",
           "kind": "adapts",
-          "note": "The calendar opens in a BottomSheet titled with `label` that takes most of the screen, with the months from `min` to `max` scrolling down, the two ends named at the top and a Done button at the bottom. Pressing the end calls the callback and the sheet stays, so the range can be seen and changed; Done, a drag down, a tap outside or Back closes it, and drops a start without an end. Compose on the desktop opens the popup, as the pointer clients do. The web clients keep the popup on a touch screen."
+          "note": "The calendar opens in a BottomSheet titled with `label` that takes most of the screen, with the months from `min` to `max` scrolling down, the two ends named at the top and a Done button at the bottom. Pressing the end calls the callback and the sheet stays, so the range can be seen and changed; Done, a drag down, a tap outside or Back closes it, and drops a start without an end. Compose on the desktop opens the popup, as the pointer clients do; Flutter opens the sheet on the desktop too. The web clients keep the popup on a touch screen."
         },
         {
           "input": "pointer",
@@ -2567,6 +2614,7 @@
           "option": "doneLabel",
           "clients": [
             "mobile-react-native",
+            "dart-flutter",
             "kotlin-compose"
           ],
           "kind": "only",
@@ -2576,10 +2624,11 @@
           "clients": [
             "desktop-gpui",
             "mobile-react-native",
+            "dart-flutter",
             "kotlin-compose"
           ],
           "kind": "adapts",
-          "note": "Where the platform has no formatter for a range of days (GPUI, Compose on the desktop JVM, and React Native, whose JavaScript engine Hermes has none), the field shows both days in the medium form joined by an en dash, \"Mar 10, 2026 – Mar 14, 2026\", where the others shorten what the two share, \"Mar 10 – 14, 2026\"."
+          "note": "Where the platform has no formatter for a range of days (GPUI, Compose on the desktop JVM, Flutter's intl package, and React Native, whose JavaScript engine Hermes has none), the field shows both days in the medium form joined by an en dash, \"Mar 10, 2026 – Mar 14, 2026\", where the others shorten what the two share, \"Mar 10 – 14, 2026\"."
         }
       ],
       "a2ui": {
@@ -3221,10 +3270,11 @@
         {
           "clients": [
             "mobile-react-native",
+            "dart-flutter",
             "kotlin-compose"
           ],
           "kind": "adapts",
-          "note": "The body of a closed item is not drawn until the item opens. React Native keeps it drawn once it has, so what is in it keeps its state from the first opening on, and an accordion of many items costs only those that were opened. Compose draws it only while the item is open or moving, so what is in it starts again each time. The web clients draw every body from the start and hide it, which lets the browser's find in page open it."
+          "note": "The body of a closed item is not drawn until the item opens. React Native keeps it drawn once it has, so what is in it keeps its state from the first opening on, and an accordion of many items costs only those that were opened. Compose draws it only while the item is open or moving, and Flutter only while it is open, so what is in it starts again each time. The web clients draw every body from the start and hide it, which lets the browser's find in page open it."
         }
       ],
       "a2ui": {

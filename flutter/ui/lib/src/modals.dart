@@ -1,5 +1,6 @@
-import 'dart:ui' show SemanticsRole;
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter/widgets.dart';
 
@@ -10,7 +11,7 @@ import 'theme.dart';
 
 class _PanelRoute extends PopupRoute<void> {
   _PanelRoute({
-    required this.content,
+    required Widget content,
     required this.dismissible,
     required this.scrim,
     required this.label,
@@ -18,8 +19,9 @@ class _PanelRoute extends PopupRoute<void> {
     required this.curve,
     required this.pressScale,
     required this.sheet,
-  });
-  Widget content;
+  }) : _content = ValueNotifier<Widget>(content);
+  final ValueNotifier<Widget> _content;
+  bool _disposed = false;
   bool dismissible;
   Color scrim;
   String label;
@@ -42,7 +44,13 @@ class _PanelRoute extends PopupRoute<void> {
     BuildContext context,
     Animation<double> animation,
     Animation<double> secondaryAnimation,
-  ) => PopScope(canPop: dismissible, child: content);
+  ) => PopScope(
+    canPop: dismissible,
+    child: ValueListenableBuilder<Widget>(
+      valueListenable: _content,
+      builder: (_, child, _) => child,
+    ),
+  );
   @override
   Widget buildTransitions(
     BuildContext context,
@@ -69,11 +77,23 @@ class _PanelRoute extends PopupRoute<void> {
   }
 
   void update(Widget body, bool allow, Color color, String name) {
-    content = body;
-    dismissible = allow;
-    scrim = color;
-    label = name;
-    changedExternalState();
+    if (_disposed) return;
+    final routeChanged =
+        dismissible != allow || scrim != color || label != name;
+    _content.value = body;
+    if (routeChanged) {
+      dismissible = allow;
+      scrim = color;
+      label = name;
+      changedExternalState();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _content.dispose();
+    super.dispose();
   }
 }
 
@@ -99,6 +119,27 @@ class _Modal extends StatefulWidget {
 class _ModalState extends State<_Modal> {
   _PanelRoute? _route;
   bool _dismissed = false;
+  bool _syncScheduled = false;
+
+  Widget? _lastChild;
+  AcmeThemeData? _lastTheme;
+  ComponentDefaults? _lastDefaults;
+  bool? _lastPreview;
+  bool? _lastTestSettings;
+  bool? _lastCovers;
+  bool? _lastDismissible;
+  Color? _lastScrim;
+  String? _lastCloseLabel;
+  ModalRoute<Object?>? _lastOwner;
+
+  late Widget _pendingContent;
+  late AcmeThemeData _pendingTheme;
+  late ComponentDefaults _pendingDefaults;
+  bool? _pendingPreview;
+  bool? _pendingTestSettings;
+  late bool _pendingCovers;
+  ModalRoute<Object?>? _pendingOwner;
+
   @override
   void didUpdateWidget(_Modal old) {
     super.didUpdateWidget(old);
@@ -125,18 +166,82 @@ class _ModalState extends State<_Modal> {
     super.dispose();
   }
 
+  void _recordSynced() {
+    _lastChild = widget.child;
+    _lastTheme = _pendingTheme;
+    _lastDefaults = _pendingDefaults;
+    _lastPreview = _pendingPreview;
+    _lastTestSettings = _pendingTestSettings;
+    _lastCovers = _pendingCovers;
+    _lastDismissible = widget.dismissible;
+    _lastScrim = _pendingTheme.colors.scrim;
+    _lastCloseLabel = widget.closeLabel;
+    _lastOwner = _pendingOwner;
+  }
+
+  void _sync() {
+    _syncScheduled = false;
+    if (!mounted) return;
+    var route = _route;
+    if (!widget.open) {
+      if (route != null) {
+        _route = null;
+        _remove(route);
+      }
+      return;
+    }
+    if (route != null) {
+      if (_lastCovers != _pendingCovers || _lastOwner != _pendingOwner) {
+        if (route.navigator case final navigator?) {
+          GlassSheetLayers.forNavigator(navigator)
+              .setSheet(route, _pendingOwner, _pendingCovers);
+        }
+      }
+      route.update(
+        _pendingContent,
+        widget.dismissible,
+        _pendingTheme.colors.scrim,
+        widget.closeLabel,
+      );
+      _recordSynced();
+    } else if (!_dismissed) {
+      route = _PanelRoute(
+        content: _pendingContent,
+        dismissible: widget.dismissible,
+        scrim: _pendingTheme.colors.scrim,
+        label: widget.closeLabel,
+        duration: _pendingTheme.reducedMotion
+            ? Duration.zero
+            : widget.sheet
+            ? _pendingTheme.motion.durationSlow
+            : _pendingTheme.motion.durationNormal,
+        curve: _pendingTheme.motion.easingEnter,
+        pressScale: _pendingTheme.motion.pressScale,
+        sheet: widget.sheet,
+      );
+      _route = route;
+      _recordSynced();
+      final presented = route;
+      final owner = _pendingOwner;
+      final navigator = Navigator.of(context);
+      final layers = GlassSheetLayers.forNavigator(navigator);
+      layers.setSheet(presented, owner, _pendingCovers);
+      presented.completed.then((_) => layers.setSheet(presented, owner, false));
+      navigator.push(presented).then((_) {
+        if (!mounted || _route != route) return;
+        _route = null;
+        _dismissed = true;
+        widget.onClose();
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = AcmeTheme.of(context),
-        preview = GlassPreviewOverride.of(context);
-    Widget body = widget.child;
-    if (preview != null) {
-      body = GlassPreviewOverride(blur: preview, child: body);
-    }
-    final testSettings = GlassTestSettings.of(context);
-    if (testSettings != null) {
-      body = GlassTestSettings(allowed: testSettings, child: body);
-    }
+        defaults = Defaults.of(context),
+        preview = GlassPreviewOverride.of(context),
+        testSettings = GlassTestSettings.of(context);
     final owner = ModalRoute.of(context);
     // All panels share the native power and accessibility signal. Reserve the layer before
     // pushing so that enabling blur while a sheet is up cannot double-filter a frame.
@@ -145,65 +250,48 @@ class _ModalState extends State<_Modal> {
         preview != false &&
         testSettings != false &&
         !MediaQuery.highContrastOf(context);
+    final unchanged =
+        _route != null &&
+        widget.open &&
+        identical(_lastChild, widget.child) &&
+        _lastTheme == theme &&
+        identical(_lastDefaults, defaults) &&
+        _lastPreview == preview &&
+        _lastTestSettings == testSettings &&
+        _lastCovers == covers &&
+        _lastDismissible == widget.dismissible &&
+        _lastScrim == theme.colors.scrim &&
+        _lastCloseLabel == widget.closeLabel &&
+        identical(_lastOwner, owner);
+    final idle = !widget.open && _route == null;
+    if (idle || unchanged) return const SizedBox.shrink();
+
+    Widget body = widget.child;
+    if (preview != null) {
+      body = GlassPreviewOverride(blur: preview, child: body);
+    }
+    if (testSettings != null) {
+      body = GlassTestSettings(allowed: testSettings, child: body);
+    }
     // The route is drawn above the app's navigator, outside the widgets around this one, so it
     // takes their theme and defaults along.
-    final content = AcmeTheme(
+    _pendingContent = AcmeTheme(
       brightness: theme.brightness,
       input: theme.input,
       theme: theme.tokens,
       fontFamily: theme.fontFamily,
-      child: Defaults(value: Defaults.of(context), child: body),
+      child: Defaults(value: defaults, child: body),
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      var route = _route;
-      if (!widget.open) {
-        if (route != null) {
-          _route = null;
-          _remove(route);
-        }
-      } else if (route != null) {
-        if (route.navigator case final navigator?) {
-          GlassSheetLayers.forNavigator(navigator)
-              .setSheet(route, owner, covers);
-        }
-        route.update(
-          content,
-          widget.dismissible,
-          theme.colors.scrim,
-          widget.closeLabel,
-        );
-      } else if (!_dismissed) {
-        route = _PanelRoute(
-          content: content,
-          dismissible: widget.dismissible,
-          scrim: theme.colors.scrim,
-          label: widget.closeLabel,
-          duration: theme.reducedMotion
-              ? Duration.zero
-              : widget.sheet
-              ? theme.motion.durationSlow
-              : theme.motion.durationNormal,
-          curve: theme.motion.easingEnter,
-          pressScale: theme.motion.pressScale,
-          sheet: widget.sheet,
-        );
-        _route = route;
-        final presented = route;
-        final navigator = Navigator.of(context);
-        final layers = GlassSheetLayers.forNavigator(navigator);
-        layers.setSheet(presented, owner, covers);
-        presented.completed.then(
-          (_) => layers.setSheet(presented, owner, false),
-        );
-        navigator.push(presented).then((_) {
-          if (!mounted || _route != route) return;
-          _route = null;
-          _dismissed = true;
-          widget.onClose();
-        });
-      }
-    });
+    _pendingTheme = theme;
+    _pendingDefaults = defaults;
+    _pendingPreview = preview;
+    _pendingTestSettings = testSettings;
+    _pendingCovers = covers;
+    _pendingOwner = owner;
+    if (!_syncScheduled) {
+      _syncScheduled = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
+    }
     return const SizedBox.shrink();
   }
 }
@@ -375,9 +463,25 @@ class _SheetBodyState extends State<_SheetBody> {
                   onNotification: (notice) {
                     if (notice is OverscrollNotification &&
                         notice.dragDetails != null &&
+                        notice.metrics.axis == Axis.vertical) {
+                      if (notice.overscroll < 0) {
+                        _move(-notice.overscroll);
+                      } else if (notice.overscroll > 0 && _drag > 0) {
+                        _move(-math.min(_drag, notice.overscroll));
+                      }
+                    } else if (notice is ScrollUpdateNotification &&
+                        notice.dragDetails != null &&
                         notice.metrics.axis == Axis.vertical &&
-                        notice.overscroll < 0) {
-                      _move(-notice.overscroll);
+                        _drag > 0) {
+                      final delta = notice.scrollDelta ?? 0;
+                      if (delta > 0) {
+                        final consumed = math.min(_drag, delta);
+                        _move(-consumed);
+                        if (notice.context case final ctx?) {
+                          Scrollable.maybeOf(ctx)?.position
+                              .correctBy(-consumed);
+                        }
+                      }
                     }
                     if (notice is ScrollEndNotification) {
                       _settle(notice.dragDetails?.primaryVelocity ?? 0);
@@ -415,9 +519,10 @@ class Dialog extends StatelessWidget {
     this.child,
     this.actions = const [],
     this.dismissible = true,
+    this.closeLabel = 'Close',
   });
   final bool open, dismissible;
-  final String title;
+  final String title, closeLabel;
   final String? description;
   final Widget? child;
   final List<Widget> actions;
@@ -431,6 +536,7 @@ class Dialog extends StatelessWidget {
       onClose: onClose,
       sheet: false,
       dismissible: dismissible,
+      closeLabel: closeLabel,
       child: SafeArea(
         child: Padding(
           padding: EdgeInsets.all(theme.space.s4),
@@ -625,6 +731,7 @@ class _ToastState extends State<Toast> with SingleTickerProviderStateMixin {
                 Semantics(
                   button: true,
                   child: Pressable(
+                    alignment: AlignmentDirectional.center,
                     onPressed: () {
                       action.onPressed();
                       widget.onClose();

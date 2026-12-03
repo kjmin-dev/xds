@@ -11,11 +11,14 @@ import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
 import {
   type HTMLAttributes,
   type ReactNode,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
+
+const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 import { Icon } from "./Icon.tsx";
 import type { RootProps } from "./root.ts";
 
@@ -124,7 +127,7 @@ function Panel({
   // effect from then on.
   const [closedAtFirst] = useState(!open);
   // Before the browser paints, so a closed panel never shows for a frame.
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!panel.current) return;
     const stop = setPanelOpen(
       panel.current,

@@ -14,6 +14,7 @@ import {
   hasMonthBefore,
   inRange,
   localDay,
+  mediumFormatter,
   monthWeeks,
   openingDay,
 } from "./calendarDays.ts";
@@ -62,6 +63,9 @@ test("the zones of the tests are west and east of UTC", () => {
 test("the field shows the day in the locale's medium form", () => {
   assert.equal(formatDay("2026-03-10", "en-US"), "Mar 10, 2026");
   assert.equal(formatDay("2026-03-10", "ko-KR"), "2026. 3. 10.");
+  assert.equal(mediumFormatter("en-US"), mediumFormatter("en-US"));
+  assert.equal(mediumFormatter(), mediumFormatter());
+  assert.notEqual(mediumFormatter("en-US"), mediumFormatter("ko-KR"));
 });
 
 test("no time zone moves the day the field shows", () => {

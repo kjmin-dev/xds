@@ -1,5 +1,5 @@
 import { motion } from "@acme/tokens";
-import { classes, rootPart, TOAST_PARTS, type ToastBaseProps } from "@acme/ui-core";
+import { classes, readCssMs, rootPart, TOAST_PARTS, type ToastBaseProps } from "@acme/ui-core";
 import { createEffect, createSignal, onSettled, Show } from "solid-js";
 import type { RootProps } from "./root.ts";
 
@@ -33,19 +33,24 @@ export function Toast(props: ToastProps) {
   onSettled(() => {
     if (!region.showPopover) return;
     region.showPopover();
-    return () => region.hidePopover();
+    return () => {
+      if (region.isConnected && region.matches(":popover-open")) region.hidePopover();
+    };
   });
 
   createEffect(
     () => ({
       open: props.open,
       held: inPage(hovered()) || inPage(focused()),
-      duration: props.duration ?? motion.duration.toast,
+      duration: props.duration,
+      message: props.message,
     }),
     ({ open, held, duration }) => {
-      if (!open || held || duration <= 0) return;
+      const ms =
+        duration ?? readCssMs(region, "--acme-motion-duration-toast", motion.duration.toast);
+      if (!open || held || ms <= 0) return;
       // `props.onClose` is read when the time is up, so a new function does not restart it.
-      const timer = setTimeout(() => props.onClose(), duration);
+      const timer = setTimeout(() => props.onClose(), ms);
       return () => clearTimeout(timer);
     },
   );

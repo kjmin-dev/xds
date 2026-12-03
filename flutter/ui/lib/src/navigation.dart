@@ -37,22 +37,25 @@ class TopBar extends StatelessWidget {
                 label: backLabel,
                 child: Pressable(
                   onPressed: onBack,
+                  alignment: AlignmentDirectional.center,
                   radius: BorderRadius.circular(theme.radius.full),
-                  builder: (_, _) => Center(
-                    child: Container(
-                      width: s.controlSm,
-                      height: s.controlSm,
-                      decoration: BoxDecoration(
-                        color: c.topBarActionBackground,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: Icon(
-                          IconName.chevronLeft,
-                          size: IconSize.md,
-                          color: c.topBarAction,
-                          directional: true,
-                        ),
+                  builder: (pressed, hovered) => Container(
+                    width: s.controlSm,
+                    height: s.controlSm,
+                    decoration: BoxDecoration(
+                      color: pressed
+                          ? c.controlPressed
+                          : hovered
+                          ? c.controlHover
+                          : c.topBarActionBackground,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Icon(
+                        IconName.chevronLeft,
+                        size: IconSize.md,
+                        color: c.topBarAction,
+                        directional: true,
                       ),
                     ),
                   ),
@@ -101,11 +104,13 @@ class TabBar<T> extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.surface = Surface.solid,
+    this.label,
   });
   final List<TabBarItem<T>> items;
   final T value;
   final ValueChanged<T> onChanged;
   final Surface surface;
+  final String? label;
   @override
   Widget build(BuildContext context) {
     final theme = AcmeTheme.of(context), c = theme.colors;
@@ -135,10 +140,21 @@ class TabBar<T> extends StatelessWidget {
                       label: item.label,
                       child: Pressable(
                         onPressed: () => onChanged(item.value),
+                        alignment: AlignmentDirectional.center,
                         radius: radius,
-                        builder: (_, _) => DecoratedBox(
+                        builder: (pressed, hovered) => DecoratedBox(
                           decoration: BoxDecoration(
-                            color: selected ? c.tabBarSelectedBackground : null,
+                            color: selected
+                                ? (pressed
+                                      ? c.accentSubtlePressed
+                                      : hovered
+                                      ? c.accentSubtleHover
+                                      : c.tabBarSelectedBackground)
+                                : pressed
+                                ? c.controlPressed
+                                : hovered
+                                ? c.controlHover
+                                : null,
                             borderRadius: radius,
                           ),
                           child: Center(
@@ -150,6 +166,7 @@ class TabBar<T> extends StatelessWidget {
                                     item.icon,
                                     color: color,
                                     size: IconSize.lg,
+                                    filled: selected,
                                   ),
                                   SizedBox(height: theme.space.s0_5),
                                   Text(
@@ -177,6 +194,7 @@ class TabBar<T> extends StatelessWidget {
     );
     return Semantics(
       container: true,
+      label: label,
       role: items.isEmpty ? null : SemanticsRole.tabBar,
       explicitChildNodes: true,
       child: surface == Surface.glass

@@ -5,7 +5,7 @@
 //
 // Do not put the only way to do something in a toast: it is gone in a few seconds.
 import { motion } from "@acme/tokens";
-import { rootPart, TOAST_PARTS, type ToastBaseProps } from "@acme/ui-core";
+import { readCssMs, rootPart, TOAST_PARTS, type ToastBaseProps } from "@acme/ui-core";
 import { onBeforeUnmount, onMounted, ref, useTemplateRef, watchEffect } from "vue";
 
 export type ToastProps = ToastBaseProps;
@@ -13,7 +13,7 @@ export type ToastProps = ToastBaseProps;
 // The app's class and style go on the toast itself, not on the region across the bottom of the
 // window that it rises in.
 defineOptions({ inheritAttrs: false });
-const { open, message, action, duration = motion.duration.toast } = defineProps<ToastProps>();
+const { open, message, action, duration } = defineProps<ToastProps>();
 const emit = defineEmits<{
   /** When the time is up and after the action. Set `open` to false in it. */
   close: [];
@@ -31,11 +31,18 @@ const inPage = (toast: Element | undefined) => toast?.isConnected === true;
 // The region is in the top layer for as long as the component is mounted, empty or not: a
 // screen reader only announces what is added to a region it already knows.
 onMounted(() => region.value?.showPopover?.());
-onBeforeUnmount(() => region.value?.hidePopover?.());
+onBeforeUnmount(() => {
+  const element = region.value;
+  if (element?.isConnected && element.matches(":popover-open")) element.hidePopover();
+});
 
 watchEffect((onCleanup) => {
-  if (!open || inPage(hovered.value) || inPage(focused.value) || duration <= 0) return;
-  const timer = setTimeout(() => emit("close"), duration);
+  // Touch `message` so a replacement toast restarts the timer.
+  void message;
+  const ms =
+    duration ?? readCssMs(region.value, "--acme-motion-duration-toast", motion.duration.toast);
+  if (!open || inPage(hovered.value) || inPage(focused.value) || ms <= 0) return;
+  const timer = setTimeout(() => emit("close"), ms);
   onCleanup(() => clearTimeout(timer));
 });
 

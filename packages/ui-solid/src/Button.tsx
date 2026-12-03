@@ -50,9 +50,13 @@ export function Button(props: ButtonProps) {
       "data-pending": props.loading ? "" : undefined,
       "aria-pressed": props.selected === undefined ? undefined : props.selected ? "true" : "false",
       "aria-label": props["aria-label"],
-      onClick: () => {
-        // The press was taken already.
-        if (!props.loading) props.onPress?.();
+      onClick: (event) => {
+        // The press was taken already: block keyboard Enter/Space form submit or reset too.
+        if (props.loading) {
+          event.preventDefault();
+          return;
+        }
+        props.onPress?.();
       },
     })),
     () => props.loading === true,

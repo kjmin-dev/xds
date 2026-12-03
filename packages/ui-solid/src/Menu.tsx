@@ -8,13 +8,15 @@ import {
   type MenuBaseProps,
   menuItemClass,
   opensOnPress,
+  readCssPx,
+  underlayLayerStyle,
 } from "@acme/ui-core";
-import { Portal } from "@solidjs/web";
 import * as menu from "@zag-js/menu";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/solid";
 import { createMemo, createUniqueId, type Element, For, Show } from "solid-js";
 import { Icon } from "./Icon.tsx";
 import { modalPopover } from "./modal-popover.ts";
+import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
 import type { RootProps } from "./root.ts";
 import { provideTrigger, TriggerContext, type TriggerProps } from "./trigger.ts";
@@ -44,7 +46,7 @@ export function Menu(props: MenuProps) {
     "aria-label": props.label,
     positioning: {
       placement: `bottom-${props.align ?? "start"}` as const,
-      gutter: space[1],
+      gutter: readCssPx(null, "--acme-space-1", space[1]),
       getAnchorRect: (anchor) => (anchor instanceof HTMLElement ? layoutRect(anchor) : null),
     },
     onSelect: (details: menu.SelectionDetails) => {
@@ -125,7 +127,11 @@ export function Menu(props: MenuProps) {
             {/* Takes a press outside, which then only closes the menu. The focus stays in the
                 menu until the menu hands it back to the trigger. */}
             {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is */}
-            <div class="acme-menu__underlay" onMouseDown={(event) => event.preventDefault()} />
+            <div
+              class="acme-menu__underlay"
+              style={underlayLayerStyle(api().getPositionerProps().style)}
+              onMouseDown={(event) => event.preventDefault()}
+            />
           </Show>
           <div
             ref={(element) => (positioner = element)}

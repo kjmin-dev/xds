@@ -36,7 +36,7 @@ export {
 export type { ComponentDefaults } from "@acme/ui-core";
 export { default as Defaults, type DefaultsProps } from "./Defaults.vue";
 export { default as Dialog, type DialogProps } from "./Dialog.vue";
-export { default as Divider } from "./Divider.vue";
+export { default as Divider, type DividerProps } from "./Divider.vue";
 export { default as EmptyState, type EmptyStateProps } from "./EmptyState.vue";
 export { default as Icon, type IconProps } from "./Icon.vue";
 export { default as IconButton, type IconButtonProps } from "./IconButton.vue";

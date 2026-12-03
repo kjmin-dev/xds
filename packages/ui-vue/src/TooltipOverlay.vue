@@ -3,9 +3,11 @@
 // on the side of the content, where they do not cover their neighbours. Only for this
 // package's own components: the index does not export it.
 import { motion, space } from "@acme/tokens";
+import { readCssMs, readCssPx } from "@acme/ui-core";
 import * as tooltip from "@zag-js/tooltip";
 import { normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, useId, useTemplateRef } from "vue";
+import Portal from "./Portal.vue";
 import { usePresence } from "./presence.ts";
 import { type TriggerProps, TriggerScope } from "./trigger.ts";
 
@@ -24,13 +26,17 @@ const service = useMachine(
   tooltip.machine,
   computed(() => ({
     id,
-    openDelay: motion.duration.tooltipDelay,
+    openDelay: readCssMs(
+      null,
+      "--acme-motion-duration-tooltip-delay",
+      motion.duration.tooltipDelay,
+    ),
     closeDelay: 0,
     // It stays and follows its control when the page scrolls, for as long as the control keeps
     // focus or the pointer. Tabbing to a control out of view scrolls the page, and a tooltip
     // closed by that scroll would never show for it.
     closeOnScroll: false,
-    positioning: { placement, gutter: space[1] },
+    positioning: { placement, gutter: readCssPx(null, "--acme-space-1", space[1]) },
   })),
 );
 const api = computed(() => tooltip.connect(service, normalizeProps));
@@ -44,7 +50,7 @@ const present = usePresence(
 
 <template>
   <TriggerScope :trigger="trigger"><slot /></TriggerScope>
-  <Teleport v-if="present" to="body">
+  <Portal v-if="present">
     <TriggerScope :trigger="null">
       <div v-bind="api.getPositionerProps()" class="acme-tooltip__positioner">
         <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
@@ -60,5 +66,5 @@ const present = usePresence(
         </div>
       </div>
     </TriggerScope>
-  </Teleport>
+  </Portal>
 </template>

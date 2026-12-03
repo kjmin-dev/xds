@@ -21,6 +21,8 @@ export type SelectOption<Value extends string> = {
   label: string;
   /** A line under the label in the list. */
   description?: string;
+  /** Shown, and cannot be chosen. */
+  disabled?: boolean;
 };
 
 export type SelectProps<Value extends string> = {
@@ -73,18 +75,20 @@ export function Select<Value extends string>({
   const styles = useStyles();
   const colors = useColors();
   const [open, setOpen] = useState(defaultOpen && !disabled);
+  if (disabled && open) setOpen(false);
+  const isOpen = open && !disabled;
   const chosen = options.find((option) => option.value === value);
   const shown = chosen?.label ?? placeholder;
   // While its list is open the field is the one in use, and is outlined as a TextField is
   // while it has focus.
-  const outline = fieldOutline(useTheme(), colors, open, error !== undefined);
+  const outline = fieldOutline(useTheme(), colors, isOpen, error !== undefined);
   // One function for every option and every render, so that choosing draws again the two
   // options whose check mark changed, and not the rest of the list.
   const latestRef = useLatest({ options, onChange });
   const choose = useCallback(
     (index: number) => {
       const option = latestRef.current.options[index];
-      if (!option) return;
+      if (!option || option.disabled) return;
       latestRef.current.onChange(option.value);
       setOpen(false);
     },
@@ -103,7 +107,7 @@ export function Select<Value extends string>({
         // React Native has no ARIA prop for a hint.
         accessibilityHint={error ?? description}
         aria-disabled={disabled}
-        aria-expanded={open}
+        aria-expanded={isOpen}
         disabled={disabled}
         onPress={() => setOpen(true)}
         style={[
@@ -135,7 +139,7 @@ export function Select<Value extends string>({
         <Icon name="chevrons-up-down" size="sm" color={colors.fieldPlaceholder} />
       </Pressable>
       <FieldMessage error={error} description={description} />
-      <BottomSheet open={open} onClose={() => setOpen(false)} title={label}>
+      <BottomSheet open={isOpen} onClose={() => setOpen(false)} title={label}>
         <MenuList
           role="list"
           label={label}
@@ -146,6 +150,7 @@ export function Select<Value extends string>({
               role="button"
               label={option.label}
               description={option.description}
+              disabled={option.disabled === true}
               selected={option.value === value}
               index={index}
               onPress={choose}

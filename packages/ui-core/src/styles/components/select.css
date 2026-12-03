@@ -123,12 +123,18 @@
     color: var(--acme-color-field-placeholder);
   }
 
-  /* One line under the box, as under a TextField: the help or the error. */
+  /* One line under the box, as under a TextField: the help or the error. When nothing is shown
+     the line takes no room so the empty live error region stays mounted without shifting layout. */
   .acme-select__footer,
   .acme-date-picker__footer {
     display: flex;
     align-items: baseline;
     gap: var(--acme-space-3);
+  }
+
+  .acme-select__footer:not(:has(> :not(:empty))),
+  .acme-date-picker__footer:not(:has(> :not(:empty))) {
+    position: absolute;
   }
 
   .acme-select__description,
@@ -150,6 +156,11 @@
     color: var(--acme-color-status-danger);
   }
 
+  .acme-select__error:empty,
+  .acme-date-picker__error:empty {
+    position: absolute;
+  }
+
   /* ------------------------------------------------------------ the list */
 
   /* Over the page and under the open list, as under a Menu: a press outside only closes the
@@ -157,7 +168,7 @@
   .acme-select__underlay {
     position: fixed;
     inset: 0;
-    z-index: var(--acme-layer-overlay);
+    z-index: calc(var(--acme-layer-overlay) + var(--layer-index, 0));
   }
 
   /* Zag sets the position, and the width: exactly the field's, however short the options. */

@@ -162,6 +162,8 @@ test("the sheet's list runs from the month of min to the month of max", () => {
   assert.equal(open[0], "2025-03");
   assert.equal(open.at(-1), "2028-03");
   assert.deepEqual(monthsBetween("2026-12-31", "2027-01-01", "2026-12"), ["2026-12", "2027-01"]);
+  // Inverted bounds produce an empty month list.
+  assert.deepEqual(monthsBetween("2026-05-01", "2026-03-01", "2026-05"), []);
 });
 
 test("the calendar shows a start alone until its end, and the range otherwise", () => {

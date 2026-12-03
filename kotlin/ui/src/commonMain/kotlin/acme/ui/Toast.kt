@@ -16,8 +16,10 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -100,8 +102,9 @@ fun Toast(
     val sizes = LocalSizes.current
     val density = LocalDensity.current
     val margin = with(density) { Space.s4.roundToPx() }
+    val bottomMargin = margin + WindowInsets.safeDrawing.getBottom(density)
     val rise = with(density) { Space.s2.toPx() }
-    val position = remember(margin) { ToastPosition(margin) }
+    val position = remember(bottomMargin) { ToastPosition(bottomMargin) }
     val shape = RoundedCornerShape(Radius.md)
     // Not the window layer of a dialog, which takes the focus and every press. A popup that
     // cannot be focused is as large as the toast, so it takes nothing from the screen but the
@@ -177,6 +180,7 @@ private fun ToastActionButton(action: ToastAction, onChosen: () -> Unit) {
                 scaleX = scale
                 scaleY = scale
             }
+            .focusRing(RoundedCornerShape(Radius.sm))
             .clickable(
                 interactionSource = interactions,
                 indication = null,
@@ -199,7 +203,7 @@ private fun ToastActionButton(action: ToastAction, onChosen: () -> Unit) {
 }
 
 /** At the bottom center of the window, [margin] above its bottom edge. */
-private class ToastPosition(private val margin: Int) : PopupPositionProvider {
+internal class ToastPosition(private val margin: Int) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
@@ -207,6 +211,6 @@ private class ToastPosition(private val margin: Int) : PopupPositionProvider {
         popupContentSize: IntSize,
     ): IntOffset = IntOffset(
         x = (windowSize.width - popupContentSize.width) / 2,
-        y = windowSize.height - popupContentSize.height - margin,
+        y = (windowSize.height - popupContentSize.height - margin).coerceAtLeast(0),
     )
 }

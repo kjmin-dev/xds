@@ -101,6 +101,8 @@ struct Export {
     version: String,
     ok: bool,
     failures: Vec<String>,
+    #[serde(default)]
+    warnings: Vec<String>,
     output: Option<String>,
 }
 
@@ -312,6 +314,15 @@ pub fn export(args: &ExportArgs, out: Out) -> Result<Value> {
         return Err("the theme checker exited with an inconsistent result".into());
     }
     let mut result = json!({ "source": checker.location.label(), "version": export.version, "ok": export.ok, "failures": export.failures, "name": name });
+    if !export.warnings.is_empty() {
+        result["warnings"] = json!(export.warnings);
+        if !out.json {
+            // On standard error: without --out the theme itself goes to standard output.
+            for warning in &export.warnings {
+                eprintln!("warning: {warning}");
+            }
+        }
+    }
     let Some(text) = export.output.filter(|_| export.ok) else {
         for failure in &export.failures {
             say!(out, "{failure}");

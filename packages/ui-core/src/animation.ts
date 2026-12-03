@@ -13,7 +13,10 @@ export function afterAnimations(
 ): () => void {
   let waiting = true;
   // Reading the animations computes the style, so one the last change started is among them.
-  const running = elements.flatMap((element) => element?.getAnimations() ?? []);
+  // Skip infinite animations (e.g. a spinner or custom loop) so exit waiting never hangs forever.
+  const running = elements
+    .flatMap((element) => element?.getAnimations() ?? [])
+    .filter((animation) => animation.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY);
   void Promise.allSettled(running.map((animation) => animation.finished)).then(() => {
     if (waiting) done();
   });

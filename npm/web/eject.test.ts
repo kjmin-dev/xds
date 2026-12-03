@@ -98,15 +98,17 @@ test("a copy names its own part classes with the app's prefix, and no other", ()
         const left = new RegExp(`(?<![\\w-])acme-${name}(?=__|--|[^\\w-]|$)`).exec(file.text);
         assert.equal(left, null, `${file.path} keeps ${left?.[0]}`);
       }
-      // What takes the prefix is a part of the group's components or a keyframe it defines.
+      // What takes the prefix is a part of the group's components, a keyframe it defines, or
+      // what the support files define for every copy.
       for (const [, name = ""] of file.text.matchAll(/\{\{prefix\}\}-([a-z][\w-]*)/g)) {
         const part = roots.some(
           (root) => name === root || name.startsWith(`${root}__`) || name.startsWith(`${root}--`),
         );
-        const keyframe = group.files.some(({ text }) =>
-          text.includes(`@keyframes ${PREFIX}-${name} `),
-        );
-        assert.ok(part || keyframe, `${file.path}: ${PREFIX}-${name}`);
+        const defines = (text: string) =>
+          text.includes(`@keyframes ${PREFIX}-${name} `) || text.includes(`--${PREFIX}-${name}:`);
+        const keyframe = group.files.some(({ text }) => defines(text));
+        const support = plan.support.some(({ text }) => defines(text));
+        assert.ok(part || keyframe || support, `${file.path}: ${PREFIX}-${name}`);
       }
     }
   }
@@ -123,10 +125,27 @@ test("every package a copy imports is a dependency of the library", async () => 
   }
 });
 
-test("the stylesheets come in the library's order, after the base styles", () => {
-  assert.equal(plan.styles[0], "base.css");
+test("the stylesheets come in the library's order, after the base and overlay styles", () => {
+  assert.deepEqual(plan.styles.slice(0, 2), ["base.css", "overlay.css"]);
   const copied = plan.groups.flatMap(({ files }) =>
     files.filter(({ path }) => path.endsWith(".css")).map(({ path }) => path),
   );
-  assert.deepEqual(plan.styles.slice(1).sort(), [...copied].sort());
+  assert.deepEqual(plan.styles.slice(2).sort(), [...copied].sort());
+});
+
+// An ejected overlay has to stack and leave without the library's stylesheet, and its copy of
+// what overlays share must not change how the library's own overlays leave.
+test("the copies' overlays take the level and the exit from their own overlay.css", () => {
+  const overlay = plan.support.find(({ path }) => path === "overlay.css");
+  assert.ok(overlay, "overlay.css is a support file");
+  assert.match(overlay.text, new RegExp(`--${PREFIX}-layer-overlay:`));
+  assert.match(overlay.text, new RegExp(`@keyframes ${PREFIX}-overlay-exit`));
+  assert.doesNotMatch(overlay.text, /acme-/);
+  const dialog = plan.groups
+    .flatMap(({ files }) => files)
+    .find(({ path }) => path === "dialog.css");
+  assert.ok(dialog, "the Dialog group copies dialog.css");
+  assert.match(dialog.text, new RegExp(`var\\(--${PREFIX}-layer-overlay\\)`));
+  assert.match(dialog.text, new RegExp(`animation: ${PREFIX}-overlay-exit `));
+  assert.doesNotMatch(dialog.text, /acme-overlay-exit|--acme-layer-overlay|acme-fade-out/);
 });

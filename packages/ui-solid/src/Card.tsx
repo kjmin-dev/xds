@@ -51,7 +51,7 @@ export function Card(props: CardProps) {
       <Show when={media() != null}>
         <Box class={cardMediaClass(props.flush)}>{media()}</Box>
       </Show>
-      <Show when={props.title || (actions() != null && !pressable())}>
+      <Show when={props.title || props.description || (actions() != null && !pressable())}>
         <Header class={CARD_PARTS.header}>
           <Box class={CARD_PARTS.heading}>
             <Show when={props.title}>

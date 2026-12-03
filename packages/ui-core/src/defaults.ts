@@ -66,7 +66,11 @@ export function mergeDefaults(
   if (!inner) return outer;
   const merged: Record<string, object> = { ...outer };
   for (const [name, options] of Object.entries(inner)) {
-    if (options) merged[name] = { ...merged[name], ...options };
+    if (!options) continue;
+    const defined = Object.fromEntries(
+      Object.entries(options).filter(([, value]) => value !== undefined),
+    );
+    merged[name] = { ...merged[name], ...defined };
   }
   return merged as ComponentDefaults;
 }

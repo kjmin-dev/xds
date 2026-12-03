@@ -32,6 +32,7 @@ export function SearchField(props: SearchFieldProps) {
         <input
           ref={(element) => (input = element)}
           type="text"
+          role="searchbox"
           class="acme-text-field__input"
           aria-label={props.label}
           enterkeyhint="search"
@@ -50,7 +51,10 @@ export function SearchField(props: SearchFieldProps) {
           onKeyDown={(event) => {
             // While a composition is open, Enter and Escape belong to the input method.
             if (event.isComposing) return;
-            if (event.key === "Enter") props.onSubmit?.(props.value);
+            if (event.key === "Enter" && props.onSubmit) {
+              event.preventDefault();
+              props.onSubmit(props.value);
+            }
             if (event.key === "Escape" && props.value !== "") {
               event.stopPropagation();
               props.onChange("");

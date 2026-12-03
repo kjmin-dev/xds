@@ -1,5 +1,13 @@
-import type { ReactNode } from "react";
-import { type StyleProp, StyleSheet, Text as NativeText, View, type ViewStyle } from "react-native";
+import { isValidElement, type ReactNode, useEffect } from "react";
+import {
+  AccessibilityInfo,
+  Platform,
+  type StyleProp,
+  StyleSheet,
+  Text as NativeText,
+  View,
+  type ViewStyle,
+} from "react-native";
 import { Button } from "./Button.tsx";
 import { useDefaults } from "./defaults.ts";
 import { IconButton } from "./IconButton.tsx";
@@ -23,6 +31,13 @@ function look(colors: Colors, tone: BannerTone): { background: string; accent: s
     case "danger":
       return { background: colors.bannerDangerBackground, accent: colors.bannerDangerAccent };
   }
+}
+
+function plainText(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(plainText).join("");
+  if (isValidElement<{ children?: ReactNode }>(node)) return plainText(node.props.children);
+  return "";
 }
 
 /**
@@ -60,14 +75,32 @@ export function Banner({
   const colors = useColors();
   const { background, accent } = look(colors, tone);
   const urgent = tone === "danger" || tone === "warning";
+  const announcement = [title, plainText(children).trim()].filter(Boolean).join(". ");
+  useEffect(() => {
+    // Android reads the live region below by itself; iOS has to be told.
+    if (urgent && announcement && Platform.OS === "ios") {
+      AccessibilityInfo.announceForAccessibility(announcement);
+    }
+  }, [urgent, announcement]);
   return (
     <View
       {...(urgent ? { role: "alert" as const } : {})}
       aria-live={urgent ? "assertive" : "polite"}
       style={[[styles.banner, { backgroundColor: background }], style]}
     >
-      <View style={[styles.mark, { backgroundColor: accent }]}>
-        <NativeText style={[styles.markText, { color: background }]}>{MARK[tone]}</NativeText>
+      <View
+        aria-hidden
+        importantForAccessibility="no-hide-descendants"
+        style={[styles.mark, { backgroundColor: accent }]}
+      >
+        <NativeText
+          allowFontScaling={false}
+          aria-hidden
+          importantForAccessibility="no"
+          style={[styles.markText, { color: background }]}
+        >
+          {MARK[tone]}
+        </NativeText>
       </View>
       <View style={styles.content}>
         {title && (

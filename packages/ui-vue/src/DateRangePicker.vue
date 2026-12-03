@@ -14,6 +14,7 @@
 // The keys are DatePicker's, and Page Up and Page Down move a month whether one or two are
 // shown. Each month is a grid named by its month; every day of the range is selected, and the
 // two ends are named by `startLabel` and `endLabel` before the day.
+import { space } from "@acme/tokens";
 import {
   DATE_PICKER_NAV_CLASS,
   type DateRange,
@@ -36,13 +37,16 @@ import {
   rangeMonths,
   rangeMonthViews,
   rangeSummary,
+  readCssPx,
   shownRange,
+  underlayLayerStyle,
 } from "@acme/ui-core";
 import * as datePicker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
 import Icon from "./Icon.vue";
 import { useModalPopover } from "./modal-popover.ts";
+import Portal from "./Portal.vue";
 import { usePresence } from "./presence.ts";
 
 export type { DateRange } from "@acme/ui-core";
@@ -60,7 +64,7 @@ const emit = defineEmits<{ "update:value": [value: DateRange] }>();
 
 const id = useId();
 const ids = datePickerIds(id);
-const locale = datePickerLocale();
+const locale = computed(() => datePickerLocale(props.locale));
 // A start alone while the end is chosen; null while the calendar shows the chosen range.
 const draft = shallowRef<RangeDraft | null>(null);
 const months = ref(1);
@@ -70,16 +74,17 @@ const service = useMachine(
   computed(() =>
     dateRangeMachineProps(props, shown.value, {
       id,
-      locale,
+      locale: locale.value,
       months: months.value,
       onDraft: (next) => (draft.value = next),
       onChange: (value) => emit("update:value", value),
+      gutter: readCssPx(null, "--acme-space-1", space[1]),
     }),
   ),
 );
 const api = computed(() => datePicker.connect(service, normalizeProps));
 const invalid = computed(() => props.error !== undefined);
-const summary = computed(() => rangeSummary(shown.value, props, locale));
+const summary = computed(() => rangeSummary(shown.value, props, locale.value));
 const views = computed(() => rangeMonthViews(api.value, months.value));
 // Spread over Zag's, so that `aria-label: undefined` takes Zag's English name away, which
 // mergeProps would keep.
@@ -180,12 +185,17 @@ watch(
         <Icon name="calendar" size="sm" class="text-acme-field-placeholder" />
       </button>
     </div>
-    <!-- One line under the box: the help, or the error in its place. -->
-    <div v-if="invalid || description" class="acme-date-picker__footer">
-      <span v-if="invalid" :id="ids.error" class="acme-date-picker__error">{{ error }}</span>
-      <span v-else :id="ids.description" class="acme-date-picker__description">
+    <!-- One line under the box: the help, or the error in its place. The error stays mounted as
+         a live region so assistive technology announces it when it appears. -->
+    <div class="acme-date-picker__footer">
+      <span
+        v-if="!invalid && description"
+        :id="ids.description"
+        class="acme-date-picker__description"
+      >
         {{ description }}
       </span>
+      <span :id="ids.error" class="acme-date-picker__error" aria-live="polite">{{ error }}</span>
     </div>
     <!-- What a form submits. Zag gives the names to its text inputs, which are not drawn. -->
     <input
@@ -195,10 +205,15 @@ watch(
       :value="value?.start ?? ''"
     />
     <input v-if="endName !== undefined" type="hidden" :name="endName" :value="value?.end ?? ''" />
-    <Teleport to="body">
+    <Portal>
       <!-- Takes a press outside, which then only closes the calendar. The focus stays in the
            calendar until it hands it back to the field. -->
-      <div v-if="api.open" class="acme-date-picker__underlay" @mousedown.prevent />
+      <div
+        v-if="api.open"
+        class="acme-date-picker__underlay"
+        :style="underlayLayerStyle(api.getPositionerProps().style)"
+        @mousedown.prevent
+      />
       <div ref="positioner" v-bind="api.getPositionerProps()" class="acme-date-picker__positioner">
         <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
         <div
@@ -276,6 +291,6 @@ watch(
           </div>
         </div>
       </div>
-    </Teleport>
+    </Portal>
   </div>
 </template>

@@ -3,8 +3,10 @@ import type { IconName } from "@acme/tokens";
 /** Tabs' props in every framework, short of `onChange`. */
 export type TabsBaseProps<Value extends string> = {
   items: readonly { value: Value; label: string; icon?: IconName }[];
-  /** The selected tab. */
-  value: Value;
+  /** The selected tab. Leave it out for tabs that keep their own, from `defaultValue`. */
+  value?: Value;
+  /** The first tab of tabs that keep their own, without `value`. Defaults to the first. */
+  defaultValue?: Value;
   /** Says what the tabs switch between, for assistive technology. */
   label: string;
   /** The tabs share the width equally instead of being as wide as their labels. */

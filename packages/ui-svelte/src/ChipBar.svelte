@@ -16,13 +16,14 @@
 </script>
 
 <script lang="ts">
-  import { chipBarClass, classes, rootPart } from "@acme/ui-core";
+  import { chipBarClass, classes, rootAttributes, rootPart } from "@acme/ui-core";
 
-  let { label, class: className, style, children }: ChipBarProps = $props();
+  let { label, class: className, style, children, ...rest }: ChipBarProps = $props();
 </script>
 
 <!-- A group, not a fieldset: a fieldset cannot be a scrolling flex row in every browser. -->
 <div
+  {...rootAttributes(rest)}
   role="group"
   aria-label={label}
   class={classes(rootPart("ChipBar"), chipBarClass, className)}

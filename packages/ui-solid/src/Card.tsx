@@ -8,7 +8,7 @@ import {
 } from "@acme/ui-core";
 import { dynamic } from "@solidjs/web";
 import { children, type Element, Show } from "solid-js";
-import type { RootProps } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 
 export type CardProps = CardBaseProps &
   RootProps & {
@@ -79,6 +79,7 @@ export function Card(props: CardProps) {
       when={pressable()}
       fallback={
         <section
+          {...rootAttributes(props)}
           aria-current={props.selected ? "true" : undefined}
           class={surface()}
           style={props.style}
@@ -88,6 +89,7 @@ export function Card(props: CardProps) {
       }
     >
       <button
+        {...rootAttributes(props)}
         type="button"
         onClick={() => props.onPress?.()}
         aria-pressed={props.selected === undefined ? undefined : props.selected ? "true" : "false"}

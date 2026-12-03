@@ -4,7 +4,10 @@ import { focusWithoutRing } from "./focus.ts";
 export type SliderBaseProps = {
   /** Shown above the track, and names the slider for assistive technology. */
   label: string;
-  value: number;
+  /** Leave it out for a slider that keeps its own value, from `defaultValue`. */
+  value?: number;
+  /** The first value of a slider that keeps its own, without `value`. Defaults to `min`. */
+  defaultValue?: number;
   /** Defaults to 0. */
   min?: number;
   /** Defaults to 100. */

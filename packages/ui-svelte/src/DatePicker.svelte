@@ -39,6 +39,7 @@
     keepCalendarFocus,
     keepDayFocused,
     readCssPx,
+    rootAttributes,
     underlayLayerStyle,
   } from "@acme/ui-core";
   import * as datePicker from "@zag-js/date-picker";
@@ -89,7 +90,13 @@
 </script>
 
 <!-- Merged, so that the app's style joins any the machine writes on the root. -->
-<div {...mergeProps(api.getRootProps(), { class: classes("acme-date-picker", className), style })}>
+<div
+  {...mergeProps(api.getRootProps(), {
+    ...rootAttributes(props),
+    class: classes("acme-date-picker", className),
+    style,
+  })}
+>
   <!-- A span: the field is a button, which a <label> cannot point at. -->
   <span id={ids.label} class="acme-date-picker__label">{props.label}</span>
   <!-- What Zag places the calendar against. -->

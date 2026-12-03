@@ -11,6 +11,7 @@
     listRowClass,
     listRowDescriptionClass,
     listRowTitleClass,
+    rootAttributes,
   } from "@acme/ui-core";
   import Icon from "./Icon.svelte";
   import type { ListRowProps } from "./ListRow.svelte";
@@ -28,6 +29,7 @@
     class: className,
     style,
     current: kind,
+    ...rest
   }: ListRowProps & { current: "true" | "page" } = $props();
 
   const current = $derived(selected ? kind : undefined);
@@ -52,6 +54,7 @@
 
 {#if onPress}
   <button
+    {...rootAttributes(rest)}
     aria-current={current}
     type="button"
     {disabled}
@@ -62,5 +65,7 @@
     {@render content()}
   </button>
 {:else}
-  <div aria-current={current} class={row} {style}>{@render content()}</div>
+  <div {...rootAttributes(rest)} aria-current={current} class={row} {style}>
+    {@render content()}
+  </div>
 {/if}

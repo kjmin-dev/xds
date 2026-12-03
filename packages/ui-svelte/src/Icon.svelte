@@ -12,16 +12,25 @@
 
 <script lang="ts">
   import { icons } from "@acme/tokens";
-  import { classes, iconClass, rootPart } from "@acme/ui-core";
+  import { classes, iconClass, rootAttributes, rootPart } from "@acme/ui-core";
   import { useDefaults } from "./defaults.svelte.ts";
 
-  let { name, size: ownSize, filled, label, class: className, style }: IconProps = $props();
+  let {
+    name,
+    size: ownSize,
+    filled,
+    label,
+    class: className,
+    style,
+    ...rest
+  }: IconProps = $props();
 
   const defaults = useDefaults("Icon");
   const size = $derived(ownSize ?? defaults().size);
 </script>
 
 <svg
+  {...rootAttributes(rest)}
   viewBox="0 0 24 24"
   fill={filled ? "currentColor" : "none"}
   stroke="currentColor"

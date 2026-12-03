@@ -123,6 +123,9 @@
             },
             "multiline": {
               "$ref": "common_types.json#/$defs/DynamicBoolean"
+            },
+            "readOnly": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean"
             }
           },
           "required": [
@@ -932,6 +935,9 @@
           "description": "Names the clear button for assistive technology."
         },
         "disabled": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        },
+        "readOnly": {
           "$ref": "common_types.json#/$defs/DynamicBoolean"
         }
       },

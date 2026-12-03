@@ -5,6 +5,7 @@ import {
   listRowClass,
   listRowDescriptionClass,
   listRowTitleClass,
+  rootAttributes,
   rootPart,
 } from "@acme/ui-core";
 import type { ReactNode } from "react";
@@ -31,26 +32,27 @@ export function ListRow(props: ListRowProps) {
  * places of an app, so its selected row is the current page. Only for this package's own
  * components: the index does not export it.
  */
-export function PlaceRow({
-  title,
-  description,
-  leading,
-  trailing,
-  chevron = false,
-  selected = false,
-  compact = false,
-  onPress,
-  disabled = false,
-  current,
-  className,
-  style,
-}: ListRowProps & { current: "true" | "page" }) {
+export function PlaceRow(props: ListRowProps & { current: "true" | "page" }) {
+  const {
+    title,
+    description,
+    leading,
+    trailing,
+    chevron = false,
+    selected = false,
+    compact = false,
+    onPress,
+    disabled = false,
+    current,
+    className,
+    style,
+  } = props;
+  const attributes = { ...rootAttributes(props), ...(selected ? { "aria-current": current } : {}) };
   const row = classes(
     rootPart("ListRow"),
     listRowClass({ compact, selected, pressable: onPress !== undefined }),
     className,
   );
-  const currentProps = selected ? ({ "aria-current": current } as const) : {};
   const content = (
     <>
       {leading}
@@ -64,14 +66,14 @@ export function PlaceRow({
   );
   if (!onPress) {
     return (
-      <div {...currentProps} className={row} style={style}>
+      <div {...attributes} className={row} style={style}>
         {content}
       </div>
     );
   }
   return (
     <button
-      {...currentProps}
+      {...attributes}
       type="button"
       disabled={disabled}
       onClick={onPress}

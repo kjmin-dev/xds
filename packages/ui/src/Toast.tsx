@@ -1,5 +1,12 @@
 import { motion } from "@acme/tokens";
-import { classes, readCssMs, rootPart, TOAST_PARTS, type ToastBaseProps } from "@acme/ui-core";
+import {
+  classes,
+  readCssMs,
+  rootAttributes,
+  rootPart,
+  TOAST_PARTS,
+  type ToastBaseProps,
+} from "@acme/ui-core";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { RootProps } from "./root.ts";
 
@@ -16,7 +23,8 @@ export type ToastProps = ToastBaseProps &
  *
  * Do not put the only way to do something in a toast: it is gone in a few seconds.
  */
-export function Toast({ open, onClose, message, action, duration, className, style }: ToastProps) {
+export function Toast(props: ToastProps) {
+  const { open, onClose, message, action, duration, className, style } = props;
   const region = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -54,6 +62,7 @@ export function Toast({ open, onClose, message, action, duration, className, sty
         // No role: hover and focus only pause the timer, and the action inside is a real button.
         // The root: the region around it only places it, and spans the window.
         <div
+          {...rootAttributes(props)}
           onPointerEnter={() => setHovered(true)}
           onPointerLeave={() => setHovered(false)}
           onFocus={() => setFocused(true)}

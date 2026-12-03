@@ -9,7 +9,7 @@ import {
 } from "@acme/ui-core";
 import { createMemo, createUniqueId, type Element, For, Show } from "solid-js";
 import { useDefaults } from "./Defaults.tsx";
-import type { RootProps } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 import { Thumbnail } from "./Thumbnail.tsx";
 
 export type MediaCardProps = MediaCardBaseProps &
@@ -87,6 +87,7 @@ export function MediaCard(props: MediaCardProps) {
         // A group, not a fieldset: a fieldset groups form controls, and sizes itself to its
         // content, which would undo the ellipses.
         <div
+          {...rootAttributes(props)}
           role="group"
           aria-labelledby={ids().names}
           class={classes(ROOT, MEDIA_CARD_PARTS.group, props.class)}
@@ -96,7 +97,11 @@ export function MediaCard(props: MediaCardProps) {
         </div>
       }
     >
-      <div class={classes(ROOT, MEDIA_CARD_PARTS.pressable, props.class)} style={props.style}>
+      <div
+        {...rootAttributes(props)}
+        class={classes(ROOT, MEDIA_CARD_PARTS.pressable, props.class)}
+        style={props.style}
+      >
         <button
           type="button"
           onClick={() => props.onPress?.()}

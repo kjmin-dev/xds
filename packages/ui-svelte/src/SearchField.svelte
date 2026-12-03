@@ -1,45 +1,86 @@
 <!--
   @component
   A text field for a query: TextField's box as a pill, with a search icon in front and, while
-  there is a value, a control that clears it. Escape clears too.
+  there is a value, a control that clears it. Escape clears too. A read-only field has neither.
 
   Use it to filter or search what is on the screen. For a value that is saved with a form, use a
-  TextField, which has a visible label.
+  TextField, which has a visible label. Without `value` it keeps its own query, from
+  `defaultValue`, and a reset of its form puts that back.
+
+  `focus()`, `blur()` and `element()` on the instance reach the native input.
 -->
 <script module lang="ts">
   import type { SearchFieldBaseProps } from "@acme/ui-core";
+  import type { FocusEventHandler } from "svelte/elements";
   import type { RootProps } from "./root.ts";
 
   export type SearchFieldProps = SearchFieldBaseProps &
     RootProps & {
-      onChange: (value: string) => void;
+      onChange?: (value: string) => void;
       /** Called with the query on Enter, or on the search key of a software keyboard. */
       onSubmit?: (value: string) => void;
+      onFocus?: FocusEventHandler<HTMLInputElement>;
+      onBlur?: FocusEventHandler<HTMLInputElement>;
     };
 </script>
 
 <script lang="ts">
-  import { classes, rootPart } from "@acme/ui-core";
+  import { classes, rootAttributes, rootPart } from "@acme/ui-core";
+  import { controllable, followFormReset } from "./controllable.svelte.ts";
   import { keepValue } from "./controlled.ts";
   import Icon from "./Icon.svelte";
 
+  // `value` stays in the rest, where whether it is given at all can be asked.
   let {
-    value,
+    defaultValue = "",
+    readOnly,
     label,
     placeholder,
     disabled,
     clearLabel,
     onChange,
     onSubmit,
+    onFocus,
+    onBlur,
     class: className,
     style,
+    ...rest
   }: SearchFieldProps = $props();
 
+  const control = controllable(
+    () => rest,
+    "value",
+    () => rest.value ?? "",
+    () => defaultValue,
+    () => onChange,
+  );
   let input = $state<HTMLInputElement>();
+  followFormReset(() => input, control);
+  // Nothing to clear in a field that cannot be changed.
+  const clearable = $derived(control.current !== "" && !disabled && !readOnly);
+
+  /** Moves the focus to the native input. */
+  export function focus(options?: FocusOptions) {
+    input?.focus(options);
+  }
+
+  /** Takes the focus from the native input. */
+  export function blur() {
+    input?.blur();
+  }
+
+  /** The native input, once it is on the page. */
+  export function element(): HTMLInputElement | undefined {
+    return input;
+  }
 </script>
 
 <!-- TextField's box, so its part as well as its own. -->
-<div class={classes("acme-text-field", rootPart("SearchField"), className)} {style}>
+<div
+  {...rootAttributes(rest)}
+  class={classes("acme-text-field", rootPart("SearchField"), className)}
+  {style}
+>
   <div class="acme-text-field__control acme-text-field__control--pill acme-text-field__group">
     <span class="acme-text-field__slot acme-text-field__slot--leading"
       ><Icon name="search" size="sm" /></span
@@ -54,36 +95,39 @@
       aria-label={label}
       enterkeyhint="search"
       {placeholder}
-      {value}
-      defaultValue={value}
+      value={control.current}
+      defaultValue={control.controlled ? control.current : defaultValue}
+      readonly={readOnly}
       {disabled}
-      data-uses-escape={value !== "" ? "" : undefined}
+      data-uses-escape={clearable ? "" : undefined}
       oninput={(event) => {
-        onChange(event.currentTarget.value);
+        control.set(event.currentTarget.value);
         if (!(event instanceof InputEvent && event.isComposing))
-          keepValue(event.currentTarget, () => value);
+          keepValue(event.currentTarget, () => control.current);
       }}
-      oncompositionend={(event) => keepValue(event.currentTarget, () => value)}
+      oncompositionend={(event) => keepValue(event.currentTarget, () => control.current)}
       onkeydown={(event) => {
         // While a composition is open, Enter and Escape belong to the input method.
         if (event.isComposing) return;
         if (event.key === "Enter" && onSubmit) {
           event.preventDefault();
-          onSubmit(value);
+          onSubmit(control.current);
         }
-        if (event.key === "Escape" && value !== "") {
+        if (event.key === "Escape" && clearable) {
           event.stopPropagation();
-          onChange("");
+          control.set("");
         }
       }}
+      onfocus={onFocus}
+      onblur={onBlur}
     />
-    {#if value !== "" && !disabled}
+    {#if clearable}
       <span class="acme-text-field__slot acme-text-field__slot--trailing">
         <button
           type="button"
           aria-label={clearLabel ?? "Clear"}
           onclick={() => {
-            onChange("");
+            control.set("");
             // The control is about to disappear, and focus would be lost with it.
             input?.focus();
           }}

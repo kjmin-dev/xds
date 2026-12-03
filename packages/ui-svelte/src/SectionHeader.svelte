@@ -15,7 +15,7 @@
 </script>
 
 <script lang="ts">
-  import { classes, rootPart, SECTION_HEADER_PARTS } from "@acme/ui-core";
+  import { classes, rootAttributes, rootPart, SECTION_HEADER_PARTS } from "@acme/ui-core";
   import Button from "./Button.svelte";
   import Icon from "./Icon.svelte";
 
@@ -27,10 +27,15 @@
     action,
     class: className,
     style,
+    ...rest
   }: SectionHeaderProps = $props();
 </script>
 
-<div class={classes(rootPart("SectionHeader"), SECTION_HEADER_PARTS.root, className)} {style}>
+<div
+  {...rootAttributes(rest)}
+  class={classes(rootPart("SectionHeader"), SECTION_HEADER_PARTS.root, className)}
+  {style}
+>
   <div class={SECTION_HEADER_PARTS.lead}>
     {#if icon}
       <span class={SECTION_HEADER_PARTS.icon}><Icon name={icon} size="md" /></span>

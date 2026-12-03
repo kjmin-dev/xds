@@ -10,8 +10,8 @@ import { onBeforeUnmount, onMounted, ref, useTemplateRef, watchEffect } from "vu
 
 export type ToastProps = ToastBaseProps;
 
-// The app's class and style go on the toast itself, not on the region across the bottom of the
-// window that it rises in.
+// What the app puts on the root (its class, style, id and `data-*` attributes) goes on the toast
+// itself, not on the region across the bottom of the window that it rises in.
 defineOptions({ inheritAttrs: false });
 const { open, message, action, duration } = defineProps<ToastProps>();
 const emit = defineEmits<{
@@ -57,8 +57,8 @@ function press(run: () => void) {
     <!-- Hover and focus only pause the timer; the action inside is a real button. -->
     <div
       v-if="open"
-      :class="[rootPart('Toast'), TOAST_PARTS.toast, $attrs.class]"
-      :style="$attrs.style"
+      v-bind="$attrs"
+      :class="[rootPart('Toast'), TOAST_PARTS.toast]"
       @pointerenter="hovered = $event.currentTarget as Element"
       @pointerleave="hovered = undefined"
       @focusin="focused = $event.currentTarget as Element"

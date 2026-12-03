@@ -3,7 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { children, createMemo, type Element, Show } from "solid-js";
 import { useDefaults } from "./Defaults.tsx";
 import { Icon } from "./Icon.tsx";
-import type { RootProps } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 import { Spinner } from "./Spinner.tsx";
 import { withTrigger } from "./trigger.ts";
 
@@ -12,6 +12,10 @@ export type { ButtonVariant, ControlSize } from "@acme/ui-core";
 export type ButtonProps = ButtonBaseProps &
   RootProps & {
     onPress?: () => void;
+    onFocus?: JSX.FocusEventHandler<HTMLButtonElement, FocusEvent>;
+    onBlur?: JSX.FocusEventHandler<HTMLButtonElement, FocusEvent>;
+    /** The native button. */
+    ref?: JSX.Ref<HTMLButtonElement>;
     /** Leave it out for a button that holds only an icon, and name that one with `aria-label`. */
     children?: Element;
   };
@@ -58,11 +62,14 @@ export function Button(props: ButtonProps) {
         }
         props.onPress?.();
       },
+      onFocus: (event) => props.onFocus?.(event),
+      onBlur: (event) => props.onBlur?.(event),
     })),
     () => props.loading === true,
+    rootAttributes(props),
   );
   return (
-    <button {...attributes}>
+    <button ref={props.ref} {...attributes}>
       <Show when={props.loading}>
         <Show when={props.iconStart} fallback={<Spinner size="sm" />}>
           {/* Where the icon was, so the button keeps its width. */}

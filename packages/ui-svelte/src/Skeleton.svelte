@@ -14,10 +14,17 @@
 </script>
 
 <script lang="ts">
-  import { classes, rootPart, skeletonClass, skeletonSize } from "@acme/ui-core";
+  import { classes, rootAttributes, rootPart, skeletonClass, skeletonSize } from "@acme/ui-core";
   import { useDefaults } from "./defaults.svelte.ts";
 
-  let { shape: ownShape, width, height, class: className, style }: SkeletonProps = $props();
+  let {
+    shape: ownShape,
+    width,
+    height,
+    class: className,
+    style,
+    ...rest
+  }: SkeletonProps = $props();
 
   const defaults = useDefaults("Skeleton");
   const shape = $derived(ownShape ?? defaults().shape);
@@ -36,6 +43,7 @@
 </script>
 
 <span
+  {...rootAttributes(rest)}
   aria-hidden="true"
   class={classes(rootPart("Skeleton"), skeletonClass(shape), className)}
   style={combinedStyle || undefined}

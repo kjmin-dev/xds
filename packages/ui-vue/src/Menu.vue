@@ -30,10 +30,12 @@ export type { MenuItem } from "@acme/ui-core";
 
 export type MenuProps = MenuBaseProps;
 
-// The app's class and style go on the menu itself: the root is the trigger and a Teleport, with
-// no element of the menu's own.
+// What the app puts on the root (its class, style, id and `data-*` attributes) goes on the menu
+// itself: the root is the trigger and a Teleport, with no element of the menu's own.
 defineOptions({ inheritAttrs: false });
-const { label, items, align = "start" } = defineProps<MenuProps>();
+// The app's id is the surface's, which Zag names too: the machine is given it, so that what
+// points at the surface points at that id.
+const { label, items, align = "start", id: appId } = defineProps<MenuProps & { id?: string }>();
 defineSlots<{
   /** The control that opens the menu: a Button or an IconButton. */
   trigger(): unknown;
@@ -44,6 +46,7 @@ const service = useMachine(
   menu.machine,
   computed((): menu.Props => ({
     id,
+    ids: { content: appId },
     "aria-label": label,
     positioning: {
       placement: `bottom-${align}`,
@@ -137,12 +140,10 @@ const content = computed(() =>
       <div ref="positioner" v-bind="api.getPositionerProps()" class="acme-menu__positioner">
         <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
         <div
-          v-bind="content"
+          v-bind="mergeProps(content, $attrs)"
           ref="surface"
           :hidden="!present"
           class="acme-menu"
-          :class="$attrs.class"
-          :style="$attrs.style"
         >
           <template v-for="(item, index) in items" :key="index">
             <div

@@ -4,7 +4,7 @@ import { normalizeProps, useMachine } from "@zag-js/solid";
 import { createMemo, createUniqueId, type Element, Show } from "solid-js";
 import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
-import { type RootProps, withStyle } from "./root.ts";
+import { type RootProps, rootAttributes, withStyle } from "./root.ts";
 import { TriggerContext } from "./trigger.ts";
 
 export type DialogProps = DialogBaseProps &
@@ -33,6 +33,8 @@ export function Dialog(props: DialogProps) {
   let content: HTMLElement | undefined;
   const service = useMachine(dialog.machine, () => ({
     id,
+    // The app's id goes on the surface, where Zag looks for it by this one.
+    ids: { content: props.id },
     open: props.open,
     onOpenChange: (details: dialog.OpenChangeDetails) => {
       if (!details.open) props.onClose();
@@ -48,6 +50,7 @@ export function Dialog(props: DialogProps) {
   const contentProps = withStyle(
     () => api().getContentProps(),
     () => props.style,
+    rootAttributes(props),
   );
   const present = createPresence(
     () => api().open,

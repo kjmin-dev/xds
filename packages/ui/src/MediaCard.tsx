@@ -5,6 +5,7 @@ import {
   mediaCardContentClass,
   mediaCardIds,
   mediaCardThumbnailClass,
+  rootAttributes,
   rootPart,
 } from "@acme/ui-core";
 import { type ReactNode, useId } from "react";
@@ -84,6 +85,7 @@ export function MediaCard(props: MediaCardProps) {
       // A group, not a fieldset: a fieldset groups form controls, and sizes itself to its
       // content, which would undo the ellipses.
       <div
+        {...rootAttributes(props)}
         role="group"
         aria-labelledby={ids.names}
         className={classes(rootPart("MediaCard"), MEDIA_CARD_PARTS.group, className)}
@@ -95,6 +97,7 @@ export function MediaCard(props: MediaCardProps) {
   }
   return (
     <div
+      {...rootAttributes(props)}
       className={classes(rootPart("MediaCard"), MEDIA_CARD_PARTS.pressable, className)}
       style={style}
     >

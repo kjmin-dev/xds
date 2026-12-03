@@ -4,6 +4,7 @@ import {
   countBadgeClass,
   classes,
   countBadgeText,
+  rootAttributes,
   rootPart,
 } from "@acme/ui-core";
 import type { ReactNode } from "react";
@@ -19,11 +20,13 @@ export type CountBadgeProps = CountBadgeBaseProps &
  * A count of something waiting: unread messages, items in a cart. On its own it is laid out
  * inline; around a child it sits on the child's top end corner.
  */
-export function CountBadge({ count, max, label, className, style, children }: CountBadgeProps) {
+export function CountBadge(props: CountBadgeProps) {
+  const { count, max, label, className, style, children } = props;
   // On its own the badge is the root; around a child the anchor is.
   const anchored = children !== undefined;
   const badge = count > 0 && (
     <span
+      {...(anchored ? {} : rootAttributes(props))}
       {...(label ? { role: "img", "aria-label": label } : {})}
       className={
         anchored
@@ -38,6 +41,7 @@ export function CountBadge({ count, max, label, className, style, children }: Co
   if (!anchored) return badge || null;
   return (
     <span
+      {...rootAttributes(props)}
       className={classes(rootPart("CountBadge"), countBadgeAnchorClass, className)}
       style={style}
     >

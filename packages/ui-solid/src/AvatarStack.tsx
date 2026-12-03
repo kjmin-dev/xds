@@ -10,7 +10,7 @@ import {
 import { createMemo, For, Show } from "solid-js";
 import { Avatar } from "./Avatar.tsx";
 import { useDefaults } from "./Defaults.tsx";
-import type { RootProps } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 
 export type AvatarStackProps = AvatarStackBaseProps & RootProps;
 
@@ -27,6 +27,7 @@ export function AvatarStack(props: AvatarStackProps) {
   const stack = createMemo(() => avatarStack(props.people, props.max, props.label));
   return (
     <span
+      {...rootAttributes(props)}
       role="img"
       aria-label={stack().name}
       class={classes(ROOT, avatarStackClass, props.class)}

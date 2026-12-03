@@ -16,15 +16,17 @@
     progressBarClass,
     progressBarFillClass,
     progressPercent,
+    rootAttributes,
     rootPart,
   } from "@acme/ui-core";
 
-  let { value, label, class: className, style }: ProgressBarProps = $props();
+  let { value, label, class: className, style, ...rest }: ProgressBarProps = $props();
 
   const percent = $derived(progressPercent(value));
 </script>
 
 <div
+  {...rootAttributes(rest)}
   role="progressbar"
   aria-label={label}
   aria-valuemin={0}

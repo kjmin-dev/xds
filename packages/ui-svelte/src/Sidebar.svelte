@@ -27,6 +27,7 @@
 <script lang="ts" generics="Value extends string = string">
   import {
     classes,
+    rootAttributes,
     rootPart,
     SIDEBAR_PARTS,
     sidebarClass,
@@ -51,12 +52,14 @@
     footer,
     class: className,
     style,
+    ...rest
   }: SidebarProps<Value> = $props();
 
   const id = $props.id();
 </script>
 
 <nav
+  {...rootAttributes(rest)}
   aria-label={label}
   class={classes(rootPart("Sidebar"), sidebarClass(collapsed), className)}
   {style}

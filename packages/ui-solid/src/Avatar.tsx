@@ -9,7 +9,7 @@ import {
 import { Show } from "solid-js";
 import { useDefaults } from "./Defaults.tsx";
 import { createPicture } from "./picture.ts";
-import type { RootProps } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 
 export type { AvatarSize } from "@acme/ui-core";
 
@@ -27,6 +27,7 @@ export function Avatar(props: AvatarProps) {
   const picture = createPicture(() => props.src);
   return (
     <span
+      {...rootAttributes(props)}
       role="img"
       aria-label={props.name}
       class={classes(ROOT, avatarClass(size()), props.class)}

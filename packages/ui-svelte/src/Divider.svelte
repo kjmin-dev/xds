@@ -9,9 +9,13 @@
 </script>
 
 <script lang="ts">
-  import { classes, dividerClass, rootPart } from "@acme/ui-core";
+  import { classes, dividerClass, rootAttributes, rootPart } from "@acme/ui-core";
 
-  let { class: className, style }: DividerProps = $props();
+  let { class: className, style, ...rest }: DividerProps = $props();
 </script>
 
-<hr class={classes(rootPart("Divider"), dividerClass, className)} {style} />
+<hr
+  {...rootAttributes(rest)}
+  class={classes(rootPart("Divider"), dividerClass, className)}
+  {style}
+/>

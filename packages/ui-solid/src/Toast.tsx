@@ -1,7 +1,7 @@
 import { motion } from "@acme/tokens";
 import { classes, readCssMs, rootPart, TOAST_PARTS, type ToastBaseProps } from "@acme/ui-core";
 import { createEffect, createSignal, onSettled, Show } from "solid-js";
-import type { RootProps } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 
 export type ToastProps = ToastBaseProps &
   RootProps & {
@@ -65,6 +65,7 @@ export function Toast(props: ToastProps) {
       <Show when={props.open}>
         {/* Hover and focus only pause the timer; the action inside is a real button. */}
         <div
+          {...rootAttributes(props)}
           onPointerEnter={(event) => setHovered(event.currentTarget)}
           onPointerLeave={() => setHovered(undefined)}
           onFocusIn={(event) => setFocused(event.currentTarget)}

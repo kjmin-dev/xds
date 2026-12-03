@@ -7,9 +7,9 @@
 // the Compose ones under kotlin/ui. All of them take the same variants, sizes and tones, and draw
 // them from the same design tokens.
 
-// Every component takes `class` and `style` for its root element, which also carries the
-// component's root part, `acme-` and its name in kebab case (`acme-icon-button`). `Defaults`
-// gives the components inside it the options an app leaves out.
+// Every component takes `class`, `style`, `id` and `data-*` attributes for its root element,
+// which also carries the component's root part, `acme-` and its name in kebab case
+// (`acme-icon-button`). `Defaults` gives the components inside it the options an app leaves out.
 
 export type { IconName, IconSize, TextTone, TextVariant } from "@acme/ui-core";
 export { Accordion, type AccordionItem, type AccordionProps } from "./Accordion.tsx";

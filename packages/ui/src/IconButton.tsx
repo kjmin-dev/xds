@@ -4,7 +4,9 @@ import {
   ICON_BUTTON_BOX,
   type IconButtonBaseProps,
   isHeld,
+  rootAttributes,
 } from "@acme/ui-core";
+import type { FocusEvent, Ref } from "react";
 import { useDefaults } from "./Defaults.tsx";
 import { Icon } from "./Icon.tsx";
 import type { RootProps } from "./root.ts";
@@ -14,6 +16,10 @@ import { useTrigger } from "./trigger.ts";
 export type IconButtonProps = IconButtonBaseProps &
   RootProps & {
     onPress?: () => void;
+    onFocus?: (event: FocusEvent<HTMLButtonElement>) => void;
+    onBlur?: (event: FocusEvent<HTMLButtonElement>) => void;
+    /** The native button. */
+    ref?: Ref<HTMLButtonElement>;
   };
 
 /**
@@ -31,6 +37,9 @@ export function IconButton(props: IconButtonProps) {
     disabled = false,
     loading = false,
     onPress,
+    onFocus,
+    onBlur,
+    ref,
     className,
     style,
   } = props;
@@ -38,6 +47,7 @@ export function IconButton(props: IconButtonProps) {
   const size = props.size ?? defaults.size ?? "md";
   const attributes = useTrigger(
     {
+      ...rootAttributes(props),
       // The recipe gives the root part, `acme-icon-button`.
       className: classes(buttonClass({ variant, size, iconButton: true }), className),
       style,
@@ -49,11 +59,14 @@ export function IconButton(props: IconButtonProps) {
       onClick: () => {
         if (!loading) onPress?.();
       },
+      onFocus,
+      onBlur,
     },
     loading,
   );
   return (
-    <button {...attributes} type="button">
+    // As Button's: a Menu or a Tooltip finds it without a ref, so the app's ref is its own.
+    <button {...attributes} ref={ref} type="button">
       {loading ? (
         <span className={ICON_BUTTON_BOX[size]}>
           <Spinner size="sm" />

@@ -7,17 +7,20 @@
 // the person edits the value.
 import type { TextFieldBaseProps } from "@acme/ui-core";
 import { computed, onMounted, useId, useTemplateRef, watch } from "vue";
-import { keepValue } from "./controlled.ts";
+import { focusable, keepValue, useControllable, useFormReset } from "./controlled.ts";
 
 // `autoComplete` is a string, as Vue's own `autocomplete` attribute is: the union of every
 // autofill token that the shared type lists is too large for vue-tsc to destructure the props.
 // The shared type takes any other string too, so what this gives up is the editor's list.
-export type TextFieldProps = Omit<TextFieldBaseProps, "value" | "autoComplete"> & {
+export type TextFieldProps = Omit<TextFieldBaseProps, "autoComplete"> & {
   autoComplete?: string;
 };
 
-const value = defineModel<string>("value", { required: true });
+// `v-model:value`, written out rather than with defineModel: see useControllable.
 const {
+  value: given,
+  defaultValue = "",
+  readOnly = false,
   label,
   description,
   error,
@@ -33,6 +36,12 @@ const {
   required = false,
   disabled = false,
 } = defineProps<TextFieldProps>();
+const emit = defineEmits<{
+  "update:value": [value: string];
+  // On the input or the text area, which the root holds.
+  focus: [event: FocusEvent];
+  blur: [event: FocusEvent];
+}>();
 const slots = defineSlots<{
   /**
    * Inside the box, in front of the text: an icon, a unit. It takes the placeholder's color
@@ -48,6 +57,14 @@ const descriptionId = `${id}-description`;
 const errorId = `${id}-error`;
 const invalid = computed(() => error !== undefined);
 const input = useTemplateRef<HTMLInputElement | HTMLTextAreaElement>("input");
+const { value, set, controlled, reset } = useControllable(
+  "value",
+  () => given,
+  () => defaultValue,
+  (next) => emit("update:value", next),
+);
+useFormReset(() => input.value, controlled, reset);
+defineExpose(focusable(() => input.value));
 // The input draws the box itself until something sits inside the box beside the text.
 const grouped = computed(() => slots.leading !== undefined || slots.trailing !== undefined);
 
@@ -85,14 +102,17 @@ const shared = computed(() => ({
   autocomplete,
   required,
   disabled,
+  readonly: readOnly,
   "aria-invalid": invalid.value ? ("true" as const) : undefined,
   "aria-errormessage": invalid.value ? errorId : undefined,
   "aria-describedby": invalid.value ? errorId : description ? descriptionId : undefined,
+  onFocus: (event: FocusEvent) => emit("focus", event),
+  onBlur: (event: FocusEvent) => emit("blur", event),
 }));
 
 function edit(event: Event) {
   const field = event.currentTarget as HTMLInputElement | HTMLTextAreaElement;
-  value.value = field.value;
+  set(field.value);
   // While a composition is open the text belongs to the input method; it ends with
   // compositionend.
   if (!(event as InputEvent).isComposing) keepValue(field, () => value.value);

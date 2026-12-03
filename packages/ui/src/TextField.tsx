@@ -1,10 +1,17 @@
-import { classes, type TextFieldBaseProps } from "@acme/ui-core";
-import { type ReactNode, useEffect, useId, useRef } from "react";
+import { classes, isControlled, rootAttributes, type TextFieldBaseProps } from "@acme/ui-core";
+import { type FocusEvent, type ReactNode, type Ref, useEffect, useId, useRef } from "react";
+import { composeRefs, useControllable, useFormReset } from "./controllable.ts";
 import type { RootProps } from "./root.ts";
+
+type Field = HTMLInputElement | HTMLTextAreaElement;
 
 export type TextFieldProps = TextFieldBaseProps &
   RootProps & {
-    onChange: (value: string) => void;
+    onChange?: (value: string) => void;
+    onFocus?: (event: FocusEvent<Field>) => void;
+    onBlur?: (event: FocusEvent<Field>) => void;
+    /** The native field: the input, or the textarea of a `multiline` field. */
+    ref?: Ref<Field>;
     /**
      * Inside the box, in front of the text: an icon, a unit. It takes the placeholder's color
      * unless it sets its own.
@@ -21,31 +28,46 @@ export type TextFieldProps = TextFieldBaseProps &
  *
  * An invalid field blocks its form from being submitted, so `error` has to be cleared as soon as
  * the person edits the value.
+ *
+ * Without `value` it keeps its own text, from `defaultValue`, and a reset of its form puts that
+ * back.
  */
-export function TextField({
-  label,
-  value,
-  onChange,
-  description,
-  error,
-  placeholder,
-  leading,
-  trailing,
-  multiline = false,
-  rows = 3,
-  maxLength,
-  name,
-  type = "text",
-  inputMode,
-  autoComplete,
-  autoFocus = false,
-  required = false,
-  disabled = false,
-  className,
-  style,
-}: TextFieldProps) {
+export function TextField(props: TextFieldProps) {
+  const {
+    label,
+    value: given,
+    defaultValue = "",
+    onChange,
+    onFocus,
+    onBlur,
+    ref,
+    description,
+    error,
+    placeholder,
+    leading,
+    trailing,
+    multiline = false,
+    rows = 3,
+    maxLength,
+    name,
+    type = "text",
+    inputMode,
+    autoComplete,
+    autoFocus = false,
+    required = false,
+    disabled = false,
+    readOnly = false,
+    className,
+    style,
+  } = props;
+  const controlled = isControlled(props, "value");
+  const [current, setValue, reset] = useControllable(controlled, given, defaultValue, onChange);
+  // Given as `undefined`, the value holds the field empty: React leaves an input whose value is
+  // `undefined` to the browser.
+  const value = current ?? "";
   const id = useId();
-  const inputRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const inputRef = useRef<Field>(null);
+  useFormReset(inputRef, controlled, reset);
   const descriptionId = `${id}-description`;
   const errorId = `${id}-error`;
   const invalid = error !== undefined;
@@ -69,6 +91,9 @@ export function TextField({
     autoFocus,
     required,
     disabled,
+    readOnly,
+    onFocus,
+    onBlur,
     "aria-invalid": invalid || undefined,
     "aria-errormessage": invalid ? errorId : undefined,
     "aria-describedby": invalid ? errorId : description ? descriptionId : undefined,
@@ -76,20 +101,20 @@ export function TextField({
   const field = multiline ? (
     <textarea
       {...shared}
-      ref={inputRef}
+      ref={composeRefs(inputRef, ref)}
       rows={rows}
-      onChange={(event) => onChange(event.currentTarget.value)}
+      onChange={(event) => setValue(event.currentTarget.value)}
     />
   ) : (
     <input
       {...shared}
-      ref={inputRef}
+      ref={composeRefs(inputRef, ref)}
       type={type}
-      onChange={(event) => onChange(event.currentTarget.value)}
+      onChange={(event) => setValue(event.currentTarget.value)}
     />
   );
   return (
-    <div className={classes("acme-text-field", className)} style={style}>
+    <div {...rootAttributes(props)} className={classes("acme-text-field", className)} style={style}>
       <label htmlFor={id} className="acme-text-field__label">
         {label}
       </label>

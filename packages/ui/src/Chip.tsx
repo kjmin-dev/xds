@@ -1,4 +1,11 @@
-import { type ChipBaseProps, chipClass, chipIcon, classes, rootPart } from "@acme/ui-core";
+import {
+  type ChipBaseProps,
+  chipClass,
+  chipIcon,
+  classes,
+  rootAttributes,
+  rootPart,
+} from "@acme/ui-core";
 import { Icon } from "./Icon.tsx";
 import type { RootProps } from "./root.ts";
 
@@ -13,18 +20,12 @@ export type ChipProps = ChipBaseProps &
  *
  * It is a toggle button: assistive technology hears whether it is pressed.
  */
-export function Chip({
-  label,
-  selected = false,
-  onPress,
-  iconStart,
-  disabled = false,
-  className,
-  style,
-}: ChipProps) {
+export function Chip(props: ChipProps) {
+  const { label, selected = false, onPress, iconStart, disabled = false, className, style } = props;
   const icon = chipIcon({ selected, iconStart });
   return (
     <button
+      {...rootAttributes(props)}
       type="button"
       aria-pressed={selected}
       disabled={disabled}

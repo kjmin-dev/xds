@@ -1,6 +1,7 @@
 import {
   classes,
   focusThumbOnPress,
+  isControlled,
   type SliderBaseProps,
   sliderArrowValue,
   sliderPageSize,
@@ -9,11 +10,12 @@ import {
 import * as slider from "@zag-js/slider";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/solid";
 import { createMemo, createUniqueId, Show } from "solid-js";
-import { type RootProps, withStyle } from "./root.ts";
+import { createControllable } from "./controllable.ts";
+import { type RootProps, rootAttributes, withStyle } from "./root.ts";
 
 export type SliderProps = SliderBaseProps &
   RootProps & {
-    onChange: (value: number) => void;
+    onChange?: (value: number) => void;
   };
 
 /**
@@ -21,7 +23,7 @@ export type SliderProps = SliderBaseProps &
  * go. The values snap to `step`.
  *
  * It is a slider named by its label with its value, minimum and maximum, and each arrow key
- * moves it one step.
+ * moves it one step. Without `value` it keeps its own, from `defaultValue`, or `min`.
  */
 export function Slider(props: SliderProps) {
   const id = createUniqueId();
@@ -29,13 +31,20 @@ export function Slider(props: SliderProps) {
   const max = () => props.max ?? 100;
   const step = () => props.step ?? 1;
   const pageSize = () => sliderPageSize({ min: min(), max: max(), step: step() });
+  const value = createControllable({
+    controlled: () => isControlled(props, "value"),
+    value: () => props.value ?? min(),
+    defaultValue: () => props.defaultValue ?? min(),
+    onChange: (next) => props.onChange?.(next),
+  });
   const service = useMachine(slider.machine, () => ({
     id,
+    // The app's id goes on the root, where Zag looks for it by this one.
+    ids: { root: props.id },
     name: props.name,
-    value: [props.value],
+    value: [value.value()],
     // One thumb, so one number.
-    onValueChange: (details: slider.ValueChangeDetails) =>
-      props.onChange(details.value[0] ?? min()),
+    onValueChange: (details: slider.ValueChangeDetails) => value.set(details.value[0] ?? min()),
     min: min(),
     max: max(),
     step: step(),
@@ -49,6 +58,7 @@ export function Slider(props: SliderProps) {
   const root = withStyle(
     () => api().getRootProps(),
     () => props.style,
+    rootAttributes(props),
   );
   const thumb = mergeProps(() => api().getThumbProps({ index: 0 }), {
     // Zag gives `draggable: false`, and Solid removes an attribute whose value is false.
@@ -94,7 +104,7 @@ export function Slider(props: SliderProps) {
       <Show when={props.showValue}>
         {/* Read when asked for, not at every step: the slider itself announces its value. */}
         <output {...api().getValueTextProps()} aria-live="off" class="acme-slider__output">
-          {sliderValueText(api().value[0] ?? props.value, props.locale)}
+          {sliderValueText(api().value[0] ?? value.value(), props.locale)}
         </output>
       </Show>
       <div {...control} class="acme-slider__control">

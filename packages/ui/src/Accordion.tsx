@@ -4,6 +4,7 @@ import {
   type AccordionItemBase,
   classes,
   focusTitleOnClick,
+  rootAttributes,
   setPanelOpen,
 } from "@acme/ui-core";
 import * as accordion from "@zag-js/accordion";
@@ -41,14 +42,8 @@ export type AccordionProps<Value extends string = string> = AccordionBaseProps<V
  * Each title is a heading holding a button that says whether its body is expanded and which
  * body it controls. A closed body is hidden, but the browser's find in page still opens it.
  */
-export function Accordion<Value extends string = string>({
-  items,
-  expanded,
-  onChange,
-  multiple = false,
-  className,
-  style,
-}: AccordionProps<Value>) {
+export function Accordion<Value extends string = string>(props: AccordionProps<Value>) {
+  const { items, expanded, onChange, multiple = false, className, style } = props;
   const service = useMachine(accordion.machine, {
     id: useId(),
     value: [...expanded],
@@ -61,6 +56,7 @@ export function Accordion<Value extends string = string>({
   return (
     <div
       {...mergeProps(api.getRootProps(), {
+        ...rootAttributes(props),
         className: classes("acme-accordion", className),
         style,
       })}

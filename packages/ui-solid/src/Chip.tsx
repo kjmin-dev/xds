@@ -1,7 +1,7 @@
 import { type ChipBaseProps, chipClass, chipIcon, classes, rootPart } from "@acme/ui-core";
 import { Show } from "solid-js";
 import { Icon } from "./Icon.tsx";
-import type { RootProps } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 
 export type ChipProps = ChipBaseProps &
   RootProps & {
@@ -19,6 +19,7 @@ const ROOT = rootPart("Chip");
 export function Chip(props: ChipProps) {
   return (
     <button
+      {...rootAttributes(props)}
       type="button"
       aria-pressed={props.selected ? "true" : "false"}
       disabled={props.disabled}

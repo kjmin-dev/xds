@@ -22,6 +22,7 @@ import {
   rangeMonthViews,
   rangeSummary,
   readCssPx,
+  rootAttributes,
   shownRange,
   underlayLayerStyle,
 } from "@acme/ui-core";
@@ -97,6 +98,7 @@ export function DateRangePicker({ onChange, className, style, ...props }: DateRa
   return (
     <div
       {...mergeProps(api.getRootProps(), {
+        ...rootAttributes(props),
         className: classes("acme-date-picker acme-date-range-picker", className),
         style,
       })}

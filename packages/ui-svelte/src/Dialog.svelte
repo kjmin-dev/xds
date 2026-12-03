@@ -24,7 +24,7 @@
 </script>
 
 <script lang="ts">
-  import { classes, leaveEscapeToFields } from "@acme/ui-core";
+  import { classes, leaveEscapeToFields, rootAttributes } from "@acme/ui-core";
   import * as dialog from "@zag-js/dialog";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
   import Portal from "./Portal.svelte";
@@ -41,6 +41,7 @@
     style,
     children,
     actions,
+    ...rest
   }: DialogProps = $props();
 
   const id = $props.id();
@@ -49,6 +50,8 @@
   let content = $state<HTMLElement>();
   const service = useMachine(dialog.machine, () => ({
     id,
+    // The app's id names the dialog, and what Zag points at it points there.
+    ids: rest.id === undefined ? undefined : { content: rest.id },
     open,
     onOpenChange: (details: dialog.OpenChangeDetails) => {
       if (!details.open) onClose();
@@ -84,7 +87,11 @@
     ></div>
     <div {...api.getPositionerProps()} bind:this={positioner} class="acme-dialog__positioner">
       <section
-        {...mergeProps(api.getContentProps(), { class: classes("acme-dialog", className), style })}
+        {...mergeProps(api.getContentProps(), {
+          ...rootAttributes(rest),
+          class: classes("acme-dialog", className),
+          style,
+        })}
         bind:this={content}
         hidden={false}
       >

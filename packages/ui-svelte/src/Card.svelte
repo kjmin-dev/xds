@@ -22,7 +22,14 @@
 </script>
 
 <script lang="ts">
-  import { CARD_PARTS, cardClass, cardMediaClass, classes, rootPart } from "@acme/ui-core";
+  import {
+    CARD_PARTS,
+    cardClass,
+    cardMediaClass,
+    classes,
+    rootAttributes,
+    rootPart,
+  } from "@acme/ui-core";
 
   let {
     title,
@@ -35,6 +42,7 @@
     class: className,
     style,
     children,
+    ...rest
   }: CardProps = $props();
 
   const pressable = $derived(onPress !== undefined);
@@ -84,6 +92,7 @@
 
 {#if pressable}
   <button
+    {...rootAttributes(rest)}
     type="button"
     onclick={() => onPress?.()}
     aria-pressed={selected === undefined ? undefined : selected ? "true" : "false"}
@@ -93,7 +102,12 @@
     {@render content()}
   </button>
 {:else}
-  <section aria-current={selected ? "true" : undefined} class={surface} {style}>
+  <section
+    {...rootAttributes(rest)}
+    aria-current={selected ? "true" : undefined}
+    class={surface}
+    {style}
+  >
     {@render content()}
   </section>
 {/if}

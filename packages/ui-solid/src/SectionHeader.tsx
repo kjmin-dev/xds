@@ -8,7 +8,7 @@ import { dynamic } from "@solidjs/web";
 import { Show } from "solid-js";
 import { Button } from "./Button.tsx";
 import { Icon } from "./Icon.tsx";
-import type { RootProps } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 
 export type SectionHeaderProps = SectionHeaderBaseProps &
   RootProps & {
@@ -25,7 +25,11 @@ const ROOT = rootPart("SectionHeader");
 export function SectionHeader(props: SectionHeaderProps) {
   const Heading = dynamic(() => `h${props.level ?? 2}` as const);
   return (
-    <div class={classes(ROOT, SECTION_HEADER_PARTS.root, props.class)} style={props.style}>
+    <div
+      {...rootAttributes(props)}
+      class={classes(ROOT, SECTION_HEADER_PARTS.root, props.class)}
+      style={props.style}
+    >
       <div class={SECTION_HEADER_PARTS.lead}>
         <Show when={props.icon}>
           {(icon) => (

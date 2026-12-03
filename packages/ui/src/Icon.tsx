@@ -1,5 +1,5 @@
 import { icons } from "@acme/tokens";
-import { classes, type IconBaseProps, iconClass, rootPart } from "@acme/ui-core";
+import { classes, type IconBaseProps, iconClass, rootAttributes, rootPart } from "@acme/ui-core";
 import { useDefaults } from "./Defaults.tsx";
 import type { RootProps } from "./root.ts";
 
@@ -18,6 +18,7 @@ export function Icon(props: IconProps) {
   return (
     // No <title>: the icon is named through aria-label when `label` is given, and hidden otherwise.
     <svg
+      {...rootAttributes(props)}
       viewBox="0 0 24 24"
       fill={filled ? "currentColor" : "none"}
       stroke="currentColor"

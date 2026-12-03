@@ -11,7 +11,7 @@ import * as tooltip from "@zag-js/tooltip";
 import { createMemo, createUniqueId, type Element, Show } from "solid-js";
 import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
-import { type RootProps, withStyle } from "./root.ts";
+import { type RootProps, rootAttributes, withStyle } from "./root.ts";
 import { provideTrigger, TriggerContext, type TriggerProps } from "./trigger.ts";
 
 export type TooltipProps = TooltipBaseProps &
@@ -37,6 +37,7 @@ export function Tooltip(props: TooltipProps) {
       label={props.label}
       shortcut={props.shortcut}
       placement={() => props.placement ?? "top"}
+      {...rootAttributes(props)}
       class={props.class}
       style={props.style}
     >
@@ -70,6 +71,8 @@ function Overlay(
   const id = createUniqueId();
   const service = useMachine(tooltip.machine, () => ({
     id,
+    // The app's id goes on the tooltip, where Zag looks for it by this one.
+    ids: { content: props.id },
     openDelay: readCssMs(
       null,
       "--acme-motion-duration-tooltip-delay",
@@ -90,6 +93,7 @@ function Overlay(
   const contentProps = withStyle(
     () => api().getContentProps(),
     () => props.style,
+    rootAttributes(props),
   );
   let content: HTMLDivElement | undefined;
   const present = createPresence(

@@ -1,5 +1,6 @@
 import {
   classes,
+  rootAttributes,
   rootPart,
   SECTION_HEADER_PARTS,
   type SectionHeaderBaseProps,
@@ -18,18 +19,12 @@ export type SectionHeaderProps = SectionHeaderBaseProps &
  * The title row of a group of content. The title is a heading at `level`; the action is a quiet
  * button with a chevron at its end edge, which points the other way in a right-to-left layout.
  */
-export function SectionHeader({
-  title,
-  description,
-  icon,
-  action,
-  level = 2,
-  className,
-  style,
-}: SectionHeaderProps) {
+export function SectionHeader(props: SectionHeaderProps) {
+  const { title, description, icon, action, level = 2, className, style } = props;
   const Heading = `h${level}` as const;
   return (
     <div
+      {...rootAttributes(props)}
       className={classes(rootPart("SectionHeader"), SECTION_HEADER_PARTS.root, className)}
       style={style}
     >

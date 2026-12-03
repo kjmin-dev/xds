@@ -6,6 +6,7 @@
 // name, or into the default slot for the children, and is drawn when the component draws that
 // slot. An `onChange` is the update event of the component's model.
 
+import type { RootAttributes } from "@acme/ui-core";
 import {
   type ComponentName,
   type ComponentNode,
@@ -100,18 +101,26 @@ type Named<T> = { [K in keyof T as string extends K ? never : K]: T[K] };
 /**
  * What a component takes, under the names the data gives it: its props; its slots as props
  * that take a node, the default one as `children`; and its model's update event as `onChange`.
- * Vue puts `class` and `style` in the props' type of every component, and each of them puts
- * them on its root element, the overlays on their surface.
+ * Vue puts `class` and `style` in the props' type of every component, but not the other
+ * attributes it lets fall through to the root, such as `id` and `data-*`. Each component puts
+ * all of them on its root element, the overlays on their surface.
  */
-type Taken<C> = Omit<PropsOf<C>, `onUpdate:${string}`> & {
-  [S in keyof Named<SlotsOf<C>> as S extends "default" ? "children" : S]: Drawn;
-} & {
-  [E in keyof PropsOf<C> as E extends `onUpdate:${Controlled}` ? "onChange" : never]: PropsOf<C>[E];
-};
+type Taken<C> = Omit<PropsOf<C>, `onUpdate:${string}`> &
+  RootAttributes & {
+    [S in keyof Named<SlotsOf<C>> as S extends "default" ? "children" : S]: Drawn;
+  } & {
+    [
+      E in keyof PropsOf<C> as E extends `onUpdate:${Controlled}` ? "onChange" : never
+    ]: PropsOf<C>[E];
+  };
 
 // Vue keeps a prop under its camelized name, which is the one the component's type has:
-// `aria-label` is `ariaLabel`.
-type Camel<K> = K extends `${infer Head}-${infer Tail}` ? `${Head}${Capitalize<Camel<Tail>>}` : K;
+// `aria-label` is `ariaLabel`. A `data-*` attribute is no prop, and falls through as written.
+type Camel<K> = K extends `data-${string}`
+  ? K
+  : K extends `${infer Head}-${infer Tail}`
+    ? `${Head}${Capitalize<Camel<Tail>>}`
+    : K;
 type Camelized<T> = { [K in keyof T as Camel<K>]: T[K] };
 
 // The props of the data that a component does not take with the type the data passes, and
@@ -185,7 +194,8 @@ type Misfit<N extends ComponentName> = Misfits<
 
 const MODELS: readonly Controlled[] = ["value", "checked", "expanded"];
 // Attributes every Vue component takes on its root without declaring them.
-const ATTRIBUTES = new Set(["class", "style"]);
+const ATTRIBUTES = new Set(["class", "style", "id"]);
+const isAttribute = (key: string) => ATTRIBUTES.has(key) || key.startsWith("data-");
 
 type Props = Record<string, unknown>;
 type Drawer = Host<VNodeChild> & { readonly part: (node: ComponentNode) => VNodeChild };
@@ -235,7 +245,7 @@ export const Preview = defineComponent({
           if (key === "onChange") {
             const model = MODELS.find((name) => declared.has(name));
             props[model ? `onUpdate:${model}` : key] = resolve(value, key, host);
-          } else if (isCallback(key) || declared.has(camelize(key)) || ATTRIBUTES.has(key)) {
+          } else if (isCallback(key) || declared.has(camelize(key)) || isAttribute(key)) {
             props[key] = resolve(value, key, host);
           } else slots[key] = () => host.draw(value as Slot<State>);
         }

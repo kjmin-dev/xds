@@ -7,7 +7,8 @@
 
   The field is a button that says it opens a list box and whether the list is open. In the list
   the arrow keys move, typing jumps to an option, and Enter chooses. The chosen option is
-  selected for assistive technology and marked with a check.
+  selected for assistive technology and marked with a check. Without `value` it keeps its own
+  choice, from `defaultValue`.
 -->
 <script module lang="ts">
   import type { SelectBaseProps } from "@acme/ui-core";
@@ -17,7 +18,7 @@
 
   export type SelectProps<Value extends string = string> = SelectBaseProps<Value> &
     RootProps & {
-      onChange: (value: Value) => void;
+      onChange?: (value: Value) => void;
     };
 </script>
 
@@ -27,6 +28,7 @@
     classes,
     keepListKeys,
     readCssPx,
+    rootAttributes,
     type SelectOption,
     selectOptionIds,
     underlayLayerStyle,
@@ -34,6 +36,7 @@
   import * as select from "@zag-js/select";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
   import type { HTMLAttributes, HTMLLabelAttributes } from "svelte/elements";
+  import { controllable } from "./controllable.svelte.ts";
   import Icon from "./Icon.svelte";
   import { modalPopover } from "./modal-popover.svelte.ts";
   import Portal from "./Portal.svelte";
@@ -41,10 +44,11 @@
 
   type KeyHandler = (event: KeyboardEvent) => void;
 
+  // `value` stays in the rest, where whether it is given at all can be asked.
   let {
     label,
     options,
-    value,
+    defaultValue,
     placeholder,
     description,
     error,
@@ -53,7 +57,17 @@
     onChange,
     class: className,
     style,
+    ...rest
   }: SelectProps<Value> = $props();
+
+  const control = controllable<Value | undefined, Value>(
+    () => rest,
+    "value",
+    () => rest.value,
+    () => defaultValue,
+    () => onChange,
+  );
+  const value = $derived(control.current);
 
   const id = $props.id();
   const valueId = `${id}-value`;
@@ -73,7 +87,7 @@
     value: value === undefined ? [] : [value],
     onValueChange: (details: select.ValueChangeDetails<SelectOption<Value>>) => {
       const next = details.value[0];
-      if (next !== undefined) onChange(next as Value);
+      if (next !== undefined) control.set(next as Value);
     },
     disabled,
     invalid,
@@ -143,7 +157,13 @@
 </script>
 
 <!-- Merged, so that the app's style joins any the machine writes on the root. -->
-<div {...mergeProps(api.getRootProps(), { class: classes("acme-select", className), style })}>
+<div
+  {...mergeProps(api.getRootProps(), {
+    ...rootAttributes(rest),
+    class: classes("acme-select", className),
+    style,
+  })}
+>
   <span {...labelProps} class="acme-select__label">{label}</span>
   <button
     {...triggerProps}

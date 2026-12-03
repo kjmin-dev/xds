@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Web components** — Every web component puts the `id` and `data-*` attributes the app gives (a test's `data-testid`) on its root element, beside its class and style. Button, IconButton, TextField, SearchField, Checkbox and Switch report `onFocus` and `onBlur` and hand the app their native element: the `ref` prop in React and Solid, `focus()`, `blur()` and `element()` on the instance in Vue and Svelte. TextField and SearchField take `readOnly`. TextField, SearchField, Checkbox, Switch, RadioGroup, SegmentedControl, Tabs, Select and Slider keep their own state when the app gives no `value` (`checked`), from `defaultValue` (`defaultChecked`), report each change to `onChange`, and go back to their default with their form's reset; given a `value`, even `undefined`, they are controlled as before.
 - **React Native library** — The native module says the release's version: its Gradle build and its podspec said 0.1.0 in every release, so an app's build listed `xds-react-native (0.1.0)` whatever it had installed (#83). The podspec's homepage and source point at this repository instead of a placeholder, and the consumer check fails if the module's version differs from the package's.
 
 ## 1.0.0

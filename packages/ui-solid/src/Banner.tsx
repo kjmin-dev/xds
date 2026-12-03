@@ -12,7 +12,7 @@ import { type Element, Show } from "solid-js";
 import { Button } from "./Button.tsx";
 import { useDefaults } from "./Defaults.tsx";
 import { IconButton } from "./IconButton.tsx";
-import type { RootProps } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 
 export type { BannerTone } from "@acme/ui-core";
 
@@ -40,6 +40,7 @@ export function Banner(props: BannerProps) {
   const tone = () => props.tone ?? defaults().tone;
   return (
     <div
+      {...rootAttributes(props)}
       role={bannerRole(tone())}
       class={classes(ROOT, bannerClass(tone()), props.class)}
       style={props.style}

@@ -24,16 +24,19 @@ export function useProvideTrigger(own: TriggerProps): TriggerProps {
 
 /**
  * For a control that can open an overlay: its own props, after those of the overlays it opens.
- * Its own attributes win, its own handlers run first, and its class is added to theirs. While
- * `inert` is true, as for a loading button, the overlays get none of its events and so do not
- * open. Spread the result on the element.
+ * Its own attributes win but for its id, its own handlers run first, and its class is added to
+ * theirs. While `inert` is true, as for a loading button, the overlays get none of its events
+ * and so do not open. Spread the result on the element.
  */
 export function useTrigger<T extends object>(own: T, inert = false): T {
   const trigger = useContext(TriggerContext) ?? {};
   const overlays = inert
     ? Object.fromEntries(Object.entries(trigger).filter(([key]) => !key.startsWith("on")))
     : trigger;
-  return mergeProps(overlays, own as TriggerProps) as T;
+  const merged = mergeProps(overlays, own as TriggerProps);
+  // The overlay's parts point at the control by the id the overlay gives it, so that id wins over
+  // one the app gives the control.
+  return (trigger.id === undefined ? merged : { ...merged, id: trigger.id }) as T;
 }
 
 /**

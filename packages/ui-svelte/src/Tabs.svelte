@@ -5,6 +5,7 @@
 
   The selected tab is underlined as well as darker, so the choice does not depend on color. This
   is only the row: the app shows the view that matches `value`. The arrow keys move between tabs.
+  Without `value` the tabs keep their own, from `defaultValue` or else the first.
 -->
 <script module lang="ts">
   import type { TabsBaseProps } from "@acme/ui-core";
@@ -12,37 +13,51 @@
 
   export type TabsProps<Value extends string> = TabsBaseProps<Value> &
     RootProps & {
-      onChange: (value: Value) => void;
+      onChange?: (value: Value) => void;
     };
 </script>
 
 <script lang="ts" generics="Value extends string">
-  import { classes, tabStopIndex, tabsClass } from "@acme/ui-core";
+  import { classes, rootAttributes, tabStopIndex, tabsClass } from "@acme/ui-core";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
   import * as tabs from "@zag-js/tabs";
+  import { controllable } from "./controllable.svelte.ts";
   import Icon from "./Icon.svelte";
 
+  // `value` stays in the rest, where whether it is given at all can be asked.
   let {
     items,
-    value,
+    defaultValue,
     label,
     fullWidth,
     onChange,
     class: className,
     style,
+    ...rest
   }: TabsProps<Value> = $props();
 
+  const control = controllable<Value | undefined, Value>(
+    () => rest,
+    "value",
+    () => rest.value,
+    () => defaultValue ?? items[0]?.value,
+    () => onChange,
+  );
   const id = $props.id();
   const service = useMachine(tabs.machine, () => ({
     id,
-    value,
-    onValueChange: (details: tabs.ValueChangeDetails) => onChange(details.value as Value),
+    value: control.current ?? null,
+    onValueChange: (details: tabs.ValueChangeDetails) => control.set(details.value as Value),
   }));
   const api = $derived(tabs.connect(service, normalizeProps));
   // Merged, so that the app's style joins any the machine writes on the root. The recipe gives
   // the root part, `acme-tabs`.
   const root = $derived(
-    mergeProps(api.getRootProps(), { class: classes(tabsClass(fullWidth), className), style }),
+    mergeProps(api.getRootProps(), {
+      ...rootAttributes(rest),
+      class: classes(tabsClass(fullWidth), className),
+      style,
+    }),
   );
 </script>
 

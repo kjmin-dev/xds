@@ -7,16 +7,17 @@
 // the arrow keys move between them, and the error is tied to the group and announced.
 import type { RadioGroupBaseProps } from "@acme/ui-core";
 import { computed, useId, useTemplateRef } from "vue";
-import { keepChecked } from "./controlled.ts";
+import { formDefault, keepChecked, useControllable, useFormReset } from "./controlled.ts";
 
 export type { RadioOption } from "@acme/ui-core";
 
 export type RadioGroupProps<Value extends string = string> = RadioGroupBaseProps<Value>;
 
-// `v-model:value`, written out rather than with defineModel: the value may be left out, but a
-// choice is never undefined, and defineModel would say that it can be.
+// `v-model:value`, written out rather than with defineModel: a choice is never undefined, and
+// defineModel would say that it can be. See useControllable too.
 const {
-  value,
+  value: given,
+  defaultValue,
   label,
   options,
   disabled = false,
@@ -30,6 +31,15 @@ const labelId = `${id}-label`;
 const errorId = `${id}-error`;
 const invalid = computed(() => error !== undefined);
 const group = useTemplateRef("group");
+const { value, set, controlled, reset } = useControllable<Value | undefined>(
+  "value",
+  () => given,
+  () => defaultValue,
+  (next) => {
+    if (next !== undefined) emit("update:value", next);
+  },
+);
+useFormReset(() => group.value, controlled, reset);
 
 // The description is inside the pressable row, so the row's text would name the radio
 // together with it. The label alone names it; the description describes it.
@@ -39,11 +49,11 @@ const describedBy = (index: number, description: string | undefined) =>
     .join(" ") || undefined;
 
 function choose(option: Value) {
-  emit("update:value", option);
+  set(option);
   // The browser moved the dot already; where the owner kept the old value, it goes back, on
   // every radio of the group.
   for (const input of group.value?.querySelectorAll("input") ?? []) {
-    keepChecked(input, () => input.value === value);
+    keepChecked(input, () => input.value === value.value);
   }
 }
 </script>
@@ -75,6 +85,7 @@ function choose(option: Value) {
           :name="name ?? id"
           :value="option.value"
           :checked="option.value === value"
+          v-bind="formDefault({ defaultChecked: option.value === value })"
           :disabled="disabled"
           :aria-labelledby="`${id}-${index}`"
           :aria-describedby="describedBy(index, option.description)"

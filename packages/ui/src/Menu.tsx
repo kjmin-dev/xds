@@ -9,6 +9,7 @@ import {
   menuItemClass,
   opensOnPress,
   readCssPx,
+  rootAttributes,
   underlayLayerStyle,
 } from "@acme/ui-core";
 import * as menu from "@zag-js/menu";
@@ -38,9 +39,12 @@ export type MenuProps = MenuBaseProps &
  * The trigger reports that it opens a menu and whether the menu is open. The arrow keys move
  * the highlight and Enter chooses.
  */
-export function Menu({ trigger, label, items, align = "start", className, style }: MenuProps) {
+export function Menu(props: MenuProps) {
+  const { trigger, label, items, align = "start", className, style } = props;
   const service = useMachine(menu.machine, {
     id: useId(),
+    // The menu's id is the app's when it gives one, and the trigger's `aria-controls` follows it.
+    ids: { content: props.id },
     "aria-label": label,
     positioning: {
       placement: `bottom-${align}`,
@@ -100,6 +104,7 @@ export function Menu({ trigger, label, items, align = "start", className, style 
   useModalPopover(api.open, () => positioner.current);
   const present = usePresence(api.open, () => [surface.current]);
   const content = useMergedProps(api.getContentProps(), {
+    ...rootAttributes(props),
     className: classes("acme-menu", className),
     style,
     // This handler runs before Zag's.

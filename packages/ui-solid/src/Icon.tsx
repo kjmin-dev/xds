@@ -2,7 +2,7 @@ import { icons } from "@acme/tokens";
 import { classes, type IconBaseProps, iconClass, rootPart } from "@acme/ui-core";
 import { For } from "solid-js";
 import { useDefaults } from "./Defaults.tsx";
-import type { RootProps } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 
 export type IconProps = IconBaseProps & RootProps;
 
@@ -16,6 +16,7 @@ export function Icon(props: IconProps) {
   const defaults = useDefaults("Icon");
   return (
     <svg
+      {...rootAttributes(props)}
       viewBox="0 0 24 24"
       fill={props.filled ? "currentColor" : "none"}
       stroke="currentColor"

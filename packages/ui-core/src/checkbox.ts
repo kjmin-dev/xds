@@ -4,7 +4,10 @@ export { switchClass as checkboxClass, switchLabelClass as checkboxLabelClass } 
 
 /** Checkbox's props in every framework, short of `onChange`. */
 export type CheckboxBaseProps = {
-  checked: boolean;
+  /** Leave it out for a checkbox that keeps its own state, from `defaultChecked`. */
+  checked?: boolean;
+  /** Whether a checkbox that keeps its own state starts checked. */
+  defaultChecked?: boolean;
   /** Shown beside the box. Pressing it toggles too. */
   label?: string;
   /** Names the checkbox for assistive technology when there is no visible label. */

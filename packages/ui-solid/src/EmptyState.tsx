@@ -1,7 +1,7 @@
 import { classes, EMPTY_STATE_PARTS, type EmptyStateBaseProps, rootPart } from "@acme/ui-core";
 import { type Element, Show } from "solid-js";
 import { Icon } from "./Icon.tsx";
-import type { RootProps } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 
 export type EmptyStateProps = EmptyStateBaseProps &
   RootProps & {
@@ -17,7 +17,11 @@ const ROOT = rootPart("EmptyState");
  */
 export function EmptyState(props: EmptyStateProps) {
   return (
-    <div class={classes(ROOT, EMPTY_STATE_PARTS.root, props.class)} style={props.style}>
+    <div
+      {...rootAttributes(props)}
+      class={classes(ROOT, EMPTY_STATE_PARTS.root, props.class)}
+      style={props.style}
+    >
       <Icon name={props.icon} size="xl" class={EMPTY_STATE_PARTS.icon} />
       <p class={EMPTY_STATE_PARTS.title}>{props.title}</p>
       <Show when={props.description}>

@@ -3,7 +3,10 @@ import { PEER_FOCUS } from "./switch.ts";
 /** SegmentedControl's props in every framework, short of `onChange`. */
 export type SegmentedControlBaseProps<Value extends string> = {
   options: readonly { value: Value; label: string }[];
-  value: Value;
+  /** The chosen segment. Leave it out for a control that keeps its own, from `defaultValue`. */
+  value?: Value;
+  /** The first segment of a control that keeps its own, without `value`. Defaults to the first. */
+  defaultValue?: Value;
   /** Says what is being chosen, for assistive technology. */
   "aria-label": string;
   /** Stretches to the width of its container. */

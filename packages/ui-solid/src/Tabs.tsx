@@ -1,13 +1,14 @@
-import { classes, type TabsBaseProps, tabStopIndex, tabsClass } from "@acme/ui-core";
+import { classes, isControlled, type TabsBaseProps, tabStopIndex, tabsClass } from "@acme/ui-core";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/solid";
 import * as tabs from "@zag-js/tabs";
 import { createMemo, createUniqueId, For, Show } from "solid-js";
+import { createControllable } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
-import { type RootProps, withStyle } from "./root.ts";
+import { type RootProps, rootAttributes, withStyle } from "./root.ts";
 
 export type TabsProps<Value extends string> = TabsBaseProps<Value> &
   RootProps & {
-    onChange: (value: Value) => void;
+    onChange?: (value: Value) => void;
   };
 
 /**
@@ -16,19 +17,31 @@ export type TabsProps<Value extends string> = TabsBaseProps<Value> &
  *
  * The selected tab is underlined as well as darker, so the choice does not depend on color.
  * This is only the row: the app shows the view that matches `value`. The arrow keys move
- * between tabs.
+ * between tabs. Without `value` they keep their own, from `defaultValue`, or the first tab.
  */
 export function Tabs<Value extends string>(props: TabsProps<Value>) {
   const id = createUniqueId();
+  const value = createControllable<Value | undefined>({
+    controlled: () => isControlled(props, "value"),
+    value: () => props.value,
+    defaultValue: () => props.defaultValue ?? props.items[0]?.value,
+    onChange: (next) => {
+      if (next !== undefined) props.onChange?.(next);
+    },
+  });
   const service = useMachine(tabs.machine, () => ({
     id,
-    value: props.value,
-    onValueChange: (details: tabs.ValueChangeDetails) => props.onChange(details.value as Value),
+    // The app's id goes on the root, where Zag looks for it by this one.
+    ids: { root: props.id },
+    // Zag's own while the tabs are empty and nothing is chosen.
+    value: value.value() ?? null,
+    onValueChange: (details: tabs.ValueChangeDetails) => value.set(details.value as Value),
   }));
   const api = createMemo(() => tabs.connect(service, normalizeProps));
   const root = withStyle(
     () => api().getRootProps(),
     () => props.style,
+    rootAttributes(props),
   );
   return (
     // Its root part, `acme-tabs`, is in the recipe.

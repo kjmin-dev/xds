@@ -12,23 +12,37 @@ import {
   segmentedControlSegmentClass,
 } from "@acme/ui-core";
 import { useId, useTemplateRef } from "vue";
-import { keepChecked } from "./controlled.ts";
+import { formDefault, keepChecked, useControllable } from "./controlled.ts";
 
 // `aria-label` is declared as `ariaLabel`: Vue keeps a prop under its camelized name, and a
 // template still writes `aria-label`.
 export type SegmentedControlProps<Value extends string> = Omit<
   SegmentedControlBaseProps<Value>,
-  "value" | "aria-label"
+  "aria-label"
 > & { ariaLabel: string };
 
-const value = defineModel<Value>("value", { required: true });
-const { options, ariaLabel, fullWidth = false } = defineProps<SegmentedControlProps<Value>>();
+// `v-model:value`, written out rather than with defineModel: see useControllable.
+const {
+  value: given,
+  defaultValue,
+  options,
+  ariaLabel,
+  fullWidth = false,
+} = defineProps<SegmentedControlProps<Value>>();
+const emit = defineEmits<{ "update:value": [value: Value] }>();
+const { value, set } = useControllable(
+  "value",
+  () => given,
+  // Without a default, the first segment: one segment is always chosen.
+  () => defaultValue ?? (options[0]?.value as Value),
+  (next) => emit("update:value", next),
+);
 
 const name = useId();
 const group = useTemplateRef("group");
 
 function choose(option: Value) {
-  value.value = option;
+  set(option);
   // The browser moved the dot already; where the owner kept the old value, it goes back, on
   // every radio of the group.
   for (const input of group.value?.querySelectorAll("input") ?? []) {
@@ -55,6 +69,7 @@ function choose(option: Value) {
         :value="option.value"
         class="peer sr-only"
         :checked="option.value === value"
+        v-bind="formDefault({ defaultChecked: option.value === value })"
         @change="choose(option.value)"
       />
       <span :class="segmentedControlSegmentClass">{{ option.label }}</span>

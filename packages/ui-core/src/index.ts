@@ -30,6 +30,7 @@ export {
   avatarStackItemClass,
   avatarStackRestClass,
 } from "./avatar-stack.ts";
+export { isControlled, onFormReset, type RootAttributes, rootAttributes } from "./root.ts";
 export { type BadgeBaseProps, type BadgeTone, badgeClass, badgeDotClass } from "./badge.ts";
 export {
   BANNER_PARTS,

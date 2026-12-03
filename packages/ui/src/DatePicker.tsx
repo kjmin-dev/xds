@@ -14,6 +14,7 @@ import {
   keepCalendarFocus,
   keepDayFocused,
   readCssPx,
+  rootAttributes,
   underlayLayerStyle,
 } from "@acme/ui-core";
 import * as datePicker from "@zag-js/date-picker";
@@ -73,6 +74,7 @@ export function DatePicker({ onChange, className, style, ...props }: DatePickerP
   return (
     <div
       {...mergeProps(api.getRootProps(), {
+        ...rootAttributes(props),
         className: classes("acme-date-picker", className),
         style,
       })}

@@ -30,6 +30,7 @@
     mediaCardContentClass,
     mediaCardIds,
     mediaCardThumbnailClass,
+    rootAttributes,
     rootPart,
   } from "@acme/ui-core";
   import { useDefaults } from "./defaults.svelte.ts";
@@ -50,6 +51,7 @@
     onPress,
     class: className,
     style,
+    ...rest
   }: MediaCardProps = $props();
 
   const defaults = useDefaults("MediaCard");
@@ -89,7 +91,7 @@
 {/snippet}
 
 {#if pressable}
-  <div class={classes(MEDIA_CARD_PARTS.pressable, root)} {style}>
+  <div {...rootAttributes(rest)} class={classes(MEDIA_CARD_PARTS.pressable, root)} {style}>
     <button
       type="button"
       onclick={() => onPress?.()}
@@ -102,6 +104,7 @@
   <!-- A group, not a fieldset: a fieldset groups form controls, and sizes itself to its
        content, which would undo the ellipses. -->
   <div
+    {...rootAttributes(rest)}
     role="group"
     aria-labelledby={ids.names}
     class={classes(MEDIA_CARD_PARTS.group, root)}

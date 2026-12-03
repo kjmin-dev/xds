@@ -152,6 +152,11 @@ class DateRangeTest {
         assertEquals(37, open.size)
         assertEquals(YearMonth(2025, 3), open.first())
         assertEquals(YearMonth(2028, 3), open.last())
+        // An inverted range falls back to the opening month rather than an empty list.
+        assertEquals(
+            listOf(YearMonth(2026, 5)),
+            monthsBetween(LocalDate(2026, 5, 1), LocalDate(2026, 3, 1), YearMonth(2026, 5)),
+        )
     }
 
     @Test

@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -20,16 +20,28 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 
 /**
  * One tab of [Tabs].
@@ -65,6 +77,9 @@ fun <T> Tabs(
     val colors = LocalColors.current
     val hairline = colors.tabsBorder
     val hairlineWidth = Border.widthThin
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val requesters = remember(items.size) { List(items.size) { FocusRequester() } }
+    var focusedIndex by remember(items.size) { mutableStateOf<Int?>(null) }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -78,14 +93,32 @@ fun <T> Tabs(
             .semantics { contentDescription = label }
             // Compose draws no scroll bar of its own, so there is none to hide.
             .then(if (fullWidth) Modifier else Modifier.sidewaysScroll(rememberScrollState()))
-            .selectableGroup(),
+            .selectableGroup()
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown || items.isEmpty()) return@onPreviewKeyEvent false
+                val step = when (event.key) {
+                    Key.DirectionRight -> if (rtl) FocusStep.Previous else FocusStep.Next
+                    Key.DirectionLeft -> if (rtl) FocusStep.Next else FocusStep.Previous
+                    Key.MoveHome -> FocusStep.First
+                    Key.MoveEnd -> FocusStep.Last
+                    else -> return@onPreviewKeyEvent false
+                }
+                val current = focusedIndex ?: items.indexOfFirst { it.value == value }.takeIf { it >= 0 }
+                val next = moveIndex(current, items.size, step) ?: return@onPreviewKeyEvent false
+                focusedIndex = next
+                onValueChange(items[next].value)
+                requesters[next].requestFocus()
+                true
+            },
     ) {
-        for (item in items) {
+        items.forEachIndexed { index, item ->
             Tab(
                 item = item,
                 selected = item.value == value,
                 onClick = { onValueChange(item.value) },
-                modifier = if (fullWidth) Modifier.weight(1f) else Modifier,
+                modifier = (if (fullWidth) Modifier.weight(1f) else Modifier)
+                    .focusRequester(requesters[index])
+                    .onFocusChanged { if (it.isFocused) focusedIndex = index },
             )
         }
     }
@@ -106,7 +139,8 @@ private fun <T> RowScope.Tab(item: TabsItem<T>, selected: Boolean, onClick: () -
     val indicatorWidth = Border.widthThick
     Row(
         modifier = modifier
-            .height(sizes.tab)
+            // A minimum, not a fixed height: labels may grow with the system's text size.
+            .heightIn(min = sizes.tab)
             .focusRing(RoundedCornerShape(Radius.sm))
             // The bar's shape marks the selected tab, so color is not the only signal.
             .drawBehind {

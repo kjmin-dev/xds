@@ -110,14 +110,21 @@ fun ListRow(
         Column(Modifier.weight(1f)) {
             BasicText(title, style = titleStyle.resolved(if (enabled) colors.textPrimary else colors.textDisabled))
             if (description != null) {
-                Text(
+                BasicText(
                     description,
-                    style = if (compact) Typography.footnote else Typography.detail,
-                    tone = TextTone.Secondary,
+                    style = (if (compact) Typography.footnote else Typography.detail)
+                        .resolved(if (enabled) colors.textSecondary else colors.textDisabled),
                 )
             }
         }
         trailing?.invoke()
-        if (chevron) Icon(IconName.ChevronRight, size = IconSize.Sm, color = colors.textTertiary, directional = true)
+        if (chevron) {
+            Icon(
+                IconName.ChevronRight,
+                size = IconSize.Sm,
+                color = if (enabled) colors.textTertiary else colors.textDisabled,
+                directional = true,
+            )
+        }
     }
 }

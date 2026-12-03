@@ -20,19 +20,19 @@ import androidx.compose.ui.platform.LocalContext
 internal actual fun systemAllowsBlur(): Boolean {
     if (Build.VERSION.SDK_INT < 33) return false
     val context = LocalContext.current
-    val activity = context.getSystemService(ActivityManager::class.java)
-    if (activity.isLowRamDevice) return false
-    val power = context.getSystemService(PowerManager::class.java)
-    val accessibility = context.getSystemService(AccessibilityManager::class.java)
-    fun allowed() = !power.isPowerSaveMode &&
-        (Build.VERSION.SDK_INT < 36 || !accessibility.isHighContrastTextEnabled)
+    val activity: ActivityManager? = context.getSystemService(ActivityManager::class.java)
+    if (activity == null || activity.isLowRamDevice) return false
+    val power: PowerManager? = context.getSystemService(PowerManager::class.java)
+    val accessibility: AccessibilityManager? = context.getSystemService(AccessibilityManager::class.java)
+    fun allowed() = power?.isPowerSaveMode != true &&
+        (Build.VERSION.SDK_INT < 36 || accessibility?.isHighContrastTextEnabled != true)
     var blur by remember(context) { mutableStateOf(allowed()) }
     DisposableEffect(context) {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) { blur = allowed() }
         }
         context.registerReceiver(receiver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED), Context.RECEIVER_NOT_EXPORTED)
-        val removeContrast = if (Build.VERSION.SDK_INT >= 36) {
+        val removeContrast = if (Build.VERSION.SDK_INT >= 36 && accessibility != null) {
             val listener = AccessibilityManager.HighContrastTextStateChangeListener { blur = allowed() }
             accessibility.addHighContrastTextStateChangeListener(context.mainExecutor, listener)
             val remove: () -> Unit = { accessibility.removeHighContrastTextStateChangeListener(listener) }

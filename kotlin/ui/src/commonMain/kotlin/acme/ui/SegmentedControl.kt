@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
@@ -21,12 +22,27 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.LayoutDirection
 
 // The gap between the track's edge and the segments.
 private val Inset: Dp
@@ -38,6 +54,7 @@ private val Inset: Dp
  *
  * @param fullWidth Stretches to the width of its container. Without it the segments are as wide
  *   as the longest label.
+ * @param label Names the group of choices for a screen reader.
  */
 @Composable
 fun <T> SegmentedControl(
@@ -46,9 +63,13 @@ fun <T> SegmentedControl(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     fullWidth: Boolean = false,
+    label: String? = null,
 ) {
     val colors = LocalColors.current
     val sizes = LocalSizes.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val requesters = remember(options.size) { List(options.size) { FocusRequester() } }
+    var focusedIndex by remember(options.size) { mutableStateOf<Int?>(null) }
     // The segments sit inside the track's corners, so their radius is smaller by the inset.
     val segment = RoundedCornerShape(Radius.md - Inset)
     Row(
@@ -56,12 +77,32 @@ fun <T> SegmentedControl(
             // Every segment takes an equal share. Measured at its widest, that share is the
             // longest label's width.
             .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier.width(IntrinsicSize.Max))
-            .height(sizes.controlMd)
+            // A minimum, not a fixed height: labels grow with the system's text size, while
+            // IntrinsicSize.Min keeps every segment matching the tallest one without stretching.
+            .heightIn(min = sizes.controlMd)
+            .height(IntrinsicSize.Min)
             .background(colors.segmentedTrack, RoundedCornerShape(Radius.md))
             .padding(Inset)
-            .selectableGroup(),
+            .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)
+            .selectableGroup()
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown || options.isEmpty()) return@onPreviewKeyEvent false
+                val step = when (event.key) {
+                    Key.DirectionRight -> if (rtl) FocusStep.Previous else FocusStep.Next
+                    Key.DirectionLeft -> if (rtl) FocusStep.Next else FocusStep.Previous
+                    Key.MoveHome -> FocusStep.First
+                    Key.MoveEnd -> FocusStep.Last
+                    else -> return@onPreviewKeyEvent false
+                }
+                val current = focusedIndex ?: options.indexOfFirst { it.first == selected }.takeIf { it >= 0 }
+                val next = moveIndex(current, options.size, step) ?: return@onPreviewKeyEvent false
+                focusedIndex = next
+                onSelect(options[next].first)
+                requesters[next].requestFocus()
+                true
+            },
     ) {
-        for ((value, label) in options) {
+        options.forEachIndexed { index, (value, optionLabel) ->
             val isSelected = value == selected
             Box(
                 modifier = Modifier
@@ -80,18 +121,20 @@ fun <T> SegmentedControl(
                             Modifier
                         },
                     )
+                    .focusRequester(requesters[index])
+                    .onFocusChanged { if (it.isFocused) focusedIndex = index }
                     .selectable(
                         selected = isSelected,
                         interactionSource = null,
                         indication = null,
-                        role = Role.Tab,
+                        role = Role.RadioButton,
                         onClick = { onSelect(value) },
                     )
                     .padding(horizontal = Space.s3),
                 contentAlignment = Alignment.Center,
             ) {
                 BasicText(
-                    text = label,
+                    text = optionLabel,
                     style = Typography.label.resolved(
                         if (isSelected) colors.segmentedSelectedText else colors.segmentedText,
                     ),

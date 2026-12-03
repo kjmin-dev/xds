@@ -46,7 +46,7 @@ pub use link::Link;
 pub use navigation::{Sidebar, SidebarItem, SidebarSection};
 pub use overlays::{
     Dialog, Menu, MenuAlign, MenuItem, Select, SelectOption, Toast, Tooltip, TooltipPlacement,
-    tooltip,
+    take_tooltip_description, tooltip,
 };
 pub use pagination::Pagination;
 pub use popover::{Popover, PopoverPlacement};

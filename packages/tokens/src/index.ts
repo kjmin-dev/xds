@@ -17,7 +17,9 @@ export type FontWeight = 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900;
 /**
  * A type with the shape of `T` that takes any value where `T` has a particular one. A list of
  * names, such as font families, takes any number of them; a tuple of numbers, such as an
- * easing curve's, stays that long; a font weight is one of the weights a font has.
+ * easing curve's, stays that long; a font weight is one of the weights a font has. A type role
+ * may also name the family it is drawn in, which React Native's `AcmeTheme` sets from the fonts
+ * the app gives it.
  */
 type Widen<T> = T extends string
   ? string
@@ -25,7 +27,9 @@ type Widen<T> = T extends string
     ? number
     : T extends readonly string[]
       ? readonly string[]
-      : { readonly [Key in keyof T]: Key extends "fontWeight" ? FontWeight : Widen<T[Key]> };
+      : {
+          readonly [Key in keyof T]: Key extends "fontWeight" ? FontWeight : Widen<T[Key]>;
+        } & (T extends { fontWeight: number } ? { readonly fontFamily?: string } : unknown);
 
 /**
  * A full set of token values: the colors of both modes, the sizes of both input devices and the

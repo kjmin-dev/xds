@@ -29,8 +29,15 @@ final class AcmeThemeData {
   /// Whether the person asked the system for less motion. Animations jump instead.
   final bool reducedMotion;
 
-  /// A family the app has bundled, such as Pretendard. Without one, text uses the system font.
+  /// A family the app has bundled, such as Pretendard. Without one, text takes the families of
+  /// the theme's `font.family.sans` that come before the platform's UI font, the first that
+  /// the platform has, and otherwise the system font.
   final String? fontFamily;
+
+  /// The families text is drawn in, in order: [fontFamily], or the theme's.
+  List<String> get families => fontFamily != null
+      ? [fontFamily!]
+      : nativeFamilies(tokens.font.familySans);
 
   /// The colors of the mode in effect.
   ColorTokens get colors => tokens.colors(brightness);
@@ -53,8 +60,14 @@ final class AcmeThemeData {
       reducedMotion ? Duration.zero : duration;
 
   /// A type role, in a color and in the theme's family.
-  TextStyle text(TextStyle role, Color color) =>
-      role.copyWith(color: color, fontFamily: fontFamily);
+  TextStyle text(TextStyle role, Color color) {
+    final drawn = families;
+    return role.copyWith(
+      color: color,
+      fontFamily: drawn.firstOrNull,
+      fontFamilyFallback: drawn.length > 1 ? drawn.sublist(1) : null,
+    );
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -73,6 +86,37 @@ final class AcmeThemeData {
     reducedMotion,
     fontFamily,
   );
+}
+
+/// The families of a CSS `font-family` list that the platform can find by name, as GPUI takes
+/// them: those before CSS's names for the platform's UI font, which is what a family Flutter
+/// does not find falls back to, without CSS's generic families, which name no font.
+List<String> nativeFamilies(List<String> families) {
+  const systemUi = {
+    '-apple-system',
+    'BlinkMacSystemFont',
+    'system-ui',
+    'ui-sans-serif',
+  };
+  const generic = {
+    'sans-serif',
+    'serif',
+    'monospace',
+    'cursive',
+    'fantasy',
+    'ui-serif',
+    'ui-monospace',
+    'ui-rounded',
+    'math',
+    'emoji',
+    'fangsong',
+  };
+  final found = <String>[];
+  for (final family in families) {
+    if (systemUi.contains(family)) break;
+    if (!generic.contains(family)) found.add(family);
+  }
+  return found;
 }
 
 /// The input device a platform is used with, unless the app says otherwise: a pointer on the

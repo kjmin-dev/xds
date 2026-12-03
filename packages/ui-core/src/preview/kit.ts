@@ -47,9 +47,10 @@ export type DesignState = {
   place: string;
   question: readonly string[];
   preferences: readonly string[];
-  // Menu, Dialog, Toast
+  // Menu, Popover, Dialog, Toast
   chosen: string;
   density: string;
+  sharing: boolean;
   confirming: boolean;
   asking: boolean;
   copyName: string;

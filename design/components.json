@@ -1809,6 +1809,100 @@
       }
     },
     {
+      "name": "Popover",
+      "purpose": "A surface that opens beside the control that opens it, for details or a short task that do not need the whole screen: a few lines of text, a short form, an action or two. A list of actions is a Menu, and what must be answered before anything else is a Dialog.",
+      "options": {
+        "fields": [
+          "title",
+          "trigger",
+          "children",
+          "placement",
+          "closeLabel"
+        ],
+        "flags": [
+          "open"
+        ]
+      },
+      "states": [],
+      "accessibility": "A dialog named by its title, and not modal: the page behind it stays as it was. The trigger says that it opens a dialog and whether it is open. As it opens the focus moves to it, so its title is read first; Escape, a press outside or its close button (named by `closeLabel`, `close` from Labels) closes it, and the focus goes back to the trigger.",
+      "tokens": [
+        "color.popover",
+        "shadow.raised"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Popover.tsx",
+          "symbol": "Popover"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Popover.tsx",
+          "symbol": "Popover"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Popover.vue",
+          "symbol": "Popover"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Popover.svelte",
+          "symbol": "Popover"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/popover.rs",
+          "symbol": "Popover"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Popover.tsx",
+          "symbol": "Popover"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Popover.kt",
+          "symbol": "Popover"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/popover.dart",
+          "symbol": "Popover"
+        }
+      },
+      "differences": [
+        {
+          "input": "touch",
+          "kind": "adapts",
+          "note": "Opens as a BottomSheet titled with `title`, with what it holds under the title, instead of a surface beside the trigger: a surface of a few lines beside a control leaves too little room for a finger, and is hidden by the keyboard as soon as a field in it takes the focus. `placement` changes nothing, and the sheet's own means close it: a tap outside, which `closeLabel` names for a screen reader, a drag down and Back. Compose on the desktop opens the surface beside the trigger, as the pointer clients do."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "title": {
+            "type": "string",
+            "description": "Names the popover, and stands at its top.",
+            "required": true
+          },
+          "trigger": {
+            "type": "child",
+            "description": "The Button or IconButton that opens the popover, with no onPress of its own.",
+            "required": true
+          },
+          "children": {
+            "type": "children",
+            "description": "What the popover holds, under its title."
+          },
+          "placement": {
+            "type": "enum",
+            "values": [
+              "bottom",
+              "top"
+            ],
+            "description": "The side of the trigger it opens on, where there is room. Where fingers are used it is a sheet across the bottom of the screen instead."
+          },
+          "closeLabel": {
+            "type": "string",
+            "description": "Names the close button. \"Close\" unless given."
+          }
+        },
+        "value": "open"
+      }
+    },
+    {
       "name": "ChipBar",
       "purpose": "A row of chips that scrolls sideways when it does not fit, and never wraps.",
       "options": {
@@ -3767,7 +3861,8 @@
         "Select",
         "Menu",
         "DatePicker",
-        "DateRangePicker"
+        "DateRangePicker",
+        "Popover"
       ]
     },
     "back": {

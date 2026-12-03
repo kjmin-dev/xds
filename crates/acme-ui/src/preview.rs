@@ -30,16 +30,16 @@ use crate::{
     Accordion, AccordionItem, Avatar, AvatarSize, AvatarStack, Badge, BadgeTone, Banner,
     BannerTone, Breadcrumb, BreadcrumbItem, ButtonVariant, Chip, ChipBar, ControlSize, CountBadge,
     DatePicker, DateRange, DateRangePicker, Dialog, EmptyState, IconSize, Link, ListRow, MediaCard,
-    MediaCardLayout, Menu, MenuAlign, MenuItem, Pagination, Person, ProgressBar, RadioGroup,
-    RadioOption, SearchField, SectionHeader, SegmentedControl, Select, SelectOption, Sidebar,
-    SidebarItem, SidebarSection, Skeleton, SkeletonShape, Slider, SpinnerSize, TabItem, Tabs,
-    TextField, TextVariant, Thumbnail, ThumbnailRatio, Toast, TooltipPlacement, TypographyExt as _,
-    button, card, checkbox, color, divider, icon, icon_button, icon_filled, mode, palette,
-    set_mode, spinner, switch, text, theme, tooltip,
+    MediaCardLayout, Menu, MenuAlign, MenuItem, Pagination, Person, Popover, PopoverPlacement,
+    ProgressBar, RadioGroup, RadioOption, SearchField, SectionHeader, SegmentedControl, Select,
+    SelectOption, Sidebar, SidebarItem, SidebarSection, Skeleton, SkeletonShape, Slider,
+    SpinnerSize, TabItem, Tabs, TextField, TextVariant, Thumbnail, ThumbnailRatio, Toast,
+    TooltipPlacement, TypographyExt as _, button, card, checkbox, color, divider, icon,
+    icon_button, icon_filled, mode, palette, set_mode, spinner, switch, text, theme, tooltip,
 };
 
 /// Component colors are shown by the components that use them, not as swatches.
-const COMPONENT_COLORS: [&str; 28] = [
+const COMPONENT_COLORS: [&str; 32] = [
     "button-",
     "field-",
     "badge-",
@@ -68,6 +68,10 @@ const COMPONENT_COLORS: [&str; 28] = [
     "sidebar-",
     "empty-state-",
     "accordion-",
+    "link-",
+    "breadcrumb-",
+    "pagination-",
+    "popover-",
 ];
 
 /// An overlay the preview shows open from the start, for a script that takes screenshots and
@@ -75,6 +79,7 @@ const COMPONENT_COLORS: [&str; 28] = [
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PreviewOverlay {
     Menu,
+    Popover,
     Select,
     DatePicker,
     DateRange,
@@ -84,8 +89,9 @@ pub enum PreviewOverlay {
 }
 
 impl PreviewOverlay {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Menu,
+        Self::Popover,
         Self::Select,
         Self::DatePicker,
         Self::DateRange,
@@ -98,6 +104,7 @@ impl PreviewOverlay {
     pub const fn name(self) -> &'static str {
         match self {
             Self::Menu => "menu",
+            Self::Popover => "popover",
             Self::Select => "select",
             Self::DatePicker => "datepicker",
             Self::DateRange => "daterange",
@@ -117,8 +124,8 @@ impl FromStr for PreviewOverlay {
             .find(|overlay| overlay.name() == name)
             .ok_or_else(|| {
                 format!(
-                    "there is no overlay called `{name}`: use menu, select, datepicker, daterange, \
-                 dialog, toast or tooltip"
+                    "there is no overlay called `{name}`: use menu, popover, select, datepicker, \
+                 daterange, dialog, toast or tooltip"
                 )
             })
     }
@@ -405,6 +412,8 @@ pub struct DesignPreview {
     results: usize,
     density: &'static str,
     chosen: SharedString,
+    sharing: bool,
+    explaining: bool,
     confirming: bool,
     asking: bool,
     copy_name: Entity<InputState>,
@@ -507,6 +516,8 @@ impl DesignPreview {
             results: 4,
             density: "comfortable",
             chosen: "Nothing chosen yet.".into(),
+            sharing: false,
+            explaining: false,
             confirming: false,
             asking: false,
             copy_name,
@@ -582,12 +593,14 @@ impl DesignPreview {
         preview.start_at = (offset > 0.0).then_some(offset);
         preview.overlay = overlay;
         preview.confirming = overlay == Some(PreviewOverlay::Dialog);
+        preview.sharing = overlay == Some(PreviewOverlay::Popover);
         preview.toast_open = overlay == Some(PreviewOverlay::Toast);
         preview.find_overlay = preview.start_at.is_none()
             && matches!(
                 overlay,
                 Some(
                     PreviewOverlay::Menu
+                        | PreviewOverlay::Popover
                         | PreviewOverlay::Select
                         | PreviewOverlay::DatePicker
                         | PreviewOverlay::DateRange
@@ -2259,7 +2272,58 @@ impl Render for DesignPreview {
                                 text(format!("{} Density: {}.", self.chosen, self.density)).variant(TextVariant::Detail)
                                 .text_color(color(secondary)),
                             ),
+                    )
+                    .child(self.mark_overlay(
+                PreviewOverlay::Popover,
+                labelled("popover", secondary, t)
+                    .child(
+                        Popover::new("share-popover", "Share the report")
+                            .open(self.sharing)
+                            .on_open_change(cx.listener(|this, open: &bool, _, cx| {
+                                this.sharing = *open;
+                                cx.notify();
+                            }))
+                            .trigger(
+                                button("share-report", "Share")
+                                    .variant(ButtonVariant::Secondary)
+                                    .control_size(ControlSize::Md)
+                                    .icon_start(tokens::Icon::Share2),
+                            )
+                            .child(
+                                text("Everyone with the link can read the report. No one can change it.")
+                                    .variant(TextVariant::Detail)
+                                    .text_color(color(secondary)),
+                            )
+                            .child(
+                                button("copy-share-link", "Copy the link")
+                                    .variant(ButtonVariant::Primary)
+                                    .control_size(ControlSize::Md)
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.sharing = false;
+                                        this.chosen = "The link is copied.".into();
+                                        cx.notify();
+                                    })),
+                            ),
+                    )
+                    .child(
+                        Popover::new("due-dates-popover", "Due dates")
+                            .placement(PopoverPlacement::Top)
+                            .open(self.explaining)
+                            .on_open_change(cx.listener(|this, open: &bool, _, cx| {
+                                this.explaining = *open;
+                                cx.notify();
+                            }))
+                            .trigger(
+                                icon_button("about-due-dates", tokens::Icon::Info, "About due dates")
+                                    .variant(ButtonVariant::Secondary),
+                            )
+                            .child(
+                                text("A report is due at the end of the Friday it is for.")
+                                    .variant(TextVariant::Detail)
+                                    .text_color(color(secondary)),
+                            ),
                     ),
+            )),
                 ),
             )
             .child(
@@ -2497,6 +2561,7 @@ mod tests {
     #[test]
     fn an_overlay_is_named_as_on_the_web() {
         assert_eq!("menu".parse(), Ok(PreviewOverlay::Menu));
+        assert_eq!("popover".parse(), Ok(PreviewOverlay::Popover));
         assert_eq!("select".parse(), Ok(PreviewOverlay::Select));
         assert_eq!("datepicker".parse(), Ok(PreviewOverlay::DatePicker));
         assert_eq!("daterange".parse(), Ok(PreviewOverlay::DateRange));
@@ -2524,6 +2589,10 @@ mod tests {
             "sidebar",
             "empty-state",
             "accordion",
+            "link",
+            "breadcrumb",
+            "pagination",
+            "popover",
         ] {
             let names = colors
                 .entries()

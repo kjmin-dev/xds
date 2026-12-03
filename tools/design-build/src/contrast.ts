@@ -202,6 +202,8 @@ const PAIRS: Pair[] = [
   ...on("pagination.text-current", ["pagination.background-current"], TEXT),
   ...on("pagination.border-current", ["pagination.background-current", ...SURFACES], PART),
   ...on("pagination.gap", SURFACES, TEXT),
+  ...on("popover.title", ["popover.background"], TEXT),
+  ...on("popover.text", ["popover.background"], TEXT),
   ...["tabs.text", "tabs.text-hover", "tabs.text-selected"].flatMap((text) =>
     on(text, SURFACES, TEXT),
   ),

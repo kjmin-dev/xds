@@ -635,6 +635,21 @@
         "$description": "The ellipsis that stands for the pages left out."
       }
     },
+    "popover": {
+      "background": {
+        "$value": "{color.background.raised}"
+      },
+      "border": {
+        "$value": "{color.border.default}"
+      },
+      "title": {
+        "$value": "{color.text.primary}"
+      },
+      "text": {
+        "$value": "{color.text.primary}",
+        "$description": "What the app puts in the popover, when it is text: primary, not secondary as in a dialog, since it is often the whole of the popover."
+      }
+    },
     "tabs": {
       "border": {
         "$value": "{color.border.default}",

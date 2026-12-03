@@ -16,6 +16,7 @@ export type Scenario =
   | "breadcrumb"
   | "pagination"
   | "menu"
+  | "popover"
   | "select"
   | "date-picker"
   | "date-range-picker"
@@ -244,6 +245,47 @@ function menu(): Screen {
   ]);
 }
 
+/**
+ * A popover whose openness the screen keeps and shows, with a button inside that closes it;
+ * one whose owner keeps it closed whatever is pressed; and one that keeps its own, with its
+ * own name for its close button.
+ */
+function popover(): Screen {
+  const { ui, el, screen } = builder<{ sharing: boolean; copied: boolean }>();
+  return screen({ sharing: false, copied: false }, [
+    ui.Popover(
+      {
+        title: "Share the report",
+        trigger: ui.Button({}, "Share"),
+        open: (state) => state.sharing,
+        onOpenChange: (_, sharing) => ({ sharing }),
+      },
+      ui.Text({}, "Everyone with the link can read it."),
+      ui.Button({ onPress: () => ({ sharing: false, copied: true }) }, "Copy the link"),
+    ),
+    el(
+      "p",
+      {},
+      (state) => (state.sharing ? "Sharing" : "Not sharing"),
+      (state) => (state.copied ? ", copied." : "."),
+    ),
+    ui.Popover({
+      title: "Kept",
+      trigger: ui.Button({}, "Kept shut"),
+      open: false,
+      onOpenChange: keep,
+    }),
+    ui.Popover(
+      {
+        title: "Due dates",
+        closeLabel: "Hide",
+        trigger: ui.IconButton({ icon: "info", label: "About due dates" }),
+      },
+      ui.Text({}, "A report is due on Friday."),
+    ),
+  ]);
+}
+
 function select(): Screen {
   const { ui, bind, screen } = builder<{ plan: string; country: string | undefined }>();
   return screen({ plan: "team", country: undefined }, [
@@ -441,7 +483,7 @@ function labels(): Screen {
  * Every component, each given the class `app-<name>` (React's `className`), the id `app-<name>`
  * and `data-testid="app-<name>"`, which its root element takes beside its root part,
  * `acme-<name>`. The Toast is open; the check opens the
- * Menu, the Tooltip and the Dialog, which is modal, last.
+ * Menu, the Popover, the Tooltip and the Dialog, which is modal, last.
  */
 export const PART_NAMES = [
   "accordion",
@@ -468,6 +510,7 @@ export const PART_NAMES = [
   "media-card",
   "menu",
   "pagination",
+  "popover",
   "progress-bar",
   "radio-group",
   "search-field",
@@ -537,6 +580,7 @@ function parts(): Screen {
       items: [{ label: "Rename", onSelect: change }],
     }),
     ui.Pagination({ ...app("pagination"), count: 3, value: 1, onChange: change }),
+    ui.Popover({ ...app("popover"), title: "Popover", trigger: ui.Button({}, "Details") }),
     ui.ProgressBar({ ...app("progress-bar"), label: "Upload", value: 40 }),
     ui.RadioGroup({
       ...app("radio-group"),
@@ -659,6 +703,7 @@ export const SCREENS: Record<Scenario, Screen> = {
   breadcrumb: breadcrumb(),
   pagination: pagination(),
   menu: menu(),
+  popover: popover(),
   select: select(),
   "date-picker": datePicker(),
   "date-range-picker": dateRangePicker(),

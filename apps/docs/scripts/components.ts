@@ -1009,6 +1009,68 @@ export const COMPONENTS: Component[] = [
     preview: "Menu",
   },
   {
+    slug: "popover",
+    name: "Popover",
+    summary: "A surface that opens beside the control that opens it.",
+    guidance: [
+      "Use it for details or a short task that do not need the whole screen: a few lines of text, a short form, an action or two. A list of actions is a `Menu`, and a question that must be answered before anything else is a `Dialog`.",
+      "It is a dialog named by its `title`, and not modal: the page behind it stays as it was. As it opens the focus moves to it, so a screen reader reads its title first.",
+      "Escape, a press outside and its close button close it, and the focus goes back to the trigger. The close button is named by `closeLabel`, or by `close` from `Labels`.",
+      'It opens below its trigger, or above with `placement="top"`, and on the other side when there is no room.',
+      "Where fingers are used (React Native, Compose on a phone, Flutter) it opens as a bottom sheet titled with `title` instead: a surface beside a control leaves too little room for a finger, and the keyboard hides it as soon as a field in it takes the focus.",
+      "Without `open` it keeps its own, from `defaultOpen`; given `open`, the app keeps it and changes it in `onOpenChange`.",
+    ],
+    example: `import { Button, Popover, Text } from "@acme/ui";
+
+<Popover
+  title="Share the report"
+  trigger={<Button iconStart="share-2">Share</Button>}
+  open={sharing}
+  onOpenChange={setSharing}
+>
+  <Text variant="detail" tone="secondary">Everyone with the link can read the report.</Text>
+  <Button variant="primary" onPress={copyLink}>Copy the link</Button>
+</Popover>`,
+    exampleLanguage: "tsx",
+    props: [
+      {
+        name: "trigger",
+        type: "ReactNode",
+        description: "Required. The control that opens it: a Button or an IconButton.",
+      },
+      { name: "title", type: "string", description: "Required. Names it, and stands at its top." },
+      { name: "children", type: "ReactNode", description: "What it holds, under its title." },
+      {
+        name: "placement",
+        type: '"bottom" | "top"',
+        description:
+          "The side of the trigger it opens on, where there is room. Defaults to `bottom`.",
+      },
+      {
+        name: "closeLabel",
+        type: "string",
+        description: "Names the close button. Defaults to `close` from `Labels`.",
+      },
+      {
+        name: "open",
+        type: "boolean",
+        description: "Whether it is open. Given, the app keeps it; otherwise it keeps its own.",
+      },
+      {
+        name: "defaultOpen",
+        type: "boolean",
+        description: "Whether it starts open. Defaults to false.",
+      },
+      {
+        name: "onOpenChange",
+        type: "(open: boolean) => void",
+        description: "Called with whether it is open, as it opens and closes.",
+      },
+    ],
+    demo: "web",
+    preview: "Menu",
+  },
+  {
     slug: "dialog",
     name: "Dialog",
     summary: "Modal overlay for confirmations or focused short tasks.",

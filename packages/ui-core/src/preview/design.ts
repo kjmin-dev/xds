@@ -121,6 +121,7 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     preferences: ["notifications", "language"],
     chosen: "Nothing chosen yet.",
     density: "comfortable",
+    sharing: false,
     confirming: open === "dialog",
     asking: false,
     copyName: "Weekly report, my copy",

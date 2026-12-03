@@ -1019,6 +1019,36 @@ export const menu = () => [
       ".",
     ),
   ),
+  row(
+    "popover",
+    ui.Popover(
+      {
+        title: "Share the report",
+        trigger: ui.Button({ iconStart: "share-2" }, "Share"),
+        open: (state) => state.sharing,
+        onOpenChange: (_, open) => ({ sharing: open }),
+      },
+      ui.Text(
+        { variant: "detail", tone: "secondary" },
+        "Everyone with the link can read the report. No one can change it.",
+      ),
+      ui.Button(
+        { variant: "primary", onPress: () => ({ sharing: false, chosen: "The link is copied." }) },
+        "Copy the link",
+      ),
+    ),
+    ui.Popover(
+      {
+        title: "Due dates",
+        placement: "top",
+        trigger: ui.IconButton({ icon: "info", label: "About due dates", variant: "secondary" }),
+      },
+      ui.Text(
+        { variant: "detail", tone: "secondary" },
+        "A report is due at the end of the Friday it is for.",
+      ),
+    ),
+  ),
 ];
 
 export const dialog = () => [

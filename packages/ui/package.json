@@ -21,6 +21,7 @@
     "@zag-js/date-picker": "catalog:",
     "@zag-js/dialog": "catalog:",
     "@zag-js/menu": "catalog:",
+    "@zag-js/popover": "catalog:",
     "@zag-js/react": "catalog:",
     "@zag-js/remove-scroll": "catalog:",
     "@zag-js/select": "catalog:",

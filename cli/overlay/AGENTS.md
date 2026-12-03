@@ -166,16 +166,16 @@ Inspect the design preview in both light and dark modes after making visual chan
 | Client | How to open the preview |
 | --- | --- |
 <!-- @if web-react -->
-| Web | Open `http://localhost:5173/design#buttons` while the web dev server is running. Each section has an anchor, `?theme=light` or `?theme=dark` pins the color mode, and `?open=menu`, `select`, `datepicker`, `daterange`, `dialog`, `toast`, or `tooltip` opens that overlay |
+| Web | Open `http://localhost:5173/design#buttons` while the web dev server is running. Each section has an anchor, `?theme=light` or `?theme=dark` pins the color mode, and `?open=menu`, `popover`, `select`, `datepicker`, `daterange`, `dialog`, `toast`, or `tooltip` opens that overlay |
 <!-- @endif -->
 <!-- @if web-solid -->
-| Web (Solid) | Open `http://localhost:5174/design#buttons` while the Solid dev server is running. Each section has an anchor, `?theme=light` or `?theme=dark` pins the color mode, and `?open=menu`, `select`, `datepicker`, `daterange`, `dialog`, `toast`, or `tooltip` opens that overlay |
+| Web (Solid) | Open `http://localhost:5174/design#buttons` while the Solid dev server is running. Each section has an anchor, `?theme=light` or `?theme=dark` pins the color mode, and `?open=menu`, `popover`, `select`, `datepicker`, `daterange`, `dialog`, `toast`, or `tooltip` opens that overlay |
 <!-- @endif -->
 <!-- @if web-vue -->
-| Web (Vue) | Open `http://localhost:5175/design#buttons` while the Vue dev server is running. Each section has an anchor, `?theme=light` or `?theme=dark` pins the color mode, and `?open=menu`, `select`, `datepicker`, `daterange`, `dialog`, `toast`, or `tooltip` opens that overlay |
+| Web (Vue) | Open `http://localhost:5175/design#buttons` while the Vue dev server is running. Each section has an anchor, `?theme=light` or `?theme=dark` pins the color mode, and `?open=menu`, `popover`, `select`, `datepicker`, `daterange`, `dialog`, `toast`, or `tooltip` opens that overlay |
 <!-- @endif -->
 <!-- @if web-svelte -->
-| Web (Svelte) | Open `http://localhost:5176/design#buttons` while the Svelte dev server is running. Each section has an anchor, `?theme=light` or `?theme=dark` pins the color mode, and `?open=menu`, `select`, `datepicker`, `daterange`, `dialog`, `toast`, or `tooltip` opens that overlay |
+| Web (Svelte) | Open `http://localhost:5176/design#buttons` while the Svelte dev server is running. Each section has an anchor, `?theme=light` or `?theme=dark` pins the color mode, and `?open=menu`, `popover`, `select`, `datepicker`, `daterange`, `dialog`, `toast`, or `tooltip` opens that overlay |
 <!-- @endif -->
 <!-- @if desktop-electron -->
 | Electron | `mise run //desktop-electron:dev -- --path '/design?theme=dark'` |
@@ -184,13 +184,13 @@ Inspect the design preview in both light and dark modes after making visual chan
 | Tauri | `mise run //desktop-tauri:dev -- --path '/design?theme=light'` |
 <!-- @endif -->
 <!-- @if desktop-gpui -->
-| Desktop | Run `mise run //desktop:design`. Pass `--light` or `--dark` to pin the mode, `--scroll <pixels>` to open at a vertical offset, and `--open menu`, `select`, `datepicker`, `daterange`, `dialog`, `toast`, or `tooltip` to open with that overlay showing. `mise run //desktop:render` draws every page of the preview and each overlay off screen into PNG files in `target/preview`, in both modes |
+| Desktop | Run `mise run //desktop:design`. Pass `--light` or `--dark` to pin the mode, `--scroll <pixels>` to open at a vertical offset, and `--open menu`, `popover`, `select`, `datepicker`, `daterange`, `dialog`, `toast`, or `tooltip` to open with that overlay showing. `mise run //desktop:render` draws every page of the preview and each overlay off screen into PNG files in `target/preview`, in both modes |
 <!-- @endif -->
 <!-- @if mobile-react-native -->
-| Mobile | Tap the preview button on the home screen, or navigate to the design route with `?section=<key>` (`navigation`), `?from=<section number>`, `?sheet=1`, `?menu=1`, `?select=1`, `?datepicker=1`, `?daterange=1`, `?dialog=1`, or `?toast=1` |
+| Mobile | Tap the preview button on the home screen, or navigate to the design route with `?section=<key>` (`navigation`), `?from=<section number>`, `?sheet=1`, `?menu=1`, `?popover=1`, `?select=1`, `?datepicker=1`, `?daterange=1`, `?dialog=1`, or `?toast=1` |
 <!-- @endif -->
 <!-- @if kotlin-compose -->
-| Compose | Run `mise run //kotlin:render` to render PNG screenshots into `kotlin/build/preview` (the whole preview, and each overlay open: `menu-*`, `select-*`, `datepicker-*`, `daterange-*`, `sheet-*`, `dialog-*`, `toast-*`), or `mise run //kotlin:design` to open the interactive preview window |
+| Compose | Run `mise run //kotlin:render` to render PNG screenshots into `kotlin/build/preview` (the whole preview, and each overlay open: `menu-*`, `popover-*`, `select-*`, `datepicker-*`, `daterange-*`, `sheet-*`, `dialog-*`, `toast-*`), or `mise run //kotlin:design` to open the interactive preview window |
 <!-- @endif -->
 <!-- @if ui-core -->
 

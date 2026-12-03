@@ -22,7 +22,10 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -287,6 +290,58 @@ class ComponentBehaviorTest {
             click()
             assertEquals(listOf("https://example.com"), opened, "A disabled link opened its address")
             assertEquals(1, clicks, "A disabled link was pressed")
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
+    fun aPopoverOpensOnTheSideItAsksForAndOnTheOtherWhenThereIsNoRoom() {
+        val window = IntSize(800, 600)
+        val surface = IntSize(300, 200)
+        val trigger = IntRect(100, 250, 180, 290)
+        val below = PopoverPosition(PopoverPlacement.Bottom, 4)
+        val above = PopoverPosition(PopoverPlacement.Top, 4)
+        assertEquals(IntOffset(100, 294), below.calculatePosition(trigger, window, LayoutDirection.Ltr, surface))
+        assertEquals(IntOffset(100, 46), above.calculatePosition(trigger, window, LayoutDirection.Ltr, surface))
+        // Lined up with the trigger's end edge in a right-to-left layout, and kept on the window.
+        assertEquals(IntOffset(0, 294), below.calculatePosition(trigger, window, LayoutDirection.Rtl, surface))
+        // No room below a trigger near the bottom, nor above one near the top.
+        val low = IntRect(100, 500, 180, 540)
+        assertEquals(296, below.calculatePosition(low, window, LayoutDirection.Ltr, surface).y)
+        val high = IntRect(100, 20, 180, 60)
+        assertEquals(64, above.calculatePosition(high, window, LayoutDirection.Ltr, surface).y)
+    }
+
+    @Test
+    fun aPopoversTriggerOpensItAndTellsTheApp() {
+        var open by mutableStateOf(false)
+        val changes = mutableListOf<Boolean>()
+        var size = IntSize.Zero
+        val scene = render {
+            AcmeTheme(Mode.Light, Input.Pointer) {
+                Box(Modifier.onSizeChanged { size = it }) {
+                    Popover(
+                        title = "Share the report",
+                        open = open,
+                        onOpenChange = {
+                            changes += it
+                            open = it
+                        },
+                        trigger = { openPopover -> Button("Share", onClick = openPopover) },
+                    ) {
+                        Text("Everyone with the link can read it.")
+                    }
+                }
+            }
+        }
+        try {
+            val point = Offset(size.width / 2f, size.height / 2f)
+            scene.sendPointerEvent(PointerEventType.Press, point)
+            scene.sendPointerEvent(PointerEventType.Release, point)
+            scene.render().close()
+            assertEquals(listOf(true), changes)
+            assertTrue(open)
         } finally {
             scene.close()
         }

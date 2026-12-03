@@ -25,6 +25,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { run, xdsBinary } from "../maven/build.ts";
+import { runDownloading } from "../maven/downloads.ts";
 import { decodePng, differingPixels } from "../maven/png.ts";
 import { releaseVersion } from "../npm/release-version.ts";
 import { emitDart } from "../tools/design-build/src/emit.ts";
@@ -322,7 +323,7 @@ if (platforms.has("render")) {
 // The app shows the design preview in the custom theme: building it compiles the package's Dart
 // with the app's, and its Android and iOS parts as an app consumes them.
 if (platforms.has("android")) {
-  run(flutter(), ["build", "apk", "--debug", "--no-pub"], consumer);
+  runDownloading(flutter(), ["build", "apk", "--debug", "--no-pub"], consumer);
   console.log("The app builds for Android with the package.");
 }
 if (platforms.has("ios")) {

@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
+import type { BrowserCommand } from "vitest/node";
 import { reactNativeWebPlugin } from "./scripts/react-native-web.ts";
 
 // The touch-only examples of the component pages, checked in the browser as the frame on the
@@ -8,6 +9,34 @@ import { reactNativeWebPlugin } from "./scripts/react-native-web.ts";
 // react-native-web as the site's build. And the preview tabs of the pages with pictures from the
 // real clients, as Astro renders them before the tests start. The `.test.ts` files beside them
 // run in Node (`node --test`).
+/**
+ * A mouse drag straight down from `x`, `y` in the test's frame, moved by the browser itself: a
+ * sheet's drag is recognized by Gesture Handler from pointer events, and a pointer it captures
+ * has to be one the browser has, so events made in the page cannot stand in for it. Ten steps,
+ * 30 ms apart, slowly enough not to be a flick.
+ */
+const dragDown: BrowserCommand<[x: number, y: number, distance: number]> = async (
+  context,
+  x,
+  y,
+  distance,
+) => {
+  const frame = await (await context.frame()).frameElement();
+  const box = await frame.boundingBox();
+  if (!box) throw new Error("the test's frame is not on the page");
+  const scale =
+    box.width / (await frame.evaluate((element: HTMLIFrameElement) => element.clientWidth));
+  const at = (dy: number) => [box.x + x * scale, box.y + (y + dy) * scale] as const;
+  const { mouse } = context.page;
+  await mouse.move(...at(0));
+  await mouse.down();
+  for (let step = 1; step <= 10; step++) {
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    await mouse.move(...at((distance * step) / 10));
+  }
+  await mouse.up();
+};
+
 export default defineConfig({
   plugins: [
     {
@@ -49,6 +78,7 @@ export default defineConfig({
       // The screen inside the phone frame on a wide page.
       viewport: { width: 370, height: 620 },
       screenshotFailures: false,
+      commands: { dragDown },
     },
   },
 });

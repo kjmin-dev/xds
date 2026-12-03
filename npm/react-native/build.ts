@@ -35,6 +35,7 @@ const HOMEPAGE = "https://github.com/kjmin-dev/xds/blob/main/docs/react-native-l
 export const PEERS = {
   react: "^19.2.3",
   "react-native": ">=0.86.0 <0.89.0",
+  "react-native-gesture-handler": "^3.3.0",
   "react-native-safe-area-context": "^5.11.1",
   "react-native-svg": "^15.16.0",
   expo: "^58.0.25",

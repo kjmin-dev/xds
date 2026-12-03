@@ -14,7 +14,11 @@ const reactNativeWeb = dirname(
 );
 
 /** The libraries beside React Native that ship a `.web.js` file next to a native one. */
-const LIBRARIES = ["react-native-svg", "react-native-safe-area-context"];
+const LIBRARIES = [
+  "react-native-gesture-handler",
+  "react-native-svg",
+  "react-native-safe-area-context",
+];
 const IN_LIBRARY = new RegExp(`/node_modules/(${LIBRARIES.join("|")})/`);
 
 const STUB = "\0react-native-web-stub";
@@ -56,7 +60,7 @@ export function reactNativeWebPlugin(): Plugin {
     ...webFiles,
     name: "react-native-web",
     enforce: "pre",
-    config: () => ({
+    config: (_, { mode }) => ({
       resolve: {
         alias: [{ find: /^react-native$/, replacement: reactNativeWeb }],
       },
@@ -68,7 +72,8 @@ export function reactNativeWebPlugin(): Plugin {
       // Native reads it to stop an animation that is still running. Without it, opening the
       // sheet while it is still closing, or closing it while it opens, throws and empties the
       // frame.
-      define: { global: "globalThis" },
+      // Metro defines `__DEV__` too, which Gesture Handler reads to warn in development.
+      define: { global: "globalThis", __DEV__: JSON.stringify(mode !== "production") },
     }),
   };
 }

@@ -44,7 +44,7 @@ The two are the same components at the same version. A team that needs more than
 | Channel | Serves | Packages | What the app does | Platform peers |
 | --- | --- | --- | --- | --- |
 | npm, web | React, Solid, Vue and Svelte apps | One per framework, one for what they share, one for tokens | Installs its framework's package, imports components, and loads one stylesheet | The framework |
-| npm, React Native | React Native and Expo apps | One | Installs it, wraps the app in the theme provider, imports components | React Native; the safe-area and SVG libraries |
+| npm, React Native | React Native and Expo apps | One | Installs it, wraps the app in the theme provider, imports components | React Native; the gesture, safe-area and SVG libraries |
 | crates.io | GPUI desktop apps | Components, tokens | Adds the dependency and registers the theme at startup | The GPUI component kit, at one exact version per release |
 | Maven Central | Compose Multiplatform apps (Android, iOS, desktop JVM) | One multiplatform library | Adds the dependency and wraps content in the theme | Compose Multiplatform, Kotlin |
 | pub.dev | Flutter apps | One | Adds the dependency and wraps the app in the theme | Flutter |

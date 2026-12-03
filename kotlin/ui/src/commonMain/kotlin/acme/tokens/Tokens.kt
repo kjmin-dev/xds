@@ -217,6 +217,11 @@ interface Colors {
     val paginationTextDisabled: Color
     /** The ellipsis that stands for the pages left out. */
     val paginationGap: Color
+    val popoverBackground: Color
+    val popoverBorder: Color
+    val popoverTitle: Color
+    /** What the app puts in the popover, when it is text: primary, not secondary as in a dialog, since it is often the whole of the popover. */
+    val popoverText: Color
     /** The hairline the tabs stand on. */
     val tabsBorder: Color
     val tabsText: Color
@@ -491,6 +496,10 @@ interface Colors {
         "pagination-text-current" to paginationTextCurrent,
         "pagination-text-disabled" to paginationTextDisabled,
         "pagination-gap" to paginationGap,
+        "popover-background" to popoverBackground,
+        "popover-border" to popoverBorder,
+        "popover-title" to popoverTitle,
+        "popover-text" to popoverText,
         "tabs-border" to tabsBorder,
         "tabs-text" to tabsText,
         "tabs-text-hover" to tabsTextHover,
@@ -1107,6 +1116,10 @@ private object DefaultLightColors : Colors {
     override val paginationTextCurrent = Color(0xFF18181C)
     override val paginationTextDisabled = Color(0xFFA9A9B4)
     override val paginationGap = Color(0xFF5C5C66)
+    override val popoverBackground = Color(0xFFFFFFFF)
+    override val popoverBorder = Color(0xFFE2E2E8)
+    override val popoverTitle = Color(0xFF18181C)
+    override val popoverText = Color(0xFF18181C)
     override val tabsBorder = Color(0xFFE2E2E8)
     override val tabsText = Color(0xFF5C5C66)
     override val tabsTextHover = Color(0xFF18181C)
@@ -1338,6 +1351,10 @@ private object DefaultDarkColors : Colors {
     override val paginationTextCurrent = Color(0xFFF5F5F7)
     override val paginationTextDisabled = Color(0xFF5C5C66)
     override val paginationGap = Color(0xFFA9A9B4)
+    override val popoverBackground = Color(0xFF222228)
+    override val popoverBorder = Color(0xFF2C2C33)
+    override val popoverTitle = Color(0xFFF5F5F7)
+    override val popoverText = Color(0xFFF5F5F7)
     override val tabsBorder = Color(0xFF2C2C33)
     override val tabsText = Color(0xFFA9A9B4)
     override val tabsTextHover = Color(0xFFF5F5F7)

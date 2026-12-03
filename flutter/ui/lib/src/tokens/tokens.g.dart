@@ -161,6 +161,10 @@ final class ColorTokens {
     required this.paginationTextCurrent,
     required this.paginationTextDisabled,
     required this.paginationGap,
+    required this.popoverBackground,
+    required this.popoverBorder,
+    required this.popoverTitle,
+    required this.popoverText,
     required this.tabsBorder,
     required this.tabsText,
     required this.tabsTextHover,
@@ -443,6 +447,11 @@ final class ColorTokens {
   final Color paginationTextDisabled;
   /// The ellipsis that stands for the pages left out.
   final Color paginationGap;
+  final Color popoverBackground;
+  final Color popoverBorder;
+  final Color popoverTitle;
+  /// What the app puts in the popover, when it is text: primary, not secondary as in a dialog, since it is often the whole of the popover.
+  final Color popoverText;
   /// The hairline the tabs stand on.
   final Color tabsBorder;
   final Color tabsText;
@@ -717,6 +726,10 @@ final class ColorTokens {
     ('pagination-text-current', paginationTextCurrent),
     ('pagination-text-disabled', paginationTextDisabled),
     ('pagination-gap', paginationGap),
+    ('popover-background', popoverBackground),
+    ('popover-border', popoverBorder),
+    ('popover-title', popoverTitle),
+    ('popover-text', popoverText),
     ('tabs-border', tabsBorder),
     ('tabs-text', tabsText),
     ('tabs-text-hover', tabsTextHover),
@@ -1350,6 +1363,10 @@ const defaultTheme = ThemeTokens(
     paginationTextCurrent: Color(0xFF18181C),
     paginationTextDisabled: Color(0xFFA9A9B4),
     paginationGap: Color(0xFF5C5C66),
+    popoverBackground: Color(0xFFFFFFFF),
+    popoverBorder: Color(0xFFE2E2E8),
+    popoverTitle: Color(0xFF18181C),
+    popoverText: Color(0xFF18181C),
     tabsBorder: Color(0xFFE2E2E8),
     tabsText: Color(0xFF5C5C66),
     tabsTextHover: Color(0xFF18181C),
@@ -1580,6 +1597,10 @@ const defaultTheme = ThemeTokens(
     paginationTextCurrent: Color(0xFFF5F5F7),
     paginationTextDisabled: Color(0xFF5C5C66),
     paginationGap: Color(0xFFA9A9B4),
+    popoverBackground: Color(0xFF222228),
+    popoverBorder: Color(0xFF2C2C33),
+    popoverTitle: Color(0xFFF5F5F7),
+    popoverText: Color(0xFFF5F5F7),
     tabsBorder: Color(0xFF2C2C33),
     tabsText: Color(0xFFA9A9B4),
     tabsTextHover: Color(0xFFF5F5F7),

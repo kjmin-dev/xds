@@ -7,6 +7,7 @@ import 'package:acme_ui/src/glass.dart';
 import 'package:acme_ui/src/menus.dart';
 import 'package:acme_ui/src/modals.dart';
 import 'package:acme_ui/src/navigation.dart';
+import 'package:acme_ui/src/popover.dart';
 import 'package:acme_ui/src/theme.dart';
 import 'package:acme_ui/tokens.dart';
 
@@ -500,6 +501,72 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.text('Rename'), findsNothing);
+  });
+  testWidgets(
+    'a pointer popover opens beside its trigger, and Escape and its close button close it',
+    (tester) async {
+      var open = false;
+      final changes = <bool>[];
+      await tester.pumpWidget(
+        _host(
+          w.StatefulBuilder(
+            builder: (context, setState) => Popover(
+              title: 'Share the report',
+              open: open,
+              onOpenChanged: (next) {
+                changes.add(next);
+                setState(() => open = next);
+              },
+              trigger: (show) =>
+                  w.GestureDetector(onTap: show, child: const w.Text('Share')),
+              child: const w.Text('Anyone with the link can read it.'),
+            ),
+          ),
+          input: Input.pointer,
+        ),
+      );
+      await tester.tap(find.text('Share'));
+      await tester.pumpAndSettle();
+      expect(find.text('Anyone with the link can read it.'), findsOneWidget);
+      // Beside the trigger, not a sheet.
+      expect(
+        tester.getTopLeft(find.text('Share the report')).dy,
+        greaterThan(tester.getBottomLeft(find.text('Share')).dy),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('Anyone with the link can read it.'), findsNothing);
+      await tester.tap(find.text('Share'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Close'));
+      await tester.pumpAndSettle();
+      expect(find.text('Anyone with the link can read it.'), findsNothing);
+      expect(changes, [true, false, true, false]);
+    },
+  );
+  testWidgets('a touch popover is a sheet titled with its title', (
+    tester,
+  ) async {
+    var open = false;
+    await tester.pumpWidget(
+      _host(
+        w.StatefulBuilder(
+          builder: (context, setState) => Popover(
+            title: 'Due dates',
+            open: open,
+            onOpenChanged: (next) => setState(() => open = next),
+            trigger: (show) =>
+                w.GestureDetector(onTap: show, child: const w.Text('About')),
+            child: const w.Text('A report is due on Friday.'),
+          ),
+        ),
+        input: Input.touch,
+      ),
+    );
+    await tester.tap(find.text('About'));
+    await tester.pumpAndSettle();
+    expect(find.text('Due dates'), findsOneWidget);
+    expect(find.text('A report is due on Friday.'), findsOneWidget);
   });
   testWidgets(
     'navigation follows the glass tier; native accessibility wins over the preview',

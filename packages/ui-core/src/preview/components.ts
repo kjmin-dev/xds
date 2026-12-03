@@ -29,6 +29,7 @@ import type { ListRowBaseProps } from "../list-row.ts";
 import type { MediaCardBaseProps } from "../media-card.ts";
 import type { MenuBaseProps } from "../menu.ts";
 import type { PaginationBaseProps } from "../pagination.ts";
+import type { PopoverBaseProps } from "../popover.ts";
 import type { ProgressBarBaseProps } from "../progress-bar.ts";
 import type { RadioGroupBaseProps } from "../radio-group.ts";
 import type { RootAttributes } from "../root.ts";
@@ -91,6 +92,7 @@ interface Own<N> {
   MediaCard: MediaCardBaseProps & { leading?: N; action?: N; onPress?: () => void };
   Menu: MenuBaseProps & { trigger: N };
   Pagination: PaginationBaseProps & { onChange?: (value: number) => void };
+  Popover: PopoverBaseProps & { trigger: N; onOpenChange?: (open: boolean) => void; children?: N };
   ProgressBar: ProgressBarBaseProps;
   RadioGroup: RadioGroupBaseProps & { onChange?: (value: string) => void };
   SearchField: SearchFieldBaseProps &
@@ -166,6 +168,7 @@ export const NODE_PROPS = {
   ListRow: ["leading", "trailing"],
   MediaCard: ["leading", "action"],
   Menu: ["trigger"],
+  Popover: ["trigger"],
   Sidebar: ["header", "footer"],
   TextField: ["leading", "trailing"],
 } as const satisfies {

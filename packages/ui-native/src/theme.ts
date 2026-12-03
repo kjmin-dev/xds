@@ -97,8 +97,9 @@ export const ContentColor = createContext<string | undefined>(undefined);
 export const InText = createContext(false);
 
 /**
- * Whether the menu that a button opens is open. A Menu sets it around its trigger, and the
- * button says so to a screen reader; outside a Menu a button opens nothing and says nothing.
+ * Whether the menu or the popover that a button opens is open. A Menu and a Popover set it
+ * around their trigger, and the button says so to a screen reader; outside them a button opens
+ * nothing and says nothing.
  */
 export const MenuOpen = createContext<boolean | undefined>(undefined);
 

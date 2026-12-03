@@ -65,6 +65,7 @@ export {
   type PaginationEntry,
   paginationEntries,
 } from "./pagination.ts";
+export { POPOVER_PARTS, type PopoverBaseProps } from "./popover.ts";
 export { CARD_PARTS, type CardBaseProps, cardClass, cardMediaClass } from "./card.ts";
 export {
   CHECKBOX_MARK,

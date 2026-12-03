@@ -208,6 +208,11 @@ pub struct Colors {
     pub pagination_text_disabled: Color,
     /// The ellipsis that stands for the pages left out.
     pub pagination_gap: Color,
+    pub popover_background: Color,
+    pub popover_border: Color,
+    pub popover_title: Color,
+    /// What the app puts in the popover, when it is text: primary, not secondary as in a dialog, since it is often the whole of the popover.
+    pub popover_text: Color,
     /// The hairline the tabs stand on.
     pub tabs_border: Color,
     pub tabs_text: Color,
@@ -334,7 +339,7 @@ pub struct Colors {
 
 impl Colors {
     /// Every color with its token name, in token order. For screens that list the colors.
-    pub const fn entries(&self) -> [(&'static str, Color); 228] {
+    pub const fn entries(&self) -> [(&'static str, Color); 232] {
         [
             ("scrim", self.scrim),
             ("background-base", self.background_base),
@@ -485,6 +490,10 @@ impl Colors {
             ("pagination-text-current", self.pagination_text_current),
             ("pagination-text-disabled", self.pagination_text_disabled),
             ("pagination-gap", self.pagination_gap),
+            ("popover-background", self.popover_background),
+            ("popover-border", self.popover_border),
+            ("popover-title", self.popover_title),
+            ("popover-text", self.popover_text),
             ("tabs-border", self.tabs_border),
             ("tabs-text", self.tabs_text),
             ("tabs-text-hover", self.tabs_text_hover),
@@ -950,6 +959,10 @@ pub const DEFAULT_THEME: Theme = Theme {
         pagination_text_current: Color::rgba(24, 24, 28, 1.0),
         pagination_text_disabled: Color::rgba(169, 169, 180, 1.0),
         pagination_gap: Color::rgba(92, 92, 102, 1.0),
+        popover_background: Color::rgba(255, 255, 255, 1.0),
+        popover_border: Color::rgba(226, 226, 232, 1.0),
+        popover_title: Color::rgba(24, 24, 28, 1.0),
+        popover_text: Color::rgba(24, 24, 28, 1.0),
         tabs_border: Color::rgba(226, 226, 232, 1.0),
         tabs_text: Color::rgba(92, 92, 102, 1.0),
         tabs_text_hover: Color::rgba(24, 24, 28, 1.0),
@@ -1180,6 +1193,10 @@ pub const DEFAULT_THEME: Theme = Theme {
         pagination_text_current: Color::rgba(245, 245, 247, 1.0),
         pagination_text_disabled: Color::rgba(92, 92, 102, 1.0),
         pagination_gap: Color::rgba(169, 169, 180, 1.0),
+        popover_background: Color::rgba(34, 34, 40, 1.0),
+        popover_border: Color::rgba(44, 44, 51, 1.0),
+        popover_title: Color::rgba(245, 245, 247, 1.0),
+        popover_text: Color::rgba(245, 245, 247, 1.0),
         tabs_border: Color::rgba(44, 44, 51, 1.0),
         tabs_text: Color::rgba(169, 169, 180, 1.0),
         tabs_text_hover: Color::rgba(245, 245, 247, 1.0),

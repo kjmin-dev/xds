@@ -4,10 +4,10 @@
 //
 // `/design?section=navigation` starts at the section with that key, and `/design?from=3` at the
 // third section, for taking screenshots from a script, which can neither scroll nor tap. For the
-// same reason `/design?sheet=1` opens the bottom sheet, `?menu=1` the menu, `?select=1` the
-// select's list, `?datepicker=1` the calendar of the first date picker, `?daterange=1` the
-// calendar of the first date range picker, `?dialog=1` the dialog and `?toast=1` the toast, which
-// then stays.
+// same reason `/design?sheet=1` opens the bottom sheet, `?menu=1` the menu, `?popover=1` the
+// first popover, `?select=1` the select's list, `?datepicker=1` the calendar of the first date
+// picker, `?daterange=1` the calendar of the first date range picker, `?dialog=1` the dialog and
+// `?toast=1` the toast, which then stays.
 
 import { colors as defaultColors, icons } from "@acme/tokens";
 import {
@@ -45,6 +45,7 @@ import {
   MediaCard,
   Menu,
   Pagination,
+  Popover,
   type MenuItem,
   ProgressBar,
   RadioGroup,
@@ -110,7 +111,7 @@ const kebab = (name: string) => name.replace(/[A-Z0-9]+/g, (match) => `-${match.
 
 /** Semantic colors by group. Component colors are shown by the components that use them. */
 const COMPONENT_COLORS =
-  /^(breadcrumb|button|field|badge|banner|card|switch|checkbox|radio|segmented|avatar|progress|slider|listRow|topBar|tabBar|sheet|chip|tabs|menu|datePicker|dialog|toast|tooltip|skeleton|thumbnail|sidebar|emptyState|accordion|link)/;
+  /^(breadcrumb|button|field|badge|banner|card|switch|checkbox|radio|segmented|avatar|progress|slider|listRow|topBar|tabBar|sheet|chip|tabs|menu|datePicker|dialog|toast|tooltip|skeleton|thumbnail|sidebar|emptyState|accordion|link|pagination|popover)/;
 
 // The preview works offline, so its picture ships with it: a 16 by 16 gradient, scaled up.
 const PICTURE =
@@ -317,6 +318,7 @@ export default function Design() {
     from?: string;
     sheet?: string;
     menu?: string;
+    popover?: string;
     select?: string;
     datepicker?: string;
     daterange?: string;
@@ -1019,6 +1021,26 @@ export default function Design() {
             { label: "Size", onSelect: () => {} },
           ]}
         />
+      </View>
+      <View style={styles.row}>
+        <Popover
+          title="Share the report"
+          defaultOpen={params.popover === "1"}
+          trigger={<Button iconStart="share-2" label="Share" />}
+        >
+          <Text variant="detail" tone="secondary">
+            Everyone with the link can read the report. No one can change it.
+          </Text>
+          <Button variant="primary" label="Copy the link" />
+        </Popover>
+        <Popover
+          title="Due dates"
+          trigger={<IconButton icon="info" label="About due dates" variant="secondary" />}
+        >
+          <Text variant="detail" tone="secondary">
+            A report is due at the end of the Friday it is for.
+          </Text>
+        </Popover>
       </View>
     </Section>,
 

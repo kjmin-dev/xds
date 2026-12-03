@@ -150,6 +150,10 @@
   --color-acme-pagination-text-current: var(--acme-color-pagination-text-current);
   --color-acme-pagination-text-disabled: var(--acme-color-pagination-text-disabled);
   --color-acme-pagination-gap: var(--acme-color-pagination-gap);
+  --color-acme-popover-background: var(--acme-color-popover-background);
+  --color-acme-popover-border: var(--acme-color-popover-border);
+  --color-acme-popover-title: var(--acme-color-popover-title);
+  --color-acme-popover-text: var(--acme-color-popover-text);
   --color-acme-tabs-border: var(--acme-color-tabs-border);
   --color-acme-tabs-text: var(--acme-color-tabs-text);
   --color-acme-tabs-text-hover: var(--acme-color-tabs-text-hover);

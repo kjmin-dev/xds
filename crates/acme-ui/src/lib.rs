@@ -17,6 +17,7 @@ mod link;
 mod navigation;
 mod overlays;
 mod pagination;
+mod popover;
 mod preview;
 mod theme;
 
@@ -47,6 +48,7 @@ pub use overlays::{
     tooltip,
 };
 pub use pagination::Pagination;
+pub use popover::{Popover, PopoverPlacement};
 pub use preview::{DesignPreview, PreviewOverlay};
 pub use theme::{TypographyExt, color, font, init, mode, palette, set_mode, set_theme, theme};
 

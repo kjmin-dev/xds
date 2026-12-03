@@ -35,7 +35,7 @@ const previewSections = <(String, String, List<String>)>[
     'Navigation',
     ['TopBar', 'TabBar', 'Breadcrumb', 'Pagination', 'BottomSheet'],
   ),
-  ('menu', 'Menu', ['Menu']),
+  ('menu', 'Menu', ['Menu', 'Popover']),
   ('dialog', 'Dialog', ['Dialog']),
   ('toast', 'Toast', ['Toast']),
   ('skeleton', 'Skeleton', ['Skeleton']),
@@ -47,6 +47,7 @@ const previewSections = <(String, String, List<String>)>[
 const previewOverlays = <String, String>{
   'sheet': 'BottomSheet',
   'menu': 'Menu',
+  'popover': 'Popover',
   'select': 'Select',
   'datepicker': 'DatePicker',
   'daterange': 'DateRangePicker',

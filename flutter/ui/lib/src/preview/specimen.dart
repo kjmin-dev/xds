@@ -673,6 +673,29 @@ class _ComponentSpecimenState extends State<ComponentSpecimen> {
             MenuItem(label: 'Delete', danger: true, onSelected: toggleSample),
           ],
         );
+      case 'Popover':
+        return Popover(
+          title: 'Share the report',
+          open: open,
+          onOpenChanged: (next) => next ? show() : close(),
+          trigger: (show) => Button(
+            label: 'Share',
+            iconStart: IconName.share2,
+            onPressed: show,
+          ),
+          child: column([
+            Text(
+              'Everyone with the link can read the report. No one can change it.',
+              variant: TextVariant.detail,
+              tone: TextTone.secondary,
+            ),
+            Button(
+              label: 'Copy the link',
+              variant: ButtonVariant.primary,
+              onPressed: close,
+            ),
+          ]),
+        );
       case 'Dialog':
         return column([
           Button(label: 'Open dialog', onPressed: show),

@@ -71,7 +71,7 @@ private val ComponentColorGroups = setOf(
     "button", "field", "badge", "banner", "card", "switch", "checkbox", "radio", "segmented",
     "chip", "tabs", "menu", "dialog", "toast", "tooltip", "skeleton", "thumbnail", "sidebar",
     "empty", "accordion", "avatar", "progress", "slider", "list", "top", "tab", "sheet", "scrim",
-    "date", "link", "breadcrumb", "pagination",
+    "date", "link", "breadcrumb", "pagination", "popover",
 )
 
 // The preview has to work without a network, so the picture it shows is part of the code: a
@@ -159,7 +159,7 @@ fun DesignPreview(
 }
 
 /** What the preview can start with open, so that it can be drawn into an image open. */
-enum class PreviewOverlay { Sheet, Menu, Select, DatePicker, DateRange, Dialog, Toast }
+enum class PreviewOverlay { Sheet, Menu, Popover, Select, DatePicker, DateRange, Dialog, Toast }
 
 /**
  * The design preview in the form that draws it into an image, as the library's external check
@@ -232,7 +232,7 @@ fun DesignPreviewScreen(onBack: () -> Unit, scrolls: Boolean, open: PreviewOverl
                     "accordion" to { AccordionSection() },
                     "empty" to { EmptyStateSection() },
                     "navigation" to { NavigationSection(colors, sheetOpen = open == PreviewOverlay.Sheet) },
-                    "menu" to { MenuSection(open = open == PreviewOverlay.Menu) },
+                    "menu" to { MenuSection(open = open == PreviewOverlay.Menu, popoverOpen = open == PreviewOverlay.Popover) },
                     "dialog" to { DialogSection(open = open == PreviewOverlay.Dialog) },
                     "toast" to { ToastSection(open = open == PreviewOverlay.Toast) },
                     "skeleton" to { SkeletonSection() },
@@ -1260,7 +1260,7 @@ private fun NavigationSection(colors: Colors, sheetOpen: Boolean) {
 
 /** @param open Starts with the first menu open. */
 @Composable
-private fun MenuSection(open: Boolean) {
+private fun MenuSection(open: Boolean, popoverOpen: Boolean) {
     Section("Menu") {
         var pinned by remember { mutableStateOf(true) }
         var sort by remember { mutableStateOf("name") }
@@ -1290,6 +1290,35 @@ private fun MenuSection(open: Boolean) {
                 align = MenuAlign.End,
             ) { openMenu ->
                 IconButton(IconName.Ellipsis, "Sort by", onClick = openMenu)
+            }
+        }
+        // A surface beside its trigger with a pointer, a sheet on touch.
+        Samples {
+            var sharing by remember { mutableStateOf(popoverOpen) }
+            var explaining by remember { mutableStateOf(false) }
+            Popover(
+                title = "Share the report",
+                open = sharing,
+                onOpenChange = { sharing = it },
+                trigger = { openPopover -> Button("Share", onClick = openPopover, iconStart = IconName.Share2) },
+            ) {
+                Text(
+                    "Everyone with the link can read the report. No one can change it.",
+                    style = Typography.detail,
+                    tone = TextTone.Secondary,
+                )
+                Button("Copy the link", onClick = { sharing = false }, variant = ButtonVariant.Primary)
+            }
+            Popover(
+                title = "Due dates",
+                open = explaining,
+                onOpenChange = { explaining = it },
+                placement = PopoverPlacement.Top,
+                trigger = { openPopover ->
+                    IconButton(IconName.Info, "About due dates", onClick = openPopover, variant = ButtonVariant.Secondary)
+                },
+            ) {
+                Text("A report is due at the end of the Friday it is for.", style = Typography.detail, tone = TextTone.Secondary)
             }
         }
     }

@@ -34,6 +34,7 @@ import {
   MediaCard,
   Menu,
   Pagination,
+  Popover,
   ProgressBar,
   RadioGroup,
   SearchField,
@@ -364,6 +365,18 @@ export const CORE_VIEWS: Views<CoreComponent> = {
             },
       )}
     />
+  ),
+  Popover: ({ props, buildChild }) => (
+    <Popover
+      open={props.open ?? false}
+      onOpenChange={props.setOpen}
+      title={props.title ?? ""}
+      trigger={child(buildChild, props.trigger)}
+      placement={props.placement}
+      closeLabel={props.closeLabel}
+    >
+      {children(buildChild, props.children)}
+    </Popover>
   ),
   Dialog: ({ props, buildChild }) => (
     <Dialog

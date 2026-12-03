@@ -588,6 +588,48 @@ export const CASES: readonly Case[] = [
     data: { "/dialog/open": false },
   },
   {
+    name: "share",
+    title: "A popover",
+    description:
+      "A popover beside the button that opens it, its open flag bound: the person opens it, sees what it holds, and closes it with Escape, and the flag is written back each time.",
+    messages: [
+      surface("share", { share: { open: false } }),
+      components("share", [
+        {
+          id: "root",
+          component: "Popover",
+          title: "Share the album",
+          open: path("/share/open"),
+          trigger: "share_button",
+          children: ["share_note", "copy"],
+        },
+        { id: "share_button", component: "Button", label: "Share" },
+        {
+          id: "share_note",
+          component: "Text",
+          text: "Everyone with the link can see its 24 photos.",
+        },
+        { id: "copy", component: "Button", label: "Copy the link", onPress: event("copy") },
+      ]),
+    ],
+    screen: [
+      { role: "button", name: "Share", expanded: false },
+      { role: "dialog", name: "Share the album", absent: true },
+    ],
+    steps: [
+      { click: { role: "button", name: "Share" } },
+      { see: { role: "dialog", name: "Share the album" } },
+      { click: { role: "button", name: "Copy the link" } },
+      { press: "Escape" },
+    ],
+    after: [
+      { role: "dialog", name: "Share the album", absent: true },
+      { role: "button", name: "Share", expanded: false },
+    ],
+    actions: [{ name: "copy", context: {} }],
+    data: { "/share/open": false },
+  },
+  {
     name: "library",
     title: "A list from the data model",
     description:

@@ -595,6 +595,16 @@
         "$value": "{color.text.disabled}"
       }
     },
+    "breadcrumb": {
+      "separator": {
+        "$value": "{color.text.secondary}",
+        "$description": "The chevron between two places of the trail."
+      },
+      "current": {
+        "$value": "{color.text.primary}",
+        "$description": "The place the person is at, the last of the trail. Not a link, so not in the link color."
+      }
+    },
     "tabs": {
       "border": {
         "$value": "{color.border.default}",

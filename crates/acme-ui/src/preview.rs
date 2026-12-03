@@ -28,14 +28,14 @@ use gpui_kit::{
 
 use crate::{
     Accordion, AccordionItem, Avatar, AvatarSize, AvatarStack, Badge, BadgeTone, Banner,
-    BannerTone, ButtonVariant, Chip, ChipBar, ControlSize, CountBadge, DatePicker, DateRange,
-    DateRangePicker, Dialog, EmptyState, IconSize, Link, ListRow, MediaCard, MediaCardLayout, Menu,
-    MenuAlign, MenuItem, Person, ProgressBar, RadioGroup, RadioOption, SearchField, SectionHeader,
-    SegmentedControl, Select, SelectOption, Sidebar, SidebarItem, SidebarSection, Skeleton,
-    SkeletonShape, Slider, SpinnerSize, TabItem, Tabs, TextField, TextVariant, Thumbnail,
-    ThumbnailRatio, Toast, TooltipPlacement, TypographyExt as _, button, card, checkbox, color,
-    divider, icon, icon_button, icon_filled, mode, palette, set_mode, spinner, switch, text, theme,
-    tooltip,
+    BannerTone, Breadcrumb, BreadcrumbItem, ButtonVariant, Chip, ChipBar, ControlSize, CountBadge,
+    DatePicker, DateRange, DateRangePicker, Dialog, EmptyState, IconSize, Link, ListRow, MediaCard,
+    MediaCardLayout, Menu, MenuAlign, MenuItem, Person, ProgressBar, RadioGroup, RadioOption,
+    SearchField, SectionHeader, SegmentedControl, Select, SelectOption, Sidebar, SidebarItem,
+    SidebarSection, Skeleton, SkeletonShape, Slider, SpinnerSize, TabItem, Tabs, TextField,
+    TextVariant, Thumbnail, ThumbnailRatio, Toast, TooltipPlacement, TypographyExt as _, button,
+    card, checkbox, color, divider, icon, icon_button, icon_filled, mode, palette, set_mode,
+    spinner, switch, text, theme, tooltip,
 };
 
 /// Component colors are shown by the components that use them, not as swatches.
@@ -1987,6 +1987,31 @@ impl Render for DesignPreview {
                                 pages(PAGES.len(), true),
                             )
                             .value(self.page.clone()),
+                        ),
+                    ),
+            )
+            .child(
+                section("Navigation", t)
+                    .child(labelled("breadcrumb", secondary, t).child(Breadcrumb::new(
+                        "breadcrumb",
+                        [
+                            BreadcrumbItem::new("Home").on_click(|_, _, _| {}),
+                            BreadcrumbItem::new("Projects").on_click(|_, _, _| {}),
+                            BreadcrumbItem::new("Website redesign"),
+                        ],
+                    )))
+                    .child(
+                        labelled("wrapping", secondary, t).child(
+                            // Narrower than the trail, so it wraps between places.
+                            div().w(px(224.0)).child(Breadcrumb::new(
+                                "breadcrumb-wrapping",
+                                [
+                                    BreadcrumbItem::new("Home").on_click(|_, _, _| {}),
+                                    BreadcrumbItem::new("Settings").on_click(|_, _, _| {}),
+                                    BreadcrumbItem::new("Notifications").on_click(|_, _, _| {}),
+                                    BreadcrumbItem::new("Email and messages"),
+                                ],
+                            )),
                         ),
                     ),
             )

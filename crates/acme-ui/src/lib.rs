@@ -6,6 +6,7 @@
 
 #![forbid(unsafe_code)]
 
+mod breadcrumb;
 mod components;
 mod controls;
 mod date_picker;
@@ -18,6 +19,7 @@ mod overlays;
 mod preview;
 mod theme;
 
+pub use breadcrumb::{Breadcrumb, BreadcrumbItem};
 pub use components::{
     Badge, BadgeTone, Banner, BannerTone, Button, ButtonVariant, Card, ControlSize, CountBadge,
     EmptyState, MediaCard, MediaCardLayout, SearchField, SectionHeader, Text, TextField, TextTone,

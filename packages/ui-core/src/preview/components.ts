@@ -10,6 +10,7 @@ import type { AvatarStackBaseProps } from "../avatar-stack.ts";
 import type { AvatarBaseProps } from "../avatar.ts";
 import type { BadgeBaseProps } from "../badge.ts";
 import type { BannerBaseProps } from "../banner.ts";
+import type { BreadcrumbBaseProps } from "../breadcrumb.ts";
 import type { ButtonBaseProps, IconButtonBaseProps } from "../button.ts";
 import type { CardBaseProps } from "../card.ts";
 import type { CheckboxBaseProps } from "../checkbox.ts";
@@ -64,6 +65,7 @@ interface Own<N> {
   AvatarStack: AvatarStackBaseProps;
   Badge: BadgeBaseProps & { children: N };
   Banner: BannerBaseProps & { action?: Action; onDismiss?: () => void; children: N };
+  Breadcrumb: BreadcrumbBaseProps;
   Button: ButtonBaseProps & Focus & { onPress?: () => void; children?: N };
   Card: CardBaseProps & {
     actions?: N;

@@ -18,6 +18,7 @@ final class ComponentLabels {
     this.start,
     this.end,
     this.done,
+    this.breadcrumb,
   });
 
   final String? close,
@@ -28,7 +29,8 @@ final class ComponentLabels {
       nextMonth,
       start,
       end,
-      done;
+      done,
+      breadcrumb;
 }
 
 /// The labels in effect, every one of them given: what [Labels.of] returns. `labels` in
@@ -46,6 +48,7 @@ final class BuiltInLabels {
     required this.start,
     required this.end,
     required this.done,
+    required this.breadcrumb,
   });
 
   static const english = BuiltInLabels(
@@ -58,6 +61,7 @@ final class BuiltInLabels {
     start: 'Start',
     end: 'End',
     done: 'Done',
+    breadcrumb: 'Breadcrumb',
   );
 
   final String close,
@@ -68,7 +72,8 @@ final class BuiltInLabels {
       nextMonth,
       start,
       end,
-      done;
+      done,
+      breadcrumb;
 
   /// The labels by key, as the contract lists them.
   Map<String, String> toMap() => {
@@ -81,6 +86,7 @@ final class BuiltInLabels {
     'start': start,
     'end': end,
     'done': done,
+    'breadcrumb': breadcrumb,
   };
 
   /// These labels with every one [inner] gives in place of this one's.
@@ -94,6 +100,7 @@ final class BuiltInLabels {
     start: inner.start ?? start,
     end: inner.end ?? end,
     done: inner.done ?? done,
+    breadcrumb: inner.breadcrumb ?? breadcrumb,
   );
 }
 

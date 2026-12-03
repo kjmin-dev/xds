@@ -291,4 +291,47 @@ class ComponentBehaviorTest {
             scene.close()
         }
     }
+
+    @Test
+    fun aBreadcrumbOpensThePlacesAboveTheCurrentOneAndNotTheCurrentOne() {
+        val opened = mutableListOf<String>()
+        val handler = object : UriHandler {
+            override fun openUri(uri: String) {
+                opened += uri
+            }
+        }
+        var pressed = 0
+        var size = IntSize.Zero
+        val scene = render {
+            AcmeTheme(Mode.Light, Input.Pointer) {
+                CompositionLocalProvider(LocalUriHandler provides handler) {
+                    Box(Modifier.onSizeChanged { size = it }) {
+                        Breadcrumb(
+                            listOf(
+                                BreadcrumbItem("Home", href = "https://example.com"),
+                                BreadcrumbItem("Projects", onClick = { pressed++ }),
+                                BreadcrumbItem("Website redesign", onClick = { pressed++ }),
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+        fun click(x: Float) {
+            val point = Offset(x, size.height / 2f)
+            scene.sendPointerEvent(PointerEventType.Press, point)
+            scene.sendPointerEvent(PointerEventType.Release, point)
+            scene.render().close()
+        }
+        try {
+            assertTrue(size.width > 0 && size.height > 0, "Breadcrumb has no size: $size")
+            // The first place starts the trail, and the current one ends it.
+            click(4f)
+            assertEquals(listOf("https://example.com"), opened)
+            click(size.width - 4f)
+            assertEquals(0, pressed, "The current place was pressed as a link")
+        } finally {
+            scene.close()
+        }
+    }
 }

@@ -588,6 +588,35 @@ class _ComponentSpecimenState extends State<ComponentSpecimen> {
           value: selection,
           onChanged: choose,
         );
+      case 'Breadcrumb':
+        return column([
+          Breadcrumb(
+            items: [
+              BreadcrumbItem(label: 'Home', onPressed: toggleSample),
+              BreadcrumbItem(label: 'Projects', onPressed: toggleSample),
+              const BreadcrumbItem.current(label: 'Website redesign'),
+            ],
+          ),
+          // Narrower than the trail, so it wraps between places. The column stretches its
+          // children, so the narrow box is aligned within it.
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 224),
+              child: Breadcrumb(
+                items: [
+                  BreadcrumbItem(label: 'Home', onPressed: toggleSample),
+                  BreadcrumbItem(label: 'Settings', onPressed: toggleSample),
+                  BreadcrumbItem(
+                    label: 'Notifications',
+                    onPressed: toggleSample,
+                  ),
+                  const BreadcrumbItem.current(label: 'Email and messages'),
+                ],
+              ),
+            ),
+          ),
+        ]);
       case 'BottomSheet':
         return column([
           Button(label: 'Open a bottom sheet', onPressed: show),

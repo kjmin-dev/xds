@@ -14,6 +14,7 @@ export const DEFAULT_LABELS = {
   start: "Start",
   end: "End",
   done: "Done",
+  breadcrumb: "Breadcrumb",
 } as const;
 
 /**

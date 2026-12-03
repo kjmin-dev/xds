@@ -191,6 +191,10 @@ pub struct Colors {
     pub link_text_hover: Color,
     pub link_text_pressed: Color,
     pub link_disabled_text: Color,
+    /// The chevron between two places of the trail.
+    pub breadcrumb_separator: Color,
+    /// The place the person is at, the last of the trail. Not a link, so not in the link color.
+    pub breadcrumb_current: Color,
     /// The hairline the tabs stand on.
     pub tabs_border: Color,
     pub tabs_text: Color,
@@ -317,7 +321,7 @@ pub struct Colors {
 
 impl Colors {
     /// Every color with its token name, in token order. For screens that list the colors.
-    pub const fn entries(&self) -> [(&'static str, Color); 218] {
+    pub const fn entries(&self) -> [(&'static str, Color); 220] {
         [
             ("scrim", self.scrim),
             ("background-base", self.background_base),
@@ -458,6 +462,8 @@ impl Colors {
             ("link-text-hover", self.link_text_hover),
             ("link-text-pressed", self.link_text_pressed),
             ("link-disabled-text", self.link_disabled_text),
+            ("breadcrumb-separator", self.breadcrumb_separator),
+            ("breadcrumb-current", self.breadcrumb_current),
             ("tabs-border", self.tabs_border),
             ("tabs-text", self.tabs_text),
             ("tabs-text-hover", self.tabs_text_hover),
@@ -913,6 +919,8 @@ pub const DEFAULT_THEME: Theme = Theme {
         link_text_hover: Color::rgba(67, 56, 202, 1.0),
         link_text_pressed: Color::rgba(55, 48, 163, 1.0),
         link_disabled_text: Color::rgba(169, 169, 180, 1.0),
+        breadcrumb_separator: Color::rgba(92, 92, 102, 1.0),
+        breadcrumb_current: Color::rgba(24, 24, 28, 1.0),
         tabs_border: Color::rgba(226, 226, 232, 1.0),
         tabs_text: Color::rgba(92, 92, 102, 1.0),
         tabs_text_hover: Color::rgba(24, 24, 28, 1.0),
@@ -1133,6 +1141,8 @@ pub const DEFAULT_THEME: Theme = Theme {
         link_text_hover: Color::rgba(199, 210, 254, 1.0),
         link_text_pressed: Color::rgba(224, 231, 255, 1.0),
         link_disabled_text: Color::rgba(92, 92, 102, 1.0),
+        breadcrumb_separator: Color::rgba(169, 169, 180, 1.0),
+        breadcrumb_current: Color::rgba(245, 245, 247, 1.0),
         tabs_border: Color::rgba(44, 44, 51, 1.0),
         tabs_text: Color::rgba(169, 169, 180, 1.0),
         tabs_text_hover: Color::rgba(245, 245, 247, 1.0),

@@ -71,7 +71,7 @@ private val ComponentColorGroups = setOf(
     "button", "field", "badge", "banner", "card", "switch", "checkbox", "radio", "segmented",
     "chip", "tabs", "menu", "dialog", "toast", "tooltip", "skeleton", "thumbnail", "sidebar",
     "empty", "accordion", "avatar", "progress", "slider", "list", "top", "tab", "sheet", "scrim",
-    "date", "link",
+    "date", "link", "breadcrumb",
 )
 
 // The preview has to work without a network, so the picture it shows is part of the code: a
@@ -1225,6 +1225,24 @@ private fun NavigationSection(colors: Colors, sheetOpen: Boolean) {
                 modifier = Modifier.padding(Space.s4),
             )
         }
+
+        Breadcrumb(
+            listOf(
+                BreadcrumbItem("Home", onClick = {}),
+                BreadcrumbItem("Projects", onClick = {}),
+                BreadcrumbItem("Website redesign"),
+            ),
+        )
+        // Narrower than the trail, so it wraps between places.
+        Breadcrumb(
+            listOf(
+                BreadcrumbItem("Home", onClick = {}),
+                BreadcrumbItem("Settings", onClick = {}),
+                BreadcrumbItem("Notifications", onClick = {}),
+                BreadcrumbItem("Email and messages"),
+            ),
+            Modifier.widthIn(max = 224.dp),
+        )
 
         var open by remember { mutableStateOf(sheetOpen) }
         Button("Open the sheet", onClick = { open = true })

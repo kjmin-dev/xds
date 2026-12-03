@@ -12,6 +12,7 @@ export { Avatar, type AvatarProps, type AvatarSize } from "./Avatar.tsx";
 export { AvatarStack, type AvatarStackProps } from "./AvatarStack.tsx";
 export { Badge, type BadgeProps, type BadgeTone } from "./Badge.tsx";
 export { Banner, type BannerProps, type BannerTone } from "./Banner.tsx";
+export { Breadcrumb, type BreadcrumbItem, type BreadcrumbProps } from "./Breadcrumb.tsx";
 export { Button, type ButtonProps, type ButtonVariant, type ControlSize } from "./Button.tsx";
 export { Card, type CardProps } from "./Card.tsx";
 export { Checkbox, type CheckboxProps } from "./Checkbox.tsx";

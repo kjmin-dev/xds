@@ -1,6 +1,7 @@
 /* Every component's own stylesheet, for the components drawn with more than utilities. */
 @import "./components/overlay.css";
 @import "./components/accordion.css";
+@import "./components/breadcrumb.css";
 @import "./components/button.css";
 @import "./components/date-picker.css";
 @import "./components/dialog.css";

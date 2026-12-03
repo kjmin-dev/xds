@@ -18,6 +18,7 @@ export const DEFAULT_LABELS = {
   start: "Start",
   end: "End",
   done: "Done",
+  breadcrumb: "Breadcrumb",
 } as const;
 
 /** The built-in labels in effect, by key. */

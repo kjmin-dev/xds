@@ -28,6 +28,7 @@ pub struct Labels {
     pub start: SharedString,
     pub end: SharedString,
     pub done: SharedString,
+    pub breadcrumb: SharedString,
 }
 
 /// The English labels. `labels` in design/components.json lists the same keys and defaults; the
@@ -44,6 +45,7 @@ impl Default for Labels {
             start: "Start".into(),
             end: "End".into(),
             done: "Done".into(),
+            breadcrumb: "Breadcrumb".into(),
         }
     }
 }
@@ -94,6 +96,7 @@ mod tests {
             start,
             end,
             done,
+            breadcrumb,
         } = Labels::default();
         let actual: BTreeMap<String, String> = [
             ("close", close),
@@ -105,6 +108,7 @@ mod tests {
             ("start", start),
             ("end", end),
             ("done", done),
+            ("breadcrumb", breadcrumb),
         ]
         .into_iter()
         .map(|(key, label)| (key.to_owned(), label.to_string()))

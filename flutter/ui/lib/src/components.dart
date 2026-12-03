@@ -1,5 +1,6 @@
 export 'avatars.dart';
 export 'badges.dart';
+export 'breadcrumb.dart';
 export 'button.dart';
 export 'cards.dart';
 export 'choices.dart';

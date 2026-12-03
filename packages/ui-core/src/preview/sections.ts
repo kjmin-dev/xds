@@ -479,6 +479,33 @@ export const tabs = () => [
   ),
 ];
 
+// The places link back to this section, so following one keeps the page where it is.
+const TRAIL = [
+  { label: "Home", href: "#navigation" },
+  { label: "Projects", href: "#navigation" },
+  { label: "Website redesign" },
+];
+
+export const navigation = () => [
+  row("breadcrumb", ui.Breadcrumb({ items: TRAIL })),
+  // Narrower than the trail, so it wraps between places.
+  row(
+    "wrapping",
+    el(
+      "div",
+      { class: "max-w-56" },
+      ui.Breadcrumb({
+        items: [
+          { label: "Home", href: "#navigation" },
+          { label: "Settings", href: "#navigation" },
+          { label: "Notifications", href: "#navigation" },
+          { label: "Email and messages" },
+        ],
+      }),
+    ),
+  ),
+];
+
 export const badges = () => [
   row("tone", ...BADGE_TONES.map((tone) => ui.Badge({ tone }, tone))),
   row(

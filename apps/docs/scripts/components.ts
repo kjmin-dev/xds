@@ -759,6 +759,58 @@ export const COMPONENTS: Component[] = [
     preview: "Chips",
   },
   {
+    slug: "link",
+    name: "Link",
+    summary: "Text that takes the person somewhere: another view of the app, a page or a site.",
+    guidance: [
+      "Use a link to go somewhere, and a `Button` to do something that changes data.",
+      "It takes the type of the text around it, so it can sit inside a sentence. It is always underlined in the accent color, so it does not depend on color alone.",
+      "With `href` it is a native link the browser follows. Without one it is a button that assistive technology hears as a link, for a view the app moves to itself in `onPress`.",
+      '`external` opens the address in a new tab that cannot reach back to the page (`rel="noopener noreferrer"`) and shows the external-link icon after the text.',
+      "A disabled link keeps its underline, takes no focus and ignores presses.",
+    ],
+    example: `import { Link, Text } from "@acme/ui";
+
+<Text>
+  By signing up you agree to the <Link onPress={showTerms}>terms of service</Link> and the{" "}
+  <Link href="https://example.com/privacy" external>privacy policy</Link>.
+</Text>
+<Link href="/settings">Settings</Link>
+<Link href="/reports" disabled>Reports</Link>`,
+    exampleLanguage: "tsx",
+    props: [
+      {
+        name: "children",
+        type: "ReactNode",
+        description: "Required. The text, which names the link.",
+      },
+      {
+        name: "href",
+        type: "string",
+        description:
+          "The address the browser follows. Leave it out for a link that only calls `onPress`.",
+      },
+      {
+        name: "onPress",
+        type: "() => void",
+        description: "Called on a press, before the browser follows `href`.",
+      },
+      {
+        name: "external",
+        type: "boolean",
+        description: "Opens in a new tab and shows the external-link icon.",
+      },
+      { name: "disabled", type: "boolean", description: "" },
+      {
+        name: "ref",
+        type: "Ref<HTMLAnchorElement & HTMLButtonElement>",
+        description: "The native element: an `<a>`, or a `<button>` without `href`.",
+      },
+    ],
+    demo: "web",
+    preview: "Typography",
+  },
+  {
     slug: "chip-bar",
     name: "ChipBar",
     summary: "Horizontally scrolling single-row container for filter chips.",

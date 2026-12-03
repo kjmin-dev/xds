@@ -38,6 +38,7 @@ xds create my-app
 xds create my-app --name orbit --targets web-react,kotlin-compose --theme ocean
 xds create orbit-desktop --name orbit --targets desktop-electron --wrap web-vue
 xds add desktop-gpui          # add a client later
+xds remove desktop-gpui       # or take one out
 xds theme sunset              # change the theme later
 ```
 
@@ -45,10 +46,16 @@ xds theme sunset              # change the theme later
 
 ### Installing xds
 
-Install the latest release with the installer script (macOS and Linux). On Windows, take the binary from the [latest release](https://github.com/kjmin-dev/xds/releases):
+Install the latest release with the installer script on macOS and Linux:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/kjmin-dev/xds/main/install.sh | sh
+```
+
+On Windows, in PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/kjmin-dev/xds/main/install.ps1 | iex"
 ```
 
 Or build it from a local checkout:

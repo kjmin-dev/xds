@@ -10,10 +10,16 @@ xds는 두 가지 방식으로 도입할 수 있습니다.
 
 ## 프로젝트 만들기
 
-macOS와 Linux에서는 설치 스크립트로 `xds` CLI를 설치합니다. Windows에서는 [최신 GitHub 릴리스](https://github.com/kjmin-dev/xds/releases)에서 바이너리를 내려받을 수 있으며, 소스 빌드와 체크섬 검증은 [CLI 설치](/ko/cli/install/)(영문)를 참고하세요.
+macOS와 Linux에서는 설치 스크립트로 `xds` CLI를 설치합니다. 소스 빌드와 체크섬 검증은 [CLI 설치](/ko/cli/install/)(영문)를 참고하세요.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/kjmin-dev/xds/main/install.sh | sh
+```
+
+Windows에서는 PowerShell에서 실행합니다.
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/kjmin-dev/xds/main/install.ps1 | iex"
 ```
 
 설치가 끝나면 새 프로젝트를 생성합니다.

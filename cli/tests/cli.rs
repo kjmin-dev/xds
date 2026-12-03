@@ -44,6 +44,7 @@ fn every_command_has_help() {
         vec!["themes", "--help"],
         vec!["create", "--help"],
         vec!["add", "--help"],
+        vec!["remove", "--help"],
         vec!["theme", "--help"],
         vec!["check-theme", "--help"],
         vec!["export-theme", "--help"],
@@ -615,6 +616,7 @@ fn mcp_serves_the_tools_over_stdio() {
         [
             "a2ui_catalog",
             "add",
+            "check_theme",
             "component",
             "components",
             "contrast",
@@ -622,7 +624,9 @@ fn mcp_serves_the_tools_over_stdio() {
             "doctor",
             "eject",
             "ejected",
+            "export_theme",
             "list",
+            "remove",
             "theme",
             "tokens"
         ]
@@ -662,6 +666,43 @@ fn mcp_serves_the_tools_over_stdio() {
         "https://xds.studiocyf.app/a2ui/v1/pointer.json"
     );
     assert!(catalog["components"]["Tooltip"].is_object());
+
+    // A theme is checked, and written for a client only when the tool is told to write it.
+    let theme = temp.path().join("brand.json");
+    let version = env!("CARGO_PKG_VERSION");
+    fs::write(
+        &theme,
+        serde_json::json!({ "version": version, "preset": "ocean" }).to_string(),
+    )
+    .expect("a theme file");
+    send(call(
+        41,
+        "check_theme",
+        serde_json::json!({ "file": theme }),
+    ));
+    assert_eq!(result(&answer(41))["ok"], true);
+    let kotlin = temp.path().join("Brand.kt");
+    let export = |write: bool| serde_json::json!({ "file": theme, "format": "compose", "out": kotlin, "write": write });
+    send(call(42, "export_theme", export(false)));
+    let planned = result(&answer(42));
+    assert!(
+        planned["kotlin"]
+            .as_str()
+            .expect("the Kotlin file")
+            .contains("val BrandTheme"),
+        "{planned}"
+    );
+    assert_eq!(planned["would_write"], kotlin.to_str().expect("a path"));
+    assert!(!kotlin.exists());
+    send(call(43, "export_theme", export(true)));
+    assert_eq!(result(&answer(43))["out"], kotlin.to_str().expect("a path"));
+    assert!(kotlin.is_file());
+    send(call(
+        44,
+        "export_theme",
+        serde_json::json!({ "file": theme, "format": "swiftui" }),
+    ));
+    assert_eq!(answer(44)["result"]["isError"], true);
 
     // A tool that writes does nothing until it is told to.
     let directory = temp.path().join("project");
@@ -710,6 +751,16 @@ fn mcp_serves_the_tools_over_stdio() {
     ));
     let failed = answer(9);
     assert_eq!(failed["result"]["isError"], true, "{failed}");
+
+    send(call(
+        10,
+        "remove",
+        serde_json::json!({ "targets": ["kotlin-compose"], "project": directory }),
+    ));
+    let removal = answer(10);
+    // The project's one target cannot go, and a dry run would not have written it anyway.
+    assert_eq!(removal["result"]["isError"], true, "{removal}");
+    assert!(directory.join("kotlin").is_dir());
 
     drop(stdin);
     assert!(child.wait().expect("xds mcp exits").success());

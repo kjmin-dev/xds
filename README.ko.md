@@ -38,6 +38,7 @@ xds create my-app
 xds create my-app --name orbit --targets web-react,kotlin-compose --theme ocean
 xds create orbit-desktop --name orbit --targets desktop-electron --wrap web-vue
 xds add desktop-gpui          # 나중에 클라이언트 추가
+xds remove desktop-gpui       # 클라이언트 제거
 xds theme sunset              # 나중에 테마 변경
 ```
 
@@ -45,10 +46,16 @@ xds theme sunset              # 나중에 테마 변경
 
 ### xds 설치
 
-macOS와 Linux에서는 설치 스크립트로 최신 릴리스를 설치할 수 있습니다. Windows에서는 [최신 릴리스](https://github.com/kjmin-dev/xds/releases)에서 바이너리를 받으세요.
+macOS와 Linux에서는 설치 스크립트로 최신 릴리스를 설치할 수 있습니다.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/kjmin-dev/xds/main/install.sh | sh
+```
+
+Windows에서는 PowerShell에서 실행하세요.
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/kjmin-dev/xds/main/install.ps1 | iex"
 ```
 
 저장소를 클론해 소스에서 직접 빌드할 수도 있습니다.

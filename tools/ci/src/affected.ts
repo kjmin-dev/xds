@@ -95,6 +95,9 @@ export const RULES: Record<string, Need[] | typeof ALL> = {
   // libraries' checks compare, and it runs on macOS and Windows as well.
   cli: ["cli", ...LIBRARIES],
   "Cargo.lock": ["cli", "desktop", "desktop-tauri", ...LIBRARIES],
+  // The CLI job installs the binary it built with each installer.
+  "install.sh": ["cli"],
+  "install.ps1": ["cli"],
   // The lockfile of every JavaScript package, the release tooling's included.
   "pnpm-lock.yaml": [
     "js",
@@ -142,7 +145,6 @@ export const RULES: Record<string, Need[] | typeof ALL> = {
   "AGENTS.md": [],
   "CLAUDE.md": [],
   LICENSE: [],
-  "install.sh": [],
   skills: [],
   ".claude-plugin": [],
   ".github/workflows/docs.yml": [],

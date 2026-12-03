@@ -30,6 +30,7 @@ use crate::controls::{
 };
 use crate::defaults::defaults;
 use crate::labels::labels;
+use crate::overlays::described;
 use crate::theme::{TypographyExt as _, color, palette, theme};
 
 // ---------------------------------------------------------------- button
@@ -198,7 +199,7 @@ impl Styled for Button {
 }
 
 impl RenderOnce for Button {
-    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = theme(cx);
         let c = palette(cx);
         let (variant, size) = if self.icon_only {
@@ -313,7 +314,7 @@ impl RenderOnce for Button {
         } else {
             base
         };
-        base
+        let button = base
             // The label is drawn here as a child, so GPUI Component does not know it.
             .accessibility_label(self.label)
             .when_some(self.selected, |button, selected| button.toggled(selected))
@@ -321,7 +322,10 @@ impl RenderOnce for Button {
             .loading(self.loading)
             .children(start)
             .children(label)
-            .children(end)
+            .children(end);
+        // Built here rather than by GPUI, so that the node it makes can take a tooltip's text.
+        // GPUI Component describes a button only by a tooltip of its own.
+        described(button.render(window, cx).into_element(), cx)
     }
 }
 

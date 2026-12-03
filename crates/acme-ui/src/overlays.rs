@@ -32,10 +32,11 @@ use gpui_kit::component::{
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     Anchor, Animation, AnimationExt as _, AnyElement, App, Bounds, BoxShadow, ClickEvent,
-    DispatchPhase, Div, ElementId, Entity, FocusHandle, InteractiveElement as _, IntoElement,
-    KeyDownEvent, MouseButton, ParentElement, Pixels, Refineable as _, RenderOnce, Role,
-    ScrollHandle, SharedString, Stateful, StatefulInteractiveElement as _, StyleRefinement, Styled,
-    Task, WeakFocusHandle, Window, anchored, canvas, deferred, div, point, px,
+    DispatchPhase, Div, Element, ElementId, Entity, FocusHandle, Global, GlobalElementId,
+    InspectorElementId, InteractiveElement as _, IntoElement, KeyDownEvent, LayoutId, MouseButton,
+    ParentElement, Pixels, Refineable as _, RenderOnce, Role, ScrollHandle, SharedString, Stateful,
+    StatefulInteractiveElement as _, StyleRefinement, Styled, Task, WeakFocusHandle, Window,
+    accesskit, anchored, canvas, deferred, div, point, px,
 };
 
 use crate::components::{ControlSize, field_frame, field_label, field_note, field_outline, shadow};
@@ -1425,9 +1426,199 @@ struct TooltipState {
     bounds: Rc<Cell<Bounds<Pixels>>>,
 }
 
+// What the web says with `aria-describedby`. GPUI's nodes have a description but no relation to
+// another node, and the tooltip holds the control as an element it cannot change. So the tooltip
+// leaves its text where the control looks while the tooltip lays it out, which is when a
+// component is built, and the first control built there takes it onto its own node. The
+// description is there whether or not the tooltip shows, as GPUI Component's own button keeps
+// its tooltip's; on the web it is there while the tooltip shows, which it does at once for the
+// keyboard.
+
+/// The text of the tooltip whose control is being built, until a control takes it.
+#[derive(Default)]
+struct TooltipDescription(Option<SharedString>);
+
+impl Global for TooltipDescription {}
+
+/// Takes the text of the tooltip around the control being built, for its accessibility node,
+/// where assistive technology reads it after the control's name. An app's own control inside a
+/// [`tooltip`] takes it with `.when_some(take_tooltip_description(cx), |el, text| el.aria_description(text))`.
+/// It is given once: the controls inside the first one do not get it.
+pub fn take_tooltip_description(cx: &mut App) -> Option<SharedString> {
+    cx.try_global::<TooltipDescription>()?;
+    cx.global_mut::<TooltipDescription>().0.take()
+}
+
+/// A control's element, with a tooltip's text added to the description of its node. It adds no
+/// layout node, focus stop or node of its own.
+pub(crate) struct Described<E> {
+    inner: E,
+    description: SharedString,
+}
+
+/// `inner` with the text of the tooltip around it, if there is one, on its node.
+pub(crate) fn described<E: Element>(inner: E, cx: &mut App) -> AnyElement {
+    match take_tooltip_description(cx) {
+        Some(description) => Described { inner, description }.into_any_element(),
+        None => inner.into_any_element(),
+    }
+}
+
+impl<E: Element> IntoElement for Described<E> {
+    type Element = Self;
+
+    fn into_element(self) -> Self {
+        self
+    }
+}
+
+impl<E: Element> Element for Described<E> {
+    type RequestLayoutState = E::RequestLayoutState;
+    type PrepaintState = E::PrepaintState;
+
+    fn id(&self) -> Option<ElementId> {
+        self.inner.id()
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        self.inner.source_location()
+    }
+
+    fn request_layout(
+        &mut self,
+        id: Option<&GlobalElementId>,
+        inspector: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, Self::RequestLayoutState) {
+        self.inner.request_layout(id, inspector, window, cx)
+    }
+
+    fn prepaint(
+        &mut self,
+        id: Option<&GlobalElementId>,
+        inspector: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        layout: &mut Self::RequestLayoutState,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Self::PrepaintState {
+        self.inner
+            .prepaint(id, inspector, bounds, layout, window, cx)
+    }
+
+    fn paint(
+        &mut self,
+        id: Option<&GlobalElementId>,
+        inspector: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        layout: &mut Self::RequestLayoutState,
+        prepaint: &mut Self::PrepaintState,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.inner
+            .paint(id, inspector, bounds, layout, prepaint, window, cx);
+    }
+
+    fn a11y_role(&self) -> Option<Role> {
+        self.inner.a11y_role()
+    }
+
+    fn write_a11y_info(&self, node: &mut accesskit::Node) {
+        self.inner.write_a11y_info(node);
+        // After a description of the control's own, as the web joins the elements
+        // `aria-describedby` names.
+        let description = match node.description() {
+            Some(own) if !own.is_empty() => format!("{own} {}", self.description),
+            _ => self.description.to_string(),
+        };
+        node.set_description(description);
+    }
+
+    fn a11y_synthetic_children(
+        &mut self,
+        prepaint: &mut Self::PrepaintState,
+        builder: &mut gpui_kit::A11ySubtreeBuilder,
+    ) {
+        self.inner.a11y_synthetic_children(prepaint, builder);
+    }
+}
+
+/// The control a tooltip holds, laid out with the tooltip's text left for it to take.
+struct Describing {
+    description: SharedString,
+    child: AnyElement,
+}
+
+impl IntoElement for Describing {
+    type Element = Self;
+
+    fn into_element(self) -> Self {
+        self
+    }
+}
+
+impl Element for Describing {
+    type RequestLayoutState = ();
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, ()) {
+        // A tooltip inside another's control gets its text back to the outer one's when it is
+        // done, though a control has taken it by then.
+        let outer = cx
+            .default_global::<TooltipDescription>()
+            .0
+            .replace(self.description.clone());
+        let layout = self.child.request_layout(window, cx);
+        cx.global_mut::<TooltipDescription>().0 = outer;
+        (layout, ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        (): &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.child.prepaint(window, cx);
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        (): &mut (),
+        (): &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.child.paint(window, cx);
+    }
+}
+
 /// Names a control when the pointer rests on it or the keyboard focuses it. The tooltip holds
 /// nothing that can be pressed, and it is not the control's name: give the control a label of
-/// its own.
+/// its own. Its text, with the shortcut, describes the control to assistive technology: the
+/// components take it, and an app's own control takes it with [`take_tooltip_description`].
 pub fn tooltip(
     id: impl Into<ElementId>,
     label: impl Into<SharedString>,
@@ -1536,7 +1727,13 @@ impl Tooltip {
                     });
                 }
             })
-            .child(self.child)
+            .child(Describing {
+                description: match &self.shortcut {
+                    Some(shortcut) => format!("{} {shortcut}", self.label).into(),
+                    None => self.label.clone(),
+                },
+                child: self.child,
+            })
             .on_prepaint({
                 let bounds = bounds.clone();
                 move |drawn, window, _| {
@@ -1620,9 +1817,103 @@ impl RenderOnce for Tooltip {
 
 #[cfg(test)]
 mod tests {
-    use gpui_kit::SharedString;
+    use std::cell::RefCell;
+    use std::rc::Rc;
 
-    use super::{SelectOption, toggled_values};
+    use gpui_kit::{
+        App, Context, Element, InteractiveElement as _, IntoElement, ParentElement as _, Render,
+        RenderOnce, Role, SharedString, StatefulInteractiveElement as _, TestAppContext, Window,
+        accesskit, div,
+    };
+
+    use super::{Described, SelectOption, take_tooltip_description, toggled_values, tooltip};
+
+    type Taken = Rc<RefCell<Vec<(&'static str, Option<SharedString>)>>>;
+
+    /// Records what it is given while it is built, as a control inside a tooltip does.
+    #[derive(IntoElement)]
+    struct Taker {
+        name: &'static str,
+        taken: Taken,
+        inner: Option<Box<Self>>,
+    }
+
+    impl RenderOnce for Taker {
+        fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+            self.taken
+                .borrow_mut()
+                .push((self.name, take_tooltip_description(cx)));
+            div().children(self.inner.map(|inner| *inner))
+        }
+    }
+
+    struct View {
+        taken: Taken,
+    }
+
+    impl Render for View {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let taker = |name, inner| Taker {
+                name,
+                taken: self.taken.clone(),
+                inner,
+            };
+            div()
+                .child(taker("before", None))
+                .child(
+                    tooltip(
+                        "tip",
+                        "Bold",
+                        taker("control", Some(Box::new(taker("inside", None)))),
+                    )
+                    .shortcut("⌘B"),
+                )
+                .child(taker("after", None))
+        }
+    }
+
+    #[gpui_kit::test]
+    fn the_control_a_tooltip_holds_takes_its_text_and_nothing_else_does(cx: &mut TestAppContext) {
+        let taken = Rc::new(RefCell::new(Vec::new()));
+        cx.update(crate::init);
+        let window = cx.add_window({
+            let taken = taken.clone();
+            move |_, _| View { taken }
+        });
+        window.update(cx, |_, window, _| window.refresh()).unwrap();
+        cx.run_until_parked();
+        let first: Vec<_> = taken.borrow().iter().take(4).cloned().collect();
+        assert_eq!(
+            first,
+            vec![
+                ("before", None),
+                ("control", Some("Bold ⌘B".into())),
+                ("inside", None),
+                ("after", None),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_tooltip_text_follows_the_description_of_the_node() {
+        let control = || div().id("control").role(Role::Button).aria_label("Bold");
+        let mut node = accesskit::Node::new(Role::Button);
+        let described = Described {
+            inner: control(),
+            description: "Bold ⌘B".into(),
+        };
+        Element::write_a11y_info(&described, &mut node);
+        assert_eq!(node.label(), Some("Bold"));
+        assert_eq!(node.description(), Some("Bold ⌘B"));
+
+        let mut node = accesskit::Node::new(Role::Button);
+        let described = Described {
+            inner: control().aria_description("Makes the text bold."),
+            description: "⌘B".into(),
+        };
+        Element::write_a11y_info(&described, &mut node);
+        assert_eq!(node.description(), Some("Makes the text bold. ⌘B"));
+    }
 
     fn days() -> Vec<SelectOption> {
         [("mon", "Monday"), ("tue", "Tuesday"), ("wed", "Wednesday")]

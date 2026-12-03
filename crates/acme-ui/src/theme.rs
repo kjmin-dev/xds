@@ -143,6 +143,7 @@ impl RootPlugin for AppearancePlugin {}
 /// [`set_theme`] registers another theme.
 pub fn init(cx: &mut App) {
     gpui_kit::init(cx);
+    crate::direction::init(cx);
     register(&tokens::DEFAULT_THEME, true, cx);
     let registered = cx.global_mut::<Registered>();
     registered.contrast = system_contrast();

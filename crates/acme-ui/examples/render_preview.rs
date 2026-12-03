@@ -2,12 +2,13 @@
 //! time, and the preview with each overlay open, in both color modes.
 //!
 //! ```text
-//! cargo run --package acme-ui --example render_preview -- <directory> [--pages <n>] [--more-contrast]
+//! cargo run --package acme-ui --example render_preview -- <directory> [--pages <n>] [--more-contrast] [--rtl]
 //! ```
 //!
 //! The pictures are `page-<n>-<mode>.png` and `<overlay>-<mode>.png`. `--pages <n>` draws the
 //! first `n` pages of each mode, and every overlay. They are at the standard contrast, whatever
-//! the Mac is set to, or at more contrast with `--more-contrast`. GPUI draws them with the
+//! the Mac is set to, or at more contrast with `--more-contrast`, and left to right whatever its
+//! language, or right to left with `--rtl`. GPUI draws them with the
 //! Metal renderer a window uses, at the main display's scale, on a clock that only moves when
 //! this program moves it. So two builds of the components that draw the same pixels give the
 //! same files on the same Mac, which is what the library's consumer check compares
@@ -22,7 +23,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use acme_tokens::Mode;
-use acme_ui::{DesignPreview, PreviewOverlay};
+use acme_ui::{DesignPreview, Direction, PreviewOverlay};
 use gpui_kit::component::Theme;
 use gpui_kit::component::scroll::ScrollbarMode;
 use gpui_kit::{
@@ -44,7 +45,7 @@ const FRAME: Duration = Duration::from_millis(128);
 const FRAMES: usize = 8;
 
 fn usage() -> ! {
-    eprintln!("usage: render_preview <directory> [--pages <n>] [--more-contrast]");
+    eprintln!("usage: render_preview <directory> [--pages <n>] [--more-contrast] [--rtl]");
     std::process::exit(2);
 }
 
@@ -55,6 +56,9 @@ fn main() {
     };
     let mut most_pages = usize::MAX;
     let mut contrast = acme_tokens::Contrast::Standard;
+    // Left to right unless asked, whatever the language of the machine that draws it, so that
+    // two machines draw the same pictures.
+    let mut direction = Direction::Ltr;
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--pages" => {
@@ -64,6 +68,7 @@ fn main() {
                     .unwrap_or_else(|| usage());
             }
             "--more-contrast" => contrast = acme_tokens::Contrast::More,
+            "--rtl" => direction = Direction::Rtl,
             _ => usage(),
         }
     }
@@ -76,6 +81,7 @@ fn main() {
     cx.update(|cx| {
         acme_ui::init(cx);
         acme_ui::set_contrast(contrast, cx);
+        acme_ui::set_direction(direction, cx);
         // Freeze repeating animations (spinners, skeletons) and snap oneshot entrances to their
         // end state so two runs never differ by a frame of animation jitter.
         cx.set_reduce_motion(true);

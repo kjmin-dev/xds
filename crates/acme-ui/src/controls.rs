@@ -27,7 +27,7 @@ use gpui_kit::{
     Animation, AnimationExt as _, AnyElement, App, AppContext as _, Axis, BoxShadow, ClickEvent,
     Div, ElementId, Entity, FocusHandle, FontFeatures, Hsla, ImageSource, InteractiveElement as _,
     IntoElement, KeyDownEvent, Length, MouseButton, ObjectFit, ParentElement, Radians,
-    Refineable as _, RenderOnce, Rgba, Role, ScrollHandle, SharedString, Stateful,
+    Refineable as _, RenderOnce, Rgba, Role, SharedString, Stateful,
     StatefulInteractiveElement as _, StyleRefinement, Styled, StyledImage as _, Subscription,
     Toggled, Window, div, img, percentage, point, px, relative,
 };
@@ -35,6 +35,7 @@ use gpui_kit::{
 use crate::components::{ControlSize, field_label, shadow};
 use crate::date_picker::a11y_disabled;
 use crate::defaults::defaults;
+use crate::direction::{DirectionalExt as _, LineScroll, along_line, along_line_key, direction};
 use crate::overlays::described;
 use crate::theme::{TypographyExt as _, color, palette, theme};
 
@@ -170,6 +171,7 @@ impl RadioGroup {
 impl RadioGroup {
     fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let disabled = self.disabled;
         let count = self.options.len();
@@ -256,6 +258,7 @@ impl RadioGroup {
                     // shows only when the keyboard got there.
                     .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
                     .flex()
+                    .flex_row_in(dir)
                     .items_start()
                     .gap(px(t.space.s2))
                     .min_h(px(t.pointer.target_min))
@@ -285,7 +288,7 @@ impl RadioGroup {
             .aria_label(self.label.clone())
             .flex()
             .flex_col()
-            .items_start()
+            .items_start_in(dir)
             .gap(px(t.space.s2))
             .children(radios)
             .when(!disabled, |group| {
@@ -293,7 +296,7 @@ impl RadioGroup {
                     if event.keystroke.modifiers.modified() {
                         return;
                     }
-                    let step = match event.keystroke.key.as_str() {
+                    let step = match along_line_key(&event.keystroke.key, dir) {
                         "up" | "left" => Step::Previous,
                         "down" | "right" => Step::Next,
                         _ => return,
@@ -422,6 +425,7 @@ impl SegmentedControl {
     fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         const INSET: f32 = 2.0;
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let count = self.labels.len();
         let chosen = (self.selected < count).then_some(self.selected);
@@ -480,6 +484,12 @@ impl SegmentedControl {
                     .child(label)
             })
             .collect::<Vec<_>>();
+        // GPUI Base lays its group out along its axis from the left, so right to left the first
+        // segment goes last.
+        let mut segments = segments;
+        if dir.is_rtl() {
+            segments.reverse();
+        }
         let on_change = self.on_change;
         BaseRadioGroup::new(self.id.clone())
             .axis(Axis::Horizontal)
@@ -501,7 +511,7 @@ impl SegmentedControl {
                 if event.keystroke.modifiers.modified() {
                     return;
                 }
-                let step = match event.keystroke.key.as_str() {
+                let step = match along_line_key(&event.keystroke.key, dir) {
                     "left" | "up" => Step::Previous,
                     "right" | "down" => Step::Next,
                     "home" => Step::First,
@@ -605,6 +615,7 @@ impl Chip {
 impl Chip {
     fn draw(self, window: &mut Window, cx: &mut App) -> Stateful<Div> {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let leading = if self.selected {
             Some(tokens::Icon::Check)
@@ -645,6 +656,7 @@ impl Chip {
                 Toggled::False
             })
             .flex()
+            .flex_row_in(dir)
             .flex_none()
             .items_center()
             .gap(px(t.space.s1_5))
@@ -727,23 +739,28 @@ impl ParentElement for ChipBar {
 }
 
 impl ChipBar {
-    fn draw(self, _window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
+    fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
+        let gap = px(t.space.s2);
         // A scrolling row clips what it holds, and the focus ring of a chip lies outside the
         // chip. The row is this much larger on every side, and pulled back by as much, so the
         // ring has room and the chips stay where they were.
         let room = px(t.space.s1);
-        div()
+        let scroll = LineScroll::new(
+            (self.id.clone(), "scroll"),
+            direction(cx),
+            self.children.len(),
+            window,
+            cx,
+        );
+        let row = div()
             .id(self.id)
             .role(Role::Group)
             .aria_label(self.label)
-            .flex()
             .items_center()
-            .gap(px(t.space.s2))
             .p(room)
-            .m(-room)
-            .overflow_x_scroll()
-            .children(self.children)
+            .m(-room);
+        scroll.lay_out(row, self.children, gap)
     }
 }
 
@@ -847,6 +864,7 @@ impl Tabs {
 impl Tabs {
     fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let count = self.items.len();
         let handles: Rc<Vec<FocusHandle>> = Rc::new(
@@ -861,10 +879,13 @@ impl Tabs {
             .iter()
             .position(|value| *value == self.value)
             .unwrap_or(0);
-        let scroll = window
-            .use_keyed_state((self.id.clone(), "scroll"), cx, |_, _| ScrollHandle::new())
-            .read(cx)
-            .clone();
+        let scroll = Rc::new(LineScroll::new(
+            (self.id.clone(), "scroll"),
+            dir,
+            count,
+            window,
+            cx,
+        ));
         let tabs = self
             .items
             .into_iter()
@@ -886,6 +907,7 @@ impl Tabs {
                     .track_focus(&focus.tab_index(0).tab_stop(index == stop))
                     .relative()
                     .flex()
+                    .flex_row_in(dir)
                     .items_center()
                     .justify_center()
                     .gap(px(t.space.s2))
@@ -951,22 +973,26 @@ impl Tabs {
             .child({
                 let on_change = self.on_change;
                 let scroll_to = scroll.clone();
-                div()
+                let row = div()
                     .id(self.id)
                     .role(Role::TabList)
                     .aria_label(self.label)
-                    .flex()
                     .p(room)
-                    .m(-room)
-                    .overflow_x_scroll()
-                    .track_scroll(&scroll)
-                    .children(tabs)
+                    .m(-room);
+                scroll
+                    .lay_out(
+                        row,
+                        tabs.into_iter()
+                            .map(IntoElement::into_any_element)
+                            .collect(),
+                        px(0.0),
+                    )
                     // As on the web, a tab is selected as the arrow keys reach it.
                     .on_key_down(move |event: &KeyDownEvent, window, cx| {
                         if event.keystroke.modifiers.modified() {
                             return;
                         }
-                        let step = match event.keystroke.key.as_str() {
+                        let step = match along_line_key(&event.keystroke.key, dir) {
                             "left" => Step::Previous,
                             "right" => Step::Next,
                             "home" => Step::First,
@@ -978,7 +1004,7 @@ impl Tabs {
                             return;
                         };
                         cx.stop_propagation();
-                        scroll_to.scroll_to_item(next);
+                        scroll_to.scroll_to(next);
                         handles[next].focus(window, cx);
                         if current != Some(next)
                             && let Some(on_change) = &on_change
@@ -1398,6 +1424,7 @@ const fn overflow(people: usize, max: usize) -> usize {
 impl AvatarStack {
     fn draw(self, _window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let label = self.label.unwrap_or_else(|| {
             let names: Vec<&str> = self
@@ -1442,7 +1469,7 @@ impl AvatarStack {
             .map(|(index, circle)| {
                 div()
                     .flex_none()
-                    .when(index > 0, |place| place.ml(overlap))
+                    .when(index > 0, |place| place.ms_in(dir, overlap))
                     .child(circle)
             });
         // One image to assistive technology: the avatars inside have no id, so GPUI does not
@@ -1452,6 +1479,7 @@ impl AvatarStack {
             .role(Role::Image)
             .aria_label(label)
             .flex()
+            .flex_row_in(dir)
             .flex_none()
             .items_center()
             .children(avatars)
@@ -1926,8 +1954,11 @@ impl Slider {
             .gap(px(t.space.s1))
             .w_full()
             .child(
+                // The label row follows the direction; the slider itself does not (see
+                // `differences` in design/components.json).
                 div()
                     .flex()
+                    .flex_row_in(direction(cx))
                     .items_center()
                     .justify_between()
                     .gap(px(t.space.s3))
@@ -2091,6 +2122,7 @@ impl Styled for ListRow {
 impl RenderOnce for ListRow {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let title_color = if self.disabled {
             c.text_secondary
@@ -2142,6 +2174,8 @@ impl RenderOnce for ListRow {
                     .bg(color(c.list_row_background_selected))
             })
             .flex()
+            .flex_row_in(dir)
+            .text_start_in(dir)
             .items_center()
             .gap(px(t.space.s3))
             .w_full()
@@ -2177,6 +2211,7 @@ impl RenderOnce for ListRow {
                 .when(self.chevron, |row| {
                     row.child(
                         icon(tokens::Icon::ChevronRight)
+                            .directional()
                             .icon_size(IconSize::Sm)
                             .text_color(color(c.text_tertiary)),
                     )
@@ -2308,6 +2343,7 @@ impl Accordion {
 impl Accordion {
     fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let hairline = px(t.border.width_thin);
         let [x1, y1, x2, y2] = t.motion.easing_standard;
@@ -2345,6 +2381,8 @@ impl Accordion {
                     .track_focus(&focus.tab_index(0).tab_stop(true))
                     .aria_label(item.title.clone())
                     .flex()
+                    .flex_row_in(dir)
+                    .text_start_in(dir)
                     .items_center()
                     .gap(px(t.space.s3))
                     .w_full()
@@ -2397,6 +2435,7 @@ impl Accordion {
                             div()
                                 .px(px(t.space.s4))
                                 .pb(px(t.space.s4))
+                                .text_start_in(dir)
                                 .typography(t.typography.body)
                                 .text_color(color(c.text_secondary))
                                 .child(item.content)
@@ -2474,6 +2513,7 @@ pub fn icon(name: tokens::Icon) -> IconElement {
     IconElement {
         name,
         filled: false,
+        directional: false,
         size: None,
         rotation: None,
         label: None,
@@ -2498,6 +2538,7 @@ pub fn icon_filled(name: tokens::Icon) -> IconElement {
 pub struct IconElement {
     name: tokens::Icon,
     filled: bool,
+    directional: bool,
     size: Option<IconSize>,
     rotation: Option<Radians>,
     label: Option<SharedString>,
@@ -2516,6 +2557,13 @@ impl IconElement {
     /// Named apart from `Styled::size`, which sets a width and a height.
     pub const fn icon_size(mut self, size: IconSize) -> Self {
         self.size = Some(size);
+        self
+    }
+
+    /// For an arrow or a chevron that points onward or back: points the other way in a
+    /// right-to-left layout ([`crate::direction`]). An icon that pictures a thing stays as it is.
+    pub const fn directional(mut self) -> Self {
+        self.directional = true;
         self
     }
 
@@ -2538,11 +2586,21 @@ impl RenderOnce for IconElement {
             .size
             .or_else(|| defaults(cx).icon.size)
             .unwrap_or_default();
+        // A directional icon that points along the line points the other way right to left, and
+        // one that turns, as a chevron does when what it opens opens, turns the other way too.
+        let name = if self.directional {
+            along_line(self.name, direction(cx))
+        } else {
+            self.name
+        };
+        if name != self.name {
+            self.rotation = self.rotation.map(|radians| Radians(-radians.0));
+        }
         // The drawing is generated from design/icons, so no asset has to be registered for it.
         let drawing = if self.filled {
-            self.name.filled_svg()
+            name.filled_svg()
         } else {
-            self.name.svg()
+            name.svg()
         };
         // GPUI Component's icon keeps its color apart from its style, and paints over the
         // style's with it.

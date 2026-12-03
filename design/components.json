@@ -195,6 +195,13 @@
           ],
           "kind": "only",
           "note": "The native `readonly` attribute: the text can be selected and copied but not changed, takes the focus, and is submitted with a form."
+        },
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "system",
+          "note": "GPUI Component aligns the text of a multiline field to the left in a right-to-left layout too; a one-line field aligns it to the right."
         }
       ],
       "a2ui": {
@@ -839,6 +846,13 @@
           ],
           "kind": "system",
           "note": "GPUI Component draws a disabled switch by fading its enabled colors to half or less of their opacity, with the label in `color.text.secondary`, instead of with the disabled colors of the `switch` group."
+        },
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "system",
+          "note": "GPUI Component draws the label to the right of the track in a right-to-left layout too."
         }
       ],
       "a2ui": {
@@ -913,6 +927,13 @@
           ],
           "kind": "system",
           "note": "GPUI Component draws a disabled checkbox by fading its enabled colors to half or less of their opacity, with the label in `color.text.secondary`, instead of with the disabled colors of the `checkbox` group."
+        },
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "system",
+          "note": "GPUI Component draws the label to the right of the box in a right-to-left layout too."
         }
       ],
       "a2ui": {
@@ -3616,6 +3637,15 @@
           "symbol": "Slider"
         }
       },
+      "differences": [
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "system",
+          "note": "GPUI Base takes a press and a drag from the left edge of the slider, so in a right-to-left layout the slider still runs from left to right, and its arrow keys move the way they point; its label row follows the direction."
+        }
+      ],
       "a2ui": {
         "props": {
           "label": {

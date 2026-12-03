@@ -19,6 +19,7 @@ use gpui_kit::{
 
 use crate::components::count_text;
 use crate::controls::{IconSize, ListRow, ValueHandler, icon, icon_filled};
+use crate::direction::{DirectionalExt as _, direction};
 use crate::overlays::tooltip;
 use crate::theme::{TypographyExt as _, color, palette, theme};
 
@@ -154,6 +155,7 @@ impl Sidebar {
 impl Sidebar {
     fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let collapsed = self.collapsed;
         let hairline = px(t.border.width_thin);
@@ -261,16 +263,18 @@ impl Sidebar {
             .flex()
             .flex_col()
             .flex_none()
+            .text_start_in(dir)
             .gap(inset)
             .w(px(width))
             .h_full()
             .p(inset)
             .bg(color(c.sidebar_background))
-            .border_r(hairline)
+            // On the side that faces the content, which right to left is the left.
+            .border_end_in(dir, hairline)
             .border_color(color(c.sidebar_border))
             .children(
                 self.header
-                    .map(|header| div().flex().flex_none().child(header)),
+                    .map(|header| div().flex().flex_row_in(dir).flex_none().child(header)),
             )
             .child(
                 // The frame takes the area's place in the sidebar and holds the scrollbar, which
@@ -301,7 +305,7 @@ impl Sidebar {
             )
             .children(
                 self.footer
-                    .map(|footer| div().flex().flex_none().child(footer)),
+                    .map(|footer| div().flex().flex_row_in(dir).flex_none().child(footer)),
             )
     }
 }

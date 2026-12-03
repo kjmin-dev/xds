@@ -29,15 +29,15 @@ use gpui_kit::{
 use crate::{
     Accordion, AccordionItem, Avatar, AvatarSize, AvatarStack, Badge, BadgeTone, Banner,
     BannerTone, Breadcrumb, BreadcrumbItem, ButtonVariant, Chip, ChipBar, Combobox, ControlSize,
-    CountBadge, DatePicker, DateRange, DateRangePicker, Dialog, EmptyState, IconSize, Link,
-    ListRow, MediaCard, MediaCardLayout, Menu, MenuAlign, MenuItem, Pagination, Person, Popover,
-    PopoverPlacement, ProgressBar, QueuedToast, RadioGroup, RadioOption, SearchField,
-    SectionHeader, SegmentedControl, Select, SelectOption, Sidebar, SidebarItem, SidebarSection,
-    Skeleton, SkeletonShape, Slider, SortDirection, SpinnerSize, TabItem, Table, TableColumn,
-    TableRow, TableSort, Tabs, TextField, TextVariant, Thumbnail, ThumbnailRatio, TimePicker,
-    Toast, ToastQueue, TooltipPlacement, TypographyExt as _, button, card, checkbox, color,
-    divider, icon, icon_button, icon_filled, mode, palette, queue_toast, set_mode, spinner, switch,
-    text, theme, tooltip,
+    CountBadge, DatePicker, DateRange, DateRangePicker, Dialog, Direction, DirectionalExt as _,
+    EmptyState, IconSize, Link, ListRow, MediaCard, MediaCardLayout, Menu, MenuAlign, MenuItem,
+    Pagination, Person, Popover, PopoverPlacement, ProgressBar, QueuedToast, RadioGroup,
+    RadioOption, SearchField, SectionHeader, SegmentedControl, Select, SelectOption, Sidebar,
+    SidebarItem, SidebarSection, Skeleton, SkeletonShape, Slider, SortDirection, SpinnerSize,
+    TabItem, Table, TableColumn, TableRow, TableSort, Tabs, TextField, TextVariant, Thumbnail,
+    ThumbnailRatio, TimePicker, Toast, ToastQueue, TooltipPlacement, TypographyExt as _, button,
+    card, checkbox, color, direction, divider, icon, icon_button, icon_filled, mode, palette,
+    queue_toast, set_mode, spinner, switch, text, theme, tooltip,
 };
 
 /// Component colors are shown by the components that use them, not as swatches.
@@ -761,8 +761,13 @@ const fn day(year: i32, month: u32, day: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(year, month, day).expect("a fixture day is a real day")
 }
 
-fn row(t: &tokens::Theme) -> Div {
-    div().flex().flex_wrap().items_center().gap(px(t.space.s3))
+fn row(t: &tokens::Theme, dir: Direction) -> Div {
+    div()
+        .flex()
+        .flex_row_in(dir)
+        .flex_wrap()
+        .items_center()
+        .gap(px(t.space.s3))
 }
 
 fn section(title: &'static str, t: &tokens::Theme) -> Div {
@@ -773,9 +778,14 @@ fn section(title: &'static str, t: &tokens::Theme) -> Div {
         .child(text(title).variant(TextVariant::Title))
 }
 
-/// A row with its name on the left, as in a specification sheet.
-fn labelled(label: impl Into<SharedString>, secondary: tokens::Color, t: &tokens::Theme) -> Div {
-    row(t).child(
+/// A row with its name at the start, as in a specification sheet.
+fn labelled(
+    label: impl Into<SharedString>,
+    secondary: tokens::Color,
+    t: &tokens::Theme,
+    dir: Direction,
+) -> Div {
+    row(t, dir).child(
         div()
             .flex_none()
             .w(px(120.0))
@@ -788,6 +798,7 @@ fn labelled(label: impl Into<SharedString>, secondary: tokens::Color, t: &tokens
 impl Render for DesignPreview {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let t = theme(cx);
+        let dir = direction(cx);
         if self.find_overlay {
             // The first frames can be laid out before the window has its size, with the
             // control further down than it ends up, so the page follows the control until two
@@ -819,7 +830,7 @@ impl Render for DesignPreview {
         let secondary = colors.text_secondary;
         let dark = mode(cx) == tokens::Mode::Dark;
 
-        let header = row(t)
+        let header = row(t, dir)
             .justify_between()
             .child(text("Acme design system").variant(TextVariant::Display))
             .child(
@@ -854,7 +865,7 @@ impl Render for DesignPreview {
         }
         let color_groups = groups.into_iter().map(|(group, entries)| {
             let swatches = entries.into_iter().map(|(name, value)| {
-                row(t)
+                row(t, dir)
                     .w(px(210.0))
                     .gap(px(t.space.s2))
                     .child(
@@ -882,7 +893,7 @@ impl Render for DesignPreview {
                         .variant(TextVariant::Label)
                         .text_color(color(secondary)),
                 )
-                .child(row(t).gap(px(t.space.s2)).children(swatches))
+                .child(row(t, dir).gap(px(t.space.s2)).children(swatches))
         });
 
         let texts = TextVariant::ALL.map(|variant| {
@@ -890,10 +901,11 @@ impl Render for DesignPreview {
                 format!("{} {}", variant.name(), variant.typography(t).size),
                 secondary,
                 t,
+                dir,
             )
             .child(text("다람쥐 헌 쳇바퀴에 타고파. The quick brown fox 123").variant(variant))
         });
-        let links = labelled("link", secondary, t)
+        let links = labelled("link", secondary, t, dir)
             .typography(t.typography.body)
             .child(Link::new("link-plain", "Forgot your password?").on_click(|_, _, _| {}))
             .child(
@@ -904,10 +916,13 @@ impl Render for DesignPreview {
             .child(Link::new("link-disabled", "Download the report").disabled(true));
         // GPUI cannot lay an element out inside a run of text, so the sentence is laid out as
         // a row of its pieces, which wraps between them and not inside them.
-        let link_in_text = labelled("link in text", secondary, t).child(
+        let link_in_text = labelled("link in text", secondary, t, dir).child(
             div()
                 .flex()
                 .flex_wrap()
+                // The sentence is English, whose words keep their order right to left; it lines
+                // up with the right edge, as the other samples do.
+                .when(dir.is_rtl(), |sentence| sentence.justify_end())
                 .typography(t.typography.body)
                 .text_color(color(colors.text_primary))
                 .child("Read the ")
@@ -952,7 +967,7 @@ impl Render for DesignPreview {
         );
 
         let buttons = VARIANTS.map(|(name, variant)| {
-            labelled(name, secondary, t)
+            labelled(name, secondary, t, dir)
                 .child(
                     button((name, 0usize), "Save")
                         .variant(variant)
@@ -981,7 +996,7 @@ impl Render for DesignPreview {
                         .loading(true),
                 )
         });
-        let icon_buttons = labelled("icons", secondary, t)
+        let icon_buttons = labelled("icons", secondary, t, dir)
             .child(
                 button("icon-sm", "New")
                     .variant(ButtonVariant::Primary)
@@ -1022,7 +1037,7 @@ impl Render for DesignPreview {
                     .icon_start(tokens::Icon::ListFilter)
                     .loading(true),
             );
-        let toggles = labelled("selected", secondary, t)
+        let toggles = labelled("selected", secondary, t, dir)
             .child(
                 button("like", "Like")
                     .variant(ButtonVariant::Secondary)
@@ -1080,14 +1095,14 @@ impl Render for DesignPreview {
             let settings = |index: usize, label: &'static str| {
                 icon_button((name, index), tokens::Icon::Settings, label).variant(variant)
             };
-            labelled(format!("icon, {name}"), secondary, t)
+            labelled(format!("icon, {name}"), secondary, t, dir)
                 .child(settings(10, "Settings, sm").control_size(ControlSize::Sm))
                 .child(settings(11, "Settings, md"))
                 .child(settings(12, "Settings, lg").control_size(ControlSize::Lg))
                 .child(settings(13, "Disabled").disabled(true))
                 .child(settings(14, "Loading").loading(true))
         });
-        let icon_toggles = labelled("icon, selected", secondary, t)
+        let icon_toggles = labelled("icon, selected", secondary, t, dir)
             .child(
                 icon_button("icon-pin", tokens::Icon::Pin, "Pin")
                     .selected(self.pinned)
@@ -1130,7 +1145,7 @@ impl Render for DesignPreview {
             );
         let tooltips = self.mark_overlay(
             PreviewOverlay::Tooltip,
-            labelled("tooltip", secondary, t)
+            labelled("tooltip", secondary, t, dir)
                 .child(
                     tooltip(
                         "tooltip-search",
@@ -1178,9 +1193,9 @@ impl Render for DesignPreview {
             None => "Enter searches.".to_owned(),
         };
 
-        let state_chips = labelled("state", secondary, t).child(
+        let state_chips = labelled("state", secondary, t, dir).child(
             // A row of its own, so the chips that wrap line up with the first ones.
-            row(t)
+            row(t, dir)
                 .flex_1()
                 .child(Chip::new("chip-unselected", "Unselected"))
                 .child(Chip::new("chip-selected", "Selected").selected(true))
@@ -1254,7 +1269,7 @@ impl Render for DesignPreview {
         };
 
         let delivery = || DELIVERY.map(|(value, label)| RadioOption::new(value, label));
-        let radio_groups = labelled("radio", secondary, t)
+        let radio_groups = labelled("radio", secondary, t, dir)
             .items_start()
             .child(
                 div().w(px(280.0)).child(
@@ -1301,10 +1316,11 @@ impl Render for DesignPreview {
         let countries = || COUNTRIES.map(|(value, label)| SelectOption::new(value, label));
         let selects = self.mark_overlay(
             PreviewOverlay::Select,
-            labelled("select", secondary, t).items_start().child(
+            labelled("select", secondary, t, dir).items_start().child(
                 div()
                     .flex_1()
                     .flex()
+                    .flex_row_in(dir)
                     .flex_wrap()
                     .gap(px(t.space.s4))
                     .child(field(
@@ -1390,61 +1406,65 @@ impl Render for DesignPreview {
         // does not change from day to day.
         let date_pickers = self.mark_overlay(
             PreviewOverlay::DatePicker,
-            labelled("date picker", secondary, t).items_start().child(
-                div()
-                    .flex_1()
-                    .flex()
-                    .flex_wrap()
-                    .gap(px(t.space.s4))
-                    .child(
-                        div().w(px(300.0)).child(
-                            DatePicker::new("due-date", "Due date")
-                                .value(self.due_date)
-                                .min(day(2026, 3, 5))
-                                .max(day(2026, 4, 20))
-                                .description("Within the current sprint.")
-                                .default_open(self.overlay == Some(PreviewOverlay::DatePicker))
-                                .on_change(cx.listener(|this, value: &NaiveDate, _, cx| {
-                                    this.due_date = *value;
-                                    cx.notify();
-                                })),
-                        ),
-                    )
-                    .child(
-                        div().w(px(300.0)).child(
-                            DatePicker::new("start-date", "Start date")
-                                .when_some(self.start_date, |picker, value| picker.value(value))
-                                .placeholder("Choose a day")
-                                .error(
-                                    self.start_date
-                                        .is_none()
-                                        .then_some("Choose when the project starts."),
-                                )
-                                .on_change(cx.listener(|this, value: &NaiveDate, _, cx| {
-                                    this.start_date = Some(*value);
-                                    cx.notify();
-                                })),
-                        ),
-                    )
-                    .child(
-                        div().w(px(300.0)).child(
-                            DatePicker::new("locked-date", "Locked")
-                                .value(day(2026, 3, 10))
-                                .disabled(true),
-                        ),
-                    ),
-            ),
-        );
-        // The same fixed days as the date pickers': a stay inside March, and a leave with no
-        // bounds and no minimum, where the same day twice is a range of one day.
-        let date_range_pickers = self.mark_overlay(
-            PreviewOverlay::DateRange,
-            labelled("date range picker", secondary, t)
+            labelled("date picker", secondary, t, dir)
                 .items_start()
                 .child(
                     div()
                         .flex_1()
                         .flex()
+                        .flex_row_in(dir)
+                        .flex_wrap()
+                        .gap(px(t.space.s4))
+                        .child(
+                            div().w(px(300.0)).child(
+                                DatePicker::new("due-date", "Due date")
+                                    .value(self.due_date)
+                                    .min(day(2026, 3, 5))
+                                    .max(day(2026, 4, 20))
+                                    .description("Within the current sprint.")
+                                    .default_open(self.overlay == Some(PreviewOverlay::DatePicker))
+                                    .on_change(cx.listener(|this, value: &NaiveDate, _, cx| {
+                                        this.due_date = *value;
+                                        cx.notify();
+                                    })),
+                            ),
+                        )
+                        .child(
+                            div().w(px(300.0)).child(
+                                DatePicker::new("start-date", "Start date")
+                                    .when_some(self.start_date, |picker, value| picker.value(value))
+                                    .placeholder("Choose a day")
+                                    .error(
+                                        self.start_date
+                                            .is_none()
+                                            .then_some("Choose when the project starts."),
+                                    )
+                                    .on_change(cx.listener(|this, value: &NaiveDate, _, cx| {
+                                        this.start_date = Some(*value);
+                                        cx.notify();
+                                    })),
+                            ),
+                        )
+                        .child(
+                            div().w(px(300.0)).child(
+                                DatePicker::new("locked-date", "Locked")
+                                    .value(day(2026, 3, 10))
+                                    .disabled(true),
+                            ),
+                        ),
+                ),
+        );
+        // The same fixed days as the date pickers': a stay inside March, and a leave with no
+        // bounds and no minimum, where the same day twice is a range of one day.
+        let date_range_pickers = self.mark_overlay(
+            PreviewOverlay::DateRange,
+            labelled("date range picker", secondary, t, dir)
+                .items_start()
+                .child(
+                    div()
+                        .flex_1()
+                        .flex()
+                        .flex_row_in(dir)
                         .flex_wrap()
                         .gap(px(t.space.s4))
                         .child(
@@ -1492,53 +1512,56 @@ impl Render for DesignPreview {
         );
         // The times of the working day, half an hour apart; any quarter of an hour; and a locked
         // one.
-        let time_pickers = labelled("time picker", secondary, t).items_start().child(
-            div()
-                .flex_1()
-                .flex()
-                .flex_wrap()
-                .gap(px(t.space.s4))
-                .child(
-                    div().w(px(300.0)).child(
-                        TimePicker::new("reminder-time", "Reminder time")
-                            .value(self.reminder_time.clone())
-                            .min("08:00")
-                            .max("20:00")
-                            .description("Every half hour, through the working day.")
-                            .on_change(cx.listener(|this, value: &SharedString, _, cx| {
-                                this.reminder_time = value.clone();
-                                cx.notify();
-                            })),
+        let time_pickers = labelled("time picker", secondary, t, dir)
+            .items_start()
+            .child(
+                div()
+                    .flex_1()
+                    .flex()
+                    .flex_row_in(dir)
+                    .flex_wrap()
+                    .gap(px(t.space.s4))
+                    .child(
+                        div().w(px(300.0)).child(
+                            TimePicker::new("reminder-time", "Reminder time")
+                                .value(self.reminder_time.clone())
+                                .min("08:00")
+                                .max("20:00")
+                                .description("Every half hour, through the working day.")
+                                .on_change(cx.listener(|this, value: &SharedString, _, cx| {
+                                    this.reminder_time = value.clone();
+                                    cx.notify();
+                                })),
+                        ),
+                    )
+                    .child(
+                        div().w(px(300.0)).child(
+                            TimePicker::new("meeting-time", "Meeting time")
+                                .when_some(self.meeting_time.clone(), |picker, value| {
+                                    picker.value(value)
+                                })
+                                .step(15)
+                                .placeholder("Choose a time")
+                                .error(
+                                    self.meeting_time
+                                        .is_none()
+                                        .then_some("Choose when the meeting starts."),
+                                )
+                                .on_change(cx.listener(|this, value: &SharedString, _, cx| {
+                                    this.meeting_time = Some(value.clone());
+                                    cx.notify();
+                                })),
+                        ),
+                    )
+                    .child(
+                        div().w(px(300.0)).child(
+                            TimePicker::new("locked-time", "Locked time")
+                                .value("09:00")
+                                .disabled(true),
+                        ),
                     ),
-                )
-                .child(
-                    div().w(px(300.0)).child(
-                        TimePicker::new("meeting-time", "Meeting time")
-                            .when_some(self.meeting_time.clone(), |picker, value| {
-                                picker.value(value)
-                            })
-                            .step(15)
-                            .placeholder("Choose a time")
-                            .error(
-                                self.meeting_time
-                                    .is_none()
-                                    .then_some("Choose when the meeting starts."),
-                            )
-                            .on_change(cx.listener(|this, value: &SharedString, _, cx| {
-                                this.meeting_time = Some(value.clone());
-                                cx.notify();
-                            })),
-                    ),
-                )
-                .child(
-                    div().w(px(300.0)).child(
-                        TimePicker::new("locked-time", "Locked time")
-                            .value("09:00")
-                            .disabled(true),
-                    ),
-                ),
-        );
-        let sliders = labelled("slider", secondary, t)
+            );
+        let sliders = labelled("slider", secondary, t, dir)
             .items_start()
             .child(
                 div().w(px(240.0)).child(
@@ -1585,7 +1608,7 @@ impl Render for DesignPreview {
                         .text_color(color(secondary)),
                 )
         };
-        let ratios = labelled("ratio", secondary, t)
+        let ratios = labelled("ratio", secondary, t, dir)
             .items_start()
             .child(shot(
                 176.0,
@@ -1615,7 +1638,7 @@ impl Render for DesignPreview {
                     .src(picture.clone())
                     .ratio(ThumbnailRatio::Ratio9x16),
             ));
-        let thumbnail_states = labelled("state", secondary, t)
+        let thumbnail_states = labelled("state", secondary, t, dir)
             .items_start()
             .child(shot(
                 176.0,
@@ -1667,7 +1690,7 @@ impl Render for DesignPreview {
                 cx.notify();
             })
         };
-        let media_cards = row(t)
+        let media_cards = row(t, dir)
             .items_start()
             .gap(px(t.space.s4))
             .child(
@@ -1728,6 +1751,7 @@ impl Render for DesignPreview {
                 (
                     div()
                         .flex()
+                        .flex_row_in(dir)
                         .items_center()
                         .gap(px(t.space.s2))
                         .px(px(t.space.s2))
@@ -1735,6 +1759,7 @@ impl Render for DesignPreview {
                         .child(text("Acme").variant(TextVariant::Label)),
                     div()
                         .flex()
+                        .flex_row_in(dir)
                         .items_center()
                         .gap(px(t.space.s2))
                         .px(px(t.space.s2))
@@ -1761,6 +1786,7 @@ impl Render for DesignPreview {
         let in_frame = |sidebar: Sidebar, width: f32| {
             div()
                 .flex()
+                .flex_row_in(dir)
                 .h(px(420.0))
                 .w(px(width))
                 .rounded(px(t.radius.md))
@@ -1906,6 +1932,7 @@ impl Render for DesignPreview {
         let on_picture = |mode: tokens::Mode, badge: Badge| {
             div()
                 .flex()
+                .flex_row_in(dir)
                 .items_end()
                 .justify_end()
                 .w(px(140.0))
@@ -1932,7 +1959,7 @@ impl Render for DesignPreview {
                 .dismiss_label("Dismiss the storage warning")
                 .into_any_element()
         } else {
-            row(t)
+            row(t, dir)
                 .child(
                     button("banner-restore", "Show the dismissed banner")
                         .variant(ButtonVariant::Ghost)
@@ -2017,10 +2044,10 @@ impl Render for DesignPreview {
             )
             .child(
                 section("Space, radius, size", t)
-                    .child(labelled("space", secondary, t).children(spaces))
-                    .child(labelled("radius", secondary, t).children(radii))
+                    .child(labelled("space", secondary, t, dir).children(spaces))
+                    .child(labelled("radius", secondary, t, dir).children(radii))
                     .child(
-                        labelled("control", secondary, t)
+                        labelled("control", secondary, t, dir)
                             .child(text(sizes).variant(TextVariant::Detail)),
                     ),
             )
@@ -2029,13 +2056,14 @@ impl Render for DesignPreview {
                     .child(
                         div()
                             .flex()
+                            .flex_row_in(dir)
                             .flex_wrap()
                             .gap(px(t.space.s4))
                             .children(tokens::Icon::ALL.map(|name| icon(name).icon_size(IconSize::Md))),
                     )
                     .child(
-                        labelled("sizes", secondary, t).child(
-                            div().flex().items_end().gap(px(t.space.s3)).children(
+                        labelled("sizes", secondary, t, dir).child(
+                            div().flex().flex_row_in(dir).items_end().gap(px(t.space.s3)).children(
                                 [
                                     IconSize::Xs,
                                     IconSize::Sm,
@@ -2048,10 +2076,11 @@ impl Render for DesignPreview {
                         ),
                     )
                     .child(
-                        labelled("filled", secondary, t).child(
+                        labelled("filled", secondary, t, dir).child(
                             // Icons made of closed shapes, which is what the filled drawing is for.
                             div()
                                 .flex()
+                                .flex_row_in(dir)
                                 .items_center()
                                 .gap(px(t.space.s3))
                                 .children(
@@ -2065,6 +2094,7 @@ impl Render for DesignPreview {
                                     .map(|name| {
                                         div()
                                             .flex()
+                                            .flex_row_in(dir)
                                             .gap(px(t.space.s1))
                                             .child(icon(name).icon_size(IconSize::Md))
                                             .child(icon_filled(name).icon_size(IconSize::Md))
@@ -2129,7 +2159,7 @@ impl Render for DesignPreview {
             .child(
                 section("Selection", t)
                     .child(
-                        labelled("switch", secondary, t)
+                        labelled("switch", secondary, t, dir)
                             .child(
                                 switch("notifications", self.notifications)
                                     .label("Notifications")
@@ -2142,7 +2172,7 @@ impl Render for DesignPreview {
                             .child(switch("switch-locked", true).label("Locked").disabled(true)),
                     )
                     .child(
-                        labelled("checkbox", secondary, t)
+                        labelled("checkbox", secondary, t, dir)
                             .child(
                                 checkbox("remember", self.remember)
                                     .label("Remember me")
@@ -2159,7 +2189,7 @@ impl Render for DesignPreview {
                             ),
                     )
                     .child(
-                        labelled("segmented", secondary, t).child(
+                        labelled("segmented", secondary, t, dir).child(
                             SegmentedControl::new("view", VIEWS)
                                 .label("Calendar view")
                                 .selected(self.view)
@@ -2173,7 +2203,7 @@ impl Render for DesignPreview {
             )
             .child(
                 section("Chips", t).child(state_chips).child(
-                    labelled("bar", secondary, t).child(
+                    labelled("bar", secondary, t, dir).child(
                         // Narrower than its chips, so the row has to scroll.
                         div().flex_1().min_w_0().max_w(px(448.0)).child(
                             ChipBar::new("filters", "Filter the tasks").children(filter_chips),
@@ -2214,7 +2244,7 @@ impl Render for DesignPreview {
             )
             .child(
                 section("Navigation", t)
-                    .child(labelled("breadcrumb", secondary, t).child(Breadcrumb::new(
+                    .child(labelled("breadcrumb", secondary, t, dir).child(Breadcrumb::new(
                         "breadcrumb",
                         [
                             BreadcrumbItem::new("Home").on_click(|_, _, _| {}),
@@ -2223,7 +2253,7 @@ impl Render for DesignPreview {
                         ],
                     )))
                     .child(
-                        labelled("wrapping", secondary, t).child(
+                        labelled("wrapping", secondary, t, dir).child(
                             // Narrower than the trail, so it wraps between places.
                             div().w(px(224.0)).child(Breadcrumb::new(
                                 "breadcrumb-wrapping",
@@ -2237,25 +2267,25 @@ impl Render for DesignPreview {
                         ),
                     )
                     .child(
-                        labelled("pagination", secondary, t).child(
+                        labelled("pagination", secondary, t, dir).child(
                             Pagination::new("pagination", 12)
                                 .value(self.results)
                                 .on_change(on_results),
                         ),
                     )
                     .child(
-                        labelled("near the end", secondary, t)
+                        labelled("near the end", secondary, t, dir)
                             .child(Pagination::new("pagination-end", 12).value(11)),
                     )
                     .child(
-                        labelled("few pages", secondary, t)
+                        labelled("few pages", secondary, t, dir)
                             .child(Pagination::new("pagination-few", 3).value(1)),
                     ),
             )
             .child(
                 section("Badges", t)
                     .child(
-                        labelled("tone", secondary, t)
+                        labelled("tone", secondary, t, dir)
                             .child(Badge::new("neutral"))
                             .child(Badge::new("accent").tone(BadgeTone::Accent))
                             .child(Badge::new("success").tone(BadgeTone::Success))
@@ -2263,13 +2293,13 @@ impl Render for DesignPreview {
                             .child(Badge::new("danger").tone(BadgeTone::Danger)),
                     )
                     .child(
-                        labelled("dot", secondary, t)
+                        labelled("dot", secondary, t, dir)
                             .child(Badge::new("Online").tone(BadgeTone::Success).dot())
                             .child(Badge::new("Connecting").tone(BadgeTone::Warning).dot())
                             .child(Badge::new("Offline").tone(BadgeTone::Danger).dot()),
                     )
                     .child(
-                        labelled("icon", secondary, t)
+                        labelled("icon", secondary, t, dir)
                             .child(
                                 Badge::new("Verified")
                                     .tone(BadgeTone::Success)
@@ -2283,7 +2313,7 @@ impl Render for DesignPreview {
                             ),
                     )
                     .child(
-                        labelled("overlay", secondary, t)
+                        labelled("overlay", secondary, t, dir)
                             .child(on_picture(
                                 tokens::Mode::Dark,
                                 Badge::new("12:04").tone(BadgeTone::Overlay),
@@ -2296,7 +2326,7 @@ impl Render for DesignPreview {
                             )),
                     )
                     .child(
-                        labelled("count", secondary, t)
+                        labelled("count", secondary, t, dir)
                             .gap(px(t.space.s5))
                             .child(CountBadge::new("count-3", 3))
                             .child(CountBadge::new("count-120", 120))
@@ -2328,14 +2358,14 @@ impl Render for DesignPreview {
                             )
                             .child(divider(cx))
                             .child(
-                                labelled("avatar", secondary, t)
+                                labelled("avatar", secondary, t, dir)
                                     .child(Avatar::new("Ada Lovelace").avatar_size(AvatarSize::Sm))
                                     .child(Avatar::new("Ada Lovelace"))
                                     .child(Avatar::new("Grace Hopper").avatar_size(AvatarSize::Lg))
                                     .child(Avatar::new("Katherine Johnson").avatar_size(AvatarSize::Xl)),
                             )
                             .child(
-                                labelled("picture", secondary, t)
+                                labelled("picture", secondary, t, dir)
                                     .child(Avatar::new("Ada Lovelace").src(self.portrait.clone()))
                                     .child(
                                         Avatar::new("Ada Lovelace")
@@ -2350,7 +2380,7 @@ impl Render for DesignPreview {
                                     ),
                             )
                             .child(
-                                labelled("stack", secondary, t)
+                                labelled("stack", secondary, t, dir)
                                     .gap(px(t.space.s5))
                                     .child(AvatarStack::new(
                                         "stack-three",
@@ -2369,18 +2399,18 @@ impl Render for DesignPreview {
                                     ),
                             )
                             .child(
-                                labelled("progress", secondary, t)
+                                labelled("progress", secondary, t, dir)
                                     .child(div().w(px(320.0)).child(ProgressBar::new(0.6).label("Upload"))),
                             )
                             .child(
-                                labelled("spinner", secondary, t)
+                                labelled("spinner", secondary, t, dir)
                                     .child(spinner().spinner_size(SpinnerSize::Sm))
                                     .child(spinner().spinner_size(SpinnerSize::Md))
                                     .child(spinner().spinner_size(SpinnerSize::Lg).label("Loading")),
                             ),
                     )
                     .child(
-                        row(t)
+                        row(t, dir)
                             .items_start()
                             .gap(px(t.space.s4))
                             .child(
@@ -2469,19 +2499,21 @@ impl Render for DesignPreview {
                     .child(
                         // Compact rows, as in a menu or a sidebar. Click one to select it. The
                         // room above and below keeps a selected row clear of the round corners.
-                        card(cx)
-                            .w(px(260.0))
-                            .px(px(0.0))
-                            .py(px(t.space.s2))
-                            .gap(px(0.0))
-                            .children(folders),
+                        div().flex().flex_row_in(dir).child(
+                            card(cx)
+                                .w(px(260.0))
+                                .px(px(0.0))
+                                .py(px(t.space.s2))
+                                .gap(px(0.0))
+                                .children(folders),
+                        ),
                     ),
             )
             .child(
                 self.mark_overlay(
                     PreviewOverlay::Menu,
                     section("Menu", t).child(
-                        labelled("menu", secondary, t)
+                        labelled("menu", secondary, t, dir)
                             .child(report_menu)
                             .child(more_menu)
                             .child(
@@ -2491,7 +2523,7 @@ impl Render for DesignPreview {
                     )
                     .child(self.mark_overlay(
                 PreviewOverlay::Popover,
-                labelled("popover", secondary, t)
+                labelled("popover", secondary, t, dir)
                     .child(
                         Popover::new("share-popover", "Share the report")
                             .open(self.sharing)
@@ -2545,7 +2577,7 @@ impl Render for DesignPreview {
             .child(
                 section("Dialog", t)
                     .child(
-                        labelled("dialog", secondary, t)
+                        labelled("dialog", secondary, t, dir)
                             .child(
                                 button("open-delete-dialog", "Delete the report").variant(ButtonVariant::Danger).control_size(ControlSize::Md)
                                 .on_click(cx.listener(
@@ -2571,7 +2603,7 @@ impl Render for DesignPreview {
             .child(
                 section("Toast", t)
                     .child(
-                        labelled("toast", secondary, t)
+                        labelled("toast", secondary, t, dir)
                             .child(
                                 button("show-toast", "Delete a draft").variant(ButtonVariant::Secondary).control_size(ControlSize::Md)
                                 .on_click(cx.listener(
@@ -2592,7 +2624,7 @@ impl Render for DesignPreview {
                             ),
                     )
                     .child(
-                        labelled("queue", secondary, t)
+                        labelled("queue", secondary, t, dir)
                             .child(
                                 button("archive-reports", "Archive three reports")
                                     .variant(ButtonVariant::Secondary)
@@ -2632,7 +2664,7 @@ impl Render for DesignPreview {
             .child(
                 section("Skeleton", t)
                     .child(
-                        labelled("shape", secondary, t)
+                        labelled("shape", secondary, t, dir)
                             .child(
                                 div()
                                     .flex()
@@ -2657,7 +2689,8 @@ impl Render for DesignPreview {
                             ),
                     )
                     .child(
-                        card(cx).w(px(384.0)).child(
+                        // A box of its own width, at the start of the line.
+                        div().flex().flex_row_in(dir).child(card(cx).w(px(384.0)).child(
                             // The view says that it is loading, once, since the placeholders
                             // say nothing.
                             div()
@@ -2675,6 +2708,7 @@ impl Render for DesignPreview {
                                 .child(
                                     div()
                                         .flex()
+                                        .flex_row_in(dir)
                                         .items_center()
                                         .gap(px(t.space.s3))
                                         .child(
@@ -2698,7 +2732,7 @@ impl Render for DesignPreview {
                                                 ),
                                         ),
                                 ),
-                        ),
+                        )),
                     ),
             )
             .child(
@@ -2715,7 +2749,7 @@ impl Render for DesignPreview {
                             .text_color(color(secondary)),
                     )
                     .child(
-                        labelled("header", secondary, t).child(
+                        labelled("header", secondary, t, dir).child(
                             div().flex_1().child(
                                 SectionHeader::new("header-recommended", "Recommended for you")
                                     .icon(tokens::Icon::Sparkles)
@@ -2740,7 +2774,7 @@ impl Render for DesignPreview {
             .child(
                 section("Accordion", t)
                     .child(
-                        labelled("single", secondary, t).items_start().child(
+                        labelled("single", secondary, t, dir).items_start().child(
                             div().flex_1().max_w(px(560.0)).child(
                                 Accordion::new(
                                     "questions",
@@ -2759,7 +2793,7 @@ impl Render for DesignPreview {
                         ),
                     )
                     .child(
-                        labelled("multiple", secondary, t).items_start().child(
+                        labelled("multiple", secondary, t, dir).items_start().child(
                             div().flex_1().max_w(px(560.0)).child(
                                 Accordion::new(
                                     "settings",
@@ -2781,7 +2815,7 @@ impl Render for DesignPreview {
             )
             .child(
                 section("Sidebar", t).child(
-                    row(t)
+                    row(t, dir)
                         .items_start()
                         .gap(px(t.space.s4))
                         .child(in_frame(sidebar("sidebar-open", false), 460.0))
@@ -2794,6 +2828,7 @@ impl Render for DesignPreview {
             .size_full()
             .bg(color(colors.background_base))
             .text_color(color(colors.text_primary))
+            .text_start_in(dir)
             .child(
                 div()
                     .id("design-preview")

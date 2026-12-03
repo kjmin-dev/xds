@@ -13,6 +13,7 @@ mod controls;
 mod date_picker;
 mod date_range_picker;
 mod defaults;
+mod direction;
 mod labels;
 mod link;
 mod navigation;
@@ -45,6 +46,7 @@ pub use defaults::{
     IconButtonDefaults, IconDefaults, MediaCardDefaults, SkeletonDefaults, SpinnerDefaults,
     TextDefaults, ThumbnailDefaults, defaults, set_defaults,
 };
+pub use direction::{Direction, DirectionalExt, direction, set_direction};
 pub use labels::{Labels, labels, set_labels};
 pub use link::Link;
 pub use navigation::{Sidebar, SidebarItem, SidebarSection};

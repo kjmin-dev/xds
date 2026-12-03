@@ -30,6 +30,8 @@ struct Options {
     design: bool,
     mode: Option<acme_tokens::Mode>,
     contrast: Option<acme_tokens::Contrast>,
+    /// Right to left or left to right, whatever the system's language.
+    direction: Option<acme_ui::Direction>,
     /// How far down the design preview starts.
     scroll: f32,
     /// An overlay the design preview starts with open.
@@ -67,11 +69,20 @@ impl Options {
         } else {
             None
         };
+        // Without either, the components take the direction of the system's language.
+        let direction = if has("--rtl") {
+            Some(acme_ui::Direction::Rtl)
+        } else if has("--ltr") {
+            Some(acme_ui::Direction::Ltr)
+        } else {
+            None
+        };
         Ok(Self {
             // An overlay only opens in the preview, so asking for one asks for the preview.
             design: has("--design") || open.is_some(),
             mode,
             contrast,
+            direction,
             scroll,
             open,
             exit_after,
@@ -98,6 +109,9 @@ fn main() {
         }
         if let Some(contrast) = options.contrast {
             acme_ui::set_contrast(contrast, cx);
+        }
+        if let Some(direction) = options.direction {
+            acme_ui::set_direction(direction, cx);
         }
         if options.design {
             acme_ui::DesignPreview::open_scripted(options.scroll, options.open, cx);

@@ -49,7 +49,16 @@ export function TabBar<Key extends string>({
         aria-label={item.label}
         aria-selected={selected}
         onPress={() => onChange(item.key)}
-        style={[styles.item, selected && { backgroundColor: colors.tabBarSelectedBackground }]}
+        style={({ pressed }) => [
+          styles.item,
+          selected
+            ? {
+                backgroundColor: pressed
+                  ? colors.accentSubtlePressed
+                  : colors.tabBarSelectedBackground,
+              }
+            : pressed && { backgroundColor: colors.controlHover },
+        ]}
       >
         <View style={styles.icon}>{item.icon(color)}</View>
         <Text numberOfLines={1} style={[typography.footnote, { color }]}>

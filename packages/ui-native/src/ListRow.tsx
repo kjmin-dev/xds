@@ -63,7 +63,11 @@ export function ListRow({
         {...(selected && !onPress ? { accessible: true, "aria-selected": selected } : {})}
         style={styles.text}
       >
-        <Text variant={titleVariant} tone={disabled ? "secondary" : "primary"}>
+        <Text
+          variant={titleVariant}
+          tone="inherit"
+          style={{ color: disabled ? colors.textDisabled : colors.textPrimary }}
+        >
           {title}
         </Text>
         {description && (

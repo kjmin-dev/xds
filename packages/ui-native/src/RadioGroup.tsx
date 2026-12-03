@@ -78,7 +78,10 @@ export function RadioGroup<Value extends string>({
               onPress={() => {
                 if (!checked) onChange(option.value);
               }}
-              style={styles.option}
+              style={({ pressed }) => [
+                styles.option,
+                pressed && { backgroundColor: colors.listRowBackgroundPressed },
+              ]}
             >
               <View style={styles.row}>
                 <View
@@ -138,6 +141,7 @@ const useStyles = themed(({ radius, space, size }) => {
     option: {
       minHeight: control.targetMin,
       justifyContent: "center",
+      borderRadius: radius.md,
     },
     row: {
       flexDirection: "row",

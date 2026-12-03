@@ -25,7 +25,7 @@ export type ToastProps = {
   action?: { label: string; onPress: () => void };
   /** How long the toast stays, in milliseconds. 0 keeps it until `open` is false. */
   duration?: number;
-  /** Put on the component's root view, after its own style. */
+  /** Put on the toast's surface, after its own look. Where it sits and how it moves stay its own. */
   style?: StyleProp<ViewStyle>;
 };
 
@@ -76,30 +76,28 @@ export function Toast({ open, onClose, message, action, duration: given, style }
   return (
     <Animated.View
       style={[
-        [
-          styles.layer,
-          {
-            bottom: insets.bottom + space[4],
-            start: insets.left + space[4],
-            end: insets.right + space[4],
-            opacity: progress,
-            transform: [
-              {
-                translateY: progress.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [space[4], 0],
-                }),
-              },
-            ],
-          },
-        ],
-        style,
+        styles.layer,
+        {
+          bottom: insets.bottom + space[4],
+          // Safe-area insets are physical edges, not reading-direction start and end.
+          left: insets.left + space[4],
+          right: insets.right + space[4],
+          opacity: progress,
+          transform: [
+            {
+              translateY: progress.interpolate({
+                inputRange: [0, 1],
+                outputRange: [space[4], 0],
+              }),
+            },
+          ],
+        },
       ]}
     >
       <Animated.View
         role="status"
         aria-live="polite"
-        style={[styles.toast, { backgroundColor: colors.toastBackground }]}
+        style={[styles.toast, { backgroundColor: colors.toastBackground }, style]}
       >
         <Text variant="detail" tone="inherit" style={[styles.message, { color: colors.toastText }]}>
           {message}
@@ -111,7 +109,7 @@ export function Toast({ open, onClose, message, action, duration: given, style }
               action.onPress();
               onClose();
             }}
-            style={styles.action}
+            style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
           >
             <Text variant="label" tone="inherit" style={{ color: colors.toastAction }}>
               {action.label}
@@ -161,6 +159,9 @@ const useStyles = themed(({ radius, shadow, space, typography, size }) => {
       paddingHorizontal: space[2],
       marginVertical: -(control.targetMin - typography.detail.lineHeight) / 2,
       marginEnd: -space[2],
+    },
+    actionPressed: {
+      opacity: 0.7,
     },
   });
 });

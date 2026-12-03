@@ -53,8 +53,15 @@ const subscribe = (changed: () => void) => {
   const subscription = settings?.addListener("change", changed);
   return () => subscription?.remove();
 };
-// The blurred material needs the blur and the gradient; without them only the opaque one is left.
-const allowed = () => (blur && gradient ? (settings?.allowed() ?? false) : false);
+const isNativeGlassAvailable = () =>
+  Platform.OS === "ios" &&
+  effect !== undefined &&
+  effect.isLiquidGlassAvailable() &&
+  effect.isGlassEffectAPIAvailable();
+
+// Native iOS 26 glass uses expo-glass-effect alone; the blurred fallback needs blur and gradient.
+const allowed = () =>
+  isNativeGlassAvailable() || (blur && gradient) ? (settings?.allowed() ?? false) : false;
 
 type Target = ComponentRef<typeof View>;
 const Scene = createContext<
@@ -122,17 +129,15 @@ export function GlassMaterial({ corners, sheet, style, children, ...props }: Mat
   // UIKit samples everything behind this view. While a modal sheet is visible, flatten the
   // earlier materials so it samples the same dimmed, single-layer backdrop the reader sees.
   const covered = scene?.topSheet !== undefined && scene.topSheet !== id;
-  const native =
-    Platform.OS === "ios" &&
-    effect !== undefined &&
-    effect.isLiquidGlassAvailable() &&
-    effect.isGlassEffectAPIAvailable();
-  const tier = glassTier(
+  const native = isNativeGlassAvailable();
+  const rawTier = glassTier(
     Boolean(scene?.allowed && !covered),
     Boolean(scene?.target.current),
     native,
     preview?.requested,
   );
+  // Without blur and gradient peers, a requested blur tier falls back to the opaque material.
+  const tier = rawTier === "blur" && !(blur && gradient) ? "solid" : rawTier;
   useEffect(() => {
     if (!covered) preview?.onResolve?.(tier, sheet ? "sheet" : "bar");
   }, [preview, tier, covered, sheet]);

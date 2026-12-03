@@ -7,6 +7,7 @@ import {
   formatDay,
   type IsoDate,
   type IsoMonth,
+  mediumFormatter,
   monthOf,
   type Weekday,
   weekday,
@@ -155,10 +156,7 @@ export function formatRange(
   if (value.start === value.end) return formatDay(value.start, locale);
   if (!intervals) return `${formatDay(value.start, locale)} – ${formatDay(value.end, locale)}`;
   const at = (day: IsoDate) => new Date(`${day}T12:00:00Z`);
-  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).formatRange(
-    at(value.start),
-    at(value.end),
-  );
+  return mediumFormatter(locale).formatRange(at(value.start), at(value.end));
 }
 
 /** The two ends over the months, "Check-in: Mar 10, 2026", with a dash for one not chosen yet. */

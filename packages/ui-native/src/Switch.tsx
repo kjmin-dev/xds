@@ -1,4 +1,11 @@
-import { Animated, Pressable, type StyleProp, StyleSheet, type ViewStyle } from "react-native";
+import {
+  Animated,
+  I18nManager,
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  type ViewStyle,
+} from "react-native";
 import { useSpring } from "./motion.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
@@ -42,6 +49,8 @@ export function Switch({
       : colors.switchTrack;
   // The track is shorter than the smallest target, so the press area reaches past it.
   const slop = Math.max(0, (control.targetMin - control.switchHeight) / 2);
+  // In RTL the thumb rests at the right edge of the track, so moving on travels left (negative X).
+  const travel = (I18nManager.isRTL ? -1 : 1) * (control.switchWidth - control.switchHeight);
 
   return (
     <Pressable
@@ -64,7 +73,7 @@ export function Switch({
                 {
                   translateX: position.interpolate({
                     inputRange: [0, 1],
-                    outputRange: [0, control.switchWidth - control.switchHeight],
+                    outputRange: [0, travel],
                   }),
                 },
               ],

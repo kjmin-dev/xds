@@ -14,7 +14,13 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassMaterial, type Surface } from "./Glass";
 import { PreviewGlassTier } from "./glassPreview.ts";
-import { useAnimated, useLatest, usePanHandlers, useReducedMotion } from "./motion.ts";
+import {
+  useAnimated,
+  useKeyboardHeight,
+  useLatest,
+  usePanHandlers,
+  useReducedMotion,
+} from "./motion.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { type Theme, themed, useColors, useTheme } from "./theme.ts";
@@ -78,6 +84,7 @@ function Sheet({
   const progress = useAnimated(1);
   const [mounted, setMounted] = useState(open);
   const [height, setHeight] = useState(windowHeight);
+  const keyboard = useKeyboardHeight(mounted);
 
   // Each drag that let go asking to close counts here, so that the effect below runs again
   // even when the owner keeps the sheet open, and puts it back in place.
@@ -100,23 +107,26 @@ function Sheet({
     });
   }, [motion, open, progress, reduced, releases, onSheetEvent]);
 
-  const bottom = Math.max(insets.bottom, space[2]);
+  const bottom = keyboard > 0 ? keyboard + space[2] : Math.max(insets.bottom, space[2]);
   // A tall sheet stops short of the status bar, with the margin it keeps from the other edges.
-  const tallHeight = Math.min(
-    windowHeight * TALL_SHARE,
-    windowHeight - insets.top - space[2] - bottom,
-  );
+  const maxAvailableHeight = Math.max(0, windowHeight - insets.top - space[2] - bottom);
+  const tallHeight = Math.min(windowHeight * TALL_SHARE, maxAvailableHeight);
   // How far the sheet moves from open to gone, which a drag divides to move `progress`.
-  const travel = height + insets.bottom + space[4];
+  const travel = height + Math.max(insets.bottom, keyboard) + space[4];
   // The responder is created once, so it reads what changes through refs.
   const latestRef = useLatest({ travel, height, reduced, onClose, motion });
   const drag = useRef({
-    // Where `progress` was when the sheet took the gesture: it may still be rising.
-    from: 0,
+    // Where `progress` was when the sheet took the gesture: undefined while `stopAnimation` is in flight.
+    from: undefined as number | undefined,
     // Whether the gesture moves the sheet: unknown until the finger has gone DRAG_SLOP.
     down: undefined as boolean | undefined,
-    // Whether the sheet has seen the gesture move since it was granted.
-    moved: false,
+    // Whether `stopAnimation` has been started for this drag.
+    stopping: false,
+    // Finger travel when the downward drag began, and its latest travel while waiting on `stopAnimation`.
+    startDy: 0,
+    dy: 0,
+    // Bumped on grant/release so a late `stopAnimation` callback from a prior gesture is ignored.
+    gestureId: 0,
   });
   const panHandlers = usePanHandlers(() => ({
     // The Modal around the sheet takes every touch nothing inside it takes, and then never
@@ -139,25 +149,41 @@ function Sheet({
     // React Native grants before it asks the current responder to let go, so this may run for
     // a gesture the sheet then does not get: what the sheet does waits for the first move.
     onPanResponderGrant: () => {
-      drag.current.moved = false;
+      drag.current.gestureId += 1;
+      drag.current.from = undefined;
+      drag.current.stopping = false;
+      drag.current.startDy = 0;
+      drag.current.dy = 0;
     },
     onPanResponderMove: (_, gesture) => {
-      if (!drag.current.moved) {
-        drag.current.moved = true;
-        drag.current.from = 0;
-        progress.stopAnimation((value) => {
-          drag.current.from = value;
-        });
-      }
       if (drag.current.down === undefined && Math.hypot(gesture.dx, gesture.dy) > DRAG_SLOP)
         drag.current.down = isDragDown(gesture);
       if (!drag.current.down) return;
+      drag.current.dy = gesture.dy;
+      if (!drag.current.stopping) {
+        drag.current.stopping = true;
+        drag.current.startDy = gesture.dy;
+        const id = drag.current.gestureId;
+        progress.stopAnimation((value) => {
+          if (drag.current.gestureId !== id) return;
+          drag.current.from = value;
+          const { travel } = latestRef.current;
+          progress.setValue(
+            clamp(value + Math.max(0, drag.current.dy - drag.current.startDy) / travel),
+          );
+        });
+        return;
+      }
+      if (drag.current.from === undefined) return;
       const { travel } = latestRef.current;
-      progress.setValue(clamp(drag.current.from + Math.max(0, gesture.dy) / travel));
+      progress.setValue(
+        clamp(drag.current.from + Math.max(0, gesture.dy - drag.current.startDy) / travel),
+      );
     },
     // Once the sheet moves with the finger, nothing else takes the gesture from it.
     onPanResponderTerminationRequest: () => drag.current.down !== true,
     onPanResponderRelease: (_, gesture) => {
+      drag.current.gestureId += 1;
       if (!drag.current.down) return;
       // A quarter of the way down, or a quick flick, is a decision to close.
       const { height, reduced, onClose, motion } = latestRef.current;
@@ -169,6 +195,7 @@ function Sheet({
       }
     },
     onPanResponderTerminate: () => {
+      drag.current.gestureId += 1;
       if (drag.current.down) settle(progress, latestRef.current.reduced, latestRef.current.motion);
     },
   }));
@@ -217,6 +244,7 @@ function Sheet({
         // React Native 0.88 turns `aria-modal` into VoiceOver's modal flag on a Pressable only,
         // not on a View, so the sheet keeps the older prop.
         accessibilityViewIsModal
+        onAccessibilityEscape={onClose}
         {...panHandlers}
         onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
         style={[
@@ -226,6 +254,7 @@ function Sheet({
           {
             bottom,
             ...(tall && { height: tallHeight }),
+            ...(keyboard > 0 && !tall && { maxHeight: maxAvailableHeight }),
             ...(surface === "solid" && { backgroundColor: colors.sheetBackground }),
             transform: [
               {

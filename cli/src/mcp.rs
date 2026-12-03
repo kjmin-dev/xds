@@ -20,6 +20,7 @@ use crate::error::Error;
 use crate::inspect::{self, ComponentsArgs, ContrastArgs, DoctorArgs, TokensArgs};
 use crate::output::Out;
 use crate::style::Style;
+use crate::upgrade::{self, UpgradeArgs};
 
 /// What a tool sends back: the command's JSON result, or its error message.
 fn reply(result: crate::error::Result<Value>) -> CallToolResult {
@@ -125,6 +126,16 @@ struct RemoveRequest {
     targets: Vec<String>,
     project: Option<PathBuf>,
     /// Delete and rewrite the files. Without it this is a dry run.
+    #[serde(default)]
+    write: bool,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct UpgradeRequest {
+    project: Option<PathBuf>,
+    /// The xds binary of the version in the project's .xds.json, instead of its GitHub release.
+    from: Option<PathBuf>,
+    /// Write the files. Without it this is a dry run.
     #[serde(default)]
     write: bool,
 }
@@ -367,6 +378,21 @@ impl Server {
             &RemoveArgs {
                 targets: request.targets,
                 project: request.project,
+                dry_run: !request.write,
+            },
+            out(),
+        ))
+    }
+
+    #[tool(
+        description = "Bring a project to this version of xds, keeping the files it changed. Dry \
+                       run unless `write` is true."
+    )]
+    fn upgrade(&self, Parameters(request): Parameters<UpgradeRequest>) -> CallToolResult {
+        reply(upgrade::upgrade(
+            &UpgradeArgs {
+                project: request.project,
+                from: request.from,
                 dry_run: !request.write,
             },
             out(),

@@ -39,6 +39,7 @@ xds create my-app --name orbit --targets web-react,kotlin-compose --theme ocean
 xds create orbit-desktop --name orbit --targets desktop-electron --wrap web-vue
 xds add desktop-gpui          # add a client later
 xds remove desktop-gpui       # or take one out
+xds upgrade                   # bring the project to this version of xds (xds diff shows how)
 xds theme sunset              # change the theme later
 ```
 

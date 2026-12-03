@@ -19,6 +19,7 @@ mod render;
 mod style;
 mod template;
 mod theme;
+mod upgrade;
 
 #[cfg(test)]
 mod tests;
@@ -81,6 +82,11 @@ enum Command {
     ExportTheme(check_theme::ExportArgs),
     /// Check a project: its record, its tokens, and whether the generated files are current
     Doctor(DoctorArgs),
+    /// Bring a project to this version of xds: the files it left as xds wrote them take the new
+    /// ones, and a file it changed gets the new one beside it
+    Upgrade(upgrade::UpgradeArgs),
+    /// Show what `xds upgrade` would change in a project, file by file
+    Diff(upgrade::DiffArgs),
     /// Copy React components from the app's @xds/react into the app, as its own sources
     Eject(eject::Args),
     /// The A2UI catalogs that describe the components to an agent
@@ -132,6 +138,8 @@ fn main() -> ExitCode {
         Command::CheckTheme(args) => check_theme::run(args, out),
         Command::ExportTheme(args) => check_theme::export(args, out),
         Command::Doctor(args) => inspect::doctor(args, out),
+        Command::Upgrade(args) => upgrade::upgrade(args, out),
+        Command::Diff(args) => upgrade::diff(args, out),
         Command::Eject(args) => eject::run(args, out),
         Command::A2ui(command) => a2ui::run(command, out),
         // The protocol owns stdout until the client hangs up; there is no result to print.

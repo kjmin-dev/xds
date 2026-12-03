@@ -233,6 +233,37 @@ It compares the template's output with and without the targets, as `add` does:
 
 A project keeps at least one target, and a web target cannot go while a desktop shell runs it: remove the shell with it, or point the shell at another web app first. Removing a target and then adding it again gives the files `create` would have.
 
+### `xds upgrade` and `xds diff`
+
+`xds upgrade` brings a project to the template of this version of `xds`, and `xds diff` shows, file by file, what it would change. Run them from the project root, or pass `--project <dir>`.
+
+```console
+$ xds diff --name-only
+M crates/shop-ui/src/components.rs
+A crates/shop-ui/src/labels.rs
+C crates/shop-ui/src/lib.rs
+…
+$ xds upgrade
+Upgraded Shop from xds 1.0.1 to 1.1.0
+  6 added, 65 updated, 0 deleted
+
+Needs a manual merge. The project changed these files, and so did xds. The new version is next to each one:
+  crates/shop-ui/src/lib.rs  ->  crates/shop-ui/src/lib.rs.xds-new
+```
+
+A project holds what `xds` wrote and what the project has made of it since, and the record only says which version wrote it last (`xds` in `.xds.json`). So both commands make two projects the way the record says this one was made (its name, title, targets, desktop shells and theme), one with that version and one with this one, and compare the project's files with them:
+
+- A file the project left as that version wrote it takes this version's (`M`), and a file this version no longer writes is deleted (`D`). A file new in this version is added (`A`).
+- A file the project changed keeps the project's. When this version changed it too, this version's is written beside it as `<file>.xds-new` (`C`, `conflicts` in the JSON output), as `add` and `remove` do. A file this version no longer writes, but which the project changed, stays (`K`, `kept`). A file the project deleted stays deleted unless this version changed it.
+- The files the project changed and this version did not are left as they are, and counted (`own`).
+- `.xds.json` then names this version. Files `xds` did not write, such as `node_modules`, are not looked at.
+
+The other version's binary comes from its [GitHub release](https://github.com/kjmin-dev/xds/releases), checked against the checksum the release lists, as the installers check it, and kept in the user's cache directory (`~/Library/Caches/xds/releases` on macOS, `$XDG_CACHE_HOME/xds/releases` or `~/.cache/xds/releases` on Linux, `%LOCALAPPDATA%\xds\releases` on Windows) for the next time. This is the one command that uses the network, through `curl`. Without it, pass that version's binary with `--from <binary>`. A project last written by this version needs neither.
+
+A project made with a preset theme and overrides is recorded by its preset alone, so the token files its overrides changed count as the project's own changes. A theme of the project's own, in `design/themes`, is made again from that file. After an upgrade, run `mise install`, `pnpm install` and `mise run tokens`, merge any `.xds-new` file and delete it, and run `mise run check`.
+
+`xds diff` prints each difference from the project's file to what `upgrade` would leave, in the unified format of `diff -u`; for a conflict, it is the difference from the project's file to this version's. `--name-only` prints a letter and a path per file. With `--json`, each file has its `path`, `change` (`add`, `update`, `delete`, `conflict` or `kept`) and `diff`.
+
 ### `xds themes [name]`
 
 Renders a terminal preview of all available themes, or of a single named theme. See [Themes](#themes).
@@ -477,12 +508,13 @@ claude mcp add xds -- xds mcp
 | `contrast` | Computes the contrast ratio between two colors or color tokens |
 | `doctor` | Runs project health checks |
 | `create`, `add`, `remove`, `theme` | Scaffolds a project, adds or removes targets, or applies a theme |
+| `upgrade` | Brings a project to the server's version of xds, as `xds upgrade` does; its report lists what would change |
 | `eject`, `ejected` | Copies React components from an app's `@xds/react` into the app, or lists what was ejected |
 | `check_theme` | Checks a theme file against the token contract and every contrast pairing, as `xds check-theme` does |
 | `export_theme` | Checks a theme file and returns it for a client, in `format` `css`, `compose`, `react-native`, `gpui` or `flutter`, as `xds export-theme` does; it writes the file at `out` only with `"write": true` |
 | `a2ui_catalog` | Returns an A2UI catalog of the components, `core`, `pointer` or `touch`, as the document an agent writes messages from |
 
-Each tool returns the same JSON payload as the corresponding CLI command with `--json`. `create`, `add`, `remove`, `theme`, `eject` and `export_theme` run in dry-run mode unless `"write": true` is passed. The read-only tools accept an optional `project` directory; when omitted, they inspect the server's working directory, or fall back to the embedded template if the working directory is not a project.
+Each tool returns the same JSON payload as the corresponding CLI command with `--json`. `create`, `add`, `remove`, `upgrade`, `theme`, `eject` and `export_theme` run in dry-run mode unless `"write": true` is passed. The read-only tools accept an optional `project` directory; when omitted, they inspect the server's working directory, or fall back to the embedded template if the working directory is not a project.
 
 Agents with shell access do not need the MCP server; running the CLI commands with `--json` produces identical output.
 

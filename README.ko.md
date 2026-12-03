@@ -39,6 +39,7 @@ xds create my-app --name orbit --targets web-react,kotlin-compose --theme ocean
 xds create orbit-desktop --name orbit --targets desktop-electron --wrap web-vue
 xds add desktop-gpui          # 나중에 클라이언트 추가
 xds remove desktop-gpui       # 클라이언트 제거
+xds upgrade                   # 이 버전의 xds로 프로젝트 올리기 (xds diff로 미리 보기)
 xds theme sunset              # 나중에 테마 변경
 ```
 

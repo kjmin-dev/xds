@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **CLI** — `xds upgrade` brings a project to the template of the running version of xds, and `xds diff` shows what it would change, file by file, as `diff -u` does (`--name-only` for a letter and a path). Both make the project again with the version that last wrote it (`xds` in `.xds.json`) and with the running one, the way the record says it was made: a file the project left as written takes the new version, or goes when the new version no longer writes it; a file both changed keeps the project's, with the new version beside it as `<file>.xds-new`; a file the project changed that the new version no longer writes stays. The older version comes from its GitHub release, checked against its checksum and cached, or from `--from <binary>`.
+
 ## 1.1.0
 
 - **React Native library** — `@xds/react-native` 1.0.1 was not published: its release check failed on the emulator's status bar, not on the library (#91), and every other channel published 1.0.1. 1.1.0 is the first `@xds/react-native` with 1.0.1's change below, the native module that says the release's version (#87).

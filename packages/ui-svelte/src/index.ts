@@ -18,6 +18,7 @@ export {
   type BreadcrumbProps,
   default as Breadcrumb,
 } from "./Breadcrumb.svelte";
+export { default as Pagination, type PaginationProps } from "./Pagination.svelte";
 export {
   default as Button,
   type ButtonProps,

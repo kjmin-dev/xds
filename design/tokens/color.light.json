@@ -605,6 +605,37 @@
         "$description": "The place the person is at, the last of the trail. Not a link, so not in the link color."
       }
     },
+    "pagination": {
+      "text": {
+        "$value": "{color.text.primary}",
+        "$description": "A page number, and the chevron of a step."
+      },
+      "background-hover": {
+        "$value": "{color.control.default}",
+        "$description": "A page or a step has no fill until it is hovered, as a ghost button."
+      },
+      "background-pressed": {
+        "$value": "{color.control.hover}"
+      },
+      "background-current": {
+        "$value": "{color.accent.subtle}",
+        "$description": "The page shown. The accent outline marks it too, so it does not depend on the fill alone."
+      },
+      "border-current": {
+        "$value": "{color.accent.default}"
+      },
+      "text-current": {
+        "$value": "{color.text.primary}"
+      },
+      "text-disabled": {
+        "$value": "{color.text.disabled}",
+        "$description": "A step with no page to go to: back on the first page, on on the last."
+      },
+      "gap": {
+        "$value": "{color.text.secondary}",
+        "$description": "The ellipsis that stands for the pages left out."
+      }
+    },
     "tabs": {
       "border": {
         "$value": "{color.border.default}",

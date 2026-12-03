@@ -44,6 +44,7 @@ import {
   ListRow,
   MediaCard,
   Menu,
+  Pagination,
   type MenuItem,
   ProgressBar,
   RadioGroup,
@@ -276,6 +277,7 @@ export default function Design() {
   const [value, setValue] = useState("");
   const [notifications, setNotifications] = useState(true);
   const [agreed, setAgreed] = useState(true);
+  const [results, setResults] = useState(4);
   const [view, setView] = useState<(typeof VIEWS)[number]["value"]>("week");
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("home");
   const [starred, setStarred] = useState(true);
@@ -987,6 +989,9 @@ export default function Design() {
           ]}
         />
       </View>
+      <Pagination count={12} value={results} onChange={setResults} />
+      <Pagination count={12} value={11} onChange={() => {}} />
+      <Pagination count={3} value={1} onChange={() => {}} />
     </Section>,
 
     <Section key="menu" title="Menu">

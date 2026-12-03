@@ -71,7 +71,7 @@ private val ComponentColorGroups = setOf(
     "button", "field", "badge", "banner", "card", "switch", "checkbox", "radio", "segmented",
     "chip", "tabs", "menu", "dialog", "toast", "tooltip", "skeleton", "thumbnail", "sidebar",
     "empty", "accordion", "avatar", "progress", "slider", "list", "top", "tab", "sheet", "scrim",
-    "date", "link", "breadcrumb",
+    "date", "link", "breadcrumb", "pagination",
 )
 
 // The preview has to work without a network, so the picture it shows is part of the code: a
@@ -1243,6 +1243,10 @@ private fun NavigationSection(colors: Colors, sheetOpen: Boolean) {
             ),
             Modifier.widthIn(max = 224.dp),
         )
+        var results by remember { mutableStateOf(4) }
+        Pagination(count = 12, value = results, onValueChange = { results = it })
+        Pagination(count = 12, value = 11, onValueChange = {})
+        Pagination(count = 3, value = 1, onValueChange = {})
 
         var open by remember { mutableStateOf(sheetOpen) }
         Button("Open the sheet", onClick = { open = true })

@@ -33,6 +33,7 @@ import {
   ListRow,
   MediaCard,
   Menu,
+  Pagination,
   ProgressBar,
   RadioGroup,
   SearchField,
@@ -333,6 +334,16 @@ export const CORE_VIEWS: Views<CoreComponent> = {
       onChange={props.setValue}
       label={props.label ?? ""}
       fullWidth={props.fullWidth}
+    />
+  ),
+  Pagination: ({ props }) => (
+    <Pagination
+      count={props.count ?? 1}
+      value={props.value ?? 1}
+      onChange={props.setValue}
+      label={props.label}
+      previousLabel={props.previousLabel}
+      nextLabel={props.nextLabel}
     />
   ),
   Menu: ({ props, buildChild }) => (

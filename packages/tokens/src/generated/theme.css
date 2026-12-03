@@ -144,6 +144,14 @@
   --acme-color-link-disabled-text: light-dark(#a9a9b4, #5c5c66);
   --acme-color-breadcrumb-separator: light-dark(#5c5c66, #a9a9b4);
   --acme-color-breadcrumb-current: light-dark(#18181c, #f5f5f7);
+  --acme-color-pagination-text: light-dark(#18181c, #f5f5f7);
+  --acme-color-pagination-background-hover: light-dark(#ececf0, #2c2c33);
+  --acme-color-pagination-background-pressed: light-dark(#e2e2e8, #44444c);
+  --acme-color-pagination-background-current: light-dark(#eef2ff, #1e1b4b);
+  --acme-color-pagination-border-current: light-dark(#4f46e5, #5b5ef0);
+  --acme-color-pagination-text-current: light-dark(#18181c, #f5f5f7);
+  --acme-color-pagination-text-disabled: light-dark(#a9a9b4, #5c5c66);
+  --acme-color-pagination-gap: light-dark(#5c5c66, #a9a9b4);
   --acme-color-tabs-border: light-dark(#e2e2e8, #2c2c33);
   --acme-color-tabs-text: light-dark(#5c5c66, #a9a9b4);
   --acme-color-tabs-text-hover: light-dark(#18181c, #f5f5f7);

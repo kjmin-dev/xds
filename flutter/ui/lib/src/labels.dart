@@ -19,6 +19,9 @@ final class ComponentLabels {
     this.end,
     this.done,
     this.breadcrumb,
+    this.pagination,
+    this.previousPage,
+    this.nextPage,
   });
 
   final String? close,
@@ -30,7 +33,10 @@ final class ComponentLabels {
       start,
       end,
       done,
-      breadcrumb;
+      breadcrumb,
+      pagination,
+      previousPage,
+      nextPage;
 }
 
 /// The labels in effect, every one of them given: what [Labels.of] returns. `labels` in
@@ -49,6 +55,9 @@ final class BuiltInLabels {
     required this.end,
     required this.done,
     required this.breadcrumb,
+    required this.pagination,
+    required this.previousPage,
+    required this.nextPage,
   });
 
   static const english = BuiltInLabels(
@@ -62,6 +71,9 @@ final class BuiltInLabels {
     end: 'End',
     done: 'Done',
     breadcrumb: 'Breadcrumb',
+    pagination: 'Pagination',
+    previousPage: 'Previous page',
+    nextPage: 'Next page',
   );
 
   final String close,
@@ -73,7 +85,10 @@ final class BuiltInLabels {
       start,
       end,
       done,
-      breadcrumb;
+      breadcrumb,
+      pagination,
+      previousPage,
+      nextPage;
 
   /// The labels by key, as the contract lists them.
   Map<String, String> toMap() => {
@@ -87,6 +102,9 @@ final class BuiltInLabels {
     'end': end,
     'done': done,
     'breadcrumb': breadcrumb,
+    'pagination': pagination,
+    'previousPage': previousPage,
+    'nextPage': nextPage,
   };
 
   /// These labels with every one [inner] gives in place of this one's.
@@ -101,6 +119,9 @@ final class BuiltInLabels {
     end: inner.end ?? end,
     done: inner.done ?? done,
     breadcrumb: inner.breadcrumb ?? breadcrumb,
+    pagination: inner.pagination ?? pagination,
+    previousPage: inner.previousPage ?? previousPage,
+    nextPage: inner.nextPage ?? nextPage,
   );
 }
 

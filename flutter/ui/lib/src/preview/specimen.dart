@@ -26,6 +26,7 @@ class _ComponentSpecimenState extends State<ComponentSpecimen> {
   bool enabled = true;
   String selection = 'home';
   double volume = 40;
+  int results = 4;
   Set<String> expanded = {'tokens'};
   DateRange? leave;
   DateTime? due = DateTime(2026, 3, 10);
@@ -616,6 +617,16 @@ class _ComponentSpecimenState extends State<ComponentSpecimen> {
               ),
             ),
           ),
+        ]);
+      case 'Pagination':
+        return column([
+          Pagination(
+            count: 12,
+            value: results,
+            onChanged: (value) => setState(() => results = value),
+          ),
+          Pagination(count: 12, value: 11, onChanged: (_) {}),
+          Pagination(count: 3, value: 1, onChanged: (_) {}),
         ]);
       case 'BottomSheet':
         return column([

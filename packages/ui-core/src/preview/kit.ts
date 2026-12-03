@@ -37,9 +37,10 @@ export type DesignState = {
   startDate: string | undefined;
   stay: DateRange;
   leave: DateRange | undefined;
-  // Chips, Tabs, Banners, Card, Media, Sidebar, Accordion
+  // Chips, Tabs, Navigation, Banners, Card, Media, Sidebar, Accordion
   filters: readonly string[];
   page: string;
+  results: number;
   dismissed: boolean;
   picked: boolean;
   opened: string;

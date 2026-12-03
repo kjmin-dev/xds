@@ -142,6 +142,14 @@
   --color-acme-link-disabled-text: var(--acme-color-link-disabled-text);
   --color-acme-breadcrumb-separator: var(--acme-color-breadcrumb-separator);
   --color-acme-breadcrumb-current: var(--acme-color-breadcrumb-current);
+  --color-acme-pagination-text: var(--acme-color-pagination-text);
+  --color-acme-pagination-background-hover: var(--acme-color-pagination-background-hover);
+  --color-acme-pagination-background-pressed: var(--acme-color-pagination-background-pressed);
+  --color-acme-pagination-background-current: var(--acme-color-pagination-background-current);
+  --color-acme-pagination-border-current: var(--acme-color-pagination-border-current);
+  --color-acme-pagination-text-current: var(--acme-color-pagination-text-current);
+  --color-acme-pagination-text-disabled: var(--acme-color-pagination-text-disabled);
+  --color-acme-pagination-gap: var(--acme-color-pagination-gap);
   --color-acme-tabs-border: var(--acme-color-tabs-border);
   --color-acme-tabs-text: var(--acme-color-tabs-text);
   --color-acme-tabs-text-hover: var(--acme-color-tabs-text-hover);

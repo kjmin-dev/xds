@@ -21,6 +21,7 @@ export { default as AvatarStack, type AvatarStackProps } from "./AvatarStack.vue
 export { default as Badge, type BadgeProps, type BadgeTone } from "./Badge.vue";
 export { default as Banner, type BannerProps, type BannerTone } from "./Banner.vue";
 export { type BreadcrumbItem, type BreadcrumbProps, default as Breadcrumb } from "./Breadcrumb.vue";
+export { default as Pagination, type PaginationProps } from "./Pagination.vue";
 export { default as Button, type ButtonProps } from "./Button.vue";
 export type { ButtonVariant, ControlSize } from "@acme/ui-core";
 export { default as Card, type CardProps } from "./Card.vue";

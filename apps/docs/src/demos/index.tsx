@@ -30,6 +30,7 @@ import {
   ListRow,
   MediaCard,
   Menu,
+  Pagination,
   ProgressBar,
   RadioGroup,
   SearchField,
@@ -650,6 +651,19 @@ function BreadcrumbDemo() {
   );
 }
 
+function PaginationDemo() {
+  const [page, setPage] = useState(4);
+  return (
+    <div className="flex flex-col gap-3">
+      <Pagination count={12} value={page} onChange={setPage} />
+      <Pagination count={3} defaultValue={1} label="Search results" />
+      <Text variant="detail" tone="secondary">
+        Showing page {page} of 12.
+      </Text>
+    </div>
+  );
+}
+
 function TabsDemo() {
   const [page, setPage] = useState<(typeof PAGES)[number]["value"]>("overview");
   const [detail, setDetail] = useState<(typeof DETAILS)[number]["value"]>("comments");
@@ -1257,6 +1271,7 @@ const DEMOS = {
   "chip-bar": ChipBarDemo,
   tabs: TabsDemo,
   breadcrumb: BreadcrumbDemo,
+  pagination: PaginationDemo,
   menu: MenuDemo,
   dialog: DialogDemo,
   toast: ToastDemo,

@@ -504,6 +504,9 @@ export const navigation = () => [
       }),
     ),
   ),
+  row("pagination", ui.Pagination({ count: 12, ...bind("results") })),
+  row("near the end", ui.Pagination({ count: 12, value: 11, onChange: keep })),
+  row("few pages", ui.Pagination({ count: 3, value: 1, onChange: keep })),
 ];
 
 export const badges = () => [

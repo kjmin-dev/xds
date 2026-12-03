@@ -57,6 +57,14 @@ export {
   type BreadcrumbBaseProps,
   type BreadcrumbItem,
 } from "./breadcrumb.ts";
+export {
+  clampPage,
+  PAGINATION_PARTS,
+  PAGINATION_STEPS,
+  type PaginationBaseProps,
+  type PaginationEntry,
+  paginationEntries,
+} from "./pagination.ts";
 export { CARD_PARTS, type CardBaseProps, cardClass, cardMediaClass } from "./card.ts";
 export {
   CHECKBOX_MARK,

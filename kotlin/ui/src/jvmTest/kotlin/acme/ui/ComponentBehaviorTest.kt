@@ -334,4 +334,56 @@ class ComponentBehaviorTest {
             scene.close()
         }
     }
+
+    @Test
+    fun aPaginationShowsFivePagesAtMostAndNoGapForOnePage() {
+        assertEquals(listOf(1, 2, 3, 4, 5), paginationEntries(3, 5).map { (it as PaginationEntry.Page).number })
+        assertEquals(
+            listOf(PaginationEntry.Page(1), PaginationEntry.Gap, PaginationEntry.Page(4), PaginationEntry.Gap, PaginationEntry.Page(12)),
+            paginationEntries(4, 12),
+        )
+        for (count in 1..30) {
+            for (page in 1..count) {
+                val entries = paginationEntries(page, count)
+                assertTrue(entries.size <= 5)
+                assertTrue(PaginationEntry.Page(page) in entries)
+                entries.windowed(3).forEach { (before, gap, after) ->
+                    if (gap == PaginationEntry.Gap) {
+                        val distance = (after as PaginationEntry.Page).number - (before as PaginationEntry.Page).number
+                        assertTrue(distance > 2, "$page of $count: $entries")
+                    }
+                }
+            }
+        }
+        assertEquals(12, clampPage(40, 12))
+    }
+
+    @Test
+    fun aPaginationStepsOnAndDoesNothingPastTheLastPage() {
+        var value by mutableStateOf(11)
+        var size = IntSize.Zero
+        val scene = render {
+            AcmeTheme(Mode.Light, Input.Pointer) {
+                Box(Modifier.onSizeChanged { size = it }) {
+                    Pagination(count = 12, value = value, onValueChange = { value = it })
+                }
+            }
+        }
+        fun clickEnd() {
+            // The step on ends the row.
+            val point = Offset(size.width - 4f, size.height / 2f)
+            scene.sendPointerEvent(PointerEventType.Press, point)
+            scene.sendPointerEvent(PointerEventType.Release, point)
+            scene.render().close()
+        }
+        try {
+            assertTrue(size.width > 0 && size.height > 0, "Pagination has no size: $size")
+            clickEnd()
+            assertEquals(12, value)
+            clickEnd()
+            assertEquals(12, value, "The step on went past the last page")
+        } finally {
+            scene.close()
+        }
+    }
 }

@@ -195,6 +195,19 @@ pub struct Colors {
     pub breadcrumb_separator: Color,
     /// The place the person is at, the last of the trail. Not a link, so not in the link color.
     pub breadcrumb_current: Color,
+    /// A page number, and the chevron of a step.
+    pub pagination_text: Color,
+    /// A page or a step has no fill until it is hovered, as a ghost button.
+    pub pagination_background_hover: Color,
+    pub pagination_background_pressed: Color,
+    /// The page shown. The accent outline marks it too, so it does not depend on the fill alone.
+    pub pagination_background_current: Color,
+    pub pagination_border_current: Color,
+    pub pagination_text_current: Color,
+    /// A step with no page to go to: back on the first page, on on the last.
+    pub pagination_text_disabled: Color,
+    /// The ellipsis that stands for the pages left out.
+    pub pagination_gap: Color,
     /// The hairline the tabs stand on.
     pub tabs_border: Color,
     pub tabs_text: Color,
@@ -321,7 +334,7 @@ pub struct Colors {
 
 impl Colors {
     /// Every color with its token name, in token order. For screens that list the colors.
-    pub const fn entries(&self) -> [(&'static str, Color); 220] {
+    pub const fn entries(&self) -> [(&'static str, Color); 228] {
         [
             ("scrim", self.scrim),
             ("background-base", self.background_base),
@@ -464,6 +477,14 @@ impl Colors {
             ("link-disabled-text", self.link_disabled_text),
             ("breadcrumb-separator", self.breadcrumb_separator),
             ("breadcrumb-current", self.breadcrumb_current),
+            ("pagination-text", self.pagination_text),
+            ("pagination-background-hover", self.pagination_background_hover),
+            ("pagination-background-pressed", self.pagination_background_pressed),
+            ("pagination-background-current", self.pagination_background_current),
+            ("pagination-border-current", self.pagination_border_current),
+            ("pagination-text-current", self.pagination_text_current),
+            ("pagination-text-disabled", self.pagination_text_disabled),
+            ("pagination-gap", self.pagination_gap),
             ("tabs-border", self.tabs_border),
             ("tabs-text", self.tabs_text),
             ("tabs-text-hover", self.tabs_text_hover),
@@ -921,6 +942,14 @@ pub const DEFAULT_THEME: Theme = Theme {
         link_disabled_text: Color::rgba(169, 169, 180, 1.0),
         breadcrumb_separator: Color::rgba(92, 92, 102, 1.0),
         breadcrumb_current: Color::rgba(24, 24, 28, 1.0),
+        pagination_text: Color::rgba(24, 24, 28, 1.0),
+        pagination_background_hover: Color::rgba(236, 236, 240, 1.0),
+        pagination_background_pressed: Color::rgba(226, 226, 232, 1.0),
+        pagination_background_current: Color::rgba(238, 242, 255, 1.0),
+        pagination_border_current: Color::rgba(79, 70, 229, 1.0),
+        pagination_text_current: Color::rgba(24, 24, 28, 1.0),
+        pagination_text_disabled: Color::rgba(169, 169, 180, 1.0),
+        pagination_gap: Color::rgba(92, 92, 102, 1.0),
         tabs_border: Color::rgba(226, 226, 232, 1.0),
         tabs_text: Color::rgba(92, 92, 102, 1.0),
         tabs_text_hover: Color::rgba(24, 24, 28, 1.0),
@@ -1143,6 +1172,14 @@ pub const DEFAULT_THEME: Theme = Theme {
         link_disabled_text: Color::rgba(92, 92, 102, 1.0),
         breadcrumb_separator: Color::rgba(169, 169, 180, 1.0),
         breadcrumb_current: Color::rgba(245, 245, 247, 1.0),
+        pagination_text: Color::rgba(245, 245, 247, 1.0),
+        pagination_background_hover: Color::rgba(44, 44, 51, 1.0),
+        pagination_background_pressed: Color::rgba(68, 68, 76, 1.0),
+        pagination_background_current: Color::rgba(30, 27, 75, 1.0),
+        pagination_border_current: Color::rgba(91, 94, 240, 1.0),
+        pagination_text_current: Color::rgba(245, 245, 247, 1.0),
+        pagination_text_disabled: Color::rgba(92, 92, 102, 1.0),
+        pagination_gap: Color::rgba(169, 169, 180, 1.0),
         tabs_border: Color::rgba(44, 44, 51, 1.0),
         tabs_text: Color::rgba(169, 169, 180, 1.0),
         tabs_text_hover: Color::rgba(245, 245, 247, 1.0),

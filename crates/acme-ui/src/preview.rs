@@ -30,12 +30,12 @@ use crate::{
     Accordion, AccordionItem, Avatar, AvatarSize, AvatarStack, Badge, BadgeTone, Banner,
     BannerTone, Breadcrumb, BreadcrumbItem, ButtonVariant, Chip, ChipBar, ControlSize, CountBadge,
     DatePicker, DateRange, DateRangePicker, Dialog, EmptyState, IconSize, Link, ListRow, MediaCard,
-    MediaCardLayout, Menu, MenuAlign, MenuItem, Person, ProgressBar, RadioGroup, RadioOption,
-    SearchField, SectionHeader, SegmentedControl, Select, SelectOption, Sidebar, SidebarItem,
-    SidebarSection, Skeleton, SkeletonShape, Slider, SpinnerSize, TabItem, Tabs, TextField,
-    TextVariant, Thumbnail, ThumbnailRatio, Toast, TooltipPlacement, TypographyExt as _, button,
-    card, checkbox, color, divider, icon, icon_button, icon_filled, mode, palette, set_mode,
-    spinner, switch, text, theme, tooltip,
+    MediaCardLayout, Menu, MenuAlign, MenuItem, Pagination, Person, ProgressBar, RadioGroup,
+    RadioOption, SearchField, SectionHeader, SegmentedControl, Select, SelectOption, Sidebar,
+    SidebarItem, SidebarSection, Skeleton, SkeletonShape, Slider, SpinnerSize, TabItem, Tabs,
+    TextField, TextVariant, Thumbnail, ThumbnailRatio, Toast, TooltipPlacement, TypographyExt as _,
+    button, card, checkbox, color, divider, icon, icon_button, icon_filled, mode, palette,
+    set_mode, spinner, switch, text, theme, tooltip,
 };
 
 /// Component colors are shown by the components that use them, not as swatches.
@@ -402,6 +402,7 @@ pub struct DesignPreview {
     pinned: bool,
     filters: Vec<&'static str>,
     page: SharedString,
+    results: usize,
     density: &'static str,
     chosen: SharedString,
     confirming: bool,
@@ -503,6 +504,7 @@ impl DesignPreview {
             pinned: true,
             filters: vec!["open", "review"],
             page: "overview".into(),
+            results: 4,
             density: "comfortable",
             chosen: "Nothing chosen yet.".into(),
             confirming: false,
@@ -1087,6 +1089,10 @@ impl Render for DesignPreview {
             cx.notify();
         });
         let on_page = Rc::new(on_page);
+        let on_results = cx.listener(|this, value: &usize, _, cx| {
+            this.results = *value;
+            cx.notify();
+        });
         let tabs = |id: &'static str, label: &'static str, items: Vec<TabItem>| {
             let on_page = on_page.clone();
             Tabs::new(id, label, items)
@@ -2013,6 +2019,21 @@ impl Render for DesignPreview {
                                 ],
                             )),
                         ),
+                    )
+                    .child(
+                        labelled("pagination", secondary, t).child(
+                            Pagination::new("pagination", 12)
+                                .value(self.results)
+                                .on_change(on_results),
+                        ),
+                    )
+                    .child(
+                        labelled("near the end", secondary, t)
+                            .child(Pagination::new("pagination-end", 12).value(11)),
+                    )
+                    .child(
+                        labelled("few pages", secondary, t)
+                            .child(Pagination::new("pagination-few", 3).value(1)),
                     ),
             )
             .child(

@@ -573,6 +573,7 @@ private fun SelectionSection() {
         Samples(gap = Space.s6) {
             Checkbox(remember, { remember = it }, label = "Remember me")
             Checkbox(updates, { updates = it }, label = "Send me updates")
+            Checkbox(false, {}, label = "Some selected", indeterminate = true)
         }
         Samples(gap = Space.s6) {
             Checkbox(true, {}, label = "On, disabled", enabled = false)

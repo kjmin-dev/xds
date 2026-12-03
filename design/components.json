@@ -874,6 +874,7 @@
         ],
         "flags": [
           "checked",
+          "indeterminate",
           "disabled"
         ]
       },
@@ -881,7 +882,7 @@
         "focus",
         "disabled"
       ],
-      "accessibility": "Without a visible label it needs an accessible label.",
+      "accessibility": "Without a visible label it needs an accessible label. An indeterminate checkbox is reported as mixed.",
       "tokens": [
         "color.checkbox",
         "size.checkbox"
@@ -934,6 +935,20 @@
           ],
           "kind": "system",
           "note": "GPUI Component draws the label to the right of the box in a right-to-left layout too."
+        },
+        {
+          "option": "indeterminate",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Shows a dash in place of the check and is reported as mixed, whatever `checked` is; a press still reports the opposite of `checked`, and the app clears it. GPUI's `checkbox` is GPUI Component's checkbox, which has no mixed state to draw or report."
         }
       ],
       "a2ui": {

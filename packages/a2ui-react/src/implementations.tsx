@@ -248,6 +248,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
     <Checkbox
       label={props.label}
       checked={props.checked ?? false}
+      indeterminate={props.indeterminate}
       onChange={props.setChecked}
       disabled={props.disabled}
     />

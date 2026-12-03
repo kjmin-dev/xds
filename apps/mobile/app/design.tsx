@@ -677,6 +677,7 @@ function Design() {
       <View style={styles.row}>
         <Checkbox checked={agreed} onChange={setAgreed} label="Remember me" />
         <Checkbox checked={false} onChange={() => {}} label="Unchecked" />
+        <Checkbox checked={false} indeterminate onChange={() => {}} label="Some selected" />
         <Checkbox checked onChange={() => {}} label="Locked" disabled />
       </View>
       <SegmentedControl

@@ -272,7 +272,7 @@ Every platform exposes the same component names, variants, sizes, and tones.
 | Card | title, description, actions, media, onPress, selected, flush | Separated from the page by a hairline border and subtle shadow. `flush` removes internal padding when the card wraps a list. `media` runs edge to edge at the top. With `onPress` the whole card is one button and takes no other control. A selected card has a thick accent outline |
 | Divider, Spinner | | A spinner is announced to assistive technologies only when given a label |
 | Switch | checked, label, disabled | Used for settings that take effect immediately. Remains clearly visible when off, with a track that holds 3:1 contrast against the page |
-| Checkbox | checked, label, disabled | Used for selections that are applied later when submitting a form |
+| Checkbox | checked, indeterminate, label, disabled | Used for selections that are applied later when submitting a form. `indeterminate` shows a dash and reports the box as mixed, for a checkbox over a group of which some are checked; the app clears it when the box is pressed. GPUI has no indeterminate checkbox |
 | SegmentedControl | options, value, full width | The active segment is raised: a hairline border, a faint shadow, and a darker label set it apart from the track |
 | Avatar | name, src. size: sm, md, lg, xl | Displays a picture, or initials while it loads, when it fails, and when there is none. Assistive technologies get the full name either way |
 | AvatarStack | people, max, size, label | Overlapping avatars, each ringed in the surface color, and a `+N` for those beyond `max`. One image for assistive technologies, named with every person's name |

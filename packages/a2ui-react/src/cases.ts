@@ -362,7 +362,7 @@ export const CASES: readonly Case[] = [
       { clickText: "Sync across devices" },
       { click: { role: "button", name: "Unread" } },
       { click: { role: "button", name: "Advanced", exact: false } },
-      { fill: { role: "textbox", name: "Search settings" }, text: "fonts" },
+      { fill: { role: "searchbox", name: "Search settings" }, text: "fonts" },
       { press: "Enter" },
     ],
     after: [
@@ -1030,7 +1030,7 @@ export const CASES: readonly Case[] = [
       { see: { role: "dialog", name: "House details" } },
       { press: "Escape" },
       { click: { role: "tab", name: "Rules" } },
-      { fill: { role: "textbox", name: "Tags" }, text: "sea" },
+      { fill: { role: "searchbox", name: "Tags" }, text: "sea" },
       { click: { role: "button", name: "Sea view" } },
       { click: { role: "button", name: "Share" } },
     ],

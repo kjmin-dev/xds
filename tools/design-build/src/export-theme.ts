@@ -12,8 +12,8 @@
 // React Native components, typed by the `Theme` that <module> exports; `gpui` a Rust file with
 // the theme as a constant for the GPUI components, typed by the `Theme` at <tokens path>;
 // `flutter` a Dart file with the theme as a constant for the Flutter components, typed by the
-// `ThemeTokens` of <tokens library>. Prints one JSON document: the check's result and, when it
-// passes, what was written for the client.
+// `ThemeTokens` of <tokens library>. Prints one JSON document: the check's result, with a warning
+// for each override of a deprecated token, and, when it passes, what was written for the client.
 import { readFile } from "node:fs/promises";
 import { basename, resolve } from "node:path";
 import { checkContrast } from "./contrast.ts";
@@ -25,7 +25,7 @@ import {
   emitTypeScriptTheme,
 } from "./emit.ts";
 import type { Model } from "./model.ts";
-import { readContract, themeModel } from "./theme-contract.ts";
+import { deprecationWarnings, readContract, themeModel } from "./theme-contract.ts";
 
 const [directory, file, cliVersion, name, format, first, second] = process.argv.slice(2);
 
@@ -67,9 +67,18 @@ try {
   const input: unknown = JSON.parse(await readFile(file, "utf8"));
   const model = await themeModel(root, input, contract);
   const failures = checkContrast(model);
+  const warnings = deprecationWarnings(input, contract);
   const ok = failures.length === 0;
   const output = ok ? emit(model, basename(file)) : undefined;
-  console.log(JSON.stringify({ version: contract.version, ok, failures, output }));
+  console.log(
+    JSON.stringify({
+      version: contract.version,
+      ok,
+      failures,
+      ...(warnings.length > 0 ? { warnings } : {}),
+      output,
+    }),
+  );
   process.exitCode = ok ? 0 : 1;
 } catch (error) {
   console.error((error as Error).message);

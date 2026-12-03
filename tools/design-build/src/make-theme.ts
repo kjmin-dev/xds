@@ -10,9 +10,12 @@
 // (design/themes/indigo.json). Contrast depends on luminance alone, so a new theme keeps every
 // contrast ratio the reference has, and only hue and chroma change.
 
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { checkContrast } from "./contrast.ts";
+import { loadModel } from "./model.ts";
 
 type Rgb = [number, number, number];
 
@@ -111,14 +114,37 @@ if (!name || !/^[a-z][a-z0-9-]*$/.test(name) || values.hue === undefined) {
   process.exit(2);
 }
 
+/**
+ * A number argument, or the usage error: `Number` reads "abc" as NaN, and a NaN chroma never
+ * shrinks into the gamut, so `solve` would loop forever.
+ */
+function numberArgument(option: string, text: string, max?: number): number {
+  const value = Number(text);
+  if (
+    text.trim() === "" ||
+    !Number.isFinite(value) ||
+    value < 0 ||
+    (max !== undefined && value > max)
+  ) {
+    console.error(
+      `--${option} takes a number from 0${max === undefined ? "" : ` to ${max}`}: "${text}"`,
+    );
+    process.exit(2);
+  }
+  return value;
+}
+
 const themes = join(import.meta.dirname, "../../../design/themes");
 const reference = JSON.parse(await readFile(join(themes, "indigo.json"), "utf8")) as {
   palette: { accent: Ramp; neutral: Ramp };
 };
-const hue = Number(values.hue);
-const chromaScale = Number(values.chroma);
-const neutralHue = Number(values["neutral-hue"] ?? hue);
-const neutralScale = Number(values["neutral-chroma"]);
+const hue = numberArgument("hue", values.hue, 360);
+const chromaScale = numberArgument("chroma", values.chroma);
+const neutralHue =
+  values["neutral-hue"] === undefined
+    ? hue
+    : numberArgument("neutral-hue", values["neutral-hue"], 360);
+const neutralScale = numberArgument("neutral-chroma", values["neutral-chroma"]);
 
 const theme = {
   $description: values.description ?? `Accent hue ${hue}.`,
@@ -129,5 +155,24 @@ const theme = {
     neutral: ramp(reference.palette.neutral, neutralHue, (c) => c * neutralScale),
   },
 };
-await writeFile(join(themes, `${name}.json`), `${JSON.stringify(theme, null, 2)}\n`);
+const text = `${JSON.stringify(theme, null, 2)}\n`;
+// Every step keeps the reference's luminance, so the theme passes as the reference does, unless
+// sRGB had too little room at a hue and a step had to give way. Checked before it is written, so
+// a theme in design/themes always passes.
+const scratch = await mkdtemp(join(tmpdir(), "make-theme-"));
+let failures: string[];
+try {
+  await writeFile(join(scratch, `${name}.json`), text);
+  failures = checkContrast(
+    await loadModel(join(themes, "../tokens"), join(scratch, `${name}.json`)),
+  );
+} finally {
+  await rm(scratch, { recursive: true, force: true });
+}
+if (failures.length > 0) {
+  console.error(`design/themes/${name}.json was not written: it fails the contrast checks`);
+  for (const failure of failures) console.error(`  ${failure}`);
+  process.exit(1);
+}
+await writeFile(join(themes, `${name}.json`), text);
 console.log(`wrote design/themes/${name}.json`);

@@ -113,7 +113,7 @@ The copies come from the `@xds/react` the app has installed, at that version, so
 | File | Contents |
 | --- | --- |
 | `Dialog.tsx`, `dialog.ts`, `dialog.css` | The component, its classes and its stylesheet. A file starts with a comment naming the version it was copied from |
-| `parts.ts`, `base.css` | What the copies share: the function that names their parts, and the reset and font that the library applies to its own elements. Each eject writes them again from the installed version, unless the app has changed them |
+| `parts.ts`, `base.css`, `overlay.css` | What the copies share: the function that names their parts, the reset and font that the library applies to its own elements, and the level the overlays are drawn on and how they leave. Each eject writes them again from the installed version, unless the app has changed them |
 | `styles.css` | Imports the copies' stylesheets in the order of the library's stylesheet. `xds eject` writes it again when it adds a component, and writes `styles.css.xds-new` beside it if the app has changed it |
 | `xds-eject.json` | At the root of the app: the components, the version each came from, and a hash of each file as copied |
 

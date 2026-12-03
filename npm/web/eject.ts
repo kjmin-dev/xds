@@ -22,6 +22,9 @@ export const EJECT_FORMAT = 1;
 /** Stands for the app's prefix in the copies, until the CLI writes them. */
 export const PREFIX = "{{prefix}}";
 
+/** The stylesheet of what every overlay shares, in packages/ui-core/src/styles/components. */
+const OVERLAY_SHEET = "overlay.css";
+
 /** The module that the copies take the rest of the library from, and the library itself. */
 export const BASE = "@acme/ui/base";
 export const LIBRARY = "@acme/ui";
@@ -52,7 +55,10 @@ export type EjectGroup = {
 
 export type EjectPlan = {
   groups: EjectGroup[];
-  /** The files every ejected component uses: `rootPart` with the app's prefix, and the base styles. */
+  /**
+   * The files every ejected component uses: `rootPart` with the app's prefix, the base styles,
+   * and what every overlay's stylesheet shares.
+   */
   support: PlannedFile[];
   /** Each stylesheet among the copies, in the order the library's stylesheet has them. */
   styles: string[];
@@ -255,6 +261,29 @@ export async function planEject(root: string): Promise<EjectPlan> {
     }
   }
 
+  // What every overlay's stylesheet takes from overlay.css: the level overlays are drawn on and
+  // how they leave. No component owns it, so it goes with every copy as a support file, under the
+  // app's prefix like the rest of a copy: an ejected Dialog then works without the library's
+  // stylesheet, and a copy of an older release never changes how the library's overlays leave.
+  if (owners.has(`css:${OVERLAY_SHEET}`)) {
+    throw new Error(`${OVERLAY_SHEET} names a component's part, so it would join that component`);
+  }
+  const overlay = text.get(`css:${OVERLAY_SHEET}`);
+  if (overlay === undefined) throw new Error(`packages/ui-core has no ${OVERLAY_SHEET}`);
+  const shared = [
+    ...[...overlay.matchAll(/@keyframes (acme-[\w-]+)/g)].map((match) => match[1] ?? ""),
+    ...[...overlay.matchAll(/(--acme-[\w-]+)\s*:/g)].map((match) => match[1] ?? ""),
+  ];
+  const renameShared = (source: string) =>
+    shared.reduce(
+      (renamed, name) =>
+        renamed.replace(
+          new RegExp(`(?<![\\w-])${name}(?![\\w-])`, "g"),
+          name.replace("acme-", `${PREFIX}-`),
+        ),
+      source,
+    );
+
   // Components that own a file together are one group.
   const parent = new Map(components.map(({ name }) => [name, name]));
   const find = (name: string): string => {
@@ -321,6 +350,7 @@ export async function planEject(root: string): Promise<EjectPlan> {
           `${PREFIX}-${name}`,
         );
       }
+      source = renameShared(source);
       return { path: file, text: source, imports };
 
       function rewriteStatement(found: Statement, where: string, file: string): Rewritten[] {
@@ -409,8 +439,16 @@ export async function planEject(root: string): Promise<EjectPlan> {
 
   return {
     groups,
-    support: [await partsModule(core), await baseStyles(root)],
-    styles: ["base.css", ...sheetOrder.filter((sheet) => ejectedSheets.includes(sheet))],
+    support: [
+      await partsModule(core),
+      await baseStyles(root),
+      { path: OVERLAY_SHEET, text: renameShared(overlay), imports: [] },
+    ],
+    styles: [
+      "base.css",
+      OVERLAY_SHEET,
+      ...sheetOrder.filter((sheet) => ejectedSheets.includes(sheet)),
+    ],
     base,
     library,
   };

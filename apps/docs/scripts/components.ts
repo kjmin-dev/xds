@@ -684,6 +684,60 @@ export const COMPONENTS: Component[] = [
     preview: "List",
   },
   {
+    slug: "table",
+    name: "Table",
+    summary: "Rows of data under column headers, sortable by a column.",
+    guidance: [
+      "For data people read and compare across: files, orders, results. For a list of things to open or act on, use `ListRow`; for a page of a long list, add `Pagination` under the table.",
+      "Each row gives its cells in the columns' order, as text. Align a column of numbers to the end, so that their digits line up.",
+      "A sortable column's header is a button. Pressing it asks for the rows sorted by that column, ascending first and then the other way, through `onSortChange`. The table never sorts: the app sorts the rows and passes the new `sort`, so it can sort on the values behind the text (sizes in bytes, days) or on a server.",
+      "The header the rows are sorted by shows an arrow, and tells assistive technology the order: `aria-sort` on the web, AccessKit in GPUI, and `ascendingLabel` or `descendingLabel` after the column's name on React Native, Compose and Flutter.",
+      "Give `empty` to say why there are no rows. Where the columns do not fit, the web table scrolls sideways; the other clients give each column room by its longest word and wrap the rest.",
+    ],
+    example: `import { Table, type TableSort } from "@acme/ui";
+
+<Table
+  label="Files"
+  columns={[
+    { key: "name", label: "Name", sortable: true },
+    { key: "size", label: "Size", align: "end", sortable: true },
+  ]}
+  rows={sortedFiles.map((file) => ({ id: file.id, cells: [file.name, file.size] }))}
+  sort={sort}
+  onSortChange={setSort}
+  empty="No files yet."
+/>`,
+    exampleLanguage: "tsx",
+    props: [
+      { name: "label", type: "string", description: "Names the table for assistive technology." },
+      {
+        name: "columns",
+        type: "TableColumn[]",
+        description:
+          "Each column's `key`, its header `label`, `align` (`start` or `end`) and whether it is `sortable`.",
+      },
+      {
+        name: "rows",
+        type: "TableRow[]",
+        description:
+          "Each row's `id` and its `cells`, one text for each column. Shown in the order given.",
+      },
+      {
+        name: "sort",
+        type: "TableSort | undefined",
+        description: "The column the rows are sorted by (`column`, its key) and the `direction`.",
+      },
+      {
+        name: "onSortChange",
+        type: "(sort: TableSort) => void",
+        description: "Called with the sort a press on a sortable header asks for.",
+      },
+      { name: "empty", type: "string", description: "Said in the table while it has no rows." },
+    ],
+    demo: "web",
+    preview: "List",
+  },
+  {
     slug: "icon-button",
     name: "IconButton",
     summary: "Square button displaying only an icon.",

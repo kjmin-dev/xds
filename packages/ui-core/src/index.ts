@@ -67,6 +67,17 @@ export {
 } from "./pagination.ts";
 export { POPOVER_PARTS, type PopoverBaseProps } from "./popover.ts";
 export {
+  columnSort,
+  nextSort,
+  type SortDirection,
+  sortIcon,
+  TABLE_PARTS,
+  type TableBaseProps,
+  type TableColumn,
+  type TableRow,
+  type TableSort,
+} from "./table.ts";
+export {
   type QueuedToast,
   queueToast,
   TOAST_QUEUE_WAITING,

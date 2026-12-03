@@ -924,6 +924,31 @@
         "$description": "Also while pressed: secondary text does not read on the pressed step."
       }
     },
+    "table": {
+      "background": {
+        "$value": "{color.background.surface}",
+        "$description": "Behind the rows."
+      },
+      "header-background": {
+        "$value": "{color.background.raised}",
+        "$description": "Behind the column headers, set apart from the rows."
+      },
+      "header-text": {
+        "$value": "{color.text.secondary}",
+        "$description": "The column headers, and the arrows of a sortable one."
+      },
+      "header-text-hover": {
+        "$value": "{color.text.primary}",
+        "$description": "The header of a sortable column under the pointer, and of the column the rows are sorted by."
+      },
+      "text": {
+        "$value": "{color.text.primary}"
+      },
+      "border": {
+        "$value": "{color.border.default}",
+        "$description": "Around the table and between its rows. Decorative: the cells' text keeps them apart."
+      }
+    },
     "top-bar": {
       "background": {
         "$value": "{color.background.base}",

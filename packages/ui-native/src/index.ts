@@ -42,6 +42,14 @@ export { Slider, type SliderProps } from "./Slider.tsx";
 export { Spinner, type SpinnerSize } from "./Spinner.tsx";
 export { Switch, type SwitchProps } from "./Switch.tsx";
 export { TabBar, type TabBarItem, type TabBarProps } from "./TabBar.tsx";
+export {
+  type SortDirection,
+  Table,
+  type TableColumn,
+  type TableProps,
+  type TableRow,
+  type TableSort,
+} from "./Table.tsx";
 export { Tabs, type TabsItem, type TabsProps } from "./Tabs.tsx";
 export { Text, type TextProps, type TextTone, type TextVariant } from "./Text.tsx";
 export { TextField, type TextFieldProps } from "./TextField.tsx";

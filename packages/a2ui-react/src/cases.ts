@@ -712,6 +712,49 @@ export const CASES: readonly Case[] = [
     data: { "/trip/city": "sao-paulo" },
   },
   {
+    name: "standings",
+    title: "A table",
+    description:
+      "A table the agent sorted by points, which its header shows, with the points aligned to the end, beside an empty one.",
+    messages: [
+      surface("standings", {}),
+      components("standings", [
+        column("root", ["table", "empty"]),
+        {
+          id: "table",
+          component: "Table",
+          label: "Standings",
+          columns: [
+            { key: "team", label: "Team" },
+            { key: "points", label: "Points", align: "end" },
+          ],
+          rows: [
+            { id: "lions", cells: ["Lions", "24"] },
+            { id: "otters", cells: ["Otters", "19"] },
+            { id: "herons", cells: ["Herons", "7"] },
+          ],
+          sort: { column: "points", direction: "descending" },
+        },
+        {
+          id: "empty",
+          component: "Table",
+          label: "Fixtures",
+          columns: [{ key: "match", label: "Match" }],
+          rows: [],
+          empty: "No matches are planned.",
+        },
+      ]),
+    ],
+    screen: [
+      { role: "table", name: "Standings" },
+      { role: "columnheader", name: "Points" },
+      { role: "cell", name: "Otters" },
+      { role: "cell", name: "No matches are planned." },
+    ],
+    steps: [],
+    actions: [],
+  },
+  {
     name: "library",
     title: "A list from the data model",
     description:

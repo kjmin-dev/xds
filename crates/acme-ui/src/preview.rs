@@ -33,10 +33,11 @@ use crate::{
     ListRow, MediaCard, MediaCardLayout, Menu, MenuAlign, MenuItem, Pagination, Person, Popover,
     PopoverPlacement, ProgressBar, QueuedToast, RadioGroup, RadioOption, SearchField,
     SectionHeader, SegmentedControl, Select, SelectOption, Sidebar, SidebarItem, SidebarSection,
-    Skeleton, SkeletonShape, Slider, SpinnerSize, TabItem, Tabs, TextField, TextVariant, Thumbnail,
-    ThumbnailRatio, TimePicker, Toast, ToastQueue, TooltipPlacement, TypographyExt as _, button,
-    card, checkbox, color, divider, icon, icon_button, icon_filled, mode, palette, queue_toast,
-    set_mode, spinner, switch, text, theme, tooltip,
+    Skeleton, SkeletonShape, Slider, SortDirection, SpinnerSize, TabItem, Table, TableColumn,
+    TableRow, TableSort, Tabs, TextField, TextVariant, Thumbnail, ThumbnailRatio, TimePicker,
+    Toast, ToastQueue, TooltipPlacement, TypographyExt as _, button, card, checkbox, color,
+    divider, icon, icon_button, icon_filled, mode, palette, queue_toast, set_mode, spinner, switch,
+    text, theme, tooltip,
 };
 
 /// Component colors are shown by the components that use them, not as swatches.
@@ -349,6 +350,84 @@ fn landscape(t: &tokens::Theme) -> Arc<Image> {
 
 const VIEWS: [&str; 3] = ["Day", "Week", "Month"];
 
+/// What the files table shows, and the values its rows are sorted by: the size in bytes and the
+/// day as YYYY-MM-DD, beside the text of their cells. The same as the web preview's.
+const FILES: [(&str, &str, &str, u64, &str, &str, &str); 4] = [
+    (
+        "brief",
+        "Project brief.pdf",
+        "Ada Lovelace",
+        2_400_000,
+        "2.4 MB",
+        "2026-03-10",
+        "Mar 10, 2026",
+    ),
+    (
+        "budget",
+        "Budget 2026.xlsx",
+        "Grace Hopper",
+        860_000,
+        "860 KB",
+        "2026-03-12",
+        "Mar 12, 2026",
+    ),
+    (
+        "logo",
+        "Logo.svg",
+        "Ada Lovelace",
+        48_000,
+        "48 KB",
+        "2026-02-27",
+        "Feb 27, 2026",
+    ),
+    (
+        "notes",
+        "Meeting notes.md",
+        "Alan Turing",
+        12_000,
+        "12 KB",
+        "2026-03-14",
+        "Mar 14, 2026",
+    ),
+];
+
+/// The files table's columns, sortable as the web preview's or not at all.
+fn file_columns(sortable: bool) -> Vec<TableColumn> {
+    let column = |key: &'static str, label: &'static str, can_sort: bool| {
+        let column = TableColumn::new(key, label);
+        if sortable && can_sort {
+            column.sortable()
+        } else {
+            column
+        }
+    };
+    vec![
+        column("name", "Name", true),
+        column("owner", "Owner", false),
+        column("size", "Size", true).align_end(),
+        column("modified", "Modified", true),
+    ]
+}
+
+/// The files in the order the sort asks for, which the app keeps: the table does not sort.
+fn file_rows(sort: &TableSort) -> Vec<TableRow> {
+    let mut files = FILES.to_vec();
+    match sort.column.as_ref() {
+        "size" => files.sort_by_key(|file| file.3),
+        "modified" => files.sort_by_key(|file| file.5),
+        _ => files.sort_by_key(|file| file.1),
+    }
+    if sort.direction == SortDirection::Descending {
+        files.reverse();
+    }
+    files
+        .into_iter()
+        .map(|(id, name, owner, _, size, _, modified)| {
+            TableRow::new(id, [name, owner, size, modified])
+        })
+        .collect()
+}
+
 /// The cities the combobox finds by typing; one has an accent that typing can leave out.
 const CITIES: [(&str, &str); 8] = [
     ("berlin", "Berlin"),
@@ -458,6 +537,7 @@ pub struct DesignPreview {
     stay: DateRange,
     leave: Option<DateRange>,
     reminder_time: SharedString,
+    file_sort: TableSort,
     meeting_time: Option<SharedString>,
     volume: f32,
     speed: f32,
@@ -568,6 +648,7 @@ impl DesignPreview {
             stay: DateRange::new(day(2026, 3, 10), day(2026, 3, 14)),
             leave: None,
             reminder_time: "09:30".into(),
+            file_sort: TableSort::new("modified", SortDirection::Descending),
             meeting_time: None,
             volume: 60.0,
             speed: 1.25,
@@ -2322,6 +2403,19 @@ impl Render for DesignPreview {
             )
             .child(
                 section("List", t)
+                    .child(
+                        Table::new("files", "Files", file_columns(true))
+                            .rows(file_rows(&self.file_sort))
+                            .sort(self.file_sort.clone())
+                            .on_sort_change(cx.listener(|this, sort: &TableSort, _, cx| {
+                                this.file_sort = sort.clone();
+                                cx.notify();
+                            })),
+                    )
+                    .child(
+                        Table::new("shared-files", "Shared files", file_columns(false))
+                            .empty("Nothing has been shared with you yet."),
+                    )
                     .child(
                         // Rows bring their own padding, and the dividers run edge to edge.
                         card(cx)

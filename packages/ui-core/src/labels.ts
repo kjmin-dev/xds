@@ -19,6 +19,8 @@ export const DEFAULT_LABELS = {
   previousPage: "Previous page",
   nextPage: "Next page",
   noMatches: "No matches",
+  sortedAscending: "Sorted ascending",
+  sortedDescending: "Sorted descending",
 } as const;
 
 /**

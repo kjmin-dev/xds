@@ -66,6 +66,14 @@ export { default as Skeleton, type SkeletonProps } from "./Skeleton.svelte";
 export { default as Slider, type SliderProps } from "./Slider.svelte";
 export { default as Spinner, type SpinnerProps } from "./Spinner.svelte";
 export { default as Switch, type SwitchProps } from "./Switch.svelte";
+export {
+  type SortDirection,
+  default as Table,
+  type TableColumn,
+  type TableProps,
+  type TableRow,
+  type TableSort,
+} from "./Table.svelte";
 export { default as Tabs, type TabsProps } from "./Tabs.svelte";
 export { default as Text, type TextProps } from "./Text.svelte";
 export { default as TextField, type TextFieldProps } from "./TextField.svelte";

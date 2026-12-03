@@ -116,6 +116,7 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     filters: ["open", "review"],
     page: "overview",
     results: 4,
+    fileSort: { column: "modified", direction: "descending" },
     dismissed: false,
     picked: true,
     opened: "Nothing opened yet.",

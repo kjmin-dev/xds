@@ -224,6 +224,12 @@
   --acme-color-list-row-background-pressed: light-dark(#e2e2e8, #2c2c33);
   --acme-color-list-row-background-selected: light-dark(#eef2ff, #1e1b4b);
   --acme-color-list-row-background-selected-hover: light-dark(#e0e7ff, #312e81);
+  --acme-color-table-background: light-dark(#ffffff, #18181c);
+  --acme-color-table-header-background: light-dark(#f5f5f7, #222228);
+  --acme-color-table-header-text: light-dark(#5c5c66, #a9a9b4);
+  --acme-color-table-header-text-hover: light-dark(#18181c, #f5f5f7);
+  --acme-color-table-text: light-dark(#18181c, #f5f5f7);
+  --acme-color-table-border: light-dark(#e2e2e8, #2c2c33);
   --acme-color-top-bar-background: light-dark(#f5f5f7, #0e0e11);
   --acme-color-top-bar-text: light-dark(#18181c, #f5f5f7);
   --acme-color-top-bar-action: light-dark(#4f46e5, #a5b4fc);

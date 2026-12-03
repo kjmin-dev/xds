@@ -222,6 +222,12 @@
   --color-acme-list-row-background-pressed: var(--acme-color-list-row-background-pressed);
   --color-acme-list-row-background-selected: var(--acme-color-list-row-background-selected);
   --color-acme-list-row-background-selected-hover: var(--acme-color-list-row-background-selected-hover);
+  --color-acme-table-background: var(--acme-color-table-background);
+  --color-acme-table-header-background: var(--acme-color-table-header-background);
+  --color-acme-table-header-text: var(--acme-color-table-header-text);
+  --color-acme-table-header-text-hover: var(--acme-color-table-header-text-hover);
+  --color-acme-table-text: var(--acme-color-table-text);
+  --color-acme-table-border: var(--acme-color-table-border);
   --color-acme-top-bar-background: var(--acme-color-top-bar-background);
   --color-acme-top-bar-text: var(--acme-color-top-bar-text);
   --color-acme-top-bar-action: var(--acme-color-top-bar-action);

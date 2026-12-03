@@ -330,6 +330,17 @@ interface Colors {
     val listRowBackgroundSelected: Color
     /** Also while pressed: secondary text does not read on the pressed step. */
     val listRowBackgroundSelectedHover: Color
+    /** Behind the rows. */
+    val tableBackground: Color
+    /** Behind the column headers, set apart from the rows. */
+    val tableHeaderBackground: Color
+    /** The column headers, and the arrows of a sortable one. */
+    val tableHeaderText: Color
+    /** The header of a sortable column under the pointer, and of the column the rows are sorted by. */
+    val tableHeaderTextHover: Color
+    val tableText: Color
+    /** Around the table and between its rows. Decorative: the cells' text keeps them apart. */
+    val tableBorder: Color
     /** The same as the page: the bar has no edge of its own. */
     val topBarBackground: Color
     val topBarText: Color
@@ -568,6 +579,12 @@ interface Colors {
         "list-row-background-pressed" to listRowBackgroundPressed,
         "list-row-background-selected" to listRowBackgroundSelected,
         "list-row-background-selected-hover" to listRowBackgroundSelectedHover,
+        "table-background" to tableBackground,
+        "table-header-background" to tableHeaderBackground,
+        "table-header-text" to tableHeaderText,
+        "table-header-text-hover" to tableHeaderTextHover,
+        "table-text" to tableText,
+        "table-border" to tableBorder,
         "top-bar-background" to topBarBackground,
         "top-bar-text" to topBarText,
         "top-bar-action" to topBarAction,
@@ -1188,6 +1205,12 @@ private object DefaultLightColors : Colors {
     override val listRowBackgroundPressed = Color(0xFFE2E2E8)
     override val listRowBackgroundSelected = Color(0xFFEEF2FF)
     override val listRowBackgroundSelectedHover = Color(0xFFE0E7FF)
+    override val tableBackground = Color(0xFFFFFFFF)
+    override val tableHeaderBackground = Color(0xFFF5F5F7)
+    override val tableHeaderText = Color(0xFF5C5C66)
+    override val tableHeaderTextHover = Color(0xFF18181C)
+    override val tableText = Color(0xFF18181C)
+    override val tableBorder = Color(0xFFE2E2E8)
     override val topBarBackground = Color(0xFFF5F5F7)
     override val topBarText = Color(0xFF18181C)
     override val topBarAction = Color(0xFF4F46E5)
@@ -1423,6 +1446,12 @@ private object DefaultDarkColors : Colors {
     override val listRowBackgroundPressed = Color(0xFF2C2C33)
     override val listRowBackgroundSelected = Color(0xFF1E1B4B)
     override val listRowBackgroundSelectedHover = Color(0xFF312E81)
+    override val tableBackground = Color(0xFF18181C)
+    override val tableHeaderBackground = Color(0xFF222228)
+    override val tableHeaderText = Color(0xFFA9A9B4)
+    override val tableHeaderTextHover = Color(0xFFF5F5F7)
+    override val tableText = Color(0xFFF5F5F7)
+    override val tableBorder = Color(0xFF2C2C33)
     override val topBarBackground = Color(0xFF0E0E11)
     override val topBarText = Color(0xFFF5F5F7)
     override val topBarAction = Color(0xFFA5B4FC)

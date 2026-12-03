@@ -435,6 +435,8 @@ pub(crate) struct NodeFlags {
     pub(crate) multiselectable: bool,
     pub(crate) polite: bool,
     pub(crate) current_page: bool,
+    /// The order of the rows, on the header of the column a table is sorted by.
+    pub(crate) sort: Option<accesskit::SortDirection>,
 }
 
 /// An element with [`NodeFlags`] written onto its node. It adds no layout node, focus stop or
@@ -532,6 +534,9 @@ impl<E: Element> Element for Flagged<E> {
         }
         if self.flags.current_page {
             node.set_aria_current(accesskit::AriaCurrent::Page);
+        }
+        if let Some(sort) = self.flags.sort {
+            node.set_sort_direction(sort);
         }
     }
 

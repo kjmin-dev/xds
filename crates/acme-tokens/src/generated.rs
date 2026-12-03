@@ -321,6 +321,17 @@ pub struct Colors {
     pub list_row_background_selected: Color,
     /// Also while pressed: secondary text does not read on the pressed step.
     pub list_row_background_selected_hover: Color,
+    /// Behind the rows.
+    pub table_background: Color,
+    /// Behind the column headers, set apart from the rows.
+    pub table_header_background: Color,
+    /// The column headers, and the arrows of a sortable one.
+    pub table_header_text: Color,
+    /// The header of a sortable column under the pointer, and of the column the rows are sorted by.
+    pub table_header_text_hover: Color,
+    pub table_text: Color,
+    /// Around the table and between its rows. Decorative: the cells' text keeps them apart.
+    pub table_border: Color,
     /// The same as the page: the bar has no edge of its own.
     pub top_bar_background: Color,
     pub top_bar_text: Color,
@@ -339,7 +350,7 @@ pub struct Colors {
 
 impl Colors {
     /// Every color with its token name, in token order. For screens that list the colors.
-    pub const fn entries(&self) -> [(&'static str, Color); 232] {
+    pub const fn entries(&self) -> [(&'static str, Color); 238] {
         [
             ("scrim", self.scrim),
             ("background-base", self.background_base),
@@ -562,6 +573,12 @@ impl Colors {
             ("list-row-background-pressed", self.list_row_background_pressed),
             ("list-row-background-selected", self.list_row_background_selected),
             ("list-row-background-selected-hover", self.list_row_background_selected_hover),
+            ("table-background", self.table_background),
+            ("table-header-background", self.table_header_background),
+            ("table-header-text", self.table_header_text),
+            ("table-header-text-hover", self.table_header_text_hover),
+            ("table-text", self.table_text),
+            ("table-border", self.table_border),
             ("top-bar-background", self.top_bar_background),
             ("top-bar-text", self.top_bar_text),
             ("top-bar-action", self.top_bar_action),
@@ -1031,6 +1048,12 @@ pub const DEFAULT_THEME: Theme = Theme {
         list_row_background_pressed: Color::rgba(226, 226, 232, 1.0),
         list_row_background_selected: Color::rgba(238, 242, 255, 1.0),
         list_row_background_selected_hover: Color::rgba(224, 231, 255, 1.0),
+        table_background: Color::rgba(255, 255, 255, 1.0),
+        table_header_background: Color::rgba(245, 245, 247, 1.0),
+        table_header_text: Color::rgba(92, 92, 102, 1.0),
+        table_header_text_hover: Color::rgba(24, 24, 28, 1.0),
+        table_text: Color::rgba(24, 24, 28, 1.0),
+        table_border: Color::rgba(226, 226, 232, 1.0),
         top_bar_background: Color::rgba(245, 245, 247, 1.0),
         top_bar_text: Color::rgba(24, 24, 28, 1.0),
         top_bar_action: Color::rgba(79, 70, 229, 1.0),
@@ -1265,6 +1288,12 @@ pub const DEFAULT_THEME: Theme = Theme {
         list_row_background_pressed: Color::rgba(44, 44, 51, 1.0),
         list_row_background_selected: Color::rgba(30, 27, 75, 1.0),
         list_row_background_selected_hover: Color::rgba(49, 46, 129, 1.0),
+        table_background: Color::rgba(24, 24, 28, 1.0),
+        table_header_background: Color::rgba(34, 34, 40, 1.0),
+        table_header_text: Color::rgba(169, 169, 180, 1.0),
+        table_header_text_hover: Color::rgba(245, 245, 247, 1.0),
+        table_text: Color::rgba(245, 245, 247, 1.0),
+        table_border: Color::rgba(44, 44, 51, 1.0),
         top_bar_background: Color::rgba(14, 14, 17, 1.0),
         top_bar_text: Color::rgba(245, 245, 247, 1.0),
         top_bar_action: Color::rgba(165, 180, 252, 1.0),

@@ -630,6 +630,12 @@ const brandModel = await themeModel(
 brandModel.icons = await loadIcons(join(project, "design/icons"));
 const brandTokens = emitKotlin(brandModel, "xds.tokens");
 
+// The builds before the emulator starts leave no Gradle daemon behind, nor the Kotlin daemon,
+// which stops once no Gradle daemon is left to use it: kept, both hold gigabytes the emulator
+// then lacks. On CI's runners the 100 pictures of both themes took 20 to 23 minutes with them,
+// and 16 to 18.5 without (#91).
+const daemon = platforms.includes("android") ? ["--no-daemon"] : [];
+
 // What the scaffolded project draws, with each theme this run checks.
 const scaffolded = {
   desktop: new Map<Theme, Map<string, Buffer>>(),
@@ -641,7 +647,7 @@ for (const theme of themes) {
   if (platforms.includes("desktop")) tasks.push(":ui:renderPreview");
   if (platforms.includes("android")) tasks.push(":androidApp:assembleDebug");
   if (tasks.length > 0)
-    run(gradlew(reference), [...tasks, "--console=plain", "--quiet"], reference);
+    run(gradlew(reference), [...tasks, ...daemon, "--console=plain", "--quiet"], reference);
   if (platforms.includes("desktop")) {
     scaffolded.desktop.set(theme, await pictures(join(reference, "build/preview")));
   }
@@ -660,7 +666,14 @@ if (platforms.includes("desktop")) {
     await mkdir(pictureDir, { recursive: true });
     run(
       gradlew(dir),
-      ["renderPreview", `-Pout=${pictureDir}`, `-Ptheme=${theme}`, "--console=plain", "--quiet"],
+      [
+        "renderPreview",
+        `-Pout=${pictureDir}`,
+        `-Ptheme=${theme}`,
+        ...daemon,
+        "--console=plain",
+        "--quiet",
+      ],
       dir,
     );
     return pictures(pictureDir);
@@ -682,7 +695,7 @@ if (platforms.includes("desktop")) {
 
 if (platforms.includes("android")) {
   const dir = await androidConsumer(xds, reference, repository, version);
-  run(gradlew(dir), [":app:assembleDebug", "--console=plain", "--quiet"], dir);
+  run(gradlew(dir), [":app:assembleDebug", ...daemon, "--console=plain", "--quiet"], dir);
   const apk = join(dir, "app/build/outputs/apk/debug/app-debug.apk");
   const screens = await androidScreens(reference);
   const log = join(work, "emulator.log");

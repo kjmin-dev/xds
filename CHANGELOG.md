@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **GPUI library** — A tooltip describes the control it holds to assistive technology, as `aria-describedby` does on the web: Button, IconButton, Chip and ListRow (the sidebar's rail among them) put the tooltip's text and shortcut in their node's description, after a description of their own. GPUI has no relation between nodes, so the tooltip hands the text to the first control built inside it; an app's own control takes it with `take_tooltip_description(cx)`. Nothing is drawn differently.
+
 ## 1.1.0
 
 - **React Native library** — `@xds/react-native` 1.0.1 was not published: its release check failed on the emulator's status bar, not on the library (#91), and every other channel published 1.0.1. 1.1.0 is the first `@xds/react-native` with 1.0.1's change below, the native module that says the release's version (#87).

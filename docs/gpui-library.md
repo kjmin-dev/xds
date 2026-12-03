@@ -86,6 +86,32 @@ The frame takes the place of the scrolling element in the layout. As a flex item
 
 When scrollbars show is GPUI Component's setting, which `init` takes from the system: while scrolling where the system hides scrollbars, and under the pointer otherwise. `Theme::set_scrollbar_mode(ScrollbarMode::Always, cx)`, with `xds_ui::gpui_kit::component::{Theme, scroll::ScrollbarMode}`, keeps them in view, and `set_mode` and `set_theme` leave the choice alone.
 
+## Tooltips
+
+A tooltip describes the control it holds, as the web's `aria-describedby` does: its text, with its shortcut, is the description of the control's accessibility node, which assistive technology reads after the control's name. GPUI gives a node a description but no way to point at another node, and a tooltip holds its control as an element it cannot change, so the control takes the text while the tooltip lays it out. A Button, an IconButton, a Chip and a ListRow take it; an app's own control inside a tooltip takes it with `take_tooltip_description`:
+
+```rust
+use xds_ui::gpui_kit::prelude::FluentBuilder as _;
+use xds_ui::gpui_kit::{App, IntoElement, RenderOnce, Role, StatefulInteractiveElement as _, Window, div};
+
+#[derive(IntoElement)]
+struct Swatch;
+
+impl RenderOnce for Swatch {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        div()
+            .id("swatch")
+            .role(Role::Button)
+            .aria_label("Accent")
+            .when_some(xds_ui::take_tooltip_description(cx), |swatch, text| {
+                swatch.aria_description(text)
+            })
+    }
+}
+```
+
+Only the first control built inside the tooltip takes it, so the parts of that control are not described again. The description is there whether or not the tooltip shows; on the web it is there while the tooltip shows, which it does at once when the keyboard brings the focus.
+
 ## Customization
 
 The layers below follow [Customization](library.md#customization). GPUI has no context that reaches a part of a window together with the overlays opened from it: a menu, a select's list or a dialog is drawn after the rest of the window, outside the element that opened it. So the mode, the theme and the defaults are registered with the app and apply to all of it, as GPUI Component's own theme does. Each can change while the app is running, and the windows redraw.

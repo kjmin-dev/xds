@@ -35,6 +35,7 @@ use gpui_kit::{
 use crate::components::{ControlSize, field_label, shadow};
 use crate::date_picker::a11y_disabled;
 use crate::defaults::defaults;
+use crate::overlays::described;
 use crate::theme::{TypographyExt as _, color, palette, theme};
 
 /// Turns a setting on or off, and takes effect at once. The result is a GPUI Component switch:
@@ -693,7 +694,7 @@ impl RenderOnce for Chip {
         root.style().refine(&style);
         // GPUI has no setter for it, so a disabled chip would be reported as one that can be
         // pressed.
-        a11y_disabled(root, disabled)
+        described(a11y_disabled(root, disabled), cx)
     }
 }
 
@@ -2193,7 +2194,7 @@ impl RenderOnce for ListRow {
                     .on_click(move |event, window, cx| on_click(event, window, cx))
             })
             .when(focused, |row| row.focus_ring_style(window, cx));
-        a11y_disabled(row, self.disabled)
+        described(a11y_disabled(row, self.disabled), cx)
     }
 }
 

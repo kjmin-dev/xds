@@ -2,8 +2,8 @@
 // (docs/library.md, "Stability levels" and "Order of work"), and of every extension's on the
 // channels that have it (docs/library.md, "Extensions").
 //
-// Each channel and extension is explicitly `stable` or `preview`. npm's dist-tag comes from this
-// file, and npm/release-train.test.ts checks that the release workflow and the docs agree with it.
+// Each channel and extension is explicitly `stable` or `preview`, and npm/release-train.test.ts
+// checks that the release workflow and the docs agree with this file.
 
 export type Stability = "stable" | "preview";
 export type Registry = "npm" | "maven-central" | "crates.io" | "pub.dev";
@@ -96,10 +96,10 @@ export const EXTENSIONS: Record<ExtensionId, ExtensionSpec> = {
 };
 
 /**
- * The npm dist-tag for a release: prereleases always go to `next`, `preview` channels to
- * `preview`, and `stable` channels to `latest`.
+ * The npm dist-tag for a release: a prerelease goes to `next`, and every release to `latest`,
+ * whatever its channel's stability, so that `npm install @xds/react` takes the release. A
+ * `preview` channel's promises are in its stability level, not in a tag an install has to name.
  */
-export function npmDistTag(stability: Stability, version: string): "next" | "preview" | "latest" {
-  if (version.includes("-")) return "next";
-  return stability === "stable" ? "latest" : "preview";
+export function npmDistTag(version: string): "next" | "latest" {
+  return version.includes("-") ? "next" : "latest";
 }

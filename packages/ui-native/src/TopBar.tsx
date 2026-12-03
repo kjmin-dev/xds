@@ -44,7 +44,10 @@ export function TopBar({
           onPress={onBack}
           // The circle is smaller than the smallest target, so the press area reaches past it.
           hitSlop={(control.targetMin - control.controlSm) / 2}
-          style={[styles.back, { backgroundColor: colors.topBarActionBackground }]}
+          style={({ pressed }) => [
+            styles.back,
+            { backgroundColor: pressed ? colors.controlPressed : colors.topBarActionBackground },
+          ]}
         >
           <Icon name="chevron-left" size="md" color={colors.topBarAction} directional />
         </Pressable>

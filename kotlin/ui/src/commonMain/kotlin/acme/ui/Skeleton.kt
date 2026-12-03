@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawOutline
@@ -69,17 +68,26 @@ fun Skeleton(
         SkeletonShape.Circle -> CircleShape
     }
     val reduced = LocalReducedMotion.current
-    // There and back is one beat, so each way takes half of it.
-    val beat by rememberInfiniteTransition().animateFloat(
-        initialValue = 0f,
-        targetValue = if (reduced) 0f else 1f,
-        animationSpec = infiniteRepeatable(tween(Motion.durationPulse / 2, easing = LinearEasing), RepeatMode.Reverse),
-    )
+    // Skip the infinite transition when reduced motion is active so no idle frame ticker runs.
+    val beat = if (reduced) {
+        null
+    } else {
+        // There and back is one beat, so each way takes half of it.
+        rememberInfiniteTransition().animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(Motion.durationPulse / 2, easing = LinearEasing), RepeatMode.Reverse),
+        )
+    }
     // A box without semantics is not in the tree a screen reader walks, so nothing hides it.
     Box(
         modifier.then(bounds).drawBehind {
             // Read while drawing, so a beat repaints the placeholder and recomposes nothing.
-            val fill = lerp(colors.skeletonBackground, colors.skeletonHighlight, beat)
+            val fill = if (beat == null) {
+                colors.skeletonBackground
+            } else {
+                lerp(colors.skeletonBackground, colors.skeletonHighlight, beat.value)
+            }
             drawOutline(outline.createOutline(size, layoutDirection, this), fill)
         },
     )

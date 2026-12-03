@@ -261,7 +261,11 @@ export const MenuRow = memo(
             {label}
           </Text>
           {description && (
-            <Text variant="detail" tone="secondary">
+            <Text
+              variant="detail"
+              tone="inherit"
+              style={{ color: disabled ? colors.menuTextDisabled : colors.textSecondary }}
+            >
               {description}
             </Text>
           )}

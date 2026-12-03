@@ -18,6 +18,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,11 +46,13 @@ import androidx.compose.ui.unit.dp
  * One option of a [Select].
  *
  * @param description A second line under the label, in the list.
+ * @param enabled False shows the option, and pressing it does nothing.
  */
 class SelectOption<T>(
     val value: T,
     val label: String,
     val description: String? = null,
+    val enabled: Boolean = true,
 )
 
 /**
@@ -98,6 +101,9 @@ internal fun <T> Select(
     val sizes = LocalSizes.current
     val density = LocalDensity.current
     var open by remember { mutableStateOf(initiallyOpen) }
+    LaunchedEffect(enabled) {
+        if (!enabled) open = false
+    }
     val close = { open = false }
     // The popup is as wide as the field, which it can only learn from the field's layout.
     var width by remember { mutableStateOf(0.dp) }
@@ -137,7 +143,11 @@ internal fun <T> Select(
                         contentDescription = label
                         if (chosen != null) stateDescription = chosen.label
                         // A screen reader calls the field collapsed or expanded.
-                        if (open) collapse { open = false; true } else expand { open = true; true }
+                        if (open) {
+                            collapse { open = false; true }
+                        } else if (enabled) {
+                            expand { open = true; true }
+                        }
                         if (error != null) error(error)
                     }
                     .padding(horizontal = Space.s3),
@@ -153,6 +163,13 @@ internal fun <T> Select(
                 )
                 Icon(IconName.ChevronsUpDown, size = IconSize.Sm, color = colors.fieldPlaceholder)
             }
+            val enabledItems = remember(options) { options.map { it.enabled } }
+            val initialFocus = remember(options, value) {
+                initialFocusedIndex(
+                    enabled = enabledItems,
+                    selected = options.map { it.value == value },
+                )
+            }
             MenuList(
                 label = label,
                 open = open,
@@ -162,7 +179,9 @@ internal fun <T> Select(
                 listModifier = Modifier
                     .selectableGroup()
                     .semantics { collectionInfo = CollectionInfo(rowCount = options.size, columnCount = 1) },
-            ) { compact ->
+                enabledItems = enabledItems,
+                initialFocus = initialFocus,
+            ) { compact, rowModifier ->
                 options.forEachIndexed { index, option ->
                     MenuRow(
                         label = option.label,
@@ -171,10 +190,11 @@ internal fun <T> Select(
                             close()
                         },
                         compact = compact,
-                        modifier = Modifier.semantics {
+                        modifier = rowModifier(index).semantics {
                             collectionItemInfo = CollectionItemInfo(rowIndex = index, rowSpan = 1, columnIndex = 0, columnSpan = 1)
                         },
                         description = option.description,
+                        enabled = option.enabled,
                         selected = option.value == value,
                         option = true,
                     )

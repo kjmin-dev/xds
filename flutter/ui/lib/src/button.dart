@@ -199,6 +199,9 @@ class _Action extends StatelessWidget {
       child: Pressable(
         onPressed: enabled ? onPressed : null,
         radius: corner,
+        alignment: iconOnly
+            ? AlignmentDirectional.center
+            : AlignmentDirectional.centerStart,
         builder: (pressed, hovered) {
           final fill = inactive
               ? (variant == ButtonVariant.ghost

@@ -83,6 +83,7 @@ export {
   keepCalendarFocus,
   keepDayFocused,
   openingDay,
+  parseIsoDate,
   todayIso,
 } from "./date-picker.ts";
 export {
@@ -195,6 +196,14 @@ export {
 export { type TabsBaseProps, tabStopIndex, tabsClass } from "./tabs.ts";
 export { type TextBaseProps, type TextTone, type TextVariant, textClass } from "./text.ts";
 export type { SearchFieldBaseProps, TextFieldBaseProps, TextFieldType } from "./text-field.ts";
+export {
+  readCssMs,
+  readCssPx,
+  readThemeScope,
+  syncThemeScope,
+  type ThemeScope,
+  underlayLayerStyle,
+} from "./theme-scope.ts";
 export {
   THUMBNAIL_PARTS,
   type ThumbnailBaseProps,

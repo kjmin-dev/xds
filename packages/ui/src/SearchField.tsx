@@ -39,6 +39,7 @@ export function SearchField({
         <input
           ref={input}
           type="text"
+          role="searchbox"
           className="acme-text-field__input"
           aria-label={label}
           enterKeyHint="search"
@@ -52,7 +53,10 @@ export function SearchField({
           onKeyDown={(event) => {
             // While a composition is open, Enter and Escape belong to the input method.
             if (event.nativeEvent.isComposing) return;
-            if (event.key === "Enter") onSubmit?.(value);
+            if (event.key === "Enter" && onSubmit) {
+              event.preventDefault();
+              onSubmit(value);
+            }
             if (event.key === "Escape" && value !== "") {
               event.stopPropagation();
               onChange("");

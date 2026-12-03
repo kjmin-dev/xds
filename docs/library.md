@@ -203,9 +203,9 @@ In `design/tokens`, deprecated tokens carry the DTCG `$deprecated` property (`tr
 A channel's platform sometimes forces breaks that xds does not choose: a UI toolkit on 0.x, or a behavior library on a prerelease.
 
 - A `stable` channel follows the table above without exception.
-- A `preview` channel has the same version number and the same contract, but may raise or change its platform peer in a minor release. It is published under the registry's prerelease marking where the registry has one.
+- A `preview` channel has the same version number and the same contract, but may raise or change its platform peer in a minor release. It is published as every release is: on npm under `latest`, so that an install without a tag takes it.
 - A channel is `preview` while any platform peer or behavior dependency it relies on is itself a prerelease or 0.x with a record of breaking changes. Today that is the web channel (its behavior library is on a prerelease), the GPUI channel (its toolkit is 0.x), the Compose channel (a date picker's value is a kotlinx-datetime `LocalDate`, and kotlinx-datetime is 0.x), the React Native channel (React Native is 0.x) and the Flutter channel (its date pickers format with intl, which is 0.x and which Flutter's localizations pin to one version). It becomes `stable` when that dependency does.
-- `npm/channels.ts` declares every channel's stability level, packages, documentation and release workflow job in one place. `npm/publish.ts` reads its npm dist-tag from it (`latest` for `stable`, `preview` for `preview`, `next` for prerelease versions), and `npm/release-train.test.ts` verifies on every change that the channel docs, workflow jobs and theme contract agree with it.
+- `npm/channels.ts` declares every channel's stability level, packages, documentation and release workflow job in one place. `npm/publish.ts` publishes every release under npm's `latest` and a prerelease under `next`, and `npm/release-train.test.ts` verifies on every change that the channel docs, workflow jobs and theme contract agree with it.
 
 ### Support windows
 

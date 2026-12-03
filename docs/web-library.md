@@ -8,10 +8,10 @@ The xds components for React, Solid, Vue and Svelte are published on npm. These 
 | `@xds/core` | Code shared by the four frameworks. Each framework package depends on it |
 | `@xds/tokens` | The tokens as CSS custom properties and TypeScript constants, and the preset themes |
 
-The web channel has `preview` stability while its behavior library, Zag.js 2, is in prerelease. Until then, its packages are published under the `preview` dist-tag:
+The web channel has `preview` stability while its behavior library, Zag.js 2, is in prerelease: a minor release may move to a newer Zag.js ([Stability levels](library.md#stability-levels)). Its packages are published under `latest`, as every release is:
 
 ```sh
-npm install @xds/react@preview
+npm install @xds/react
 ```
 
 The framework is a peer dependency, at the version the release was tested with or a later one of the same major: React 19.3.0, Vue 3.5.45, Svelte 5.57.3, or Solid 2.0.0-rc.21. Nothing else from xds is required: no token build, no CLI and no Tailwind CSS.
@@ -113,7 +113,7 @@ The copies come from the `@xds/react` the app has installed, at that version, so
 | File | Contents |
 | --- | --- |
 | `Dialog.tsx`, `dialog.ts`, `dialog.css` | The component, its classes and its stylesheet. A file starts with a comment naming the version it was copied from |
-| `parts.ts`, `base.css` | What the copies share: the function that names their parts, and the reset and font that the library applies to its own elements. Each eject writes them again from the installed version, unless the app has changed them |
+| `parts.ts`, `base.css`, `overlay.css` | What the copies share: the function that names their parts, the reset and font that the library applies to its own elements, and the level the overlays are drawn on and how they leave. Each eject writes them again from the installed version, unless the app has changed them |
 | `styles.css` | Imports the copies' stylesheets in the order of the library's stylesheet. `xds eject` writes it again when it adds a component, and writes `styles.css.xds-new` beside it if the app has changed it |
 | `xds-eject.json` | At the root of the app: the components, the version each came from, and a hash of each file as copied |
 

@@ -27,32 +27,42 @@ public final class AcmeGlassPlugin implements FlutterPlugin, EventChannel.Stream
     }
 
     private void publish() {
-        if (events == null) return;
-        events.success(Build.VERSION.SDK_INT >= 33 &&
-            !context.getSystemService(ActivityManager.class).isLowRamDevice() &&
-            !context.getSystemService(PowerManager.class).isPowerSaveMode() &&
-            (Build.VERSION.SDK_INT < 36 || !context.getSystemService(AccessibilityManager.class).isHighContrastTextEnabled()));
+        if (events == null || context == null) return;
+        boolean allowed = false;
+        if (Build.VERSION.SDK_INT >= 33) {
+            ActivityManager activity = context.getSystemService(ActivityManager.class);
+            PowerManager power = context.getSystemService(PowerManager.class);
+            AccessibilityManager accessibility = Build.VERSION.SDK_INT >= 36
+                ? context.getSystemService(AccessibilityManager.class)
+                : null;
+            allowed = (activity == null || !activity.isLowRamDevice()) &&
+                (power == null || !power.isPowerSaveMode()) &&
+                (accessibility == null || !accessibility.isHighContrastTextEnabled());
+        }
+        events.success(allowed);
     }
 
     @Override public void onListen(Object arguments, EventChannel.EventSink sink) {
         events = sink;
-        if (Build.VERSION.SDK_INT >= 33) {
+        if (Build.VERSION.SDK_INT >= 33 && context != null) {
             receiver = new BroadcastReceiver() {
                 @Override public void onReceive(Context owner, Intent intent) { publish(); }
             };
             context.registerReceiver(receiver, new IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED), Context.RECEIVER_NOT_EXPORTED);
             if (Build.VERSION.SDK_INT >= 36) {
                 AccessibilityManager accessibility = context.getSystemService(AccessibilityManager.class);
-                AccessibilityManager.HighContrastTextStateChangeListener listener = ignored -> publish();
-                accessibility.addHighContrastTextStateChangeListener(context.getMainExecutor(), listener);
-                stopContrast = () -> accessibility.removeHighContrastTextStateChangeListener(listener);
+                if (accessibility != null) {
+                    AccessibilityManager.HighContrastTextStateChangeListener listener = ignored -> publish();
+                    accessibility.addHighContrastTextStateChangeListener(context.getMainExecutor(), listener);
+                    stopContrast = () -> accessibility.removeHighContrastTextStateChangeListener(listener);
+                }
             }
         }
         publish();
     }
 
     @Override public void onCancel(Object arguments) {
-        if (receiver != null) context.unregisterReceiver(receiver);
+        if (receiver != null && context != null) context.unregisterReceiver(receiver);
         if (stopContrast != null) stopContrast.run();
         receiver = null;
         stopContrast = null;

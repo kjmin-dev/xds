@@ -1,5 +1,7 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
+  AccessibilityInfo,
+  Platform,
   type StyleProp,
   StyleSheet,
   TextInput,
@@ -54,6 +56,14 @@ export function FieldMessage({
   counter?: ReactNode;
 }) {
   const styles = useStyles();
+  const previousError = useRef(error);
+  useEffect(() => {
+    // Android reads the live region below by itself; iOS has to be told when a new error appears.
+    if (error && error !== previousError.current && Platform.OS === "ios") {
+      AccessibilityInfo.announceForAccessibility(error);
+    }
+    previousError.current = error;
+  }, [error]);
   if (error === undefined && !description && !counter) return null;
   return (
     <View style={styles.below}>

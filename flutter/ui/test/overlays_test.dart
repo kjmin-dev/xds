@@ -526,6 +526,350 @@ void main() {
       expect(find.byType(w.BackdropFilter), findsNothing);
     },
   );
+
+  testWidgets(
+    'bottom sheet reverses drag back to zero before scrolling inner content',
+    (tester) async {
+      var open = true;
+      await tester.pumpWidget(
+        _host(
+          w.StatefulBuilder(
+            builder: (context, setState) => BottomSheet(
+              open: open,
+              onClose: () => setState(() => open = false),
+              title: 'Scrollable sheet',
+              child: w.Column(
+                children: [
+                  for (var i = 0; i < 30; i++)
+                    w.SizedBox(height: 40, child: w.Text('Row $i')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final row0 = find.text('Row 0');
+      final initialY = tester.getTopLeft(row0).dy;
+      final scrollable = find.byType(w.Scrollable);
+      final state = tester.state<w.ScrollableState>(scrollable);
+      expect(state.position.pixels, 0);
+
+      final gesture = await tester.startGesture(tester.getCenter(row0));
+      // Cross touch slop so the scrollable wins the gesture arena, then drag down past top.
+      await gesture.moveBy(const w.Offset(0, 24));
+      await tester.pump();
+      await gesture.moveBy(const w.Offset(0, 60));
+      await tester.pump();
+      expect(tester.getTopLeft(row0).dy, greaterThan(initialY + 40));
+      expect(state.position.pixels, 0);
+
+      // Reverse upward without lifting finger: sheet returns toward 0 without scrolling inner content.
+      await gesture.moveBy(const w.Offset(0, -40));
+      await tester.pump();
+      expect(state.position.pixels, 0);
+      expect(tester.getTopLeft(row0).dy, lessThan(initialY + 30));
+
+      // Continue upward past drag == 0: now inner content scrolls.
+      await gesture.moveBy(const w.Offset(0, -60));
+      await tester.pump();
+      expect(state.position.pixels, greaterThan(0));
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(open, isTrue);
+    },
+  );
+
+  testWidgets('dialog forwards custom closeLabel to its modal barrier', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        Dialog(
+          open: true,
+          title: 'Notice',
+          closeLabel: 'Dismiss notice',
+          onClose: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Dismiss notice'), findsOneWidget);
+  });
+
+  testWidgets(
+    'disabling an open touch select clears its sheet state so re-enabling stays closed',
+    (tester) async {
+      var disabled = false;
+      late w.StateSetter update;
+      await tester.pumpWidget(
+        _host(
+          w.StatefulBuilder(
+            builder: (context, setState) {
+              update = setState;
+              return Select<String>(
+                label: 'Team',
+                placeholder: 'Choose team',
+                disabled: disabled,
+                options: const [
+                  SelectOption(
+                    value: 'red',
+                    label: 'Red',
+                    description: 'Unavailable',
+                    disabled: true,
+                  ),
+                  SelectOption(value: 'blue', label: 'Blue'),
+                ],
+                onChanged: (_) {},
+              );
+            },
+          ),
+        ),
+      );
+      await tester.tap(find.text('Choose team'));
+      await tester.pumpAndSettle();
+      expect(find.text('Blue'), findsOneWidget);
+      expect(
+        tester.widget<w.Text>(find.text('Unavailable')).style?.color,
+        defaultTheme.light.menuTextDisabled,
+      );
+
+      update(() => disabled = true);
+      await tester.pumpAndSettle();
+      expect(find.text('Blue'), findsNothing);
+
+      update(() => disabled = false);
+      await tester.pumpAndSettle();
+      expect(find.text('Blue'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'pointer menu and select support initial focus and Up/Down/Home/End/Enter navigation',
+    (tester) async {
+      String? pickedMenu;
+      await tester.pumpWidget(
+        _host(
+          Menu(
+            label: 'Actions',
+            trigger: (show) =>
+                w.GestureDetector(onTap: show, child: const w.Text('Open')),
+            items: [
+              MenuItem(
+                label: 'Disabled',
+                disabled: true,
+                onSelected: () => pickedMenu = 'disabled',
+              ),
+              MenuItem(label: 'First', onSelected: () => pickedMenu = 'first'),
+              const MenuItem.separator(),
+              MenuItem(
+                label: 'Second',
+                selected: true,
+                onSelected: () => pickedMenu = 'second',
+              ),
+              MenuItem(label: 'Third', onSelected: () => pickedMenu = 'third'),
+            ],
+          ),
+          input: Input.pointer,
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      // Initial focus lands on the selected enabled item ('Second').
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      // Now on 'Third'; ArrowDown wraps to 'First' (skipping 'Disabled').
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.end);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.home);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(pickedMenu, 'first');
+      expect(find.text('Third'), findsNothing);
+
+      String? pickedSelect;
+      await tester.pumpWidget(
+        _host(
+          Select<String>(
+            label: 'Color',
+            placeholder: 'Pick color',
+            options: const [
+              SelectOption(value: 'red', label: 'Red', disabled: true),
+              SelectOption(value: 'blue', label: 'Blue'),
+              SelectOption(value: 'green', label: 'Green'),
+            ],
+            onChanged: (v) => pickedSelect = v,
+          ),
+          input: Input.pointer,
+        ),
+      );
+      await tester.tap(find.text('Pick color'));
+      await tester.pumpAndSettle();
+      // Initial focus lands on first enabled ('Blue'); ArrowDown moves to 'Green'.
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(pickedSelect, 'green');
+    },
+  );
+
+  testWidgets(
+    'calendars guard min > max and unrecognized locales without throwing',
+    (tester) async {
+      await tester.pumpWidget(
+        _host(
+          w.Column(
+            children: [
+              DatePicker(
+                label: 'Inverted single',
+                defaultOpen: true,
+                min: DateTime(2026, 6, 1),
+                max: DateTime(2026, 3, 1),
+                onChanged: (_) {},
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(
+        _host(
+          DateRangePicker(
+            label: 'Inverted range',
+            defaultOpen: true,
+            min: DateTime(2026, 6, 1),
+            max: DateTime(2026, 3, 1),
+            onChanged: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      // Unrecognized locale and missing Localizations ancestor both fall back cleanly.
+      await tester.pumpWidget(
+        w.Directionality(
+          textDirection: w.TextDirection.ltr,
+          child: w.MediaQuery(
+            data: const w.MediaQueryData(),
+            child: AcmeTheme(
+              child: w.Localizations(
+                locale: const w.Locale('zz', 'ZZ'),
+                delegates: const [w.DefaultWidgetsLocalizations.delegate],
+                child: DatePicker(
+                  label: 'Unknown locale',
+                  value: DateTime(2026, 3, 10),
+                  onChanged: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Mar 10, 2026'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'date picker and range picker grids support keyboard navigation and live range summary',
+    (tester) async {
+      DateTime? picked;
+      await tester.pumpWidget(
+        _host(
+          DatePicker(
+            label: 'Schedule',
+            defaultOpen: true,
+            value: DateTime(2026, 3, 15),
+            onChanged: (d) => picked = d,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // Focus March 15 directly, then navigate via keyboard.
+      final day15 = tester.widget<w.FocusableActionDetector>(
+        find.descendant(
+          of: _day('2026-03-15'),
+          matching: find.byType(w.FocusableActionDetector),
+        ),
+      );
+      day15.focusNode!.requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      // Now on 2026-03-23; PageDown -> 2026-04-23.
+      await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+      await tester.pumpAndSettle();
+      expect(find.text('April 2026'), findsOneWidget);
+      // Shift+PageDown -> 2027-04-23.
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      expect(find.text('April 2027'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(picked, DateTime.utc(2027, 4, 23));
+
+      DateRange? range;
+      await tester.pumpWidget(
+        _host(
+          w.StatefulBuilder(
+            builder: (context, setState) => DateRangePicker(
+              label: 'Trip',
+              defaultOpen: true,
+              value: range,
+              min: DateTime(2026, 3, 1),
+              max: DateTime(2026, 4, 30),
+              onChanged: (r) => setState(() => range = r),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final liveSummary = find.byWidgetPredicate(
+        (widget) =>
+            widget is w.Semantics && widget.properties.liveRegion == true,
+      );
+      expect(liveSummary, findsWidgets);
+      final day10 = tester.widget<w.FocusableActionDetector>(
+        find.descendant(
+          of: _day('2026-04-10'),
+          matching: find.byType(w.FocusableActionDetector),
+        ),
+      );
+      day10.focusNode!.requestFocus();
+      await tester.pump();
+      // PageUp moves across months into March 2026 in the scrolling range sheet.
+      await tester.sendKeyEvent(LogicalKeyboardKey.pageUp);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(
+        range,
+        DateRange(
+          start: DateTime.utc(2026, 3, 10),
+          end: DateTime.utc(2026, 3, 12),
+        ),
+      );
+    },
+  );
 }
 
 class _PreviewTab extends w.StatelessWidget {

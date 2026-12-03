@@ -48,7 +48,8 @@ export function CountBadge({ count, max = 99, label, children, style }: CountBad
       </Text>
     </View>
   );
-  if (children === undefined) return badge ? <View style={styles.frame}>{badge}</View> : null;
+  if (children === undefined)
+    return badge ? <View style={[styles.frame, style]}>{badge}</View> : null;
   return (
     <View style={[styles.frame, style]}>
       {/* As large as the child and no larger: its corner is the corner the badge sits on. */}

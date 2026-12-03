@@ -5,6 +5,7 @@
 //! the tabs and the skeleton too, whose GPUI Component counterparts take their look from its
 //! theme and not from the tokens of these components.
 
+use std::panic::Location;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -23,15 +24,16 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    Animation, AnimationExt as _, AnyElement, App, AppContext as _, BoxShadow, ClickEvent, Div,
-    ElementId, Entity, FocusHandle, FontFeatures, Hsla, ImageSource, InteractiveElement as _,
+    Animation, AnimationExt as _, AnyElement, App, AppContext as _, Axis, BoxShadow, ClickEvent,
+    Div, ElementId, Entity, FocusHandle, FontFeatures, Hsla, ImageSource, InteractiveElement as _,
     IntoElement, KeyDownEvent, Length, MouseButton, ObjectFit, ParentElement, Radians,
-    Refineable as _, RenderOnce, Rgba, Role, SharedString, StatefulInteractiveElement as _,
-    StyleRefinement, Styled, StyledImage as _, Subscription, Toggled, Window, div, img, percentage,
-    point, px, relative,
+    Refineable as _, RenderOnce, Rgba, Role, ScrollHandle, SharedString, Stateful,
+    StatefulInteractiveElement as _, StyleRefinement, Styled, StyledImage as _, Subscription,
+    Toggled, Window, div, img, percentage, point, px, relative,
 };
 
 use crate::components::{ControlSize, field_label, shadow};
+use crate::date_picker::a11y_disabled;
 use crate::defaults::defaults;
 use crate::theme::{TypographyExt as _, color, palette, theme};
 
@@ -357,12 +359,19 @@ type SelectHandler = Rc<dyn Fn(&usize, &mut Window, &mut App)>;
 
 /// A choice between a few views or modes, all visible at once. The selected segment is outlined
 /// as well as filled, so the choice does not depend on telling two greys apart.
+///
+/// To assistive technology it is a radio group, which `.label` names: GPUI Base's unstyled radio
+/// gives each segment its role, its focus and Enter and Space. Tab reaches the group once, at
+/// the selected segment, and the arrow keys, Home and End move the choice, as they do in the
+/// group's web counterpart.
 #[derive(IntoElement)]
 pub struct SegmentedControl {
     style: StyleRefinement,
     id: ElementId,
     labels: Vec<SharedString>,
     selected: usize,
+    label: Option<SharedString>,
+    full_width: bool,
     on_change: Option<SelectHandler>,
 }
 
@@ -376,6 +385,8 @@ impl SegmentedControl {
             id: id.into(),
             labels: labels.into_iter().map(Into::into).collect(),
             selected: 0,
+            label: None,
+            full_width: false,
             on_change: None,
         }
     }
@@ -386,8 +397,20 @@ impl SegmentedControl {
         self
     }
 
-    /// Called with the index of the segment that was clicked. Takes a reference, like the
-    /// handlers of GPUI Component, so `cx.listener` fits.
+    /// Says what is being chosen, for assistive technology.
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
+    /// The control fills the width of the row, and the segments share it equally.
+    pub const fn full_width(mut self, full_width: bool) -> Self {
+        self.full_width = full_width;
+        self
+    }
+
+    /// Called with the index of the segment that was chosen, by a click or the keyboard. Takes a
+    /// reference, like the handlers of GPUI Component, so `cx.listener` fits.
     pub fn on_change(mut self, handler: impl Fn(&usize, &mut Window, &mut App) + 'static) -> Self {
         self.on_change = Some(Rc::new(handler));
         self
@@ -395,49 +418,107 @@ impl SegmentedControl {
 }
 
 impl SegmentedControl {
-    fn draw(self, _window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
+    fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         const INSET: f32 = 2.0;
         let t = theme(cx);
         let c = palette(cx);
-        let segments = self.labels.into_iter().enumerate().map(|(index, label)| {
-            let selected = index == self.selected;
-            let on_change = self.on_change.clone();
-            div()
-                .id((self.id.clone(), index.to_string()))
-                .flex()
-                .items_center()
-                .justify_center()
-                .h_full()
-                .px(px(t.space.s4))
-                .rounded(px(t.radius.md - INSET))
-                // Present on every segment, and transparent until selected, so selecting does
-                // not move the text.
-                .border(px(t.border.width_thin))
-                .border_color(gpui_kit::transparent_black())
-                .typography(t.typography.label)
-                .text_color(color(c.segmented_text))
-                .when(selected, |segment| {
-                    segment
-                        .bg(color(c.segmented_selected_background))
-                        .border_color(color(c.segmented_selected_border))
-                        // Raised: a faint shadow under the hairline sets it apart from the track.
-                        .shadow(shadow(t.shadow.subtle))
-                        .text_color(color(c.segmented_selected_text))
-                })
-                .when_some(on_change, |segment, on_change| {
-                    segment
-                        .on_click(move |_: &ClickEvent, window, cx| on_change(&index, window, cx))
-                })
-                .child(label)
-        });
-        div()
+        let count = self.labels.len();
+        let chosen = (self.selected < count).then_some(self.selected);
+        let handles: Rc<Vec<FocusHandle>> = Rc::new(
+            (0..count)
+                .map(|index| focus_handle(&(self.id.clone(), index.to_string()).into(), window, cx))
+                .collect(),
+        );
+        // Tab reaches the group once, at its choice, and the arrow keys move inside it.
+        let stop = chosen.unwrap_or(0);
+        let full_width = self.full_width;
+        let segments = self
+            .labels
+            .into_iter()
+            .enumerate()
+            .map(|(index, label)| {
+                let selected = chosen == Some(index);
+                let focused = handles[index].is_focused(window);
+                let on_change = self.on_change.clone();
+                BaseRadio::new((self.id.clone(), index.to_string()))
+                    .checked(selected)
+                    .track_focus(&handles[index])
+                    .tab_stop(index == stop)
+                    .set_position(index + 1, count)
+                    .accessibility_label(label.clone())
+                    .when_some(on_change, |segment, on_change| {
+                        segment.on_change(move |_, _, window, cx| on_change(&index, window, cx))
+                    })
+                    // A click does not move the focus here, as on a button, so the ring shows
+                    // only when the keyboard got there.
+                    .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .h_full()
+                    .px(px(t.space.s4))
+                    .when(full_width, |segment| segment.flex_1())
+                    .rounded(px(t.radius.md - INSET))
+                    // Present on every segment, and transparent until selected, so selecting
+                    // does not move the text.
+                    .border(px(t.border.width_thin))
+                    .border_color(gpui_kit::transparent_black())
+                    .typography(t.typography.label)
+                    .whitespace_nowrap()
+                    .text_color(color(c.segmented_text))
+                    .when(selected, |segment| {
+                        segment
+                            .bg(color(c.segmented_selected_background))
+                            .border_color(color(c.segmented_selected_border))
+                            // Raised: a faint shadow under the hairline sets it apart from the
+                            // track.
+                            .shadow(shadow(t.shadow.subtle))
+                            .text_color(color(c.segmented_selected_text))
+                    })
+                    .when(focused, |segment| segment.focus_ring_style(window, cx))
+                    .child(label)
+            })
+            .collect::<Vec<_>>();
+        let on_change = self.on_change;
+        BaseRadioGroup::new(self.id.clone())
+            .axis(Axis::Horizontal)
+            .when_some(self.label, |group, label| group.aria_label(label))
             .flex()
-            .flex_none()
             .h(ControlSize::Md.height(t))
             .p(px(INSET))
             .rounded(px(t.radius.md))
             .bg(color(c.segmented_track))
+            .map(|group| {
+                if full_width {
+                    group.w_full()
+                } else {
+                    group.flex_none()
+                }
+            })
             .children(segments)
+            .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                if event.keystroke.modifiers.modified() {
+                    return;
+                }
+                let step = match event.keystroke.key.as_str() {
+                    "left" | "up" => Step::Previous,
+                    "right" | "down" => Step::Next,
+                    "home" => Step::First,
+                    "end" => Step::Last,
+                    _ => return,
+                };
+                let current = handles.iter().position(|handle| handle.is_focused(window));
+                let Some(next) = move_index(current, handles.len(), step) else {
+                    return;
+                };
+                cx.stop_propagation();
+                handles[next].focus(window, cx);
+                if current != Some(next)
+                    && let Some(on_change) = &on_change
+                {
+                    on_change(&next, window, cx);
+                }
+            })
     }
 }
 
@@ -521,7 +602,7 @@ impl Chip {
 }
 
 impl Chip {
-    fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
+    fn draw(self, window: &mut Window, cx: &mut App) -> Stateful<Div> {
         let t = theme(cx);
         let c = palette(cx);
         let leading = if self.selected {
@@ -607,9 +688,12 @@ impl Styled for Chip {
 impl RenderOnce for Chip {
     fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let style = std::mem::take(&mut self.style);
+        let disabled = self.disabled;
         let mut root = self.draw(window, cx);
         root.style().refine(&style);
-        root
+        // GPUI has no setter for it, so a disabled chip would be reported as one that can be
+        // pressed.
+        a11y_disabled(root, disabled)
     }
 }
 
@@ -763,6 +847,23 @@ impl Tabs {
     fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
         let c = palette(cx);
+        let count = self.items.len();
+        let handles: Rc<Vec<FocusHandle>> = Rc::new(
+            (0..count)
+                .map(|index| focus_handle(&(self.id.clone(), index.to_string()).into(), window, cx))
+                .collect(),
+        );
+        let values: Rc<Vec<SharedString>> =
+            Rc::new(self.items.iter().map(|item| item.value.clone()).collect());
+        // Tab reaches the row once, at the selected tab, and the arrow keys move inside it.
+        let stop = values
+            .iter()
+            .position(|value| *value == self.value)
+            .unwrap_or(0);
+        let scroll = window
+            .use_keyed_state((self.id.clone(), "scroll"), cx, |_, _| ScrollHandle::new())
+            .read(cx)
+            .clone();
         let tabs = self
             .items
             .into_iter()
@@ -770,7 +871,7 @@ impl Tabs {
             .map(|(index, item)| {
                 let selected = item.value == self.value;
                 let id: ElementId = (self.id.clone(), index.to_string()).into();
-                let focus = focus_handle(&id, window, cx);
+                let focus = handles[index].clone();
                 let focused = focus.is_focused(window);
                 let on_change = self.on_change.clone();
                 let value = item.value;
@@ -779,7 +880,9 @@ impl Tabs {
                     .role(Role::Tab)
                     .aria_label(item.label.clone())
                     .aria_selected(selected)
-                    .track_focus(&focus.tab_index(0).tab_stop(true))
+                    .aria_position_in_set(index + 1)
+                    .aria_size_of_set(count)
+                    .track_focus(&focus.tab_index(0).tab_stop(index == stop))
                     .relative()
                     .flex()
                     .items_center()
@@ -844,7 +947,9 @@ impl Tabs {
                     .h(px(t.border.width_thin))
                     .bg(color(c.tabs_border)),
             )
-            .child(
+            .child({
+                let on_change = self.on_change;
+                let scroll_to = scroll.clone();
                 div()
                     .id(self.id)
                     .role(Role::TabList)
@@ -853,8 +958,34 @@ impl Tabs {
                     .p(room)
                     .m(-room)
                     .overflow_x_scroll()
-                    .children(tabs),
-            )
+                    .track_scroll(&scroll)
+                    .children(tabs)
+                    // As on the web, a tab is selected as the arrow keys reach it.
+                    .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                        if event.keystroke.modifiers.modified() {
+                            return;
+                        }
+                        let step = match event.keystroke.key.as_str() {
+                            "left" => Step::Previous,
+                            "right" => Step::Next,
+                            "home" => Step::First,
+                            "end" => Step::Last,
+                            _ => return,
+                        };
+                        let current = handles.iter().position(|handle| handle.is_focused(window));
+                        let Some(next) = move_index(current, handles.len(), step) else {
+                            return;
+                        };
+                        cx.stop_propagation();
+                        scroll_to.scroll_to_item(next);
+                        handles[next].focus(window, cx);
+                        if current != Some(next)
+                            && let Some(on_change) = &on_change
+                        {
+                            on_change(&values[next], window, cx);
+                        }
+                    })
+            })
     }
 }
 
@@ -1086,9 +1217,16 @@ pub struct Avatar {
     size: Option<AvatarSize>,
     src: Option<ImageSource>,
     ring: bool,
+    /// Where it was made, which with the name tells it apart from the avatars beside it.
+    caller: &'static Location<'static>,
+    /// Whether assistive technology hears of it: an avatar of a stack is not, since the stack
+    /// is one image that names everyone in it.
+    announced: bool,
 }
 
 impl Avatar {
+    /// Assistive technology gets the full name, with or without a picture.
+    #[track_caller]
     pub fn new(name: impl Into<SharedString>) -> Self {
         Self {
             style: StyleRefinement::default(),
@@ -1096,6 +1234,8 @@ impl Avatar {
             size: None,
             src: None,
             ring: false,
+            caller: Location::caller(),
+            announced: true,
         }
     }
 
@@ -1125,7 +1265,12 @@ impl Avatar {
             .size
             .or_else(|| defaults(cx).avatar.size)
             .unwrap_or_default();
+        // GPUI reports an element to assistive technology only when it has an id.
         avatar_circle(size, self.ring, t, c)
+            .id((ElementId::CodeLocation(*self.caller), self.name.clone()))
+            .when(self.announced, |circle| {
+                circle.role(Role::Image).aria_label(self.name.clone())
+            })
             .bg(color(c.avatar_background))
             .text_color(color(c.avatar_text))
             .child(initials(&self.name, size.letters()))
@@ -1280,6 +1425,8 @@ impl AvatarStack {
                     size: Some(size),
                     src: person.src,
                     ring: true,
+                    caller: Location::caller(),
+                    announced: false,
                 }
                 .into_any_element()
             })
@@ -1339,12 +1486,16 @@ pub enum SpinnerSize {
 /// when the system asks for reduced motion, and whose drawing comes from the assets the app
 /// registers (`gpui_kit::assets::Assets`). It takes the color of the text around it; set another
 /// with `.color`. Its size is `.spinner_size`, or else the registered
-/// [`Defaults`](crate::Defaults), or else the middle one.
+/// [`Defaults`](crate::Defaults), or else the middle one. With `.label` it is announced;
+/// without one it is decoration beside text that already says what is going on.
+#[track_caller]
 pub fn spinner() -> Spinner {
     Spinner {
         style: StyleRefinement::default(),
         size: None,
         color: None,
+        label: None,
+        caller: Location::caller(),
     }
 }
 
@@ -1354,9 +1505,17 @@ pub struct Spinner {
     style: StyleRefinement,
     size: Option<SpinnerSize>,
     color: Option<Hsla>,
+    label: Option<SharedString>,
+    caller: &'static Location<'static>,
 }
 
 impl Spinner {
+    /// Says what is going on, and has assistive technology announce it.
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
     /// Named apart from `Styled::size`, which sets a width and a height.
     pub const fn spinner_size(mut self, size: SpinnerSize) -> Self {
         self.size = Some(size);
@@ -1376,16 +1535,27 @@ impl Spinner {
             .size
             .or_else(|| defaults(cx).spinner.size)
             .unwrap_or_default();
-        // GPUI Component's spinner takes no style, so the app's goes on a box around it.
-        div().flex_none().child(
-            KitSpinner::new()
-                .with_size(px(match size {
-                    SpinnerSize::Sm => t.pointer.spinner_sm,
-                    SpinnerSize::Md => t.pointer.spinner_md,
-                    SpinnerSize::Lg => t.pointer.spinner_lg,
-                }))
-                .when_some(self.color, |spinner, color| spinner.color(color)),
-        )
+        let label = self.label;
+        // GPUI Component's spinner takes no style, so the app's goes on a box around it. GPUI
+        // reports an element to assistive technology only when it has an id and a role.
+        div()
+            .id((
+                ElementId::CodeLocation(*self.caller),
+                label.clone().unwrap_or_default(),
+            ))
+            .when_some(label, |root, label| {
+                root.role(Role::Status).aria_label(label)
+            })
+            .flex_none()
+            .child(
+                KitSpinner::new()
+                    .with_size(px(match size {
+                        SpinnerSize::Sm => t.pointer.spinner_sm,
+                        SpinnerSize::Md => t.pointer.spinner_md,
+                        SpinnerSize::Lg => t.pointer.spinner_lg,
+                    }))
+                    .when_some(self.color, |spinner, color| spinner.color(color)),
+            )
     }
 }
 
@@ -1411,14 +1581,34 @@ impl RenderOnce for Spinner {
 pub struct ProgressBar {
     style: StyleRefinement,
     value: f32,
+    label: Option<SharedString>,
+    caller: &'static Location<'static>,
 }
 
 impl ProgressBar {
+    #[track_caller]
     pub fn new(value: f32) -> Self {
         Self {
             style: StyleRefinement::default(),
             value,
+            label: None,
+            caller: Location::caller(),
         }
+    }
+
+    /// Says what is progressing. Assistive technology reads it with the percentage.
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+}
+
+/// How far along a progress bar is, from 0 to 1, whatever it was given.
+const fn progress(value: f32) -> f32 {
+    if value.is_nan() {
+        0.0
+    } else {
+        value.clamp(0.0, 1.0)
     }
 }
 
@@ -1426,7 +1616,19 @@ impl ProgressBar {
     fn draw(self, _window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
         let c = palette(cx);
+        let value = progress(self.value);
+        let label = self.label;
+        // GPUI reports an element to assistive technology only when it has an id.
         div()
+            .id((
+                ElementId::CodeLocation(*self.caller),
+                label.clone().unwrap_or_default(),
+            ))
+            .role(Role::ProgressIndicator)
+            .when_some(label, |bar, label| bar.aria_label(label))
+            .aria_min_numeric_value(0.0)
+            .aria_max_numeric_value(100.0)
+            .aria_numeric_value(f64::from((value * 100.0).round()))
             .flex_none()
             .w_full()
             .h(px(t.pointer.progress))
@@ -1436,7 +1638,7 @@ impl ProgressBar {
             .child(
                 div()
                     .h_full()
-                    .w(relative(self.value.clamp(0.0, 1.0)))
+                    .w(relative(value))
                     .rounded_full()
                     .bg(color(c.progress_fill)),
             )
@@ -1980,16 +2182,18 @@ impl RenderOnce for ListRow {
                 });
         }
         row.style().refine(&self.style);
-        row.when_some(on_click.zip(focus), |row, (on_click, focus)| {
-            row.track_focus(&focus.tab_index(0).tab_stop(true))
-                .hover(|row| row.bg(color(hover)))
-                .active(|row| row.bg(color(pressed)))
-                // A click does not move the focus here, as on a button, so the ring shows
-                // only when the keyboard got there.
-                .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
-                .on_click(move |event, window, cx| on_click(event, window, cx))
-        })
-        .when(focused, |row| row.focus_ring_style(window, cx))
+        let row = row
+            .when_some(on_click.zip(focus), |row, (on_click, focus)| {
+                row.track_focus(&focus.tab_index(0).tab_stop(true))
+                    .hover(|row| row.bg(color(hover)))
+                    .active(|row| row.bg(color(pressed)))
+                    // A click does not move the focus here, as on a button, so the ring shows
+                    // only when the keyboard got there.
+                    .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
+                    .on_click(move |event, window, cx| on_click(event, window, cx))
+            })
+            .when(focused, |row| row.focus_ring_style(window, cx));
+        a11y_disabled(row, self.disabled)
     }
 }
 
@@ -2262,13 +2466,17 @@ impl IconSize {
 
 /// An icon of the design system. It takes the color of the text around it; set another with
 /// `.text_color`. Its size is `.icon_size`, or else the registered
-/// [`Defaults`](crate::Defaults), or else the middle one.
+/// [`Defaults`](crate::Defaults), or else the middle one. With `.label` assistive technology
+/// gets it as an image of that name; without one it is decoration.
+#[track_caller]
 pub fn icon(name: tokens::Icon) -> IconElement {
     IconElement {
         name,
         filled: false,
         size: None,
         rotation: None,
+        label: None,
+        caller: Location::caller(),
         style: StyleRefinement::default(),
     }
 }
@@ -2276,6 +2484,7 @@ pub fn icon(name: tokens::Icon) -> IconElement {
 /// The icon with its shapes filled, so that a selected state shows in the form and not in the
 /// color alone: a heart that was pressed, a bookmark that is saved. Only for icons made of
 /// closed shapes.
+#[track_caller]
 pub fn icon_filled(name: tokens::Icon) -> IconElement {
     IconElement {
         filled: true,
@@ -2290,10 +2499,19 @@ pub struct IconElement {
     filled: bool,
     size: Option<IconSize>,
     rotation: Option<Radians>,
+    label: Option<SharedString>,
+    caller: &'static Location<'static>,
     style: StyleRefinement,
 }
 
 impl IconElement {
+    /// Names the icon for assistive technology, for an icon that says something the text
+    /// around it does not.
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
     /// Named apart from `Styled::size`, which sets a width and a height.
     pub const fn icon_size(mut self, size: IconSize) -> Self {
         self.size = Some(size);
@@ -2334,8 +2552,21 @@ impl RenderOnce for IconElement {
             .flex_none()
             .when_some(self.rotation, |icon, radians| icon.rotate(radians))
             .when_some(ink, |icon, ink| icon.text_color(ink));
-        icon.style().refine(&self.style);
-        icon
+        let Some(label) = self.label else {
+            icon.style().refine(&self.style);
+            return icon.into_any_element();
+        };
+        // GPUI Component's icon takes no role, so a named one is held by an element that does,
+        // which is then the root and takes the app's style.
+        let mut root = div()
+            .id((ElementId::CodeLocation(*self.caller), label.clone()))
+            .role(Role::Image)
+            .aria_label(label)
+            .flex()
+            .flex_none()
+            .child(icon);
+        root.style().refine(&self.style);
+        root.into_any_element()
     }
 }
 
@@ -2344,8 +2575,17 @@ mod tests {
     use gpui_kit::SharedString;
 
     use super::{
-        Step, decimals, initials, key_step, move_index, overflow, pulse, snap, toggle_expanded,
+        Step, decimals, initials, key_step, move_index, overflow, progress, pulse, snap,
+        toggle_expanded,
     };
+
+    #[test]
+    fn a_progress_bar_shows_its_value_inside_its_range() {
+        assert!((progress(0.6) - 0.6).abs() < f32::EPSILON);
+        assert!(progress(-1.0).abs() < f32::EPSILON);
+        assert!((progress(2.0) - 1.0).abs() < f32::EPSILON);
+        assert!(progress(f32::NAN).abs() < f32::EPSILON);
+    }
 
     #[test]
     fn the_arrow_keys_go_round_the_ends() {

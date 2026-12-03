@@ -9,14 +9,18 @@ import { watch } from "vue";
  * the page. Zag does all of this around a dialog, but not around a menu or a select.
  */
 export function useModalPopover(open: () => boolean, popup: () => HTMLElement | null): void {
-  watch(open, (isOpen, _, onCleanup) => {
-    if (!isOpen) return;
-    const unlock = preventBodyScroll(document);
-    // A frame later, once the popup is shown.
-    const reveal = ariaHidden(() => [popup()], { defer: true });
-    onCleanup(() => {
-      reveal();
-      unlock();
-    });
-  });
+  watch(
+    open,
+    (isOpen, _, onCleanup) => {
+      if (!isOpen) return;
+      const unlock = preventBodyScroll(document);
+      // A frame later, once the popup is shown.
+      const reveal = ariaHidden(() => [popup()], { defer: true });
+      onCleanup(() => {
+        reveal();
+        unlock();
+      });
+    },
+    { immediate: true },
+  );
 }

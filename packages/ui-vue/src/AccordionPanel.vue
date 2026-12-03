@@ -8,6 +8,9 @@ import { onMounted, useTemplateRef, watch } from "vue";
 const { open, attributes } = defineProps<{ open: boolean; attributes: Record<string, unknown> }>();
 defineSlots<{ default(): unknown }>();
 const panel = useTemplateRef<HTMLDivElement>("panel");
+// A page rendered on the server shows the panel before onMounted can run, so a closed one starts
+// hidden. Read once so setPanelOpen owns `hidden` from then on.
+const closedAtFirst = !open;
 
 // Set before the browser paints, so a closed panel never shows for a frame. Only a change
 // animates.
@@ -30,6 +33,7 @@ watch(
   <div
     v-bind="attributes"
     ref="panel"
+    :hidden="closedAtFirst || undefined"
     role="group"
     :aria-hidden="open ? undefined : 'true'"
     class="acme-accordion__panel"

@@ -114,6 +114,8 @@ class AvatarStack extends StatelessWidget {
           child: Center(
             child: Text(
               '+$extra',
+              maxLines: 1,
+              textScaler: TextScaler.noScaling,
               style: theme.text(
                 _type(theme.typography, size),
                 c.avatarOverflowText,

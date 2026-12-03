@@ -14,11 +14,18 @@ export type SliderBaseProps = {
   disabled?: boolean;
   /** Shows the current value at the end of the label's line. */
   showValue?: boolean;
+  /** The name the value is submitted under with a form. */
+  name?: string;
+  /** Formats the displayed value in a fixed locale (useful for SSR). */
+  locale?: string;
 };
 
-/** The value as it is shown beside the label and read out: a number in the reader's own locale. */
-export function sliderValueText(value: number): string {
-  return new Intl.NumberFormat().format(value);
+/** The value as it is shown beside the label and read out: a number in the chosen or reader's locale. */
+export function sliderValueText(value: number, locale?: string): string {
+  // Outside the browser (SSR), fall back to en-US unless an explicit locale is given so server and
+  // client can align deterministically.
+  const tag = locale ?? (typeof navigator === "undefined" ? "en-US" : navigator.language);
+  return new Intl.NumberFormat(tag).format(value);
 }
 
 /**
@@ -45,7 +52,12 @@ export function sliderArrowValue(
   const direction = event.key === "ArrowUp" ? 1 : event.key === "ArrowDown" ? -1 : 0;
   if (direction === 0) return undefined;
   const { value, min, max, step, pageSize } = options;
-  const next = value + direction * (event.shiftKey ? pageSize : step);
+  const delta = event.shiftKey ? pageSize : step;
+  const decimals = Math.max(
+    String(step).split(".")[1]?.length ?? 0,
+    String(delta).split(".")[1]?.length ?? 0,
+  );
+  const next = Number((value + direction * delta).toFixed(decimals));
   return Math.min(max, Math.max(min, next));
 }
 

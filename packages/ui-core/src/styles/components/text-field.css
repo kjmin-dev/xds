@@ -79,15 +79,11 @@
     outline: var(--acme-border-width-thin) solid var(--acme-color-danger-default);
   }
 
-  /* Focused, an invalid field keeps its red border; a group shows focus instead. */
-  .acme-text-field__control[aria-invalid="true"]:focus {
-    box-shadow: none;
-  }
-
+  /* Focused, an invalid field keeps its red border and outline (dropping only the inset line),
+     whether plain or grouped with leading/trailing slots. */
+  .acme-text-field__control[aria-invalid="true"]:focus,
   .acme-text-field__control:has(> .acme-text-field__input[aria-invalid="true"]:focus) {
-    border-color: var(--acme-color-field-border-focus);
     box-shadow: none;
-    outline-style: none;
   }
 
   /* After the error, which it outranks. */

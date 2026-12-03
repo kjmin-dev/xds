@@ -40,6 +40,7 @@ use gpui_kit::{
 
 use crate::components::{ControlSize, field_frame, field_label, field_note, field_outline, shadow};
 use crate::controls::{ClickHandler, IconSize, Step, ValueHandler, focus_handle, icon, move_index};
+use crate::date_picker::a11y_disabled;
 use crate::theme::{TypographyExt as _, color, palette, theme};
 
 /// Called when an overlay asks to be closed. Takes a reference, like the handlers of GPUI
@@ -215,6 +216,7 @@ impl Menu {
 /// that menu is open. The popover asks this of its trigger through `Selectable`.
 #[derive(IntoElement)]
 struct MenuTrigger {
+    id: ElementId,
     label: SharedString,
     element: Option<AnyElement>,
     open: bool,
@@ -234,7 +236,7 @@ impl Selectable for MenuTrigger {
 impl RenderOnce for MenuTrigger {
     fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
         div()
-            .id("menu-trigger")
+            .id(self.id)
             .role(Role::Group)
             .aria_label(self.label)
             .aria_expanded(self.open)
@@ -284,7 +286,7 @@ fn menu_row(
     let on_select = item.on_select.clone();
     let row_height = px(t.pointer.list_row_compact);
     let label = div().min_w_0().truncate().child(item.label.clone());
-    div()
+    let row = div()
         .id(id)
         .role(role)
         .aria_label(item.label.clone())
@@ -346,8 +348,9 @@ fn menu_row(
                     }
                     popover.update(cx, |popover, cx| popover.dismiss(window, cx));
                 })
-        })
-        .into_any_element()
+        });
+    // GPUI has no setter for it, so a disabled row would be reported as one that can be chosen.
+    a11y_disabled(row, item.disabled).into_any_element()
 }
 
 impl Menu {
@@ -369,6 +372,7 @@ impl Menu {
             .offset(px(t.space.s1))
             .default_open(self.default_open)
             .trigger(MenuTrigger {
+                id: (id.clone(), "trigger").into(),
                 label: self.label,
                 element: self.trigger,
                 open: false,
@@ -405,7 +409,15 @@ impl Menu {
                             .into_any_element(),
                     })
                     .collect::<Vec<_>>();
-                menu_surface(Role::Menu, label.clone(), rows, stops, None, cx)
+                menu_surface(
+                    (id.clone(), "surface").into(),
+                    Role::Menu,
+                    label.clone(),
+                    rows,
+                    stops,
+                    None,
+                    cx,
+                )
             })
     }
 }
@@ -429,6 +441,7 @@ impl RenderOnce for Menu {
 /// can be chosen, and Home and End go to the first and the last. `stops` are those rows, each
 /// with its place among the children, which is where `scroll` scrolls to bring it into view.
 fn menu_surface(
+    id: ElementId,
     role: Role,
     label: SharedString,
     rows: Vec<AnyElement>,
@@ -439,7 +452,7 @@ fn menu_surface(
     let t = theme(cx);
     let c = palette(cx);
     let surface = div()
-        .id("menu")
+        .id(id)
         .role(role)
         .aria_label(label)
         .flex()
@@ -673,15 +686,21 @@ impl RenderOnce for SelectField {
                     .text_color(color(c.field_placeholder)),
             );
         let (width, open) = (self.width, self.open);
-        field_outline(self.invalid, radius, t, c, frame)
-            .w_full()
-            .on_prepaint(move |bounds, window, _| {
-                // The list was built before the box was laid out. When the box has changed
-                // width since, as on the first frame, build it again.
-                if width.replace(bounds.size.width) != bounds.size.width && open {
-                    window.request_animation_frame();
-                }
-            })
+        field_outline(
+            self.invalid,
+            radius,
+            t,
+            c,
+            a11y_disabled(frame, self.disabled),
+        )
+        .w_full()
+        .on_prepaint(move |bounds, window, _| {
+            // The list was built before the box was laid out. When the box has changed
+            // width since, as on the first frame, build it again.
+            if width.replace(bounds.size.width) != bounds.size.width && open {
+                window.request_animation_frame();
+            }
+        })
     }
 }
 
@@ -798,6 +817,7 @@ impl Select {
                     let inset = t.space.s1 + t.border.width_thin;
                     let width = width.get();
                     let list = menu_surface(
+                        (id.clone(), "list").into(),
                         Role::ListBox,
                         label.clone(),
                         list,
@@ -842,7 +862,8 @@ impl RenderOnce for Select {
 
 // ---------------------------------------------------------------- dialog
 
-/// Where the focus was before a dialog took it, kept from frame to frame.
+/// Where the focus was before a dialog took it, kept from frame to frame. A dialog that leaves
+/// the view while open gives the focus back as one that closes does.
 struct DialogFocus {
     handle: FocusHandle,
     previous: Option<WeakFocusHandle>,
@@ -925,10 +946,21 @@ impl Dialog {
     fn draw(self, window: &mut Window, cx: &mut App) -> AnyElement {
         let t = theme(cx);
         let c = palette(cx);
-        let focus = window.use_keyed_state(self.id.clone(), cx, |_, cx| DialogFocus {
-            handle: cx.focus_handle(),
-            previous: None,
-            open: false,
+        let focus = window.use_keyed_state(self.id.clone(), cx, |window, cx| {
+            cx.on_release_in(window, |focus: &mut DialogFocus, window, cx| {
+                if focus.open
+                    && let Some(previous) =
+                        focus.previous.take().and_then(|handle| handle.upgrade())
+                {
+                    previous.focus(window, cx);
+                }
+            })
+            .detach();
+            DialogFocus {
+                handle: cx.focus_handle(),
+                previous: None,
+                open: false,
+            }
         });
         let open = self.open;
         let handle = focus.update(cx, |focus, cx| {
@@ -967,7 +999,7 @@ impl Dialog {
                 .mr(-gutter)
                 .child(
                     div()
-                        .id("dialog-body")
+                        .id((self.id.clone(), "content"))
                         .flex()
                         .flex_col()
                         .gap(px(t.space.s4))
@@ -990,7 +1022,7 @@ impl Dialog {
             .w_full()
             .max_w(px(t.pointer.dialog))
             // The title and the actions stay; what is between them scrolls.
-            .max_h(window.viewport_size().height - margin * 2.0)
+            .max_h((window.viewport_size().height - margin * 2.0).max(Pixels::ZERO))
             .p(px(t.space.s6))
             .rounded(px(t.radius.lg))
             .border(px(t.border.width_thin))
@@ -1022,7 +1054,7 @@ impl Dialog {
         let popup = popup
             // GPUI cannot scale what it has laid out, so of the fade and the slight scale the
             // dialog comes in with, the fade is what it does.
-            .with_animation("dialog-popup", entrance(t), |popup, fade| {
+            .with_animation((self.id.clone(), "popup"), entrance(t), |popup, fade| {
                 popup
                     .opacity(fade)
                     .shadow(fading_shadow(t.shadow.overlay, fade))
@@ -1030,7 +1062,7 @@ impl Dialog {
         let scrim = DialogBackdrop::new()
             .size_full()
             .bg(color(c.scrim))
-            .with_animation("dialog-scrim", entrance(t), |scrim, fade| {
+            .with_animation((self.id.clone(), "scrim"), entrance(t), |scrim, fade| {
                 scrim.opacity(fade)
             });
         let on_close = self.on_close;
@@ -1198,6 +1230,7 @@ impl Toast {
                 .when(focused, |action| action.focus_ring_style(window, cx))
                 .child(label)
         });
+        let entrance_id: ElementId = (self.id.clone(), "entrance").into();
         let surface = div()
             .id(self.id)
             // A status: read out when it appears, without taking the focus.
@@ -1225,7 +1258,7 @@ impl Toast {
         // An overlay takes the app's style on its surface.
         let mut surface = surface;
         surface.style().refine(&self.style);
-        let surface = surface.with_animation("toast", entrance(t), |surface, fade| {
+        let surface = surface.with_animation(entrance_id, entrance(t), |surface, fade| {
             surface
                 // Up into place by `space.2`.
                 .top(px(t.space.s2 * (1.0 - fade)))
@@ -1312,7 +1345,8 @@ pub fn tooltip(
 }
 
 /// What [`tooltip`] returns: the control, and the tooltip that shows with it. GPUI Base's
-/// positioner places the tooltip and keeps it inside the window.
+/// positioner places the tooltip and keeps it inside the window. The app's style is for the
+/// tooltip, not for the control it describes, as on the web.
 #[derive(IntoElement)]
 pub struct Tooltip {
     style: StyleRefinement,
@@ -1344,7 +1378,7 @@ impl Tooltip {
 }
 
 impl Tooltip {
-    fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
+    fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = theme(cx);
         let c = palette(cx);
         let state = window.use_keyed_state(self.id.clone(), cx, |_, _| TooltipState::default());
@@ -1363,6 +1397,7 @@ impl Tooltip {
         });
         let visible = visible || self.pinned;
 
+        let popup_id: ElementId = (self.id.clone(), "popup").into();
         let wrapper = div()
             .id(self.id)
             .track_focus(&focus)
@@ -1417,7 +1452,7 @@ impl Tooltip {
         }
 
         let hairline = px(t.border.width_thin);
-        let popup = TooltipPopup::new("tooltip")
+        let mut popup = TooltipPopup::new(popup_id)
             .flex()
             .items_center()
             .gap(px(t.space.s2))
@@ -1438,6 +1473,8 @@ impl Tooltip {
                     .border_color(color(c.tooltip_text))
                     .child(shortcut)
             }));
+        // An overlay takes the app's style on its surface.
+        popup.style().refine(&self.style);
         let gap = px(t.space.s1);
         let placed = Positioner::side(bounds.get())
             .placement(match self.placement {
@@ -1476,10 +1513,7 @@ impl Styled for Tooltip {
 }
 
 impl RenderOnce for Tooltip {
-    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let style = std::mem::take(&mut self.style);
-        let mut root = self.draw(window, cx);
-        root.style().refine(&style);
-        root
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        self.draw(window, cx)
     }
 }

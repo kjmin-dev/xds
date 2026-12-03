@@ -32,7 +32,8 @@ use gpui_kit::{
 };
 
 use crate::components::{
-    ControlSize, field_frame, field_label, field_note, field_outline, icon_button, shadow,
+    ButtonVariant, ControlSize, field_frame, field_label, field_note, field_outline, icon_button,
+    shadow,
 };
 use crate::controls::{IconSize, focus_handle, icon};
 use crate::date_range_picker::{
@@ -980,6 +981,7 @@ impl Calendar {
             tokens::Icon::ChevronLeft,
             self.previous_label.clone(),
         )
+        .variant(ButtonVariant::Ghost)
         .control_size(ControlSize::Sm)
         .disabled(earlier)
         .on_click(shift(-1))
@@ -989,6 +991,7 @@ impl Calendar {
             tokens::Icon::ChevronRight,
             self.next_label.clone(),
         )
+        .variant(ButtonVariant::Ghost)
         .control_size(ControlSize::Sm)
         .disabled(later)
         .on_click(shift(1))

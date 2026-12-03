@@ -50,7 +50,7 @@ export function Card({
   const parts = (
     <>
       {media != null && <Box className={cardMediaClass(flush)}>{media}</Box>}
-      {(title || (actions && !onPress)) && (
+      {(title || description || (actions && !onPress)) && (
         <Header className={CARD_PARTS.header}>
           <Box className={CARD_PARTS.heading}>
             {title && <Title className={CARD_PARTS.title}>{title}</Title>}

@@ -1,3 +1,4 @@
+import { space } from "@acme/tokens";
 import {
   classes,
   DATE_PICKER_NAV_CLASS,
@@ -20,14 +21,16 @@ import {
   rangeMonths,
   rangeMonthViews,
   rangeSummary,
+  readCssPx,
   shownRange,
+  underlayLayerStyle,
 } from "@acme/ui-core";
-import { Portal } from "@solidjs/web";
 import * as datePicker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/solid";
 import { createEffect, createMemo, createSignal, createUniqueId, For, Show } from "solid-js";
 import { Icon } from "./Icon.tsx";
 import { modalPopover } from "./modal-popover.ts";
+import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
 import { type RootProps, withStyle } from "./root.ts";
 
@@ -60,7 +63,7 @@ type Handler<E> = (event: E) => void;
 export function DateRangePicker(props: DateRangePickerProps) {
   const id = createUniqueId();
   const ids = datePickerIds(id);
-  const locale = datePickerLocale();
+  const locale = () => datePickerLocale(props.locale);
   // A start alone while the end is chosen; null while the calendar shows the chosen range.
   const [draft, setDraft] = createSignal<RangeDraft | null>(null);
   const [months, setMonths] = createSignal(1);
@@ -68,10 +71,11 @@ export function DateRangePicker(props: DateRangePickerProps) {
   const service = useMachine(datePicker.machine, () =>
     dateRangeMachineProps(props, shown(), {
       id,
-      locale,
+      locale: locale(),
       months: months(),
       onDraft: (next) => setDraft(() => next),
       onChange: (value) => props.onChange(value),
+      gutter: readCssPx(null, "--acme-space-1", space[1]),
     }),
   );
   const api = createMemo(() => datePicker.connect(service, normalizeProps));
@@ -100,7 +104,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
   );
   createEffect(open, (isOpen) => endRangeChoiceOnClose(service, isOpen));
   createEffect(focused, () => keepRangePreview(service, shown(), open()));
-  const summary = createMemo(() => rangeSummary(shown(), props, locale));
+  const summary = createMemo(() => rangeSummary(shown(), props, locale()));
   const views = createMemo(() => rangeMonthViews(api(), months()));
   const invalid = () => props.error !== undefined;
   return (
@@ -123,28 +127,23 @@ export function DateRangePicker(props: DateRangePickerProps) {
           class="acme-date-picker__trigger"
         >
           <span id={ids.value} class="acme-date-picker__value">
-            {props.value === undefined ? props.placeholder : formatRange(props.value, locale)}
+            {props.value === undefined ? props.placeholder : formatRange(props.value, locale())}
           </span>
           <Icon name="calendar" size="sm" class="text-acme-field-placeholder" />
         </button>
       </div>
-      {/* One line under the box: the help, or the error in its place. */}
-      <Show when={invalid() || props.description}>
-        <div class="acme-date-picker__footer">
-          <Show
-            when={invalid()}
-            fallback={
-              <span id={ids.description} class="acme-date-picker__description">
-                {props.description}
-              </span>
-            }
-          >
-            <span id={ids.error} class="acme-date-picker__error">
-              {props.error}
-            </span>
-          </Show>
-        </div>
-      </Show>
+      {/* One line under the box: the help, or the error in its place. The error stays mounted as
+          a live region so assistive technology announces it when it appears. */}
+      <div class="acme-date-picker__footer">
+        <Show when={!invalid() && props.description}>
+          <span id={ids.description} class="acme-date-picker__description">
+            {props.description}
+          </span>
+        </Show>
+        <span id={ids.error} class="acme-date-picker__error" aria-live="polite">
+          {props.error}
+        </span>
+      </div>
       {/* What a form submits. Zag gives the names to its text inputs, which are not drawn. */}
       <Show when={props.startName !== undefined}>
         <input type="hidden" name={props.startName} value={props.value?.start ?? ""} />
@@ -157,7 +156,11 @@ export function DateRangePicker(props: DateRangePickerProps) {
           {/* Takes a press outside, which then only closes the calendar. The focus stays in
               the calendar until it hands it back to the field. */}
           {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is */}
-          <div class="acme-date-picker__underlay" onMouseDown={(event) => event.preventDefault()} />
+          <div
+            class="acme-date-picker__underlay"
+            style={underlayLayerStyle(api().getPositionerProps().style)}
+            onMouseDown={(event) => event.preventDefault()}
+          />
         </Show>
         <div
           ref={(element) => (positioner = element)}

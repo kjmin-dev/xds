@@ -5,21 +5,24 @@
 //! Interactive parts come from GPUI Component, which supplies focus, keyboard and input-method
 //! handling; this module gives them Acme's sizes and wraps what GPUI Component lacks.
 
+use std::cell::Cell;
+use std::ops::Range;
+use std::panic::Location;
 use std::rc::Rc;
 
 use acme_tokens as tokens;
 use gpui_kit::component::{
     Disableable as _, Sizable as _, Size, ThemeStyled as _,
     button::{Button as KitButton, ButtonCustomVariant, ButtonVariants as _},
-    input::{Input, InputEvent, InputState, Textarea, TextareaState},
+    input::{Input, InputEditsEvent, InputEvent, InputState, Textarea, TextareaState},
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     AnyElement, App, Bounds, BoxShadow, ClickEvent, ContentMask, Corners, Div, ElementId, Entity,
-    Focusable as _, Hsla, ImageSource, InteractiveElement as _, IntoElement, MouseButton,
-    ObjectFit, ParentElement, Pixels, Refineable as _, RenderOnce, Role, SharedString,
-    StatefulInteractiveElement as _, StyleRefinement, Styled, StyledImage as _, Subscription,
-    Window, canvas, div, fill, img, point, px, relative, size,
+    EntityInputHandler as _, Focusable as _, Hsla, ImageSource, InteractiveElement as _,
+    IntoElement, MouseButton, ObjectFit, ParentElement, Pixels, Refineable as _, RenderOnce, Role,
+    SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, StyledImage as _,
+    Subscription, Window, canvas, div, fill, img, point, px, relative, size,
 };
 
 use crate::controls::{
@@ -417,6 +420,59 @@ pub(crate) fn field_note(
     })
 }
 
+/// Keeps `max_length` wired for one input entity across frames without mutating it during render.
+struct MaxLengthWatch {
+    limit: Rc<Cell<Option<usize>>>,
+    installed: Cell<bool>,
+    _subscription: Option<Subscription>,
+}
+
+/// Computes the UTF-8 byte range to delete from `text` so it fits within `max` characters.
+///
+/// When `edit` names the single inserted byte span `(start, end)` and the text outside it already
+/// fits, only the excess suffix of the edit is removed so surrounding text and the mid-text caret
+/// stay intact (`targeted = true`). Otherwise the tail past `max` characters is removed
+/// (`targeted = false`).
+fn trim_range_for_max_length(
+    text: &str,
+    max: usize,
+    edit: Option<(usize, usize)>,
+) -> Option<(Range<usize>, bool)> {
+    if text.chars().count() <= max {
+        return None;
+    }
+    if let Some((start, end)) = edit
+        && start <= end
+        && end <= text.len()
+        && text.is_char_boundary(start)
+        && text.is_char_boundary(end)
+    {
+        let outside = text[..start].chars().count() + text[end..].chars().count();
+        if outside <= max {
+            let allowed = max - outside;
+            let keep_end = start
+                + text[start..end]
+                    .char_indices()
+                    .nth(allowed)
+                    .map_or(end - start, |(offset, _)| offset);
+            if keep_end < end {
+                return Some((keep_end..end, true));
+            }
+        }
+    }
+    let cut = text
+        .char_indices()
+        .nth(max)
+        .map_or(text.len(), |(offset, _)| offset);
+    Some((cut..text.len(), false))
+}
+
+fn byte_range_to_utf16(text: &str, range: Range<usize>) -> Range<usize> {
+    let start = text[..range.start].encode_utf16().count();
+    let len = text[range.start..range.end].encode_utf16().count();
+    start..(start + len)
+}
+
 #[derive(Clone)]
 enum FieldState {
     Line(Entity<InputState>),
@@ -532,24 +588,87 @@ impl TextField {
             t.radius.md
         });
 
-        if let Some(max) = self.max_length {
-            match &self.state {
-                FieldState::Line(state) => state.update(cx, |state, cx| {
-                    state.set_validator(move |text, _| text.chars().count() <= max, cx);
-                }),
-                // GPUI Component validates one-line inputs only, so a text area is cut back
-                // after the edit instead of refusing it.
-                FieldState::Area(state) => {
-                    let value = state.read(cx).value();
-                    if value.chars().count() > max {
-                        let kept: String = value.chars().take(max).collect();
-                        let end = kept.len();
-                        state.update(cx, |state, cx| {
-                            state.replace_all(kept, window, cx);
-                            state.set_selected_range(end..end, cx);
-                        });
-                    }
+        match &self.state {
+            FieldState::Line(state) => {
+                let watch =
+                    window.use_keyed_state(("text-field-max", state.entity_id()), cx, |_, _| {
+                        MaxLengthWatch {
+                            limit: Rc::new(Cell::new(None)),
+                            installed: Cell::new(false),
+                            _subscription: None,
+                        }
+                    });
+                let watch = watch.read(cx);
+                watch.limit.set(self.max_length);
+                // Install the validator once per entity rather than mutating state every frame,
+                // and leave any caller-installed validator alone when `max_length` is never set.
+                if self.max_length.is_some() && !watch.installed.replace(true) {
+                    let limit = watch.limit.clone();
+                    state.update(cx, |state, cx| {
+                        state.set_validator(
+                            move |text, _| {
+                                limit.get().is_none_or(|max| text.chars().count() <= max)
+                            },
+                            cx,
+                        );
+                    });
                 }
+            }
+            // GPUI Component validates one-line inputs only, so a text area trims excess characters
+            // when edits commit rather than during render, preserving IME composition and the
+            // mid-text caret position.
+            FieldState::Area(state) => {
+                let watch = window.use_keyed_state(
+                    ("text-field-max", state.entity_id()),
+                    cx,
+                    |window, cx| {
+                        let limit: Rc<Cell<Option<usize>>> = Rc::new(Cell::new(None));
+                        let limit_for_sub = limit.clone();
+                        let subscription = cx.subscribe_in(
+                            state,
+                            window,
+                            move |_: &mut MaxLengthWatch,
+                                  state,
+                                  event: &InputEditsEvent,
+                                  window,
+                                  cx| {
+                                let Some(max) = limit_for_sub.get() else {
+                                    return;
+                                };
+                                let single_edit = match event.edits() {
+                                    [(edit, _)] => Some((edit.start_byte, edit.new_end_byte)),
+                                    _ => None,
+                                };
+                                state.update(cx, |state, cx| {
+                                    if state.marked_text_range(window, cx).is_some() {
+                                        return;
+                                    }
+                                    let value = state.value();
+                                    let Some((trim, targeted)) =
+                                        trim_range_for_max_length(&value, max, single_edit)
+                                    else {
+                                        return;
+                                    };
+                                    let previous_selection = state.selected_range();
+                                    let utf16 = byte_range_to_utf16(&value, trim.clone());
+                                    state.replace_text_in_range(Some(utf16), "", window, cx);
+                                    if !targeted {
+                                        let kept_len = trim.start;
+                                        let start = previous_selection.start.min(kept_len);
+                                        let end = previous_selection.end.min(kept_len);
+                                        state.set_selected_range(start..end, cx);
+                                    }
+                                });
+                            },
+                        );
+                        MaxLengthWatch {
+                            limit,
+                            installed: Cell::new(true),
+                            _subscription: Some(subscription),
+                        }
+                    },
+                );
+                watch.read(cx).limit.set(self.max_length);
             }
         }
         let (length, focus) = match &self.state {
@@ -1074,7 +1193,8 @@ pub enum BannerTone {
 #[derive(IntoElement)]
 pub struct Banner {
     style: StyleRefinement,
-    id: ElementId,
+    id: Option<ElementId>,
+    caller: &'static Location<'static>,
     tone: Option<BannerTone>,
     title: Option<SharedString>,
     message: SharedString,
@@ -1086,10 +1206,12 @@ pub struct Banner {
 impl Banner {
     /// A banner in the tone `.tone` gives, or else the registered
     /// [`Defaults`](crate::Defaults), or else `Info`.
+    #[track_caller]
     pub fn new(message: impl Into<SharedString>) -> Self {
         Self {
             style: StyleRefinement::default(),
-            id: "banner".into(),
+            id: None,
+            caller: Location::caller(),
             tone: None,
             title: None,
             message: message.into(),
@@ -1104,10 +1226,10 @@ impl Banner {
         self
     }
 
-    /// Tells this banner's buttons apart from those of another banner beside it. Set it when
-    /// more than one banner with an action or a dismiss control share a parent.
+    /// Tells this banner apart from another banner beside it. Set it when more than one banner
+    /// with the same message share a parent.
     pub fn id(mut self, id: impl Into<ElementId>) -> Self {
-        self.id = id.into();
+        self.id = Some(id.into());
         self
     }
 
@@ -1150,31 +1272,62 @@ impl Banner {
             .tone
             .or_else(|| defaults(cx).banner.tone)
             .unwrap_or_default();
-        let (background, accent, mark) = match tone {
-            BannerTone::Info => (c.banner_info_background, c.banner_info_accent, "i"),
-            BannerTone::Success => (c.banner_success_background, c.banner_success_accent, "✓"),
-            BannerTone::Warning => (c.banner_warning_background, c.banner_warning_accent, "!"),
-            BannerTone::Danger => (c.banner_danger_background, c.banner_danger_accent, "×"),
+        let (background, accent, mark, role) = match tone {
+            BannerTone::Info => (
+                c.banner_info_background,
+                c.banner_info_accent,
+                "i",
+                Role::Status,
+            ),
+            BannerTone::Success => (
+                c.banner_success_background,
+                c.banner_success_accent,
+                "✓",
+                Role::Status,
+            ),
+            BannerTone::Warning => (
+                c.banner_warning_background,
+                c.banner_warning_accent,
+                "!",
+                Role::Alert,
+            ),
+            BannerTone::Danger => (
+                c.banner_danger_background,
+                c.banner_danger_accent,
+                "×",
+                Role::Alert,
+            ),
         };
+        let accessible_name: SharedString = match &self.title {
+            Some(title) => format!("{title}: {}", self.message).into(),
+            None => self.message.clone(),
+        };
+        let id = self.id.unwrap_or_else(|| {
+            (
+                ElementId::CodeLocation(*self.caller),
+                accessible_name.clone(),
+            )
+                .into()
+        });
         let action = self.action.map(|(label, handler)| {
             // In a row of its own, so the button keeps the width of its label.
             div().flex().pt(px(t.space.s2)).child(
-                button((self.id.clone(), "action"), label)
+                button((id.clone(), "action"), label)
                     .variant(ButtonVariant::Secondary)
                     .control_size(ControlSize::Sm)
                     .on_click(move |event, window, cx| handler(event, window, cx)),
             )
         });
         let dismiss = self.on_dismiss.map(|handler| {
-            icon_button(
-                (self.id.clone(), "dismiss"),
-                tokens::Icon::X,
-                self.dismiss_label,
-            )
-            .control_size(ControlSize::Sm)
-            .on_click(move |event, window, cx| handler(event, window, cx))
+            icon_button((id.clone(), "dismiss"), tokens::Icon::X, self.dismiss_label)
+                .variant(ButtonVariant::Ghost)
+                .control_size(ControlSize::Sm)
+                .on_click(move |event, window, cx| handler(event, window, cx))
         });
         div()
+            .id(id)
+            .role(role)
+            .aria_label(accessible_name)
             .flex()
             .items_start()
             .gap(px(t.space.s3))
@@ -2154,7 +2307,33 @@ impl RenderOnce for Text {
 
 #[cfg(test)]
 mod tests {
-    use super::{ThumbnailRatio, count_text, media_name, watched};
+    use super::{
+        ThumbnailRatio, byte_range_to_utf16, count_text, media_name, trim_range_for_max_length,
+        watched,
+    };
+
+    #[test]
+    fn max_length_trim_keeps_surrounding_text_on_mid_text_edits() {
+        assert_eq!(trim_range_for_max_length("hello", 5, Some((2, 3))), None);
+        // Typing 'X' at byte 2 of "abcde" (max 5) -> remove only 'X' (2..3).
+        assert_eq!(
+            trim_range_for_max_length("abXcde", 5, Some((2, 3))),
+            Some((2..3, true))
+        );
+        // Pasting "1234" at byte 2 of "abcd" (max 6) -> keep "12", remove "34" (4..6).
+        assert_eq!(
+            trim_range_for_max_length("ab1234cd", 6, Some((2, 6))),
+            Some((4..6, true))
+        );
+        // Without a single edit (or when outside text already exceeds max), trim the tail.
+        assert_eq!(
+            trim_range_for_max_length("abcdefg", 5, None),
+            Some((5..7, false))
+        );
+        // UTF-16 conversion handles multibyte characters and surrogate pairs.
+        let sample = "a😀bc";
+        assert_eq!(byte_range_to_utf16(sample, 5..7), 3..5);
+    }
 
     #[test]
     fn a_thumbnail_ratio_is_its_width_over_its_height() {

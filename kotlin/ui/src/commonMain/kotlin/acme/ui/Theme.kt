@@ -133,6 +133,13 @@ fun AcmeTheme(
             override val minimumTouchTargetSize = DpSize(sizes.targetMin, sizes.targetMin)
         }
     }
+    // A nested theme keeps an enclosing non-default text style (such as an Accordion body's),
+    // while still adopting the new theme's body style when no inner component overrode it.
+    val textStyle = if (!LocalThemed.current || LocalTextStyle.current == LocalTheme.current.typography.body) {
+        theme.typography.body
+    } else {
+        LocalTextStyle.current
+    }
     CompositionLocalProvider(
         LocalThemed provides true,
         LocalTheme provides theme,
@@ -140,7 +147,7 @@ fun AcmeTheme(
         LocalInput provides input,
         LocalColors provides colors,
         LocalSizes provides sizes,
-        LocalTextStyle provides theme.typography.body,
+        LocalTextStyle provides textStyle,
         LocalReducedMotion provides systemReducedMotion(),
         LocalViewConfiguration provides viewConfiguration,
         // An opaque highlight: the token set has no translucent colors to layer over text.
@@ -233,4 +240,39 @@ internal fun Modifier.sidewaysScroll(state: ScrollState): Modifier {
         }
         .horizontalScroll(state)
         .padding(room)
+}
+
+/** Where an arrow key, Home or End moves in a list of focusable items. */
+internal enum class FocusStep { Next, Previous, First, Last }
+
+/**
+ * The index [step] leads to from [current] among [count] items, wrapping at the ends. With
+ * nothing current, [FocusStep.Next] starts at the first item and [FocusStep.Previous] at the last.
+ */
+internal fun moveIndex(current: Int?, count: Int, step: FocusStep): Int? {
+    if (count <= 0) return null
+    return when (step) {
+        FocusStep.First -> 0
+        FocusStep.Last -> count - 1
+        FocusStep.Next -> if (current == null) 0 else (current + 1) % count
+        FocusStep.Previous -> if (current == null) count - 1 else (current + count - 1) % count
+    }
+}
+
+/**
+ * The index [step] leads to from [current] among [enabled] items, skipping disabled entries and
+ * wrapping at the ends. Returns null when no item is enabled.
+ */
+internal fun moveEnabledIndex(current: Int?, enabled: List<Boolean>, step: FocusStep): Int? {
+    val stops = enabled.indices.filter { enabled[it] }
+    if (stops.isEmpty()) return null
+    val position = current?.let { stops.indexOf(it).takeIf { i -> i >= 0 } }
+    val nextPosition = moveIndex(position, stops.size, step) ?: return null
+    return stops[nextPosition]
+}
+
+/** The item that takes focus when a popup list opens: the selected enabled item, or the first enabled one. */
+internal fun initialFocusedIndex(enabled: List<Boolean>, selected: List<Boolean>): Int? {
+    val chosen = enabled.indices.firstOrNull { enabled[it] && selected.getOrElse(it) { false } }
+    return chosen ?: enabled.indices.firstOrNull { enabled[it] }
 }

@@ -6,7 +6,7 @@
 // An invalid field blocks its form from being submitted, so `error` has to be cleared as soon as
 // the person edits the value.
 import type { TextFieldBaseProps } from "@acme/ui-core";
-import { computed, onMounted, useId, useTemplateRef } from "vue";
+import { computed, onMounted, useId, useTemplateRef, watch } from "vue";
 import { keepValue } from "./controlled.ts";
 
 // `autoComplete` is a string, as Vue's own `autocomplete` attribute is: the union of every
@@ -58,6 +58,14 @@ onMounted(() => {
   if (input.value instanceof HTMLTextAreaElement) input.value.setSelectionRange(0, 0);
   if (autoFocus) input.value?.focus();
 });
+
+watch(
+  [() => error, () => multiline],
+  () => {
+    input.value?.setCustomValidity(error ?? "");
+  },
+  { flush: "post", immediate: true },
+);
 
 // The attributes the input and the text area share.
 const shared = computed(() => ({

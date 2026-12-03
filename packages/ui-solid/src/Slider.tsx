@@ -31,6 +31,7 @@ export function Slider(props: SliderProps) {
   const pageSize = () => sliderPageSize({ min: min(), max: max(), step: step() });
   const service = useMachine(slider.machine, () => ({
     id,
+    name: props.name,
     value: [props.value],
     // One thumb, so one number.
     onValueChange: (details: slider.ValueChangeDetails) =>
@@ -42,7 +43,7 @@ export function Slider(props: SliderProps) {
     disabled: props.disabled,
     // The thumb's center is on the value, at the ends too; the band is inset to make room.
     thumbAlignment: "center" as const,
-    getAriaValueText: (details: { value: number }) => sliderValueText(details.value),
+    getAriaValueText: (details: { value: number }) => sliderValueText(details.value, props.locale),
   }));
   const api = createMemo(() => slider.connect(service, normalizeProps));
   const root = withStyle(
@@ -64,7 +65,10 @@ export function Slider(props: SliderProps) {
         step: step(),
         pageSize: pageSize(),
       });
-      if (next !== undefined) api().setThumbValue(0, next);
+      if (next !== undefined) {
+        event.preventDefault();
+        api().setThumbValue(0, next);
+      }
     },
   });
   let thumbElement: HTMLDivElement | undefined;
@@ -90,7 +94,7 @@ export function Slider(props: SliderProps) {
       <Show when={props.showValue}>
         {/* Read when asked for, not at every step: the slider itself announces its value. */}
         <output {...api().getValueTextProps()} aria-live="off" class="acme-slider__output">
-          {sliderValueText(api().value[0] ?? props.value)}
+          {sliderValueText(api().value[0] ?? props.value, props.locale)}
         </output>
       </Show>
       <div {...control} class="acme-slider__control">

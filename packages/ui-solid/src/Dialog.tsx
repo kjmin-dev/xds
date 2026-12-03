@@ -1,8 +1,8 @@
 import { classes, type DialogBaseProps, leaveEscapeToFields } from "@acme/ui-core";
-import { Portal } from "@solidjs/web";
 import * as dialog from "@zag-js/dialog";
 import { normalizeProps, useMachine } from "@zag-js/solid";
 import { createMemo, createUniqueId, type Element, Show } from "solid-js";
+import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
 import { type RootProps, withStyle } from "./root.ts";
 import { TriggerContext } from "./trigger.ts";

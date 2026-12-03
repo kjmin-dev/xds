@@ -69,9 +69,13 @@
       "data-pending": loading ? "" : undefined,
       "aria-pressed": selected === undefined ? undefined : selected ? "true" : "false",
       "aria-label": ariaLabel,
-      onclick: () => {
-        // The press was taken already.
-        if (!loading) onPress?.();
+      onclick: (event) => {
+        // The press was taken already: block keyboard Enter/Space form submit or reset too.
+        if (loading) {
+          event.preventDefault();
+          return;
+        }
+        onPress?.();
       },
     }),
     () => loading === true,

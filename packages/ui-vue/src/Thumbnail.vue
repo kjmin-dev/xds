@@ -40,6 +40,7 @@ const watched = computed(() => thumbnailWatched(progress));
       <Icon v-if="picture.loaded.value !== true" name="image" size="lg" />
       <img
         v-if="picture.loaded.value !== false && src"
+        :ref="(el) => picture.sync(el, src)"
         :src="src"
         alt=""
         aria-hidden="true"

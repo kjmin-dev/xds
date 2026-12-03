@@ -1,9 +1,15 @@
 import { motion, space } from "@acme/tokens";
-import { classes, type TooltipBaseProps, tooltipEndSide } from "@acme/ui-core";
-import { Portal } from "@solidjs/web";
+import {
+  classes,
+  readCssMs,
+  readCssPx,
+  type TooltipBaseProps,
+  tooltipEndSide,
+} from "@acme/ui-core";
 import { normalizeProps, useMachine } from "@zag-js/solid";
 import * as tooltip from "@zag-js/tooltip";
 import { createMemo, createUniqueId, type Element, Show } from "solid-js";
+import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
 import { type RootProps, withStyle } from "./root.ts";
 import { provideTrigger, TriggerContext, type TriggerProps } from "./trigger.ts";
@@ -64,13 +70,20 @@ function Overlay(
   const id = createUniqueId();
   const service = useMachine(tooltip.machine, () => ({
     id,
-    openDelay: motion.duration.tooltipDelay,
+    openDelay: readCssMs(
+      null,
+      "--acme-motion-duration-tooltip-delay",
+      motion.duration.tooltipDelay,
+    ),
     closeDelay: 0,
     // It stays and follows its control when the page scrolls, for as long as the control keeps
     // focus or the pointer. Tabbing to a control out of view scrolls the page, and a tooltip
     // closed by that scroll would never show for it.
     closeOnScroll: false,
-    positioning: { placement: props.placement(), gutter: space[1] },
+    positioning: {
+      placement: props.placement(),
+      gutter: readCssPx(null, "--acme-space-1", space[1]),
+    },
   }));
   const api = createMemo(() => tooltip.connect(service, normalizeProps));
   const trigger = provideTrigger(() => api().getTriggerProps() as TriggerProps);

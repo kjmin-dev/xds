@@ -8,6 +8,7 @@ import acme.tokens.Typography
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
@@ -37,6 +38,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -44,6 +47,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -53,8 +57,19 @@ import androidx.compose.ui.unit.dp
 // How far down the sheet has to be dragged, as a share of its height, to dismiss it.
 private const val DismissAt = 0.25f
 
+// A downward flick faster than this (in dp per second) dismisses the sheet regardless of distance.
+private val DismissVelocity = 1000.dp
+
 // How much of the screen's height a tall sheet takes.
 private const val TallShare = 0.9f
+
+/** Whether releasing a drag at [dragged] px with downward [velocity] px/s should dismiss the sheet. */
+internal fun shouldDismissSheet(
+    dragged: Float,
+    height: Int,
+    velocity: Float,
+    velocityThreshold: Float,
+): Boolean = dragged > height * DismissAt || velocity > velocityThreshold
 
 /**
  * A panel that slides up over the screen for a short task or a choice, and dims what is behind
@@ -67,9 +82,10 @@ fun BottomSheet(
     open: Boolean,
     onDismiss: () -> Unit,
     title: String? = null,
+    modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    BottomSheet(open, onDismiss, title, tall = false, content = content)
+    BottomSheet(open, onDismiss, title, tall = false, modifier = modifier, content = content)
 }
 
 @Composable
@@ -78,9 +94,10 @@ fun BottomSheet(
     onDismiss: () -> Unit,
     surface: Surface,
     title: String? = null,
+    modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    BottomSheet(open, onDismiss, title, tall = false, surface = surface, content = content)
+    BottomSheet(open, onDismiss, title, tall = false, surface = surface, modifier = modifier, content = content)
 }
 
 /**
@@ -95,13 +112,15 @@ internal fun BottomSheet(
     title: String?,
     tall: Boolean,
     surface: Surface = Surface.Solid,
+    modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // How much of the sheet is off the bottom of the screen: 1 is all of it, 0 is none. One
     // number for sliding in, sliding out and dragging, so each picks up where the last one was.
     val hidden = remember { Animatable(1f) }
     // With less motion asked for, the sheet appears in place instead of sliding.
-    val slide = if (LocalReducedMotion.current) 0 else Motion.durationSlow
+    val reduced = LocalReducedMotion.current
+    val slide = if (reduced) 0 else Motion.durationSlow
     val motion = Motion
     // The layer outlives `open` by the time the sheet takes to slide out.
     var present by remember { mutableStateOf(false) }
@@ -117,8 +136,11 @@ internal fun BottomSheet(
     if (!present) return
 
     val requestDismiss by rememberUpdatedState(onDismiss)
+    val isReduced by rememberUpdatedState(reduced)
+    val dismissVelocityPx by rememberUpdatedState(with(LocalDensity.current) { DismissVelocity.toPx() })
     WindowLayer(onDismiss = { requestDismiss() }) {
         val colors = LocalColors.current
+        val focus = remember { FocusRequester() }
         // How far the sheet has to move to be off the screen, and its own height, in pixels.
         var travel by remember { mutableStateOf(0) }
         var height by remember { mutableStateOf(0) }
@@ -127,13 +149,16 @@ internal fun BottomSheet(
         // Everything that draws reads this, so the sheet and the scrim move together.
         fun hiddenNow(): Float = if (travel > 0) (hidden.value + dragged / travel).coerceIn(0f, 1f) else hidden.value
 
-        // Where a drag lets go: far enough down closes the sheet, and otherwise it goes back up.
-        suspend fun settle() {
-            val far = dragged > height * DismissAt
+        // Where a drag lets go: far enough down or a fast downward flick closes the sheet, and
+        // otherwise it goes back up.
+        suspend fun settle(velocity: Float) {
+            val far = shouldDismissSheet(dragged, height, velocity, dismissVelocityPx)
             hidden.snapTo(hiddenNow())
             dragged = 0f
             if (far) {
                 requestDismiss()
+            } else if (isReduced) {
+                hidden.snapTo(0f)
             } else {
                 hidden.animateTo(0f, tween(motion.durationFast, easing = motion.easingStandard))
             }
@@ -159,7 +184,7 @@ internal fun BottomSheet(
 
                 override suspend fun onPreFling(available: Velocity): Velocity {
                     if (dragged <= 0f) return Velocity.Zero
-                    settle()
+                    settle(available.y)
                     return available
                 }
             }
@@ -187,7 +212,7 @@ internal fun BottomSheet(
                     .padding(start = Space.s2, end = Space.s2, bottom = Space.s2),
             ) {
                 Column(
-                    modifier = Modifier
+                    modifier = modifier
                         .fillMaxWidth()
                         .then(if (tall) Modifier.fillMaxHeight(TallShare).nestedScroll(scrolling) else Modifier)
                         .onSizeChanged { height = it.height }
@@ -200,12 +225,14 @@ internal fun BottomSheet(
                             orientation = Orientation.Vertical,
                             // Only downward: the sheet does not lift off its place.
                             state = rememberDraggableState { delta -> dragged = (dragged + delta).coerceAtLeast(0f) },
-                            onDragStopped = { settle() },
+                            onDragStopped = { velocity -> settle(velocity) },
                         )
                         .semantics {
                             if (title != null) paneTitle = title
                             dismiss { requestDismiss(); true }
-                        },
+                        }
+                        .focusRequester(focus)
+                        .focusable(),
                 ) {
                     Box(
                         Modifier
@@ -224,5 +251,6 @@ internal fun BottomSheet(
                 }
             }
         }
+        LaunchedEffect(Unit) { focus.requestFocus() }
     }
 }

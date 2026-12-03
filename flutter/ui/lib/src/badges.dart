@@ -141,9 +141,9 @@ class Banner extends w.StatelessWidget {
   @override
   w.Widget build(w.BuildContext context) {
     final theme = AcmeTheme.of(context), c = theme.colors;
-    final (bg, fg, mark) = switch (tone ??
-        Defaults.of(context).banner.tone ??
-        BannerTone.info) {
+    final resolvedTone =
+        tone ?? Defaults.of(context).banner.tone ?? BannerTone.info;
+    final (bg, fg, mark) = switch (resolvedTone) {
       BannerTone.info => (c.bannerInfoBackground, c.bannerInfoAccent, 'i'),
       BannerTone.success => (
         c.bannerSuccessBackground,
@@ -163,7 +163,9 @@ class Banner extends w.StatelessWidget {
     };
     return w.Semantics(
       container: true,
-      liveRegion: true,
+      liveRegion:
+          resolvedTone == BannerTone.warning ||
+          resolvedTone == BannerTone.danger,
       child: w.Container(
         decoration: w.BoxDecoration(
           color: bg,
@@ -185,6 +187,8 @@ class Banner extends w.StatelessWidget {
                 ),
                 child: w.Text(
                   mark,
+                  maxLines: 1,
+                  textScaler: w.TextScaler.noScaling,
                   style: theme.text(theme.typography.footnote, bg),
                 ),
               ),

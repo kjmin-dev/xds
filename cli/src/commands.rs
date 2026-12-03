@@ -885,7 +885,7 @@ pub fn add(args: &AddArgs, out: Out) -> Result<Value> {
                     "\nRegenerated the token files from the project's tokens."
                 );
             }
-            Regenerated::Skipped(reason) | Regenerated::Failed(reason) => {
+            Regenerated::Skipped(reason) => {
                 tokens = "from-template";
                 say!(
                     out,
@@ -896,6 +896,15 @@ pub fn add(args: &AddArgs, out: Out) -> Result<Value> {
                     out,
                     "         If the project's tokens or theme were changed, run `mise run tokens` to bring them in line."
                 );
+            }
+            // As `create` and `theme` do: the generator ran and refused the project's tokens,
+            // which a warning would leave for a later build to find.
+            Regenerated::Failed(output) => {
+                return Err(Error::Message(format!(
+                    "The clients were added, but the generator refused the project's tokens, so \
+                     the new generated token files come from the template. Fix the tokens and run \
+                     `mise run tokens`:\n{output}"
+                )));
             }
         }
     }

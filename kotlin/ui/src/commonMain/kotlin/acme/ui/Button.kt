@@ -181,7 +181,8 @@ internal fun ButtonFrame(
     val colors = LocalColors.current
     val sizes = LocalSizes.current
     // Primary and danger buttons are already filled: they report the state and keep their look.
-    val on = selected == true && (variant == ButtonVariant.Secondary || variant == ButtonVariant.Ghost)
+    // Disabled wins over selected, so its icon stays unfilled as well.
+    val on = selected == true && enabled && (variant == ButtonVariant.Secondary || variant == ButtonVariant.Ghost)
     val look = if (on) selectedLook(colors) else look(colors, variant)
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()

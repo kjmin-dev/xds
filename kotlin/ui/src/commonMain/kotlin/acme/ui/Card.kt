@@ -113,7 +113,7 @@ fun Card(
             modifier = if (flush) Modifier else Modifier.padding(Space.s4),
             verticalArrangement = if (flush) Arrangement.Top else Arrangement.spacedBy(Space.s4),
         ) {
-            if (title != null || shownActions != null) {
+            if (title != null || description != null || shownActions != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.s3)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.s0_5)) {
                         if (title != null) Text(title, style = Typography.heading, tone = TextTone.Primary, heading = true)

@@ -33,12 +33,15 @@ export function Slider({
   step = 1,
   disabled = false,
   showValue = false,
+  name,
+  locale,
   className,
   style,
 }: SliderProps) {
   const pageSize = sliderPageSize({ min, max, step });
   const service = useMachine(slider.machine, {
     id: useId(),
+    name,
     value: [value],
     // One thumb, so one number.
     onValueChange: (details) => onChange(details.value[0] ?? min),
@@ -49,13 +52,13 @@ export function Slider({
     disabled,
     // The thumb's center is on the value, at the ends too; the band is inset to make room.
     thumbAlignment: "center",
-    getAriaValueText: (details) => sliderValueText(details.value),
+    getAriaValueText: (details) => sliderValueText(details.value, locale),
   });
   const api = slider.connect(service, normalizeProps);
   const thumbElement = useRef<HTMLDivElement>(null);
   const thumb = mergeProps(api.getThumbProps({ index: 0 }), {
     // Up and Down move a horizontal slider too, as they move a native range input.
-    onKeyDown: (event: { key: string; shiftKey: boolean }) => {
+    onKeyDown: (event: { key: string; shiftKey: boolean; preventDefault(): void }) => {
       if (disabled) return;
       const next = sliderArrowValue(event, {
         value: api.value[0] ?? min,
@@ -64,7 +67,10 @@ export function Slider({
         step,
         pageSize,
       });
-      if (next !== undefined) api.setThumbValue(0, next);
+      if (next !== undefined) {
+        event.preventDefault();
+        api.setThumbValue(0, next);
+      }
     },
   });
   const control = useMergedProps(api.getControlProps(), {
@@ -88,7 +94,7 @@ export function Slider({
       {showValue && (
         // Read when asked for, not at every step: the slider itself announces its value.
         <output {...api.getValueTextProps()} aria-live="off" className="acme-slider__output">
-          {sliderValueText(api.value[0] ?? value)}
+          {sliderValueText(api.value[0] ?? value, locale)}
         </output>
       )}
       <div {...control} className="acme-slider__control">

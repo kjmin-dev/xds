@@ -3,8 +3,10 @@ import {
   AccessibilityInfo,
   Animated,
   type GestureResponderHandlers,
+  Keyboard,
   PanResponder,
   type PanResponderCallbacks,
+  Platform,
 } from "react-native";
 import { useTheme } from "./theme.ts";
 
@@ -97,6 +99,29 @@ type Spring = { stiffness: number; damping: number };
  */
 export function spring({ stiffness, damping }: Spring) {
   return { stiffness, damping: 2 * damping * Math.sqrt(stiffness), mass: 1, useNativeDriver: true };
+}
+
+/** Height of the on-screen keyboard in points while `active` is true, or 0 otherwise. */
+export function useKeyboardHeight(active: boolean): number {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (!active) return;
+    // iOS reports the upcoming frame before the keyboard animates in; Android reports once shown.
+    const showEvent = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    const onShow = Keyboard.addListener(showEvent, (event) => {
+      setHeight(event.endCoordinates.height);
+    });
+    const onHide = Keyboard.addListener(hideEvent, () => {
+      setHeight(0);
+    });
+    return () => {
+      onShow.remove();
+      onHide.remove();
+      setHeight(0);
+    };
+  }, [active]);
+  return active ? height : 0;
 }
 
 /**

@@ -1,5 +1,6 @@
 import 'dart:ui' show SemanticsRole;
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' as w;
 
 import 'icon.dart';
@@ -316,11 +317,13 @@ class SegmentedControl<T> extends w.StatelessWidget {
     required this.value,
     required this.onChanged,
     this.fullWidth = false,
+    this.label,
   });
   final List<ChoiceOption<T>> options;
   final T value;
   final w.ValueChanged<T> onChanged;
   final bool fullWidth;
+  final String? label;
   @override
   w.Widget build(w.BuildContext context) {
     final theme = AcmeTheme.of(context);
@@ -394,7 +397,9 @@ class SegmentedControl<T> extends w.StatelessWidget {
                         overflow: w.TextOverflow.ellipsis,
                         style: theme.text(
                           theme.typography.label,
-                          value == option.value
+                          option.disabled
+                              ? colors.textDisabled
+                              : value == option.value
                               ? colors.segmentedSelectedText
                               : colors.segmentedText,
                         ),
@@ -407,14 +412,19 @@ class SegmentedControl<T> extends w.StatelessWidget {
         ],
       ),
     );
-    final track = w.Container(
-      height: theme.sizes.controlMd,
-      padding: w.EdgeInsets.all(inset),
-      decoration: w.BoxDecoration(
-        color: colors.segmentedTrack,
-        borderRadius: w.BorderRadius.circular(theme.radius.md),
+    final track = w.Semantics(
+      container: label != null,
+      label: label,
+      explicitChildNodes: true,
+      child: w.Container(
+        height: theme.sizes.controlMd,
+        padding: w.EdgeInsets.all(inset),
+        decoration: w.BoxDecoration(
+          color: colors.segmentedTrack,
+          borderRadius: w.BorderRadius.circular(theme.radius.md),
+        ),
+        child: group,
       ),
-      child: group,
     );
     if (fullWidth) return track;
     // Give every segment the widest label's width even when the parent stretches its children.
@@ -521,7 +531,7 @@ class ChipBar extends w.StatelessWidget {
   }
 }
 
-class Tabs<T> extends w.StatelessWidget {
+class Tabs<T> extends w.StatefulWidget {
   const Tabs({
     super.key,
     required this.label,
@@ -535,80 +545,173 @@ class Tabs<T> extends w.StatelessWidget {
   final T value;
   final w.ValueChanged<T> onChanged;
   final bool fullWidth;
+
+  @override
+  w.State<Tabs<T>> createState() => _TabsState<T>();
+}
+
+class _TabsState<T> extends w.State<Tabs<T>> {
+  final List<w.FocusNode> _nodes = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _syncNodes();
+  }
+
+  @override
+  void didUpdateWidget(Tabs<T> old) {
+    super.didUpdateWidget(old);
+    if (old.items.length != widget.items.length) _syncNodes();
+  }
+
+  void _syncNodes() {
+    while (_nodes.length < widget.items.length) {
+      _nodes.add(w.FocusNode());
+    }
+    while (_nodes.length > widget.items.length) {
+      _nodes.removeLast().dispose();
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final node in _nodes) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  List<int> get _enabledIndices => [
+    for (var i = 0; i < widget.items.length; i++)
+      if (!widget.items[i].disabled) i,
+  ];
+
+  void _selectIndex(int index) {
+    final node = _nodes[index];
+    node.requestFocus();
+    if (node.context case final ctx?) {
+      w.Scrollable.ensureVisible(ctx);
+    }
+    final next = widget.items[index].value;
+    if (next != widget.value) widget.onChanged(next);
+  }
+
+  void _move(int delta) {
+    final enabled = _enabledIndices;
+    if (enabled.isEmpty) return;
+    final focused = enabled.indexWhere((i) => _nodes[i].hasFocus);
+    final current = focused >= 0
+        ? focused
+        : enabled.indexWhere((i) => widget.items[i].value == widget.value);
+    final target = current < 0
+        ? (delta > 0 ? enabled.first : enabled.last)
+        : enabled[(current + delta) % enabled.length];
+    _selectIndex(target);
+  }
+
+  void _focusEdge(bool first) {
+    final enabled = _enabledIndices;
+    if (enabled.isEmpty) return;
+    _selectIndex(first ? enabled.first : enabled.last);
+  }
+
   @override
   w.Widget build(w.BuildContext context) {
     final theme = AcmeTheme.of(context), c = theme.colors;
+    final rtl = w.Directionality.of(context) == w.TextDirection.rtl;
     final tabs = <w.Widget>[
-      for (final item in items)
-        w.Semantics(
-          container: true,
-          excludeSemantics: true,
-          label: item.label,
-          onTap: item.disabled ? null : () => onChanged(item.value),
-          role: SemanticsRole.tab,
-          selected: item.value == value,
-          enabled: !item.disabled,
-          child: Pressable(
-            minTarget: false,
-            onPressed: item.disabled ? null : () => onChanged(item.value),
-            builder: (_, hovered) {
-              final selected = item.value == value;
-              final color = selected
-                  ? c.tabsTextSelected
-                  : hovered
-                  ? c.tabsTextHover
-                  : c.tabsText;
-              return w.Container(
-                alignment: w.Alignment.center,
-                constraints: w.BoxConstraints(minHeight: theme.sizes.tab),
-                padding: w.EdgeInsets.symmetric(horizontal: theme.space.s3),
-                decoration: w.BoxDecoration(
-                  border: w.Border(
-                    bottom: w.BorderSide(
-                      color: selected ? c.tabsIndicator : c.tabsBorder,
-                      width: selected
-                          ? theme.border.widthThick
-                          : theme.border.widthThin,
+      for (var i = 0; i < widget.items.length; i++)
+        () {
+          final item = widget.items[i];
+          return w.Semantics(
+            container: true,
+            excludeSemantics: true,
+            label: item.label,
+            onTap: item.disabled ? null : () => widget.onChanged(item.value),
+            role: SemanticsRole.tab,
+            selected: item.value == widget.value,
+            enabled: !item.disabled,
+            child: Pressable(
+              minTarget: false,
+              focusNode: _nodes[i],
+              onPressed: item.disabled
+                  ? null
+                  : () => widget.onChanged(item.value),
+              builder: (_, hovered) {
+                final selected = item.value == widget.value;
+                final color = item.disabled
+                    ? c.textDisabled
+                    : selected
+                    ? c.tabsTextSelected
+                    : hovered
+                    ? c.tabsTextHover
+                    : c.tabsText;
+                return w.Container(
+                  alignment: w.Alignment.center,
+                  constraints: w.BoxConstraints(minHeight: theme.sizes.tab),
+                  padding: w.EdgeInsets.symmetric(horizontal: theme.space.s3),
+                  decoration: w.BoxDecoration(
+                    border: w.Border(
+                      bottom: w.BorderSide(
+                        color: selected ? c.tabsIndicator : c.tabsBorder,
+                        width: selected
+                            ? theme.border.widthThick
+                            : theme.border.widthThin,
+                      ),
                     ),
                   ),
-                ),
-                child: w.Row(
-                  mainAxisSize: w.MainAxisSize.min,
-                  spacing: theme.space.s1,
-                  children: [
-                    if (item.icon case final icon?)
-                      Icon(icon, size: IconSize.sm, color: color),
-                    w.Text(
-                      item.label,
-                      maxLines: 1,
-                      style: theme.text(theme.typography.label, color),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
+                  child: w.Row(
+                    mainAxisSize: w.MainAxisSize.min,
+                    spacing: theme.space.s1,
+                    children: [
+                      if (item.icon case final icon?)
+                        Icon(icon, size: IconSize.sm, color: color),
+                      w.Text(
+                        item.label,
+                        maxLines: 1,
+                        style: theme.text(theme.typography.label, color),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          );
+        }(),
     ];
     final row = w.Row(
-      mainAxisSize: fullWidth ? w.MainAxisSize.max : w.MainAxisSize.min,
+      mainAxisSize: widget.fullWidth ? w.MainAxisSize.max : w.MainAxisSize.min,
       children: [
         for (final tab in tabs)
-          if (fullWidth) w.Expanded(child: tab) else tab,
+          if (widget.fullWidth) w.Expanded(child: tab) else tab,
       ],
     );
-    final tabList = w.Semantics(
-      container: true,
-      role: SemanticsRole.tabBar,
-      label: label,
-      explicitChildNodes: true,
-      child: row,
+    final tabList = w.CallbackShortcuts(
+      bindings: {
+        const w.SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+            _move(rtl ? 1 : -1),
+        const w.SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+            _move(rtl ? -1 : 1),
+        const w.SingleActivator(LogicalKeyboardKey.home): () =>
+            _focusEdge(true),
+        const w.SingleActivator(LogicalKeyboardKey.end): () =>
+            _focusEdge(false),
+      },
+      child: w.Semantics(
+        container: true,
+        role: SemanticsRole.tabBar,
+        label: widget.label,
+        explicitChildNodes: true,
+        child: row,
+      ),
     );
     // Keep the scroll container outside the tab list so assistive technology sees its tabs as direct children.
-    return fullWidth
+    return widget.fullWidth
         ? tabList
         : w.SingleChildScrollView(
             scrollDirection: w.Axis.horizontal,
+            padding: w.EdgeInsets.all(theme.focus.width),
             child: tabList,
           );
   }

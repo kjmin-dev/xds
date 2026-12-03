@@ -25,6 +25,8 @@ const {
   step = 1,
   disabled = false,
   showValue = false,
+  name,
+  locale,
 } = defineProps<SliderProps>();
 
 const id = useId();
@@ -33,6 +35,7 @@ const service = useMachine(
   slider.machine,
   computed(() => ({
     id,
+    name,
     value: [value.value],
     // One thumb, so one number.
     onValueChange: (details: slider.ValueChangeDetails) => (value.value = details.value[0] ?? min),
@@ -43,7 +46,7 @@ const service = useMachine(
     disabled,
     // The thumb's center is on the value, at the ends too; the band is inset to make room.
     thumbAlignment: "center" as const,
-    getAriaValueText: (details: { value: number }) => sliderValueText(details.value),
+    getAriaValueText: (details: { value: number }) => sliderValueText(details.value, locale),
   })),
 );
 const api = computed(() => slider.connect(service, normalizeProps));
@@ -60,7 +63,10 @@ const thumb = computed(() =>
         step,
         pageSize: pageSize.value,
       });
-      if (next !== undefined) api.value.setThumbValue(0, next);
+      if (next !== undefined) {
+        event.preventDefault();
+        api.value.setThumbValue(0, next);
+      }
     },
   }),
 );
@@ -92,7 +98,7 @@ const control = computed(() =>
       aria-live="off"
       class="acme-slider__output"
     >
-      {{ sliderValueText(api.value[0] ?? value) }}
+      {{ sliderValueText(api.value[0] ?? value, locale) }}
     </output>
     <div v-bind="control" class="acme-slider__control">
       <div v-bind="api.getTrackProps()" class="acme-slider__track">

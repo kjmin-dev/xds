@@ -6,17 +6,23 @@
 
 #![forbid(unsafe_code)]
 
+mod breadcrumb;
 mod components;
 mod controls;
 mod date_picker;
 mod date_range_picker;
 mod defaults;
 mod labels;
+mod link;
 mod navigation;
 mod overlays;
+mod pagination;
+mod popover;
 mod preview;
 mod theme;
+mod toast_queue;
 
+pub use breadcrumb::{Breadcrumb, BreadcrumbItem};
 pub use components::{
     Badge, BadgeTone, Banner, BannerTone, Button, ButtonVariant, Card, ControlSize, CountBadge,
     EmptyState, MediaCard, MediaCardLayout, SearchField, SectionHeader, Text, TextField, TextTone,
@@ -36,13 +42,17 @@ pub use defaults::{
     TextDefaults, ThumbnailDefaults, defaults, set_defaults,
 };
 pub use labels::{Labels, labels, set_labels};
+pub use link::Link;
 pub use navigation::{Sidebar, SidebarItem, SidebarSection};
 pub use overlays::{
     Dialog, Menu, MenuAlign, MenuItem, Select, SelectOption, Toast, Tooltip, TooltipPlacement,
     tooltip,
 };
+pub use pagination::Pagination;
+pub use popover::{Popover, PopoverPlacement};
 pub use preview::{DesignPreview, PreviewOverlay};
 pub use theme::{TypographyExt, color, font, init, mode, palette, set_mode, set_theme, theme};
+pub use toast_queue::{QueuedToast, TOAST_QUEUE_WAITING, ToastQueue, queue_toast};
 
 /// The date a [`DatePicker`] and a [`DateRangePicker`] take and give, so an app needs no chrono of its own.
 pub use chrono::NaiveDate;

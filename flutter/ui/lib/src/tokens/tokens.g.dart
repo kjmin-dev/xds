@@ -147,6 +147,24 @@ final class ColorTokens {
     required this.chipSelectedText,
     required this.chipDisabledBackground,
     required this.chipDisabledText,
+    required this.linkText,
+    required this.linkTextHover,
+    required this.linkTextPressed,
+    required this.linkDisabledText,
+    required this.breadcrumbSeparator,
+    required this.breadcrumbCurrent,
+    required this.paginationText,
+    required this.paginationBackgroundHover,
+    required this.paginationBackgroundPressed,
+    required this.paginationBackgroundCurrent,
+    required this.paginationBorderCurrent,
+    required this.paginationTextCurrent,
+    required this.paginationTextDisabled,
+    required this.paginationGap,
+    required this.popoverBackground,
+    required this.popoverBorder,
+    required this.popoverTitle,
+    required this.popoverText,
     required this.tabsBorder,
     required this.tabsText,
     required this.tabsTextHover,
@@ -407,6 +425,33 @@ final class ColorTokens {
   final Color chipSelectedText;
   final Color chipDisabledBackground;
   final Color chipDisabledText;
+  /// An inline link: accent-colored and underlined, so it does not depend on color alone.
+  final Color linkText;
+  final Color linkTextHover;
+  final Color linkTextPressed;
+  final Color linkDisabledText;
+  /// The chevron between two places of the trail.
+  final Color breadcrumbSeparator;
+  /// The place the person is at, the last of the trail. Not a link, so not in the link color.
+  final Color breadcrumbCurrent;
+  /// A page number, and the chevron of a step.
+  final Color paginationText;
+  /// A page or a step has no fill until it is hovered, as a ghost button.
+  final Color paginationBackgroundHover;
+  final Color paginationBackgroundPressed;
+  /// The page shown. The accent outline marks it too, so it does not depend on the fill alone.
+  final Color paginationBackgroundCurrent;
+  final Color paginationBorderCurrent;
+  final Color paginationTextCurrent;
+  /// A step with no page to go to: back on the first page, on on the last.
+  final Color paginationTextDisabled;
+  /// The ellipsis that stands for the pages left out.
+  final Color paginationGap;
+  final Color popoverBackground;
+  final Color popoverBorder;
+  final Color popoverTitle;
+  /// What the app puts in the popover, when it is text: primary, not secondary as in a dialog, since it is often the whole of the popover.
+  final Color popoverText;
   /// The hairline the tabs stand on.
   final Color tabsBorder;
   final Color tabsText;
@@ -667,6 +712,24 @@ final class ColorTokens {
     ('chip-selected-text', chipSelectedText),
     ('chip-disabled-background', chipDisabledBackground),
     ('chip-disabled-text', chipDisabledText),
+    ('link-text', linkText),
+    ('link-text-hover', linkTextHover),
+    ('link-text-pressed', linkTextPressed),
+    ('link-disabled-text', linkDisabledText),
+    ('breadcrumb-separator', breadcrumbSeparator),
+    ('breadcrumb-current', breadcrumbCurrent),
+    ('pagination-text', paginationText),
+    ('pagination-background-hover', paginationBackgroundHover),
+    ('pagination-background-pressed', paginationBackgroundPressed),
+    ('pagination-background-current', paginationBackgroundCurrent),
+    ('pagination-border-current', paginationBorderCurrent),
+    ('pagination-text-current', paginationTextCurrent),
+    ('pagination-text-disabled', paginationTextDisabled),
+    ('pagination-gap', paginationGap),
+    ('popover-background', popoverBackground),
+    ('popover-border', popoverBorder),
+    ('popover-title', popoverTitle),
+    ('popover-text', popoverText),
     ('tabs-border', tabsBorder),
     ('tabs-text', tabsText),
     ('tabs-text-hover', tabsTextHover),
@@ -1286,6 +1349,24 @@ const defaultTheme = ThemeTokens(
     chipSelectedText: Color(0xFF18181C),
     chipDisabledBackground: Color(0xFFECECF0),
     chipDisabledText: Color(0xFFA9A9B4),
+    linkText: Color(0xFF4F46E5),
+    linkTextHover: Color(0xFF4338CA),
+    linkTextPressed: Color(0xFF3730A3),
+    linkDisabledText: Color(0xFFA9A9B4),
+    breadcrumbSeparator: Color(0xFF5C5C66),
+    breadcrumbCurrent: Color(0xFF18181C),
+    paginationText: Color(0xFF18181C),
+    paginationBackgroundHover: Color(0xFFECECF0),
+    paginationBackgroundPressed: Color(0xFFE2E2E8),
+    paginationBackgroundCurrent: Color(0xFFEEF2FF),
+    paginationBorderCurrent: Color(0xFF4F46E5),
+    paginationTextCurrent: Color(0xFF18181C),
+    paginationTextDisabled: Color(0xFFA9A9B4),
+    paginationGap: Color(0xFF5C5C66),
+    popoverBackground: Color(0xFFFFFFFF),
+    popoverBorder: Color(0xFFE2E2E8),
+    popoverTitle: Color(0xFF18181C),
+    popoverText: Color(0xFF18181C),
     tabsBorder: Color(0xFFE2E2E8),
     tabsText: Color(0xFF5C5C66),
     tabsTextHover: Color(0xFF18181C),
@@ -1502,6 +1583,24 @@ const defaultTheme = ThemeTokens(
     chipSelectedText: Color(0xFFF5F5F7),
     chipDisabledBackground: Color(0xFF2C2C33),
     chipDisabledText: Color(0xFF5C5C66),
+    linkText: Color(0xFFA5B4FC),
+    linkTextHover: Color(0xFFC7D2FE),
+    linkTextPressed: Color(0xFFE0E7FF),
+    linkDisabledText: Color(0xFF5C5C66),
+    breadcrumbSeparator: Color(0xFFA9A9B4),
+    breadcrumbCurrent: Color(0xFFF5F5F7),
+    paginationText: Color(0xFFF5F5F7),
+    paginationBackgroundHover: Color(0xFF2C2C33),
+    paginationBackgroundPressed: Color(0xFF44444C),
+    paginationBackgroundCurrent: Color(0xFF1E1B4B),
+    paginationBorderCurrent: Color(0xFF5B5EF0),
+    paginationTextCurrent: Color(0xFFF5F5F7),
+    paginationTextDisabled: Color(0xFF5C5C66),
+    paginationGap: Color(0xFFA9A9B4),
+    popoverBackground: Color(0xFF222228),
+    popoverBorder: Color(0xFF2C2C33),
+    popoverTitle: Color(0xFFF5F5F7),
+    popoverText: Color(0xFFF5F5F7),
     tabsBorder: Color(0xFF2C2C33),
     tabsText: Color(0xFFA9A9B4),
     tabsTextHover: Color(0xFFF5F5F7),

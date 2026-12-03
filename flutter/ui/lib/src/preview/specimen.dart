@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/widgets.dart' as w show Text;
+
 import '../../acme_ui.dart';
 
 /// The preview and its golden tests use the same offline picture on every host.
@@ -24,6 +26,7 @@ class _ComponentSpecimenState extends State<ComponentSpecimen> {
   bool enabled = true;
   String selection = 'home';
   double volume = 40;
+  int results = 4;
   Set<String> expanded = {'tokens'};
   DateRange? leave;
   DateTime? due = DateTime(2026, 3, 10);
@@ -33,6 +36,9 @@ class _ComponentSpecimenState extends State<ComponentSpecimen> {
   );
   late bool open = widget.initiallyOpen;
   bool dismissed = false;
+  List<QueuedToast> queued = const [];
+  Set<String> reminderDays = {'mon', 'thu'};
+  int archived = 0;
 
   static const choices = [
     ChoiceOption('home', 'Home'),
@@ -69,6 +75,24 @@ class _ComponentSpecimenState extends State<ComponentSpecimen> {
           wrap([
             for (final tone in TextTone.values) Text(tone.name, tone: tone),
           ]),
+        ]);
+      case 'Link':
+        return column([
+          wrap([
+            Link(label: 'Terms of service', onPressed: toggleSample),
+            // The app opens https://example.com here: a Flutter link has no address.
+            Link(label: 'example.com', external: true, onPressed: () {}),
+            Link(label: 'Unavailable', disabled: true, onPressed: toggleSample),
+          ]),
+          w.Text.rich(
+            TextSpan(
+              children: [
+                const TextSpan(text: 'Read the '),
+                Link(label: 'privacy policy', onPressed: toggleSample).span,
+                const TextSpan(text: ' before you create an account.'),
+              ],
+            ),
+          ),
         ]);
       case 'Icon':
         return column([
@@ -296,6 +320,20 @@ class _ComponentSpecimenState extends State<ComponentSpecimen> {
             value: selection,
             onChanged: choose,
             defaultOpen: widget.initiallyOpen,
+          ),
+          Select<String>.multiple(
+            label: 'Reminder days',
+            placeholder: 'Choose days',
+            description: 'Choose as many as you like.',
+            options: const [
+              SelectOption(value: 'mon', label: 'Monday'),
+              SelectOption(value: 'tue', label: 'Tuesday'),
+              SelectOption(value: 'wed', label: 'Wednesday'),
+              SelectOption(value: 'thu', label: 'Thursday'),
+              SelectOption(value: 'fri', label: 'Friday'),
+            ],
+            values: reminderDays,
+            onValuesChanged: (days) => setState(() => reminderDays = days),
           ),
           Select<String>(
             label: 'Archive',
@@ -568,6 +606,45 @@ class _ComponentSpecimenState extends State<ComponentSpecimen> {
           value: selection,
           onChanged: choose,
         );
+      case 'Breadcrumb':
+        return column([
+          Breadcrumb(
+            items: [
+              BreadcrumbItem(label: 'Home', onPressed: toggleSample),
+              BreadcrumbItem(label: 'Projects', onPressed: toggleSample),
+              const BreadcrumbItem.current(label: 'Website redesign'),
+            ],
+          ),
+          // Narrower than the trail, so it wraps between places. The column stretches its
+          // children, so the narrow box is aligned within it.
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 224),
+              child: Breadcrumb(
+                items: [
+                  BreadcrumbItem(label: 'Home', onPressed: toggleSample),
+                  BreadcrumbItem(label: 'Settings', onPressed: toggleSample),
+                  BreadcrumbItem(
+                    label: 'Notifications',
+                    onPressed: toggleSample,
+                  ),
+                  const BreadcrumbItem.current(label: 'Email and messages'),
+                ],
+              ),
+            ),
+          ),
+        ]);
+      case 'Pagination':
+        return column([
+          Pagination(
+            count: 12,
+            value: results,
+            onChanged: (value) => setState(() => results = value),
+          ),
+          Pagination(count: 12, value: 11, onChanged: (_) {}),
+          Pagination(count: 3, value: 1, onChanged: (_) {}),
+        ]);
       case 'BottomSheet':
         return column([
           Button(label: 'Open a bottom sheet', onPressed: show),
@@ -613,6 +690,29 @@ class _ComponentSpecimenState extends State<ComponentSpecimen> {
             MenuItem(label: 'Delete', danger: true, onSelected: toggleSample),
           ],
         );
+      case 'Popover':
+        return Popover(
+          title: 'Share the report',
+          open: open,
+          onOpenChanged: (next) => next ? show() : close(),
+          trigger: (show) => Button(
+            label: 'Share',
+            iconStart: IconName.share2,
+            onPressed: show,
+          ),
+          child: column([
+            Text(
+              'Everyone with the link can read the report. No one can change it.',
+              variant: TextVariant.detail,
+              tone: TextTone.secondary,
+            ),
+            Button(
+              label: 'Copy the link',
+              variant: ButtonVariant.primary,
+              onPressed: close,
+            ),
+          ]),
+        );
       case 'Dialog':
         return column([
           Button(label: 'Open dialog', onPressed: show),
@@ -641,6 +741,40 @@ class _ComponentSpecimenState extends State<ComponentSpecimen> {
             duration: widget.initiallyOpen
                 ? Duration.zero
                 : const Duration(seconds: 4),
+          ),
+        ]);
+      case 'ToastQueue':
+        return column([
+          Button(
+            label: 'Archive three reports',
+            variant: ButtonVariant.secondary,
+            onPressed: () => setState(() {
+              for (final report in const ['weekly', 'monthly', 'yearly']) {
+                queued = queueToast(
+                  queued,
+                  QueuedToast(
+                    id: archived++,
+                    message: 'The $report report is archived.',
+                  ),
+                );
+              }
+            }),
+          ),
+          Text(
+            queued.isEmpty
+                ? 'Nothing to show.'
+                : '${queued.length} to show, one at a time.',
+            variant: TextVariant.detail,
+            tone: TextTone.secondary,
+          ),
+          ToastQueue(
+            toasts: queued,
+            onClose: (id) => setState(
+              () => queued = [
+                for (final toast in queued)
+                  if (toast.id != id) toast,
+              ],
+            ),
           ),
         ]);
       case 'Skeleton':

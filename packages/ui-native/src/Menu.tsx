@@ -210,8 +210,11 @@ export type MenuRowProps = {
   disabled?: boolean;
   /** The current choice: a check mark is drawn at its end. */
   selected?: boolean;
-  /** `menuitem` in a Menu. Select's options are buttons that say whether they are selected. */
-  role: "menuitem" | "button";
+  /**
+   * `menuitem` in a Menu. Select's options are buttons that say whether they are selected, or,
+   * in a select of several, check boxes that say whether they are checked.
+   */
+  role: "menuitem" | "button" | "checkbox";
   /** The row's place in the list, which `onPress` is called with. */
   index: number;
   /** The same function for every row, so that a row whose props are the same is not drawn again. */
@@ -243,7 +246,7 @@ export const MenuRow = memo(
       <Pressable
         role={role}
         aria-disabled={disabled}
-        aria-selected={selected}
+        {...(role === "checkbox" ? { "aria-checked": selected } : { "aria-selected": selected })}
         disabled={disabled}
         onPress={() => onPress(index)}
         style={({ pressed }) => [

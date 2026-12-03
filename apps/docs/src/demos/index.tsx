@@ -9,6 +9,7 @@ import {
   AvatarStack,
   Badge,
   Banner,
+  Breadcrumb,
   Button,
   type ButtonVariant,
   Card,
@@ -25,9 +26,12 @@ import {
   Icon,
   IconButton,
   type IconName,
+  Link,
   ListRow,
   MediaCard,
   Menu,
+  Pagination,
+  Popover,
   ProgressBar,
   RadioGroup,
   SearchField,
@@ -45,6 +49,9 @@ import {
   TextField,
   Thumbnail,
   Toast,
+  ToastQueue,
+  type QueuedToast,
+  queueToast,
   Tooltip,
 } from "@acme/ui";
 import { type ReactNode, useState, useSyncExternalStore } from "react";
@@ -540,6 +547,31 @@ function useFilters(initial: readonly string[]) {
   return [on, toggle] as const;
 }
 
+function LinkDemo() {
+  const [opened, setOpened] = useState("Nothing opened yet.");
+  return (
+    <div className="flex flex-col gap-3">
+      <Text>
+        By signing up you agree to the{" "}
+        <Link onPress={() => setOpened("Opened the terms.")}>terms of service</Link> and the{" "}
+        <Link href="https://example.com/privacy" external>
+          privacy policy
+        </Link>
+        .
+      </Text>
+      <Row>
+        <Link href="#top">Back to the top</Link>
+        <Link href="#top" disabled>
+          Not available yet
+        </Link>
+      </Row>
+      <Text variant="detail" tone="secondary">
+        {opened}
+      </Text>
+    </div>
+  );
+}
+
 function ChipDemo() {
   const [on, toggle] = useFilters(["review"]);
   return (
@@ -594,6 +626,89 @@ const DETAILS = [
   { value: "history", label: "Change history" },
   { value: "linked", label: "Linked issues" },
 ] as const;
+
+function BreadcrumbDemo() {
+  const [moved, setMoved] = useState("Nothing opened yet.");
+  return (
+    <div className="flex flex-col gap-3">
+      <Breadcrumb
+        items={[
+          { label: "Home", href: "#top" },
+          { label: "Projects", onPress: () => setMoved("Opened Projects.") },
+          { label: "Website redesign" },
+        ]}
+      />
+      <div className="max-w-56">
+        <Breadcrumb
+          items={[
+            { label: "Home", href: "#top" },
+            { label: "Settings", onPress: () => setMoved("Opened Settings.") },
+            { label: "Notifications", onPress: () => setMoved("Opened Notifications.") },
+            { label: "Email and messages" },
+          ]}
+        />
+      </div>
+      <Text variant="detail" tone="secondary">
+        {moved}
+      </Text>
+    </div>
+  );
+}
+
+function PaginationDemo() {
+  const [page, setPage] = useState(4);
+  return (
+    <div className="flex flex-col gap-3">
+      <Pagination count={12} value={page} onChange={setPage} />
+      <Pagination count={3} defaultValue={1} label="Search results" />
+      <Text variant="detail" tone="secondary">
+        Showing page {page} of 12.
+      </Text>
+    </div>
+  );
+}
+
+function PopoverDemo() {
+  const [sharing, setSharing] = useState(false);
+  const [copied, setCopied] = useState("Nothing copied yet.");
+  return (
+    // Tall enough for the open popover, which would otherwise be cut off by the frame.
+    <div className="flex min-h-64 flex-col gap-3">
+      <Row>
+        <Popover
+          title="Share the report"
+          trigger={<Button iconStart="share-2">Share</Button>}
+          open={sharing}
+          onOpenChange={setSharing}
+        >
+          <Text variant="detail" tone="secondary">
+            Everyone with the link can read the report. No one can change it.
+          </Text>
+          <Button
+            variant="primary"
+            onPress={() => {
+              setSharing(false);
+              setCopied("The link is copied.");
+            }}
+          >
+            Copy the link
+          </Button>
+        </Popover>
+        <Popover
+          title="Due dates"
+          trigger={<IconButton icon="info" label="About due dates" variant="secondary" />}
+        >
+          <Text variant="detail" tone="secondary">
+            A report is due at the end of the Friday it is for.
+          </Text>
+        </Popover>
+      </Row>
+      <Text variant="detail" tone="secondary">
+        {copied}
+      </Text>
+    </div>
+  );
+}
 
 function TabsDemo() {
   const [page, setPage] = useState<(typeof PAGES)[number]["value"]>("overview");
@@ -723,6 +838,42 @@ function ToastDemo() {
   );
 }
 
+const REPORTS = ["weekly", "monthly", "yearly"] as const;
+
+function ToastQueueDemo() {
+  const [toasts, setToasts] = useState<QueuedToast[]>([]);
+  const [archived, setArchived] = useState(0);
+  return (
+    // The toasts sit at the bottom of the frame, clear of the button above them.
+    <div className="flex min-h-40 flex-col items-start gap-3">
+      <Button
+        onPress={() => {
+          setToasts((current) =>
+            REPORTS.reduce(
+              (next, report, index) =>
+                queueToast(next, {
+                  id: archived + index,
+                  message: `The ${report} report is archived.`,
+                }),
+              current,
+            ),
+          );
+          setArchived((count) => count + REPORTS.length);
+        }}
+      >
+        Archive three reports
+      </Button>
+      <Text variant="detail" tone="secondary">
+        {toasts.length === 0 ? "Nothing to show." : `${toasts.length} to show, one at a time.`}
+      </Text>
+      <ToastQueue
+        toasts={toasts}
+        onClose={(id) => setToasts((current) => current.filter((toast) => toast.id !== id))}
+      />
+    </div>
+  );
+}
+
 function TooltipDemo() {
   return (
     // Room above the controls, where the tooltips appear.
@@ -823,6 +974,7 @@ function RadioGroupDemo() {
 function SelectDemo() {
   const [plan, setPlan] = useState<string>("team");
   const [country, setCountry] = useState<string>();
+  const [days, setDays] = useState<string[]>(["mon", "thu"]);
   return (
     // Tall enough for the open list, which would otherwise be cut off by the frame.
     <div className="grid min-h-80 content-start gap-4 sm:grid-cols-2">
@@ -847,6 +999,18 @@ function SelectDemo() {
         value={country}
         onChange={setCountry}
         {...(country === undefined ? { error: "Choose the country of the invoice." } : {})}
+      />
+      <Select
+        label="Reminder days"
+        placeholder="Choose days"
+        options={["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((day) => ({
+          value: day.slice(0, 3).toLowerCase(),
+          label: day,
+        }))}
+        multiple
+        values={days}
+        onValuesChange={setDays}
+        description="Choose as many as you like."
       />
       <Select
         label="Currency"
@@ -1198,11 +1362,16 @@ const DEMOS = {
   "list-row": ListRowDemo,
   "icon-button": IconButtonDemo,
   chip: ChipDemo,
+  link: LinkDemo,
   "chip-bar": ChipBarDemo,
   tabs: TabsDemo,
+  breadcrumb: BreadcrumbDemo,
+  pagination: PaginationDemo,
+  popover: PopoverDemo,
   menu: MenuDemo,
   dialog: DialogDemo,
   toast: ToastDemo,
+  "toast-queue": ToastQueueDemo,
   tooltip: TooltipDemo,
   skeleton: SkeletonDemo,
   "search-field": SearchFieldDemo,

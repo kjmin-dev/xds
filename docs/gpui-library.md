@@ -148,7 +148,7 @@ set_labels(
 );
 ```
 
-`set_labels` gives the components the names of their own parts in the app's language, for the whole app as the theme and the defaults are: a Banner's dismiss button, a SearchField's clear button, the date pickers' month buttons and the ends of a range. A label passed to a component wins. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client, in snake case here (`previous_month`, `next_month`).
+`set_labels` gives the components the names of their own parts in the app's language, for the whole app as the theme and the defaults are: a Banner's dismiss button, a SearchField's clear button, the date pickers' month buttons, the ends of a range the name of a Breadcrumb's trail, and a Pagination's name and steps. A label passed to a component wins. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client, in snake case here (`previous_month`, `next_month`).
 
 ## How the crates are built and checked
 

@@ -9,6 +9,10 @@
   the arrow keys move, typing jumps to an option, and Enter chooses. The chosen option is
   selected for assistive technology and marked with a check. Without `value` it keeps its own
   choice, from `defaultValue`.
+
+  With `multiple`, any number of options can be chosen: choosing one adds it or takes it away, the
+  list stays open, and `onValuesChange` gets them all. The list box says that several can be
+  chosen.
 -->
 <script module lang="ts">
   import type { SelectBaseProps } from "@acme/ui-core";
@@ -19,6 +23,8 @@
   export type SelectProps<Value extends string = string> = SelectBaseProps<Value> &
     RootProps & {
       onChange?: (value: Value) => void;
+      /** Called with the chosen options of a select with `multiple`, in the options' order. */
+      onValuesChange?: (values: Value[]) => void;
     };
 </script>
 
@@ -27,9 +33,11 @@
   import {
     classes,
     keepListKeys,
+    orderedValues,
     readCssPx,
     rootAttributes,
     type SelectOption,
+    selectedLabels,
     selectOptionIds,
     underlayLayerStyle,
   } from "@acme/ui-core";
@@ -44,7 +52,7 @@
 
   type KeyHandler = (event: KeyboardEvent) => void;
 
-  // `value` stays in the rest, where whether it is given at all can be asked.
+  // `value` and `values` stay in the rest, where whether they are given at all can be asked.
   let {
     label,
     options,
@@ -55,6 +63,9 @@
     name,
     disabled,
     onChange,
+    multiple = false,
+    defaultValues,
+    onValuesChange,
     class: className,
     style,
     ...rest
@@ -68,6 +79,14 @@
     () => onChange,
   );
   const value = $derived(control.current);
+  const valuesControl = controllable<readonly Value[], Value[]>(
+    () => rest,
+    "values",
+    () => rest.values ?? [],
+    () => defaultValues ?? [],
+    () => onValuesChange,
+  );
+  const values = $derived(valuesControl.current);
 
   const id = $props.id();
   const valueId = `${id}-value`;
@@ -84,11 +103,18 @@
   const service = useMachine(select.machine, () => ({
     id,
     collection,
-    value: value === undefined ? [] : [value],
+    value: multiple ? [...values] : value === undefined ? [] : [value],
     onValueChange: (details: select.ValueChangeDetails<SelectOption<Value>>) => {
+      if (multiple) {
+        valuesControl.set(orderedValues(options, details.value as Value[]));
+        return;
+      }
       const next = details.value[0];
       if (next !== undefined) control.set(next as Value);
     },
+    multiple,
+    // Several are chosen one after another, so the list stays until the person closes it.
+    closeOnSelect: !multiple,
     disabled,
     invalid,
     name,
@@ -174,7 +200,7 @@
     <!-- The chosen option's label alone: the list's rows also hold a description and a check,
          which do not belong in the field. -->
     <span {...api.getValueTextProps()} id={valueId} class="acme-select__value"
-      >{api.valueAsString || placeholder}</span
+      >{(multiple ? selectedLabels(options, values) : api.valueAsString) || placeholder}</span
     >
     <Icon name="chevrons-up-down" size="sm" class="text-acme-field-placeholder" />
   </button>
@@ -186,10 +212,12 @@
     {/if}
     <span id={errorId} class="acme-select__error" aria-live="polite">{error}</span>
   </div>
-  <!-- What a form submits; the first option stands for no choice. Zag's props hide the select
-       from assistive technology, which uses the trigger. -->
+  <!-- What a form submits; in a select of one, the first option stands for no choice. Zag's props
+       hide the select from assistive technology, which uses the trigger. -->
   <select {...api.getHiddenSelectProps()}>
-    <option value=""></option>
+    {#if !multiple}
+      <option value=""></option>
+    {/if}
     {#each options as option (option.value)}
       <option value={option.value}>{option.label}</option>
     {/each}

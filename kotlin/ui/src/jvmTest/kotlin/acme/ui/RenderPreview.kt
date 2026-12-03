@@ -73,6 +73,7 @@ fun main(args: Array<String>) {
     }
     screen("sheet-touch", PreviewOverlay.Sheet, Input.Touch)
     screen("menu-touch", PreviewOverlay.Menu, Input.Touch)
+    screen("popover-touch", PreviewOverlay.Popover, Input.Touch)
     screen("select-touch", PreviewOverlay.Select, Input.Touch)
     screen("datepicker-touch", PreviewOverlay.DatePicker, Input.Touch)
     screen("daterange-touch", PreviewOverlay.DateRange, Input.Touch)
@@ -83,6 +84,7 @@ fun main(args: Array<String>) {
     // A popup opens under its trigger, far down the page, so the whole page is drawn.
     for (mode in Mode.entries) {
         page("menu-pointer-${mode.name.lowercase()}.png", 900, mode, Input.Pointer, open = PreviewOverlay.Menu)
+        page("popover-pointer-${mode.name.lowercase()}.png", 900, mode, Input.Pointer, open = PreviewOverlay.Popover)
         page("select-pointer-${mode.name.lowercase()}.png", 900, mode, Input.Pointer, open = PreviewOverlay.Select)
         page("datepicker-pointer-${mode.name.lowercase()}.png", 900, mode, Input.Pointer, open = PreviewOverlay.DatePicker)
         page("daterange-pointer-${mode.name.lowercase()}.png", 900, mode, Input.Pointer, open = PreviewOverlay.DateRange)

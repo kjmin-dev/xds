@@ -27,7 +27,42 @@ export type SelectBaseProps<Value extends string = string> = {
   /** The name the choice is submitted under with a form. */
   name?: string;
   disabled?: boolean;
+  /**
+   * Lets the person choose any number of options, with `values` in place of `value`. The list
+   * stays open as options are chosen and unchosen, each chosen one marked with a check, and the
+   * field shows their labels in the options' order.
+   */
+  multiple?: boolean;
+  /**
+   * The chosen options of a select with `multiple`. Leave it out for one that keeps its own
+   * choice, from `defaultValues`.
+   */
+  values?: readonly Value[] | undefined;
+  /** The first choice of a select with `multiple` that keeps its own, without `values`. */
+  defaultValues?: readonly Value[] | undefined;
 };
+
+/**
+ * What the field of a select with `multiple` shows: the chosen options' labels in the options'
+ * order, joined by commas, or `undefined` while none is chosen, for the placeholder. In the
+ * options' order, not the order they were chosen in, so the field reads the same however the
+ * person got there.
+ */
+export function selectedLabels<Value extends string>(
+  options: readonly SelectOption<Value>[],
+  values: readonly Value[],
+): string | undefined {
+  const chosen = options.filter((option) => values.includes(option.value));
+  return chosen.length === 0 ? undefined : chosen.map((option) => option.label).join(", ");
+}
+
+/** `values` in the options' order, which is the order a select with `multiple` reports. */
+export function orderedValues<Value extends string>(
+  options: readonly SelectOption<Value>[],
+  values: readonly Value[],
+): Value[] {
+  return options.map((option) => option.value).filter((value) => values.includes(value));
+}
 
 /**
  * The ids of the label and the help line of the option at `index`, under the Select's own id.

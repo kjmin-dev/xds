@@ -1564,6 +1564,345 @@
       }
     },
     {
+      "name": "Link",
+      "purpose": "Text that takes the person somewhere: another view of the app, a page or a site. In a sentence or on its own; underlined in the accent color, so it does not depend on color alone.",
+      "options": {
+        "fields": [
+          "label",
+          "href"
+        ],
+        "flags": [
+          "external",
+          "disabled"
+        ]
+      },
+      "states": [
+        "hover",
+        "pressed",
+        "focus",
+        "disabled"
+      ],
+      "accessibility": "A link, named by its text. An external one opens outside the app (a new tab on the web, the browser elsewhere) and shows the external-link icon after its text.",
+      "tokens": [
+        "color.link"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Link.tsx",
+          "symbol": "Link"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Link.tsx",
+          "symbol": "Link"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Link.vue",
+          "symbol": "Link"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Link.svelte",
+          "symbol": "Link"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/link.rs",
+          "symbol": "Link"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Link.tsx",
+          "symbol": "Link"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Link.kt",
+          "symbol": "Link"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/link.dart",
+          "symbol": "Link"
+        }
+      },
+      "differences": [
+        {
+          "option": "href",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "desktop-gpui",
+            "mobile-react-native",
+            "kotlin-compose"
+          ],
+          "kind": "only",
+          "note": "The link opens `href` itself: the browser follows it, and the other clients hand it to the system (`cx.open_url`, `Linking.openURL`, `LocalUriHandler`). Flutter has no way to open an address without a plugin, so a Flutter link only calls `onPress`, where the app opens it."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "href": {
+            "type": "string",
+            "description": "The address the link opens. Leave it out for a link that only sends `onPress`."
+          },
+          "onPress": {
+            "type": "action",
+            "description": "Sent when the link is pressed."
+          }
+        }
+      }
+    },
+    {
+      "name": "Breadcrumb",
+      "purpose": "Where the current view sits in the app: the places above it, each a Link, then the view itself. For an app with levels that a person moves up through, beside the app's own navigation, not in place of it.",
+      "options": {
+        "fields": [
+          "items",
+          "label"
+        ]
+      },
+      "states": [],
+      "accessibility": "A navigation landmark named by `label` (`breadcrumb` from Labels), holding a list of the places in order. Every place but the last is a link; the last is the current page (`aria-current=\"page\"` on the web) and is not a link. The chevrons between them are decoration and mirror in a right-to-left layout.",
+      "tokens": [
+        "color.breadcrumb",
+        "color.link"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Breadcrumb.tsx",
+          "symbol": "Breadcrumb"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Breadcrumb.tsx",
+          "symbol": "Breadcrumb"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Breadcrumb.vue",
+          "symbol": "Breadcrumb"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Breadcrumb.svelte",
+          "symbol": "Breadcrumb"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/breadcrumb.rs",
+          "symbol": "Breadcrumb"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Breadcrumb.tsx",
+          "symbol": "Breadcrumb"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Breadcrumb.kt",
+          "symbol": "Breadcrumb"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/breadcrumb.dart",
+          "symbol": "Breadcrumb"
+        }
+      },
+      "differences": [
+        {
+          "option": "items",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "desktop-gpui",
+            "mobile-react-native",
+            "kotlin-compose"
+          ],
+          "kind": "only",
+          "note": "A place's `href`, which its Link opens. Flutter's Link has no address, so a Flutter place has only `onPressed`, where the app opens it."
+        }
+      ],
+      "a2ui": {
+        "omit": "The trail is the app's own navigation, around every surface an agent draws, as the sidebar is."
+      }
+    },
+    {
+      "name": "Pagination",
+      "purpose": "Moves through a list split into pages: a step back, the first and the last pages, the page shown, and a step on. For results or records that come a page at a time; a list that grows as it scrolls needs none.",
+      "options": {
+        "fields": [
+          "count",
+          "value",
+          "label",
+          "previousLabel",
+          "nextLabel"
+        ]
+      },
+      "states": [
+        "hover",
+        "focus",
+        "pressed",
+        "current",
+        "disabled"
+      ],
+      "accessibility": "A navigation landmark named by `label` (`pagination` from Labels). Every page is a button named by its number, and the page shown is the current page (`aria-current=\"page\"` on the web, selected elsewhere). The steps are buttons named by `previousLabel` and `nextLabel` (`previousPage` and `nextPage` from Labels); a step with no page to go to is unavailable but stays focusable, so the focus is not lost at either end. The ellipsis and the chevrons are decoration, and the chevrons mirror in a right-to-left layout.",
+      "tokens": [
+        "color.pagination",
+        "size.control"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Pagination.tsx",
+          "symbol": "Pagination"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Pagination.tsx",
+          "symbol": "Pagination"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Pagination.vue",
+          "symbol": "Pagination"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Pagination.svelte",
+          "symbol": "Pagination"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/pagination.rs",
+          "symbol": "Pagination"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Pagination.tsx",
+          "symbol": "Pagination"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Pagination.kt",
+          "symbol": "Pagination"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/pagination.dart",
+          "symbol": "Pagination"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "count": {
+            "type": "number",
+            "description": "How many pages there are.",
+            "required": true
+          },
+          "value": {
+            "type": "number",
+            "description": "The page shown, from 1. Bind it to a path, which the pagination writes.",
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "description": "Names the landmark for assistive technology. \"Pagination\" unless given."
+          },
+          "previousLabel": {
+            "type": "string",
+            "description": "Names the step back a page."
+          },
+          "nextLabel": {
+            "type": "string",
+            "description": "Names the step on a page."
+          }
+        },
+        "value": "value"
+      }
+    },
+    {
+      "name": "Popover",
+      "purpose": "A surface that opens beside the control that opens it, for details or a short task that do not need the whole screen: a few lines of text, a short form, an action or two. A list of actions is a Menu, and what must be answered before anything else is a Dialog.",
+      "options": {
+        "fields": [
+          "title",
+          "trigger",
+          "children",
+          "placement",
+          "closeLabel"
+        ],
+        "flags": [
+          "open"
+        ]
+      },
+      "states": [],
+      "accessibility": "A dialog named by its title, and not modal: the page behind it stays as it was. The trigger says that it opens a dialog and whether it is open. As it opens the focus moves to it, so its title is read first; Escape, a press outside or its close button (named by `closeLabel`, `close` from Labels) closes it, and the focus goes back to the trigger.",
+      "tokens": [
+        "color.popover",
+        "shadow.raised"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Popover.tsx",
+          "symbol": "Popover"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Popover.tsx",
+          "symbol": "Popover"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Popover.vue",
+          "symbol": "Popover"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Popover.svelte",
+          "symbol": "Popover"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/popover.rs",
+          "symbol": "Popover"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Popover.tsx",
+          "symbol": "Popover"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Popover.kt",
+          "symbol": "Popover"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/popover.dart",
+          "symbol": "Popover"
+        }
+      },
+      "differences": [
+        {
+          "input": "touch",
+          "kind": "adapts",
+          "note": "Opens as a BottomSheet titled with `title`, with what it holds under the title, instead of a surface beside the trigger: a surface of a few lines beside a control leaves too little room for a finger, and is hidden by the keyboard as soon as a field in it takes the focus. `placement` changes nothing, and the sheet's own means close it: a tap outside, which `closeLabel` names for a screen reader, a drag down and Back. Compose on the desktop opens the surface beside the trigger, as the pointer clients do."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "title": {
+            "type": "string",
+            "description": "Names the popover, and stands at its top.",
+            "required": true
+          },
+          "trigger": {
+            "type": "child",
+            "description": "The Button or IconButton that opens the popover, with no onPress of its own.",
+            "required": true
+          },
+          "children": {
+            "type": "children",
+            "description": "What the popover holds, under its title."
+          },
+          "placement": {
+            "type": "enum",
+            "values": [
+              "bottom",
+              "top"
+            ],
+            "description": "The side of the trigger it opens on, where there is room. Where fingers are used it is a sheet across the bottom of the screen instead."
+          },
+          "closeLabel": {
+            "type": "string",
+            "description": "Names the close button. \"Close\" unless given."
+          }
+        },
+        "value": "open"
+      }
+    },
+    {
       "name": "ChipBar",
       "purpose": "A row of chips that scrolls sideways when it does not fit, and never wraps.",
       "options": {
@@ -1996,6 +2335,72 @@
       }
     },
     {
+      "name": "ToastQueue",
+      "purpose": "Shows the app's toasts one at a time, in the order they were raised, so that toasts raised together are each read and none covers another.",
+      "options": {
+        "fields": [
+          "toasts",
+          "onClose"
+        ],
+        "flags": []
+      },
+      "states": [],
+      "accessibility": "Each toast is announced as a message of its own: the next one comes `motion.duration.normal` after the last has gone, never in its place. At most three wait behind the one shown, and one that repeats the last to wait takes its place, so a burst of toasts does not keep a screen reader talking long after the moment has passed.",
+      "tokens": [
+        "color.toast",
+        "size.toast",
+        "motion.duration.toast",
+        "motion.duration.normal"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/ToastQueue.tsx",
+          "symbol": "ToastQueue"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/ToastQueue.tsx",
+          "symbol": "ToastQueue"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/ToastQueue.vue",
+          "symbol": "ToastQueue"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/ToastQueue.svelte",
+          "symbol": "ToastQueue"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/toast_queue.rs",
+          "symbol": "ToastQueue"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/ToastQueue.tsx",
+          "symbol": "ToastQueue"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/ToastQueue.kt",
+          "symbol": "ToastQueue"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/toast_queue.dart",
+          "symbol": "ToastQueue"
+        }
+      },
+      "differences": [
+        {
+          "option": "toasts",
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "adapts",
+          "note": "A toast's id is a `u64`, where the other clients take any value the app compares: a number the app counts up is what the other clients' previews give too, and it keeps `QueuedToast` cheap to clone on every frame."
+        }
+      ],
+      "a2ui": {
+        "omit": "A toast reports what the app did, and the app decides when one shows. A surface that needs to say something keeps it on screen with a Banner."
+      }
+    },
+    {
       "name": "Tooltip",
       "purpose": "Names a control when the pointer rests on it or the keyboard focuses it. Pointer clients only: there is no hover on a touch screen.",
       "options": {
@@ -2314,18 +2719,20 @@
     },
     {
       "name": "Select",
-      "purpose": "A field for choosing one option from a list too long to show at once. The list opens as a popup where a pointer is used and as a bottom sheet where fingers are.",
+      "purpose": "A field for choosing one option, or with `multiple` any number of them, from a list too long to show at once. The list opens as a popup where a pointer is used and as a bottom sheet where fingers are.",
       "options": {
         "fields": [
           "label",
           "options",
           "value",
+          "values",
           "placeholder",
           "description",
           "error"
         ],
         "flags": [
-          "disabled"
+          "disabled",
+          "multiple"
         ]
       },
       "states": [
@@ -2333,7 +2740,7 @@
         "disabled",
         "invalid"
       ],
-      "accessibility": "The field says that it opens a list and whether it is open. The list is a listbox, and the chosen option is marked with a check.",
+      "accessibility": "The field says that it opens a list and whether it is open. The list is a listbox, and the chosen option is marked with a check. With `multiple`, the list box says that several can be chosen, each chosen option is selected and checked, and choosing one leaves the list open.",
       "tokens": [
         "color.field",
         "color.menu",
@@ -2388,6 +2795,15 @@
           ],
           "kind": "system",
           "note": "The browser draws the scrollbar of the list, thin and tinted with the text color where the browser allows. GPUI draws its own over the list's edge: no track, and a thumb of `color.border.strong`, which is `color.text.secondary` under the pointer."
+        },
+        {
+          "option": "multiple",
+          "clients": [
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "adapts",
+          "note": "Not a flag beside `value`: Compose takes several through the overload of `Select` that takes `values` and `onValuesChange`, and Flutter through `Select.multiple`, so the types say which of the two the select reports."
         }
       ],
       "a2ui": {
@@ -2417,8 +2833,11 @@
           },
           "value": {
             "type": "string",
-            "description": "The value of the chosen option. Bind it to a path, which the select writes.",
-            "required": true
+            "description": "The value of the chosen option of a select of one. Bind it to a path, which the select writes."
+          },
+          "values": {
+            "type": "strings",
+            "description": "The values of the chosen options of a select with `multiple`, in the options' order. Bind it to a path, which the select writes."
           },
           "placeholder": {
             "type": "string",
@@ -2432,7 +2851,10 @@
             "description": "Says what is wrong with the choice. A failing check shows its message here instead."
           }
         },
-        "value": "value",
+        "value": [
+          "value",
+          "values"
+        ],
         "checks": "error"
       }
     },
@@ -3522,7 +3944,8 @@
         "Select",
         "Menu",
         "DatePicker",
-        "DateRangePicker"
+        "DateRangePicker",
+        "Popover"
       ]
     },
     "back": {
@@ -3573,6 +3996,30 @@
       "default": "Done",
       "components": [
         "DateRangePicker"
+      ]
+    },
+    "breadcrumb": {
+      "default": "Breadcrumb",
+      "components": [
+        "Breadcrumb"
+      ]
+    },
+    "pagination": {
+      "default": "Pagination",
+      "components": [
+        "Pagination"
+      ]
+    },
+    "previousPage": {
+      "default": "Previous page",
+      "components": [
+        "Pagination"
+      ]
+    },
+    "nextPage": {
+      "default": "Next page",
+      "components": [
+        "Pagination"
       ]
     }
   }

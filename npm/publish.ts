@@ -4,7 +4,7 @@
 //
 // Every package is under the @xds scope: nothing of xds is published under a name of its own.
 // The packages are the ones the channel's build wrote under npm/dist, and they go out in
-// dependency order, under the channel's dist-tag; a prerelease version goes out under `next`.
+// dependency order, under `latest`; a prerelease version goes out under `next`.
 // A version npm already has is skipped, so a rerun after a partial failure publishes the rest.
 //
 // A package publishes by npm's trusted publishing where npm lets this repository's release
@@ -27,7 +27,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { EXTENSIONS, CHANNELS as RELEASE_CHANNELS, npmDistTag } from "./channels.ts";
+import { npmDistTag } from "./channels.ts";
 import { releaseVersion } from "./release-version.ts";
 
 const root = resolve(import.meta.dirname, "..");
@@ -65,10 +65,7 @@ if (!channel || positionals.length !== 1) {
 }
 const dryRun = values["dry-run"];
 const version = await releaseVersion(root);
-const tag = npmDistTag(
-  (channel.id === "a2ui-react" ? EXTENSIONS[channel.id] : RELEASE_CHANNELS[channel.id]).stability,
-  version,
-);
+const tag = npmDistTag(version);
 
 // GitHub Actions gives a secret that is not set as an empty variable.
 const npmToken = process.env.NPM_TOKEN || undefined;

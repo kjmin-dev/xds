@@ -34,12 +34,11 @@ test("every channel declares an explicit stability level and a reason when previ
   }
 });
 
-test("npmDistTag maps prereleases to next, preview channels to preview, and stable to latest", () => {
-  assert.equal(npmDistTag("preview", "0.1.0"), "preview");
-  assert.equal(npmDistTag("preview", "1.0.0"), "preview");
-  assert.equal(npmDistTag("preview", "1.0.0-rc.1"), "next");
-  assert.equal(npmDistTag("stable", "1.0.0"), "latest");
-  assert.equal(npmDistTag("stable", "1.0.0-beta.1"), "next");
+test("npmDistTag maps prereleases to next and every release to latest", () => {
+  assert.equal(npmDistTag("1.0.0"), "latest");
+  assert.equal(npmDistTag("1.1.0"), "latest");
+  assert.equal(npmDistTag("1.0.0-rc.1"), "next");
+  assert.equal(npmDistTag("1.1.0-beta.1"), "next");
 });
 
 test("every channel's documentation names its packages and declared stability level", async () => {

@@ -115,7 +115,7 @@ impl Package {
             .find(|directory| directory.join("package.json").is_file())
             .ok_or_else(|| {
                 Error::Message(format!(
-                    "{LIBRARY} is not installed in {}. Install it first: npm install {LIBRARY}@preview",
+                    "{LIBRARY} is not installed in {}. Install it first: npm install {LIBRARY}",
                     project.display()
                 ))
             })?;

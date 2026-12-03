@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Release** — Every npm package of a release is published under `latest`, the `preview` channels' too, so `npm install @xds/react` takes the release; a prerelease still goes out under `next`. The `preview` dist-tag is no longer moved: a `preview` channel's promises are in its [stability level](docs/library.md#stability-levels), not in a tag an install has to name.
+
 ## 1.0.0-rc.1
 
 - **Release** — The candidate for 1.0. Its whole release train publishes from its tag by automation, the first to: npm by trusted publishing, Maven Central, crates.io, and pub.dev by automated publishing, where 0.2.0 was published by hand. Every channel stays `preview`, for the reason its guide gives, and keeps the promises of [Stability levels](docs/library.md#stability-levels); npm publishes the candidate under `next`.

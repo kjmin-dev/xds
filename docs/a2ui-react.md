@@ -2,7 +2,7 @@
 
 An agent that answers with a form instead of a paragraph can send the app an [A2UI](https://a2ui.org/) surface: a description of the form, which the app draws with its own components. `@xds/a2ui-react` lets a React app draw those surfaces with the xds components, in its own theme. The design behind it is in [the A2UI extension](a2ui.md).
 
-`@xds/a2ui-react` is an [extension](library.md#extensions) of the web channel, and has `preview` stability while A2UI's React renderer is 0.x. Every release publishes it with the web packages, at their version, after they are published, under the `preview` dist-tag, and only once its consumer check passes.
+`@xds/a2ui-react` is an [extension](library.md#extensions) of the web channel, and has `preview` stability while A2UI's React renderer is 0.x. Every release publishes it with the web packages, at their version, after they are published, under `latest`, and only once its consumer check passes.
 
 | Part | Contents |
 | --- | --- |
@@ -36,7 +36,7 @@ The path of each ID carries the version, `v1`, which changes only when a compone
 ## Install
 
 ```sh
-npm install @xds/a2ui-react@preview @xds/react@preview @a2ui/react @a2ui/web_core zod
+npm install @xds/a2ui-react @xds/react @a2ui/react @a2ui/web_core zod
 ```
 
 `@xds/react`, `@a2ui/react`, `@a2ui/web_core`, `zod` and React are peers: the app has its own, and the package asks for no other. It was checked with `@a2ui/react` and `@a2ui/web_core` 0.17, which draw A2UI 1.0.

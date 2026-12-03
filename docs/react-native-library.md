@@ -6,10 +6,10 @@ The xds components for React Native and Expo apps are published on npm as `@xds/
 | --- | --- |
 | `@xds/react-native` | The components, the theme provider and `Defaults`, the tokens (`@xds/react-native/tokens`), the preset themes (`@xds/react-native/themes`), and the native module the glass surfaces read the system's settings with |
 
-The React Native channel has `preview` stability while React Native is 0.x, whose minor releases change its APIs. Its packages are published under the `preview` dist-tag:
+The React Native channel has `preview` stability while React Native is 0.x, whose minor releases change its APIs. Its packages are published under `latest`, as every release is:
 
 ```sh
-npm install @xds/react-native@preview react-native-safe-area-context react-native-svg
+npm install @xds/react-native react-native-safe-area-context react-native-svg
 ```
 
 ## What the app needs

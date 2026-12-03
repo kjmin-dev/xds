@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Fonts** — React Native's `XdsTheme` takes `fonts`, the families the app has loaded: one name for every weight, or one per weight the type roles use (`regular`, `medium`, `semibold`, `bold`), as `expo-font` loads a file at a time. Every type role is drawn in it, the text inside the components and their text inputs too ([#80](https://github.com/kjmin-dev/xds/issues/80)). Compose's `XdsTheme` takes `fontFamily`, a `FontFamily` the app bundles, which every type role is drawn in. Flutter draws a theme's `font.family.sans` where it can find the families by name: those that come before CSS's names for the platform's UI font, the first the platform has, as GPUI does; a family the app names with `fontFamily` takes their place. In each, a theme inside another keeps the fonts of the one around it.
 - **React Native library** — The native module says the release's version: its Gradle build and its podspec said 0.1.0 in every release, so an app's build listed `xds-react-native (0.1.0)` whatever it had installed (#83). The podspec's homepage and source point at this repository instead of a placeholder, and the consumer check fails if the module's version differs from the package's.
 
 ## 1.0.0

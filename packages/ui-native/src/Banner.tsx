@@ -155,6 +155,7 @@ const useStyles = themed(({ radius, space, typography, size }) => {
     },
     markText: {
       fontSize: typography.footnote.fontSize,
+      fontFamily: typography.footnote.fontFamily,
       fontWeight: typography.footnote.fontWeight,
       lineHeight: 16,
     },

@@ -268,6 +268,7 @@ const useStyles = themed(({ radius, space, typography }) =>
       // No line height: iOS centers single-line input text on its own, and a line height
       // pushes it off center.
       fontSize: typography.body.fontSize,
+      fontFamily: typography.body.fontFamily,
     },
     area: {
       lineHeight: typography.body.lineHeight,

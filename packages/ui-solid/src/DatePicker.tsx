@@ -24,7 +24,7 @@ import { useLabels } from "./Labels.tsx";
 import { modalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
-import { type RootProps, withStyle } from "./root.ts";
+import { type RootProps, rootAttributes, withStyle } from "./root.ts";
 
 export type { IsoDate } from "@acme/ui-core";
 
@@ -53,19 +53,22 @@ export function DatePicker(props: DatePickerProps) {
   const ids = datePickerIds(id);
   const locale = () => datePickerLocale(props.locale);
   const labels = useLabels();
-  const service = useMachine(datePicker.machine, () =>
-    datePickerMachineProps(props, {
+  const service = useMachine(datePicker.machine, () => ({
+    ...datePickerMachineProps(props, {
       id,
       locale: locale(),
       onChange: (value) => props.onChange(value),
       gutter: readCssPx(null, "--acme-space-1", space[1]),
       labels: labels(),
     }),
-  );
+    // The app's id goes on the root, where Zag looks for it by this one.
+    ids: { root: props.id },
+  }));
   const api = createMemo(() => datePicker.connect(service, normalizeProps));
   const root = withStyle(
     () => api().getRootProps(),
     () => props.style,
+    rootAttributes(props),
   );
   let positioner: HTMLDivElement | undefined;
   let surface: HTMLDivElement | undefined;

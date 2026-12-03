@@ -6,7 +6,7 @@
 // it, stays inside it, and returns to where it was when it closes.
 import { type DialogBaseProps, leaveEscapeToFields } from "@acme/ui-core";
 import * as dialog from "@zag-js/dialog";
-import { normalizeProps, useMachine } from "@zag-js/vue";
+import { mergeProps, normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, useId, useTemplateRef } from "vue";
 import Portal from "./Portal.vue";
 import { usePresence } from "./presence.ts";
@@ -14,9 +14,18 @@ import { TriggerScope } from "./trigger.ts";
 
 export type DialogProps = DialogBaseProps;
 
-// The app's class and style go on the dialog: the Teleport, its root, has no element of its own.
+// What the app puts on the root (its class, style, id and `data-*` attributes) goes on the
+// dialog: the Teleport, its root, has no element of its own.
 defineOptions({ inheritAttrs: false });
-const { open, title, description, dismissible = true } = defineProps<DialogProps>();
+// The app's id is the surface's, which Zag names too: the machine is given it, so that what
+// points at the surface points at that id.
+const {
+  open,
+  title,
+  description,
+  dismissible = true,
+  id: appId,
+} = defineProps<DialogProps & { id?: string }>();
 const emit = defineEmits<{
   /** On Escape and on a press outside the dialog. Set `open` to false in it. */
   close: [];
@@ -36,6 +45,7 @@ const service = useMachine(
   dialog.machine,
   computed(() => ({
     id,
+    ids: { content: appId },
     open,
     onOpenChange: (details: dialog.OpenChangeDetails) => {
       if (!details.open) emit("close");
@@ -71,12 +81,10 @@ const present = usePresence(
       />
       <div v-bind="api.getPositionerProps()" ref="positioner" class="acme-dialog__positioner">
         <section
-          v-bind="api.getContentProps()"
+          v-bind="mergeProps(api.getContentProps(), $attrs)"
           ref="content"
           :hidden="false"
           class="acme-dialog"
-          :class="$attrs.class"
-          :style="$attrs.style"
         >
           <h2 v-bind="api.getTitleProps()" class="acme-dialog__title">{{ title }}</h2>
           <p v-if="description" v-bind="api.getDescriptionProps()" class="acme-dialog__description">

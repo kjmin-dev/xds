@@ -1,11 +1,19 @@
-import { classes, type TextFieldBaseProps } from "@acme/ui-core";
+import { classes, isControlled, type TextFieldBaseProps } from "@acme/ui-core";
+import type { JSX } from "@solidjs/web";
 import { children, createEffect, createUniqueId, type Element, onSettled, Show } from "solid-js";
+import { composeRefs, createControllable, resetWithForm } from "./controllable.ts";
 import { keepValue } from "./controlled.ts";
-import type { RootProps } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
+
+type Field = HTMLInputElement | HTMLTextAreaElement;
 
 export type TextFieldProps = TextFieldBaseProps &
   RootProps & {
-    onChange: (value: string) => void;
+    onChange?: (value: string) => void;
+    onFocus?: JSX.FocusEventHandler<Field, FocusEvent>;
+    onBlur?: JSX.FocusEventHandler<Field, FocusEvent>;
+    /** The native input, or the text area of a field of several lines. */
+    ref?: JSX.Ref<Field>;
     /**
      * Inside the box, in front of the text: an icon, a unit. It takes the placeholder's color
      * unless it sets its own.
@@ -22,6 +30,8 @@ export type TextFieldProps = TextFieldBaseProps &
  *
  * An invalid field blocks its form from being submitted, so `error` has to be cleared as soon as
  * the person edits the value.
+ *
+ * Without `value` it keeps its own text, from `defaultValue`.
  */
 export function TextField(props: TextFieldProps) {
   const id = createUniqueId();
@@ -31,7 +41,16 @@ export function TextField(props: TextFieldProps) {
   const leading = children(() => props.leading);
   const trailing = children(() => props.trailing);
   const invalid = () => props.error !== undefined;
-  let input!: HTMLInputElement | HTMLTextAreaElement;
+  let input!: Field;
+  const controlled = () => isControlled(props, "value");
+  const defaultValue = () => props.defaultValue ?? "";
+  const value = createControllable({
+    controlled,
+    value: () => props.value ?? "",
+    defaultValue,
+    onChange: (next) => props.onChange?.(next),
+  });
+  resetWithForm(() => input, controlled, value.reset);
 
   onSettled(() => {
     // The value is set as a property, which leaves a text area's caret after the last line,
@@ -53,8 +72,8 @@ export function TextField(props: TextFieldProps) {
   const shared = (box: boolean) => ({
     id,
     class: box ? "acme-text-field__input acme-text-field__control" : "acme-text-field__input",
-    value: props.value,
-    defaultValue: props.value,
+    value: value.value(),
+    defaultValue: controlled() ? value.value() : defaultValue(),
     placeholder: props.placeholder,
     name: props.name,
     maxlength: props.maxLength,
@@ -62,28 +81,40 @@ export function TextField(props: TextFieldProps) {
     autocomplete: props.autoComplete,
     required: props.required,
     disabled: props.disabled,
+    readonly: props.readOnly,
     "aria-invalid": invalid() ? ("true" as const) : undefined,
     "aria-errormessage": invalid() ? errorId : undefined,
     "aria-describedby": invalid() ? errorId : props.description ? descriptionId : undefined,
-    onInput: (event: InputEvent & { currentTarget: HTMLInputElement | HTMLTextAreaElement }) => {
-      props.onChange(event.currentTarget.value);
+    onInput: (event: InputEvent & { currentTarget: Field }) => {
+      value.set(event.currentTarget.value);
       // While a composition is open the text belongs to the input method; it ends with
       // compositionend.
-      if (!event.isComposing) keepValue(event.currentTarget, () => props.value);
+      if (!event.isComposing) keepValue(event.currentTarget, value.value);
     },
     onCompositionEnd: (event: CompositionEvent & { currentTarget: HTMLElement }) =>
-      keepValue(event.currentTarget as HTMLInputElement, () => props.value),
+      keepValue(event.currentTarget as HTMLInputElement, value.value),
+    onFocus: (event: FocusEvent & { currentTarget: Field; target: Field }) =>
+      props.onFocus?.(event),
+    onBlur: (event: FocusEvent & { currentTarget: Field; target: Field }) => props.onBlur?.(event),
   });
 
+  const ref = composeRefs<Field>(
+    (element) => (input = element),
+    () => props.ref,
+  );
   const field = (box: boolean) =>
     props.multiline ? (
-      <textarea ref={(element) => (input = element)} rows={props.rows ?? 3} {...shared(box)} />
+      <textarea ref={ref} rows={props.rows ?? 3} {...shared(box)} />
     ) : (
-      <input ref={(element) => (input = element)} type={props.type ?? "text"} {...shared(box)} />
+      <input ref={ref} type={props.type ?? "text"} {...shared(box)} />
     );
 
   return (
-    <div class={classes("acme-text-field", props.class)} style={props.style}>
+    <div
+      {...rootAttributes(props)}
+      class={classes("acme-text-field", props.class)}
+      style={props.style}
+    >
       <label for={id} class="acme-text-field__label">
         {props.label}
       </label>
@@ -115,7 +146,7 @@ export function TextField(props: TextFieldProps) {
         </span>
         <Show when={props.maxLength !== undefined}>
           <span class="ms-auto shrink-0 text-acme-footnote text-acme-text-secondary tabular-nums">
-            {props.value.length}/{props.maxLength}
+            {value.value().length}/{props.maxLength}
           </span>
         </Show>
       </div>

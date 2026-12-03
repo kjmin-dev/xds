@@ -29,6 +29,8 @@
     const values: Record<string, unknown> = {};
     const slots: (readonly [string, Slot<State>])[] = [];
     const takesNode = nodeProps[name] ?? [];
+    // Only the keys the data has: a control tells whether it is controlled by whether `value`
+    // or `checked` is passed at all, so one the data leaves out is not passed as `undefined`.
     for (const [key, value] of Object.entries(given)) {
       // A snippet only for what the data gives: a prop left undefined stays unset.
       if (takesNode.includes(key) && value !== undefined) slots.push([key, value as Slot<State>]);

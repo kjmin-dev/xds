@@ -1,6 +1,9 @@
 /** Switch's props in every framework, short of `onChange`. */
 export type SwitchBaseProps = {
-  checked: boolean;
+  /** Leave it out for a switch that keeps its own state, from `defaultChecked`. */
+  checked?: boolean;
+  /** Whether a switch that keeps its own state starts on. */
+  defaultChecked?: boolean;
   /** Shown beside the switch. Pressing it toggles too. */
   label?: string;
   /** Names the switch for assistive technology when there is no visible label. */

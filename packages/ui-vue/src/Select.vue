@@ -19,6 +19,7 @@ import {
 import * as select from "@zag-js/select";
 import { normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, useId, useTemplateRef } from "vue";
+import { useControllable } from "./controlled.ts";
 import Icon from "./Icon.vue";
 import { useModalPopover } from "./modal-popover.ts";
 import Portal from "./Portal.vue";
@@ -30,10 +31,11 @@ export type SelectProps<Value extends string = string> = SelectBaseProps<Value>;
 
 type KeyHandler = (event: KeyboardEvent) => void;
 
-// `v-model:value`, written out rather than with defineModel: the value may be left out, but a
-// choice is never undefined, and defineModel would say that it can be.
+// `v-model:value`, written out rather than with defineModel: a choice is never undefined, and
+// defineModel would say that it can be. See useControllable too.
 const {
-  value,
+  value: given,
+  defaultValue,
   label,
   options,
   placeholder,
@@ -43,6 +45,14 @@ const {
   disabled = false,
 } = defineProps<SelectProps<Value>>();
 const emit = defineEmits<{ "update:value": [value: Value] }>();
+const { value, set } = useControllable<Value | undefined>(
+  "value",
+  () => given,
+  () => defaultValue,
+  (next) => {
+    if (next !== undefined) emit("update:value", next);
+  },
+);
 
 const id = useId();
 const valueId = `${id}-value`;
@@ -61,10 +71,10 @@ const service = useMachine(
   computed(() => ({
     id,
     collection: collection.value,
-    value: value === undefined ? [] : [value],
+    value: value.value === undefined ? [] : [value.value],
     onValueChange: (details: select.ValueChangeDetails<SelectOption<Value>>) => {
       const next = details.value[0];
-      if (next !== undefined) emit("update:value", next as Value);
+      if (next !== undefined) set(next as Value);
     },
     disabled,
     invalid: invalid.value,

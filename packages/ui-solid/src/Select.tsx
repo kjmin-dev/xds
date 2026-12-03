@@ -1,6 +1,7 @@
 import { space } from "@acme/tokens";
 import {
   classes,
+  isControlled,
   keepListKeys,
   readCssPx,
   type SelectBaseProps,
@@ -12,17 +13,18 @@ import type { JSX } from "@solidjs/web";
 import * as select from "@zag-js/select";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/solid";
 import { createMemo, createUniqueId, For, Show } from "solid-js";
+import { createControllable } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
 import { modalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
-import { type RootProps, withStyle } from "./root.ts";
+import { type RootProps, rootAttributes, withStyle } from "./root.ts";
 
 export type { SelectOption } from "@acme/ui-core";
 
 export type SelectProps<Value extends string = string> = SelectBaseProps<Value> &
   RootProps & {
-    onChange: (value: Value) => void;
+    onChange?: (value: Value) => void;
   };
 
 type KeyHandler = (event: KeyboardEvent) => void;
@@ -36,6 +38,9 @@ type KeyHandler = (event: KeyboardEvent) => void;
  * The field is a button that says it opens a list box and whether the list is open. In the list
  * the arrow keys move, typing jumps to an option, and Enter chooses. The chosen option is
  * selected for assistive technology and marked with a check.
+ *
+ * Without `value` it keeps its own choice, from `defaultValue`. Given `value`, even as
+ * `undefined`, it shows that.
  */
 export function Select<Value extends string = string>(props: SelectProps<Value>) {
   const id = createUniqueId();
@@ -43,6 +48,14 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
   const descriptionId = `${id}-description`;
   const errorId = `${id}-error`;
   const invalid = () => props.error !== undefined;
+  const value = createControllable<Value | undefined>({
+    controlled: () => isControlled(props, "value"),
+    value: () => props.value,
+    defaultValue: () => props.defaultValue,
+    onChange: (next) => {
+      if (next !== undefined) props.onChange?.(next);
+    },
+  });
   const collection = createMemo(() =>
     select.collection<SelectOption<Value>>({
       items: [...props.options],
@@ -52,11 +65,13 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
   );
   const service = useMachine(select.machine, () => ({
     id,
+    // The app's id goes on the root, where Zag looks for it by this one.
+    ids: { root: props.id },
     collection: collection(),
-    value: props.value === undefined ? [] : [props.value],
+    value: value.value() === undefined ? [] : [value.value() as Value],
     onValueChange: (details: select.ValueChangeDetails<SelectOption<Value>>) => {
       const next = details.value[0];
-      if (next !== undefined) props.onChange(next as Value);
+      if (next !== undefined) value.set(next as Value);
     },
     disabled: props.disabled,
     invalid: invalid(),
@@ -73,6 +88,7 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
   const root = withStyle(
     () => api().getRootProps(),
     () => props.style,
+    rootAttributes(props),
   );
   // Zag's key handlers read whether a search by typing is under way when the field renders,
   // and a search ends on a timer, which renders nothing: long after a search, Space would

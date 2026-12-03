@@ -11,7 +11,7 @@ import * as accordion from "@zag-js/accordion";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/solid";
 import { createEffect, createMemo, createUniqueId, type Element, For, Show } from "solid-js";
 import { Icon } from "./Icon.tsx";
-import { type RootProps, withStyle } from "./root.ts";
+import { type RootProps, rootAttributes, withStyle } from "./root.ts";
 
 export type AccordionItem<Value extends string = string> = AccordionItemBase<Value> & {
   /** The body, shown under the title while the item is open. */
@@ -36,6 +36,8 @@ export function Accordion<Value extends string = string>(props: AccordionProps<V
   const id = createUniqueId();
   const service = useMachine(accordion.machine, () => ({
     id,
+    // The app's id goes on the root, where Zag looks for it by this one.
+    ids: { root: props.id },
     value: [...props.expanded],
     onValueChange: (details: accordion.ValueChangeDetails) =>
       props.onChange(details.value as Value[]),
@@ -47,6 +49,7 @@ export function Accordion<Value extends string = string>(props: AccordionProps<V
   const root = withStyle(
     () => api().getRootProps(),
     () => props.style,
+    rootAttributes(props),
   );
   const body = (value: Value) => {
     // The panel hides itself once it has finished closing; see Panel.

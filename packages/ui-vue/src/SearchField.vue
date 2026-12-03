@@ -1,30 +1,52 @@
 <script setup lang="ts">
 // A text field for a query: TextField's box as a pill, with a search icon in front and, while
-// there is a value, a control that clears it. Escape clears too.
+// there is a value, a control that clears it. Escape clears too. A read-only field has neither.
 //
 // Use it to filter or search what is on the screen. For a value that is saved with a form,
 // use a TextField, which has a visible label.
 import { classes, rootPart, type SearchFieldBaseProps } from "@acme/ui-core";
-import { getCurrentInstance, useTemplateRef } from "vue";
-import { keepValue } from "./controlled.ts";
+import { computed, getCurrentInstance, useTemplateRef } from "vue";
+import { focusable, formDefault, keepValue, useControllable, useFormReset } from "./controlled.ts";
 import Icon from "./Icon.vue";
 import { useLabels } from "./labels.ts";
 
-export type SearchFieldProps = Omit<SearchFieldBaseProps, "value">;
+export type SearchFieldProps = SearchFieldBaseProps;
 
-const value = defineModel<string>("value", { required: true });
-const { label, placeholder, disabled = false, clearLabel } = defineProps<SearchFieldProps>();
+// `v-model:value`, written out rather than with defineModel: see useControllable.
+const {
+  value: given,
+  defaultValue = "",
+  readOnly = false,
+  label,
+  placeholder,
+  disabled = false,
+  clearLabel,
+} = defineProps<SearchFieldProps>();
 const emit = defineEmits<{
+  "update:value": [value: string];
   /** The query, on Enter or on the search key of a software keyboard. */
   submit: [value: string];
+  // On the input, which the root holds.
+  focus: [event: FocusEvent];
+  blur: [event: FocusEvent];
 }>();
 const labels = useLabels();
-const input = useTemplateRef("input");
+const input = useTemplateRef<HTMLInputElement>("input");
+const { value, set, controlled, reset } = useControllable(
+  "value",
+  () => given,
+  () => defaultValue,
+  (next) => emit("update:value", next),
+);
+useFormReset(() => input.value, controlled, reset);
+defineExpose(focusable(() => input.value));
+// Whether there is a query that Escape and the clear control can clear.
+const clearable = computed(() => value.value !== "" && !disabled && !readOnly);
 const instance = getCurrentInstance();
 
 function edit(event: Event) {
   const field = event.currentTarget as HTMLInputElement;
-  value.value = field.value;
+  set(field.value);
   if (!(event as InputEvent).isComposing) keepValue(field, () => value.value);
 }
 function settle(event: CompositionEvent) {
@@ -37,13 +59,13 @@ function key(event: KeyboardEvent) {
     if (instance?.vnode.props?.onSubmit) event.preventDefault();
     emit("submit", value.value);
   }
-  if (event.key === "Escape" && value.value !== "") {
+  if (event.key === "Escape" && clearable.value) {
     event.stopPropagation();
-    value.value = "";
+    set("");
   }
 }
 function clear() {
-  value.value = "";
+  set("");
   // The control is about to disappear, and focus would be lost with it.
   input.value?.focus();
 }
@@ -66,16 +88,17 @@ function clear() {
         enterkeyhint="search"
         :placeholder="placeholder"
         :value="value"
+        v-bind="formDefault({ defaultValue: value })"
         :disabled="disabled"
-        :data-uses-escape="value !== '' ? '' : undefined"
+        :readonly="readOnly"
+        :data-uses-escape="clearable ? '' : undefined"
         @input="edit"
         @compositionend="settle"
         @keydown="key"
+        @focus="emit('focus', $event)"
+        @blur="emit('blur', $event)"
       />
-      <span
-        v-if="value !== '' && !disabled"
-        class="acme-text-field__slot acme-text-field__slot--trailing"
-      >
+      <span v-if="clearable" class="acme-text-field__slot acme-text-field__slot--trailing">
         <button
           type="button"
           :aria-label="clearLabel ?? labels.clear"

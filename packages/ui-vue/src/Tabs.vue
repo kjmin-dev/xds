@@ -9,12 +9,27 @@ import { type TabsBaseProps, tabStopIndex, tabsClass } from "@acme/ui-core";
 import * as tabs from "@zag-js/tabs";
 import { normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, useId } from "vue";
+import { useControllable } from "./controlled.ts";
 import Icon from "./Icon.vue";
 
-export type TabsProps<Value extends string> = Omit<TabsBaseProps<Value>, "value">;
+export type TabsProps<Value extends string> = TabsBaseProps<Value>;
 
-const value = defineModel<Value>("value", { required: true });
-const { items, label, fullWidth = false } = defineProps<TabsProps<Value>>();
+// `v-model:value`, written out rather than with defineModel: see useControllable.
+const {
+  value: given,
+  defaultValue,
+  items,
+  label,
+  fullWidth = false,
+} = defineProps<TabsProps<Value>>();
+const emit = defineEmits<{ "update:value": [value: Value] }>();
+const { value, set } = useControllable(
+  "value",
+  () => given,
+  // Without a default, the first tab: one tab is always selected.
+  () => defaultValue ?? (items[0]?.value as Value),
+  (next) => emit("update:value", next),
+);
 
 const id = useId();
 const service = useMachine(
@@ -22,7 +37,7 @@ const service = useMachine(
   computed(() => ({
     id,
     value: value.value,
-    onValueChange: (details: tabs.ValueChangeDetails) => (value.value = details.value as Value),
+    onValueChange: (details: tabs.ValueChangeDetails) => set(details.value as Value),
   })),
 );
 const api = computed(() => tabs.connect(service, normalizeProps));

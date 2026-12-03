@@ -5,7 +5,9 @@
 
   The chosen option has a dot and a thicker ring, so the choice does not depend on color. The
   options are native radio buttons, hidden and drawn beside, in a group named by the legend: the
-  arrow keys move between them, and the error is tied to the group and announced.
+  arrow keys move between them, and the error is tied to the group and announced. Without
+  `value` it keeps its own choice, from `defaultValue`, and a reset of its form puts that back;
+  given `value`, even as `undefined`, it shows the app's.
 -->
 <script module lang="ts">
   import type { RadioGroupBaseProps } from "@acme/ui-core";
@@ -15,34 +17,47 @@
 
   export type RadioGroupProps<Value extends string = string> = RadioGroupBaseProps<Value> &
     RootProps & {
-      onChange: (value: Value) => void;
+      onChange?: (value: Value) => void;
     };
 </script>
 
 <script lang="ts" generics="Value extends string = string">
-  import { classes } from "@acme/ui-core";
+  import { classes, rootAttributes } from "@acme/ui-core";
+  import { controllable, followFormReset } from "./controllable.svelte.ts";
   import { keepChecked } from "./controlled.ts";
 
+  // `value` stays in the rest, where whether it is given at all can be asked.
   let {
     label,
     options,
-    value,
+    defaultValue,
     disabled,
     error,
     name,
     onChange,
     class: className,
     style,
+    ...rest
   }: RadioGroupProps<Value> = $props();
+
+  const control = controllable<Value | undefined, Value>(
+    () => rest,
+    "value",
+    () => rest.value,
+    () => defaultValue,
+    () => onChange,
+  );
 
   const id = $props.id();
   const labelId = `${id}-label`;
   const errorId = `${id}-error`;
   const invalid = $derived(error !== undefined);
   let group = $state<HTMLDivElement>();
+  followFormReset(() => group, control);
 </script>
 
 <div
+  {...rootAttributes(rest)}
   bind:this={group}
   role="radiogroup"
   aria-labelledby={labelId}
@@ -67,8 +82,8 @@
           class="acme-radio-group__input sr-only"
           name={name ?? id}
           value={option.value}
-          checked={option.value === value}
-          defaultChecked={option.value === value}
+          checked={option.value === control.current}
+          defaultChecked={option.value === (control.controlled ? control.current : defaultValue)}
           {disabled}
           aria-labelledby={`${id}-${index}`}
           aria-describedby={[
@@ -79,11 +94,11 @@
             .join(" ") || undefined}
           aria-invalid={invalid ? "true" : undefined}
           onchange={() => {
-            onChange(option.value);
+            control.set(option.value);
             // The browser moved the dot already; where the owner kept the old value, it goes
             // back, on every radio of the group.
             for (const input of group?.querySelectorAll("input") ?? []) {
-              keepChecked(input, () => input.value === value);
+              keepChecked(input, () => input.value === control.current);
             }
           }}
         />

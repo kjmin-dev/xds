@@ -16,13 +16,25 @@
 </script>
 
 <script lang="ts">
-  import { classes, EMPTY_STATE_PARTS, rootPart } from "@acme/ui-core";
+  import { classes, EMPTY_STATE_PARTS, rootAttributes, rootPart } from "@acme/ui-core";
   import Icon from "./Icon.svelte";
 
-  let { icon, title, description, action, class: className, style }: EmptyStateProps = $props();
+  let {
+    icon,
+    title,
+    description,
+    action,
+    class: className,
+    style,
+    ...rest
+  }: EmptyStateProps = $props();
 </script>
 
-<div class={classes(rootPart("EmptyState"), EMPTY_STATE_PARTS.root, className)} {style}>
+<div
+  {...rootAttributes(rest)}
+  class={classes(rootPart("EmptyState"), EMPTY_STATE_PARTS.root, className)}
+  {style}
+>
   <Icon name={icon} size="xl" class={EMPTY_STATE_PARTS.icon} />
   <p class={EMPTY_STATE_PARTS.title}>{title}</p>
   {#if description}

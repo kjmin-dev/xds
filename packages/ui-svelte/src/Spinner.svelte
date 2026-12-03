@@ -12,16 +12,17 @@
 </script>
 
 <script lang="ts">
-  import { classes, rootPart, spinnerClass } from "@acme/ui-core";
+  import { classes, rootAttributes, rootPart, spinnerClass } from "@acme/ui-core";
   import { useDefaults } from "./defaults.svelte.ts";
 
-  let { size: ownSize, label, class: className, style }: SpinnerProps = $props();
+  let { size: ownSize, label, class: className, style, ...rest }: SpinnerProps = $props();
 
   const defaults = useDefaults("Spinner");
   const size = $derived(ownSize ?? defaults().size);
 </script>
 
 <span
+  {...rootAttributes(rest)}
   class={classes(rootPart("Spinner"), "inline-flex shrink-0", className)}
   {style}
   role={label ? "status" : undefined}

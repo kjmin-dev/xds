@@ -13,33 +13,71 @@ import {
   switchThumbClass,
   switchTrackClass,
 } from "@acme/ui-core";
-import { keepChecked } from "./controlled.ts";
+import { useTemplateRef } from "vue";
+import {
+  focusable,
+  formDefault,
+  keepChecked,
+  useControllable,
+  useFormReset,
+} from "./controlled.ts";
 
 // `aria-label` is declared as `ariaLabel`: Vue keeps a prop under its camelized name, and a
 // template still writes `aria-label`.
-export type SwitchProps = Omit<SwitchBaseProps, "checked" | "aria-label"> & { ariaLabel?: string };
+export type SwitchProps = Omit<SwitchBaseProps, "aria-label"> & { ariaLabel?: string };
 
-const checked = defineModel<boolean>("checked", { required: true });
-const { label, ariaLabel, disabled = false } = defineProps<SwitchProps>();
+// `v-model:checked`, written out rather than with defineModel: see useControllable.
+const {
+  checked: given,
+  defaultChecked = false,
+  label,
+  ariaLabel,
+  disabled = false,
+} = defineProps<SwitchProps>();
+const emit = defineEmits<{
+  "update:checked": [checked: boolean];
+  // On the native checkbox: the label, the root, never takes the focus.
+  focus: [event: FocusEvent];
+  blur: [event: FocusEvent];
+}>();
+
+const input = useTemplateRef<HTMLInputElement>("input");
+const {
+  value: checked,
+  set,
+  controlled,
+  reset,
+} = useControllable(
+  "checked",
+  () => given,
+  () => defaultChecked,
+  (next) => emit("update:checked", next),
+);
+useFormReset(() => input.value, controlled, reset);
+defineExpose(focusable(() => input.value));
 
 function change(event: Event) {
-  const input = event.currentTarget as HTMLInputElement;
-  checked.value = input.checked;
-  keepChecked(input, () => checked.value);
+  const element = event.currentTarget as HTMLInputElement;
+  set(element.checked);
+  keepChecked(element, () => checked.value);
 }
 </script>
 
 <template>
   <label :class="classes(rootPart('Switch'), switchClass)">
     <input
+      ref="input"
       type="checkbox"
       role="switch"
       :aria-checked="checked ? 'true' : 'false'"
       :aria-label="ariaLabel"
       class="peer sr-only"
       :checked="checked"
+      v-bind="formDefault({ defaultChecked: checked })"
       :disabled="disabled"
       @change="change"
+      @focus="emit('focus', $event)"
+      @blur="emit('blur', $event)"
     />
     <span :class="switchTrackClass"><span :class="switchThumbClass" /></span>
     <span v-if="label" :class="switchLabelClass">{{ label }}</span>

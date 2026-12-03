@@ -9,13 +9,17 @@ import type { JSX } from "@solidjs/web";
 import { createMemo, Show } from "solid-js";
 import { useDefaults } from "./Defaults.tsx";
 import { Icon } from "./Icon.tsx";
-import type { RootProps } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 import { Spinner } from "./Spinner.tsx";
 import { withTrigger } from "./trigger.ts";
 
 export type IconButtonProps = IconButtonBaseProps &
   RootProps & {
     onPress?: () => void;
+    onFocus?: JSX.FocusEventHandler<HTMLButtonElement, FocusEvent>;
+    onBlur?: JSX.FocusEventHandler<HTMLButtonElement, FocusEvent>;
+    /** The native button. */
+    ref?: JSX.Ref<HTMLButtonElement>;
   };
 
 /**
@@ -45,11 +49,14 @@ export function IconButton(props: IconButtonProps) {
       onClick: () => {
         if (!props.loading) props.onPress?.();
       },
+      onFocus: (event) => props.onFocus?.(event),
+      onBlur: (event) => props.onBlur?.(event),
     })),
     () => props.loading === true,
+    rootAttributes(props),
   );
   return (
-    <button {...attributes}>
+    <button ref={props.ref} {...attributes}>
       <Show
         when={!props.loading}
         fallback={

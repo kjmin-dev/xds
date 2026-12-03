@@ -18,17 +18,28 @@
 </script>
 
 <script lang="ts">
-  import { badgeClass, badgeDotClass, classes, rootPart } from "@acme/ui-core";
+  import { badgeClass, badgeDotClass, classes, rootAttributes, rootPart } from "@acme/ui-core";
   import { useDefaults } from "./defaults.svelte.ts";
   import Icon from "./Icon.svelte";
 
-  let { tone: ownTone, dot, icon, class: className, style, children }: BadgeProps = $props();
+  let {
+    tone: ownTone,
+    dot,
+    icon,
+    class: className,
+    style,
+    children,
+    ...rest
+  }: BadgeProps = $props();
 
   const defaults = useDefaults("Badge");
   const tone = $derived(ownTone ?? defaults().tone);
 </script>
 
-<span class={classes(rootPart("Badge"), badgeClass(tone), className)} {style}
+<span
+  {...rootAttributes(rest)}
+  class={classes(rootPart("Badge"), badgeClass(tone), className)}
+  {style}
   >{#if dot}<span aria-hidden="true" class={badgeDotClass}></span>{/if}{#if icon}<Icon
       name={icon}
       size="xs"

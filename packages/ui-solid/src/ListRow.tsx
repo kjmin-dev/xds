@@ -9,7 +9,7 @@ import {
 } from "@acme/ui-core";
 import { type Element, Show } from "solid-js";
 import { Icon } from "./Icon.tsx";
-import type { RootProps } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 
 export type ListRowProps = ListRowBaseProps &
   RootProps & {
@@ -71,12 +71,13 @@ export function PlaceRow(props: ListRowProps & { current: "true" | "page" }) {
     <Show
       when={pressable()}
       fallback={
-        <div aria-current={current()} class={row()} style={props.style}>
+        <div {...rootAttributes(props)} aria-current={current()} class={row()} style={props.style}>
           {content()}
         </div>
       }
     >
       <button
+        {...rootAttributes(props)}
         aria-current={current()}
         type="button"
         disabled={props.disabled}

@@ -22,6 +22,7 @@ export {
   focusWithoutRing,
   type IconSize,
   initials,
+  isControlled,
   keepListKeys,
   leaveEscapeToFields,
   PEER_FOCUS,
@@ -29,11 +30,13 @@ export {
   pictureClass,
   readCssMs,
   readCssPx,
+  rootAttributes,
   switchClass,
   switchLabelClass,
   type ThumbnailRatio,
   underlayLayerStyle,
 } from "@acme/ui-core";
+export { composeRefs, useControllable, useFormReset } from "./controllable.ts";
 export { useDefaults } from "./Defaults.tsx";
 export { useLabels } from "./Labels.tsx";
 export { PlaceRow } from "./ListRow.tsx";

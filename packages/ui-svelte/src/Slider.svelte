@@ -4,7 +4,7 @@
   The values snap to `step`.
 
   It is a slider named by its label with its value, minimum and maximum, and each arrow key moves
-  it one step.
+  it one step. Without `value` it keeps its own, from `defaultValue` or else `min`.
 -->
 <script module lang="ts">
   import type { SliderBaseProps } from "@acme/ui-core";
@@ -12,7 +12,7 @@
 
   export type SliderProps = SliderBaseProps &
     RootProps & {
-      onChange: (value: number) => void;
+      onChange?: (value: number) => void;
     };
 </script>
 
@@ -20,16 +20,19 @@
   import {
     classes,
     focusThumbOnPress,
+    rootAttributes,
     sliderArrowValue,
     sliderPageSize,
     sliderValueText,
   } from "@acme/ui-core";
   import * as slider from "@zag-js/slider";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
+  import { controllable } from "./controllable.svelte.ts";
 
+  // `value` stays in the rest, where whether it is given at all can be asked.
   let {
     label,
-    value,
+    defaultValue,
     min = 0,
     max = 100,
     step = 1,
@@ -40,16 +43,25 @@
     onChange,
     class: className,
     style,
+    ...rest
   }: SliderProps = $props();
+
+  const position = controllable(
+    () => rest,
+    "value",
+    () => rest.value ?? min,
+    () => defaultValue ?? min,
+    () => onChange,
+  );
 
   const id = $props.id();
   const pageSize = $derived(sliderPageSize({ min, max, step }));
   const service = useMachine(slider.machine, () => ({
     id,
     name,
-    value: [value],
+    value: [position.current],
     // One thumb, so one number.
-    onValueChange: (details: slider.ValueChangeDetails) => onChange(details.value[0] ?? min),
+    onValueChange: (details: slider.ValueChangeDetails) => position.set(details.value[0] ?? min),
     min,
     max,
     step,
@@ -94,7 +106,11 @@
      that is for a set of fields, and this is one slider and its label. The app's style is merged
      with the one the machine writes on the root. -->
 <div
-  {...mergeProps(api.getRootProps(), { class: classes("acme-slider", className), style })}
+  {...mergeProps(api.getRootProps(), {
+    ...rootAttributes(rest),
+    class: classes("acme-slider", className),
+    style,
+  })}
   role="group"
   aria-labelledby={api.getLabelProps().id}
 >
@@ -103,7 +119,7 @@
   {#if showValue}
     <!-- Read when asked for, not at every step: the slider itself announces its value. -->
     <output {...api.getValueTextProps()} aria-live="off" class="acme-slider__output"
-      >{sliderValueText(api.value[0] ?? value, locale)}</output
+      >{sliderValueText(api.value[0] ?? position.current, locale)}</output
     >
   {/if}
   <div {...control} class="acme-slider__control">

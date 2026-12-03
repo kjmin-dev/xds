@@ -162,6 +162,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
       maxLength={props.maxLength}
       disabled={props.disabled}
       multiline={props.multiline}
+      readOnly={props.readOnly}
     />
   ),
   Text: ({ props }) => (
@@ -351,6 +352,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
       placeholder={props.placeholder}
       clearLabel={props.clearLabel}
       disabled={props.disabled}
+      readOnly={props.readOnly}
     />
   ),
   RadioGroup: ({ props }) => (

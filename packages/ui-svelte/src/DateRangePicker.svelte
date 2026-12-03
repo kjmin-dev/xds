@@ -50,6 +50,7 @@
     rangeMonthViews,
     rangeSummary,
     readCssPx,
+    rootAttributes,
     shownRange,
     underlayLayerStyle,
   } from "@acme/ui-core";
@@ -123,6 +124,7 @@
 <!-- Merged, so that the app's style joins any the machine writes on the root. -->
 <div
   {...mergeProps(api.getRootProps(), {
+    ...rootAttributes(props),
     class: classes("acme-date-picker acme-date-range-picker", className),
     style,
   })}

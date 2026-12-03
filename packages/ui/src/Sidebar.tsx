@@ -1,6 +1,7 @@
 import type { IconName } from "@acme/tokens";
 import {
   classes,
+  rootAttributes,
   rootPart,
   SIDEBAR_PARTS,
   type SidebarBaseProps,
@@ -38,20 +39,22 @@ export type SidebarProps<Value extends string = string> = SidebarBaseProps<Value
  * Collapsed, the rows keep their names, and show them in a Tooltip under a pointer and on
  * keyboard focus.
  */
-export function Sidebar<Value extends string = string>({
-  sections,
-  value,
-  onChange,
-  label,
-  collapsed = false,
-  header,
-  footer,
-  className,
-  style,
-}: SidebarProps<Value>) {
+export function Sidebar<Value extends string = string>(props: SidebarProps<Value>) {
+  const {
+    sections,
+    value,
+    onChange,
+    label,
+    collapsed = false,
+    header,
+    footer,
+    className,
+    style,
+  } = props;
   const id = useId();
   return (
     <nav
+      {...rootAttributes(props)}
       aria-label={label}
       className={classes(rootPart("Sidebar"), sidebarClass(collapsed), className)}
       style={style}

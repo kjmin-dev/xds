@@ -2,7 +2,7 @@ import { type BadgeBaseProps, badgeClass, badgeDotClass, classes, rootPart } fro
 import { type Element, Show } from "solid-js";
 import { useDefaults } from "./Defaults.tsx";
 import { Icon } from "./Icon.tsx";
-import type { RootProps } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 
 export type { BadgeTone } from "@acme/ui-core";
 
@@ -22,6 +22,7 @@ export function Badge(props: BadgeProps) {
   const defaults = useDefaults("Badge");
   return (
     <span
+      {...rootAttributes(props)}
       class={classes(ROOT, badgeClass(props.tone ?? defaults().tone), props.class)}
       style={props.style}
     >

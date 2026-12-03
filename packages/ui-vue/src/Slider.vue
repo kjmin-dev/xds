@@ -14,11 +14,14 @@ import {
 import * as slider from "@zag-js/slider";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, useId, useTemplateRef } from "vue";
+import { useControllable } from "./controlled.ts";
 
-export type SliderProps = Omit<SliderBaseProps, "value">;
+export type SliderProps = SliderBaseProps;
 
-const value = defineModel<number>("value", { required: true });
+// `v-model:value`, written out rather than with defineModel: see useControllable.
 const {
+  value: given,
+  defaultValue,
   label,
   min = 0,
   max = 100,
@@ -28,6 +31,13 @@ const {
   name,
   locale,
 } = defineProps<SliderProps>();
+const emit = defineEmits<{ "update:value": [value: number] }>();
+const { value, set } = useControllable(
+  "value",
+  () => given,
+  () => defaultValue ?? min,
+  (next) => emit("update:value", next),
+);
 
 const id = useId();
 const pageSize = computed(() => sliderPageSize({ min, max, step }));
@@ -38,7 +48,7 @@ const service = useMachine(
     name,
     value: [value.value],
     // One thumb, so one number.
-    onValueChange: (details: slider.ValueChangeDetails) => (value.value = details.value[0] ?? min),
+    onValueChange: (details: slider.ValueChangeDetails) => set(details.value[0] ?? min),
     min,
     max,
     step,

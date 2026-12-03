@@ -27,14 +27,20 @@ export function provideTrigger(own: Accessor<TriggerProps>): Accessor<TriggerPro
  * For a control that can open an overlay: its own props, after those of the overlays it opens.
  * Its own attributes win, its own handlers run first, and its class is added to theirs, so the
  * own class must be a string. While `inert` is true, as for a loading button, the overlays get
- * none of its events and so do not open. Spread the result on the element.
+ * none of its events and so do not open. The app's root attributes (`root`) come before the
+ * overlays': an overlay finds its trigger by the id it gives it. Spread the result on the
+ * element.
  */
-export function withTrigger<T extends object>(own: Accessor<T>, inert?: Accessor<boolean>): T {
+export function withTrigger<T extends object>(
+  own: Accessor<T>,
+  inert?: Accessor<boolean>,
+  root: object = {},
+): T {
   const trigger = useContext(TriggerContext);
   const overlays = () => {
     const props = trigger?.() ?? {};
     if (!inert?.()) return props;
     return Object.fromEntries(Object.entries(props).filter(([key]) => !key.startsWith("on")));
   };
-  return mergeProps(overlays, own) as T;
+  return mergeProps(root, overlays, own) as T;
 }

@@ -28,6 +28,7 @@ import type { MediaCardBaseProps } from "../media-card.ts";
 import type { MenuBaseProps } from "../menu.ts";
 import type { ProgressBarBaseProps } from "../progress-bar.ts";
 import type { RadioGroupBaseProps } from "../radio-group.ts";
+import type { RootAttributes } from "../root.ts";
 import type { SectionHeaderBaseProps } from "../section-header.ts";
 import type { SegmentedControlBaseProps } from "../segmented-control.ts";
 import type { SelectBaseProps } from "../select.ts";
@@ -62,7 +63,7 @@ interface Own<N> {
   AvatarStack: AvatarStackBaseProps;
   Badge: BadgeBaseProps & { children: N };
   Banner: BannerBaseProps & { action?: Action; onDismiss?: () => void; children: N };
-  Button: ButtonBaseProps & { onPress?: () => void; children?: N };
+  Button: ButtonBaseProps & Focus & { onPress?: () => void; children?: N };
   Card: CardBaseProps & {
     actions?: N;
     media?: N;
@@ -70,7 +71,7 @@ interface Own<N> {
     class?: string;
     children?: N;
   };
-  Checkbox: CheckboxBaseProps & { onChange: (checked: boolean) => void };
+  Checkbox: CheckboxBaseProps & Focus & { onChange?: (checked: boolean) => void };
   Chip: ChipBaseProps & { onPress?: () => void };
   ChipBar: ChipBarBaseProps & { children: N };
   CountBadge: CountBadgeBaseProps & { children?: N };
@@ -80,38 +81,49 @@ interface Own<N> {
   Divider: Record<never, never>;
   EmptyState: EmptyStateBaseProps & { action?: N };
   Icon: IconBaseProps & { class?: string };
-  IconButton: IconButtonBaseProps & { onPress?: () => void };
+  IconButton: IconButtonBaseProps & Focus & { onPress?: () => void };
   ListRow: ListRowBaseProps & { leading?: N; trailing?: N; onPress?: () => void };
   MediaCard: MediaCardBaseProps & { leading?: N; action?: N; onPress?: () => void };
   Menu: MenuBaseProps & { trigger: N };
   ProgressBar: ProgressBarBaseProps;
-  RadioGroup: RadioGroupBaseProps & { onChange: (value: string) => void };
-  SearchField: SearchFieldBaseProps & {
-    onChange: (value: string) => void;
-    onSubmit?: (value: string) => void;
-  };
+  RadioGroup: RadioGroupBaseProps & { onChange?: (value: string) => void };
+  SearchField: SearchFieldBaseProps &
+    Focus & {
+      onChange?: (value: string) => void;
+      onSubmit?: (value: string) => void;
+    };
   SectionHeader: SectionHeaderBaseProps & { action?: Action };
-  SegmentedControl: SegmentedControlBaseProps<string> & { onChange: (value: string) => void };
-  Select: SelectBaseProps & { onChange: (value: string) => void };
+  SegmentedControl: SegmentedControlBaseProps<string> & { onChange?: (value: string) => void };
+  Select: SelectBaseProps & { onChange?: (value: string) => void };
   Sidebar: SidebarBaseProps & { onChange: (value: string) => void; header?: N; footer?: N };
   Skeleton: SkeletonBaseProps;
-  Slider: SliderBaseProps & { onChange: (value: number) => void };
+  Slider: SliderBaseProps & { onChange?: (value: number) => void };
   Spinner: SpinnerBaseProps;
-  Switch: SwitchBaseProps & { onChange: (checked: boolean) => void };
-  Tabs: TabsBaseProps<string> & { onChange: (value: string) => void };
+  Switch: SwitchBaseProps & Focus & { onChange?: (checked: boolean) => void };
+  Tabs: TabsBaseProps<string> & { onChange?: (value: string) => void };
   Text: TextBaseProps & { as?: keyof HTMLElementTagNameMap; class?: string; children: N };
-  TextField: TextFieldBaseProps & {
-    onChange: (value: string) => void;
-    leading?: N;
-    trailing?: N;
-  };
+  TextField: TextFieldBaseProps &
+    Focus & {
+      onChange?: (value: string) => void;
+      leading?: N;
+      trailing?: N;
+    };
   Thumbnail: ThumbnailBaseProps;
   Toast: ToastBaseProps & { onClose: () => void };
   Tooltip: TooltipBaseProps & { children: N };
 }
 
-/** The class an app adds to a component's root element, beside its root part: React's `className`. */
-type Root = { class?: string };
+/**
+ * When the element the component is focused through, its native button or input, takes and
+ * loses the focus. A library passes its framework's event; the data reads none.
+ */
+type Focus = { onFocus?: () => void; onBlur?: () => void };
+
+/**
+ * What an app puts on a component's root element, beside its root part: a class (React's
+ * `className`), an `id`, and `data-*` attributes.
+ */
+type Root = { class?: string } & RootAttributes;
 
 export type Components<N> = { [K in keyof Own<N>]: Own<N>[K] & Root } & {
   /** What the components inside take for an option the screen leaves out. */

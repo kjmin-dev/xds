@@ -5,19 +5,27 @@
 import { motion, space } from "@acme/tokens";
 import { readCssMs, readCssPx } from "@acme/ui-core";
 import * as tooltip from "@zag-js/tooltip";
-import { normalizeProps, useMachine } from "@zag-js/vue";
+import { mergeProps, normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, useId, useTemplateRef } from "vue";
 import Portal from "./Portal.vue";
 import { usePresence } from "./presence.ts";
 import { type TriggerProps, TriggerScope } from "./trigger.ts";
 
-// The class and style a Tooltip is given go on the tooltip itself: the root is the control it
-// describes and a Teleport.
+// What a Tooltip is given for its root (its class, style, id and `data-*` attributes) goes on the
+// tooltip itself: the root is the control it describes and a Teleport.
 defineOptions({ inheritAttrs: false });
-const { label, shortcut, placement } = defineProps<{
+// The app's id is the tooltip's, which Zag names too: the machine is given it, so that the
+// control it describes points at that id.
+const {
+  label,
+  shortcut,
+  placement,
+  id: appId,
+} = defineProps<{
   label: string;
   shortcut?: string | undefined;
   placement: tooltip.Placement;
+  id?: string | undefined;
 }>();
 defineSlots<{ default(): unknown }>();
 
@@ -26,6 +34,7 @@ const service = useMachine(
   tooltip.machine,
   computed(() => ({
     id,
+    ids: { content: appId },
     openDelay: readCssMs(
       null,
       "--acme-motion-duration-tooltip-delay",
@@ -55,12 +64,10 @@ const present = usePresence(
       <div v-bind="api.getPositionerProps()" class="acme-tooltip__positioner">
         <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
         <div
-          v-bind="api.getContentProps()"
+          v-bind="mergeProps(api.getContentProps(), $attrs)"
           ref="content"
           :hidden="false"
           class="acme-tooltip"
-          :class="$attrs.class"
-          :style="$attrs.style"
         >
           {{ label }}<kbd v-if="shortcut" class="acme-tooltip__shortcut">{{ shortcut }}</kbd>
         </div>

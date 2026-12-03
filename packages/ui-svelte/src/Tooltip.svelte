@@ -21,6 +21,7 @@
 </script>
 
 <script lang="ts">
+  import { rootAttributes } from "@acme/ui-core";
   import TooltipOverlay from "./TooltipOverlay.svelte";
 
   let {
@@ -30,11 +31,17 @@
     class: className,
     style,
     children,
+    ...rest
   }: TooltipProps = $props();
 </script>
 
 <!-- The overlay gives the root part, `acme-tooltip`, to every tooltip, a collapsed Sidebar's
      too. -->
-<TooltipOverlay {label} {shortcut} placement={() => placement} class={className} {style}
-  >{@render children()}</TooltipOverlay
+<TooltipOverlay
+  {...rootAttributes(rest)}
+  {label}
+  {shortcut}
+  placement={() => placement}
+  class={className}
+  {style}>{@render children()}</TooltipOverlay
 >

@@ -1,12 +1,13 @@
-import { classes, type RadioGroupBaseProps } from "@acme/ui-core";
-import { useId } from "react";
+import { classes, isControlled, type RadioGroupBaseProps, rootAttributes } from "@acme/ui-core";
+import { useId, useRef } from "react";
+import { useControllable, useFormReset } from "./controllable.ts";
 import type { RootProps } from "./root.ts";
 
 export type { RadioOption } from "@acme/ui-core";
 
 export type RadioGroupProps<Value extends string = string> = RadioGroupBaseProps<Value> &
   RootProps & {
-    onChange: (value: Value) => void;
+    onChange?: (value: Value) => void;
   };
 
 /**
@@ -16,24 +17,43 @@ export type RadioGroupProps<Value extends string = string> = RadioGroupBaseProps
  * The chosen option has a dot and a thicker ring, so the choice does not depend on color. The
  * options are native radio buttons, hidden and drawn beside, in a group named by the legend:
  * the arrow keys move between them, and the error is tied to the group and announced.
+ *
+ * Without `value` it keeps its own choice, from `defaultValue`, and a reset of its form puts
+ * that back.
  */
-export function RadioGroup<Value extends string = string>({
-  label,
-  options,
-  value,
-  onChange,
-  disabled = false,
-  error,
-  name,
-  className,
-  style,
-}: RadioGroupProps<Value>) {
+export function RadioGroup<Value extends string = string>(props: RadioGroupProps<Value>) {
+  const {
+    label,
+    options,
+    value: given,
+    defaultValue,
+    onChange,
+    disabled = false,
+    error,
+    name,
+    className,
+    style,
+  } = props;
+  const controlled = isControlled(props, "value");
+  const [value, setValue, reset] = useControllable<Value | undefined>(
+    controlled,
+    given,
+    defaultValue,
+    // A change always chooses an option.
+    (next) => {
+      if (next !== undefined) onChange?.(next);
+    },
+  );
+  const root = useRef<HTMLDivElement>(null);
+  useFormReset(root, controlled, reset);
   const id = useId();
   const labelId = `${id}-label`;
   const errorId = `${id}-error`;
   const invalid = error !== undefined;
   return (
     <div
+      {...rootAttributes(props)}
+      ref={root}
       role="radiogroup"
       aria-labelledby={labelId}
       aria-describedby={invalid ? errorId : undefined}
@@ -66,7 +86,7 @@ export function RadioGroup<Value extends string = string>({
               )}
               // oxlint-disable-next-line jsx-a11y/role-supports-aria-props -- on each radio as well as the group, so it is heard on the radio that has focus
               aria-invalid={invalid || undefined}
-              onChange={() => onChange(option.value)}
+              onChange={() => setValue(option.value)}
             />
             <span className="acme-radio-group__row">
               <span className="acme-radio-group__circle-line">

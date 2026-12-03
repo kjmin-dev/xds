@@ -10,8 +10,14 @@ export type SelectBaseProps<Value extends string = string> = {
   /** Always visible, like a TextField's. */
   label: string;
   options: readonly SelectOption<Value>[];
-  /** The chosen option. Leave it out while nothing is chosen. */
+  /**
+   * The chosen option, `undefined` while nothing is chosen. Leave it out for a select that keeps
+   * its own choice, from `defaultValue`: it is controlled whenever `value` is given, even as
+   * `undefined`.
+   */
   value?: Value | undefined;
+  /** The first choice of a select that keeps its own, without `value`. */
+  defaultValue?: Value | undefined;
   /** Shown in the field while nothing is chosen. */
   placeholder?: string;
   /** Help shown under the field. Replaced by `error` while there is one. */

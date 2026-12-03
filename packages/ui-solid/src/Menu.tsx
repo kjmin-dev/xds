@@ -18,7 +18,7 @@ import { Icon } from "./Icon.tsx";
 import { modalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
-import type { RootProps } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 import { provideTrigger, TriggerContext, type TriggerProps } from "./trigger.ts";
 
 export type { MenuItem } from "@acme/ui-core";
@@ -43,6 +43,8 @@ export function Menu(props: MenuProps) {
   const id = createUniqueId();
   const service = useMachine(menu.machine, () => ({
     id,
+    // The app's id goes on the surface, where Zag looks for it by this one.
+    ids: { content: props.id },
     "aria-label": props.label,
     positioning: {
       placement: `bottom-${props.align ?? "start"}` as const,
@@ -106,7 +108,7 @@ export function Menu(props: MenuProps) {
     () => api().open,
     () => [surface],
   );
-  const content = mergeProps(() => api().getContentProps(), {
+  const content = mergeProps(() => api().getContentProps(), rootAttributes(props), {
     // This handler runs before Zag's.
     onKeyDown: (event: KeyboardEvent) =>
       keepListKeys(event, surface, ".acme-menu__item:not([data-disabled])", (value) =>

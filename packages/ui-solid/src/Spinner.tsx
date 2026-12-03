@@ -1,6 +1,6 @@
 import { classes, rootPart, type SpinnerBaseProps, spinnerClass } from "@acme/ui-core";
 import { useDefaults } from "./Defaults.tsx";
-import type { RootProps } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 
 export type SpinnerProps = SpinnerBaseProps & RootProps;
 
@@ -15,6 +15,7 @@ export function Spinner(props: SpinnerProps) {
   const defaults = useDefaults("Spinner");
   return (
     <span
+      {...rootAttributes(props)}
       class={classes(ROOT, "inline-flex shrink-0", props.class)}
       style={props.style}
       role={props.label ? "status" : undefined}

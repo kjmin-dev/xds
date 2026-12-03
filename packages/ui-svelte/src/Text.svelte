@@ -12,7 +12,7 @@
 </script>
 
 <script lang="ts">
-  import { classes, rootPart, textClass } from "@acme/ui-core";
+  import { classes, rootAttributes, rootPart, textClass } from "@acme/ui-core";
   import { useDefaults } from "./defaults.svelte.ts";
 
   let {
@@ -22,6 +22,7 @@
     class: className,
     style,
     children,
+    ...rest
   }: TextProps = $props();
 
   const defaults = useDefaults("Text");
@@ -31,6 +32,7 @@
 
 <svelte:element
   this={as}
+  {...rootAttributes(rest)}
   class={classes(rootPart("Text"), textClass({ variant, tone }), className)}
   {style}>{@render children()}</svelte:element
 >

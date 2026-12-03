@@ -1035,12 +1035,16 @@ export function describeBehavior(mount: Mount) {
   });
 
   describe("Root parts", () => {
-    test("every component's root element has its root part and the class the app gives it", async () => {
+    test("every component's root element has its root part and the class, id and data attributes the app gives it", async () => {
       await mount("parts");
       const rooted = (name: string) => {
         const elements = document.querySelectorAll(`.app-${name}`);
         expect(elements, `.app-${name}`).toHaveLength(1);
         expect(elements[0]?.classList.contains(`acme-${name}`), `.app-${name}`).toBe(true);
+        // The id and the `data-*` attribute the app gives go on the same element.
+        expect(elements[0]?.id, `.app-${name}`).toBe(`app-${name}`);
+        expect(elements[0]?.getAttribute("data-testid"), `.app-${name}`).toBe(`app-${name}`);
+        expect(document.querySelectorAll(`[data-testid="app-${name}"]`)).toHaveLength(1);
       };
       const opened = new Set(["menu", "tooltip", "dialog"]);
       for (const name of PART_NAMES) if (!opened.has(name)) rooted(name);
@@ -1052,14 +1056,125 @@ export function describeBehavior(mount: Mount) {
       await page.getByRole("button", { name: "Export" }).hover();
       await expect.element(page.getByRole("tooltip"), { timeout: 3000 }).toBeVisible();
       rooted("tooltip");
-      await page.getByRole("button", { name: "Options" }).click();
+      const trigger = page.getByRole("button", { name: "Options" });
+      // Held before the menu opens: an open menu is modal, and hides it from a role query.
+      const button = trigger.element();
+      await trigger.click();
       await expect.element(page.getByRole("menu")).toBeVisible();
       rooted("menu");
+      // The app's `data-*` reach a menu's trigger, and the id the menu gives it stays, so that
+      // what the menu's parts say about each other holds.
+      expect(button.getAttribute("data-testid")).toBe("app-trigger");
+      expect(button.id).not.toBe("app-trigger");
+      expect(button.getAttribute("aria-controls")).toBe("app-menu");
       await userEvent.keyboard("{Escape}");
       await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
       await page.getByRole("button", { name: "Open the dialog" }).click();
       await expect.element(page.getByRole("dialog")).toBeVisible();
       rooted("dialog");
+    });
+  });
+
+  describe("Uncontrolled", () => {
+    test("a control given no value keeps its own, from its default, and reports each change", async () => {
+      await mount("uncontrolled");
+      const changed = async (text: string) => {
+        await expect.element(page.getByText(text)).toBeVisible();
+      };
+      const title = page.getByRole("textbox", { name: "Title" });
+      await expect.element(title).toHaveValue(KEPT);
+      await title.click();
+      await userEvent.keyboard(" v2");
+      await expect.element(title).toHaveValue(`${KEPT} v2`);
+      await changed(`Title: ${KEPT} v2`);
+      await expect.element(page.getByRole("searchbox", { name: "Find" })).toHaveValue("maps");
+
+      const subscribe = page.getByRole("checkbox", { name: "Subscribe" });
+      await expect.element(subscribe).toBeChecked();
+      await page.getByText("Subscribe").click();
+      await expect.element(subscribe).not.toBeChecked();
+      await changed("Subscribe: false");
+      const dark = page.getByRole("switch", { name: "Dark mode" });
+      await expect.element(dark).not.toBeChecked();
+      await page.getByText("Dark mode").click();
+      await expect.element(dark).toBeChecked();
+
+      await expect.element(page.getByRole("radio", { name: "Express" })).toBeChecked();
+      await page.getByText("Standard", { exact: true }).click();
+      await expect.element(page.getByRole("radio", { name: "Standard" })).toBeChecked();
+      await changed("Delivery: standard");
+      await expect.element(page.getByRole("radio", { name: "Medium" }).first()).toBeChecked();
+      await page.getByText("Large").first().click();
+      await expect.element(page.getByRole("radio", { name: "Large" }).first()).toBeChecked();
+
+      const activity = page.getByRole("tab", { name: "Activity" });
+      await expect.element(activity).toHaveAttribute("aria-selected", "true");
+      await page.getByRole("tab", { name: "Members" }).click();
+      await expect
+        .element(page.getByRole("tab", { name: "Members" }))
+        .toHaveAttribute("aria-selected", "true");
+
+      const plan = selectField("Plan");
+      await expect.element(plan).toHaveTextContent("Team");
+      await plan.click();
+      await page.getByRole("option", { name: "Business", exact: true }).click();
+      await expect.element(plan).toHaveTextContent("Business");
+      await changed("Plan: business");
+
+      const volume = page.getByRole("slider", { name: "Volume" });
+      expect(sliderValue(volume)).toBe("30");
+      volume.element().focus();
+      await userEvent.keyboard("{ArrowRight}");
+      await expect.poll(() => sliderValue(volume)).toBe("31");
+    });
+
+    test("a control given a value of undefined is controlled, and shows nothing chosen", async () => {
+      await mount("uncontrolled");
+      const fit = page.getByRole("radiogroup", { name: "Fit" });
+      await fit.getByText("Small").click();
+      await expect.element(fit.getByRole("radio", { name: "Small" })).not.toBeChecked();
+    });
+
+    test("a form's reset puts a control that keeps its own back to its default", async () => {
+      await mount("uncontrolled");
+      const title = page.getByRole("textbox", { name: "Title" });
+      await title.click();
+      await userEvent.keyboard(" v2");
+      const subscribe = page.getByRole("checkbox", { name: "Subscribe" });
+      await page.getByText("Subscribe").click();
+      await expect.element(subscribe).not.toBeChecked();
+      await page.getByRole("button", { name: "Reset" }).click();
+      await expect.element(title).toHaveValue(KEPT);
+      await expect.element(subscribe).toBeChecked();
+      // What the control keeps follows the reset: the next change starts from the default.
+      await title.click();
+      await userEvent.keyboard("{End}!");
+      await expect.element(title).toHaveValue(`${KEPT}!`);
+    });
+  });
+
+  describe("Focus and read-only", () => {
+    test("a field, a button and a checkbox report when they take and lose the focus", async () => {
+      await mount("focus");
+      await userEvent.tab();
+      await expect.element(page.getByRole("textbox", { name: "Name" })).toHaveFocus();
+      await userEvent.tab();
+      await userEvent.tab();
+      await expect.element(page.getByRole("button", { name: "Continue" })).toHaveFocus();
+      await userEvent.tab();
+      await expect
+        .element(page.getByText("name focus, name blur, button focus, button blur, checkbox focus"))
+        .toBeVisible();
+    });
+
+    test("a read-only field takes the focus and keeps its text", async () => {
+      await mount("focus");
+      const reference = page.getByRole("textbox", { name: "Reference" });
+      await expect.element(reference).toHaveAttribute("readonly");
+      await reference.click();
+      await expect.element(reference).toHaveFocus();
+      await userEvent.keyboard("123");
+      await expect.element(reference).toHaveValue("XDS-7");
     });
   });
 

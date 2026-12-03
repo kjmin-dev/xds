@@ -1,4 +1,10 @@
-import { classes, rootPart, type SpinnerBaseProps, spinnerClass } from "@acme/ui-core";
+import {
+  classes,
+  rootAttributes,
+  rootPart,
+  type SpinnerBaseProps,
+  spinnerClass,
+} from "@acme/ui-core";
 import { useDefaults } from "./Defaults.tsx";
 import type { RootProps } from "./root.ts";
 
@@ -15,6 +21,7 @@ export function Spinner(props: SpinnerProps) {
   const size = props.size ?? defaults.size;
   return (
     <span
+      {...rootAttributes(props)}
       className={classes(rootPart("Spinner"), "inline-flex shrink-0", className)}
       style={style}
       {...(label ? { role: "status", "aria-label": label } : { "aria-hidden": true })}

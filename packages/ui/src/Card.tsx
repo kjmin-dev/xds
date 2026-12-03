@@ -4,6 +4,7 @@ import {
   cardClass,
   cardMediaClass,
   classes,
+  rootAttributes,
   rootPart,
 } from "@acme/ui-core";
 import type { ReactNode } from "react";
@@ -25,18 +26,19 @@ export type CardProps = CardBaseProps &
  * the page; in dark mode, where shadows barely show, the lighter fill does that. `title`
  * renders as a heading; `actions` sit across from it.
  */
-export function Card({
-  title,
-  description,
-  actions,
-  media,
-  flush = false,
-  onPress,
-  selected,
-  className,
-  style,
-  children,
-}: CardProps) {
+export function Card(props: CardProps) {
+  const {
+    title,
+    description,
+    actions,
+    media,
+    flush = false,
+    onPress,
+    selected,
+    className,
+    style,
+    children,
+  } = props;
   const surface = classes(
     rootPart("Card"),
     cardClass({ selected, flush, pressable: onPress !== undefined }),
@@ -66,6 +68,7 @@ export function Card({
   if (!onPress) {
     return (
       <section
+        {...rootAttributes(props)}
         {...(selected ? { "aria-current": "true" as const } : {})}
         className={surface}
         style={style}
@@ -76,6 +79,7 @@ export function Card({
   }
   return (
     <button
+      {...rootAttributes(props)}
       type="button"
       onClick={onPress}
       {...(selected === undefined ? {} : { "aria-pressed": selected })}

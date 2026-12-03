@@ -1,5 +1,6 @@
 import {
   classes,
+  rootAttributes,
   rootPart,
   type SkeletonBaseProps,
   skeletonClass,
@@ -23,6 +24,7 @@ export function Skeleton(props: SkeletonProps) {
   const shape = props.shape ?? defaults.shape;
   return (
     <span
+      {...rootAttributes(props)}
       aria-hidden="true"
       className={classes(rootPart("Skeleton"), skeletonClass(shape), className)}
       style={{ ...skeletonSize({ shape, width, height }), ...style }}

@@ -129,7 +129,8 @@
         ],
         "flags": [
           "disabled",
-          "multiline"
+          "multiline",
+          "readOnly"
         ]
       },
       "states": [
@@ -183,6 +184,17 @@
           ],
           "kind": "adapts",
           "note": "An invalid field keeps its border at `border.width-thin` and draws a second outline of that width around it, in `color.field.border-invalid`, where the other clients thicken the border itself: GPUI has no inset shadow."
+        },
+        {
+          "option": "readOnly",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "The native `readonly` attribute: the text can be selected and copied but not changed, takes the focus, and is submitted with a form."
         }
       ],
       "a2ui": {
@@ -2117,7 +2129,8 @@
           "clearLabel"
         ],
         "flags": [
-          "disabled"
+          "disabled",
+          "readOnly"
         ]
       },
       "states": [
@@ -2187,7 +2200,20 @@
           }
         },
         "value": "value"
-      }
+      },
+      "differences": [
+        {
+          "option": "readOnly",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "The native `readonly` attribute: the query can be selected and copied but not changed, and the clear control is not shown."
+        }
+      ]
     },
     {
       "name": "RadioGroup",

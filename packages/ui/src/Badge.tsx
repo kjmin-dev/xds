@@ -1,4 +1,11 @@
-import { type BadgeBaseProps, badgeClass, badgeDotClass, classes, rootPart } from "@acme/ui-core";
+import {
+  type BadgeBaseProps,
+  badgeClass,
+  badgeDotClass,
+  classes,
+  rootAttributes,
+  rootPart,
+} from "@acme/ui-core";
 import type { ReactNode } from "react";
 import { useDefaults } from "./Defaults.tsx";
 import { Icon } from "./Icon.tsx";
@@ -21,7 +28,11 @@ export function Badge(props: BadgeProps) {
   const { dot = false, icon, className, style, children } = props;
   const tone = props.tone ?? defaults.tone;
   return (
-    <span className={classes(rootPart("Badge"), badgeClass(tone), className)} style={style}>
+    <span
+      {...rootAttributes(props)}
+      className={classes(rootPart("Badge"), badgeClass(tone), className)}
+      style={style}
+    >
       {dot && <span aria-hidden className={badgeDotClass} />}
       {icon && <Icon name={icon} size="xs" />}
       {children}

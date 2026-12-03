@@ -13,7 +13,7 @@ import { Badge } from "./Badge.tsx";
 import { useDefaults } from "./Defaults.tsx";
 import { Icon } from "./Icon.tsx";
 import { createPicture } from "./picture.ts";
-import type { RootProps } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 
 export type { ThumbnailRatio } from "@acme/ui-core";
 
@@ -31,6 +31,7 @@ export function Thumbnail(props: ThumbnailProps) {
   const watched = () => thumbnailWatched(props.progress);
   return (
     <span
+      {...rootAttributes(props)}
       class={classes(ROOT, thumbnailClass(props.ratio ?? defaults().ratio), props.class)}
       style={props.style}
     >

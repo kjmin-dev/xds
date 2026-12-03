@@ -1,12 +1,23 @@
-import { classes, rootPart, type SearchFieldBaseProps } from "@acme/ui-core";
-import { useRef } from "react";
+import {
+  classes,
+  isControlled,
+  rootAttributes,
+  rootPart,
+  type SearchFieldBaseProps,
+} from "@acme/ui-core";
+import { type FocusEvent, type Ref, useRef } from "react";
+import { composeRefs, useControllable, useFormReset } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import type { RootProps } from "./root.ts";
 
 export type SearchFieldProps = SearchFieldBaseProps &
   RootProps & {
-    onChange: (value: string) => void;
+    onChange?: (value: string) => void;
+    onFocus?: (event: FocusEvent<HTMLInputElement>) => void;
+    onBlur?: (event: FocusEvent<HTMLInputElement>) => void;
+    /** The native input. */
+    ref?: Ref<HTMLInputElement>;
     /** Called with the query on Enter, or on the search key of a software keyboard. */
     onSubmit?: (value: string) => void;
   };
@@ -17,29 +28,49 @@ export type SearchFieldProps = SearchFieldBaseProps &
  *
  * Use it to filter or search what is on the screen. For a value that is saved with a form,
  * use a TextField, which has a visible label.
+ *
+ * Without `value` it keeps its own query, from `defaultValue`, and a reset of its form puts that
+ * back. A read-only field has no control to clear it, and Escape leaves it as it is.
  */
-export function SearchField({
-  value,
-  onChange,
-  onSubmit,
-  label,
-  placeholder,
-  disabled = false,
-  clearLabel,
-  className,
-  style,
-}: SearchFieldProps) {
+export function SearchField(props: SearchFieldProps) {
+  const {
+    value: given,
+    defaultValue = "",
+    onChange,
+    onSubmit,
+    onFocus,
+    onBlur,
+    ref,
+    label,
+    placeholder,
+    disabled = false,
+    readOnly = false,
+    clearLabel,
+    className,
+    style,
+  } = props;
   const labels = useLabels();
+  const controlled = isControlled(props, "value");
+  const [current, setValue, reset] = useControllable(controlled, given, defaultValue, onChange);
+  // Given as `undefined`, the value holds the field empty: React leaves an input whose value is
+  // `undefined` to the browser.
+  const value = current ?? "";
   const input = useRef<HTMLInputElement>(null);
+  useFormReset(input, controlled, reset);
+  const clearable = value !== "" && !disabled && !readOnly;
   return (
     // A TextField's root, drawn by its stylesheet, with a root part of its own.
-    <div className={classes("acme-text-field", rootPart("SearchField"), className)} style={style}>
+    <div
+      {...rootAttributes(props)}
+      className={classes("acme-text-field", rootPart("SearchField"), className)}
+      style={style}
+    >
       <div className="acme-text-field__control acme-text-field__control--pill acme-text-field__group">
         <span className="acme-text-field__slot acme-text-field__slot--leading">
           <Icon name="search" size="sm" />
         </span>
         <input
-          ref={input}
+          ref={composeRefs(input, ref)}
           type="text"
           role="searchbox"
           className="acme-text-field__input"
@@ -48,10 +79,13 @@ export function SearchField({
           placeholder={placeholder}
           value={value}
           disabled={disabled}
+          readOnly={readOnly}
           // Escape clears only while there is something to clear; an empty field lets Escape
           // through to whatever it sits in, such as a dialog.
-          data-uses-escape={value !== "" ? "" : undefined}
-          onChange={(event) => onChange(event.currentTarget.value)}
+          data-uses-escape={clearable ? "" : undefined}
+          onChange={(event) => setValue(event.currentTarget.value)}
+          onFocus={onFocus}
+          onBlur={onBlur}
           onKeyDown={(event) => {
             // While a composition is open, Enter and Escape belong to the input method.
             if (event.nativeEvent.isComposing) return;
@@ -59,19 +93,19 @@ export function SearchField({
               event.preventDefault();
               onSubmit(value);
             }
-            if (event.key === "Escape" && value !== "") {
+            if (event.key === "Escape" && clearable) {
               event.stopPropagation();
-              onChange("");
+              setValue("");
             }
           }}
         />
-        {value !== "" && !disabled && (
+        {clearable && (
           <span className="acme-text-field__slot acme-text-field__slot--trailing">
             <button
               type="button"
               aria-label={clearLabel ?? labels.clear}
               onClick={() => {
-                onChange("");
+                setValue("");
                 // The control is about to disappear, and focus would be lost with it.
                 input.current?.focus();
               }}

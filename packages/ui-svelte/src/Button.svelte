@@ -2,10 +2,13 @@
   @component
   A native button. It also opens a Menu or a Tooltip it is the trigger of: their props reach it
   through context.
+
+  `focus()`, `blur()` and `element()` on the instance reach the native button.
 -->
 <script module lang="ts">
   import type { ButtonBaseProps } from "@acme/ui-core";
   import type { Snippet } from "svelte";
+  import type { FocusEventHandler } from "svelte/elements";
   import type { RootProps } from "./root.ts";
 
   export type { ButtonVariant, ControlSize } from "@acme/ui-core";
@@ -13,13 +16,15 @@
   export type ButtonProps = ButtonBaseProps &
     RootProps & {
       onPress?: () => void;
+      onFocus?: FocusEventHandler<HTMLButtonElement>;
+      onBlur?: FocusEventHandler<HTMLButtonElement>;
       /** Leave it out for a button that holds only an icon, and name that one with `aria-label`. */
       children?: Snippet;
     };
 </script>
 
 <script lang="ts">
-  import { BUTTON_ICON, buttonClass, classes, isHeld } from "@acme/ui-core";
+  import { BUTTON_ICON, buttonClass, classes, isHeld, rootAttributes } from "@acme/ui-core";
   import type { HTMLButtonAttributes } from "svelte/elements";
   import { useDefaults } from "./defaults.svelte.ts";
   import Icon from "./Icon.svelte";
@@ -37,10 +42,13 @@
     fullWidth = false,
     type = "button",
     onPress,
+    onFocus,
+    onBlur,
     "aria-label": ariaLabel,
     class: className,
     style,
     children,
+    ...rest
   }: ButtonProps = $props();
 
   const defaults = useDefaults("Button");
@@ -77,12 +85,32 @@
         }
         onPress?.();
       },
+      onfocus: onFocus,
+      onblur: onBlur,
     }),
     () => loading === true,
   );
+  let button = $state<HTMLButtonElement>();
+
+  /** Moves the focus to the native button. */
+  export function focus(options?: FocusOptions) {
+    button?.focus(options);
+  }
+
+  /** Takes the focus from the native button. */
+  export function blur() {
+    button?.blur();
+  }
+
+  /** The native button, once it is on the page. */
+  export function element(): HTMLButtonElement | undefined {
+    return button;
+  }
 </script>
 
-<button {...attributes()}
+<!-- The app's id gives way to the one an overlay gives its trigger, which the overlay's own
+     parts point at. -->
+<button {...rootAttributes(rest)} {...attributes()} bind:this={button}
   >{#if loading}{#if iconStart}
       <!-- Where the icon was, so the button keeps its width. -->
       <span class={icon.box}><Spinner size="sm" /></span>

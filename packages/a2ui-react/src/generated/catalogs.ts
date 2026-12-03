@@ -140,6 +140,9 @@ export const CORE_CATALOG: CatalogDocument = {
             },
             "multiline": {
               "$ref": "common_types.json#/$defs/DynamicBoolean"
+            },
+            "readOnly": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean"
             }
           },
           "required": [
@@ -949,6 +952,9 @@ export const CORE_CATALOG: CatalogDocument = {
           "description": "Names the clear button for assistive technology."
         },
         "disabled": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        },
+        "readOnly": {
           "$ref": "common_types.json#/$defs/DynamicBoolean"
         }
       },
@@ -1933,6 +1939,7 @@ export type ResolvedProps = {
     maxLength?: number;
     disabled?: boolean;
     multiline?: boolean;
+    readOnly?: boolean;
     setValue: (value: string) => void;
     isValid?: boolean;
     validationErrors?: readonly string[];
@@ -2106,6 +2113,7 @@ export type ResolvedProps = {
     onSubmit?: () => Promise<void>;
     clearLabel?: string;
     disabled?: boolean;
+    readOnly?: boolean;
     setValue: (value: string) => void;
   };
   RadioGroup: {

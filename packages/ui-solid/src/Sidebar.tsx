@@ -15,7 +15,7 @@ import type { JSX } from "@solidjs/web";
 import { createMemo, createUniqueId, type Element, For, Show } from "solid-js";
 import { Icon } from "./Icon.tsx";
 import { PlaceRow } from "./ListRow.tsx";
-import type { RootProps } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 import { TooltipBeside } from "./Tooltip.tsx";
 import { withTrigger } from "./trigger.ts";
 
@@ -46,6 +46,7 @@ export function Sidebar<Value extends string = string>(props: SidebarProps<Value
   const collapsed = () => props.collapsed ?? false;
   return (
     <nav
+      {...rootAttributes(props)}
       aria-label={props.label}
       class={classes(ROOT, sidebarClass(collapsed()), props.class)}
       style={props.style}

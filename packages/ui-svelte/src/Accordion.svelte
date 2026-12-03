@@ -25,7 +25,7 @@
 </script>
 
 <script lang="ts" generics="Value extends string = string">
-  import { ACCORDION_PARTS, classes, focusTitleOnClick } from "@acme/ui-core";
+  import { ACCORDION_PARTS, classes, focusTitleOnClick, rootAttributes } from "@acme/ui-core";
   import * as accordion from "@zag-js/accordion";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
   import AccordionPanel from "./AccordionPanel.svelte";
@@ -38,6 +38,7 @@
     onChange,
     class: className,
     style,
+    ...rest
   }: AccordionProps<Value> = $props();
 
   const id = $props.id();
@@ -52,7 +53,11 @@
   const api = $derived(accordion.connect(service, normalizeProps));
   // Merged, so that the app's style joins any the machine writes on the root.
   const root = $derived(
-    mergeProps(api.getRootProps(), { class: classes("acme-accordion", className), style }),
+    mergeProps(api.getRootProps(), {
+      ...rootAttributes(rest),
+      class: classes("acme-accordion", className),
+      style,
+    }),
   );
   const body = (value: Value) => {
     // The panel hides itself once it has finished closing; see AccordionPanel.

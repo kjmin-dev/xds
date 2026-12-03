@@ -4,6 +4,7 @@ import {
   avatarInitials,
   classes,
   pictureClass,
+  rootAttributes,
   rootPart,
 } from "@acme/ui-core";
 import { useDefaults } from "./Defaults.tsx";
@@ -25,6 +26,7 @@ export function Avatar(props: AvatarProps) {
   const picture = usePicture(src);
   return (
     <span
+      {...rootAttributes(props)}
       role="img"
       aria-label={name}
       className={classes(rootPart("Avatar"), avatarClass(size), className)}

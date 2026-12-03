@@ -21,10 +21,11 @@
     countBadgeAnchorClass,
     countBadgeClass,
     countBadgeText,
+    rootAttributes,
     rootPart,
   } from "@acme/ui-core";
 
-  let { count, max, label, class: className, style, children }: CountBadgeProps = $props();
+  let { count, max, label, class: className, style, children, ...rest }: CountBadgeProps = $props();
 
   // The root is the anchor around the child, or the badge itself when there is none.
   const root = $derived(classes(rootPart("CountBadge"), className));
@@ -33,6 +34,7 @@
 {#snippet badge(onChild: boolean)}
   {#if count > 0}
     <span
+      {...onChild ? {} : rootAttributes(rest)}
       role={label ? "img" : undefined}
       aria-label={label || undefined}
       class={classes(countBadgeClass(onChild), !onChild && root)}
@@ -42,7 +44,7 @@
 {/snippet}
 
 {#if children}
-  <span class={classes(countBadgeAnchorClass, root)} {style}
+  <span {...rootAttributes(rest)} class={classes(countBadgeAnchorClass, root)} {style}
     >{@render children()}{@render badge(true)}</span
   >
 {:else}

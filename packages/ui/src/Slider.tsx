@@ -1,6 +1,8 @@
 import {
   classes,
   focusThumbOnPress,
+  isControlled,
+  rootAttributes,
   type SliderBaseProps,
   sliderArrowValue,
   sliderPageSize,
@@ -9,12 +11,13 @@ import {
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
 import * as slider from "@zag-js/slider";
 import { useId, useRef } from "react";
+import { useControllable } from "./controllable.ts";
 import type { RootProps } from "./root.ts";
 import { useMergedProps } from "./trigger.ts";
 
 export type SliderProps = SliderBaseProps &
   RootProps & {
-    onChange: (value: number) => void;
+    onChange?: (value: number) => void;
   };
 
 /**
@@ -22,29 +25,39 @@ export type SliderProps = SliderBaseProps &
  * go. The values snap to `step`.
  *
  * It is a slider named by its label with its value, minimum and maximum, and each arrow key
- * moves it one step.
+ * moves it one step. Without `value` it keeps its own, from `defaultValue`, or `min`.
  */
-export function Slider({
-  label,
-  value,
-  onChange,
-  min = 0,
-  max = 100,
-  step = 1,
-  disabled = false,
-  showValue = false,
-  name,
-  locale,
-  className,
-  style,
-}: SliderProps) {
+export function Slider(props: SliderProps) {
+  const {
+    label,
+    value: given,
+    onChange,
+    min = 0,
+    max = 100,
+    step = 1,
+    defaultValue = min,
+    disabled = false,
+    showValue = false,
+    name,
+    locale,
+    className,
+    style,
+  } = props;
+  const [current, setValue] = useControllable(
+    isControlled(props, "value"),
+    given,
+    defaultValue,
+    onChange,
+  );
+  // Given as `undefined`, the value holds the thumb at `min`.
+  const value = current ?? min;
   const pageSize = sliderPageSize({ min, max, step });
   const service = useMachine(slider.machine, {
     id: useId(),
     name,
     value: [value],
     // One thumb, so one number.
-    onValueChange: (details) => onChange(details.value[0] ?? min),
+    onValueChange: (details) => setValue(details.value[0] ?? min),
     min,
     max,
     step,
@@ -83,7 +96,11 @@ export function Slider({
     // A group named by the label, around the label, the value and the slider. Not a fieldset:
     // that is for a set of fields, and this is one slider and its label.
     <div
-      {...mergeProps(api.getRootProps(), { className: classes("acme-slider", className), style })}
+      {...mergeProps(api.getRootProps(), {
+        ...rootAttributes(props),
+        className: classes("acme-slider", className),
+        style,
+      })}
       role="group"
       aria-labelledby={api.getLabelProps().id}
     >

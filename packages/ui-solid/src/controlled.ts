@@ -1,7 +1,7 @@
 // A native input shows what was typed whether or not the parent took it: Solid writes `value`
-// and `checked` only when the prop changes. The web libraries' fields are controlled, as
-// React's are, so a field whose parent keeps the old value puts it back. These do that, once
-// the parent's update has run.
+// and `checked` only when the prop changes. A field the app controls is controlled as React's
+// are, so a field whose parent keeps the old value puts it back. These do that, once the
+// parent's update has run; a field that keeps its own value has taken the edit by then.
 //
 // Solid writes `value` and `checked` as properties only, which leave a field's default (the
 // `value` or `checked` attribute) empty, and a form's reset puts every field back to its

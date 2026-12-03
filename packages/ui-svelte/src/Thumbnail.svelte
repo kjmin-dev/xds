@@ -16,6 +16,7 @@
   import {
     classes,
     pictureClass,
+    rootAttributes,
     rootPart,
     THUMBNAIL_PARTS,
     thumbnailBadgeClass,
@@ -35,6 +36,7 @@
     progress,
     class: className,
     style,
+    ...rest
   }: ThumbnailProps = $props();
 
   const defaults = useDefaults("Thumbnail");
@@ -44,7 +46,11 @@
   const watched = $derived(thumbnailWatched(progress));
 </script>
 
-<span class={classes(rootPart("Thumbnail"), thumbnailClass(ratio), className)} {style}>
+<span
+  {...rootAttributes(rest)}
+  class={classes(rootPart("Thumbnail"), thumbnailClass(ratio), className)}
+  {style}
+>
   <!-- The placeholder is the picture's stand-in for assistive technology too, so the description
        is on the box that always shows, not on the picture that may not. -->
   <span

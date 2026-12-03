@@ -32,6 +32,7 @@
     menuItemClass,
     opensOnPress,
     readCssPx,
+    rootAttributes,
     underlayLayerStyle,
   } from "@acme/ui-core";
   import * as menu from "@zag-js/menu";
@@ -42,11 +43,21 @@
   import { createPresence } from "./presence.svelte.ts";
   import { provideTrigger, type TriggerProps } from "./trigger.svelte.ts";
 
-  let { label, items, align = "start", trigger, class: className, style }: MenuProps = $props();
+  let {
+    label,
+    items,
+    align = "start",
+    trigger,
+    class: className,
+    style,
+    ...rest
+  }: MenuProps = $props();
 
   const id = $props.id();
   const service = useMachine(menu.machine, () => ({
     id,
+    // The app's id names the menu, and the trigger's aria-controls points there.
+    ids: rest.id === undefined ? undefined : { content: rest.id },
     "aria-label": label,
     positioning: {
       placement: `bottom-${align}` as const,
@@ -112,6 +123,7 @@
   );
   const content = $derived(
     mergeProps(api.getContentProps(), {
+      ...rootAttributes(rest),
       class: classes("acme-menu", className),
       style,
       // This handler runs before Zag's.

@@ -20,10 +20,19 @@
 
 <script lang="ts">
   import { motion } from "@acme/tokens";
-  import { classes, readCssMs, rootPart, TOAST_PARTS } from "@acme/ui-core";
+  import { classes, readCssMs, rootAttributes, rootPart, TOAST_PARTS } from "@acme/ui-core";
   import type { Attachment } from "svelte/attachments";
 
-  let { open, message, action, duration, onClose, class: className, style }: ToastProps = $props();
+  let {
+    open,
+    message,
+    action,
+    duration,
+    onClose,
+    class: className,
+    style,
+    ...rest
+  }: ToastProps = $props();
 
   let regionElement = $state<HTMLDivElement>();
   // The toast the pointer is over and the one focus is in. A toast that closed under the pointer
@@ -60,6 +69,7 @@
     <!-- Hover and focus only pause the timer; the action inside is a real button. -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
+      {...rootAttributes(rest)}
       onpointerenter={(event) => (hovered = event.currentTarget)}
       onpointerleave={() => (hovered = undefined)}
       onfocusin={(event) => (focused = event.currentTarget)}

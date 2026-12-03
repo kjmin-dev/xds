@@ -1,4 +1,4 @@
-import { classes, rootPart, type TextBaseProps, textClass } from "@acme/ui-core";
+import { classes, rootAttributes, rootPart, type TextBaseProps, textClass } from "@acme/ui-core";
 import type { ElementType, ReactNode } from "react";
 import { useDefaults } from "./Defaults.tsx";
 import type { RootProps } from "./root.ts";
@@ -19,6 +19,7 @@ export function Text(props: TextProps) {
   const tone = props.tone ?? defaults.tone;
   return (
     <Element
+      {...rootAttributes(props)}
       className={classes(rootPart("Text"), textClass({ variant, tone }), className)}
       style={style}
     >

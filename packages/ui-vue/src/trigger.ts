@@ -62,3 +62,16 @@ export function useTrigger<T extends object>(
     return mergeProps(overlays, own() as TriggerProps) as T;
   });
 }
+
+/**
+ * A trigger's own props with the app's attributes, which a Button or IconButton binds itself
+ * rather than letting them fall through, since a fallen-through `id` would replace the one the
+ * overlay gives its trigger, which the overlay's other parts refer to. The app's class, style,
+ * listeners and `data-*` attributes reach the button as they fall through elsewhere.
+ */
+export function withAttributes(own: object, attributes: Record<string, unknown>): TriggerProps {
+  const merged = mergeProps(own as TriggerProps, attributes) as TriggerProps;
+  const overlay = (own as TriggerProps).id;
+  if (overlay !== undefined) merged.id = overlay;
+  return merged;
+}

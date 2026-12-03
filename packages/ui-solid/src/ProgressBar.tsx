@@ -6,7 +6,7 @@ import {
   progressPercent,
   rootPart,
 } from "@acme/ui-core";
-import type { RootProps } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 
 export type ProgressBarProps = ProgressBarBaseProps & RootProps;
 
@@ -20,6 +20,7 @@ export function ProgressBar(props: ProgressBarProps) {
   const percent = () => progressPercent(props.value);
   return (
     <div
+      {...rootAttributes(props)}
       role="progressbar"
       aria-label={props.label}
       aria-valuemin={0}

@@ -1,8 +1,10 @@
 import { space } from "@acme/tokens";
 import {
   classes,
+  isControlled,
   keepListKeys,
   readCssPx,
+  rootAttributes,
   type SelectBaseProps,
   type SelectOption,
   selectOptionIds,
@@ -11,6 +13,7 @@ import {
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
 import * as select from "@zag-js/select";
 import { type KeyboardEvent, useId, useMemo, useRef } from "react";
+import { useControllable } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
 import { useModalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
@@ -22,7 +25,7 @@ export type { SelectOption } from "@acme/ui-core";
 /** `className` and `style` are for the field, not for the list that opens from it. */
 export type SelectProps<Value extends string = string> = SelectBaseProps<Value> &
   RootProps & {
-    onChange: (value: Value) => void;
+    onChange?: (value: Value) => void;
   };
 
 type KeyHandler = (event: KeyboardEvent) => void;
@@ -35,21 +38,33 @@ type KeyHandler = (event: KeyboardEvent) => void;
  *
  * The field is a button that says it opens a list box and whether the list is open. In the list
  * the arrow keys move, typing jumps to an option, and Enter chooses. The chosen option is
- * selected for assistive technology and marked with a check.
+ * selected for assistive technology and marked with a check. Without `value` it keeps its own
+ * choice, from `defaultValue`.
  */
-export function Select<Value extends string = string>({
-  label,
-  options,
-  value,
-  onChange,
-  placeholder,
-  description,
-  error,
-  name,
-  disabled = false,
-  className,
-  style,
-}: SelectProps<Value>) {
+export function Select<Value extends string = string>(props: SelectProps<Value>) {
+  const {
+    label,
+    options,
+    value: given,
+    defaultValue,
+    onChange,
+    placeholder,
+    description,
+    error,
+    name,
+    disabled = false,
+    className,
+    style,
+  } = props;
+  const [value, setValue] = useControllable<Value | undefined>(
+    isControlled(props, "value"),
+    given,
+    defaultValue,
+    // A change always chooses an option.
+    (next) => {
+      if (next !== undefined) onChange?.(next);
+    },
+  );
   const id = useId();
   const valueId = `${id}-value`;
   const descriptionId = `${id}-description`;
@@ -70,7 +85,7 @@ export function Select<Value extends string = string>({
     value: value === undefined ? [] : [value],
     onValueChange: (details) => {
       const next = details.value[0];
-      if (next !== undefined) onChange(next as Value);
+      if (next !== undefined) setValue(next as Value);
     },
     disabled,
     invalid,
@@ -120,7 +135,11 @@ export function Select<Value extends string = string>({
   const positionerProps = api.getPositionerProps();
   return (
     <div
-      {...mergeProps(api.getRootProps(), { className: classes("acme-select", className), style })}
+      {...mergeProps(api.getRootProps(), {
+        ...rootAttributes(props),
+        className: classes("acme-select", className),
+        style,
+      })}
     >
       <span {...labelProps} className="acme-select__label">
         {label}

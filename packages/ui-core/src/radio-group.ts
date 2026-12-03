@@ -10,8 +10,14 @@ export type RadioGroupBaseProps<Value extends string = string> = {
   /** The group's visible legend, which also names it for assistive technology. */
   label: string;
   options: readonly RadioOption<Value>[];
-  /** The chosen option. Leave it out while nothing is chosen. */
+  /**
+   * The chosen option, `undefined` while nothing is chosen. Leave it out for a group that keeps
+   * its own choice, from `defaultValue`: the group is controlled whenever `value` is given, even
+   * as `undefined`.
+   */
   value?: Value | undefined;
+  /** The first choice of a group that keeps its own, without `value`. */
+  defaultValue?: Value | undefined;
   /** Disables the whole group. */
   disabled?: boolean;
   /** What is wrong and how to fix it, under the options. Clear it when the choice changes. */

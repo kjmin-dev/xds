@@ -57,7 +57,7 @@ The layers below follow [Customization](library.md#customization). Each one appl
 | 1. Preset | Install `@xds/tokens`, import `@xds/tokens/themes/<name>.css` and set `data-xds-theme="<name>"`. Presets: forest, indigo (the default), ocean, plum, sunset |
 | 2 to 5. Theme file | Write a [theme file](cli.md#xds-check-theme-file), then run `xds export-theme brand.json -o brand.css`. It checks the file like `xds check-theme` and writes a stylesheet for `data-xds-theme="brand"` |
 | 6. Component defaults | `<Defaults value={{ Button: { variant: "primary" } }}>` gives the components inside it a variant, size, tone, shape, ratio or layout when the app passes none |
-| 7. Instance | Every component puts the app's `className` (`class` outside React) and `style` on its root element, beside its root part class |
+| 7. Instance | Every component puts the app's `className` (`class` outside React), `style`, `id` and `data-*` attributes on its root element, beside its root part class |
 
 ```html
 <html data-theme="dark" data-xds-theme="ocean">
@@ -107,6 +107,35 @@ Each component's root element has the class `xds-` followed by the component nam
   border-radius: 0;
 }
 ```
+
+## Root attributes, focus and uncontrolled controls
+
+Every component puts the `id` and the `data-*` attributes the app gives it, such as a test's `data-testid`, on its root element, the element with its root part class. For an overlay that is its surface.
+
+```tsx
+<Banner id="saved" data-testid="saved-banner">Saved</Banner>
+```
+
+The controls an app focuses or measures hand it their native element, and report when it takes and loses the focus with `onFocus` and `onBlur`: Button and IconButton (the button), TextField (the input or the text area), SearchField, Checkbox and Switch (the input).
+
+| Library | The native element |
+| --- | --- |
+| React | The `ref` prop: `<TextField ref={inputRef} … />` |
+| Solid | The `ref` prop, a variable or a function |
+| Vue | The component's exposed `focus()`, `blur()` and `element()`, through a template ref |
+| Svelte | The component's `focus()`, `blur()` and `element()`, through `bind:this` |
+
+TextField and SearchField take `readOnly`: the native `readonly` attribute, so the text can be selected and copied but not changed, and a read-only field still takes the focus and is submitted with its form. A read-only SearchField shows no clear control.
+
+TextField, SearchField, Checkbox, Switch, RadioGroup, SegmentedControl, Tabs, Select and Slider are controlled while the app gives their `value` (`checked` for Checkbox and Switch), even as `undefined`. Without it, a control keeps its own, from `defaultValue` (`defaultChecked`), and still reports each change to `onChange`; a form's reset puts it back to its default.
+
+```tsx
+<TextField label="Title" defaultValue="Weekly report" name="title" />
+<Checkbox label="Subscribe" defaultChecked name="subscribe" />
+<Select label="Plan" options={plans} defaultValue="team" onChange={track} />
+```
+
+A RadioGroup or Select given `value={undefined}` is controlled and shows nothing chosen; leaving `value` out is what makes it keep its own choice.
 
 ## Eject a component
 

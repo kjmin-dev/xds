@@ -2,7 +2,15 @@
 export type TextFieldBaseProps = {
   /** Always visible. A placeholder is not a label: it disappears as soon as the person types. */
   label: string;
-  value: string;
+  /**
+   * The text. Leave it out for a field that keeps its own, from `defaultValue`: the field is
+   * controlled whenever `value` is given.
+   */
+  value?: string;
+  /** The first text of a field that keeps its own, without `value`. */
+  defaultValue?: string;
+  /** The text can be selected and copied but not changed, and is still submitted with a form. */
+  readOnly?: boolean;
   /** Help shown under the field. Replaced by `error` while there is one. */
   description?: string;
   /** What is wrong and how to fix it. Clear it when the value changes. */
@@ -35,7 +43,12 @@ export type TextFieldType =
 
 /** SearchField's props in every framework, short of `onChange` and `onSubmit`. */
 export type SearchFieldBaseProps = {
-  value: string;
+  /** The query. Leave it out for a field that keeps its own, from `defaultValue`. */
+  value?: string;
+  /** The first query of a field that keeps its own, without `value`. */
+  defaultValue?: string;
+  /** The query can be selected and copied but not changed. */
+  readOnly?: boolean;
   /** The accessible name. It is not shown: the search icon says what the field is for. */
   label: string;
   placeholder?: string;

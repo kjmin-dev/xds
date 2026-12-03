@@ -23,7 +23,9 @@ export type Scenario =
   | "toast"
   | "defaults"
   | "labels"
-  | "parts";
+  | "parts"
+  | "uncontrolled"
+  | "focus";
 
 export const DELIVERY = [
   { value: "standard", label: "Standard", description: "Three to five working days. Free." },
@@ -377,8 +379,9 @@ function labels(): Screen {
 }
 
 /**
- * Every component, each given the class `app-<name>` (React's `className`), which its root
- * element takes beside its root part, `acme-<name>`. The Toast is open; the check opens the
+ * Every component, each given the class `app-<name>` (React's `className`), the id `app-<name>`
+ * and `data-testid="app-<name>"`, which its root element takes beside its root part,
+ * `acme-<name>`. The Toast is open; the check opens the
  * Menu, the Tooltip and the Dialog, which is modal, last.
  */
 export const PART_NAMES = [
@@ -424,96 +427,157 @@ export const PART_NAMES = [
 
 function parts(): Screen {
   const { ui, screen } = builder<{ dialog: boolean }>();
-  const app = (name: (typeof PART_NAMES)[number]) => `app-${name}`;
+  // The class, the id and a `data-*` attribute an app gives the root, all by the same name.
+  const app = (name: (typeof PART_NAMES)[number]) => ({
+    class: `app-${name}`,
+    id: `app-${name}`,
+    "data-testid": `app-${name}`,
+  });
   const change = () => undefined;
   return screen({ dialog: false }, [
-    ui.Accordion({ class: app("accordion"), items: QUESTIONS, expanded: [], onChange: change }),
-    ui.Avatar({ class: app("avatar"), name: "Ada Lovelace" }),
+    ui.Accordion({ ...app("accordion"), items: QUESTIONS, expanded: [], onChange: change }),
+    ui.Avatar({ ...app("avatar"), name: "Ada Lovelace" }),
     ui.AvatarStack({
-      class: app("avatar-stack"),
+      ...app("avatar-stack"),
       people: [{ name: "Ada Lovelace" }, { name: "Alan Turing" }],
     }),
-    ui.Badge({ class: app("badge") }, "New"),
-    ui.Banner({ class: app("banner") }, "Saved"),
-    ui.Button({ class: app("button") }, "Save"),
-    ui.Card({ class: app("card"), title: "Card" }),
-    ui.Checkbox({ class: app("checkbox"), label: "Agree", checked: false, onChange: change }),
-    ui.Chip({ class: app("chip"), label: "Chip" }),
-    ui.ChipBar({ class: app("chip-bar"), label: "Filters" }, ui.Chip({ label: "One" })),
-    ui.CountBadge({ class: app("count-badge"), count: 3 }),
-    ui.DatePicker({ class: app("date-picker"), label: "Due", value: DUE.value, onChange: change }),
+    ui.Badge({ ...app("badge") }, "New"),
+    ui.Banner({ ...app("banner") }, "Saved"),
+    ui.Button({ ...app("button") }, "Save"),
+    ui.Card({ ...app("card"), title: "Card" }),
+    ui.Checkbox({ ...app("checkbox"), label: "Agree", checked: false, onChange: change }),
+    ui.Chip({ ...app("chip"), label: "Chip" }),
+    ui.ChipBar({ ...app("chip-bar"), label: "Filters" }, ui.Chip({ label: "One" })),
+    ui.CountBadge({ ...app("count-badge"), count: 3 }),
+    ui.DatePicker({ ...app("date-picker"), label: "Due", value: DUE.value, onChange: change }),
     ui.DateRangePicker({
-      class: app("date-range-picker"),
+      ...app("date-range-picker"),
       label: "Stay",
       value: STAY,
       onChange: change,
     }),
-    ui.Divider({ class: app("divider") }),
-    ui.EmptyState({ class: app("empty-state"), icon: "search", title: "Nothing here" }),
-    ui.Icon({ class: app("icon"), name: "search" }),
-    ui.IconButton({ class: app("icon-button"), icon: "search", label: "Search" }),
-    ui.ListRow({ class: app("list-row"), title: "Row" }),
-    ui.MediaCard({ class: app("media-card"), title: "Media", src: "" }),
+    ui.Divider({ ...app("divider") }),
+    ui.EmptyState({ ...app("empty-state"), icon: "search", title: "Nothing here" }),
+    ui.Icon({ ...app("icon"), name: "search" }),
+    ui.IconButton({ ...app("icon-button"), icon: "search", label: "Search" }),
+    ui.ListRow({ ...app("list-row"), title: "Row" }),
+    ui.MediaCard({ ...app("media-card"), title: "Media", src: "" }),
     ui.Menu({
-      class: app("menu"),
+      ...app("menu"),
       label: "Options",
-      trigger: ui.Button({}, "Options"),
+      // The overlay's own id for its trigger wins over the app's, since its parts refer to it.
+      trigger: ui.Button({ id: "app-trigger", "data-testid": "app-trigger" }, "Options"),
       items: [{ label: "Rename", onSelect: change }],
     }),
-    ui.ProgressBar({ class: app("progress-bar"), label: "Upload", value: 40 }),
+    ui.ProgressBar({ ...app("progress-bar"), label: "Upload", value: 40 }),
     ui.RadioGroup({
-      class: app("radio-group"),
+      ...app("radio-group"),
       label: "Size",
       options: SIZES,
       value: "m",
       onChange: change,
     }),
-    ui.SearchField({ class: app("search-field"), label: "Search", value: "", onChange: change }),
-    ui.SectionHeader({ class: app("section-header"), title: "Section" }),
+    ui.SearchField({ ...app("search-field"), label: "Search", value: "", onChange: change }),
+    ui.SectionHeader({ ...app("section-header"), title: "Section" }),
     ui.SegmentedControl({
-      class: app("segmented-control"),
+      ...app("segmented-control"),
       "aria-label": "View",
       options: SIZES,
       value: "m",
       onChange: change,
     }),
     ui.Select({
-      class: app("select"),
+      ...app("select"),
       label: "Country",
       options: COUNTRIES,
       value: "korea",
       onChange: change,
     }),
     ui.Sidebar({
-      class: app("sidebar"),
+      ...app("sidebar"),
       label: "Sections",
       sections: [{ items: [{ value: "home", label: "Home", icon: "house" }] }],
       value: "home",
       onChange: change,
     }),
-    ui.Skeleton({ class: app("skeleton") }),
-    ui.Slider({ class: app("slider"), label: "Volume", value: 50, onChange: change }),
-    ui.Spinner({ class: app("spinner"), label: "Loading" }),
-    ui.Switch({ class: app("switch"), label: "Wi-Fi", checked: true, onChange: change }),
+    ui.Skeleton({ ...app("skeleton") }),
+    ui.Slider({ ...app("slider"), label: "Volume", value: 50, onChange: change }),
+    ui.Spinner({ ...app("spinner"), label: "Loading" }),
+    ui.Switch({ ...app("switch"), label: "Wi-Fi", checked: true, onChange: change }),
     ui.Tabs({
-      class: app("tabs"),
+      ...app("tabs"),
       label: "Pages",
       items: PAGES,
       value: "overview",
       onChange: change,
     }),
-    ui.Text({ class: app("text") }, "Words"),
-    ui.TextField({ class: app("text-field"), label: "Name", value: "", onChange: change }),
-    ui.Thumbnail({ class: app("thumbnail"), src: "", alt: "" }),
-    ui.Tooltip({ class: app("tooltip"), label: "Export" }, ui.Button({}, "Export")),
+    ui.Text({ ...app("text") }, "Words"),
+    ui.TextField({ ...app("text-field"), label: "Name", value: "", onChange: change }),
+    ui.Thumbnail({ ...app("thumbnail"), src: "", alt: "" }),
+    ui.Tooltip({ ...app("tooltip"), label: "Export" }, ui.Button({}, "Export")),
     ui.Button({ onPress: () => ({ dialog: true }) }, "Open the dialog"),
     ui.Dialog({
-      class: app("dialog"),
+      ...app("dialog"),
       open: (state) => state.dialog,
       onClose: () => ({ dialog: false }),
       title: "Dialog",
     }),
-    ui.Toast({ class: app("toast"), open: true, onClose: change, message: "Saved" }),
+    ui.Toast({ ...app("toast"), open: true, onClose: change, message: "Saved" }),
+  ]);
+}
+
+/**
+ * The controls given no value: each keeps its own, from its default, and still reports each
+ * change, which the screen shows. A form's reset puts the native ones back to their defaults.
+ */
+function uncontrolled(): Screen {
+  const { ui, el, screen } = builder<{ changed: string }>();
+  const report = (name: string) => (_: unknown, value: unknown) => ({
+    changed: `${name}: ${String(value)}`,
+  });
+  return screen({ changed: "" }, [
+    el(
+      "form",
+      {},
+      ui.TextField({ label: "Title", defaultValue: KEPT, onChange: report("Title") }),
+      ui.SearchField({ label: "Find", defaultValue: "maps" }),
+      ui.Checkbox({ label: "Subscribe", defaultChecked: true, onChange: report("Subscribe") }),
+      ui.Switch({ label: "Dark mode" }),
+      ui.RadioGroup({
+        label: "Delivery",
+        options: DELIVERY,
+        defaultValue: "express",
+        onChange: report("Delivery"),
+      }),
+      ui.SegmentedControl({ "aria-label": "Size", options: SIZES, defaultValue: "m" }),
+      ui.Tabs({ label: "Workspace pages", items: PAGES, defaultValue: "activity" }),
+      ui.Select({ label: "Plan", options: PLANS, defaultValue: "team", onChange: report("Plan") }),
+      ui.Slider({ label: "Volume", defaultValue: 30, showValue: true }),
+      // Given, even as `undefined`: controlled, and nothing chosen however it is pressed.
+      ui.RadioGroup({ label: "Fit", options: SIZES, value: undefined, onChange: keep }),
+      ui.Button({ type: "reset" }, "Reset"),
+    ),
+    el("p", {}, (state) => state.changed),
+  ]);
+}
+
+/** A field, a button and a checkbox that say when they take and lose the focus. */
+function focus(): Screen {
+  const { ui, el, screen } = builder<{ events: string }>();
+  const log = (event: string) => (state: { events: string }) => ({
+    events: state.events ? `${state.events}, ${event}` : event,
+  });
+  return screen({ events: "" }, [
+    ui.TextField({
+      label: "Name",
+      defaultValue: "",
+      onFocus: log("name focus"),
+      onBlur: log("name blur"),
+    }),
+    ui.TextField({ label: "Reference", value: "XDS-7", readOnly: true, onChange: keep }),
+    ui.Button({ onFocus: log("button focus"), onBlur: log("button blur") }, "Continue"),
+    ui.Checkbox({ label: "Agree", onFocus: log("checkbox focus") }),
+    el("p", {}, (state) => state.events),
   ]);
 }
 
@@ -535,4 +599,6 @@ export const SCREENS: Record<Scenario, Screen> = {
   defaults: defaults(),
   labels: labels(),
   parts: parts(),
+  uncontrolled: uncontrolled(),
+  focus: focus(),
 };

@@ -32,6 +32,7 @@
     bannerIconPath,
     bannerRole,
     classes,
+    rootAttributes,
     rootPart,
   } from "@acme/ui-core";
   import Button from "./Button.svelte";
@@ -48,6 +49,7 @@
     class: className,
     style,
     children,
+    ...rest
   }: BannerProps = $props();
 
   const defaults = useDefaults("Banner");
@@ -56,6 +58,7 @@
 </script>
 
 <div
+  {...rootAttributes(rest)}
   role={bannerRole(tone)}
   class={classes(rootPart("Banner"), bannerClass(tone), className)}
   {style}

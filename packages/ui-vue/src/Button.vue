@@ -2,14 +2,18 @@
 // A native button. It also opens a Menu or a Tooltip it is the trigger of: their props reach
 // it through provide and inject.
 import { BUTTON_ICON, type ButtonBaseProps, buttonClass, isHeld } from "@acme/ui-core";
-import { type ButtonHTMLAttributes, computed } from "vue";
+import { type ButtonHTMLAttributes, computed, useTemplateRef } from "vue";
+import { focusable } from "./controlled.ts";
 import { useDefaults } from "./defaults.ts";
 import Icon from "./Icon.vue";
 import Spinner from "./Spinner.vue";
-import { useTrigger } from "./trigger.ts";
+import { useTrigger, withAttributes } from "./trigger.ts";
 
 // `aria-label` is declared as `ariaLabel`: Vue keeps a prop under its camelized name, and a
 // template still writes `aria-label`.
+
+// The app's attributes are bound with the trigger's: see withAttributes.
+defineOptions({ inheritAttrs: false });
 export type ButtonProps = Omit<ButtonBaseProps, "aria-label"> & { ariaLabel?: string };
 
 const {
@@ -25,7 +29,13 @@ const {
   type = "button",
   ariaLabel,
 } = defineProps<ButtonProps>();
-const emit = defineEmits<{ press: [] }>();
+const emit = defineEmits<{
+  press: [];
+  focus: [event: FocusEvent];
+  blur: [event: FocusEvent];
+}>();
+const button = useTemplateRef<HTMLButtonElement>("button");
+defineExpose(focusable(() => button.value));
 const slots = defineSlots<{
   /** Leave it out for a button that holds only an icon, and name that one with `aria-label`. */
   default?(): unknown;
@@ -52,6 +62,8 @@ const attributes = useTrigger(
     "data-pending": loading ? "" : undefined,
     "aria-pressed": selected === undefined ? undefined : selected ? "true" : "false",
     "aria-label": ariaLabel,
+    onFocus: (event: FocusEvent) => emit("focus", event),
+    onBlur: (event: FocusEvent) => emit("blur", event),
     onClick: (event: MouseEvent) => {
       // The press was taken already: block keyboard Enter/Space form submit or reset too.
       if (loading) {
@@ -66,7 +78,7 @@ const attributes = useTrigger(
 </script>
 
 <template>
-  <button v-bind="attributes">
+  <button ref="button" v-bind="withAttributes(attributes, $attrs)">
     <template v-if="loading">
       <!-- Where the icon was, so the button keeps its width. -->
       <span v-if="iconStart" :class="icon.box"><Spinner size="sm" /></span>

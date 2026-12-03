@@ -2,7 +2,7 @@ import { classes, rootPart, type TextBaseProps, textClass } from "@acme/ui-core"
 import { dynamic, type ValidComponent } from "@solidjs/web";
 import type { Element } from "solid-js";
 import { useDefaults } from "./Defaults.tsx";
-import type { RootProps } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 
 export type TextProps = TextBaseProps &
   RootProps & {
@@ -18,6 +18,7 @@ export function Text(props: TextProps) {
   const defaults = useDefaults("Text");
   return (
     <Tag
+      {...rootAttributes(props)}
       class={classes(
         ROOT,
         textClass({

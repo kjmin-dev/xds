@@ -6,6 +6,7 @@ import {
   bannerIconPath,
   bannerRole,
   classes,
+  rootAttributes,
   rootPart,
 } from "@acme/ui-core";
 import type { ReactNode } from "react";
@@ -42,6 +43,7 @@ export function Banner(props: BannerProps) {
   const tone = props.tone ?? defaults.tone;
   return (
     <div
+      {...rootAttributes(props)}
       role={bannerRole(tone)}
       className={classes(rootPart("Banner"), bannerClass(tone), className)}
       style={style}

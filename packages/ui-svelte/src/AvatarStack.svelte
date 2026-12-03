@@ -17,12 +17,21 @@
     avatarStackItemClass,
     avatarStackRestClass,
     classes,
+    rootAttributes,
     rootPart,
   } from "@acme/ui-core";
   import Avatar from "./Avatar.svelte";
   import { useDefaults } from "./defaults.svelte.ts";
 
-  let { people, max, size: ownSize, label, class: className, style }: AvatarStackProps = $props();
+  let {
+    people,
+    max,
+    size: ownSize,
+    label,
+    class: className,
+    style,
+    ...rest
+  }: AvatarStackProps = $props();
 
   const defaults = useDefaults("AvatarStack");
   // Resolved here, built-in default included, so that the avatars take the stack's size rather
@@ -33,6 +42,7 @@
 </script>
 
 <span
+  {...rootAttributes(rest)}
   role="img"
   aria-label={stack.name}
   class={classes(rootPart("AvatarStack"), avatarStackClass, className)}

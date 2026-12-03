@@ -1,4 +1,4 @@
-import { classes, type DialogBaseProps, leaveEscapeToFields } from "@acme/ui-core";
+import { classes, type DialogBaseProps, leaveEscapeToFields, rootAttributes } from "@acme/ui-core";
 import * as dialog from "@zag-js/dialog";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
 import { type ReactNode, useId, useRef } from "react";
@@ -25,22 +25,25 @@ export type DialogProps = DialogBaseProps &
  * It is a modal dialog named by its title and described by its description. Focus moves into
  * it, stays inside it, and returns to where it was when it closes.
  */
-export function Dialog({
-  open,
-  onClose,
-  title,
-  description,
-  children,
-  actions,
-  dismissible = true,
-  className,
-  style,
-}: DialogProps) {
+export function Dialog(props: DialogProps) {
+  const {
+    open,
+    onClose,
+    title,
+    description,
+    children,
+    actions,
+    dismissible = true,
+    className,
+    style,
+  } = props;
   const backdrop = useRef<HTMLDivElement>(null);
   const positioner = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLElement>(null);
   const service = useMachine(dialog.machine, {
     id: useId(),
+    // The panel's id is the app's when it gives one, and what points at the panel follows it.
+    ids: { content: props.id },
     open,
     onOpenChange: (details) => {
       if (!details.open) onClose();
@@ -73,6 +76,7 @@ export function Dialog({
         <div {...api.getPositionerProps()} ref={positioner} className="acme-dialog__positioner">
           <section
             {...mergeProps(api.getContentProps(), {
+              ...rootAttributes(props),
               className: classes("acme-dialog", className),
               style,
             })}

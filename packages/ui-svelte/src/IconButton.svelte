@@ -3,19 +3,24 @@
   A button that holds only an icon, in Button's variants, sizes and states. It is a square as
   tall as a Button of its size, and its pressable area is never smaller than the minimum target,
   even when the square is. Like Button, it opens a Menu or a Tooltip it is the trigger of.
+
+  `focus()`, `blur()` and `element()` on the instance reach the native button.
 -->
 <script module lang="ts">
   import type { IconButtonBaseProps } from "@acme/ui-core";
+  import type { FocusEventHandler } from "svelte/elements";
   import type { RootProps } from "./root.ts";
 
   export type IconButtonProps = IconButtonBaseProps &
     RootProps & {
       onPress?: () => void;
+      onFocus?: FocusEventHandler<HTMLButtonElement>;
+      onBlur?: FocusEventHandler<HTMLButtonElement>;
     };
 </script>
 
 <script lang="ts">
-  import { buttonClass, classes, ICON_BUTTON_BOX, isHeld } from "@acme/ui-core";
+  import { buttonClass, classes, ICON_BUTTON_BOX, isHeld, rootAttributes } from "@acme/ui-core";
   import type { HTMLButtonAttributes } from "svelte/elements";
   import { useDefaults } from "./defaults.svelte.ts";
   import Icon from "./Icon.svelte";
@@ -31,8 +36,11 @@
     disabled,
     loading,
     onPress,
+    onFocus,
+    onBlur,
     class: className,
     style,
+    ...rest
   }: IconButtonProps = $props();
 
   const defaults = useDefaults("IconButton");
@@ -53,12 +61,32 @@
       onclick: () => {
         if (!loading) onPress?.();
       },
+      onfocus: onFocus,
+      onblur: onBlur,
     }),
     () => loading === true,
   );
+  let button = $state<HTMLButtonElement>();
+
+  /** Moves the focus to the native button. */
+  export function focus(options?: FocusOptions) {
+    button?.focus(options);
+  }
+
+  /** Takes the focus from the native button. */
+  export function blur() {
+    button?.blur();
+  }
+
+  /** The native button, once it is on the page. */
+  export function element(): HTMLButtonElement | undefined {
+    return button;
+  }
 </script>
 
-<button {...attributes()}>
+<!-- The app's id gives way to the one an overlay gives its trigger, which the overlay's own
+     parts point at. -->
+<button {...rootAttributes(rest)} {...attributes()} bind:this={button}>
   {#if loading}
     <span class={ICON_BUTTON_BOX[size]}><Spinner size="sm" /></span>
   {:else}

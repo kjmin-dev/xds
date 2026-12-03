@@ -1,6 +1,7 @@
 import {
   classes,
   pictureClass,
+  rootAttributes,
   rootPart,
   THUMBNAIL_PARTS,
   type ThumbnailBaseProps,
@@ -30,6 +31,7 @@ export function Thumbnail(props: ThumbnailProps) {
   const watched = thumbnailWatched(progress);
   return (
     <span
+      {...rootAttributes(props)}
       className={classes(rootPart("Thumbnail"), thumbnailClass(ratio), className)}
       style={style}
     >

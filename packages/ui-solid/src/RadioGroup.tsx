@@ -1,13 +1,14 @@
-import { classes, type RadioGroupBaseProps } from "@acme/ui-core";
+import { classes, isControlled, type RadioGroupBaseProps } from "@acme/ui-core";
 import { createUniqueId, For, Show } from "solid-js";
+import { createControllable, resetWithForm } from "./controllable.ts";
 import { keepChecked } from "./controlled.ts";
-import type { RootProps } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 
 export type { RadioOption } from "@acme/ui-core";
 
 export type RadioGroupProps<Value extends string = string> = RadioGroupBaseProps<Value> &
   RootProps & {
-    onChange: (value: Value) => void;
+    onChange?: (value: Value) => void;
   };
 
 /**
@@ -17,6 +18,9 @@ export type RadioGroupProps<Value extends string = string> = RadioGroupBaseProps
  * The chosen option has a dot and a thicker ring, so the choice does not depend on color. The
  * options are native radio buttons, hidden and drawn beside, in a group named by the legend:
  * the arrow keys move between them, and the error is tied to the group and announced.
+ *
+ * Without `value` it keeps its own choice, from `defaultValue`. Given `value`, even as
+ * `undefined`, it shows that.
  */
 export function RadioGroup<Value extends string = string>(props: RadioGroupProps<Value>) {
   const id = createUniqueId();
@@ -24,8 +28,19 @@ export function RadioGroup<Value extends string = string>(props: RadioGroupProps
   const errorId = `${id}-error`;
   const invalid = () => props.error !== undefined;
   let group!: HTMLDivElement;
+  const controlled = () => isControlled(props, "value");
+  const value = createControllable<Value | undefined>({
+    controlled,
+    value: () => props.value,
+    defaultValue: () => props.defaultValue,
+    onChange: (next) => {
+      if (next !== undefined) props.onChange?.(next);
+    },
+  });
+  resetWithForm(() => group, controlled, value.reset);
   return (
     <div
+      {...rootAttributes(props)}
       ref={(element) => (group = element)}
       role="radiogroup"
       aria-labelledby={labelId}
@@ -49,8 +64,10 @@ export function RadioGroup<Value extends string = string>(props: RadioGroupProps
                 // Radios group by name, which is what makes the arrow keys move between them.
                 name={props.name ?? id}
                 value={option.value}
-                checked={option.value === props.value}
-                defaultChecked={option.value === props.value}
+                checked={option.value === value.value()}
+                defaultChecked={
+                  option.value === (controlled() ? value.value() : props.defaultValue)
+                }
                 disabled={props.disabled}
                 // The description is inside the pressable row, so the row's text would name the
                 // radio together with it. The label alone names it; the description describes it.
@@ -66,11 +83,11 @@ export function RadioGroup<Value extends string = string>(props: RadioGroupProps
                 // oxlint-disable-next-line jsx-a11y/role-supports-aria-props -- on each radio as well as the group, so it is heard on the radio that has focus
                 aria-invalid={invalid() ? "true" : undefined}
                 onChange={() => {
-                  props.onChange(option.value);
+                  value.set(option.value);
                   // The browser moved the dot already; where the parent kept the old value, it
                   // goes back, on every radio of the group.
                   for (const input of group.querySelectorAll("input")) {
-                    keepChecked(input, () => input.value === props.value);
+                    keepChecked(input, () => input.value === value.value());
                   }
                 }}
               />

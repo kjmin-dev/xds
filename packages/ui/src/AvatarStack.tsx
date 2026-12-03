@@ -5,6 +5,7 @@ import {
   avatarStackItemClass,
   avatarStackRestClass,
   classes,
+  rootAttributes,
   rootPart,
 } from "@acme/ui-core";
 import { Avatar } from "./Avatar.tsx";
@@ -25,6 +26,7 @@ export function AvatarStack(props: AvatarStackProps) {
   const stack = avatarStack(people, max, label);
   return (
     <span
+      {...rootAttributes(props)}
       role="img"
       aria-label={stack.name}
       className={classes(rootPart("AvatarStack"), avatarStackClass, className)}

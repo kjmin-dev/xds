@@ -1,5 +1,12 @@
-import { BUTTON_ICON, type ButtonBaseProps, buttonClass, classes, isHeld } from "@acme/ui-core";
-import type { MouseEvent, ReactNode } from "react";
+import {
+  BUTTON_ICON,
+  type ButtonBaseProps,
+  buttonClass,
+  classes,
+  isHeld,
+  rootAttributes,
+} from "@acme/ui-core";
+import type { FocusEvent, MouseEvent, ReactNode, Ref } from "react";
 import { useDefaults } from "./Defaults.tsx";
 import { Icon } from "./Icon.tsx";
 import type { RootProps } from "./root.ts";
@@ -11,6 +18,10 @@ export type { ButtonVariant, ControlSize } from "@acme/ui-core";
 export type ButtonProps = ButtonBaseProps &
   RootProps & {
     onPress?: () => void;
+    onFocus?: (event: FocusEvent<HTMLButtonElement>) => void;
+    onBlur?: (event: FocusEvent<HTMLButtonElement>) => void;
+    /** The native button. */
+    ref?: Ref<HTMLButtonElement>;
     /** Leave it out for a button that holds only an icon, and name that one with `aria-label`. */
     children?: ReactNode;
   };
@@ -30,6 +41,9 @@ export function Button(props: ButtonProps) {
     fullWidth = false,
     type = "button",
     onPress,
+    onFocus,
+    onBlur,
+    ref,
     "aria-label": label,
     className,
     style,
@@ -40,6 +54,7 @@ export function Button(props: ButtonProps) {
   const icon = BUTTON_ICON[size];
   const attributes = useTrigger(
     {
+      ...rootAttributes(props),
       // The recipe's first class is the root part, `acme-button`.
       className: classes(
         buttonClass({
@@ -65,12 +80,17 @@ export function Button(props: ButtonProps) {
         }
         onPress?.();
       },
+      // Joined with an overlay's own: a Tooltip opens on focus too.
+      onFocus,
+      onBlur,
     },
     loading,
   );
   return (
+    // Zag finds the trigger by its part attribute, not by a ref, so the app's ref takes nothing
+    // from a Menu or a Tooltip around the button.
     // oxlint-disable-next-line react/button-has-type -- one of the three types, from the props
-    <button {...attributes} type={type}>
+    <button {...attributes} ref={ref} type={type}>
       {loading &&
         (iconStart ? (
           // Where the icon was, so the button keeps its width.

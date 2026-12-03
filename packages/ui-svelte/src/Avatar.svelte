@@ -13,11 +13,18 @@
 </script>
 
 <script lang="ts">
-  import { avatarClass, avatarInitials, classes, pictureClass, rootPart } from "@acme/ui-core";
+  import {
+    avatarClass,
+    avatarInitials,
+    classes,
+    pictureClass,
+    rootAttributes,
+    rootPart,
+  } from "@acme/ui-core";
   import { useDefaults } from "./defaults.svelte.ts";
   import { createPicture } from "./picture.svelte.ts";
 
-  let { name, src, size: ownSize, class: className, style }: AvatarProps = $props();
+  let { name, src, size: ownSize, class: className, style, ...rest }: AvatarProps = $props();
 
   const defaults = useDefaults("Avatar");
   const size = $derived(ownSize ?? defaults().size);
@@ -26,6 +33,7 @@
 </script>
 
 <span
+  {...rootAttributes(rest)}
   role="img"
   aria-label={name}
   class={classes(rootPart("Avatar"), avatarClass(size), className)}

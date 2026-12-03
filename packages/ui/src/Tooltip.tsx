@@ -3,6 +3,7 @@ import {
   classes,
   readCssMs,
   readCssPx,
+  rootAttributes,
   type TooltipBaseProps,
   tooltipEndSide,
 } from "@acme/ui-core";
@@ -29,25 +30,8 @@ export type TooltipProps = TooltipBaseProps &
  * It describes the control and is not its name: an IconButton still needs its `label`. It
  * never holds anything pressable, and touch input has no hover, so nothing may depend on it.
  */
-export function Tooltip({
-  label,
-  shortcut,
-  placement = "top",
-  className,
-  style,
-  children,
-}: TooltipProps) {
-  return (
-    <Overlay
-      label={label}
-      shortcut={shortcut}
-      placement={placement}
-      className={className}
-      style={style}
-    >
-      {children}
-    </Overlay>
-  );
+export function Tooltip(props: TooltipProps) {
+  return <Overlay {...props} placement={props.placement ?? "top"} />;
 }
 
 /**
@@ -63,21 +47,20 @@ export function TooltipBeside({ label, children }: { label: string; children: Re
   );
 }
 
-function Overlay({
-  label,
-  shortcut,
-  placement,
-  className,
-  style,
-  children,
-}: RootProps & {
-  label: string;
-  shortcut?: string | undefined;
-  placement: tooltip.Placement;
-  children: ReactNode;
-}) {
+function Overlay(
+  props: RootProps & {
+    label: string;
+    shortcut?: string | undefined;
+    placement: tooltip.Placement;
+    children: ReactNode;
+  },
+) {
+  const { label, shortcut, placement, className, style, children } = props;
   const service = useMachine(tooltip.machine, {
     id: useId(),
+    // The tooltip's id is the app's when it gives one, and the control's `aria-describedby`
+    // follows it.
+    ids: { content: props.id },
     openDelay: readCssMs(
       null,
       "--acme-motion-duration-tooltip-delay",
@@ -104,6 +87,7 @@ function Overlay({
               {/* Shown until its exit animation ends; Zag would hide it as it closes. */}
               <div
                 {...mergeProps(api.getContentProps(), {
+                  ...rootAttributes(props),
                   className: classes("acme-tooltip", className),
                   style,
                 })}

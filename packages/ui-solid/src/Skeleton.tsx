@@ -6,7 +6,7 @@ import {
   skeletonSize,
 } from "@acme/ui-core";
 import { useDefaults } from "./Defaults.tsx";
-import { layStyle, type RootProps } from "./root.ts";
+import { layStyle, type RootProps, rootAttributes } from "./root.ts";
 
 export type SkeletonProps = SkeletonBaseProps & RootProps;
 
@@ -24,6 +24,7 @@ export function Skeleton(props: SkeletonProps) {
   const shape = () => props.shape ?? defaults().shape;
   return (
     <span
+      {...rootAttributes(props)}
       aria-hidden="true"
       class={classes(ROOT, skeletonClass(shape()), props.class)}
       style={layStyle(

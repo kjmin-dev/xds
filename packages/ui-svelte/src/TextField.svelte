@@ -4,16 +4,22 @@
   are tied to the input for assistive technology, and the error is announced when it appears.
 
   An invalid field blocks its form from being submitted, so `error` has to be cleared as soon as
-  the person edits the value.
+  the person edits the value. Without `value` it keeps its own text, from `defaultValue`, and a
+  reset of its form puts that back.
+
+  `focus()`, `blur()` and `element()` on the instance reach the native input or text area.
 -->
 <script module lang="ts">
   import type { TextFieldBaseProps } from "@acme/ui-core";
   import type { Snippet } from "svelte";
+  import type { FocusEventHandler } from "svelte/elements";
   import type { RootProps } from "./root.ts";
 
   export type TextFieldProps = TextFieldBaseProps &
     RootProps & {
-      onChange: (value: string) => void;
+      onChange?: (value: string) => void;
+      onFocus?: FocusEventHandler<HTMLInputElement | HTMLTextAreaElement>;
+      onBlur?: FocusEventHandler<HTMLInputElement | HTMLTextAreaElement>;
       /**
        * Inside the box, in front of the text: an icon, a unit. It takes the placeholder's color
        * unless it sets its own.
@@ -25,14 +31,17 @@
 </script>
 
 <script lang="ts">
-  import { classes } from "@acme/ui-core";
+  import { classes, rootAttributes } from "@acme/ui-core";
   import { untrack } from "svelte";
   import type { Attachment } from "svelte/attachments";
+  import { controllable, followFormReset } from "./controllable.svelte.ts";
   import { keepValue } from "./controlled.ts";
 
+  // `value` stays in the rest, where whether it is given at all can be asked.
   let {
     label,
-    value,
+    defaultValue = "",
+    readOnly,
     description,
     error,
     placeholder,
@@ -47,11 +56,39 @@
     required,
     disabled,
     onChange,
+    onFocus,
+    onBlur,
     leading,
     trailing,
     class: className,
     style,
+    ...rest
   }: TextFieldProps = $props();
+
+  const control = controllable(
+    () => rest,
+    "value",
+    () => rest.value ?? "",
+    () => defaultValue,
+    () => onChange,
+  );
+  let input = $state<HTMLInputElement | HTMLTextAreaElement>();
+  followFormReset(() => input, control);
+
+  /** Moves the focus to the native input or text area. */
+  export function focus(options?: FocusOptions) {
+    input?.focus(options);
+  }
+
+  /** Takes the focus from the native input or text area. */
+  export function blur() {
+    input?.blur();
+  }
+
+  /** The native input or text area, once it is on the page. */
+  export function element(): HTMLInputElement | HTMLTextAreaElement | undefined {
+    return input;
+  }
 
   const id = $props.id();
   const descriptionId = `${id}-description`;
@@ -73,17 +110,17 @@
   };
 
   function oninput(event: Event & { currentTarget: HTMLInputElement | HTMLTextAreaElement }) {
-    onChange(event.currentTarget.value);
+    control.set(event.currentTarget.value);
     // While a composition is open the text belongs to the input method; it ends with
     // compositionend.
     if (!(event instanceof InputEvent && event.isComposing))
-      keepValue(event.currentTarget, () => value);
+      keepValue(event.currentTarget, () => control.current);
   }
 
   function oncompositionend(
     event: CompositionEvent & { currentTarget: HTMLInputElement | HTMLTextAreaElement },
   ) {
-    keepValue(event.currentTarget, () => value);
+    keepValue(event.currentTarget, () => control.current);
   }
 </script>
 
@@ -96,34 +133,15 @@
       {rows}
       {id}
       class={box ? "acme-text-field__input acme-text-field__control" : "acme-text-field__input"}
-      {value}
-      defaultValue={value}
+      bind:this={input}
+      value={control.current}
+      defaultValue={control.controlled ? control.current : defaultValue}
       {placeholder}
       {name}
       maxlength={maxLength}
       inputmode={inputMode}
       autocomplete={autoComplete as HTMLTextAreaElement["autocomplete"]}
-      {required}
-      {disabled}
-      aria-invalid={invalid ? "true" : undefined}
-      aria-errormessage={invalid ? errorId : undefined}
-      aria-describedby={describedBy}
-      {oninput}
-      {oncompositionend}></textarea>
-  {:else}
-    <input
-      {@attach settle}
-      {@attach syncValidity}
-      {type}
-      {id}
-      class={box ? "acme-text-field__input acme-text-field__control" : "acme-text-field__input"}
-      {value}
-      defaultValue={value}
-      {placeholder}
-      {name}
-      maxlength={maxLength}
-      inputmode={inputMode}
-      autocomplete={autoComplete as HTMLInputElement["autocomplete"]}
+      readonly={readOnly}
       {required}
       {disabled}
       aria-invalid={invalid ? "true" : undefined}
@@ -131,11 +149,38 @@
       aria-describedby={describedBy}
       {oninput}
       {oncompositionend}
+      onfocus={onFocus}
+      onblur={onBlur}></textarea>
+  {:else}
+    <input
+      {@attach settle}
+      {@attach syncValidity}
+      {type}
+      {id}
+      class={box ? "acme-text-field__input acme-text-field__control" : "acme-text-field__input"}
+      bind:this={input}
+      value={control.current}
+      defaultValue={control.controlled ? control.current : defaultValue}
+      {placeholder}
+      {name}
+      maxlength={maxLength}
+      inputmode={inputMode}
+      autocomplete={autoComplete as HTMLInputElement["autocomplete"]}
+      readonly={readOnly}
+      {required}
+      {disabled}
+      aria-invalid={invalid ? "true" : undefined}
+      aria-errormessage={invalid ? errorId : undefined}
+      aria-describedby={describedBy}
+      {oninput}
+      {oncompositionend}
+      onfocus={onFocus}
+      onblur={onBlur}
     />
   {/if}
 {/snippet}
 
-<div class={classes("acme-text-field", className)} {style}>
+<div {...rootAttributes(rest)} class={classes("acme-text-field", className)} {style}>
   <label for={id} class="acme-text-field__label">{label}</label>
   {#if leading || trailing}
     <div class="acme-text-field__control acme-text-field__group">
@@ -162,7 +207,7 @@
     <span id={errorId} class="acme-text-field__error" aria-live="polite">{error}</span>
     {#if maxLength !== undefined}
       <span class="ms-auto shrink-0 text-acme-footnote text-acme-text-secondary tabular-nums"
-        >{value.length}/{maxLength}</span
+        >{control.current.length}/{maxLength}</span
       >
     {/if}
   </div>

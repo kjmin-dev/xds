@@ -16,7 +16,7 @@
 </script>
 
 <script lang="ts">
-  import { chipClass, chipIcon, classes, rootPart } from "@acme/ui-core";
+  import { chipClass, chipIcon, classes, rootAttributes, rootPart } from "@acme/ui-core";
   import Icon from "./Icon.svelte";
 
   let {
@@ -27,12 +27,14 @@
     onPress,
     class: className,
     style,
+    ...rest
   }: ChipProps = $props();
 
   const icon = $derived(chipIcon({ selected, iconStart }));
 </script>
 
 <button
+  {...rootAttributes(rest)}
   type="button"
   aria-pressed={selected ? "true" : "false"}
   {disabled}

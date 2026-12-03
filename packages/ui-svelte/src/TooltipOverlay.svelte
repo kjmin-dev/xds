@@ -6,7 +6,7 @@
 -->
 <script lang="ts">
   import { motion, space } from "@acme/tokens";
-  import { classes, readCssMs, readCssPx } from "@acme/ui-core";
+  import { classes, readCssMs, readCssPx, rootAttributes } from "@acme/ui-core";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
   import * as tooltip from "@zag-js/tooltip";
   import type { Snippet } from "svelte";
@@ -22,6 +22,7 @@
     class: className,
     style,
     children,
+    ...rest
   }: RootProps & {
     label: string;
     shortcut?: string | undefined;
@@ -32,6 +33,8 @@
   const id = $props.id();
   const service = useMachine(tooltip.machine, () => ({
     id,
+    // The app's id names the tooltip, and the control's aria-describedby points there.
+    ids: rest.id === undefined ? undefined : { content: rest.id },
     openDelay: readCssMs(
       null,
       "--acme-motion-duration-tooltip-delay",
@@ -59,7 +62,11 @@
     <div {...api.getPositionerProps()} class="acme-tooltip__positioner">
       <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
       <div
-        {...mergeProps(api.getContentProps(), { class: classes("acme-tooltip", className), style })}
+        {...mergeProps(api.getContentProps(), {
+          ...rootAttributes(rest),
+          class: classes("acme-tooltip", className),
+          style,
+        })}
         bind:this={content}
         hidden={false}
       >

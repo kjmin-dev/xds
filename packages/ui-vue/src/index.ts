@@ -70,6 +70,7 @@ export { default as Tabs, type TabsProps } from "./Tabs.vue";
 export { default as Text, type TextProps } from "./Text.vue";
 export { default as TextField, type TextFieldProps } from "./TextField.vue";
 export { default as Thumbnail, type ThumbnailProps, type ThumbnailRatio } from "./Thumbnail.vue";
+export { type IsoTime, default as TimePicker, type TimePickerProps } from "./TimePicker.vue";
 export { default as Toast, type ToastProps } from "./Toast.vue";
 export { default as ToastQueue, type ToastQueueProps } from "./ToastQueue.vue";
 export { type QueuedToast, queueToast } from "@acme/ui-core";

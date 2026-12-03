@@ -39,6 +39,8 @@ class _ComponentSpecimenState extends State<ComponentSpecimen> {
   List<QueuedToast> queued = const [];
   Set<String> reminderDays = {'mon', 'thu'};
   String city = 'lisbon';
+  String? reminderTime = '09:30';
+  String? meetingTime;
   int archived = 0;
 
   static const choices = [
@@ -399,6 +401,33 @@ class _ComponentSpecimenState extends State<ComponentSpecimen> {
             minLength: 2,
             maxLength: 7,
             onChanged: (v) => setState(() => leave = v),
+          ),
+        ]);
+      case 'TimePicker':
+        return column([
+          TimePicker(
+            label: 'Reminder time',
+            value: reminderTime,
+            min: '08:00',
+            max: '20:00',
+            description: 'Every half hour, through the working day.',
+            onChanged: (v) => setState(() => reminderTime = v),
+          ),
+          TimePicker(
+            label: 'Meeting time',
+            value: meetingTime,
+            step: 15,
+            placeholder: 'Choose a time',
+            error: meetingTime == null
+                ? 'Choose when the meeting starts.'
+                : null,
+            onChanged: (v) => setState(() => meetingTime = v),
+          ),
+          TimePicker(
+            label: 'Locked time',
+            value: '09:00',
+            disabled: true,
+            onChanged: (_) {},
           ),
         ]);
       case 'Chip':

@@ -98,6 +98,25 @@ private class AppleCalendarLocale : CalendarLocale {
     override fun formatRange(start: LocalDate, end: LocalDate): String =
         interval.stringFromDate(at(start), toDate = at(end))
 
+    // "j": the hour on the clock the person's settings choose, of 12 or 24 hours.
+    private val time = NSDateFormatter().apply {
+        locale = NSLocale.currentLocale
+        calendar = gregorian
+        setLocalizedDateFormatFromTemplate("jmm")
+    }
+
+    override fun shortTime(hour: Int, minute: Int): String = time.stringFromDate(
+        gregorian.dateFromComponents(
+            NSDateComponents().apply {
+                year = 2000
+                month = 1
+                day = 1
+                this.hour = hour.toLong()
+                this.minute = minute.toLong()
+            },
+        )!!,
+    )
+
     private fun formatter(setUp: NSDateFormatter.() -> Unit) = NSDateFormatter().apply {
         locale = NSLocale.currentLocale
         calendar = gregorian

@@ -46,6 +46,7 @@ import type { TabsBaseProps } from "../tabs.ts";
 import type { SearchFieldBaseProps, TextFieldBaseProps } from "../text-field.ts";
 import type { TextBaseProps } from "../text.ts";
 import type { ThumbnailBaseProps } from "../thumbnail.ts";
+import type { IsoTime, TimePickerBaseProps } from "../time-picker.ts";
 import type { QueuedToast, ToastQueueBaseProps } from "../toast-queue.ts";
 import type { ToastBaseProps } from "../toast.ts";
 import type { TooltipBaseProps } from "../tooltip.ts";
@@ -105,6 +106,7 @@ interface Own<N> {
   SectionHeader: SectionHeaderBaseProps & { action?: Action };
   SegmentedControl: SegmentedControlBaseProps<string> & { onChange?: (value: string) => void };
   Combobox: ComboboxBaseProps & { onChange?: (value: string) => void };
+  TimePicker: TimePickerBaseProps & { onChange?: (value: IsoTime) => void };
   Select: SelectBaseProps & {
     onChange?: (value: string) => void;
     onValuesChange?: (values: string[]) => void;

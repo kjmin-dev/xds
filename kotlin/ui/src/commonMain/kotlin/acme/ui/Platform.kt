@@ -52,6 +52,12 @@ internal interface CalendarLocale {
      * 2026" where the platform formats an interval and leaves out what the two days share.
      */
     fun formatRange(start: LocalDate, end: LocalDate): String
+
+    /**
+     * A time of day as a [TimePicker] shows it, in hours and minutes on the locale's own clock:
+     * "9:30 AM", "09:30", "오전 9:30".
+     */
+    fun shortTime(hour: Int, minute: Int): String
 }
 
 internal expect fun calendarLocale(): CalendarLocale

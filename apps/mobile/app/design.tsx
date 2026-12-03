@@ -41,6 +41,7 @@ import {
   type IconName,
   type IconSize,
   type IsoDate,
+  type IsoTime,
   Link,
   ListRow,
   MediaCard,
@@ -68,6 +69,7 @@ import {
   themed,
   Thumbnail,
   type ThumbnailProps,
+  TimePicker,
   Toast,
   ToastQueue,
   TopBar,
@@ -336,6 +338,8 @@ export default function Design() {
   const [starts, setStarts] = useState<IsoDate>();
   const [stay, setStay] = useState<DateRange>({ start: "2026-03-10", end: "2026-03-14" });
   const [leave, setLeave] = useState<DateRange>();
+  const [reminderTime, setReminderTime] = useState<IsoTime>("09:30");
+  const [meetingTime, setMeetingTime] = useState<IsoTime>();
   const [volume, setVolume] = useState(40);
   const [speed, setSpeed] = useState(1.25);
   const [question, setQuestion] = useState<readonly string[]>(["refund"]);
@@ -708,6 +712,23 @@ export default function Design() {
         onChange={() => {}}
         disabled
       />
+      <TimePicker
+        label="Reminder time"
+        description="Every half hour, through the working day."
+        value={reminderTime}
+        onChange={setReminderTime}
+        min="08:00"
+        max="20:00"
+      />
+      <TimePicker
+        label="Meeting time"
+        placeholder="Choose a time"
+        step={15}
+        value={meetingTime}
+        onChange={setMeetingTime}
+        error={meetingTime === undefined ? "Choose when the meeting starts." : undefined}
+      />
+      <TimePicker label="Locked time" value="09:00" onChange={() => {}} disabled />
       <Slider label="Volume" value={volume} onChange={setVolume} showValue />
       <Slider
         label="Playback speed"

@@ -138,6 +138,7 @@ export function MenuList<Row>({
   rows,
   rowKey = byIndex,
   renderRow,
+  startAt,
 }: {
   /** `menu` for a Menu; `list` for Select's options, where native platforms have no listbox. */
   role: "menu" | "list";
@@ -146,16 +147,23 @@ export function MenuList<Row>({
   /** What tells a row from the others. Its place in the list, unless the rows have a name. */
   rowKey?: (row: Row, index: number) => string;
   renderRow: (row: Row, index: number) => ReactNode;
+  /**
+   * A row to have in sight as the list opens, such as the chosen one of many, with two rows
+   * above it. The rows are taken to be a list row tall, as rows of one line are.
+   */
+  startAt?: number | undefined;
 }) {
   const styles = useStyles();
   const { height } = useWindowDimensions();
   const rowHeight = useControl().listRow;
   const list = useRef({ viewport: 0, content: 0 });
+  const listRef = useRef<FlatList<Row>>(null);
   // No row is lower than a list row, so more rows than fill the screen scroll for certain, in a
   // list exactly half the screen tall. That is known before any row is measured, so the sheet
   // has its height from its first frame.
   const long = rows.length * rowHeight > height;
   const keep = useListDrags(() => long || list.current.content > list.current.viewport + 1);
+  const first = startAt === undefined ? 0 : Math.max(0, Math.min(startAt - 2, rows.length - 1));
   if (long) {
     return (
       <FlatList
@@ -167,6 +175,15 @@ export function MenuList<Row>({
         // Enough rows to fill the list as it opens, and a few screens of them around those in
         // sight from then on.
         initialNumToRender={Math.ceil(height / 2 / rowHeight) + 2}
+        {...(first > 0 && {
+          initialScrollIndex: first,
+          // A row taller than a list row puts the one asked for a little lower; the list then
+          // scrolls to it where it is measured.
+          onScrollToIndexFailed: ({ index }: { index: number }) => {
+            listRef.current?.scrollToOffset({ offset: index * rowHeight, animated: false });
+          },
+        })}
+        ref={listRef}
         windowSize={5}
         style={[styles.items, { height: height / 2 }]}
       />
@@ -180,6 +197,7 @@ export function MenuList<Row>({
       accessibilityLabel={label}
       // A list shorter than its room stays put rather than rubber-banding under a finger.
       alwaysBounceVertical={false}
+      contentOffset={{ x: 0, y: first * rowHeight }}
       style={[styles.items, { maxHeight: height / 2 }]}
       onLayout={(event) => {
         list.current.viewport = event.nativeEvent.layout.height;

@@ -46,6 +46,7 @@ export { Tabs, type TabsItem, type TabsProps } from "./Tabs.tsx";
 export { Text, type TextProps, type TextTone, type TextVariant } from "./Text.tsx";
 export { TextField, type TextFieldProps } from "./TextField.tsx";
 export { Thumbnail, type ThumbnailProps, type ThumbnailRatio } from "./Thumbnail.tsx";
+export { type IsoTime, TimePicker, type TimePickerProps } from "./TimePicker.tsx";
 export { Toast, type ToastProps } from "./Toast.tsx";
 export { ToastQueue, type ToastQueueProps } from "./ToastQueue.tsx";
 export { type QueuedToast, queueToast } from "./toastQueue.ts";

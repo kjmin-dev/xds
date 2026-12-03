@@ -88,6 +88,12 @@ private class IcuCalendarLocale(private val locale: Locale) : CalendarLocale {
     override fun formatRange(start: LocalDate, end: LocalDate): String =
         interval.format(DateInterval(at(start).time, at(end).time))
 
+    // "j": the hour on the locale's own clock, of 12 or 24 hours.
+    private val time = DateFormat.getInstanceForSkeleton("jmm", locale)
+
+    override fun shortTime(hour: Int, minute: Int): String =
+        time.format(GregorianCalendar(2000, 0, 1, hour, minute).time)
+
     private fun at(date: LocalDate): Date = at(date.year, date.month.number, date.day)
 
     // At noon, so that no change of the clock moves the moment into another day.

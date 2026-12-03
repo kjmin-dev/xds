@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide Icon;
 
+import 'calendars.dart' show shortTime;
 import 'fields.dart';
 import 'icon.dart';
 import 'labels.dart';
@@ -180,6 +181,122 @@ class Select<T> extends StatelessWidget {
         ),
     ],
   );
+}
+
+/// Minutes from one time a [TimePicker] offers to the next, unless it is given a step.
+const timePickerDefaultStep = 30;
+
+const _minutesInDay = 24 * 60;
+
+/// Minutes after midnight of a strict `HH:MM` time on a 24-hour clock, or null for anything
+/// else.
+@visibleForTesting
+int? parseTime(String? value) {
+  final match = value == null
+      ? null
+      : RegExp(r'^(\d{2}):(\d{2})$').firstMatch(value);
+  if (match == null) return null;
+  final hours = int.parse(match[1]!), minutes = int.parse(match[2]!);
+  return hours < 24 && minutes < 60 ? hours * 60 + minutes : null;
+}
+
+/// Minutes after midnight written as `HH:MM`.
+@visibleForTesting
+String isoTime(int minutes) =>
+    '${(minutes ~/ 60).toString().padLeft(2, '0')}:'
+    '${(minutes % 60).toString().padLeft(2, '0')}';
+
+/// The times a picker offers, in minutes after midnight: from [min] to [max], [step] apart. A
+/// step of less than a minute or more than a day is taken as 30. A chosen time between two
+/// steps, or outside them, is offered too, in its place, so the field and the list both show
+/// it. The same as the web libraries' `timeOptions`.
+@visibleForTesting
+List<int> timeMinutes({String? min, String? max, int? step, String? value}) {
+  final first = parseTime(min) ?? 0;
+  final last = parseTime(max) ?? _minutesInDay - 1;
+  final every = step != null && step >= 1 && step <= _minutesInDay
+      ? step
+      : timePickerDefaultStep;
+  final times = [for (var m = first; m <= last; m += every) m];
+  final chosen = parseTime(value);
+  if (chosen != null && !times.contains(chosen)) {
+    times
+      ..add(chosen)
+      ..sort();
+  }
+  return times;
+}
+
+/// A field for choosing a time of day. Closed, it looks like a [Select] with a clock: the chosen
+/// time on the clock of the locale in effect ("9:30 AM", "09:30"). Pressed, it opens the times
+/// from [min] to [max], [step] minutes apart, as a [Select] opens its options: with a pointer a
+/// list under the field, on touch a [BottomSheet] titled with [label], with the chosen time
+/// checked. Choosing one calls [onChanged] with it as `HH:MM` on a 24-hour clock and closes the
+/// list.
+class TimePicker extends StatelessWidget {
+  const TimePicker({
+    super.key,
+    required this.label,
+    this.value,
+    required this.onChanged,
+    this.min,
+    this.max,
+    this.step = timePickerDefaultStep,
+    this.placeholder,
+    this.description,
+    this.error,
+    this.disabled = false,
+    this.defaultOpen = false,
+  });
+
+  final String label;
+
+  /// The chosen time as `HH:MM`, or null while none is chosen.
+  final String? value;
+  final ValueChanged<String> onChanged;
+
+  /// The first time offered, as `HH:MM`. Midnight unless set.
+  final String? min;
+
+  /// The last time that may be offered. A minute to midnight unless set.
+  final String? max;
+
+  /// Minutes from one time offered to the next, from [min].
+  final int step;
+  final String? placeholder, description, error;
+  final bool disabled, defaultOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final chosen = parseTime(value);
+    final times = timeMinutes(min: min, max: max, step: step, value: value);
+    return _Choices(
+      label: label,
+      defaultOpen: defaultOpen && !disabled,
+      disabled: disabled,
+      matchWidth: true,
+      trigger: (open, show) => ChoiceField(
+        label: label,
+        value: chosen == null ? null : shortTime(context, chosen),
+        placeholder: placeholder,
+        description: description,
+        error: error,
+        icon: IconName.clock,
+        open: open,
+        disabled: disabled,
+        onPressed: show,
+      ),
+      entries: [
+        for (final minutes in times)
+          _ChoiceEntry(
+            label: shortTime(context, minutes),
+            radio: true,
+            selected: minutes == chosen,
+            onSelected: () => onChanged(isoTime(minutes)),
+          ),
+      ],
+    );
+  }
 }
 
 /// [values] with [option] added, or taken away if it is there, in the options' order: the order

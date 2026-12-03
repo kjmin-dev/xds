@@ -20,6 +20,7 @@ export type Scenario =
   | "popover"
   | "select"
   | "combobox"
+  | "time-picker"
   | "date-picker"
   | "date-range-picker"
   | "dialog"
@@ -354,6 +355,34 @@ function comboboxScreen(): Screen {
   ]);
 }
 
+// A time picker bound to the app's state, between 8 AM and 8 PM every half hour, and one in a
+// form that keeps its own. The times are shown in en-US whatever the browser's language is.
+function timePicker(): Screen {
+  const { ui, el, bind, screen } = builder<{ reminder: string | undefined }>();
+  return screen({ reminder: "09:30" }, [
+    ui.TimePicker({
+      label: "Reminder time",
+      ...bind("reminder"),
+      min: "08:00",
+      max: "20:00",
+      locale: "en-US",
+    }),
+    el("p", {}, "Time: ", (state) => state.reminder ?? "none"),
+    el(
+      "form",
+      {},
+      ui.TimePicker({
+        label: "Wake-up time",
+        defaultValue: "07:00",
+        step: 15,
+        name: "wake",
+        locale: "en-US",
+      }),
+      ui.Button({ type: "reset" }, "Reset"),
+    ),
+  ]);
+}
+
 // The design preview's three date pickers, and one more with nothing chosen between DUE's min
 // and max, for what today does.
 function datePicker(): Screen {
@@ -614,6 +643,7 @@ export const PART_NAMES = [
   "text",
   "text-field",
   "thumbnail",
+  "time-picker",
   "toast",
   "tooltip",
 ] as const;
@@ -684,6 +714,12 @@ function parts(): Screen {
       "aria-label": "View",
       options: SIZES,
       value: "m",
+      onChange: change,
+    }),
+    ui.TimePicker({
+      ...app("time-picker"),
+      label: "Start time",
+      value: "09:00",
       onChange: change,
     }),
     ui.Combobox({
@@ -801,6 +837,7 @@ export const SCREENS: Record<Scenario, Screen> = {
   popover: popover(),
   select: select(),
   combobox: comboboxScreen(),
+  "time-picker": timePicker(),
   "date-picker": datePicker(),
   "date-range-picker": dateRangePicker(),
   dialog: dialog(),

@@ -349,6 +349,34 @@ impl CalendarLocale {
         }
     }
 
+    /// A time of day, `minutes` after midnight, on the locale's own clock: "9:30 AM" where its
+    /// table writes times on a 12-hour clock, with the morning or the afternoon where that
+    /// table puts it ("오후 2:30"), and "14:30" elsewhere.
+    pub(crate) fn time(self, minutes: u32) -> String {
+        // chrono formats a time with a locale's names only as part of a moment.
+        let Some(time) = NaiveDate::from_ymd_opt(2000, 1, 1)
+            .and_then(|day| day.and_hms_opt(minutes / 60 % 24, minutes % 60, 0))
+            .map(|moment| moment.and_utc())
+        else {
+            return String::new();
+        };
+        let short = pure_rust_locales::locale_match!(self.locale => LC_TIME::T_FMT);
+        let twelve = ["%r", "%I", "%l"].iter().any(|field| short.contains(field));
+        let pattern = if !twelve {
+            "%H:%M"
+        } else if pure_rust_locales::locale_match!(self.locale => LC_TIME::T_FMT_AMPM)
+            .starts_with("%p")
+        {
+            "%p %-I:%M"
+        } else {
+            "%-I:%M %p"
+        };
+        time.format_localized(pattern, self.locale)
+            .to_string()
+            .trim()
+            .to_owned()
+    }
+
     /// The name of a day, in full: "Tuesday, March 10, 2026".
     pub(crate) fn long(self, day: NaiveDate) -> String {
         match self.order {

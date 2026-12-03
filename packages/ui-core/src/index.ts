@@ -191,6 +191,17 @@ export {
 } from "./segmented-control.ts";
 export { COMBOBOX_PARTS, type ComboboxBaseProps, foldText, matchOptions } from "./combobox.ts";
 export {
+  formatTime,
+  type IsoTime,
+  isoTime,
+  parseIsoTime,
+  TIME_PICKER_DEFAULT_STEP,
+  type TimePickerBaseProps,
+  timeOptions,
+  timePickerIds,
+  timePickerLocale,
+} from "./time-picker.ts";
+export {
   orderedValues,
   type SelectBaseProps,
   type SelectOption,

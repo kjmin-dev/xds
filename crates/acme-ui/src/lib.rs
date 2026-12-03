@@ -21,6 +21,7 @@ mod pagination;
 mod popover;
 mod preview;
 mod theme;
+mod time_picker;
 mod toast_queue;
 
 pub use breadcrumb::{Breadcrumb, BreadcrumbItem};
@@ -54,6 +55,7 @@ pub use pagination::Pagination;
 pub use popover::{Popover, PopoverPlacement};
 pub use preview::{DesignPreview, PreviewOverlay};
 pub use theme::{TypographyExt, color, font, init, mode, palette, set_mode, set_theme, theme};
+pub use time_picker::TimePicker;
 pub use toast_queue::{QueuedToast, TOAST_QUEUE_WAITING, ToastQueue, queue_toast};
 
 /// The date a [`DatePicker`] and a [`DateRangePicker`] take and give, so an app needs no chrono of its own.

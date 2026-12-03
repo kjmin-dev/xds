@@ -22,6 +22,7 @@ const previewSections = <(String, String, List<String>)>[
       'Combobox',
       'DatePicker',
       'DateRangePicker',
+      'TimePicker',
     ],
   ),
   ('chips', 'Chips', ['Chip', 'ChipBar']),

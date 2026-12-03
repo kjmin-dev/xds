@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Docs** — The guides tell an app to install the current release: their install examples named 0.2.0, the library design said 1.0 was still to come and that Maven Central and pub.dev had nothing yet, and the A2UI design that its package was still to be published. `mise run tokens` now writes the version of `cli/Cargo.toml` into those examples and into the consumer checks' theme file, as it writes it into the theme contract, and `check:generated` fails while one names another (`npm/release-docs.ts`). The Compose guide says that Maven Central has no 1.0.0, whose check failed (#91), and that 1.0.1 carries its changes.
+
 ## 1.1.0
 
 - **React Native library** — `@xds/react-native` 1.0.1 was not published: its release check failed on the emulator's status bar, not on the library (#91), and every other channel published 1.0.1. 1.1.0 is the first `@xds/react-native` with 1.0.1's change below, the native module that says the release's version (#87).

@@ -370,6 +370,40 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run check:cli
+      # Each installer, from a release directory holding the binary the tests just built, as the
+      # release job packages it.
+      - name: Install with install.sh
+        if: runner.os != 'Windows'
+        run: |
+          release="$RUNNER_TEMP/release"
+          mkdir -p "$release"
+          target="$(uname -m | sed 's/arm64/aarch64/')-apple-darwin"
+          tar -czf "$release/xds-$target.tar.gz" -C target/debug xds
+          (cd "$release" && shasum -a 256 "xds-$target.tar.gz" >"xds-$target.tar.gz.sha256")
+          XDS_DOWNLOAD_BASE="$release" XDS_INSTALL_DIR="$RUNNER_TEMP/bin" sh install.sh
+          "$RUNNER_TEMP/bin/xds" --version
+      - name: Install with install.ps1, in Windows PowerShell and in PowerShell 7
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $release = Join-Path $env:RUNNER_TEMP 'release'
+          New-Item -ItemType Directory -Force -Path $release | Out-Null
+          $archive = 'xds-x86_64-pc-windows-msvc.tar.gz'
+          tar.exe -czf (Join-Path $release $archive) -C target/debug xds.exe
+          $hash = (Get-FileHash (Join-Path $release $archive) -Algorithm SHA256).Hash.ToLower()
+          Set-Content -Path (Join-Path $release "$archive.sha256") -Value "$hash  $archive"
+          $env:XDS_DOWNLOAD_BASE = $release
+          $env:XDS_NO_MODIFY_PATH = '1'
+          foreach ($shell in @('powershell', 'pwsh')) {
+            $env:XDS_INSTALL_DIR = Join-Path $env:RUNNER_TEMP "bin-$shell"
+            # Twice: the second replaces an xds.exe that is already there.
+            foreach ($round in 1, 2) {
+              & $shell -NoProfile -ExecutionPolicy Bypass -Command 'Get-Content install.ps1 -Raw | Invoke-Expression'
+              if ($LASTEXITCODE -ne 0) { throw "install.ps1 failed in $shell" }
+            }
+            & (Join-Path $env:XDS_INSTALL_DIR 'xds.exe') --version
+            if ($LASTEXITCODE -ne 0) { throw "the xds.exe that $shell installed does not run" }
+          }
 
   # The libraries' external consumer checks (check:libraries), as far as they run without an
   # emulator or macOS, and the GPUI library's, which runs on macOS, so that a change that breaks a

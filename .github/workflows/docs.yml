@@ -36,6 +36,7 @@ on:
       - packages/a2ui-react/**
       - a2ui/**
       - install.sh
+      - install.ps1
       - .github/workflows/docs.yml
 
 concurrency:

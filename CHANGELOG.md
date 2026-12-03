@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **CLI** — `xds remove <target>...` takes client stacks out of a project, the inverse of `xds add`: it deletes the files only those targets had where the project left them as written, keeps and lists those it changed, rewrites the shared files without their lines (or writes `<file>.xds-new` beside a changed one), and takes their outputs out of `design/build.json`. `xds mcp` gains the `remove`, `check_theme` and `export_theme` tools; `export_theme` returns the theme and writes it only with `"write": true`. Windows has an installer, `install.ps1` (`irm …/install.ps1 | iex`), which verifies the checksum, installs to `%LOCALAPPDATA%\Programs\xds\bin` and adds it to the user's `PATH`; CI installs the binary it built with both installers.
 - **React Native library** — The native module says the release's version: its Gradle build and its podspec said 0.1.0 in every release, so an app's build listed `xds-react-native (0.1.0)` whatever it had installed (#83). The podspec's homepage and source point at this repository instead of a placeholder, and the consumer check fails if the module's version differs from the package's.
 
 ## 1.0.0

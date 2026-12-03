@@ -10,6 +10,7 @@ src/content/docs/design-system/
 src/content/docs/tokens/
 src/content/docs/components/
 public/install.sh
+public/install.ps1
 public/a2ui/
 # Written by scripts/generate.ts from design/components.json and template.json, for the pages.
 src/generated/

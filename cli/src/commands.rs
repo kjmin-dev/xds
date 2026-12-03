@@ -76,6 +76,19 @@ pub struct AddArgs {
     pub dry_run: bool,
 }
 
+#[derive(Debug, clap::Args)]
+pub struct RemoveArgs {
+    /// Client stacks to remove (see the project's .xds.json)
+    #[arg(required = true, value_name = "TARGET")]
+    pub targets: Vec<String>,
+    /// The project to remove them from [default: the current directory]
+    #[arg(long, value_name = "DIR")]
+    pub project: Option<PathBuf>,
+    /// Print what would change and write nothing
+    #[arg(long)]
+    pub dry_run: bool,
+}
+
 #[derive(Debug, Default, clap::Args)]
 pub struct ThemeArgs {
     /// The theme to apply. Without it, pick one from a list with a live preview
@@ -926,6 +939,230 @@ pub fn add(args: &AddArgs, out: Out) -> Result<Value> {
         "tokens": tokens,
         "nextSteps": next_steps(&added),
     }))
+}
+
+// ---------------------------------------------------------------- remove
+
+/// Takes client stacks out of a project: the inverse of `add`. A file only the removed targets
+/// had goes when the project left it as `create` or `add` wrote it, and stays when the project
+/// changed it, since it may hold the project's own work. A shared file the targets had lines in
+/// is rewritten without them on the same terms as `add` rewrites one, and a generated token file
+/// of theirs goes whatever it holds, since `mise run tokens` writes it.
+pub fn remove(args: &RemoveArgs, out: Out) -> Result<Value> {
+    let style = out.style;
+    let manifest = manifest();
+    let project = args.project.clone().unwrap_or_else(|| PathBuf::from("."));
+    let record = Record::read(&project)?;
+    let names = Names::new(&record.name, Some(&record.title))?;
+
+    let current = manifest
+        .select(&record.targets)
+        .context(project.join(RECORD).display())?;
+    let removed: Vec<&Target> = manifest.select(&args.targets)?;
+    if let Some(missing) = removed
+        .iter()
+        .find(|target| !record.targets.contains(&target.id))
+    {
+        return Err(Error::Message(format!(
+            "{} has no {}. Its targets: {}",
+            names.title,
+            missing.id,
+            record.targets.join(", ")
+        )));
+    }
+    let gone = |id: &str| removed.iter().any(|target| target.id == id);
+    let remaining: Vec<String> = record
+        .targets
+        .iter()
+        .filter(|id| !gone(id))
+        .cloned()
+        .collect();
+    if remaining.is_empty() {
+        return Err(Error::Message(
+            "A project keeps at least one target: delete its directory to remove all of them."
+                .to_owned(),
+        ));
+    }
+    // A desktop shell runs the web app it wraps, so the app cannot go while the shell stays.
+    let old_wraps = record.validated_wraps(manifest)?;
+    for (shell, web) in &old_wraps {
+        if gone(web) && !gone(shell) {
+            return Err(Error::Message(format!(
+                "{shell} runs {web}: remove {shell} as well, or add another web target and \
+                 point {shell}'s web script at it first."
+            )));
+        }
+    }
+    let wanted = manifest.select(&remaining)?;
+    let wraps: BTreeMap<String, String> = old_wraps
+        .into_iter()
+        .filter(|(shell, _)| !gone(shell))
+        .collect();
+    let before = render::with_wraps(
+        template(),
+        manifest,
+        &current,
+        &names,
+        &record.validated_wraps(manifest)?,
+    )?;
+    let after = render::with_wraps(template(), manifest, &wanted, &names, &wraps)?;
+
+    // The token files the generator writes for the removed targets alone.
+    let outputs_before = render::outputs(&before[BUILD_CONFIG])?;
+    let outputs_after = render::outputs(&after[BUILD_CONFIG])?;
+    let generated: Vec<&str> = outputs_before
+        .iter()
+        .filter(|(kind, _)| !outputs_after.iter().any(|(other, _)| other == kind))
+        .map(|(_, path)| path.as_str())
+        .collect();
+
+    let mut deleted = Vec::new();
+    let mut kept = Vec::new();
+    let mut updated = Vec::new();
+    let mut conflicts = Vec::new();
+    for (path, old) in &before {
+        if after.contains_key(path) {
+            continue;
+        }
+        let Ok(existing) = fs::read(project.join(path)) else {
+            continue;
+        };
+        if existing == old.contents || generated.contains(&path.as_str()) {
+            if !args.dry_run {
+                let file = project.join(path);
+                fs::remove_file(&file).context(file.display())?;
+                remove_empty_parents(&project, &file);
+            }
+            deleted.push(path.as_str());
+        } else {
+            kept.push(path.as_str());
+        }
+    }
+    for (path, file) in &after {
+        let Some(old) = before.get(path) else {
+            continue;
+        };
+        if old == file {
+            continue;
+        }
+        let Ok(existing) = fs::read(project.join(path)) else {
+            continue;
+        };
+        if existing == file.contents {
+            continue;
+        }
+        if existing == old.contents {
+            if !args.dry_run {
+                render::write_file(&project, path, file)?;
+            }
+            updated.push(path.as_str());
+        } else if path == BUILD_CONFIG {
+            // The removed kinds come out of the project's own list; the rest stays as it is.
+            if let Some(dropped) = render::drop_build_outputs(&existing, &file.contents)? {
+                if !args.dry_run {
+                    let dropped = File {
+                        contents: dropped.into_bytes(),
+                        executable: false,
+                    };
+                    render::write_file(&project, path, &dropped)?;
+                }
+                updated.push(path.as_str());
+            }
+        } else {
+            if !args.dry_run {
+                render::write_file(&project, &format!("{path}{MERGE_SUFFIX}"), file)?;
+            }
+            conflicts.push(path.as_str());
+        }
+    }
+
+    let new_record = Record {
+        created_with: record.created_with.clone(),
+        wraps,
+        ..Record::new(&names, &wanted, &record.theme)
+    };
+    if !args.dry_run {
+        render::write_file(&project, RECORD, &new_record.to_file())?;
+    }
+
+    let removed_ids: Vec<&str> = removed.iter().map(|target| target.id.as_str()).collect();
+    say!(
+        out,
+        "{} {} from {}",
+        if args.dry_run {
+            "Would remove"
+        } else {
+            "Removed"
+        },
+        style.bold(&removed_ids.join(", ")),
+        names.title
+    );
+    say!(out, "  {} files deleted", deleted.len());
+    if !updated.is_empty() {
+        say!(out, "  updated: {}", updated.join(", "));
+    }
+    if !kept.is_empty() {
+        say!(
+            out,
+            "\n{} These files belonged to the removed targets but were changed since they were \
+             written, so they were left in place:",
+            style.yellow("Left for you to delete.")
+        );
+        for path in &kept {
+            say!(out, "  {path}");
+        }
+    }
+    if !conflicts.is_empty() {
+        say!(
+            out,
+            "\n{} These files were changed since the project was created, so they were left alone.",
+            style.yellow("Needs a manual merge.")
+        );
+        say!(
+            out,
+            "The version without the removed targets is next to each one:"
+        );
+        for path in &conflicts {
+            say!(out, "  {path}  ->  {path}{MERGE_SUFFIX}");
+        }
+    }
+    if args.dry_run {
+        say!(out, "\n{}", style.dim("Dry run: nothing was written."));
+    } else {
+        say!(
+            out,
+            "\nFiles xds did not write, such as node_modules and build output, stay where they \
+             were. Run `mise install` and `pnpm install` to bring the lockfiles in line."
+        );
+    }
+    Ok(json!({
+        "dryRun": args.dry_run,
+        "removed": removed_ids,
+        "targets": new_record.targets,
+        "wraps": new_record.wraps,
+        "deleted": deleted,
+        "kept": kept,
+        "updated": updated,
+        "conflicts": conflicts
+            .iter()
+            .map(|path| json!({ "path": path, "new": format!("{path}{MERGE_SUFFIX}") }))
+            .collect::<Vec<_>>(),
+    }))
+}
+
+/// Removes the directories between `file` and `root` that deleting it left empty.
+fn remove_empty_parents(root: &Path, file: &Path) {
+    let mut directory = file.parent();
+    while let Some(current) = directory
+        && current != root
+        && current.starts_with(root)
+    {
+        // A directory that still holds anything, such as node_modules, stops the walk.
+        if fs::remove_dir(current).is_err() {
+            break;
+        }
+        directory = current.parent();
+    }
 }
 
 // ---------------------------------------------------------------- theme

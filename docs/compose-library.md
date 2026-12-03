@@ -90,6 +90,16 @@ An option passed to the component wins over the closest `Defaults`. A `Defaults`
 | Thumbnail | `ratio` |
 | MediaCard | `layout` |
 
+### Labels
+
+```kotlin
+Labels(ComponentLabels(close = "닫기", back = "뒤로", dismiss = "닫기")) {
+    App()
+}
+```
+
+`Labels` gives the components inside it the names of their own parts in the app's language: the action that closes a sheet, a TopBar's back button, a Banner's dismiss button, a SearchField's clear button, the date pickers' month buttons, a range's ends and its Done button. A label passed to a component wins over the closest `Labels`, and a `Labels` inside another replaces only the labels it names. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client: `close`, `back`, `dismiss`, `clear`, `previousMonth`, `nextMonth`, `start`, `end` and `done`.
+
 ## How the library is built and checked
 
 `node maven/build.ts` builds the library into a Maven repository directory, `maven/dist/repository`. It:

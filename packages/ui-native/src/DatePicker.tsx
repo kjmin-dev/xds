@@ -29,6 +29,7 @@ import {
 } from "./calendarDays.ts";
 import { CHOSEN, UNMARKED } from "./dateRange.ts";
 import { IconButton } from "./IconButton.tsx";
+import { useLabels } from "./labels.ts";
 import { themed, useControl } from "./theme.ts";
 
 export type { IsoDate };
@@ -51,9 +52,12 @@ export type DatePickerProps = {
   /** What is wrong and how to fix it. Clear it when the value changes. */
   error?: string | undefined;
   disabled?: boolean;
-  /** Names the button that shows the month before, for a screen reader. */
+  /**
+   * Names the button that shows the month before, for a screen reader: `previousMonth` of
+   * `Labels` unless set.
+   */
   previousLabel?: string;
-  /** Names the button that shows the month after. */
+  /** Names the button that shows the month after: `nextMonth` of `Labels`. */
   nextLabel?: string;
   /** Starts with the calendar open, for a preview or a screenshot. */
   defaultOpen?: boolean;
@@ -81,12 +85,15 @@ export function DatePicker({
   description,
   error,
   disabled = false,
-  previousLabel = "Previous month",
-  nextLabel = "Next month",
+  previousLabel: givenPreviousLabel,
+  nextLabel: givenNextLabel,
   defaultOpen = false,
   style,
 }: DatePickerProps) {
   const styles = useStyles();
+  const labels = useLabels();
+  const previousLabel = givenPreviousLabel ?? labels.previousMonth;
+  const nextLabel = givenNextLabel ?? labels.nextMonth;
   const names = useCalendarNames();
   const calendar = useCalendarOpen(defaultOpen, disabled);
 

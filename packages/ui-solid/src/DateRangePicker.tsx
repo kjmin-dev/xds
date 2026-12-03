@@ -29,6 +29,7 @@ import * as datePicker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/solid";
 import { createEffect, createMemo, createSignal, createUniqueId, For, Show } from "solid-js";
 import { Icon } from "./Icon.tsx";
+import { useLabels } from "./Labels.tsx";
 import { modalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
@@ -64,6 +65,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
   const id = createUniqueId();
   const ids = datePickerIds(id);
   const locale = () => datePickerLocale(props.locale);
+  const labels = useLabels();
   // A start alone while the end is chosen; null while the calendar shows the chosen range.
   const [draft, setDraft] = createSignal<RangeDraft | null>(null);
   const [months, setMonths] = createSignal(1);
@@ -76,6 +78,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
       onDraft: (next) => setDraft(() => next),
       onChange: (value) => props.onChange(value),
       gutter: readCssPx(null, "--acme-space-1", space[1]),
+      labels: labels(),
     }),
   );
   const api = createMemo(() => datePicker.connect(service, normalizeProps));
@@ -104,7 +107,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
   );
   createEffect(open, (isOpen) => endRangeChoiceOnClose(service, isOpen));
   createEffect(focused, () => keepRangePreview(service, shown(), open()));
-  const summary = createMemo(() => rangeSummary(shown(), props, locale()));
+  const summary = createMemo(() => rangeSummary(shown(), props, locale(), labels()));
   const views = createMemo(() => rangeMonthViews(api(), months()));
   const invalid = () => props.error !== undefined;
   return (

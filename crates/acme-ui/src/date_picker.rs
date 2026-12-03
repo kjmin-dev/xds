@@ -40,6 +40,7 @@ use crate::date_range_picker::{
     BandEdge, DateRange, DayMarks, RangeChoice, RangeChoosing, day_marks, months_for_width,
     range_day_choice,
 };
+use crate::labels::labels;
 use crate::theme::{TypographyExt as _, color, palette, theme};
 
 // ---------------------------------------------------------------- dates
@@ -536,8 +537,8 @@ pub struct DatePicker {
     description: Option<SharedString>,
     error: Option<SharedString>,
     disabled: bool,
-    previous_label: SharedString,
-    next_label: SharedString,
+    previous_label: Option<SharedString>,
+    next_label: Option<SharedString>,
     on_change: Option<DateHandler>,
     default_open: bool,
 }
@@ -557,8 +558,8 @@ impl DatePicker {
             description: None,
             error: None,
             disabled: false,
-            previous_label: "Previous month".into(),
-            next_label: "Next month".into(),
+            previous_label: None,
+            next_label: None,
             on_change: None,
             default_open: false,
         }
@@ -604,16 +605,16 @@ impl DatePicker {
         self
     }
 
-    /// Names the button that shows the month before, for assistive technology. English
-    /// unless the app passes its own.
+    /// Names the button that shows the month before, for assistive technology: the
+    /// `previous_month` of the registered [`Labels`](crate::Labels) unless set.
     pub fn previous_label(mut self, label: impl Into<SharedString>) -> Self {
-        self.previous_label = label.into();
+        self.previous_label = Some(label.into());
         self
     }
 
-    /// Names the button that shows the month after.
+    /// Names the button that shows the month after: `next_month` of the labels unless set.
     pub fn next_label(mut self, label: impl Into<SharedString>) -> Self {
-        self.next_label = label.into();
+        self.next_label = Some(label.into());
         self
     }
 
@@ -1446,6 +1447,7 @@ impl CalendarField {
 impl DatePicker {
     fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let locale = CalendarLocale::system();
+        let labels = labels(cx);
         CalendarField {
             id: self.id,
             label: self.label,
@@ -1457,8 +1459,8 @@ impl DatePicker {
             description: self.description,
             error: self.error,
             disabled: self.disabled,
-            previous_label: self.previous_label,
-            next_label: self.next_label,
+            previous_label: self.previous_label.unwrap_or(labels.previous_month),
+            next_label: self.next_label.unwrap_or(labels.next_month),
             default_open: self.default_open,
             choosing: Choosing::Day {
                 value: self.value,

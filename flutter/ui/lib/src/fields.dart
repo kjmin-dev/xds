@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart' as w;
 
 import 'button.dart';
 import 'icon.dart';
+import 'labels.dart';
 import 'text.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';
@@ -174,10 +175,13 @@ class SearchField extends w.StatelessWidget {
     required this.onChanged,
     this.placeholder,
     this.onSubmit,
-    this.clearLabel = 'Clear search',
+    this.clearLabel,
     this.disabled = false,
   });
-  final String value, label, clearLabel;
+  final String value, label;
+
+  /// Names the control that empties the field: the `clear` of the closest [Labels] unless set.
+  final String? clearLabel;
   final String? placeholder;
   final w.ValueChanged<String> onChanged;
   final w.ValueChanged<String>? onSubmit;
@@ -197,7 +201,7 @@ class SearchField extends w.StatelessWidget {
         ? null
         : IconButton(
             icon: IconName.x,
-            label: clearLabel,
+            label: clearLabel ?? Labels.of(context).clear,
             variant: ButtonVariant.ghost,
             size: ControlSize.sm,
             onPressed: () => onChanged(''),

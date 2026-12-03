@@ -87,6 +87,16 @@ The font families of a theme file do not apply: the components draw with the pla
 
 An option passed to the component wins over the closest `Defaults`. A `Defaults` inside another replaces only the options it names. The defaults apply to the app's own components. The parts a component draws itself, such as a card's title or a banner's action button, keep their look. The components and options are those of the web libraries: Button and IconButton (`variant`, `size`), Text (`variant`, `tone`), Badge and Banner (`tone`), Avatar, AvatarStack, Icon and Spinner (`size`), Skeleton (`shape`), Thumbnail (`ratio`) and MediaCard (`layout`).
 
+### Labels
+
+```tsx
+<Labels value={{ close: "닫기", back: "뒤로", dismiss: "닫기", done: "완료" }}>
+  <App />
+</Labels>
+```
+
+`Labels` gives the components inside it the names of their own parts in the app's language: a sheet's close button, which the sheets of Select, Menu and the date pickers take too, a TopBar's back button, a Banner's dismiss button, a SearchField's clear button, a DatePicker's month buttons, and a DateRangePicker's ends and its Done button. A label passed to a component wins over the closest `Labels`, and a `Labels` inside another replaces only the labels it names. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client: `close`, `back`, `dismiss`, `clear`, `previousMonth`, `nextMonth`, `start`, `end` and `done`.
+
 ## How the package is built and checked
 
 `node npm/react-native/build.ts` builds the package into `npm/dist/react-native/package`. It:

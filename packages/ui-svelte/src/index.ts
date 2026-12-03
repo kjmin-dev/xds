@@ -36,6 +36,7 @@ export { default as Divider, type DividerProps } from "./Divider.svelte";
 export { default as EmptyState, type EmptyStateProps } from "./EmptyState.svelte";
 export { default as Icon, type IconProps } from "./Icon.svelte";
 export { default as IconButton, type IconButtonProps } from "./IconButton.svelte";
+export { type ComponentLabels, default as Labels, type LabelsProps } from "./Labels.svelte";
 export { default as ListRow, type ListRowProps } from "./ListRow.svelte";
 export { default as MediaCard, type MediaCardProps } from "./MediaCard.svelte";
 export { default as Menu, type MenuItem, type MenuProps } from "./Menu.svelte";

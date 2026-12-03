@@ -98,6 +98,17 @@ An option passed to the component wins over the closest `Defaults`. A `Defaults`
 | Thumbnail | `ratio` |
 | MediaCard | `layout` |
 
+### Labels
+
+```dart
+Labels(
+  value: const ComponentLabels(close: '닫기', back: '뒤로', dismiss: '닫기'),
+  child: const App(),
+)
+```
+
+`Labels` gives the components inside it the names of their own parts in the app's language: what a screen reader says for the area outside a sheet or a dialog, a TopBar's back button, a Banner's dismiss button, a SearchField's clear button, the date pickers' month buttons, a range's ends and its Done button. A sheet or a dialog takes the labels of the place it opened from. A label passed to a component wins over the closest `Labels`, and a `Labels` inside another replaces only the labels it names. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client: `close`, `back`, `dismiss`, `clear`, `previousMonth`, `nextMonth`, `start`, `end` and `done`.
+
 ## How the package is built and checked
 
 `node pub-dev/build.ts` builds the package into `pub-dev/dist/xds_ui`, the directory `flutter pub publish` uploads. It:

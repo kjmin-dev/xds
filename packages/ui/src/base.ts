@@ -17,6 +17,8 @@ export {
   type AvatarSize,
   afterAnimations,
   buttonClass,
+  type ComponentLabels,
+  DEFAULT_LABELS,
   focusWithoutRing,
   type IconSize,
   initials,
@@ -33,6 +35,7 @@ export {
   underlayLayerStyle,
 } from "@acme/ui-core";
 export { useDefaults } from "./Defaults.tsx";
+export { useLabels } from "./Labels.tsx";
 export { PlaceRow } from "./ListRow.tsx";
 export { useModalPopover } from "./modal-popover.ts";
 export { usePicture } from "./picture.ts";

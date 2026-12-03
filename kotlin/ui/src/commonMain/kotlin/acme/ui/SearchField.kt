@@ -19,7 +19,7 @@ import androidx.compose.ui.text.input.ImeAction
  * @param label Names the field for a screen reader. It is not shown: the search mark and the
  *   placeholder say what the field is for.
  * @param onSubmit Called for Enter, or the search key of an on-screen keyboard.
- * @param clearLabel Names the control that empties the field.
+ * @param clearLabel Names the control that empties the field: `clear` of [Labels] unless set.
  */
 @Composable
 fun SearchField(
@@ -30,7 +30,7 @@ fun SearchField(
     placeholder: String? = null,
     enabled: Boolean = true,
     onSubmit: (() -> Unit)? = null,
-    clearLabel: String = "Clear",
+    clearLabel: String = LocalLabels.current.clear,
 ) {
     val sizes = LocalSizes.current
     val focus = remember { FocusRequester() }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Labels** — A `Labels` provider on every client gives the components the names of their own parts in the app's language, set once for the app: `<Labels value={{ close: "닫기", back: "뒤로" }}>` on the web and React Native, `Labels(ComponentLabels(...))` in Compose and Flutter, `set_labels` in GPUI. Its keys and English defaults are `labels` in `design/components.json` (`close`, `back`, `dismiss`, `clear`, `previousMonth`, `nextMonth`, `start`, `end`, `done`), and each client's tests hold it to them. A label passed to a component still wins. On React Native the sheets of Select, Menu, DatePicker and DateRangePicker take their close label from it, where they always said "Close" ([#79](https://github.com/kjmin-dev/xds/issues/79)); Compose's sheets name their close action with it; Flutter's sheets and dialogs take the labels of the place they open from, and a SearchField's clear button is "Clear" by default, as on every other client, rather than "Clear search".
 - **React Native library** — The native module says the release's version: its Gradle build and its podspec said 0.1.0 in every release, so an app's build listed `xds-react-native (0.1.0)` whatever it had installed (#83). The podspec's homepage and source point at this repository instead of a placeholder, and the consumer check fails if the module's version differs from the package's.
 
 ## 1.0.0

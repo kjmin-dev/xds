@@ -139,6 +139,17 @@ An option passed to the component wins over the defaults. `set_defaults` replace
 
 A size is set with a method named for the component, because `Styled::size` sets a width and a height.
 
+### Labels
+
+```rust
+set_labels(
+    Labels { dismiss: "닫기".into(), clear: "지우기".into(), ..Labels::default() },
+    cx,
+);
+```
+
+`set_labels` gives the components the names of their own parts in the app's language, for the whole app as the theme and the defaults are: a Banner's dismiss button, a SearchField's clear button, the date pickers' month buttons and the ends of a range. A label passed to a component wins. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client, in snake case here (`previous_month`, `next_month`).
+
 ## How the crates are built and checked
 
 `node crates-io/build.ts` builds the crates into `crates-io/dist`: each as the `.crate` file crates.io takes, and unpacked beside it in `crates-io/dist/unpacked`. It:

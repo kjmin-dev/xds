@@ -8,20 +8,17 @@ import { classes, rootPart, type SearchFieldBaseProps } from "@acme/ui-core";
 import { getCurrentInstance, useTemplateRef } from "vue";
 import { keepValue } from "./controlled.ts";
 import Icon from "./Icon.vue";
+import { useLabels } from "./labels.ts";
 
 export type SearchFieldProps = Omit<SearchFieldBaseProps, "value">;
 
 const value = defineModel<string>("value", { required: true });
-const {
-  label,
-  placeholder,
-  disabled = false,
-  clearLabel = "Clear",
-} = defineProps<SearchFieldProps>();
+const { label, placeholder, disabled = false, clearLabel } = defineProps<SearchFieldProps>();
 const emit = defineEmits<{
   /** The query, on Enter or on the search key of a software keyboard. */
   submit: [value: string];
 }>();
+const labels = useLabels();
 const input = useTemplateRef("input");
 const instance = getCurrentInstance();
 
@@ -81,7 +78,7 @@ function clear() {
       >
         <button
           type="button"
-          :aria-label="clearLabel"
+          :aria-label="clearLabel ?? labels.clear"
           class="-me-1 flex size-acme-target-min cursor-pointer items-center justify-center rounded-acme-full hover:text-acme-field-text focus-visible:outline-(length:--acme-focus-width) focus-visible:outline-acme-border-focus focus-visible:outline-solid"
           @click="clear"
         >

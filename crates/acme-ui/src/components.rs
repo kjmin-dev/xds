@@ -29,6 +29,7 @@ use crate::controls::{
     ClickHandler, IconSize, SpinnerSize, focus_handle, icon, icon_filled, spinner,
 };
 use crate::defaults::defaults;
+use crate::labels::labels;
 use crate::theme::{TypographyExt as _, color, palette, theme};
 
 // ---------------------------------------------------------------- button
@@ -832,7 +833,7 @@ pub struct SearchField {
     label: SharedString,
     state: Entity<InputState>,
     disabled: bool,
-    clear_label: SharedString,
+    clear_label: Option<SharedString>,
     on_submit: Option<SubmitHandler>,
 }
 
@@ -848,7 +849,7 @@ impl SearchField {
             label: label.into(),
             state: state.clone(),
             disabled: false,
-            clear_label: "Clear".into(),
+            clear_label: None,
             on_submit: None,
         }
     }
@@ -858,9 +859,10 @@ impl SearchField {
         self
     }
 
-    /// Names the clear control for assistive technology. "Clear" unless set.
+    /// Names the clear control for assistive technology: the `clear` of the registered
+    /// [`Labels`](crate::Labels) unless set.
     pub fn clear_label(mut self, label: impl Into<SharedString>) -> Self {
-        self.clear_label = label.into();
+        self.clear_label = Some(label.into());
         self
     }
 
@@ -901,6 +903,7 @@ impl SearchField {
         watch.update(cx, |watch, _| watch.handler = self.on_submit);
 
         let has_value = !self.state.read(cx).value().is_empty();
+        let clear_label = self.clear_label.unwrap_or_else(|| labels(cx).clear);
         let clear = (has_value && !self.disabled).then(|| {
             let id: ElementId = (self.id.clone(), "clear").into();
             let focus = focus_handle(&id, window, cx);
@@ -909,7 +912,7 @@ impl SearchField {
             div()
                 .id(id)
                 .role(Role::Button)
-                .aria_label(self.clear_label)
+                .aria_label(clear_label)
                 .track_focus(&focus.tab_index(0).tab_stop(true))
                 .flex()
                 .items_center()
@@ -1200,7 +1203,7 @@ pub struct Banner {
     message: SharedString,
     action: Option<(SharedString, ClickHandler)>,
     on_dismiss: Option<ClickHandler>,
-    dismiss_label: SharedString,
+    dismiss_label: Option<SharedString>,
 }
 
 impl Banner {
@@ -1217,7 +1220,7 @@ impl Banner {
             message: message.into(),
             action: None,
             on_dismiss: None,
-            dismiss_label: "Dismiss".into(),
+            dismiss_label: None,
         }
     }
 
@@ -1257,9 +1260,10 @@ impl Banner {
         self
     }
 
-    /// Names the close control for assistive technology. "Dismiss" unless set.
+    /// Names the close control for assistive technology: the `dismiss` of the registered
+    /// [`Labels`](crate::Labels) unless set.
     pub fn dismiss_label(mut self, label: impl Into<SharedString>) -> Self {
-        self.dismiss_label = label.into();
+        self.dismiss_label = Some(label.into());
         self
     }
 }
@@ -1318,8 +1322,9 @@ impl Banner {
                     .on_click(move |event, window, cx| handler(event, window, cx)),
             )
         });
+        let dismiss_label = self.dismiss_label.unwrap_or_else(|| labels(cx).dismiss);
         let dismiss = self.on_dismiss.map(|handler| {
-            icon_button((id.clone(), "dismiss"), tokens::Icon::X, self.dismiss_label)
+            icon_button((id.clone(), "dismiss"), tokens::Icon::X, dismiss_label)
                 .variant(ButtonVariant::Ghost)
                 .control_size(ControlSize::Sm)
                 .on_click(move |event, window, cx| handler(event, window, cx))

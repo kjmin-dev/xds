@@ -1,6 +1,7 @@
 import { classes, rootPart, type SearchFieldBaseProps } from "@acme/ui-core";
 import { useRef } from "react";
 import { Icon } from "./Icon.tsx";
+import { useLabels } from "./Labels.tsx";
 import type { RootProps } from "./root.ts";
 
 export type SearchFieldProps = SearchFieldBaseProps &
@@ -24,10 +25,11 @@ export function SearchField({
   label,
   placeholder,
   disabled = false,
-  clearLabel = "Clear",
+  clearLabel,
   className,
   style,
 }: SearchFieldProps) {
+  const labels = useLabels();
   const input = useRef<HTMLInputElement>(null);
   return (
     // A TextField's root, drawn by its stylesheet, with a root part of its own.
@@ -67,7 +69,7 @@ export function SearchField({
           <span className="acme-text-field__slot acme-text-field__slot--trailing">
             <button
               type="button"
-              aria-label={clearLabel}
+              aria-label={clearLabel ?? labels.clear}
               onClick={() => {
                 onChange("");
                 // The control is about to disappear, and focus would be lost with it.

@@ -9,6 +9,7 @@ import {
   openingDay,
   parseIsoDate,
 } from "./date-picker.ts";
+import { type ComponentLabels, DEFAULT_LABELS } from "./labels.ts";
 
 /** The first and the last day of a range, both chosen, `start` no later than `end`. */
 export type DateRange = { start: IsoDate; end: IsoDate };
@@ -28,9 +29,12 @@ export type DateRangePickerBaseProps = Omit<DatePickerBaseProps, "value" | "name
   startName?: string;
   /** The name the last day is submitted under with a form, as `YYYY-MM-DD`. */
   endName?: string;
-  /** Names the first day in the calendar's summary and for assistive technology. */
+  /**
+   * Names the first day in the calendar's summary and for assistive technology. The `start`
+   * label of a `Labels` provider unless set.
+   */
   startLabel?: string;
-  /** Names the last day, as `startLabel` does the first. */
+  /** Names the last day, as `startLabel` does the first, from `end`. */
   endLabel?: string;
 };
 
@@ -112,6 +116,8 @@ export function dateRangeMachineProps(
     onDraft: (draft: RangeDraft | null) => void;
     onChange: (value: DateRange) => void;
     gutter?: number;
+    /** The labels of the closest `Labels` provider, for those the props leave out. */
+    labels?: ComponentLabels;
   },
 ): datePicker.Props {
   const parsedShown = shown
@@ -150,7 +156,7 @@ export function dateRangeMachineProps(
     minView: "day",
     maxView: "day",
     positioning: { placement: "bottom-start", gutter: options.gutter ?? space[1] },
-    translations: dateRangeTranslations(props),
+    translations: dateRangeTranslations(props, options.labels),
   };
 }
 
@@ -160,11 +166,12 @@ export function dateRangeMachineProps(
  */
 export function dateRangeTranslations(
   props: Pick<DateRangePickerBaseProps, "previousLabel" | "nextLabel" | "startLabel" | "endLabel">,
+  labels: ComponentLabels = DEFAULT_LABELS,
 ): datePicker.IntlTranslations {
-  const start = props.startLabel ?? "Start";
-  const end = props.endLabel ?? "End";
+  const start = props.startLabel ?? labels.start;
+  const end = props.endLabel ?? labels.end;
   return {
-    ...datePickerTranslations(props),
+    ...datePickerTranslations(props, labels),
     dayCell: (state) =>
       [state.firstInRange && start, state.lastInRange && end, state.valueText]
         .filter(Boolean)
@@ -180,13 +187,14 @@ export function rangeSummary(
   shown: RangeDraft,
   props: Pick<DateRangePickerBaseProps, "startLabel" | "endLabel">,
   locale: string,
+  labels: ComponentLabels = DEFAULT_LABELS,
 ): { start: string; end: string } {
   const [start, end] = shown;
   const day = (value: IsoDate | undefined) =>
     value === undefined ? "–" : formatDay(value, locale);
   return {
-    start: `${props.startLabel ?? "Start"}: ${day(start)}`,
-    end: `${props.endLabel ?? "End"}: ${day(end)}`,
+    start: `${props.startLabel ?? labels.start}: ${day(start)}`,
+    end: `${props.endLabel ?? labels.end}: ${day(end)}`,
   };
 }
 

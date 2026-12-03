@@ -25,6 +25,10 @@ class ComponentLabels(
     val start: String? = null,
     val end: String? = null,
     val done: String? = null,
+    val breadcrumb: String? = null,
+    val pagination: String? = null,
+    val previousPage: String? = null,
+    val nextPage: String? = null,
 )
 
 /**
@@ -42,6 +46,10 @@ internal class ResolvedLabels(
     val start: String,
     val end: String,
     val done: String,
+    val breadcrumb: String,
+    val pagination: String,
+    val previousPage: String,
+    val nextPage: String,
 ) {
     /** These labels with every one [inner] gives in place of this one's. */
     fun with(inner: ComponentLabels) = ResolvedLabels(
@@ -54,6 +62,10 @@ internal class ResolvedLabels(
         start = inner.start ?: start,
         end = inner.end ?: end,
         done = inner.done ?: done,
+        breadcrumb = inner.breadcrumb ?: breadcrumb,
+        pagination = inner.pagination ?: pagination,
+        previousPage = inner.previousPage ?: previousPage,
+        nextPage = inner.nextPage ?: nextPage,
     )
 
     companion object {
@@ -67,6 +79,10 @@ internal class ResolvedLabels(
             start = "Start",
             end = "End",
             done = "Done",
+            breadcrumb = "Breadcrumb",
+            pagination = "Pagination",
+            previousPage = "Previous page",
+            nextPage = "Next page",
         )
     }
 }

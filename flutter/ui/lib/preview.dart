@@ -5,7 +5,7 @@ import 'src/preview/specimen.dart';
 /// Section keys and one-based indices match the React Native preview.
 const previewSections = <(String, String, List<String>)>[
   ('colors', 'Colors', []),
-  ('text', 'Typography', ['Text']),
+  ('text', 'Typography', ['Text', 'Link']),
   ('sizes', 'Space, radius, size', []),
   ('icons', 'Icons', ['Icon']),
   ('buttons', 'Buttons', ['Button', 'IconButton', 'Spinner']),
@@ -30,10 +30,14 @@ const previewSections = <(String, String, List<String>)>[
   ('card', 'Card', ['Card', 'Divider']),
   ('media', 'Media', ['Thumbnail', 'MediaCard']),
   ('list', 'List', ['SectionHeader', 'Avatar', 'AvatarStack', 'ListRow']),
-  ('navigation', 'Navigation', ['TopBar', 'TabBar', 'BottomSheet']),
-  ('menu', 'Menu', ['Menu']),
+  (
+    'navigation',
+    'Navigation',
+    ['TopBar', 'TabBar', 'Breadcrumb', 'Pagination', 'BottomSheet'],
+  ),
+  ('menu', 'Menu', ['Menu', 'Popover']),
   ('dialog', 'Dialog', ['Dialog']),
-  ('toast', 'Toast', ['Toast']),
+  ('toast', 'Toast', ['Toast', 'ToastQueue']),
   ('skeleton', 'Skeleton', ['Skeleton']),
   ('empty', 'Empty state', ['EmptyState']),
   ('accordion', 'Accordion', ['Accordion']),
@@ -43,6 +47,7 @@ const previewSections = <(String, String, List<String>)>[
 const previewOverlays = <String, String>{
   'sheet': 'BottomSheet',
   'menu': 'Menu',
+  'popover': 'Popover',
   'select': 'Select',
   'datepicker': 'DatePicker',
   'daterange': 'DateRangePicker',

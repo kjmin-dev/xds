@@ -5,6 +5,7 @@ import type { BadgeTone } from "../badge.ts";
 import type { BannerTone } from "../banner.ts";
 import type { ButtonVariant, ControlSize } from "../button.ts";
 import type { ThumbnailRatio } from "../thumbnail.ts";
+import { queueToast } from "../toast-queue.ts";
 import {
   BROKEN,
   COUNTRIES,
@@ -22,6 +23,7 @@ import {
   QUESTIONS,
   SIZES_OF_SHIRT,
   TIME_ZONES,
+  WEEKDAYS,
   VIEWS,
 } from "./fixtures.ts";
 import { bind, type DesignState, el, keep, row, show, ui } from "./kit.ts";
@@ -69,6 +71,26 @@ const tooltips = () =>
       "Rest the pointer on a control, or focus it with the keyboard.",
     ),
   );
+
+// Shown after the type styles, since a link takes the type of the text around it.
+export const links = () => [
+  row("link", ui.Link({ href: "#buttons" }, "Go to the buttons")),
+  row("external", ui.Link({ href: "https://example.com", external: true }, "example.com")),
+  row("disabled", ui.Link({ href: "#buttons", disabled: true }, "Not available yet")),
+  row(
+    "in text",
+    ui.Text(
+      { class: "min-w-0 flex-1" },
+      "By signing up you agree to the ",
+      // Without an address: the app shows the terms itself.
+      ui.Link({ onPress: () => ({ linked: "Opened the terms." }) }, "terms of service"),
+      " and the ",
+      ui.Link({ href: "https://example.com/privacy", external: true }, "privacy policy"),
+      ".",
+    ),
+  ),
+  ui.Text({ variant: "detail", tone: "secondary" }, (state) => state.linked),
+];
 
 // With `?open=tooltip` the tooltip row comes first, so that its tooltip is at the top of the page.
 export const buttons = (open: Overlay | undefined) => [
@@ -321,6 +343,15 @@ export const controls = () => [
         state.timeZone === undefined ? "Choose a time zone for the reminders." : undefined,
     }),
     ui.Select({
+      label: "Reminder days",
+      placeholder: "Choose days",
+      options: WEEKDAYS,
+      multiple: true,
+      values: (state) => state.reminderDays,
+      onValuesChange: (_, values) => ({ reminderDays: values }),
+      description: "Choose as many as you like.",
+    }),
+    ui.Select({
       label: "Currency",
       options: CURRENCIES,
       value: "eur",
@@ -457,6 +488,36 @@ export const tabs = () => [
     { class: "max-w-xs" },
     ui.Tabs({ items: PAGES, label: "Workspace pages, scrolling", ...bind("page") }),
   ),
+];
+
+// The places link back to this section, so following one keeps the page where it is.
+const TRAIL = [
+  { label: "Home", href: "#navigation" },
+  { label: "Projects", href: "#navigation" },
+  { label: "Website redesign" },
+];
+
+export const navigation = () => [
+  row("breadcrumb", ui.Breadcrumb({ items: TRAIL })),
+  // Narrower than the trail, so it wraps between places.
+  row(
+    "wrapping",
+    el(
+      "div",
+      { class: "max-w-56" },
+      ui.Breadcrumb({
+        items: [
+          { label: "Home", href: "#navigation" },
+          { label: "Settings", href: "#navigation" },
+          { label: "Notifications", href: "#navigation" },
+          { label: "Email and messages" },
+        ],
+      }),
+    ),
+  ),
+  row("pagination", ui.Pagination({ count: 12, ...bind("results") })),
+  row("near the end", ui.Pagination({ count: 12, value: 11, onChange: keep })),
+  row("few pages", ui.Pagination({ count: 3, value: 1, onChange: keep })),
 ];
 
 export const badges = () => [
@@ -969,6 +1030,36 @@ export const menu = () => [
       ".",
     ),
   ),
+  row(
+    "popover",
+    ui.Popover(
+      {
+        title: "Share the report",
+        trigger: ui.Button({ iconStart: "share-2" }, "Share"),
+        open: (state) => state.sharing,
+        onOpenChange: (_, open) => ({ sharing: open }),
+      },
+      ui.Text(
+        { variant: "detail", tone: "secondary" },
+        "Everyone with the link can read the report. No one can change it.",
+      ),
+      ui.Button(
+        { variant: "primary", onPress: () => ({ sharing: false, chosen: "The link is copied." }) },
+        "Copy the link",
+      ),
+    ),
+    ui.Popover(
+      {
+        title: "Due dates",
+        placement: "top",
+        trigger: ui.IconButton({ icon: "info", label: "About due dates", variant: "secondary" }),
+      },
+      ui.Text(
+        { variant: "detail", tone: "secondary" },
+        "A report is due at the end of the Friday it is for.",
+      ),
+    ),
+  ),
 ];
 
 export const dialog = () => [
@@ -1019,7 +1110,37 @@ export const toast = (open: Overlay | undefined) => [
     // The scripted mode keeps it, so a capture does not race the timer.
     ...(open === "toast" ? { duration: 0 } : {}),
   }),
+  row(
+    "queue",
+    ui.Button(
+      {
+        onPress: (state) => ({
+          queued: REPORTS.reduce(
+            (queued, report, index) =>
+              queueToast(queued, {
+                id: state.archived + index,
+                message: `The ${report} report is archived.`,
+              }),
+            state.queued,
+          ),
+          archived: state.archived + REPORTS.length,
+        }),
+      },
+      "Archive three reports",
+    ),
+    ui.Text({ variant: "detail", tone: "secondary", as: "span" }, (state) =>
+      state.queued.length === 0
+        ? "Nothing to show."
+        : `${state.queued.length} to show, one at a time.`,
+    ),
+  ),
+  ui.ToastQueue({
+    toasts: (state) => state.queued,
+    onClose: (state, id) => ({ queued: state.queued.filter((toast) => toast.id !== id) }),
+  }),
 ];
+
+const REPORTS = ["weekly", "monthly", "yearly"] as const;
 
 export const skeleton = () => [
   row(

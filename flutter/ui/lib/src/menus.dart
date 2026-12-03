@@ -98,13 +98,45 @@ class Select<T> extends StatelessWidget {
     this.error,
     this.disabled = false,
     this.defaultOpen = false,
-  });
+  }) : values = null,
+       onValuesChanged = null;
+
+  /// A select of several: any number of its options can be chosen. Each option is a check box,
+  /// and checking one or not calls [onValuesChanged] with every chosen value and leaves the list
+  /// open, until a tap outside, Escape or Back closes it. The field shows the chosen options'
+  /// labels in the options' order, joined by commas.
+  const Select.multiple({
+    super.key,
+    required this.label,
+    required this.options,
+    required Set<T> this.values,
+    required ValueChanged<Set<T>> this.onValuesChanged,
+    this.placeholder,
+    this.description,
+    this.error,
+    this.disabled = false,
+    this.defaultOpen = false,
+  }) : value = null,
+       onChanged = _ignore;
+
+  static void _ignore(Object? _) {}
+
   final String label;
   final List<SelectOption<T>> options;
   final T? value;
   final ValueChanged<T> onChanged;
+
+  /// The chosen values of a select made with [Select.multiple], and null otherwise.
+  final Set<T>? values;
+
+  /// Called with the chosen values of a select made with [Select.multiple], in the options'
+  /// order.
+  final ValueChanged<Set<T>>? onValuesChanged;
   final String? placeholder, description, error;
   final bool disabled, defaultOpen;
+
+  bool _chosen(T option) => values?.contains(option) ?? option == value;
+
   @override
   Widget build(BuildContext context) => _Choices(
     label: label,
@@ -113,7 +145,14 @@ class Select<T> extends StatelessWidget {
     matchWidth: true,
     trigger: (open, show) => ChoiceField(
       label: label,
-      value: options.where((e) => e.value == value).firstOrNull?.label,
+      // In the options' order, as the web's field shows them.
+      value: switch ([
+        for (final option in options)
+          if (_chosen(option.value)) option.label,
+      ]) {
+        [] => null,
+        final labels => labels.join(', '),
+      },
       placeholder: placeholder,
       description: description,
       error: error,
@@ -127,13 +166,36 @@ class Select<T> extends StatelessWidget {
         _ChoiceEntry(
           label: item.label,
           description: item.description,
-          radio: true,
-          selected: item.value == value,
+          radio: values == null,
+          checkbox: values != null,
+          selected: _chosen(item.value),
           disabled: item.disabled,
-          onSelected: () => onChanged(item.value),
+          onSelected: () => switch ((values, onValuesChanged)) {
+            (final chosen?, final report?) => report(
+              toggledValues(options, chosen, item.value),
+            ),
+            _ => onChanged(item.value),
+          },
         ),
     ],
   );
+}
+
+/// [values] with [option] added, or taken away if it is there, in the options' order: the order
+/// a select of several reports, whatever order they were chosen in.
+@visibleForTesting
+Set<T> toggledValues<T>(
+  List<SelectOption<T>> options,
+  Set<T> values,
+  T option,
+) {
+  final next = values.contains(option)
+      ? values.difference({option})
+      : values.union({option});
+  return {
+    for (final item in options)
+      if (next.contains(item.value)) item.value,
+  };
 }
 
 class ChoiceField extends StatelessWidget {
@@ -214,6 +276,7 @@ class _ChoiceEntry {
     this.danger = false,
     this.selected = false,
     this.radio = false,
+    this.checkbox = false,
     this.disabled = false,
   }) : separator = false;
   const _ChoiceEntry.separator()
@@ -224,10 +287,12 @@ class _ChoiceEntry {
       danger = false,
       selected = false,
       radio = false,
+      checkbox = false,
       disabled = true,
       onSelected = null;
 
-  final bool separator, danger, selected, radio, disabled;
+  /// A [checkbox] entry is one of several that can be chosen: choosing it leaves the list open.
+  final bool separator, danger, selected, radio, checkbox, disabled;
   final String label;
   final String? description;
   final IconName? icon;
@@ -242,13 +307,14 @@ class _ChoiceRow extends StatelessWidget {
     this.danger = false,
     this.selected = false,
     this.radio = false,
+    this.checkbox = false,
     this.focusNode,
     required this.onPressed,
   });
   final String label;
   final String? description;
   final IconName? icon;
-  final bool danger, selected, radio;
+  final bool danger, selected, radio, checkbox;
   final FocusNode? focusNode;
   final VoidCallback? onPressed;
   @override
@@ -271,10 +337,14 @@ class _ChoiceRow extends StatelessWidget {
       label: label,
       hint: description,
       onTap: onPressed,
-      role: radio ? SemanticsRole.menuItemRadio : SemanticsRole.menuItem,
-      checked: radio ? selected : null,
+      role: checkbox
+          ? SemanticsRole.menuItemCheckbox
+          : radio
+          ? SemanticsRole.menuItemRadio
+          : SemanticsRole.menuItem,
+      checked: radio || checkbox ? selected : null,
       enabled: !disabled,
-      selected: !radio && selected ? true : null,
+      selected: !radio && !checkbox && selected ? true : null,
       child: Pressable(
         focusNode: focusNode,
         onPressed: onPressed,
@@ -416,11 +486,13 @@ class _ChoicesState extends State<_Choices> {
                 selected: widget.entries[i].selected,
                 danger: widget.entries[i].danger,
                 radio: widget.entries[i].radio,
+                checkbox: widget.entries[i].checkbox,
                 focusNode: nodes?[i],
                 onPressed: widget.entries[i].disabled
                     ? null
                     : () {
-                        _close();
+                        // Several are chosen one after another, so the list stays open.
+                        if (!widget.entries[i].checkbox) _close();
                         widget.entries[i].onSelected?.call();
                       },
               ),

@@ -274,6 +274,78 @@ export const CASES: readonly Case[] = [
     ],
   },
   {
+    name: "links",
+    title: "Links",
+    description:
+      "A link that sends an action, an external one that opens its address in a new tab, and a disabled one.",
+    messages: [
+      surface("links"),
+      components("links", [
+        column("root", ["intro", "terms", "courier", "invoice"]),
+        { id: "intro", component: "Text", text: "The parcel is on its way." },
+        {
+          id: "terms",
+          component: "Link",
+          label: "Read the delivery terms",
+          onPress: event("terms"),
+        },
+        {
+          id: "courier",
+          component: "Link",
+          label: "Track it on the courier's site",
+          href: "https://example.com/track",
+          external: true,
+        },
+        {
+          id: "invoice",
+          component: "Link",
+          label: "Download the invoice",
+          disabled: true,
+          onPress: event("invoice"),
+        },
+      ]),
+    ],
+    screen: [
+      { role: "link", name: "Read the delivery terms" },
+      { role: "link", name: "Track it on the courier's site" },
+      { role: "link", name: "Download the invoice" },
+    ],
+    steps: [{ click: { role: "link", name: "Read the delivery terms" } }],
+    actions: [{ name: "terms", context: {} }],
+  },
+  {
+    name: "results",
+    title: "Pages of results",
+    description:
+      "A pagination bound to the data model: the steps and the pages write the page to show, which the agent reads to send the next results.",
+    messages: [
+      surface("results", { results: { page: 1 } }),
+      components("results", [
+        column("root", ["summary", "pages"]),
+        { id: "summary", component: "Text", text: "118 orders, 10 to a page." },
+        { id: "pages", component: "Pagination", count: 12, value: path("/results/page") },
+      ]),
+    ],
+    screen: [
+      { role: "navigation", name: "Pagination" },
+      { role: "button", name: "Previous page" },
+      { role: "button", name: "1", exact: true },
+      { role: "button", name: "12", exact: true },
+      { role: "button", name: "Next page" },
+    ],
+    steps: [
+      { click: { role: "button", name: "Next page" } },
+      { click: { role: "button", name: "Next page" } },
+      { click: { role: "button", name: "12", exact: true } },
+    ],
+    after: [
+      { role: "button", name: "10", exact: true },
+      { role: "button", name: "2", exact: true, absent: true },
+    ],
+    actions: [],
+    data: { "/results/page": 12 },
+  },
+  {
     name: "settings",
     title: "Choices",
     description:
@@ -514,6 +586,90 @@ export const CASES: readonly Case[] = [
     after: [{ role: "dialog", name: "Delete the album?", absent: true }],
     actions: [{ name: "closed", context: {} }],
     data: { "/dialog/open": false },
+  },
+  {
+    name: "share",
+    title: "A popover",
+    description:
+      "A popover beside the button that opens it, its open flag bound: the person opens it, sees what it holds, and closes it with Escape, and the flag is written back each time.",
+    messages: [
+      surface("share", { share: { open: false } }),
+      components("share", [
+        {
+          id: "root",
+          component: "Popover",
+          title: "Share the album",
+          open: path("/share/open"),
+          trigger: "share_button",
+          children: ["share_note", "copy"],
+        },
+        { id: "share_button", component: "Button", label: "Share" },
+        {
+          id: "share_note",
+          component: "Text",
+          text: "Everyone with the link can see its 24 photos.",
+        },
+        { id: "copy", component: "Button", label: "Copy the link", onPress: event("copy") },
+      ]),
+    ],
+    screen: [
+      { role: "button", name: "Share", expanded: false },
+      { role: "dialog", name: "Share the album", absent: true },
+    ],
+    steps: [
+      { click: { role: "button", name: "Share" } },
+      { see: { role: "dialog", name: "Share the album" } },
+      { click: { role: "button", name: "Copy the link" } },
+      { press: "Escape" },
+    ],
+    after: [
+      { role: "dialog", name: "Share the album", absent: true },
+      { role: "button", name: "Share", expanded: false },
+    ],
+    actions: [{ name: "copy", context: {} }],
+    data: { "/share/open": false },
+  },
+  {
+    name: "reminders",
+    title: "A select of several",
+    description:
+      "A select with `multiple`, its values bound: the person adds a day and takes one away with the list open, then sends the days with an action, which the agent reads in the options' order.",
+    messages: [
+      surface("reminders", { reminders: { days: ["mon", "thu"] } }),
+      components("reminders", [
+        column("root", ["days", "save"]),
+        {
+          id: "days",
+          component: "Select",
+          label: "Reminder days",
+          multiple: true,
+          values: path("/reminders/days"),
+          options: [
+            { value: "mon", label: "Monday" },
+            { value: "tue", label: "Tuesday" },
+            { value: "wed", label: "Wednesday" },
+            { value: "thu", label: "Thursday" },
+          ],
+        },
+        {
+          id: "save",
+          component: "Button",
+          label: "Save",
+          onPress: event("save", { days: path("/reminders/days") }),
+        },
+      ]),
+    ],
+    screen: [{ role: "button", name: "Monday, Thursday Reminder days", expanded: false }],
+    steps: [
+      { click: { role: "button", name: "Monday, Thursday Reminder days" } },
+      { click: { role: "option", name: "Tuesday" } },
+      { click: { role: "option", name: "Monday" } },
+      { press: "Escape" },
+      { click: { role: "button", name: "Save" } },
+    ],
+    after: [{ role: "button", name: "Tuesday, Thursday Reminder days", expanded: false }],
+    actions: [{ name: "save", context: { days: ["tue", "thu"] } }],
+    data: { "/reminders/days": ["tue", "thu"] },
   },
   {
     name: "library",

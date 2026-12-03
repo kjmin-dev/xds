@@ -759,6 +759,58 @@ export const COMPONENTS: Component[] = [
     preview: "Chips",
   },
   {
+    slug: "link",
+    name: "Link",
+    summary: "Text that takes the person somewhere: another view of the app, a page or a site.",
+    guidance: [
+      "Use a link to go somewhere, and a `Button` to do something that changes data.",
+      "It takes the type of the text around it, so it can sit inside a sentence. It is always underlined in the accent color, so it does not depend on color alone.",
+      "With `href` it is a native link the browser follows. Without one it is a button that assistive technology hears as a link, for a view the app moves to itself in `onPress`.",
+      '`external` opens the address in a new tab that cannot reach back to the page (`rel="noopener noreferrer"`) and shows the external-link icon after the text.',
+      "A disabled link keeps its underline, takes no focus and ignores presses.",
+    ],
+    example: `import { Link, Text } from "@acme/ui";
+
+<Text>
+  By signing up you agree to the <Link onPress={showTerms}>terms of service</Link> and the{" "}
+  <Link href="https://example.com/privacy" external>privacy policy</Link>.
+</Text>
+<Link href="/settings">Settings</Link>
+<Link href="/reports" disabled>Reports</Link>`,
+    exampleLanguage: "tsx",
+    props: [
+      {
+        name: "children",
+        type: "ReactNode",
+        description: "Required. The text, which names the link.",
+      },
+      {
+        name: "href",
+        type: "string",
+        description:
+          "The address the browser follows. Leave it out for a link that only calls `onPress`.",
+      },
+      {
+        name: "onPress",
+        type: "() => void",
+        description: "Called on a press, before the browser follows `href`.",
+      },
+      {
+        name: "external",
+        type: "boolean",
+        description: "Opens in a new tab and shows the external-link icon.",
+      },
+      { name: "disabled", type: "boolean", description: "" },
+      {
+        name: "ref",
+        type: "Ref<HTMLAnchorElement & HTMLButtonElement>",
+        description: "The native element: an `<a>`, or a `<button>` without `href`.",
+      },
+    ],
+    demo: "web",
+    preview: "Typography",
+  },
+  {
     slug: "chip-bar",
     name: "ChipBar",
     summary: "Horizontally scrolling single-row container for filter chips.",
@@ -825,6 +877,92 @@ export const COMPONENTS: Component[] = [
     preview: "Tabs",
   },
   {
+    slug: "breadcrumb",
+    name: "Breadcrumb",
+    summary: "Where the current view sits in the app, as a trail of links to the places above it.",
+    guidance: [
+      "Use it in an app whose views nest more than two levels deep, above the view's title. It does not replace the back button or the sidebar.",
+      'Every place but the last is a `Link`. The last is the current view, which is not a link and is marked `aria-current="page"`.',
+      "It is a navigation landmark named by `label`, or by `breadcrumb` from `Labels`.",
+      "A long trail wraps between places, never between a place and the chevron after it. The chevron mirrors in a right-to-left layout.",
+      "On Flutter a place has no address: the app opens it in its `onPressed`.",
+    ],
+    example: `import { Breadcrumb } from "@acme/ui";
+
+<Breadcrumb
+  items={[
+    { label: "Home", href: "/" },
+    { label: "Projects", onPress: () => navigate("/projects") },
+    { label: "Website redesign" },
+  ]}
+/>`,
+    exampleLanguage: "tsx",
+    props: [
+      {
+        name: "items",
+        type: "{ label: string; href?: string; onPress?: () => void }[]",
+        description:
+          "Required. The places from the top of the app down to the current one, which is the last; its `href` and `onPress` are not used.",
+      },
+      {
+        name: "label",
+        type: "string",
+        description: "Names the landmark. Defaults to `breadcrumb` from `Labels`.",
+      },
+    ],
+    demo: "web",
+    preview: "Navigation",
+  },
+  {
+    slug: "pagination",
+    name: "Pagination",
+    summary: "Moves through a list split into pages.",
+    guidance: [
+      "Use it for results or records that come a page at a time. A list that grows as it scrolls needs none.",
+      "It shows the first and the last pages and the page shown, with an ellipsis for those left out: five pages at most, so the row keeps its width and fits a phone held upright. Near either end the three pages there are shown, so an ellipsis never stands for a single page.",
+      'The page shown is outlined as well as tinted, and marked `aria-current="page"`.',
+      "A step with no page to go to is unavailable (`aria-disabled`) but stays in the tab order, so the focus is not lost at either end. Its chevron mirrors in a right-to-left layout.",
+      "It is a navigation landmark named by `label`, or by `pagination` from `Labels`; the steps take `previousPage` and `nextPage`.",
+    ],
+    example: `import { Pagination } from "@acme/ui";
+
+<Pagination count={12} value={page} onChange={setPage} />
+<Pagination count={12} defaultValue={1} label="Search results" />`,
+    exampleLanguage: "tsx",
+    props: [
+      { name: "count", type: "number", description: "Required. How many pages there are." },
+      {
+        name: "value",
+        type: "number",
+        description:
+          "The page shown, from 1. Given, the app keeps it; otherwise the pagination keeps its own.",
+      },
+      { name: "defaultValue", type: "number", description: "The first page shown. Defaults to 1." },
+      {
+        name: "onChange",
+        type: "(value: number) => void",
+        description: "Called with the page to show.",
+      },
+      {
+        name: "label",
+        type: "string",
+        description: "Names the landmark. Defaults to `pagination` from `Labels`.",
+      },
+      {
+        name: "previousLabel",
+        type: "string",
+        description: "Names the step back. Defaults to `previousPage` from `Labels`.",
+      },
+      {
+        name: "nextLabel",
+        type: "string",
+        description: "Names the step on. Defaults to `nextPage` from `Labels`.",
+      },
+    ],
+    demo: "web",
+    preview: "Navigation",
+  },
+  {
     slug: "menu",
     name: "Menu",
     summary: "Contextual action list anchored to a trigger control.",
@@ -865,6 +1003,68 @@ export const COMPONENTS: Component[] = [
         name: "align",
         type: '"start" | "end"',
         description: "The edge of the trigger the menu lines up with. Defaults to `start`.",
+      },
+    ],
+    demo: "web",
+    preview: "Menu",
+  },
+  {
+    slug: "popover",
+    name: "Popover",
+    summary: "A surface that opens beside the control that opens it.",
+    guidance: [
+      "Use it for details or a short task that do not need the whole screen: a few lines of text, a short form, an action or two. A list of actions is a `Menu`, and a question that must be answered before anything else is a `Dialog`.",
+      "It is a dialog named by its `title`, and not modal: the page behind it stays as it was. As it opens the focus moves to it, so a screen reader reads its title first.",
+      "Escape, a press outside and its close button close it, and the focus goes back to the trigger. The close button is named by `closeLabel`, or by `close` from `Labels`.",
+      'It opens below its trigger, or above with `placement="top"`, and on the other side when there is no room.',
+      "Where fingers are used (React Native, Compose on a phone, Flutter) it opens as a bottom sheet titled with `title` instead: a surface beside a control leaves too little room for a finger, and the keyboard hides it as soon as a field in it takes the focus.",
+      "Without `open` it keeps its own, from `defaultOpen`; given `open`, the app keeps it and changes it in `onOpenChange`.",
+    ],
+    example: `import { Button, Popover, Text } from "@acme/ui";
+
+<Popover
+  title="Share the report"
+  trigger={<Button iconStart="share-2">Share</Button>}
+  open={sharing}
+  onOpenChange={setSharing}
+>
+  <Text variant="detail" tone="secondary">Everyone with the link can read the report.</Text>
+  <Button variant="primary" onPress={copyLink}>Copy the link</Button>
+</Popover>`,
+    exampleLanguage: "tsx",
+    props: [
+      {
+        name: "trigger",
+        type: "ReactNode",
+        description: "Required. The control that opens it: a Button or an IconButton.",
+      },
+      { name: "title", type: "string", description: "Required. Names it, and stands at its top." },
+      { name: "children", type: "ReactNode", description: "What it holds, under its title." },
+      {
+        name: "placement",
+        type: '"bottom" | "top"',
+        description:
+          "The side of the trigger it opens on, where there is room. Defaults to `bottom`.",
+      },
+      {
+        name: "closeLabel",
+        type: "string",
+        description: "Names the close button. Defaults to `close` from `Labels`.",
+      },
+      {
+        name: "open",
+        type: "boolean",
+        description: "Whether it is open. Given, the app keeps it; otherwise it keeps its own.",
+      },
+      {
+        name: "defaultOpen",
+        type: "boolean",
+        description: "Whether it starts open. Defaults to false.",
+      },
+      {
+        name: "onOpenChange",
+        type: "(open: boolean) => void",
+        description: "Called with whether it is open, as it opens and closes.",
       },
     ],
     demo: "web",
@@ -962,6 +1162,46 @@ export const COMPONENTS: Component[] = [
         type: "number",
         description:
           "Auto-dismiss delay in milliseconds. Defaults to `5000`; `0` disables auto-dismiss.",
+      },
+    ],
+    demo: "web",
+    preview: "Toast",
+  },
+  {
+    slug: "toast-queue",
+    name: "ToastQueue",
+    summary: "Shows the app's toasts one at a time, in the order they were raised.",
+    guidance: [
+      "Use where toasts can be raised close together, such as one per item of a bulk action, or from parts of the app that do not know of each other. A single `Toast` is enough where only one can be raised at a time.",
+      "The app keeps the list: add a toast with `queueToast` and take it out in `onClose`. The queue shows the first, and the next `motion.duration.normal` after the one before has gone, so each is read and announced as a message of its own.",
+      "`queueToast` keeps at most three waiting, the oldest making way for a new one, and a toast that says what the last to wait says takes its place: a toast that waited too long no longer says what just happened.",
+      "Each toast is a `Toast`: it stays for its own `duration`, its timer pauses under the pointer and the focus on the web, and its action closes it.",
+    ],
+    example: `import { queueToast, type QueuedToast, ToastQueue } from "@acme/ui";
+
+const [toasts, setToasts] = useState<QueuedToast[]>([]);
+const archive = (report: Report) =>
+  setToasts((toasts) =>
+    queueToast(toasts, { id: report.id, message: \`\${report.name} is archived.\` }),
+  );
+
+<ToastQueue
+  toasts={toasts}
+  onClose={(id) => setToasts((toasts) => toasts.filter((toast) => toast.id !== id))}
+/>`,
+    exampleLanguage: "tsx",
+    props: [
+      {
+        name: "toasts",
+        type: "QueuedToast[]",
+        description:
+          "Required. The toasts to show, oldest first: each an `id`, a `message`, and an optional `action` and `duration`, as Toast takes them.",
+      },
+      {
+        name: "onClose",
+        type: "(id: string | number) => void",
+        description:
+          "Required. Called with a toast's id when its time is up or its action ran. Take it out of `toasts`.",
       },
     ],
     demo: "web",
@@ -1122,13 +1362,14 @@ export const COMPONENTS: Component[] = [
   {
     slug: "select",
     name: "Select",
-    summary: "Dropdown field for choosing one option from a long list.",
+    summary: "Dropdown field for choosing one option, or several, from a long list.",
     guidance: [
       "When closed, it matches `TextField` with a visible label and a description or error beneath the box.",
       "When opened, the listbox matches the trigger width and marks the active option with a checkmark.",
       "Selecting an option calls `onChange` and closes the list; clicking outside or pressing Escape also closes it.",
       "Exposes listbox ARIA state. On the web, arrow keys navigate options, typing jumps by prefix, and Enter selects.",
-      "For two to six options that should stay visible, use `RadioGroup`.",
+      "With `multiple`, any number of options can be chosen: each choice adds an option or takes it away, the list stays open until the person closes it, and `onValuesChange` gets the chosen values in the options' order. The field shows their labels joined by commas, and the listbox says that several can be chosen.",
+      "For two to six options that should stay visible, use `RadioGroup`; for a few that can all be chosen, Checkboxes or a `ChipBar`.",
     ],
     example: `import { Select } from "@acme/ui";
 
@@ -1165,6 +1406,24 @@ export const COMPONENTS: Component[] = [
       { name: "error", type: "string | undefined", description: "" },
       { name: "name", type: "string", description: "The name the choice is submitted under." },
       { name: "disabled", type: "boolean", description: "" },
+      {
+        name: "multiple",
+        type: "boolean",
+        description:
+          "Lets the person choose any number of options, with `values` in place of `value`.",
+      },
+      {
+        name: "values",
+        type: "readonly Value[]",
+        description:
+          "The chosen options of a select with `multiple`. Leave it out for one that keeps its own, from `defaultValues`.",
+      },
+      {
+        name: "onValuesChange",
+        type: "(values: Value[]) => void",
+        description:
+          "Called with the chosen options of a select with `multiple`, in the options' order.",
+      },
     ],
     demo: "web",
     preview: "Controls",

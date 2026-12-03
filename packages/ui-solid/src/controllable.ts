@@ -8,7 +8,9 @@ import { type Accessor, createEffect, createSignal, untrack } from "solid-js";
  * `defaultValue`. Either way a change goes to `onChange`, read when the change comes. The state
  * is a plain value, never a function, which a signal would take for an update.
  */
-export function createControllable<T extends string | number | boolean | undefined>(options: {
+export function createControllable<
+  T extends string | number | boolean | undefined | readonly string[],
+>(options: {
   controlled: Accessor<boolean>;
   value: Accessor<T>;
   defaultValue: Accessor<T>;

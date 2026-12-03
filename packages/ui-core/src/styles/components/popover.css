@@ -1,0 +1,97 @@
+/*
+ * Popover: Zag's popover machine. A surface that opens beside the control that opens it, with a
+ * title, a close button and whatever the app puts in it: a short form, details, actions. It is
+ * not modal: a press outside, Escape or the close button closes it, and the focus goes back to
+ * the trigger.
+ *
+ * Parts: `.acme-popover__trigger` (added to the Button or IconButton that opens it),
+ * `.acme-popover__positioner` (placed by Zag), `.acme-popover` (the surface,
+ * role="dialog"), `__header`, `__title`, `__close` and `__body`.
+ * States: `[aria-expanded="true"]` on the trigger while open, `[data-state="open"|"closed"]` and `[data-placement]` on the surface.
+ */
+@layer components {
+  /* The trigger stays pressed while its popover is open, which ties the popover to the control
+     it came from, as a menu's does. */
+  .acme-popover__trigger[aria-expanded="true"] {
+    background-color: var(--button-bg-pressed);
+  }
+
+  .acme-popover__positioner {
+    z-index: var(--acme-layer-overlay);
+  }
+
+  .acme-popover {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-2);
+    /* Six times `space.12`: room for a short form or a few lines of text. */
+    width: min(calc(6 * var(--acme-space-12)), calc(100svw - 2 * var(--acme-space-4)));
+    max-height: var(--available-height);
+    padding: var(--acme-space-4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: var(--acme-border-width-thin) solid var(--acme-color-popover-border);
+    border-radius: var(--acme-radius-lg);
+    background: var(--acme-color-popover-background);
+    color: var(--acme-color-popover-text);
+    box-shadow: var(--acme-shadow-raised);
+    outline: none;
+    font-size: var(--acme-typography-body-size);
+    line-height: var(--acme-typography-body-line-height);
+    transform-origin: var(--transform-origin);
+  }
+
+  .acme-popover[data-state="open"] {
+    animation: acme-popover-in var(--acme-motion-duration-fast) var(--acme-motion-easing-standard);
+  }
+
+  .acme-popover[data-state="closed"] {
+    animation: acme-popover-out var(--acme-motion-duration-fast) var(--acme-motion-easing-standard)
+      forwards;
+  }
+
+  @keyframes acme-popover-in {
+    from {
+      opacity: 0;
+      transform: scale(var(--acme-motion-press-scale));
+    }
+  }
+
+  @keyframes acme-popover-out {
+    to {
+      opacity: 0;
+      transform: scale(var(--acme-motion-press-scale));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .acme-popover[data-state] {
+      animation: none;
+    }
+  }
+
+  .acme-popover__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--acme-space-2);
+    /* The close button's own room around its icon, so its icon lines up with the edge. */
+    margin-inline-end: calc(-1 * var(--acme-space-2));
+    margin-block: calc(-1 * var(--acme-space-1));
+  }
+
+  .acme-popover__title {
+    margin: 0;
+    color: var(--acme-color-popover-title);
+    font-size: var(--acme-typography-heading-size);
+    font-weight: var(--acme-typography-heading-weight);
+    line-height: var(--acme-typography-heading-line-height);
+    letter-spacing: var(--acme-typography-heading-letter-spacing);
+  }
+
+  .acme-popover__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-3);
+  }
+}

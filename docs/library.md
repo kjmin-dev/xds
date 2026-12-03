@@ -101,7 +101,7 @@ An app reaches for the first layer that does what it needs. Each layer is narrow
 | 3. Foundation | The scales every component reads: corner radius, type families and type scale, density (control heights and spacing), motion durations and easing, elevation | Token values | Parity between clients. Legibility at extreme values is the app's to check |
 | 4. Semantic colors | Individual color roles (surface, text, border, status colors) in either mode | Token values | Parity. Contrast only if the theme is checked again |
 | 5. Component tokens | One component's own colors and sizes | Token values | Parity. Contrast only if checked again |
-| 6. Component defaults | Which variant, size or tone a component takes when the app passes none | A setting per component | All |
+| 6. Component defaults | Which variant, size or tone a component takes when the app passes none, and the names it gives its own parts (`Labels`), in the app's language | A setting per component, or per label | All |
 | 7. Instance | Layout around a component, and the platform's own styling hook on a component or one of its parts | Per use | The component's behavior and accessibility. The look is the app's |
 | 8. Eject | Anything in one component | `xds eject <component>`: its sources in the app | None for that component: the app owns its sources. The other components keep theirs |
 

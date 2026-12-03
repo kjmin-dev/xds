@@ -29,6 +29,7 @@
   import { controllable, followFormReset } from "./controllable.svelte.ts";
   import { keepValue } from "./controlled.ts";
   import Icon from "./Icon.svelte";
+  import { useLabels } from "./labels.svelte.ts";
 
   // `value` stays in the rest, where whether it is given at all can be asked.
   let {
@@ -46,6 +47,8 @@
     style,
     ...rest
   }: SearchFieldProps = $props();
+
+  const labels = useLabels();
 
   const control = controllable(
     () => rest,
@@ -125,7 +128,7 @@
       <span class="acme-text-field__slot acme-text-field__slot--trailing">
         <button
           type="button"
-          aria-label={clearLabel ?? "Clear"}
+          aria-label={clearLabel ?? labels().clear}
           onclick={() => {
             control.set("");
             // The control is about to disappear, and focus would be lost with it.

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { GlassMaterial, type Surface } from "./Glass";
 import { Icon } from "./Icon.tsx";
+import { useLabels } from "./labels.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors, useControl } from "./theme.ts";
@@ -11,7 +12,7 @@ export type TopBarProps = {
   title: string;
   /** Shows a back button. Leave it out on a screen that is not reached from another. */
   onBack?: () => void;
-  /** What a screen reader says for the back button. */
+  /** What a screen reader says for the back button: `back` of `Labels`. */
   backLabel?: string;
   /** An action at the far end, such as a ghost button. */
   trailing?: ReactNode;
@@ -27,12 +28,14 @@ export type TopBarProps = {
 export function TopBar({
   title,
   onBack,
-  backLabel = "Back",
+  backLabel: givenBackLabel,
   trailing,
   surface = "solid",
   style,
 }: TopBarProps) {
   const styles = useStyles();
+  const labels = useLabels();
+  const backLabel = givenBackLabel ?? labels.back;
   const control = useControl();
   const colors = useColors();
   const content = (

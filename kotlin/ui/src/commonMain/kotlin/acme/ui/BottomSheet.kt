@@ -136,6 +136,8 @@ internal fun BottomSheet(
     if (!present) return
 
     val requestDismiss by rememberUpdatedState(onDismiss)
+    // What a screen reader says for the action that closes the sheet.
+    val closeLabel = LocalLabels.current.close
     val isReduced by rememberUpdatedState(reduced)
     val dismissVelocityPx by rememberUpdatedState(with(LocalDensity.current) { DismissVelocity.toPx() })
     WindowLayer(onDismiss = { requestDismiss() }) {
@@ -229,7 +231,7 @@ internal fun BottomSheet(
                         )
                         .semantics {
                             if (title != null) paneTitle = title
-                            dismiss { requestDismiss(); true }
+                            dismiss(label = closeLabel) { requestDismiss(); true }
                         }
                         .focusRequester(focus)
                         .focusable(),

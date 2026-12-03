@@ -13,6 +13,7 @@ import type { ReactNode } from "react";
 import { Button } from "./Button.tsx";
 import { useDefaults } from "./Defaults.tsx";
 import { IconButton } from "./IconButton.tsx";
+import { useLabels } from "./Labels.tsx";
 import type { RootProps } from "./root.ts";
 
 export type { BannerTone } from "@acme/ui-core";
@@ -36,7 +37,9 @@ export type BannerProps = BannerBaseProps &
  */
 export function Banner(props: BannerProps) {
   const defaults = useDefaults("Banner");
-  const { title, action, onDismiss, dismissLabel = "Dismiss", className, style, children } = props;
+  const labels = useLabels();
+  const { title, action, onDismiss, className, style, children } = props;
+  const dismissLabel = props.dismissLabel ?? labels.dismiss;
   const tone = props.tone ?? defaults.tone;
   return (
     <div

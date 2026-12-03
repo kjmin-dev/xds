@@ -11,6 +11,7 @@ import {
 import { Button } from "./Button.tsx";
 import { useDefaults } from "./defaults.ts";
 import { IconButton } from "./IconButton.tsx";
+import { useLabels } from "./labels.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { type Colors, themed, useColors } from "./theme.ts";
@@ -49,7 +50,7 @@ export function Banner({
   title,
   action,
   onDismiss,
-  dismissLabel = "Dismiss",
+  dismissLabel: givenDismissLabel,
   children,
   style,
 }: {
@@ -62,7 +63,7 @@ export function Banner({
    * dismissal means.
    */
   onDismiss?: () => void;
-  /** What a screen reader says for the close button. */
+  /** What a screen reader says for the close button: `dismiss` of `Labels`. */
   dismissLabel?: string;
   children: ReactNode;
   /** Put on the component's root view, after its own style. */
@@ -70,6 +71,8 @@ export function Banner({
 }) {
   const defaults = useDefaults("Banner");
   const tone = givenTone ?? defaults.tone ?? "info";
+  const labels = useLabels();
+  const dismissLabel = givenDismissLabel ?? labels.dismiss;
 
   const styles = useStyles();
   const colors = useColors();

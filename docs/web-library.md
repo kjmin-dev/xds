@@ -88,6 +88,16 @@ An option passed to the component wins over the closest `Defaults`. A `Defaults`
 | Thumbnail | `ratio` |
 | MediaCard | `layout` |
 
+### Labels
+
+```tsx
+<Labels value={{ dismiss: "닫기", clear: "지우기", previousMonth: "이전 달", nextMonth: "다음 달" }}>
+  <App />
+</Labels>
+```
+
+`Labels` gives the components inside it the names of their own parts in the app's language: a Banner's dismiss button, a SearchField's clear button, a date picker's month buttons and the ends of a range. A label passed to a component wins over the closest `Labels`, and a `Labels` inside another replaces only the labels it names. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client: `close`, `back`, `dismiss`, `clear`, `previousMonth`, `nextMonth`, `start`, `end` and `done`. Each library has it under the same name (`<Labels :value>` in Vue).
+
 ### Parts
 
 Each component's root element has the class `xds-` followed by the component name in kebab case: `xds-button`, `xds-icon-button`, `xds-date-range-picker`. For an overlay, the root element is its surface: the dialog panel, the menu, the tooltip, or the toast. Components with their own stylesheet also have documented inner parts, which follow the BEM naming pattern (`xds-dialog__title`, `xds-select__trigger`). States are visible through the native pseudo-classes, the `aria-*` attributes and Zag.js's `data-state`. Anything else, including the Tailwind utilities on an element, is internal and can change in any release.

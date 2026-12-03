@@ -87,6 +87,16 @@ The font families of a theme file do not apply: the components draw with the pla
 
 An option passed to the component wins over the closest `Defaults`. A `Defaults` inside another replaces only the options it names. The defaults apply to the app's own components. The parts a component draws itself, such as a card's title or a banner's action button, keep their look. The components and options are those of the web libraries: Button and IconButton (`variant`, `size`), Text (`variant`, `tone`), Badge and Banner (`tone`), Avatar, AvatarStack, Icon and Spinner (`size`), Skeleton (`shape`), Thumbnail (`ratio`) and MediaCard (`layout`).
 
+### Labels
+
+```tsx
+<Labels value={{ close: "닫기", back: "뒤로", dismiss: "닫기", done: "완료" }}>
+  <App />
+</Labels>
+```
+
+`Labels` gives the components inside it the names of their own parts in the app's language: a sheet's close button, which the sheets of Select, Menu and the date pickers take too, a TopBar's back button, a Banner's dismiss button, a SearchField's clear button, a DatePicker's month buttons, and a DateRangePicker's ends and its Done button. A label passed to a component wins over the closest `Labels`, and a `Labels` inside another replaces only the labels it names. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client: `close`, `back`, `dismiss`, `clear`, `previousMonth`, `nextMonth`, `start`, `end` and `done`.
+
 ## How the package is built and checked
 
 `node npm/react-native/build.ts` builds the package into `npm/dist/react-native/package`. It:
@@ -108,9 +118,9 @@ Each app is type-checked with its own TypeScript and bundled by Metro for iOS an
 - the React Native 0.86 app's screens with the React Native 0.88 app's;
 - both with the default theme and with a custom theme ([`npm/web/consumer/brand.json`](../npm/web/consumer/brand.json)). The library's apps apply it with the value `xds export-theme --format react-native` writes. The scaffolded app applies it with its token build. The check fails if the custom theme changes none of the library's screens.
 
-A screen is taken once the app has drawn its first frame, the system's splash window is gone and two pictures in a row are the same. A pair that differs is taken again, twice at most, before it counts. Nothing is built or drawn for iOS: Metro bundles every app for iOS, and the native module's iOS half is the one the scaffolded app builds.
+A screen is taken once the app has drawn its first frame, the system's splash window is gone, two pictures in a row are the same and the status bar is System UI's demo mode, as in the [Compose library's check](compose-library.md). A screen whose pictures differ is taken again, twice at most, and passes when any picture of the one app is the same as any picture of the other. The log says where each difference is, and a job whose screens differ keeps every picture of them as an artifact of the run. Nothing is built or drawn for iOS: Metro bundles every app for iOS, and the native module's iOS half is the one the scaffolded app builds.
 
-CI runs this check for every change that can reach the package, up to the bundles (`--skip-android`). The release workflow runs it whole and publishes the package only after it passes.
+CI runs this check for every change that can reach the package, up to the bundles (`--skip-android`). `--app expo` or `--app bare` (the two apps without Expo) and `--theme default` or `--theme brand` narrow a run to some of the apps and themes; a run with the custom theme alone draws the library's app with the default theme too, until a screen differs, so it still fails when the theme changes nothing. The release workflow builds the package once, runs the whole check as four jobs at the same time, one for each app and theme, on the files it built, and publishes those files only after all four pass. Most of the check is the emulator's pictures, which one job took more than an hour to draw.
 
 ## Rendering
 

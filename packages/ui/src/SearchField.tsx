@@ -8,6 +8,7 @@ import {
 import { type FocusEvent, type Ref, useRef } from "react";
 import { composeRefs, useControllable, useFormReset } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
+import { useLabels } from "./Labels.tsx";
 import type { RootProps } from "./root.ts";
 
 export type SearchFieldProps = SearchFieldBaseProps &
@@ -44,10 +45,11 @@ export function SearchField(props: SearchFieldProps) {
     placeholder,
     disabled = false,
     readOnly = false,
-    clearLabel = "Clear",
+    clearLabel,
     className,
     style,
   } = props;
+  const labels = useLabels();
   const controlled = isControlled(props, "value");
   const [current, setValue, reset] = useControllable(controlled, given, defaultValue, onChange);
   // Given as `undefined`, the value holds the field empty: React leaves an input whose value is
@@ -101,7 +103,7 @@ export function SearchField(props: SearchFieldProps) {
           <span className="acme-text-field__slot acme-text-field__slot--trailing">
             <button
               type="button"
-              aria-label={clearLabel}
+              aria-label={clearLabel ?? labels.clear}
               onClick={() => {
                 setValue("");
                 // The control is about to disappear, and focus would be lost with it.

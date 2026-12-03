@@ -45,6 +45,7 @@ import * as datePicker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
 import Icon from "./Icon.vue";
+import { useLabels } from "./labels.ts";
 import { useModalPopover } from "./modal-popover.ts";
 import Portal from "./Portal.vue";
 import { usePresence } from "./presence.ts";
@@ -65,6 +66,7 @@ const emit = defineEmits<{ "update:value": [value: DateRange] }>();
 const id = useId();
 const ids = datePickerIds(id);
 const locale = computed(() => datePickerLocale(props.locale));
+const labels = useLabels();
 // A start alone while the end is chosen; null while the calendar shows the chosen range.
 const draft = shallowRef<RangeDraft | null>(null);
 const months = ref(1);
@@ -79,12 +81,13 @@ const service = useMachine(
       onDraft: (next) => (draft.value = next),
       onChange: (value) => emit("update:value", value),
       gutter: readCssPx(null, "--acme-space-1", space[1]),
+      labels: labels.value,
     }),
   ),
 );
 const api = computed(() => datePicker.connect(service, normalizeProps));
 const invalid = computed(() => props.error !== undefined);
-const summary = computed(() => rangeSummary(shown.value, props, locale.value));
+const summary = computed(() => rangeSummary(shown.value, props, locale.value, labels.value));
 const views = computed(() => rangeMonthViews(api.value, months.value));
 // Spread over Zag's, so that `aria-label: undefined` takes Zag's English name away, which
 // mergeProps would keep.

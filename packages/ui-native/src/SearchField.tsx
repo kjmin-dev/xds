@@ -8,6 +8,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { Icon } from "./Icon.tsx";
+import { useLabels } from "./labels.ts";
 import { themed, useColors, useControl, useTheme } from "./theme.ts";
 
 export type SearchFieldProps = {
@@ -19,7 +20,7 @@ export type SearchFieldProps = {
   label: string;
   placeholder?: string;
   disabled?: boolean;
-  /** What a screen reader says for the button that empties the field. */
+  /** What a screen reader says for the button that empties the field: `clear` of `Labels`. */
   clearLabel?: string;
   /** Put on the component's root view, after its own style. */
   style?: StyleProp<ViewStyle>;
@@ -39,10 +40,12 @@ export function SearchField({
   label,
   placeholder,
   disabled = false,
-  clearLabel = "Clear",
+  clearLabel: givenClearLabel,
   style,
 }: SearchFieldProps) {
   const styles = useStyles();
+  const labels = useLabels();
+  const clearLabel = givenClearLabel ?? labels.clear;
   const { border, space } = useTheme();
   const control = useControl();
   const colors = useColors();

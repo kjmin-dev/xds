@@ -42,7 +42,7 @@ class BannerAction(val label: String, val onClick: () -> Unit)
  * @param action Drawn as a button under the message.
  * @param onDismiss Shows a close button and is called when it is pressed. The banner does not
  *   hide itself: stop composing it.
- * @param dismissLabel Names the close button for a screen reader.
+ * @param dismissLabel Names the close button for a screen reader: `dismiss` of [Labels] unless set.
  */
 @Composable
 fun Banner(
@@ -52,7 +52,7 @@ fun Banner(
     title: String? = null,
     action: BannerAction? = null,
     onDismiss: (() -> Unit)? = null,
-    dismissLabel: String = "Dismiss",
+    dismissLabel: String = LocalLabels.current.dismiss,
 ) {
     val colors = LocalColors.current
     val (background, accent) = when (tone) {

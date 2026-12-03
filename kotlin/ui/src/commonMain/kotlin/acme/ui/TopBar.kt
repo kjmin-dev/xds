@@ -38,7 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
  *
  * @param onBack Shows the back button and is called when it is pressed.
  * @param trailing Drawn at the far side: the screen's own action.
- * @param backLabel Names the back button for a screen reader.
+ * @param backLabel Names the back button for a screen reader: `back` of [Labels] unless set.
  */
 @Composable
 fun TopBar(
@@ -46,7 +46,7 @@ fun TopBar(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
-    backLabel: String = "Back",
+    backLabel: String = LocalLabels.current.back,
 ) {
     TopBar(title, Surface.Solid, modifier, onBack, trailing, backLabel)
 }
@@ -58,7 +58,7 @@ fun TopBar(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
-    backLabel: String = "Back",
+    backLabel: String = LocalLabels.current.back,
 ) {
     val colors = LocalColors.current
     val sizes = LocalSizes.current

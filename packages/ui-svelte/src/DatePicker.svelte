@@ -46,6 +46,7 @@
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
   import { untrack } from "svelte";
   import Icon from "./Icon.svelte";
+  import { useLabels } from "./labels.svelte.ts";
   import { modalPopover } from "./modal-popover.svelte.ts";
   import Portal from "./Portal.svelte";
   import { createPresence } from "./presence.svelte.ts";
@@ -56,12 +57,14 @@
   const id = $props.id();
   const ids = datePickerIds(id);
   const locale = $derived(datePickerLocale(props.locale));
+  const labels = useLabels();
   const service = useMachine(datePicker.machine, () =>
     datePickerMachineProps(props, {
       id,
       locale,
       onChange,
       gutter: readCssPx(null, "--acme-space-1", space[1]),
+      labels: labels(),
     }),
   );
   const api = $derived(datePicker.connect(service, normalizeProps));

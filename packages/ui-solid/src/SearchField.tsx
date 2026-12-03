@@ -4,6 +4,7 @@ import { Show } from "solid-js";
 import { composeRefs, createControllable, resetWithForm } from "./controllable.ts";
 import { keepValue } from "./controlled.ts";
 import { Icon } from "./Icon.tsx";
+import { useLabels } from "./Labels.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
 
 export type SearchFieldProps = SearchFieldBaseProps &
@@ -30,6 +31,7 @@ const ROOT = rootPart("SearchField");
  * that clears it, and Escape leaves it as it is.
  */
 export function SearchField(props: SearchFieldProps) {
+  const labels = useLabels();
   let input!: HTMLInputElement;
   const controlled = () => isControlled(props, "value");
   const defaultValue = () => props.defaultValue ?? "";
@@ -94,7 +96,7 @@ export function SearchField(props: SearchFieldProps) {
           <span class="acme-text-field__slot acme-text-field__slot--trailing">
             <button
               type="button"
-              aria-label={props.clearLabel ?? "Clear"}
+              aria-label={props.clearLabel ?? labels().clear}
               onClick={() => {
                 value.set("");
                 // The control is about to disappear, and focus would be lost with it.

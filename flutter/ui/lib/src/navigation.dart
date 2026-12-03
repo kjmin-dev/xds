@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart' hide Icon;
 
 import 'glass.dart';
 import 'icon.dart';
+import 'labels.dart';
 import 'pressable.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';
@@ -13,11 +14,14 @@ class TopBar extends StatelessWidget {
     super.key,
     required this.title,
     this.onBack,
-    this.backLabel = 'Back',
+    this.backLabel,
     this.trailing,
     this.surface = Surface.solid,
   });
-  final String title, backLabel;
+  final String title;
+
+  /// Names the back button for a screen reader: the `back` of the closest [Labels] unless set.
+  final String? backLabel;
   final VoidCallback? onBack;
   final Widget? trailing;
   final Surface surface;
@@ -34,7 +38,7 @@ class TopBar extends StatelessWidget {
             if (onBack != null)
               Semantics(
                 button: true,
-                label: backLabel,
+                label: backLabel ?? Labels.of(context).back,
                 child: Pressable(
                   onPressed: onBack,
                   alignment: AlignmentDirectional.center,

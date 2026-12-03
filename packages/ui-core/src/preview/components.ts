@@ -22,6 +22,7 @@ import type { ComponentDefaults } from "../defaults.ts";
 import type { DialogBaseProps } from "../dialog.ts";
 import type { EmptyStateBaseProps } from "../empty-state.ts";
 import type { IconBaseProps } from "../icon.ts";
+import type { ComponentLabels } from "../labels.ts";
 import type { ListRowBaseProps } from "../list-row.ts";
 import type { MediaCardBaseProps } from "../media-card.ts";
 import type { MenuBaseProps } from "../menu.ts";
@@ -127,6 +128,8 @@ type Root = { class?: string } & RootAttributes;
 export type Components<N> = { [K in keyof Own<N>]: Own<N>[K] & Root } & {
   /** What the components inside take for an option the screen leaves out. */
   Defaults: { value: ComponentDefaults; children: N };
+  /** The names the components inside give their own parts, in place of the English ones. */
+  Labels: { value: Partial<ComponentLabels>; children: N };
 };
 
 export type ComponentName = keyof Components<unknown>;

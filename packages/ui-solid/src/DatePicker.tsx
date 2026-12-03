@@ -20,6 +20,7 @@ import * as datePicker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/solid";
 import { createEffect, createMemo, createUniqueId, For, Show } from "solid-js";
 import { Icon } from "./Icon.tsx";
+import { useLabels } from "./Labels.tsx";
 import { modalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
@@ -51,12 +52,14 @@ export function DatePicker(props: DatePickerProps) {
   const id = createUniqueId();
   const ids = datePickerIds(id);
   const locale = () => datePickerLocale(props.locale);
+  const labels = useLabels();
   const service = useMachine(datePicker.machine, () => ({
     ...datePickerMachineProps(props, {
       id,
       locale: locale(),
       onChange: (value) => props.onChange(value),
       gutter: readCssPx(null, "--acme-space-1", space[1]),
+      labels: labels(),
     }),
     // The app's id goes on the root, where Zag looks for it by this one.
     ids: { root: props.id },

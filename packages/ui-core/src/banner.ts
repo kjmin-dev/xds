@@ -31,7 +31,10 @@ export type BannerTone = keyof typeof TONE;
 export type BannerBaseProps = {
   tone?: BannerTone;
   title?: string;
-  /** Names the close control for assistive technology. */
+  /**
+   * Names the close control for assistive technology. The `dismiss` label of a `Labels` provider
+   * unless set.
+   */
   dismissLabel?: string;
 };
 

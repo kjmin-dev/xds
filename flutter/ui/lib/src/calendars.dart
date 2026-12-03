@@ -8,6 +8,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 
 import 'button.dart';
 import 'icon.dart';
+import 'labels.dart';
 import 'menus.dart';
 import 'modals.dart';
 import 'pressable.dart';
@@ -107,11 +108,15 @@ class DatePicker extends StatefulWidget {
     this.description,
     this.error,
     this.disabled = false,
-    this.previousLabel = 'Previous month',
-    this.nextLabel = 'Next month',
+    this.previousLabel,
+    this.nextLabel,
     this.defaultOpen = false,
   });
-  final String label, previousLabel, nextLabel;
+  final String label;
+
+  /// Names the month buttons for a screen reader: the `previousMonth` and `nextMonth` of the
+  /// closest [Labels] unless set.
+  final String? previousLabel, nextLabel;
   final String? placeholder, description, error;
   final DateTime? value, min, max;
   final ValueChanged<DateTime> onChanged;
@@ -121,6 +126,10 @@ class DatePicker extends StatefulWidget {
 }
 
 class _DatePickerState extends State<DatePicker> {
+  // Read in build: the sheet's content is built in the route, away from the closest Labels.
+  late BuiltInLabels _labels;
+  String get _previousLabel => widget.previousLabel ?? _labels.previousMonth;
+  String get _nextLabel => widget.nextLabel ?? _labels.nextMonth;
   late bool _open = widget.defaultOpen && !widget.disabled;
   int _opening() => _clampMonth(
     _month(widget.value ?? DateTime.now()),
@@ -151,6 +160,7 @@ class _DatePickerState extends State<DatePicker> {
 
   @override
   Widget build(BuildContext context) {
+    _labels = Labels.of(context);
     final names = _DateNames.of(context), theme = AcmeTheme.of(context);
     final min = widget.min == null ? 0 : _month(widget.min!),
         max = widget.max == null ? 119999 : _month(widget.max!);
@@ -192,7 +202,7 @@ class _DatePickerState extends State<DatePicker> {
                   Row(
                     children: [
                       _MonthButton(
-                        label: widget.previousLabel,
+                        label: _previousLabel,
                         earlier: true,
                         onPressed: validBounds && shown > min
                             ? () => setState(() => _shown = shown - 1)
@@ -213,7 +223,7 @@ class _DatePickerState extends State<DatePicker> {
                         ),
                       ),
                       _MonthButton(
-                        label: widget.nextLabel,
+                        label: _nextLabel,
                         earlier: false,
                         onPressed: validBounds && shown < max
                             ? () => setState(() => _shown = shown + 1)
@@ -308,15 +318,19 @@ class DateRangePicker extends StatefulWidget {
     this.description,
     this.error,
     this.disabled = false,
-    this.startLabel = 'Start',
-    this.endLabel = 'End',
-    this.doneLabel = 'Done',
-    this.previousLabel = 'Previous month',
-    this.nextLabel = 'Next month',
+    this.startLabel,
+    this.endLabel,
+    this.doneLabel,
+    this.previousLabel,
+    this.nextLabel,
     this.defaultOpen = false,
   }) : assert(minLength >= 0),
        assert(maxLength == null || maxLength >= minLength);
-  final String label, startLabel, endLabel, doneLabel, previousLabel, nextLabel;
+  final String label;
+
+  /// Name the ends of the range, the button that closes the sheet and the month buttons: the
+  /// label of the same name in the closest [Labels] unless set (`previousMonth`, `nextMonth`).
+  final String? startLabel, endLabel, doneLabel, previousLabel, nextLabel;
   final String? placeholder, description, error;
   final DateTime? min, max;
   final DateRange? value;
@@ -329,6 +343,11 @@ class DateRangePicker extends StatefulWidget {
 }
 
 class _DateRangePickerState extends State<DateRangePicker> {
+  // Read in build: the months are built in the sheet's route, away from the closest Labels.
+  late BuiltInLabels _labels;
+  String get _startLabel => widget.startLabel ?? _labels.start;
+  String get _endLabel => widget.endLabel ?? _labels.end;
+  String get _doneLabel => widget.doneLabel ?? _labels.done;
   late bool _open = widget.defaultOpen && !widget.disabled;
   DateTime? _pending;
   late int _opening = _openingMonth();
@@ -419,6 +438,7 @@ class _DateRangePickerState extends State<DateRangePicker> {
 
   @override
   Widget build(BuildContext context) {
+    _labels = Labels.of(context);
     final names = _DateNames.of(context), theme = AcmeTheme.of(context);
     final value = widget.value;
     final shown = value == null
@@ -464,8 +484,8 @@ class _DateRangePickerState extends State<DateRangePicker> {
             max: widget.max,
             start: start,
             end: end,
-            startLabel: widget.startLabel,
-            endLabel: widget.endLabel,
+            startLabel: _startLabel,
+            endLabel: _endLabel,
             allowed: _canChoose,
             choose: _choose,
             focusedDay: _focusedDay,
@@ -531,8 +551,8 @@ class _DateRangePickerState extends State<DateRangePicker> {
                 container: true,
                 child: Row(
                   children: [
-                    endpoint(widget.startLabel, start),
-                    endpoint(widget.endLabel, end),
+                    endpoint(_startLabel, start),
+                    endpoint(_endLabel, end),
                   ],
                 ),
               ),
@@ -568,7 +588,7 @@ class _DateRangePickerState extends State<DateRangePicker> {
                 ),
               ),
               Button(
-                label: widget.doneLabel,
+                label: _doneLabel,
                 onPressed: _close,
                 variant: ButtonVariant.primary,
                 size: ControlSize.md,

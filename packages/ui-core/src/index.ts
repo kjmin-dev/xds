@@ -120,6 +120,7 @@ export { leaveEscapeToFields } from "./escape.ts";
 export { focusWithoutRing } from "./focus.ts";
 export { type IconBaseProps, type IconName, type IconSize, iconClass } from "./icon.ts";
 export { initials } from "./initials.ts";
+export { type ComponentLabels, DEFAULT_LABELS, mergeLabels } from "./labels.ts";
 export {
   LIST_ROW_PARTS,
   type ListRowBaseProps,

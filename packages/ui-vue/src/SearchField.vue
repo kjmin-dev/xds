@@ -8,6 +8,7 @@ import { classes, rootPart, type SearchFieldBaseProps } from "@acme/ui-core";
 import { computed, getCurrentInstance, useTemplateRef } from "vue";
 import { focusable, formDefault, keepValue, useControllable, useFormReset } from "./controlled.ts";
 import Icon from "./Icon.vue";
+import { useLabels } from "./labels.ts";
 
 export type SearchFieldProps = SearchFieldBaseProps;
 
@@ -19,7 +20,7 @@ const {
   label,
   placeholder,
   disabled = false,
-  clearLabel = "Clear",
+  clearLabel,
 } = defineProps<SearchFieldProps>();
 const emit = defineEmits<{
   "update:value": [value: string];
@@ -29,6 +30,7 @@ const emit = defineEmits<{
   focus: [event: FocusEvent];
   blur: [event: FocusEvent];
 }>();
+const labels = useLabels();
 const input = useTemplateRef<HTMLInputElement>("input");
 const { value, set, controlled, reset } = useControllable(
   "value",
@@ -99,7 +101,7 @@ function clear() {
       <span v-if="clearable" class="acme-text-field__slot acme-text-field__slot--trailing">
         <button
           type="button"
-          :aria-label="clearLabel"
+          :aria-label="clearLabel ?? labels.clear"
           class="-me-1 flex size-acme-target-min cursor-pointer items-center justify-center rounded-acme-full hover:text-acme-field-text focus-visible:outline-(length:--acme-focus-width) focus-visible:outline-acme-border-focus focus-visible:outline-solid"
           @click="clear"
         >

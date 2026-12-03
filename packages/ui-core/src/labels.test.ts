@@ -1,0 +1,27 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { DEFAULT_LABELS, mergeLabels } from "./labels.ts";
+
+type Contract = { labels: Record<string, { default: string } | string> };
+
+test("the built-in labels are the contract's, with its defaults", () => {
+  const contract = JSON.parse(
+    readFileSync(join(import.meta.dirname, "../../../design/components.json"), "utf8"),
+  ) as Contract;
+  const expected = Object.fromEntries(
+    Object.entries(contract.labels).flatMap(([key, label]) =>
+      typeof label === "string" ? [] : [[key, label.default]],
+    ),
+  );
+  assert.deepEqual({ ...DEFAULT_LABELS }, expected);
+});
+
+test("an inner provider replaces only the labels it names", () => {
+  const outer = mergeLabels(undefined, { close: "닫기", back: "뒤로" });
+  assert.equal(outer.close, "닫기");
+  assert.equal(outer.dismiss, "Dismiss");
+  const inner = mergeLabels(outer, { back: "이전", clear: undefined });
+  assert.deepEqual(inner, { ...DEFAULT_LABELS, close: "닫기", back: "이전" });
+});

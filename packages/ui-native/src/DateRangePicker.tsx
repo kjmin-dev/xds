@@ -35,6 +35,7 @@ import {
   rangeSummary,
   shownRange,
 } from "./dateRange.ts";
+import { useLabels } from "./labels.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors, useControl, useTheme } from "./theme.ts";
@@ -66,9 +67,12 @@ export type DateRangePickerProps = {
   /** What is wrong and how to fix it. Clear it when the value changes. */
   error?: string | undefined;
   disabled?: boolean;
-  /** Names the first day, over the months and for a screen reader: "Check-in". */
+  /**
+   * Names the first day, over the months and for a screen reader: "Check-in". `start` of
+   * `Labels` unless set.
+   */
   startLabel?: string;
-  /** Names the last day: "Check-out". */
+  /** Names the last day: "Check-out". `end` of `Labels` unless set. */
   endLabel?: string;
   /**
    * Taken so that a screen written for the other clients compiles, and not shown: the sheet's
@@ -77,7 +81,7 @@ export type DateRangePickerProps = {
   previousLabel?: string;
   /** Not shown, as `previousLabel` is not. */
   nextLabel?: string;
-  /** Names the button at the bottom of the sheet that closes it. */
+  /** Names the button at the bottom of the sheet that closes it: `done` of `Labels`. */
   doneLabel?: string;
   /** Starts with the calendar open, for a preview or a screenshot. */
   defaultOpen?: boolean;
@@ -110,13 +114,14 @@ export function DateRangePicker({
   description,
   error,
   disabled = false,
-  startLabel = "Start",
-  endLabel = "End",
-  doneLabel = "Done",
+  startLabel,
+  endLabel,
+  doneLabel,
   defaultOpen = false,
   style,
 }: DateRangePickerProps) {
   const styles = useStyles();
+  const labels = useLabels();
   const calendar = useCalendarOpen(defaultOpen, disabled);
 
   return (
@@ -142,9 +147,15 @@ export function DateRangePicker({
           minLength={minLength}
           maxLength={maxLength}
           today={calendar.today}
-          labels={{ start: startLabel, end: endLabel }}
+          labels={{ start: startLabel ?? labels.start, end: endLabel ?? labels.end }}
         />
-        <Button variant="primary" size="md" label={doneLabel} fullWidth onPress={calendar.hide} />
+        <Button
+          variant="primary"
+          size="md"
+          label={doneLabel ?? labels.done}
+          fullWidth
+          onPress={calendar.hide}
+        />
       </TallSheet>
     </View>
   );

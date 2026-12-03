@@ -3511,5 +3511,69 @@
         "value": "open"
       }
     }
-  ]
+  ],
+  "labels": {
+    "$description": "The names a component gives its own parts for assistive technology, or shows, when the app passes none: by key, the English default and the components that use it. Every client takes the same keys from its Labels provider, which an app sets once for its language; a label passed to a component wins.",
+    "close": {
+      "default": "Close",
+      "components": [
+        "BottomSheet",
+        "Dialog",
+        "Select",
+        "Menu",
+        "DatePicker",
+        "DateRangePicker"
+      ]
+    },
+    "back": {
+      "default": "Back",
+      "components": [
+        "TopBar"
+      ]
+    },
+    "dismiss": {
+      "default": "Dismiss",
+      "components": [
+        "Banner"
+      ]
+    },
+    "clear": {
+      "default": "Clear",
+      "components": [
+        "SearchField"
+      ]
+    },
+    "previousMonth": {
+      "default": "Previous month",
+      "components": [
+        "DatePicker",
+        "DateRangePicker"
+      ]
+    },
+    "nextMonth": {
+      "default": "Next month",
+      "components": [
+        "DatePicker",
+        "DateRangePicker"
+      ]
+    },
+    "start": {
+      "default": "Start",
+      "components": [
+        "DateRangePicker"
+      ]
+    },
+    "end": {
+      "default": "End",
+      "components": [
+        "DateRangePicker"
+      ]
+    },
+    "done": {
+      "default": "Done",
+      "components": [
+        "DateRangePicker"
+      ]
+    }
+  }
 }

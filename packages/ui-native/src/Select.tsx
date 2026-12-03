@@ -29,10 +29,6 @@ export type SelectProps<Value extends string> = {
   /** Always visible, as on a TextField. It is also the title of the sheet the options are in. */
   label: string;
   options: readonly SelectOption<Value>[];
-  /** The chosen option, or none. */
-  value?: Value | undefined;
-  /** Called with the option the person chooses. The list closes itself. */
-  onChange: (value: Value) => void;
   /** Shown in the box while nothing is chosen. */
   placeholder?: string;
   /** Help shown under the field. Replaced by `error` while there is one. */
@@ -44,7 +40,27 @@ export type SelectProps<Value extends string> = {
   defaultOpen?: boolean;
   /** Put on the component's root view, after its own style. */
   style?: StyleProp<ViewStyle>;
-};
+} & (
+  | {
+      multiple?: false;
+      /** The chosen option, or none. */
+      value?: Value | undefined;
+      /** Called with the option the person chooses. The list closes itself. */
+      onChange: (value: Value) => void;
+    }
+  | {
+      /**
+       * Lets the person choose any number of options: each is a check box in the sheet, which
+       * stays open as they are checked, and the field shows the chosen labels in the options'
+       * order.
+       */
+      multiple: true;
+      /** The chosen options. */
+      values: readonly Value[];
+      /** Called with the chosen options, in the options' order, as each is checked or not. */
+      onValuesChange: (values: Value[]) => void;
+    }
+);
 
 // TalkBack says that a drop-down list opens from the field. iOS has no such trait: VoiceOver
 // says it is a button, and whether it is expanded. A drop-down list has no ARIA role, so
@@ -59,37 +75,53 @@ const ROLE =
  * TextField; pressed, its options open as the rows of a bottom sheet titled with the label, the
  * chosen one marked with a check. Choosing one calls `onChange` and closes the sheet; a tap
  * outside, a drag down or the back button closes it without choosing.
+ *
+ * With `multiple`, each option is a check box: checking one calls `onValuesChange` with all the
+ * checked ones and keeps the sheet open, which closes the same ways.
  */
-export function Select<Value extends string>({
-  label,
-  options,
-  value,
-  onChange,
-  placeholder,
-  description,
-  error,
-  disabled = false,
-  defaultOpen = false,
-  style,
-}: SelectProps<Value>) {
+export function Select<Value extends string>(props: SelectProps<Value>) {
+  const {
+    label,
+    options,
+    placeholder,
+    description,
+    error,
+    disabled = false,
+    defaultOpen = false,
+    style,
+  } = props;
+  const multiple = props.multiple === true;
+  const value = props.multiple === true ? undefined : props.value;
+  const values: readonly Value[] = props.multiple === true ? props.values : [];
   const styles = useStyles();
   const colors = useColors();
   const [open, setOpen] = useState(defaultOpen && !disabled);
   if (disabled && open) setOpen(false);
   const isOpen = open && !disabled;
-  const chosen = options.find((option) => option.value === value);
-  const shown = chosen?.label ?? placeholder;
+  const chosen = multiple
+    ? options.filter((option) => values.includes(option.value))
+    : options.filter((option) => option.value === value);
+  // In the options' order, as the web's field shows them.
+  const shown = chosen.length === 0 ? placeholder : chosen.map((option) => option.label).join(", ");
   // While its list is open the field is the one in use, and is outlined as a TextField is
   // while it has focus.
   const outline = fieldOutline(useTheme(), colors, isOpen, error !== undefined);
   // One function for every option and every render, so that choosing draws again the two
   // options whose check mark changed, and not the rest of the list.
-  const latestRef = useLatest({ options, onChange });
+  const latestRef = useLatest({ options, props, values });
   const choose = useCallback(
     (index: number) => {
-      const option = latestRef.current.options[index];
+      const { options: all, props: given, values: checked } = latestRef.current;
+      const option = all[index];
       if (!option || option.disabled) return;
-      latestRef.current.onChange(option.value);
+      if (given.multiple === true) {
+        const next = checked.includes(option.value)
+          ? checked.filter((value) => value !== option.value)
+          : [...checked, option.value];
+        given.onValuesChange(all.map((item) => item.value).filter((value) => next.includes(value)));
+        return;
+      }
+      given.onChange(option.value);
       setOpen(false);
     },
     [latestRef],
@@ -126,11 +158,12 @@ export function Select<Value extends string>({
           style={[
             styles.value,
             {
-              color: chosen
-                ? disabled
-                  ? colors.textDisabled
-                  : colors.fieldText
-                : colors.fieldPlaceholder,
+              color:
+                chosen.length > 0
+                  ? disabled
+                    ? colors.textDisabled
+                    : colors.fieldText
+                  : colors.fieldPlaceholder,
             },
           ]}
         >
@@ -147,11 +180,11 @@ export function Select<Value extends string>({
           rowKey={optionKey}
           renderRow={(option, index) => (
             <MenuRow
-              role="button"
+              role={multiple ? "checkbox" : "button"}
               label={option.label}
               description={option.description}
               disabled={option.disabled === true}
-              selected={option.value === value}
+              selected={multiple ? values.includes(option.value) : option.value === value}
               index={index}
               onPress={choose}
             />

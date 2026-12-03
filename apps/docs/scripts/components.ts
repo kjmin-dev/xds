@@ -1362,13 +1362,14 @@ const archive = (report: Report) =>
   {
     slug: "select",
     name: "Select",
-    summary: "Dropdown field for choosing one option from a long list.",
+    summary: "Dropdown field for choosing one option, or several, from a long list.",
     guidance: [
       "When closed, it matches `TextField` with a visible label and a description or error beneath the box.",
       "When opened, the listbox matches the trigger width and marks the active option with a checkmark.",
       "Selecting an option calls `onChange` and closes the list; clicking outside or pressing Escape also closes it.",
       "Exposes listbox ARIA state. On the web, arrow keys navigate options, typing jumps by prefix, and Enter selects.",
-      "For two to six options that should stay visible, use `RadioGroup`.",
+      "With `multiple`, any number of options can be chosen: each choice adds an option or takes it away, the list stays open until the person closes it, and `onValuesChange` gets the chosen values in the options' order. The field shows their labels joined by commas, and the listbox says that several can be chosen.",
+      "For two to six options that should stay visible, use `RadioGroup`; for a few that can all be chosen, Checkboxes or a `ChipBar`.",
     ],
     example: `import { Select } from "@acme/ui";
 
@@ -1405,6 +1406,24 @@ const archive = (report: Report) =>
       { name: "error", type: "string | undefined", description: "" },
       { name: "name", type: "string", description: "The name the choice is submitted under." },
       { name: "disabled", type: "boolean", description: "" },
+      {
+        name: "multiple",
+        type: "boolean",
+        description:
+          "Lets the person choose any number of options, with `values` in place of `value`.",
+      },
+      {
+        name: "values",
+        type: "readonly Value[]",
+        description:
+          "The chosen options of a select with `multiple`. Leave it out for one that keeps its own, from `defaultValues`.",
+      },
+      {
+        name: "onValuesChange",
+        type: "(values: Value[]) => void",
+        description:
+          "Called with the chosen options of a select with `multiple`, in the options' order.",
+      },
     ],
     demo: "web",
     preview: "Controls",

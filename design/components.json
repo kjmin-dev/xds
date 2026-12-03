@@ -2719,18 +2719,20 @@
     },
     {
       "name": "Select",
-      "purpose": "A field for choosing one option from a list too long to show at once. The list opens as a popup where a pointer is used and as a bottom sheet where fingers are.",
+      "purpose": "A field for choosing one option, or with `multiple` any number of them, from a list too long to show at once. The list opens as a popup where a pointer is used and as a bottom sheet where fingers are.",
       "options": {
         "fields": [
           "label",
           "options",
           "value",
+          "values",
           "placeholder",
           "description",
           "error"
         ],
         "flags": [
-          "disabled"
+          "disabled",
+          "multiple"
         ]
       },
       "states": [
@@ -2738,7 +2740,7 @@
         "disabled",
         "invalid"
       ],
-      "accessibility": "The field says that it opens a list and whether it is open. The list is a listbox, and the chosen option is marked with a check.",
+      "accessibility": "The field says that it opens a list and whether it is open. The list is a listbox, and the chosen option is marked with a check. With `multiple`, the list box says that several can be chosen, each chosen option is selected and checked, and choosing one leaves the list open.",
       "tokens": [
         "color.field",
         "color.menu",
@@ -2793,6 +2795,15 @@
           ],
           "kind": "system",
           "note": "The browser draws the scrollbar of the list, thin and tinted with the text color where the browser allows. GPUI draws its own over the list's edge: no track, and a thumb of `color.border.strong`, which is `color.text.secondary` under the pointer."
+        },
+        {
+          "option": "multiple",
+          "clients": [
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "adapts",
+          "note": "Not a flag beside `value`: Compose takes several through the overload of `Select` that takes `values` and `onValuesChange`, and Flutter through `Select.multiple`, so the types say which of the two the select reports."
         }
       ],
       "a2ui": {
@@ -2822,8 +2833,11 @@
           },
           "value": {
             "type": "string",
-            "description": "The value of the chosen option. Bind it to a path, which the select writes.",
-            "required": true
+            "description": "The value of the chosen option of a select of one. Bind it to a path, which the select writes."
+          },
+          "values": {
+            "type": "strings",
+            "description": "The values of the chosen options of a select with `multiple`, in the options' order. Bind it to a path, which the select writes."
           },
           "placeholder": {
             "type": "string",
@@ -2837,7 +2851,10 @@
             "description": "Says what is wrong with the choice. A failing check shows its message here instead."
           }
         },
-        "value": "value",
+        "value": [
+          "value",
+          "values"
+        ],
         "checks": "error"
       }
     },

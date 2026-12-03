@@ -122,6 +122,15 @@ const PICTURE =
 /** Not a picture at all, to show an avatar whose picture fails. */
 const BROKEN_PICTURE = "data:image/png;base64,AAAA";
 
+// The days the multiple select chooses reminders on.
+const WEEKDAYS = [
+  { value: "mon", label: "Monday" },
+  { value: "tue", label: "Tuesday" },
+  { value: "wed", label: "Wednesday" },
+  { value: "thu", label: "Thursday" },
+  { value: "fri", label: "Friday" },
+];
+
 // The reports the Toast section's queue archives at once, one toast each.
 const REPORTS = ["weekly", "monthly", "yearly"] as const;
 
@@ -306,6 +315,7 @@ export default function Design() {
   const [country, setCountry] = useState<(typeof COUNTRIES)[number]["value"]>();
   const [zone, setZone] = useState<(typeof TIME_ZONES)[number]["value"]>("seoul");
   const [language, setLanguage] = useState<(typeof LANGUAGES)[number]["value"]>();
+  const [reminderDays, setReminderDays] = useState<readonly string[]>(["mon", "thu"]);
   // Fixed days, in months that are over: the calendars mark today, and a picture of them must
   // not change from one day to the next.
   const [due, setDue] = useState<IsoDate>("2026-03-10");
@@ -620,6 +630,15 @@ export default function Design() {
         value={language}
         onChange={setLanguage}
         error={language === undefined ? "Choose a language to continue." : undefined}
+      />
+      <Select
+        label="Reminder days"
+        placeholder="Choose days"
+        description="Choose as many as you like."
+        options={WEEKDAYS}
+        multiple
+        values={reminderDays}
+        onValuesChange={setReminderDays}
       />
       <Select label="Currency" options={CURRENCIES} value="krw" onChange={() => {}} disabled />
       <DatePicker

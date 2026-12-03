@@ -23,6 +23,7 @@ import {
   QUESTIONS,
   SIZES_OF_SHIRT,
   TIME_ZONES,
+  WEEKDAYS,
   VIEWS,
 } from "./fixtures.ts";
 import { bind, type DesignState, el, keep, row, show, ui } from "./kit.ts";
@@ -340,6 +341,15 @@ export const controls = () => [
       ...bind("timeZone"),
       error: (state) =>
         state.timeZone === undefined ? "Choose a time zone for the reminders." : undefined,
+    }),
+    ui.Select({
+      label: "Reminder days",
+      placeholder: "Choose days",
+      options: WEEKDAYS,
+      multiple: true,
+      values: (state) => state.reminderDays,
+      onValuesChange: (_, values) => ({ reminderDays: values }),
+      description: "Choose as many as you like.",
     }),
     ui.Select({
       label: "Currency",

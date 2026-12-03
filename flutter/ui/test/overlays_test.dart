@@ -365,6 +365,46 @@ void main() {
     expect(find.text('Blue'), findsNothing);
   });
 
+  for (final input in Input.values) {
+    testWidgets('a select of several keeps its list open and reports the '
+        'options in their order (${input.name})', (tester) async {
+      var chosen = {'thu', 'mon'};
+      await tester.pumpWidget(
+        _host(
+          w.StatefulBuilder(
+            builder: (context, refresh) => Select<String>.multiple(
+              label: 'Reminder days',
+              defaultOpen: true,
+              options: const [
+                SelectOption(value: 'mon', label: 'Monday'),
+                SelectOption(value: 'tue', label: 'Tuesday'),
+                SelectOption(value: 'thu', label: 'Thursday'),
+              ],
+              values: chosen,
+              onValuesChanged: (values) => refresh(() => chosen = values),
+            ),
+          ),
+          input: input,
+        ),
+      );
+      await tester.pumpAndSettle();
+      // The field, in the options' order, whatever order the app gave them in.
+      expect(find.text('Monday, Thursday'), findsOneWidget);
+      await tester.tap(find.text('Tuesday'));
+      await tester.pumpAndSettle();
+      expect(chosen.toList(), ['mon', 'tue', 'thu']);
+      expect(
+        find.text('Tuesday'),
+        findsOneWidget,
+        reason: 'the list stays open',
+      );
+      await tester.tap(find.text('Monday').last);
+      await tester.pumpAndSettle();
+      expect(chosen.toList(), ['tue', 'thu']);
+      expect(find.text('Tuesday, Thursday'), findsOneWidget);
+    });
+  }
+
   testWidgets('drag and system back dismiss the owning sheet once', (
     tester,
   ) async {

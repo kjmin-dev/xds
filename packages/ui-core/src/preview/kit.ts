@@ -32,6 +32,7 @@ export type DesignState = {
   plan: string;
   country: string | undefined;
   timeZone: string | undefined;
+  reminderDays: readonly string[];
   volume: number;
   fontSize: number;
   dueDate: string;

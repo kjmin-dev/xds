@@ -189,7 +189,13 @@ export {
   segmentedControlOptionClass,
   segmentedControlSegmentClass,
 } from "./segmented-control.ts";
-export { type SelectBaseProps, type SelectOption, selectOptionIds } from "./select.ts";
+export {
+  orderedValues,
+  type SelectBaseProps,
+  type SelectOption,
+  selectedLabels,
+  selectOptionIds,
+} from "./select.ts";
 export {
   SIDEBAR_PARTS,
   type SidebarBaseProps,

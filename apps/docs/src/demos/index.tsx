@@ -974,6 +974,7 @@ function RadioGroupDemo() {
 function SelectDemo() {
   const [plan, setPlan] = useState<string>("team");
   const [country, setCountry] = useState<string>();
+  const [days, setDays] = useState<string[]>(["mon", "thu"]);
   return (
     // Tall enough for the open list, which would otherwise be cut off by the frame.
     <div className="grid min-h-80 content-start gap-4 sm:grid-cols-2">
@@ -998,6 +999,18 @@ function SelectDemo() {
         value={country}
         onChange={setCountry}
         {...(country === undefined ? { error: "Choose the country of the invoice." } : {})}
+      />
+      <Select
+        label="Reminder days"
+        placeholder="Choose days"
+        options={["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((day) => ({
+          value: day.slice(0, 3).toLowerCase(),
+          label: day,
+        }))}
+        multiple
+        values={days}
+        onValuesChange={setDays}
+        description="Choose as many as you like."
       />
       <Select
         label="Currency"

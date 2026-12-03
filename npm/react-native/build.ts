@@ -24,6 +24,7 @@ import { releaseVersion } from "../release-version.ts";
 
 export const root = resolve(import.meta.dirname, "../..");
 export const NAME = "@xds/react-native";
+const HOMEPAGE = "https://github.com/kjmin-dev/xds/blob/main/docs/react-native-library.md";
 
 /**
  * What an app must already have, at a version in these ranges: the support window of the
@@ -126,6 +127,53 @@ function readme(): string {
   ].join("\n");
 }
 
+/**
+ * The native module's Gradle build and podspec each give the module a version, which an app's
+ * build prints beside it ("Using expo modules - xds-react-native (…)") and CocoaPods lists. In
+ * the source it is a scaffolded project's own module, at 0.1.0; the package sets the release
+ * version, or every release would say 0.1.0. The podspec's homepage and source are the
+ * scaffold's placeholders, and the package sets those too.
+ */
+const NATIVE_VERSIONS = {
+  "android/build.gradle": /^version = '([^']*)'$/m,
+  "ios/XdsGlassSettings.podspec": /^ {2}s\.version = '([^']*)'$/m,
+};
+
+/** The version each file of a built package's native module gives the module. */
+export async function nativeModuleVersions(dir: string): Promise<Record<string, string>> {
+  const versions: Record<string, string> = {};
+  for (const [path, pattern] of Object.entries(NATIVE_VERSIONS)) {
+    const text = await readFile(join(dir, path), "utf8");
+    versions[path] = text.match(pattern)?.[1] ?? "none";
+  }
+  return versions;
+}
+
+async function stampNativeModule(target: string, version: string) {
+  const edit = async (path: string, changes: [RegExp, string][]) => {
+    let text = await readFile(join(target, path), "utf8");
+    for (const [pattern, line] of changes) {
+      // A line that moved or changed shape would leave the scaffold's value in the package.
+      if (text.match(new RegExp(pattern.source, `${pattern.flags}g`))?.length !== 1) {
+        throw new Error(`${path} no longer has one line that matches ${pattern}`);
+      }
+      text = text.replace(pattern, line);
+    }
+    await writeFile(join(target, path), text);
+  };
+  const gradle = "android/build.gradle";
+  const podspec = "ios/XdsGlassSettings.podspec";
+  await edit(gradle, [[NATIVE_VERSIONS[gradle], `version = '${version}'`]]);
+  await edit(podspec, [
+    [NATIVE_VERSIONS[podspec], `  s.version = '${version}'`],
+    [/^ {2}s\.homepage = .*$/m, `  s.homepage = '${HOMEPAGE}'`],
+    [
+      /^ {2}s\.source = .*$/m,
+      "  s.source = { :git => 'https://github.com/kjmin-dev/xds.git', :tag => \"v#{s.version}\" }",
+    ],
+  ]);
+}
+
 export async function buildPackage(out: string): Promise<string> {
   const version = await releaseVersion(root);
   const work = join(out, ".work");
@@ -182,7 +230,7 @@ export async function buildPackage(out: string): Promise<string> {
     description: "The xds design system's components for React Native and Expo apps.",
     keywords: ["design-system", "design-tokens", "components", "react-native", "expo"],
     license: PACKAGE_METADATA.license,
-    homepage: "https://github.com/kjmin-dev/xds/blob/main/docs/react-native-library.md",
+    homepage: HOMEPAGE,
     bugs: PACKAGE_METADATA.bugs,
     repository: { ...PACKAGE_METADATA.repository, directory: "packages/ui-native" },
     type: "module",
@@ -223,6 +271,7 @@ export async function buildPackage(out: string): Promise<string> {
   for (const dir of ["android/src/main/java/acme", "android/src/main/java/acme/ui"]) {
     await rm(join(target, dir), { recursive: true, force: true });
   }
+  await stampNativeModule(target, version);
   const left: string[] = [];
   for (const file of await files(target)) {
     const text = await readFile(file, "utf8");

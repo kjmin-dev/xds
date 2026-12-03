@@ -439,6 +439,14 @@ jobs:
       - run: >-
           mise run check:library-web -- --frameworks ${{ matrix.framework }}
           --skip-build --xds target/debug/xds ${{ needs.plan.outputs.quick }}
+      # Both sides of each capture that differs, which the log only counts.
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-library-${{ matrix.framework }}-differences
+          path: /tmp/xds-consumer-compare
+          if-no-files-found: ignore
+          retention-days: 7
 
   # It installs every web package, which @xds/a2ui-react depends on, but scaffolds nothing.
   a2ui-react:

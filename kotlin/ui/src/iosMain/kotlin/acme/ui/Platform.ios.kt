@@ -25,6 +25,9 @@ import platform.Foundation.NSDateIntervalFormatter
 import platform.Foundation.NSDateIntervalFormatterMediumStyle
 import platform.Foundation.NSDateIntervalFormatterNoStyle
 import platform.Foundation.NSLocale
+import platform.Foundation.NSString
+import platform.Foundation.create
+import platform.Foundation.decomposedStringWithCanonicalMapping
 import platform.Foundation.currentLocale
 
 /** A phone or tablet is used with fingers. */
@@ -115,6 +118,5 @@ private class AppleCalendarLocale : CalendarLocale {
     )!!
 }
 
-@Suppress("CAST_NEVER_SUCCEEDS")
 internal actual fun decomposeText(text: String): String =
-    (text as platform.Foundation.NSString).decomposedStringWithCanonicalMapping
+    NSString.create(string = text).decomposedStringWithCanonicalMapping

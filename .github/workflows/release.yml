@@ -381,7 +381,9 @@ jobs:
           mise exec -- node npm/react-native/consumer.ts --skip-build --xds binary/xds
           --app "$APP" --theme "$THEME"
 
-      # Both sides of each screen that differs, as the Compose check on Android keeps them.
+      # Both sides of each screen that differs, and each picture taken of it, so that a failure
+      # can be seen without running the job again.
+      # The check writes them under the system's temporary directory, /tmp on the runner.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -470,11 +472,19 @@ jobs:
           path: maven/dist/repository/
           if-no-files-found: error
 
+  # The Compose library's check on Android is mostly the emulator's pictures, so each theme is
+  # checked in a job of its own, at the same time (docs/compose-library.md).
   maven-android:
-    name: Compose library on Android
+    name: Compose library on Android (${{ matrix.theme }} theme)
     needs: maven
     # The Android emulator needs KVM, which the Linux runners have and the macOS ones do not.
     runs-on: ubuntu-latest
+    strategy:
+      # Each job checks something the other does not: a failure in one still lets the other
+      # show what it finds.
+      fail-fast: false
+      matrix:
+        theme: [default, brand]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -512,14 +522,19 @@ jobs:
       # Consumes the library from an Android app outside the repository and compares its design
       # preview with a scaffolded project's Android app, pixel by pixel, on an emulator.
       - name: Check the library on Android
-        run: mise exec -- node maven/consumer.ts --skip-build --platforms android --xds binary/xds
+        env:
+          THEME: ${{ matrix.theme }}
+        run: >-
+          mise exec -- node maven/consumer.ts --skip-build --platforms android --xds binary/xds
+          --theme "$THEME"
 
-      # Both sides of each picture that differs, so a failure can be seen without running it
-      # again: the emulator's pictures fail now and then on what a run of its own does not repeat.
+      # Both sides of each picture that differs, and each picture taken of it, so that a failure
+      # can be seen without running the job again.
+      # The check writes them under the system's temporary directory, /tmp on the runner.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: compose-android-differences
+          name: compose-android-differences-${{ matrix.theme }}
           path: /tmp/xds-maven-consumer-compare/
           if-no-files-found: ignore
 

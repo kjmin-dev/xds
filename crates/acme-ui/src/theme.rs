@@ -1,8 +1,9 @@
 use acme_tokens as tokens;
+use gpui_kit::base::{Root, RootPlugin};
 use gpui_kit::component::{Theme, ThemeMode};
 use gpui_kit::{
-    App, Font, FontWeight, Global, Hsla, Rgba, SharedString, Styled, WindowAppearance,
-    font as font_family, px,
+    App, Context, Empty, Font, FontWeight, Global, Hsla, IntoElement, Render, Rgba, SharedString,
+    Styled, Subscription, Window, WindowAppearance, font as font_family, px,
 };
 
 /// GPUI's name for the platform's UI font, San Francisco on macOS. GPUI Component draws in it
@@ -20,6 +21,9 @@ struct Registered {
     /// its own fallback (Helvetica on macOS) at regular weight, whatever weight was asked for. So
     /// the list is walked once, as a browser does, when the theme is registered.
     family: SharedString,
+    /// Whether the color mode follows OS window appearance changes. Starts `true` at [`init`] and
+    /// turns `false` once the app overrides the mode with [`set_mode`].
+    follow_system: bool,
 }
 
 impl Global for Registered {}
@@ -43,7 +47,8 @@ pub fn font(weight: f32, cx: &App) -> Font {
     }
 }
 
-/// Applies a text role: size, weight and line height together.
+/// Applies a text role: size, weight and line height together. GPUI's `TextStyle` has no letter
+/// spacing property, so `style.letter_spacing` cannot be applied here.
 pub trait TypographyExt: Styled + Sized {
     fn typography(self, style: tokens::Typography) -> Self {
         self.text_size(px(style.size))
@@ -75,17 +80,57 @@ fn gpui_weight(weight: f32) -> FontWeight {
     }
 }
 
-/// Sets up GPUI Component and registers the default theme, which it applies to GPUI
-/// Component's theme as well. Call once, before opening any window. The app starts in the
-/// system's appearance; [`set_mode`] overrides it, and [`set_theme`] registers another theme.
-pub fn init(cx: &mut App) {
-    gpui_kit::init(cx);
-    register(&tokens::DEFAULT_THEME, cx);
-    let mode = match cx.window_appearance() {
+const fn mode_for_appearance(appearance: WindowAppearance) -> tokens::Mode {
+    match appearance {
         WindowAppearance::Dark | WindowAppearance::VibrantDark => tokens::Mode::Dark,
         WindowAppearance::Light | WindowAppearance::VibrantLight => tokens::Mode::Light,
-    };
-    set_mode(mode, cx);
+    }
+}
+
+/// Watches each window's OS appearance while the app has not overridden the mode with [`set_mode`].
+struct AppearancePlugin {
+    _subscription: Subscription,
+}
+
+impl AppearancePlugin {
+    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let subscription = cx.observe_window_appearance(window, |_, window, cx| {
+            follow_appearance(window.appearance(), cx);
+        });
+        Self {
+            _subscription: subscription,
+        }
+    }
+}
+
+/// Takes the OS appearance as the color mode, unless the app chose one with [`set_mode`].
+fn follow_appearance(appearance: WindowAppearance, cx: &mut App) {
+    let follow = cx
+        .try_global::<Registered>()
+        .is_some_and(|registered| registered.follow_system);
+    let next = mode_for_appearance(appearance);
+    if follow && next != mode(cx) {
+        apply_mode(next, cx);
+    }
+}
+
+impl Render for AppearancePlugin {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        Empty
+    }
+}
+
+impl RootPlugin for AppearancePlugin {}
+
+/// Sets up GPUI Component and registers the default theme, which it applies to GPUI
+/// Component's theme as well. Call once, before opening any window. The app starts in the
+/// system's appearance and tracks OS appearance changes until [`set_mode`] overrides it;
+/// [`set_theme`] registers another theme.
+pub fn init(cx: &mut App) {
+    gpui_kit::init(cx);
+    register(&tokens::DEFAULT_THEME, true, cx);
+    apply_mode(mode_for_appearance(cx.window_appearance()), cx);
+    Root::register_plugin::<AppearancePlugin>(cx, AppearancePlugin::new);
 }
 
 /// Registers `theme` with the app, after [`init`]: every component draws with it from the next
@@ -93,13 +138,20 @@ pub fn init(cx: &mut App) {
 /// `xds export-theme --format gpui` writes, so it lives as long as the app; one made while the
 /// app runs is given a static place with `Box::leak` once.
 pub fn set_theme(theme: &'static tokens::Theme, cx: &mut App) {
-    register(theme, cx);
-    set_mode(mode(cx), cx);
+    let follow_system = cx
+        .try_global::<Registered>()
+        .is_none_or(|registered| registered.follow_system);
+    register(theme, follow_system, cx);
+    apply_mode(mode(cx), cx);
 }
 
-fn register(theme: &'static tokens::Theme, cx: &mut App) {
+fn register(theme: &'static tokens::Theme, follow_system: bool, cx: &mut App) {
     let family = first_drawn(theme.font.family_sans, |family| draws(cx, family)).into();
-    cx.set_global(Registered { theme, family });
+    cx.set_global(Registered {
+        theme,
+        family,
+        follow_system,
+    });
 }
 
 /// The theme the components draw with: the registered one, or the default before [`init`].
@@ -150,8 +202,16 @@ pub fn palette(cx: &App) -> &'static tokens::Colors {
     theme(cx).colors(mode(cx))
 }
 
-/// Switches every component to light or dark, and redraws the windows.
+/// Switches every component to light or dark, stops tracking OS appearance changes, and redraws
+/// the windows.
 pub fn set_mode(mode: tokens::Mode, cx: &mut App) {
+    if cx.has_global::<Registered>() {
+        cx.global_mut::<Registered>().follow_system = false;
+    }
+    apply_mode(mode, cx);
+}
+
+fn apply_mode(mode: tokens::Mode, cx: &mut App) {
     let theme_mode = match mode {
         tokens::Mode::Light => ThemeMode::Light,
         tokens::Mode::Dark => ThemeMode::Dark,
@@ -263,7 +323,29 @@ mod tests {
     use gpui_kit::component::Theme;
     use gpui_kit::component::scroll::ScrollbarMode;
 
-    use super::{SYSTEM_UI_FONT, color, first_drawn, gpui_weight, init, set_mode, set_theme};
+    use super::{
+        SYSTEM_UI_FONT, color, first_drawn, follow_appearance, gpui_weight, init, mode, set_mode,
+        set_theme,
+    };
+
+    #[gpui_kit::test]
+    fn appearance_changes_follow_the_system_until_set_mode_overrides_it(cx: &mut TestAppContext) {
+        use gpui_kit::WindowAppearance;
+
+        cx.update(|cx| {
+            init(cx);
+            follow_appearance(WindowAppearance::Dark, cx);
+            assert_eq!(mode(cx), tokens::Mode::Dark);
+
+            set_theme(&tokens::DEFAULT_THEME, cx);
+            follow_appearance(WindowAppearance::Light, cx);
+            assert_eq!(mode(cx), tokens::Mode::Light);
+
+            set_mode(tokens::Mode::Light, cx);
+            follow_appearance(WindowAppearance::Dark, cx);
+            assert_eq!(mode(cx), tokens::Mode::Light);
+        });
+    }
 
     /// GPUI Component draws the scrollbar, the resize handles and its text views from a copy of
     /// its theme that only it writes. That copy has to follow the tokens too, in both modes.

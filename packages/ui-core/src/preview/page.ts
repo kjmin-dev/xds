@@ -7,6 +7,7 @@ import type { SectionTitle } from "./design.ts";
 /** The overlays `?open=` can name. */
 export type Overlay =
   | "menu"
+  | "popover"
   | "select"
   | "datepicker"
   | "daterange"
@@ -32,6 +33,8 @@ export const OVERLAYS: {
   };
 } = {
   menu: { section: "Menu", press: "click" },
+  // The first popover's trigger, after the section's menus.
+  popover: { section: "Menu", press: "click", control: '[class*="-popover__trigger"]' },
   select: { section: "Controls", press: "click" },
   // The first date picker's field, after the section's selects. The part classes are matched by
   // their ending, so that a copy that `xds eject` names with an app's prefix is found too.

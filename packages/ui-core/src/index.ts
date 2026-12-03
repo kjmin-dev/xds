@@ -51,6 +51,28 @@ export {
   type IconButtonBaseProps,
   isHeld,
 } from "./button.ts";
+export {
+  BREADCRUMB_PARTS,
+  BREADCRUMB_SEPARATOR,
+  type BreadcrumbBaseProps,
+  type BreadcrumbItem,
+} from "./breadcrumb.ts";
+export {
+  clampPage,
+  PAGINATION_PARTS,
+  PAGINATION_STEPS,
+  type PaginationBaseProps,
+  type PaginationEntry,
+  paginationEntries,
+} from "./pagination.ts";
+export { POPOVER_PARTS, type PopoverBaseProps } from "./popover.ts";
+export {
+  type QueuedToast,
+  queueToast,
+  TOAST_QUEUE_WAITING,
+  type ToastQueueBaseProps,
+  toastQueueStep,
+} from "./toast-queue.ts";
 export { CARD_PARTS, type CardBaseProps, cardClass, cardMediaClass } from "./card.ts";
 export {
   CHECKBOX_MARK,
@@ -122,6 +144,13 @@ export { type IconBaseProps, type IconName, type IconSize, iconClass } from "./i
 export { initials } from "./initials.ts";
 export { type ComponentLabels, DEFAULT_LABELS, mergeLabels } from "./labels.ts";
 export {
+  LINK_ICON,
+  LINK_PARTS,
+  type LinkBaseProps,
+  type LinkElement,
+  linkElement,
+} from "./link.ts";
+export {
   LIST_ROW_PARTS,
   type ListRowBaseProps,
   listRowClass,
@@ -160,7 +189,13 @@ export {
   segmentedControlOptionClass,
   segmentedControlSegmentClass,
 } from "./segmented-control.ts";
-export { type SelectBaseProps, type SelectOption, selectOptionIds } from "./select.ts";
+export {
+  orderedValues,
+  type SelectBaseProps,
+  type SelectOption,
+  selectedLabels,
+  selectOptionIds,
+} from "./select.ts";
 export {
   SIDEBAR_PARTS,
   type SidebarBaseProps,

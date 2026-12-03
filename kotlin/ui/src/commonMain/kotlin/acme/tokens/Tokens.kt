@@ -195,6 +195,33 @@ interface Colors {
     val chipSelectedText: Color
     val chipDisabledBackground: Color
     val chipDisabledText: Color
+    /** An inline link: accent-colored and underlined, so it does not depend on color alone. */
+    val linkText: Color
+    val linkTextHover: Color
+    val linkTextPressed: Color
+    val linkDisabledText: Color
+    /** The chevron between two places of the trail. */
+    val breadcrumbSeparator: Color
+    /** The place the person is at, the last of the trail. Not a link, so not in the link color. */
+    val breadcrumbCurrent: Color
+    /** A page number, and the chevron of a step. */
+    val paginationText: Color
+    /** A page or a step has no fill until it is hovered, as a ghost button. */
+    val paginationBackgroundHover: Color
+    val paginationBackgroundPressed: Color
+    /** The page shown. The accent outline marks it too, so it does not depend on the fill alone. */
+    val paginationBackgroundCurrent: Color
+    val paginationBorderCurrent: Color
+    val paginationTextCurrent: Color
+    /** A step with no page to go to: back on the first page, on on the last. */
+    val paginationTextDisabled: Color
+    /** The ellipsis that stands for the pages left out. */
+    val paginationGap: Color
+    val popoverBackground: Color
+    val popoverBorder: Color
+    val popoverTitle: Color
+    /** What the app puts in the popover, when it is text: primary, not secondary as in a dialog, since it is often the whole of the popover. */
+    val popoverText: Color
     /** The hairline the tabs stand on. */
     val tabsBorder: Color
     val tabsText: Color
@@ -455,6 +482,24 @@ interface Colors {
         "chip-selected-text" to chipSelectedText,
         "chip-disabled-background" to chipDisabledBackground,
         "chip-disabled-text" to chipDisabledText,
+        "link-text" to linkText,
+        "link-text-hover" to linkTextHover,
+        "link-text-pressed" to linkTextPressed,
+        "link-disabled-text" to linkDisabledText,
+        "breadcrumb-separator" to breadcrumbSeparator,
+        "breadcrumb-current" to breadcrumbCurrent,
+        "pagination-text" to paginationText,
+        "pagination-background-hover" to paginationBackgroundHover,
+        "pagination-background-pressed" to paginationBackgroundPressed,
+        "pagination-background-current" to paginationBackgroundCurrent,
+        "pagination-border-current" to paginationBorderCurrent,
+        "pagination-text-current" to paginationTextCurrent,
+        "pagination-text-disabled" to paginationTextDisabled,
+        "pagination-gap" to paginationGap,
+        "popover-background" to popoverBackground,
+        "popover-border" to popoverBorder,
+        "popover-title" to popoverTitle,
+        "popover-text" to popoverText,
         "tabs-border" to tabsBorder,
         "tabs-text" to tabsText,
         "tabs-text-hover" to tabsTextHover,
@@ -1057,6 +1102,24 @@ private object DefaultLightColors : Colors {
     override val chipSelectedText = Color(0xFF18181C)
     override val chipDisabledBackground = Color(0xFFECECF0)
     override val chipDisabledText = Color(0xFFA9A9B4)
+    override val linkText = Color(0xFF4F46E5)
+    override val linkTextHover = Color(0xFF4338CA)
+    override val linkTextPressed = Color(0xFF3730A3)
+    override val linkDisabledText = Color(0xFFA9A9B4)
+    override val breadcrumbSeparator = Color(0xFF5C5C66)
+    override val breadcrumbCurrent = Color(0xFF18181C)
+    override val paginationText = Color(0xFF18181C)
+    override val paginationBackgroundHover = Color(0xFFECECF0)
+    override val paginationBackgroundPressed = Color(0xFFE2E2E8)
+    override val paginationBackgroundCurrent = Color(0xFFEEF2FF)
+    override val paginationBorderCurrent = Color(0xFF4F46E5)
+    override val paginationTextCurrent = Color(0xFF18181C)
+    override val paginationTextDisabled = Color(0xFFA9A9B4)
+    override val paginationGap = Color(0xFF5C5C66)
+    override val popoverBackground = Color(0xFFFFFFFF)
+    override val popoverBorder = Color(0xFFE2E2E8)
+    override val popoverTitle = Color(0xFF18181C)
+    override val popoverText = Color(0xFF18181C)
     override val tabsBorder = Color(0xFFE2E2E8)
     override val tabsText = Color(0xFF5C5C66)
     override val tabsTextHover = Color(0xFF18181C)
@@ -1274,6 +1337,24 @@ private object DefaultDarkColors : Colors {
     override val chipSelectedText = Color(0xFFF5F5F7)
     override val chipDisabledBackground = Color(0xFF2C2C33)
     override val chipDisabledText = Color(0xFF5C5C66)
+    override val linkText = Color(0xFFA5B4FC)
+    override val linkTextHover = Color(0xFFC7D2FE)
+    override val linkTextPressed = Color(0xFFE0E7FF)
+    override val linkDisabledText = Color(0xFF5C5C66)
+    override val breadcrumbSeparator = Color(0xFFA9A9B4)
+    override val breadcrumbCurrent = Color(0xFFF5F5F7)
+    override val paginationText = Color(0xFFF5F5F7)
+    override val paginationBackgroundHover = Color(0xFF2C2C33)
+    override val paginationBackgroundPressed = Color(0xFF44444C)
+    override val paginationBackgroundCurrent = Color(0xFF1E1B4B)
+    override val paginationBorderCurrent = Color(0xFF5B5EF0)
+    override val paginationTextCurrent = Color(0xFFF5F5F7)
+    override val paginationTextDisabled = Color(0xFF5C5C66)
+    override val paginationGap = Color(0xFFA9A9B4)
+    override val popoverBackground = Color(0xFF222228)
+    override val popoverBorder = Color(0xFF2C2C33)
+    override val popoverTitle = Color(0xFFF5F5F7)
+    override val popoverText = Color(0xFFF5F5F7)
     override val tabsBorder = Color(0xFF2C2C33)
     override val tabsText = Color(0xFFA9A9B4)
     override val tabsTextHover = Color(0xFFF5F5F7)

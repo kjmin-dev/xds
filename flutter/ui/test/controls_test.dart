@@ -2,7 +2,9 @@ import 'package:acme_ui/src/components.dart' as ui;
 import 'package:acme_ui/src/icon.dart' show parseSvgPath;
 import 'package:acme_ui/src/navigation.dart' as nav;
 import 'package:acme_ui/src/slider.dart' show snapSlider;
+import 'package:acme_ui/src/pagination.dart' show clampPage, paginationEntries;
 import 'package:acme_ui/tokens.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -527,6 +529,235 @@ void main() {
           .toList();
       expect(tabIcons[0].filled, isTrue);
       expect(tabIcons[1].filled, isFalse);
+    },
+  );
+  testWidgets(
+    'a link is pressed, tells its state and takes the type of the text around it',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final colors = defaultTheme.light;
+      var presses = 0;
+      void press() => presses++;
+      await tester.pumpWidget(
+        screen(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ui.Link(label: 'Terms', onPressed: press),
+              ui.Link(label: 'Site', external: true, onPressed: press),
+              ui.Link(label: 'Gone', disabled: true, onPressed: press),
+              DefaultTextStyle.merge(
+                style: defaultTheme.typography.footnote,
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      const TextSpan(text: 'Read the '),
+                      ui.Link(label: 'policy', onPressed: press).span,
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      Finder link(String label) =>
+          find.byWidgetPredicate((w) => w is ui.Link && w.label == label);
+      // The label is the first span of the link's paragraph; the icon, if any, follows it.
+      TextStyle style(String label) {
+        final paragraph = tester.widget<Text>(
+          find.descendant(of: link(label), matching: find.byType(Text)),
+        );
+        return (paragraph.textSpan! as TextSpan).children!.first.style!;
+      }
+
+      Iterable<ui.Icon> icons(String label) => tester.widgetList<ui.Icon>(
+        find.descendant(of: link(label), matching: find.byType(ui.Icon)),
+      );
+
+      expect(style('Terms').color, colors.linkText);
+      expect(style('Terms').decoration, TextDecoration.underline);
+      expect(style('Terms').fontSize, defaultTheme.typography.body.fontSize);
+      expect(style('Gone').color, colors.linkDisabledText);
+      expect(style('Gone').decoration, TextDecoration.underline);
+      expect(
+        style('policy').fontSize,
+        defaultTheme.typography.footnote.fontSize,
+      );
+      expect(icons('Terms'), isEmpty);
+      final external = icons('Site').single;
+      expect(external.name, IconName.externalLink);
+      expect(external.size, ui.IconSize.sm);
+      expect(external.label, isNull);
+
+      expect(
+        tester.getSemantics(link('Terms')),
+        isSemantics(
+          isLink: true,
+          label: 'Terms',
+          hasEnabledState: true,
+          isEnabled: true,
+          isFocusable: true,
+          hasTapAction: true,
+        ),
+      );
+      expect(
+        tester.getSemantics(link('Site')),
+        isSemantics(isLink: true, label: 'Site'),
+      );
+      expect(
+        tester.getSemantics(link('Gone')),
+        isSemantics(
+          isLink: true,
+          label: 'Gone',
+          hasEnabledState: true,
+          isEnabled: false,
+          isFocusable: false,
+          hasTapAction: false,
+        ),
+      );
+
+      // A test starts in touch mode, where Flutter shows no hover; a mouse is in traditional.
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+      addTearDown(
+        () => FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.automatic,
+      );
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(link('Terms')));
+      await tester.pump();
+      expect(style('Terms').color, colors.linkTextHover);
+      await mouse.moveTo(tester.getCenter(link('Gone')));
+      await tester.pump();
+      expect(style('Terms').color, colors.linkText);
+      expect(style('Gone').color, colors.linkDisabledText);
+
+      final touch = await tester.startGesture(tester.getCenter(link('Terms')));
+      await tester.pump();
+      expect(style('Terms').color, colors.linkTextPressed);
+      await touch.up();
+      await tester.pump();
+      expect(presses, 1);
+
+      await tester.tap(link('Site'));
+      await tester.tap(link('Gone'));
+      await tester.tap(link('policy'));
+      expect(presses, 3);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      expect(presses, 4);
+      semantics.dispose();
+    },
+  );
+  testWidgets(
+    'a breadcrumb names its trail and links every place but the current one',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final pressed = <String>[];
+      await tester.pumpWidget(
+        screen(
+          ui.Breadcrumb(
+            items: [
+              ui.BreadcrumbItem(
+                label: 'Home',
+                onPressed: () => pressed.add('Home'),
+              ),
+              ui.BreadcrumbItem(
+                label: 'Projects',
+                onPressed: () => pressed.add('Projects'),
+              ),
+              const ui.BreadcrumbItem.current(label: 'Website redesign'),
+            ],
+          ),
+        ),
+      );
+      expect(
+        tester.getSemantics(find.byType(ui.Breadcrumb)),
+        isSemantics(label: 'Breadcrumb'),
+      );
+      expect(find.byType(ui.Link), findsNWidgets(2));
+      expect(
+        find.descendant(
+          of: find.byType(ui.Link),
+          matching: find.text('Website redesign'),
+        ),
+        findsNothing,
+      );
+      final current = tester.widget<Text>(find.text('Website redesign'));
+      expect(current.style?.color, defaultTheme.light.breadcrumbCurrent);
+      final chevrons = tester.widgetList<ui.Icon>(find.byType(ui.Icon));
+      expect(chevrons, hasLength(2));
+      expect(chevrons.every((icon) => icon.directional), isTrue);
+      await tester.tap(find.text('Projects'));
+      expect(pressed, ['Projects']);
+      semantics.dispose();
+    },
+  );
+  test(
+    'a pagination shows five pages at most and no gap for a single page',
+    () {
+      expect(paginationEntries(3, 5), [1, 2, 3, 4, 5]);
+      expect(paginationEntries(4, 12), [1, null, 4, null, 12]);
+      expect(paginationEntries(40, 12), [1, null, 10, 11, 12]);
+      expect(clampPage(40, 12), 12);
+      expect(clampPage(3, 0), 1);
+      for (var count = 1; count <= 30; count++) {
+        for (var page = 1; page <= count; page++) {
+          final entries = paginationEntries(page, count);
+          expect(entries.length, lessThanOrEqualTo(5));
+          expect(entries, contains(page));
+          for (var index = 1; index < entries.length - 1; index++) {
+            if (entries[index] != null) continue;
+            expect(entries[index + 1]! - entries[index - 1]!, greaterThan(2));
+          }
+        }
+      }
+    },
+  );
+
+  testWidgets(
+    'a pagination names its steps, marks the page shown, and stays on the last page',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      var value = 11;
+      await tester.pumpWidget(
+        screen(
+          StatefulBuilder(
+            builder: (context, setState) => ui.Pagination(
+              count: 12,
+              value: value,
+              onChanged: (next) => setState(() => value = next),
+            ),
+          ),
+        ),
+      );
+      expect(
+        tester.getSemantics(find.byType(ui.Pagination)),
+        isSemantics(label: 'Pagination'),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('11')),
+        isSemantics(isButton: true, isSelected: true),
+      );
+      await tester.tap(find.bySemanticsLabel('Next page'));
+      await tester.pump();
+      expect(value, 12);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Next page')),
+        isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),
+      );
+      await tester.tap(find.bySemanticsLabel('Next page'));
+      await tester.pump();
+      expect(value, 12);
+      await tester.tap(find.text('1'));
+      await tester.pump();
+      expect(value, 1);
+      semantics.dispose();
     },
   );
 }

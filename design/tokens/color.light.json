@@ -580,6 +580,77 @@
         "$value": "{color.text.disabled}"
       }
     },
+    "link": {
+      "text": {
+        "$value": "{color.text.accent}",
+        "$description": "An inline link: accent-colored and underlined, so it does not depend on color alone."
+      },
+      "text-hover": {
+        "$value": "{palette.accent.700}"
+      },
+      "text-pressed": {
+        "$value": "{palette.accent.800}"
+      },
+      "disabled-text": {
+        "$value": "{color.text.disabled}"
+      }
+    },
+    "breadcrumb": {
+      "separator": {
+        "$value": "{color.text.secondary}",
+        "$description": "The chevron between two places of the trail."
+      },
+      "current": {
+        "$value": "{color.text.primary}",
+        "$description": "The place the person is at, the last of the trail. Not a link, so not in the link color."
+      }
+    },
+    "pagination": {
+      "text": {
+        "$value": "{color.text.primary}",
+        "$description": "A page number, and the chevron of a step."
+      },
+      "background-hover": {
+        "$value": "{color.control.default}",
+        "$description": "A page or a step has no fill until it is hovered, as a ghost button."
+      },
+      "background-pressed": {
+        "$value": "{color.control.hover}"
+      },
+      "background-current": {
+        "$value": "{color.accent.subtle}",
+        "$description": "The page shown. The accent outline marks it too, so it does not depend on the fill alone."
+      },
+      "border-current": {
+        "$value": "{color.accent.default}"
+      },
+      "text-current": {
+        "$value": "{color.text.primary}"
+      },
+      "text-disabled": {
+        "$value": "{color.text.disabled}",
+        "$description": "A step with no page to go to: back on the first page, on on the last."
+      },
+      "gap": {
+        "$value": "{color.text.secondary}",
+        "$description": "The ellipsis that stands for the pages left out."
+      }
+    },
+    "popover": {
+      "background": {
+        "$value": "{color.background.raised}"
+      },
+      "border": {
+        "$value": "{color.border.default}"
+      },
+      "title": {
+        "$value": "{color.text.primary}"
+      },
+      "text": {
+        "$value": "{color.text.primary}",
+        "$description": "What the app puts in the popover, when it is text: primary, not secondary as in a dialog, since it is often the whole of the popover."
+      }
+    },
     "tabs": {
       "border": {
         "$value": "{color.border.default}",

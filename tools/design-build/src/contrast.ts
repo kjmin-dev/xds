@@ -189,6 +189,21 @@ const PAIRS: Pair[] = [
     TEXT,
   ),
   ...on("chip.selected-border", ["chip.selected-background", ...SURFACES], PART),
+  ...["link.text", "link.text-hover", "link.text-pressed"].flatMap((text) =>
+    on(text, SURFACES, TEXT),
+  ),
+  ...on("breadcrumb.current", SURFACES, TEXT),
+  ...on("breadcrumb.separator", SURFACES, PART),
+  ...on(
+    "pagination.text",
+    [...SURFACES, "pagination.background-hover", "pagination.background-pressed"],
+    TEXT,
+  ),
+  ...on("pagination.text-current", ["pagination.background-current"], TEXT),
+  ...on("pagination.border-current", ["pagination.background-current", ...SURFACES], PART),
+  ...on("pagination.gap", SURFACES, TEXT),
+  ...on("popover.title", ["popover.background"], TEXT),
+  ...on("popover.text", ["popover.background"], TEXT),
   ...["tabs.text", "tabs.text-hover", "tabs.text-selected"].flatMap((text) =>
     on(text, SURFACES, TEXT),
   ),

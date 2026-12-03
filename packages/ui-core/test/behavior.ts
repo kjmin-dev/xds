@@ -6,11 +6,13 @@
 
 import { describe, expect, test, vi } from "vitest";
 import { type Locator, page, userEvent } from "vitest/browser";
+import { DEFAULT_LABELS } from "../src/labels.ts";
 import {
   CONFIRM,
   COUNTRY_PLACEHOLDER,
   KEPT,
   KEPT_NOTES,
+  LINKS,
   PART_NAMES,
   LEAVE_ERROR,
   LEAVE_PLACEHOLDER,
@@ -20,6 +22,7 @@ import {
   SIZE_ERROR,
   START_ERROR,
   START_PLACEHOLDER,
+  QUEUED,
   TOAST,
 } from "./scenarios.ts";
 
@@ -303,6 +306,183 @@ export function describeBehavior(mount: Mount) {
     });
   });
 
+  describe("Link", () => {
+    test("a link is named by its text, and an external one opens in a new tab", async () => {
+      await mount("link");
+      const inPage = page.getByRole("link", { name: LINKS.page, exact: true });
+      await expect.element(inPage).toHaveAttribute("href", "#top");
+      await expect.element(inPage).not.toHaveAttribute("target");
+      const external = page.getByRole("link", { name: LINKS.external, exact: true });
+      await expect.element(external).toHaveAttribute("target", "_blank");
+      // The new tab must not reach back to this page through window.opener.
+      expect(external.element().getAttribute("rel")?.split(/\s+/)).toContain("noopener");
+      // The icon after the text is decoration: the text alone names the link.
+      const icon = external.element().querySelector("svg");
+      expect(icon?.closest('[aria-hidden="true"]')).not.toBeNull();
+    });
+
+    test("a link without an address calls onPress, from the pointer and the keyboard", async () => {
+      await mount("link");
+      const action = page.getByRole("link", { name: LINKS.action, exact: true });
+      await userEvent.tab();
+      await userEvent.tab();
+      await userEvent.tab();
+      await expect.element(action).toHaveFocus();
+      await userEvent.keyboard("{Enter}");
+      await expect.element(page.getByText("Presses: 1")).toBeVisible();
+      await action.click();
+      await expect.element(page.getByText("Presses: 2")).toBeVisible();
+    });
+
+    test("a disabled link is reported as unavailable, takes no focus and ignores presses", async () => {
+      await mount("link");
+      const disabled = page.getByRole("link", { name: LINKS.disabled, exact: true });
+      await expect.element(disabled).toHaveAttribute("aria-disabled", "true");
+      await expect.element(disabled).not.toHaveAttribute("href");
+      for (let step = 0; step < 4; step += 1) await userEvent.tab();
+      await expect.element(page.getByRole("button", { name: "After" })).toHaveFocus();
+      // Forced: without it, the click waits for the link to become enabled.
+      await disabled.click({ force: true });
+      await expect.element(page.getByText("Presses: 0")).toBeVisible();
+    });
+  });
+
+  describe("Breadcrumb", () => {
+    test("a trail is a navigation landmark of links, and the last place is the current page", async () => {
+      await mount("breadcrumb");
+      const trail = page.getByRole("navigation", { name: DEFAULT_LABELS.breadcrumb });
+      await expect.element(trail).toBeVisible();
+      const items = trail.getByRole("listitem").elements();
+      expect(items).toHaveLength(3);
+      await expect
+        .element(trail.getByRole("link", { name: "Home" }))
+        .toHaveAttribute("href", "#top");
+      await expect.element(trail.getByRole("link", { name: "Projects" })).toBeVisible();
+      // The current place is not a link, and says that it is the page.
+      expect(trail.getByRole("link", { name: "Website redesign" }).elements()).toHaveLength(0);
+      await expect
+        .element(trail.getByText("Website redesign"))
+        .toHaveAttribute("aria-current", "page");
+      // The chevrons are decoration.
+      for (const icon of trail.element().querySelectorAll("svg")) {
+        expect(icon.getAttribute("aria-hidden")).toBe("true");
+      }
+    });
+
+    test("a place without an address calls its onPress, from the pointer and the keyboard", async () => {
+      await mount("breadcrumb");
+      const projects = page.getByRole("link", { name: "Projects" });
+      await userEvent.tab();
+      await userEvent.tab();
+      await expect.element(projects).toHaveFocus();
+      await userEvent.keyboard("{Enter}");
+      await expect.element(page.getByText("Moved: 1")).toBeVisible();
+      await projects.click();
+      await expect.element(page.getByText("Moved: 2")).toBeVisible();
+    });
+  });
+
+  describe("Pagination", () => {
+    // The buttons of a pagination, by the names a person hears, in order.
+    const names = (nav: Locator) =>
+      nav
+        .getByRole("button")
+        .elements()
+        .map((button) => button.getAttribute("aria-label") ?? button.textContent?.trim());
+
+    test("a pagination is a landmark of the steps and the pages, with the page shown current", async () => {
+      await mount("pagination");
+      const nav = page.getByRole("navigation", { name: DEFAULT_LABELS.pagination });
+      await expect.element(nav).toBeVisible();
+      expect(names(nav)).toEqual([
+        DEFAULT_LABELS.previousPage,
+        "1",
+        "2",
+        "3",
+        "12",
+        DEFAULT_LABELS.nextPage,
+      ]);
+      await expect
+        .element(nav.getByRole("button", { name: "1", exact: true }))
+        .toHaveAttribute("aria-current", "page");
+      // Nothing before the first page, so the step back is unavailable, though it can be reached.
+      const previous = nav.getByRole("button", { name: DEFAULT_LABELS.previousPage });
+      await expect.element(previous).toHaveAttribute("aria-disabled", "true");
+      expect(previous.element().hasAttribute("disabled")).toBe(false);
+      // The ellipsis and the chevrons are decoration.
+      const gap = nav.element().querySelector(".acme-pagination__gap");
+      expect(gap?.getAttribute("aria-hidden")).toBe("true");
+      for (const icon of nav.element().querySelectorAll("svg")) {
+        expect(icon.getAttribute("aria-hidden")).toBe("true");
+      }
+    });
+
+    test("a page and the steps change the page, and the pages around it follow", async () => {
+      await mount("pagination");
+      const nav = page.getByRole("navigation", { name: DEFAULT_LABELS.pagination });
+      await nav.getByRole("button", { name: "3", exact: true }).click();
+      await expect.element(page.getByText("Showing page 3")).toBeVisible();
+      await nav.getByRole("button", { name: DEFAULT_LABELS.nextPage }).click();
+      await expect.element(page.getByText("Showing page 4")).toBeVisible();
+      expect(names(nav)).toEqual([
+        DEFAULT_LABELS.previousPage,
+        "1",
+        "4",
+        "12",
+        DEFAULT_LABELS.nextPage,
+      ]);
+      await expect
+        .element(nav.getByRole("button", { name: "4", exact: true }))
+        .toHaveAttribute("aria-current", "page");
+      await nav.getByRole("button", { name: DEFAULT_LABELS.previousPage }).click();
+      await expect.element(page.getByText("Showing page 3")).toBeVisible();
+    });
+
+    test("the step on keeps the focus at the last page, and does nothing there", async () => {
+      await mount("pagination");
+      const nav = page.getByRole("navigation", { name: DEFAULT_LABELS.pagination });
+      await nav.getByRole("button", { name: "12", exact: true }).click();
+      await expect.element(page.getByText("Showing page 12")).toBeVisible();
+      const next = nav.getByRole("button", { name: DEFAULT_LABELS.nextPage });
+      await expect.element(next).toHaveAttribute("aria-disabled", "true");
+      await nav.getByRole("button", { name: DEFAULT_LABELS.previousPage }).click();
+      await expect.element(page.getByText("Showing page 11")).toBeVisible();
+      // From the keyboard: the step on, then pressed again at the end.
+      next.element().focus();
+      await userEvent.keyboard("{Enter}");
+      await expect.element(page.getByText("Showing page 12")).toBeVisible();
+      await expect.element(next).toHaveFocus();
+      await expect.element(next).toHaveAttribute("aria-disabled", "true");
+      await userEvent.keyboard("{Enter}");
+      await expect.element(page.getByText("Showing page 12")).toBeVisible();
+      // The page shown is not a way anywhere else.
+      await nav.getByRole("button", { name: "12", exact: true }).click();
+      await expect.element(page.getByText("Showing page 12")).toBeVisible();
+    });
+
+    test("a pagination whose owner keeps its page stays on it", async () => {
+      await mount("pagination");
+      const nav = page.getByRole("navigation", { name: "Kept" });
+      await nav.getByRole("button", { name: "3", exact: true }).click();
+      await expect
+        .element(nav.getByRole("button", { name: "2", exact: true }))
+        .toHaveAttribute("aria-current", "page");
+    });
+
+    test("a pagination with no value keeps its own, from its default, with its own step names", async () => {
+      await mount("pagination");
+      const nav = page.getByRole("navigation", { name: "Own" });
+      expect(names(nav)).toEqual(["Back", "1", "6", "7", "8", "On"]);
+      await expect
+        .element(nav.getByRole("button", { name: "On" }))
+        .toHaveAttribute("aria-disabled", "true");
+      await nav.getByRole("button", { name: "Back" }).click();
+      await expect
+        .element(nav.getByRole("button", { name: "7", exact: true }))
+        .toHaveAttribute("aria-current", "page");
+    });
+  });
+
   describe("Menu", () => {
     test("the trigger opens the menu and reports that it is open", async () => {
       await mount("menu");
@@ -350,6 +530,66 @@ export function describeBehavior(mount: Mount) {
     });
   });
 
+  describe("Popover", () => {
+    test("the trigger opens a dialog named by its title, and the focus moves into it", async () => {
+      await mount("popover");
+      const trigger = page.getByRole("button", { name: "Share", exact: true });
+      await expect.element(trigger).toHaveAttribute("aria-haspopup", "dialog");
+      await expect.element(trigger).toHaveAttribute("aria-expanded", "false");
+      await trigger.click();
+      const popover = page.getByRole("dialog", { name: "Share the report" });
+      await expect.element(popover).toBeVisible();
+      await expect.element(trigger).toHaveAttribute("aria-expanded", "true");
+      await expect.element(page.getByText("Sharing.")).toBeVisible();
+      // Not modal: the page behind stays in the accessibility tree.
+      expect(popover.element().getAttribute("aria-modal")).not.toBe("true");
+      await expect.poll(() => popover.element().contains(document.activeElement)).toBe(true);
+      // The close button is named by the `close` label.
+      await expect.element(popover.getByRole("button", { name: "Close" })).toBeVisible();
+    });
+
+    test("Escape, the close button and a press outside close it, and the focus goes back", async () => {
+      await mount("popover");
+      const trigger = page.getByRole("button", { name: "Share", exact: true });
+      const dialog = () => page.getByRole("dialog");
+      await trigger.click();
+      await expect.element(dialog()).toBeVisible();
+      await userEvent.keyboard("{Escape}");
+      await expect.element(dialog()).not.toBeInTheDocument();
+      await expect.element(trigger).toHaveFocus();
+      await expect.element(page.getByText("Not sharing.")).toBeVisible();
+      await trigger.click();
+      await page.getByRole("button", { name: "Close" }).click();
+      await expect.element(dialog()).not.toBeInTheDocument();
+      await expect.element(trigger).toHaveFocus();
+      await trigger.click();
+      await expect.element(dialog()).toBeVisible();
+      // A press on the page behind it, in a corner the popover does not reach.
+      await userEvent.click(document.documentElement, {
+        position: { x: window.innerWidth - 4, y: window.innerHeight - 4 },
+      });
+      await expect.element(dialog()).not.toBeInTheDocument();
+      await trigger.click();
+      await page.getByRole("button", { name: "Copy the link" }).click();
+      await expect.element(dialog()).not.toBeInTheDocument();
+      await expect.element(page.getByText("Not sharing, copied.")).toBeVisible();
+    });
+
+    test("one its owner keeps shut stays shut, and one of its own opens and closes", async () => {
+      await mount("popover");
+      await page.getByRole("button", { name: "Kept shut" }).click();
+      await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+      const about = page.getByRole("button", { name: "About due dates" });
+      await about.click();
+      const popover = page.getByRole("dialog", { name: "Due dates" });
+      await expect.element(popover).toBeVisible();
+      await expect.element(popover.getByText("A report is due on Friday.")).toBeVisible();
+      await popover.getByRole("button", { name: "Hide" }).click();
+      await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+      await expect.element(about).toHaveFocus();
+    });
+  });
+
   describe("Select", () => {
     test("a press opens the list, and choosing an option shows it in the field", async () => {
       await mount("select");
@@ -385,6 +625,47 @@ export function describeBehavior(mount: Mount) {
       await userEvent.keyboard("{Enter}");
       await expect.element(page.getByRole("listbox")).not.toBeInTheDocument();
       await expect.element(country).toHaveTextContent("Japan");
+    });
+
+    test("with multiple, each choice adds or takes away an option, and the list stays", async () => {
+      await mount("select");
+      const days = selectField("Reminder days");
+      await expect.element(days).toHaveTextContent("Monday, Thursday");
+      await days.click();
+      const list = page.getByRole("listbox");
+      await expect.element(list).toHaveAttribute("aria-multiselectable", "true");
+      await list.getByRole("option", { name: "Tuesday" }).click();
+      await expect.element(list).toBeVisible();
+      await expect
+        .element(list.getByRole("option", { name: "Tuesday" }))
+        .toHaveAttribute("aria-selected", "true");
+      // In the options' order, whatever order they were chosen in.
+      await expect.element(page.getByText("Days: mon tue thu")).toBeVisible();
+      await list.getByRole("option", { name: "Monday" }).click();
+      await expect
+        .element(list.getByRole("option", { name: "Monday" }))
+        .toHaveAttribute("aria-selected", "false");
+      await expect.element(page.getByText("Days: tue thu")).toBeVisible();
+      await userEvent.keyboard("{Escape}");
+      await expect.element(list).not.toBeInTheDocument();
+      await expect.element(days).toHaveTextContent("Tuesday, Thursday");
+      await expect.element(days).toHaveFocus();
+    });
+
+    test("with multiple, Enter chooses the option in focus and keeps the list", async () => {
+      await mount("select");
+      const days = selectField("Reminder days");
+      await days.click();
+      await expect.element(page.getByRole("listbox")).toBeVisible();
+      await userEvent.keyboard("w");
+      await expect
+        .poll(() => isFocused(page.getByRole("option", { name: "Wednesday" })))
+        .toBe(true);
+      await userEvent.keyboard("{Enter}");
+      await expect.element(page.getByText("Days: mon wed thu")).toBeVisible();
+      await expect.element(page.getByRole("listbox")).toBeVisible();
+      await userEvent.keyboard("{Enter}");
+      await expect.element(page.getByText("Days: mon thu")).toBeVisible();
     });
 
     test("Escape closes the list without choosing", async () => {
@@ -1046,7 +1327,7 @@ export function describeBehavior(mount: Mount) {
         expect(elements[0]?.getAttribute("data-testid"), `.app-${name}`).toBe(`app-${name}`);
         expect(document.querySelectorAll(`[data-testid="app-${name}"]`)).toHaveLength(1);
       };
-      const opened = new Set(["menu", "tooltip", "dialog"]);
+      const opened = new Set(["menu", "popover", "tooltip", "dialog"]);
       for (const name of PART_NAMES) if (!opened.has(name)) rooted(name);
       // A toast's root is its surface, not the region across the bottom of the window that it
       // rises in, which is in the top layer as a popover.
@@ -1069,6 +1350,11 @@ export function describeBehavior(mount: Mount) {
       expect(button.getAttribute("aria-controls")).toBe("app-menu");
       await userEvent.keyboard("{Escape}");
       await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+      await page.getByRole("button", { name: "Details" }).click();
+      await expect.element(page.getByRole("dialog", { name: "Popover" })).toBeVisible();
+      rooted("popover");
+      await userEvent.keyboard("{Escape}");
+      await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
       await page.getByRole("button", { name: "Open the dialog" }).click();
       await expect.element(page.getByRole("dialog")).toBeVisible();
       rooted("dialog");
@@ -1198,6 +1484,30 @@ export function describeBehavior(mount: Mount) {
       await expect.element(message).toBeVisible();
       await userEvent.unhover(message);
       await expect.element(message, { timeout: TOAST.duration * 3 }).not.toBeInTheDocument();
+    });
+  });
+
+  describe("ToastQueue", () => {
+    test("it shows the toasts one at a time, in order, each announced on its own", async () => {
+      await mount("toast-queue");
+      await page.getByRole("button", { name: "Archive two" }).click();
+      const status = page.getByRole("status");
+      await expect.element(status).toMatchTextContent(QUEUED[0]);
+      expect(status.element().textContent).not.toContain(QUEUED[1]);
+      await expect.element(page.getByText("Left: 2")).toBeVisible();
+      await expect.element(status, { timeout: TOAST.duration * 3 }).toMatchTextContent(QUEUED[1]);
+      expect(status.element().textContent).not.toContain(QUEUED[0]);
+      await expect
+        .element(page.getByText("Left: 0"), { timeout: TOAST.duration * 3 })
+        .toBeVisible();
+      await expect.element(page.getByText(QUEUED[1])).not.toBeInTheDocument();
+    });
+
+    test("one raised again while the same waits takes its place", async () => {
+      await mount("toast-queue");
+      await page.getByRole("button", { name: "Archive two" }).click();
+      await page.getByRole("button", { name: "Archive the monthly again" }).click();
+      await expect.element(page.getByText("Left: 2")).toBeVisible();
     });
   });
 }

@@ -15,9 +15,11 @@ import {
   controls,
   dialog,
   emptyState,
+  links,
   list,
   media,
   menu,
+  navigation,
   selection,
   sidebar,
   skeleton,
@@ -29,10 +31,14 @@ import { colorSpecimens, iconSpecimens, spaceSpecimens, typographySpecimens } fr
 
 type Content = (open: Overlay | undefined) => readonly Child<DesignState>[];
 
+// Links after the type styles, since a link takes the type of the text around it.
+const typography = () => [...typographySpecimens(), ...links()];
+
 // The titles keep their literal types here, so that page.ts can only name a section that exists.
+// Each entry stays `["Title", name],` on one line: the documentation site reads them so.
 const sections = [
   ["Colors", colorSpecimens],
-  ["Typography", typographySpecimens],
+  ["Typography", typography],
   ["Space, radius, size", spaceSpecimens],
   ["Icons", iconSpecimens],
   ["Buttons", buttons],
@@ -41,6 +47,7 @@ const sections = [
   ["Controls", controls],
   ["Chips", chips],
   ["Tabs", tabs],
+  ["Navigation", navigation],
   ["Badges", badges],
   ["Banners", banners],
   ["Card", card],
@@ -96,6 +103,7 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     plan: "team",
     country: undefined,
     timeZone: undefined,
+    reminderDays: ["mon", "thu"],
     volume: 60,
     fontSize: 16,
     dueDate: "2026-03-10",
@@ -104,18 +112,23 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     leave: undefined,
     filters: ["open", "review"],
     page: "overview",
+    results: 4,
     dismissed: false,
     picked: true,
     opened: "Nothing opened yet.",
+    linked: "Nothing followed yet.",
     place: "messages",
     question: ["seats"],
     preferences: ["notifications", "language"],
     chosen: "Nothing chosen yet.",
     density: "comfortable",
+    sharing: false,
     confirming: open === "dialog",
     asking: false,
     copyName: "Weekly report, my copy",
     toast: open === "toast",
+    queued: [],
+    archived: 0,
     deleted: open === "toast",
   };
   const page = el(

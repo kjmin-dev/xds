@@ -1,7 +1,7 @@
 import { type ReactNode, useContext } from "react";
 import { Text as NativeText, type StyleProp, type TextStyle } from "react-native";
 import { useDefaults } from "./defaults.ts";
-import { type Colors, ContentColor, type Theme, useColors, useTheme } from "./theme.ts";
+import { type Colors, ContentColor, InText, type Theme, useColors, useTheme } from "./theme.ts";
 
 export type TextVariant =
   | "display"
@@ -118,7 +118,7 @@ export function PartText({
       lineBreakStrategyIOS="hangul-word"
       style={[variantStyle(typography, variant), color ? { color } : null, style]}
     >
-      {children}
+      <InText value>{children}</InText>
     </NativeText>
   );
 }

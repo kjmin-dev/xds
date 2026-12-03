@@ -8,6 +8,9 @@ export { AvatarStack, type AvatarStackPerson, type AvatarStackProps } from "./Av
 export { Badge, type BadgeTone } from "./Badge.tsx";
 export { Banner, type BannerTone } from "./Banner.tsx";
 export { BottomSheet, type BottomSheetProps } from "./BottomSheet.tsx";
+export { Breadcrumb, type BreadcrumbItem, type BreadcrumbProps } from "./Breadcrumb.tsx";
+export { Pagination, type PaginationProps } from "./Pagination.tsx";
+export { Popover, type PopoverProps } from "./Popover.tsx";
 export { Button, type ButtonProps, type ButtonVariant } from "./Button.tsx";
 export { Card, type CardProps, Divider } from "./Card.tsx";
 export { Checkbox, type CheckboxProps } from "./Checkbox.tsx";
@@ -23,6 +26,7 @@ export type { Surface } from "./Glass";
 export { Icon, type IconName, type IconProps, type IconSize } from "./Icon.tsx";
 export { IconButton, type IconButtonProps } from "./IconButton.tsx";
 export { type ComponentLabels, Labels } from "./labels.ts";
+export { Link, type LinkProps } from "./Link.tsx";
 export { ListRow, type ListRowProps } from "./ListRow.tsx";
 export { MediaCard, type MediaCardProps } from "./MediaCard.tsx";
 export { Menu, type MenuItem, type MenuProps } from "./Menu.tsx";
@@ -42,6 +46,8 @@ export { Text, type TextProps, type TextTone, type TextVariant } from "./Text.ts
 export { TextField, type TextFieldProps } from "./TextField.tsx";
 export { Thumbnail, type ThumbnailProps, type ThumbnailRatio } from "./Thumbnail.tsx";
 export { Toast, type ToastProps } from "./Toast.tsx";
+export { ToastQueue, type ToastQueueProps } from "./ToastQueue.tsx";
+export { type QueuedToast, queueToast } from "./toastQueue.ts";
 export { TopBar, type TopBarProps } from "./TopBar.tsx";
 export {
   AcmeTheme,

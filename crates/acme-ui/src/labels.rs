@@ -28,6 +28,10 @@ pub struct Labels {
     pub start: SharedString,
     pub end: SharedString,
     pub done: SharedString,
+    pub breadcrumb: SharedString,
+    pub pagination: SharedString,
+    pub previous_page: SharedString,
+    pub next_page: SharedString,
 }
 
 /// The English labels. `labels` in design/components.json lists the same keys and defaults; the
@@ -44,6 +48,10 @@ impl Default for Labels {
             start: "Start".into(),
             end: "End".into(),
             done: "Done".into(),
+            breadcrumb: "Breadcrumb".into(),
+            pagination: "Pagination".into(),
+            previous_page: "Previous page".into(),
+            next_page: "Next page".into(),
         }
     }
 }
@@ -94,6 +102,10 @@ mod tests {
             start,
             end,
             done,
+            breadcrumb,
+            pagination,
+            previous_page,
+            next_page,
         } = Labels::default();
         let actual: BTreeMap<String, String> = [
             ("close", close),
@@ -105,6 +117,10 @@ mod tests {
             ("start", start),
             ("end", end),
             ("done", done),
+            ("breadcrumb", breadcrumb),
+            ("pagination", pagination),
+            ("previousPage", previous_page),
+            ("nextPage", next_page),
         ]
         .into_iter()
         .map(|(key, label)| (key.to_owned(), label.to_string()))

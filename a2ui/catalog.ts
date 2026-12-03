@@ -92,8 +92,11 @@ export type Entry =
   | { omit: string }
   | {
       props: Record<string, Prop>;
-      /** The prop or flag a person changes, which A2UI binds both ways. */
-      value?: string;
+      /**
+       * The prop or flag a person changes, which A2UI binds both ways. A component that changes
+       * one of two, as a Select changes `value` or, with `multiple`, `values`, names both.
+       */
+      value?: string | string[];
       /**
        * What the component does while one of A2UI's checks fails: show its message as the
        * component's `error`, or be disabled, as a button that submits a form is.
@@ -136,6 +139,10 @@ const NAME_GROUPS = new Set(["flags", "fields"]);
 
 class CatalogError extends Error {}
 
+/** The props and flags of an entry that A2UI binds both ways. */
+const boundOf = (entry: Exclude<Entry, { omit: string }>): string[] =>
+  entry.value === undefined ? [] : [entry.value].flat();
+
 function checkProp(where: string, name: string, prop: Prop) {
   if (!TYPES.has(prop.type)) throw new CatalogError(`${where}: ${name} has no type A2UI knows`);
   if (prop.type === "enum" && !prop.values?.length)
@@ -173,10 +180,10 @@ export function checkEntry(component: Component, entry: Entry) {
     if (!(field in entry.props))
       throw new CatalogError(`${where}: the contract's field ${field} has no prop`);
   }
-  if (entry.value !== undefined) {
-    const prop = entry.props[entry.value];
-    if (!flags.includes(entry.value) && (!prop || !BINDABLE.has(prop.type)))
-      throw new CatalogError(`${where}: value ${entry.value} is not a flag or a prop A2UI binds`);
+  for (const value of boundOf(entry)) {
+    const prop = entry.props[value];
+    if (!flags.includes(value) && (!prop || !BINDABLE.has(prop.type)))
+      throw new CatalogError(`${where}: value ${value} is not a flag or a prop A2UI binds`);
   }
   if (entry.checks === "error" && entry.props.error?.type !== "string")
     throw new CatalogError(`${where}: checks needs an error prop to show their messages in`);
@@ -296,7 +303,7 @@ function componentSchema(
   for (const flag of component.options?.flags ?? []) {
     properties[flag] = ref(
       "DynamicBoolean",
-      flag === entry.value ? "Bind it to a path, which the component writes." : undefined,
+      boundOf(entry).includes(flag) ? "Bind it to a path, which the component writes." : undefined,
     );
   }
   const own = { type: "object", properties, required };
@@ -469,11 +476,11 @@ function typeScript(
     for (const flag of component.options?.flags ?? []) props[flag] = { type: "boolean" };
     const body = resolvedObject(props, "CatalogIcon", "  ").slice(0, -4);
     const extra: string[] = [];
-    if (entry.value) {
-      const bound = props[entry.value];
-      if (!bound) throw new CatalogError(`${component.name}: no prop ${entry.value}`);
+    for (const value of boundOf(entry)) {
+      const bound = props[value];
+      if (!bound) throw new CatalogError(`${component.name}: no prop ${value}`);
       extra.push(
-        `    set${capitalized(entry.value)}: (value: ${resolved(bound, "CatalogIcon")}) => void;`,
+        `    set${capitalized(value)}: (value: ${resolved(bound, "CatalogIcon")}) => void;`,
       );
     }
     if (entry.checks)

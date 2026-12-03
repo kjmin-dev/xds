@@ -30,6 +30,7 @@ export { default as Card, type CardProps } from "./Card.svelte";
 export { default as Checkbox, type CheckboxProps } from "./Checkbox.svelte";
 export { default as Chip, type ChipProps } from "./Chip.svelte";
 export { default as ChipBar, type ChipBarProps } from "./ChipBar.svelte";
+export { default as Combobox, type ComboboxProps } from "./Combobox.svelte";
 export { default as CountBadge, type CountBadgeProps } from "./CountBadge.svelte";
 export { default as DatePicker, type DatePickerProps, type IsoDate } from "./DatePicker.svelte";
 export {

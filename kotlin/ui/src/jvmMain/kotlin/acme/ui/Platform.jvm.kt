@@ -93,3 +93,6 @@ internal fun monthPattern(longDate: String): String {
 }
 
 private fun Char.isAsciiLetter(): Boolean = this in 'A'..'Z' || this in 'a'..'z'
+
+internal actual fun decomposeText(text: String): String =
+    java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)

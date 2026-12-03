@@ -73,6 +73,7 @@ catalog:
   # stylesheet of @acme/ui-core selects on.
   "@zag-js/accordion": 2.0.0-next.4
   "@zag-js/aria-hidden": 2.0.0-next.4
+  "@zag-js/combobox": 2.0.0-next.4
   "@zag-js/date-picker": 2.0.0-next.4
   "@zag-js/dialog": 2.0.0-next.4
   "@zag-js/menu": 2.0.0-next.4
@@ -136,6 +137,7 @@ minimumReleaseAgeExclude:
   - "@zag-js/accordion@2.0.0-next.4"
   - "@zag-js/anatomy@2.0.0-next.4"
   - "@zag-js/aria-hidden@2.0.0-next.4"
+  - "@zag-js/combobox@2.0.0-next.4"
   - "@zag-js/collection@2.0.0-next.4"
   - "@zag-js/core@2.0.0-next.4"
   - "@zag-js/dialog@2.0.0-next.4"

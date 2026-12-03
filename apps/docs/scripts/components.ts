@@ -1429,6 +1429,69 @@ const archive = (report: Report) =>
     preview: "Controls",
   },
   {
+    slug: "combobox",
+    name: "Combobox",
+    summary: "Field that finds an option of a long list by typing part of its name.",
+    guidance: [
+      "When closed, it matches `TextField`, with the chevrons of `Select` at its end. Pressing it opens every option.",
+      "As the person types, the list narrows to the options whose label holds what was typed, those that start with it first. Case, accents and runs of spaces do not matter, so “sao paulo” finds “São Paulo”.",
+      "The first match is highlighted, so Enter chooses it; the arrow keys move the highlight while the focus stays in the field. Choosing calls `onChange`, puts the option's label in the field and closes the list.",
+      "Only an option can be chosen: text that names none goes back to the chosen option's label when the field is left. Escape closes the list.",
+      "When nothing matches, the list says so as a polite status, with `noMatches` from the closest `Labels` unless `emptyLabel` is given.",
+      "On touch (React Native, Compose on a phone, Flutter on touch) a tap opens a bottom sheet with a search field over the options instead, as `Select` does.",
+      "For a list short enough to read, use `Select`; to search a collection rather than choose a value, `SearchField`.",
+    ],
+    example: `import { Combobox } from "@acme/ui";
+
+<Combobox
+  label="City"
+  placeholder="Search cities"
+  options={[
+    { value: "lisbon", label: "Lisbon" },
+    { value: "sao-paulo", label: "São Paulo" },
+    { value: "seoul", label: "Seoul" },
+  ]}
+  value={city}
+  onChange={setCity}
+/>`,
+    exampleLanguage: "tsx",
+    props: [
+      { name: "label", type: "string", description: "Required. Always visible." },
+      {
+        name: "options",
+        type: "readonly { value: Value; label: string; description?: string }[]",
+        description: "Required. A description shows under the label in the list only.",
+      },
+      {
+        name: "value",
+        type: "Value | undefined",
+        description:
+          "The chosen option. Leave it out for a combobox that keeps its own, from `defaultValue`.",
+      },
+      { name: "onChange", type: "(value: Value) => void", description: "" },
+      { name: "placeholder", type: "string", description: "Shown while the field is empty." },
+      {
+        name: "description",
+        type: "string",
+        description: "Help under the field, replaced by `error` while there is one.",
+      },
+      { name: "error", type: "string | undefined", description: "" },
+      {
+        name: "emptyLabel",
+        type: "string",
+        description: "Said when no option matches, in place of `noMatches` from Labels.",
+      },
+      {
+        name: "name",
+        type: "string",
+        description: "The name the chosen option's value is submitted under.",
+      },
+      { name: "disabled", type: "boolean", description: "" },
+    ],
+    demo: "web",
+    preview: "Controls",
+  },
+  {
     slug: "date-picker",
     name: "DatePicker",
     summary: "Single-date calendar picker field.",

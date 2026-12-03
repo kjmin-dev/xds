@@ -114,3 +114,7 @@ private class AppleCalendarLocale : CalendarLocale {
         },
     )!!
 }
+
+@Suppress("CAST_NEVER_SUCCEEDS")
+internal actual fun decomposeText(text: String): String =
+    (text as platform.Foundation.NSString).decomposedStringWithCanonicalMapping

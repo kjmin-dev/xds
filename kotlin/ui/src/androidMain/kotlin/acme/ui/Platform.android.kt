@@ -96,3 +96,6 @@ private class IcuCalendarLocale(private val locale: Locale) : CalendarLocale {
 
 /** The ISO weekday of a [Calendar] weekday, which counts from Sunday at 1. */
 private fun isoDay(day: Int): DayOfWeek = DayOfWeek(if (day == Calendar.SUNDAY) 7 else day - 1)
+
+internal actual fun decomposeText(text: String): String =
+    java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)

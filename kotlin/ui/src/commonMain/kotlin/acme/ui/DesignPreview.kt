@@ -682,6 +682,15 @@ private fun ControlsSection(selectOpen: Boolean, datePickerOpen: Boolean, dateRa
             placeholder = "Choose days",
             description = "Choose as many as you like.",
         )
+        var city by remember { mutableStateOf<String?>("lisbon") }
+        Combobox(
+            label = "City",
+            options = Cities,
+            value = city,
+            onValueChange = { city = it },
+            placeholder = "Search cities",
+            description = "Type a few letters to find it.",
+        )
         Select(
             label = "Currency",
             options = listOf(SelectOption("krw", "Korean won")),
@@ -1393,6 +1402,18 @@ private fun ToastSection(open: Boolean) {
 }
 
 /** The days the select of several chooses reminders on. */
+/** The cities the combobox finds by typing; one has an accent that typing can leave out. */
+private val Cities = listOf(
+    SelectOption("berlin", "Berlin"),
+    SelectOption("busan", "Busan"),
+    SelectOption("lisbon", "Lisbon"),
+    SelectOption("melbourne", "Melbourne"),
+    SelectOption("osaka", "Osaka"),
+    SelectOption("sao-paulo", "São Paulo"),
+    SelectOption("seoul", "Seoul"),
+    SelectOption("toronto", "Toronto"),
+)
+
 private val Weekdays = listOf(
     SelectOption("mon", "Monday"),
     SelectOption("tue", "Tuesday"),

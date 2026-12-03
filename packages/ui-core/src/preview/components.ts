@@ -16,6 +16,7 @@ import type { CardBaseProps } from "../card.ts";
 import type { CheckboxBaseProps } from "../checkbox.ts";
 import type { ChipBarBaseProps } from "../chip-bar.ts";
 import type { ChipBaseProps } from "../chip.ts";
+import type { ComboboxBaseProps } from "../combobox.ts";
 import type { CountBadgeBaseProps } from "../count-badge.ts";
 import type { DatePickerBaseProps, IsoDate } from "../date-picker.ts";
 import type { DateRange, DateRangePickerBaseProps } from "../date-range-picker.ts";
@@ -103,6 +104,7 @@ interface Own<N> {
     };
   SectionHeader: SectionHeaderBaseProps & { action?: Action };
   SegmentedControl: SegmentedControlBaseProps<string> & { onChange?: (value: string) => void };
+  Combobox: ComboboxBaseProps & { onChange?: (value: string) => void };
   Select: SelectBaseProps & {
     onChange?: (value: string) => void;
     onValuesChange?: (values: string[]) => void;

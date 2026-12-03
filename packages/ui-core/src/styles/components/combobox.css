@@ -1,0 +1,249 @@
+/*
+ * Combobox: Zag's combobox machine. A text field whose list of options, narrowed down by what is
+ * typed, opens under it with a Menu's surface; the list is rendered into the body.
+ *
+ * Parts: `.acme-combobox` (the column), `__label`, `__control` (the box), `__input`, `__icon`,
+ * `__footer`, `__description`, `__error`; in the list, `__positioner`, `__content` (the surface,
+ * which scrolls), `__list` (the list box), `__item`, `__item-words`, `__item-label`,
+ * `__item-description`, and `__empty`, said when nothing matches.
+ * States: `:focus`, `:disabled` and `[aria-invalid="true"]` on the input, which the box follows
+ * through `:has()`; `[data-highlighted]` and `:active` on an item; `[data-side]` on the content.
+ * The positioner stacks by `--acme-layer-overlay` and Zag's `--layer-index`.
+ */
+@layer components {
+  .acme-combobox {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-1);
+    width: 100%;
+  }
+
+  .acme-combobox__label {
+    width: fit-content;
+    font-size: var(--acme-typography-label-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-label-line-height);
+    color: var(--acme-color-text-primary);
+  }
+
+  .acme-combobox:has(.acme-combobox__input:disabled) .acme-combobox__label {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  /* ------------------------------------------------------------ the field */
+
+  /* A text field's box, with the chevrons at the end that say a list opens from it. */
+  .acme-combobox__control {
+    display: flex;
+    align-items: center;
+    gap: var(--acme-space-2);
+    min-height: var(--acme-size-control-md);
+    padding-inline-end: var(--acme-space-3);
+    border: var(--acme-border-width-thin) solid var(--acme-color-field-border);
+    border-radius: var(--acme-radius-md);
+    background-color: var(--acme-color-field-background);
+    color: var(--acme-color-field-text);
+    transition-property: background-color, border-color, box-shadow;
+    transition-duration: var(--acme-motion-duration-fast);
+    transition-timing-function: var(--acme-motion-easing-standard);
+  }
+
+  .acme-combobox__control:has(> .acme-combobox__input:focus) {
+    border-color: var(--acme-color-field-border-focus);
+  }
+
+  /* Thicker as well as red, so the state does not depend on telling colors apart. Focused, it
+     keeps the red border and outline and drops the inner line. */
+  .acme-combobox__control:has(> .acme-combobox__input[aria-invalid="true"]) {
+    border-color: var(--acme-color-field-border-invalid);
+    box-shadow: inset 0 0 0 var(--acme-border-width-thin) var(--acme-color-field-border-invalid);
+    outline: var(--acme-border-width-thin) solid var(--acme-color-danger-default);
+  }
+
+  .acme-combobox__control:has(> .acme-combobox__input[aria-invalid="true"]:focus) {
+    box-shadow: none;
+  }
+
+  /* After the error, which it outranks. */
+  @media (hover: hover) {
+    .acme-combobox__control:hover:not(:has(:focus)) {
+      border-color: var(--acme-color-text-primary);
+    }
+  }
+
+  .acme-combobox__control:has(> .acme-combobox__input:disabled) {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  .acme-combobox__input {
+    flex: 1 1 0%;
+    min-width: 0;
+    align-self: stretch;
+    padding-block: 0;
+    padding-inline: var(--acme-space-3) 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    /* 16px on every screen: below that, iOS zooms the page when the field takes focus. */
+    font-size: var(--acme-typography-body-size);
+    line-height: var(--acme-typography-body-line-height);
+    outline-style: none;
+  }
+
+  .acme-combobox__input::placeholder {
+    color: var(--acme-color-field-placeholder);
+  }
+
+  .acme-combobox__icon {
+    flex: none;
+    color: var(--acme-color-field-placeholder);
+    pointer-events: none;
+  }
+
+  /* One line under the box, as under a TextField: the help or the error. Empty, it takes no
+     room, and the error stays mounted as a live region. */
+  .acme-combobox__footer {
+    display: flex;
+    align-items: baseline;
+    gap: var(--acme-space-3);
+  }
+
+  .acme-combobox__footer:not(:has(> :not(:empty))) {
+    position: absolute;
+  }
+
+  .acme-combobox__description,
+  .acme-combobox__error {
+    font-size: var(--acme-typography-detail-size);
+    line-height: var(--acme-typography-detail-line-height);
+    overflow-wrap: break-word;
+  }
+
+  .acme-combobox__description {
+    color: var(--acme-color-text-secondary);
+  }
+
+  .acme-combobox__error {
+    color: var(--acme-color-status-danger);
+  }
+
+  .acme-combobox__error:empty {
+    position: absolute;
+  }
+
+  /* ------------------------------------------------------------ the list */
+
+  /* Zag sets the position, and the width: the field's. */
+  .acme-combobox__positioner {
+    z-index: calc(var(--acme-layer-overlay) + var(--layer-index, 0));
+  }
+
+  /* A menu's surface. It scrolls when the window has no room for all of it. */
+  .acme-combobox__content {
+    max-height: min(var(--available-height), 20rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: var(--acme-space-1);
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--acme-color-text-primary) 15%, transparent)
+      transparent;
+    padding: var(--acme-space-1);
+    border: var(--acme-border-width-thin) solid var(--acme-color-menu-border);
+    border-radius: var(--acme-radius-md);
+    background: var(--acme-color-menu-background);
+    box-shadow: var(--acme-shadow-raised);
+    outline: none;
+    transform-origin: var(--transform-origin);
+    animation: acme-combobox-enter var(--acme-motion-duration-fast) var(--acme-motion-easing-enter);
+  }
+
+  .acme-combobox__content[data-side="top"] {
+    animation-name: acme-combobox-enter-above;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .acme-combobox__content {
+      animation: none;
+    }
+  }
+
+  .acme-combobox__list {
+    outline: none;
+  }
+
+  /* A compact list row, at least the smallest pressable size on a touch screen. */
+  .acme-combobox__item {
+    display: flex;
+    align-items: center;
+    gap: var(--acme-space-2);
+    min-height: max(var(--acme-size-list-row-compact), var(--acme-size-target-min));
+    padding: var(--acme-space-1) var(--acme-space-2);
+    border-radius: var(--acme-radius-sm);
+    white-space: nowrap;
+    font-size: var(--acme-typography-detail-size);
+    font-weight: var(--acme-typography-detail-weight);
+    line-height: var(--acme-typography-detail-line-height);
+    color: var(--acme-color-menu-text);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color var(--acme-motion-duration-fast) var(--acme-motion-easing-standard);
+  }
+
+  /* The keys and the pointer move one highlight, which the focus does not: it stays in the
+     field, where the person types. */
+  .acme-combobox__item[data-highlighted] {
+    background: var(--acme-color-menu-item-background-hover);
+  }
+
+  .acme-combobox__item:active {
+    background: var(--acme-color-menu-item-background-pressed);
+  }
+
+  .acme-combobox__item-words {
+    display: flex;
+    flex: 1 1 0%;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .acme-combobox__item-label,
+  .acme-combobox__item-description {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .acme-combobox__item-description {
+    font-size: var(--acme-typography-footnote-size);
+    font-weight: var(--acme-typography-footnote-weight);
+    line-height: var(--acme-typography-footnote-line-height);
+    color: var(--acme-color-text-secondary);
+  }
+
+  /* In the place of the rows, as quiet as a row's help line. */
+  .acme-combobox__empty {
+    padding: var(--acme-space-2);
+    font-size: var(--acme-typography-detail-size);
+    line-height: var(--acme-typography-detail-line-height);
+    color: var(--acme-color-text-secondary);
+  }
+}
+
+/* As a Select's list, from the side of the field it opens on. */
+@keyframes acme-combobox-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -0.25rem, 0) scale(0.95);
+  }
+}
+
+@keyframes acme-combobox-enter-above {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.25rem, 0) scale(0.95);
+  }
+}

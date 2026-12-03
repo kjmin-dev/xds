@@ -7,6 +7,7 @@
 #![forbid(unsafe_code)]
 
 mod breadcrumb;
+mod combobox;
 mod components;
 mod controls;
 mod date_picker;
@@ -23,6 +24,7 @@ mod theme;
 mod toast_queue;
 
 pub use breadcrumb::{Breadcrumb, BreadcrumbItem};
+pub use combobox::Combobox;
 pub use components::{
     Badge, BadgeTone, Banner, BannerTone, Button, ButtonVariant, Card, ControlSize, CountBadge,
     EmptyState, MediaCard, MediaCardLayout, SearchField, SectionHeader, Text, TextField, TextTone,

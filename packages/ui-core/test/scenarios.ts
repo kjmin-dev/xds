@@ -19,6 +19,7 @@ export type Scenario =
   | "menu"
   | "popover"
   | "select"
+  | "combobox"
   | "date-picker"
   | "date-range-picker"
   | "dialog"
@@ -319,6 +320,40 @@ function select(): Screen {
   ]);
 }
 
+export const CITIES = [
+  "Berlin",
+  "Busan",
+  "Lisbon",
+  "Melbourne",
+  "Osaka",
+  "São Paulo",
+  "Seoul",
+  "Toronto",
+].map((label) => ({
+  value: label
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(" ", "-"),
+  label,
+}));
+
+// A combobox the app keeps, with what it is given beside it, and one in a form that keeps its
+// own, for the form's reset.
+function comboboxScreen(): Screen {
+  const { ui, el, bind, screen } = builder<{ city: string | undefined }>();
+  return screen({ city: "lisbon" }, [
+    ui.Combobox({ label: "City", options: CITIES, ...bind("city") }),
+    el("p", {}, "City: ", (state) => state.city ?? "none"),
+    el(
+      "form",
+      {},
+      ui.Combobox({ label: "Home city", options: CITIES, defaultValue: "seoul", name: "home" }),
+      ui.Button({ type: "reset" }, "Reset"),
+    ),
+  ]);
+}
+
 // The design preview's three date pickers, and one more with nothing chosen between DUE's min
 // and max, for what today does.
 function datePicker(): Screen {
@@ -549,6 +584,7 @@ export const PART_NAMES = [
   "checkbox",
   "chip",
   "chip-bar",
+  "combobox",
   "count-badge",
   "date-picker",
   "date-range-picker",
@@ -648,6 +684,13 @@ function parts(): Screen {
       "aria-label": "View",
       options: SIZES,
       value: "m",
+      onChange: change,
+    }),
+    ui.Combobox({
+      ...app("combobox"),
+      label: "City",
+      options: CITIES,
+      value: "busan",
       onChange: change,
     }),
     ui.Select({
@@ -757,6 +800,7 @@ export const SCREENS: Record<Scenario, Screen> = {
   menu: menu(),
   popover: popover(),
   select: select(),
+  combobox: comboboxScreen(),
   "date-picker": datePicker(),
   "date-range-picker": dateRangePicker(),
   dialog: dialog(),

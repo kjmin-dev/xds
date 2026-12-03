@@ -12,6 +12,7 @@
 - **Eject** — The copies share `overlay.css`, with the level overlays are drawn on and their exit, under the app's prefix: an ejected Dialog, Menu, Select, date picker or Tooltip no longer needs the library's stylesheet for them.
 - **Component contract** — The differences of Flutter's date pickers and accordion, of GPUI's disabled controls and invalid field, and of Banner's mark are recorded in `design/components.json`.
 - **Desktop scaffold** — The Electron shell answers a broken address with 400, serves a page for an address with a dot that is not a file, and sends its page as UTF-8. The Tauri shell opens links to websites in the browser, as the Electron shell does.
+- **Release** — Every npm package of a release is published under `latest`, the `preview` channels' too, so `npm install @xds/react` takes the release; a prerelease still goes out under `next`. The `preview` dist-tag is no longer moved: a `preview` channel's promises are in its [stability level](docs/library.md#stability-levels), not in a tag an install has to name.
 
 ## 1.0.0-rc.1
 

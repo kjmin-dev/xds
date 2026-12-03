@@ -8,10 +8,10 @@ The xds components for React, Solid, Vue and Svelte are published on npm. These 
 | `@xds/core` | Code shared by the four frameworks. Each framework package depends on it |
 | `@xds/tokens` | The tokens as CSS custom properties and TypeScript constants, and the preset themes |
 
-The web channel has `preview` stability while its behavior library, Zag.js 2, is in prerelease. Until then, its packages are published under the `preview` dist-tag:
+The web channel has `preview` stability while its behavior library, Zag.js 2, is in prerelease: a minor release may move to a newer Zag.js ([Stability levels](library.md#stability-levels)). Its packages are published under `latest`, as every release is:
 
 ```sh
-npm install @xds/react@preview
+npm install @xds/react
 ```
 
 The framework is a peer dependency, at the version the release was tested with or a later one of the same major: React 19.3.0, Vue 3.5.45, Svelte 5.57.3, or Solid 2.0.0-rc.21. Nothing else from xds is required: no token build, no CLI and no Tailwind CSS.

@@ -661,7 +661,7 @@ function readme(key: PackageKey): string {
       "The xds design system as an [A2UI](https://a2ui.org) catalog: the surfaces an agent sends are drawn with the components of `@xds/react`, in the app's theme.",
       "",
       "```sh",
-      `npm install ${name}@preview @xds/react@preview @a2ui/react @a2ui/web_core zod`,
+      `npm install ${name} @xds/react @a2ui/react @a2ui/web_core zod`,
       "```",
       "",
       "```js",

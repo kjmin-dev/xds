@@ -444,6 +444,8 @@ mod tests {
 
     #[gpui_kit::test]
     fn more_contrast_draws_the_theme_s_colors_at_more_contrast(cx: &mut TestAppContext) {
+        // A theme other than the default, which `register` tells apart by its address.
+        static OTHER: tokens::Theme = tokens::DEFAULT_THEME;
         cx.update(|cx| {
             init(cx);
             set_mode(tokens::Mode::Light, cx);
@@ -461,7 +463,6 @@ mod tests {
             );
 
             // A theme registered without its colors at more contrast keeps its own there.
-            static OTHER: tokens::Theme = tokens::DEFAULT_THEME;
             set_theme(&OTHER, cx);
             assert_eq!(contrast(cx), tokens::Contrast::More);
             assert_eq!(palette(cx), &OTHER.light);

@@ -81,7 +81,8 @@ enum Command {
     ExportTheme(check_theme::ExportArgs),
     /// Check a project: its record, its tokens, and whether the generated files are current
     Doctor(DoctorArgs),
-    /// Copy React components from the app's @xds/react into the app, as its own sources
+    /// Copy components from the app's @xds/react, @xds/solid, @xds/vue or @xds/svelte into the
+    /// app, as its own sources
     Eject(eject::Args),
     /// The A2UI catalogs that describe the components to an agent
     #[command(subcommand)]

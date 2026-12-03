@@ -1,0 +1,49 @@
+// What an ejected component takes from the library: the hooks and types the components share,
+// the parts of a component that another draws, the classes and helpers of @acme/ui-core that a
+// component's own recipe does not hold, and the token values a component reads. `xds eject`
+// copies a component's own sources into an app; every other import of the copy comes from here
+// (`@xds/solid/base` once published), so the copy keeps working as the library moves on.
+//
+// What is here is public: a release that removes or changes a name breaks the apps that ejected
+// a component that uses it, as a change to a component's props does.
+// @if template
+// npm/web/eject.test.ts fails when a copy imports a name that is not here, and when a name here
+// is used by no copy.
+// @endif
+
+export { type IconName, icons, motion, space } from "@acme/tokens";
+export {
+  AVATAR_SIZE,
+  type AvatarSize,
+  afterAnimations,
+  buttonClass,
+  type ComponentLabels,
+  DEFAULT_LABELS,
+  focusWithoutRing,
+  type IconSize,
+  initials,
+  isControlled,
+  keepListKeys,
+  leaveEscapeToFields,
+  PEER_FOCUS,
+  PRESSABLE_ROW,
+  pictureClass,
+  readCssMs,
+  readCssPx,
+  switchClass,
+  switchLabelClass,
+  type ThumbnailRatio,
+  underlayLayerStyle,
+} from "@acme/ui-core";
+export { composeRefs, createControllable, resetWithForm } from "./controllable.ts";
+export { keepChecked, keepValue } from "./controlled.ts";
+export { useDefaults } from "./Defaults.tsx";
+export { useLabels } from "./Labels.tsx";
+export { PlaceRow } from "./ListRow.tsx";
+export { modalPopover } from "./modal-popover.ts";
+export { createPicture } from "./picture.ts";
+export { Portal } from "./portal.tsx";
+export { createPresence } from "./presence.ts";
+export { layStyle, type RootProps, rootAttributes, withStyle } from "./root.ts";
+export { TooltipBeside } from "./Tooltip.tsx";
+export { provideTrigger, TriggerContext, type TriggerProps, withTrigger } from "./trigger.ts";

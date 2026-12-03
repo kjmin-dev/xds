@@ -2,4 +2,5 @@
 // this library's components. Each web app's design preview hands designPreview() to Preview.
 
 export { designPreview } from "@acme/ui-core/preview";
+export type { PreviewComponents } from "./components.ts";
 export { default as Preview } from "./Preview.svelte";

@@ -26,7 +26,7 @@ import { listThemes } from "../../tools/design-build/src/themes.ts";
 import { compileLibrary } from "../../tools/react-compiler/src/library.ts";
 import { PACKAGE_METADATA } from "../package-metadata.ts";
 import { releaseVersion } from "../release-version.ts";
-import { planEject, verifyEject, writeEject } from "./eject.ts";
+import { LIBRARIES, PREFIX, planEject, verifyEject, writeEject } from "./eject.ts";
 
 const root = resolve(import.meta.dirname, "../..");
 const here = import.meta.dirname;
@@ -120,7 +120,18 @@ function rename(text: string): string {
   return renamed.replaceAll("acme", "xds").replaceAll("Acme", "Xds").replaceAll("ACME", "XDS");
 }
 
-const TEXT = new Set([".js", ".jsx", ".ts", ".tsx", ".css", ".svelte", ".json", ".md", ".map"]);
+const TEXT = new Set([
+  ".js",
+  ".jsx",
+  ".ts",
+  ".tsx",
+  ".css",
+  ".vue",
+  ".svelte",
+  ".json",
+  ".md",
+  ".map",
+]);
 
 async function renameTree(dir: string) {
   for (const file of await files(dir)) {
@@ -223,7 +234,12 @@ async function buildJavaScript(key: PackageKey, dist: string) {
         PACKAGES.solid.dir,
         "@solidjs/vite-plugin",
       );
-      await viteLibrary(key, ["src/index.ts", "src/preview.tsx"], [solid()], join(dist, "dom"));
+      await viteLibrary(
+        key,
+        ["src/index.ts", "src/preview.tsx", "src/base.ts"],
+        [solid()],
+        join(dist, "dom"),
+      );
       return;
     }
     case "vue": {
@@ -231,7 +247,7 @@ async function buildJavaScript(key: PackageKey, dist: string) {
         PACKAGES.vue.dir,
         "@vitejs/plugin-vue",
       );
-      await viteLibrary(key, ["src/index.ts", "src/preview.ts"], [vue()], dist);
+      await viteLibrary(key, ["src/index.ts", "src/preview.ts", "src/base.ts"], [vue()], dist);
       const temp = join(work, "vue-types");
       await rm(temp, { recursive: true, force: true });
       const dir = PACKAGES.vue.dir;
@@ -615,12 +631,18 @@ function exportsOf(key: PackageKey): Record<string, unknown> {
           solid: "./dist/source/preview.jsx",
           default: "./dist/dom/preview.js",
         },
+        "./base": {
+          types: "./dist/source/base.d.ts",
+          solid: "./dist/source/base.js",
+          default: "./dist/dom/base.js",
+        },
         ...STYLESHEETS,
       };
     case "vue":
       return {
         ".": typed("./dist/index.d.ts", "./dist/index.js"),
         "./preview": typed("./dist/preview.d.ts", "./dist/preview.js"),
+        "./base": typed("./dist/base.d.ts", "./dist/base.js"),
         ...STYLESHEETS,
       };
     case "svelte":
@@ -630,6 +652,11 @@ function exportsOf(key: PackageKey): Record<string, unknown> {
           types: "./dist/preview/index.d.ts",
           svelte: "./dist/preview/index.js",
           default: "./dist/preview/index.js",
+        },
+        "./base": {
+          types: "./dist/base.d.ts",
+          svelte: "./dist/base.js",
+          default: "./dist/base.js",
         },
         ...STYLESHEETS,
       };
@@ -772,21 +799,34 @@ for (const key of Object.keys(PACKAGES) as PackageKey[]) {
     );
     extra.push("styles.css", "tailwind.css", "page.css");
   }
-  if (key === "react") {
+  if ((FRAMEWORKS as string[]).includes(key)) {
     // The sources of `xds eject`, which reads them from the installed package: a copy is then
     // always of the version the app has.
-    const source = await readJson<Manifest>(join(root, PACKAGES.react.dir, "package.json"));
-    await writeEject(await planEject(root), join(target, "eject"), release, (name) => {
+    const library = LIBRARIES[key as Framework];
+    const source = await readJson<Manifest>(join(root, library.dir, "package.json"));
+    await writeEject(await planEject(root, library), join(target, "eject"), release, (name) => {
       const declared = source.dependencies?.[name];
-      if (!declared) throw new Error(`a copy imports ${name}, which @acme/ui does not depend on`);
+      if (!declared)
+        throw new Error(`a copy imports ${name}, which ${library.library} does not depend on`);
       return published(declared, name, versions, release);
     });
     // The imports a copy's own were rewritten to, in the order and shape the repository's
     // formatter gives the library's sources.
     const copies = (await files(join(target, "eject/files"))).filter((file) =>
-      /\.tsx?$/.test(file),
+      /\.(?:tsx?|vue|svelte)$/.test(file),
     );
+    // In Svelte's markup `{{prefix}}` is an expression, an object in braces, which the formatter
+    // would space out. A name of the same length stands for it while the copies are formatted,
+    // so that the lines break where they would with the placeholder.
+    const name = "__prefix__";
+    const swap = async (from: string, to: string) => {
+      for (const file of copies) {
+        await writeFile(file, (await readFile(file, "utf8")).replaceAll(from, to));
+      }
+    };
+    await swap(PREFIX, name);
     run(join(root, "node_modules/.bin/oxfmt"), copies, root);
+    await swap(name, PREFIX);
     await verifyEject(join(target, "eject"));
     extra.push("eject");
   }

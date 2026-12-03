@@ -214,11 +214,21 @@ const Part = defineComponent({
   },
 });
 
+/**
+ * Components to draw in place of the library's, by name: an app's ejected copies (`xds eject`),
+ * which the design preview then shows as it shows the library's.
+ */
+export type PreviewComponents = { [N in ComponentName]?: Component };
+
 export const Preview = defineComponent({
-  props: { screen: { type: Object as PropType<Screen>, required: true } },
+  props: {
+    screen: { type: Object as PropType<Screen>, required: true },
+    components: { type: Object as PropType<PreviewComponents>, default: undefined },
+  },
   setup(props) {
     // The screen is drawn once: a new one is a new Preview.
     const screen = props.screen;
+    const components = props.components;
     const state = shallowReactive<Props>({ ...screen.state });
 
     const host: Drawer = {
@@ -239,7 +249,7 @@ export const Preview = defineComponent({
         return h(slot.tag, attributes, slot.children.map(host.draw));
       },
       part: ({ name, props: given, children }) => {
-        const type = COMPONENTS[name] as Component & { props?: Props };
+        const type = (components?.[name] ?? COMPONENTS[name]) as Component & { props?: Props };
         const declared = new Set(Object.keys(type.props ?? {}));
         const props: Props = {};
         const slots: Record<string, () => VNodeChild> = {};

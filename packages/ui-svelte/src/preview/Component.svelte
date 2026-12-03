@@ -16,8 +16,8 @@
     type Slot,
     type State,
   } from "@acme/ui-core/preview";
-  import { type Component, type Snippet, untrack } from "svelte";
-  import { COMPONENTS } from "./components.ts";
+  import { type Component, getContext, type Snippet, untrack } from "svelte";
+  import { COMPONENTS, COMPONENTS_KEY, type PreviewComponents } from "./components.ts";
   import Snippets from "./Snippets.svelte";
 
   let { node, host }: { node: ComponentNode; host: Host<Snippet> } = $props();
@@ -48,10 +48,13 @@
   }
 
   const { values, slots } = untrack(() => split(node, host));
+  const components = getContext<PreviewComponents | undefined>(COMPONENTS_KEY);
 </script>
 
 <Snippets
-  component={COMPONENTS[node.name] as Component<Record<string, unknown>>}
+  component={(components?.[node.name] ?? COMPONENTS[node.name]) as Component<
+    Record<string, unknown>
+  >}
   props={values}
   {slots}
   {host}

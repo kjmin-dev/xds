@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import 'defaults.dart';
 import 'glass.dart';
+import 'labels.dart';
 import 'pressable.dart';
 import 'theme.dart';
 
@@ -106,7 +107,7 @@ class _Modal extends StatefulWidget {
     required this.sheet,
     this.dismissible = true,
     this.glass = false,
-    this.closeLabel = 'Close',
+    required this.closeLabel,
   });
   final bool open, dismissible, sheet, glass;
   final VoidCallback onClose;
@@ -124,6 +125,7 @@ class _ModalState extends State<_Modal> {
   Widget? _lastChild;
   AcmeThemeData? _lastTheme;
   ComponentDefaults? _lastDefaults;
+  BuiltInLabels? _lastLabels;
   bool? _lastPreview;
   bool? _lastTestSettings;
   bool? _lastCovers;
@@ -135,6 +137,7 @@ class _ModalState extends State<_Modal> {
   late Widget _pendingContent;
   late AcmeThemeData _pendingTheme;
   late ComponentDefaults _pendingDefaults;
+  late BuiltInLabels _pendingLabels;
   bool? _pendingPreview;
   bool? _pendingTestSettings;
   late bool _pendingCovers;
@@ -170,6 +173,7 @@ class _ModalState extends State<_Modal> {
     _lastChild = widget.child;
     _lastTheme = _pendingTheme;
     _lastDefaults = _pendingDefaults;
+    _lastLabels = _pendingLabels;
     _lastPreview = _pendingPreview;
     _lastTestSettings = _pendingTestSettings;
     _lastCovers = _pendingCovers;
@@ -240,6 +244,7 @@ class _ModalState extends State<_Modal> {
   Widget build(BuildContext context) {
     final theme = AcmeTheme.of(context),
         defaults = Defaults.of(context),
+        labels = Labels.of(context),
         preview = GlassPreviewOverride.of(context),
         testSettings = GlassTestSettings.of(context);
     final owner = ModalRoute.of(context);
@@ -256,6 +261,7 @@ class _ModalState extends State<_Modal> {
         identical(_lastChild, widget.child) &&
         _lastTheme == theme &&
         identical(_lastDefaults, defaults) &&
+        identical(_lastLabels, labels) &&
         _lastPreview == preview &&
         _lastTestSettings == testSettings &&
         _lastCovers == covers &&
@@ -274,16 +280,20 @@ class _ModalState extends State<_Modal> {
       body = GlassTestSettings(allowed: testSettings, child: body);
     }
     // The route is drawn above the app's navigator, outside the widgets around this one, so it
-    // takes their theme and defaults along.
+    // takes their theme, defaults and labels along.
     _pendingContent = AcmeTheme(
       brightness: theme.brightness,
       input: theme.input,
       theme: theme.tokens,
       fontFamily: theme.fontFamily,
-      child: Defaults(value: defaults, child: body),
+      child: Defaults(
+        value: defaults,
+        child: LabelsScope(value: labels, child: body),
+      ),
     );
     _pendingTheme = theme;
     _pendingDefaults = defaults;
+    _pendingLabels = labels;
     _pendingPreview = preview;
     _pendingTestSettings = testSettings;
     _pendingCovers = covers;
@@ -302,14 +312,17 @@ class BottomSheet extends StatelessWidget {
     required this.open,
     required this.onClose,
     this.title,
-    this.closeLabel = 'Close',
+    this.closeLabel,
     required this.child,
     this.surface = Surface.solid,
     this.tall = false,
   });
   final bool open, tall;
   final String? title;
-  final String closeLabel;
+
+  /// What a screen reader says for the area outside the sheet: the `close` of the closest
+  /// [Labels] unless set.
+  final String? closeLabel;
   final VoidCallback onClose;
   final Surface surface;
   final Widget child;
@@ -319,7 +332,7 @@ class BottomSheet extends StatelessWidget {
     onClose: onClose,
     sheet: true,
     glass: surface == Surface.glass,
-    closeLabel: closeLabel,
+    closeLabel: closeLabel ?? Labels.of(context).close,
     child: _SheetBody(title: title, surface: surface, tall: tall, child: child),
   );
 }
@@ -519,10 +532,14 @@ class Dialog extends StatelessWidget {
     this.child,
     this.actions = const [],
     this.dismissible = true,
-    this.closeLabel = 'Close',
+    this.closeLabel,
   });
   final bool open, dismissible;
-  final String title, closeLabel;
+  final String title;
+
+  /// What a screen reader says for the area outside the dialog: the `close` of the closest
+  /// [Labels] unless set.
+  final String? closeLabel;
   final String? description;
   final Widget? child;
   final List<Widget> actions;
@@ -536,7 +553,7 @@ class Dialog extends StatelessWidget {
       onClose: onClose,
       sheet: false,
       dismissible: dismissible,
-      closeLabel: closeLabel,
+      closeLabel: closeLabel ?? Labels.of(context).close,
       child: SafeArea(
         child: Padding(
           padding: EdgeInsets.all(theme.space.s4),

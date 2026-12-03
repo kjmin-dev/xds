@@ -18,6 +18,7 @@ use gpui_kit::{
 };
 
 use crate::date_picker::{CalendarField, CalendarLocale, Choosing, NodeFlags, a11y_flags};
+use crate::labels::labels;
 use crate::theme::{TypographyExt as _, color};
 
 // ---------------------------------------------------------------- ranges
@@ -317,10 +318,10 @@ pub struct DateRangePicker {
     description: Option<SharedString>,
     error: Option<SharedString>,
     disabled: bool,
-    start_label: SharedString,
-    end_label: SharedString,
-    previous_label: SharedString,
-    next_label: SharedString,
+    start_label: Option<SharedString>,
+    end_label: Option<SharedString>,
+    previous_label: Option<SharedString>,
+    next_label: Option<SharedString>,
     on_change: Option<RangeHandler>,
     default_open: bool,
 }
@@ -342,10 +343,10 @@ impl DateRangePicker {
             description: None,
             error: None,
             disabled: false,
-            start_label: "Start".into(),
-            end_label: "End".into(),
-            previous_label: "Previous month".into(),
-            next_label: "Next month".into(),
+            start_label: None,
+            end_label: None,
+            previous_label: None,
+            next_label: None,
             on_change: None,
             default_open: false,
         }
@@ -405,27 +406,29 @@ impl DateRangePicker {
     }
 
     /// Names the first day, in the calendar's summary and for assistive technology: "Check-in".
+    /// Each label is the one of the same name in the registered [`Labels`](crate::Labels)
+    /// unless set (`previous_month` and `next_month` for the month buttons).
     /// English unless the app passes its own.
     pub fn start_label(mut self, label: impl Into<SharedString>) -> Self {
-        self.start_label = label.into();
+        self.start_label = Some(label.into());
         self
     }
 
     /// Names the last day, as `start_label` names the first: "Check-out".
     pub fn end_label(mut self, label: impl Into<SharedString>) -> Self {
-        self.end_label = label.into();
+        self.end_label = Some(label.into());
         self
     }
 
     /// Names the button that shows the months before, for assistive technology.
     pub fn previous_label(mut self, label: impl Into<SharedString>) -> Self {
-        self.previous_label = label.into();
+        self.previous_label = Some(label.into());
         self
     }
 
     /// Names the button that shows the months after.
     pub fn next_label(mut self, label: impl Into<SharedString>) -> Self {
-        self.next_label = label.into();
+        self.next_label = Some(label.into());
         self
     }
 
@@ -450,6 +453,7 @@ impl DateRangePicker {
 impl DateRangePicker {
     fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let locale = CalendarLocale::system();
+        let labels = labels(cx);
         CalendarField {
             id: self.id,
             label: self.label,
@@ -461,15 +465,15 @@ impl DateRangePicker {
             description: self.description,
             error: self.error,
             disabled: self.disabled,
-            previous_label: self.previous_label,
-            next_label: self.next_label,
+            previous_label: self.previous_label.unwrap_or(labels.previous_month),
+            next_label: self.next_label.unwrap_or(labels.next_month),
             default_open: self.default_open,
             choosing: Choosing::Range(RangeChoosing {
                 value: self.value,
                 min_length: self.min_length,
                 max_length: self.max_length,
-                start_label: self.start_label,
-                end_label: self.end_label,
+                start_label: self.start_label.unwrap_or(labels.start),
+                end_label: self.end_label.unwrap_or(labels.end),
                 on_change: self.on_change,
             }),
         }

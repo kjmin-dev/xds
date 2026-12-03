@@ -22,6 +22,7 @@
   import { classes, rootPart } from "@acme/ui-core";
   import { keepValue } from "./controlled.ts";
   import Icon from "./Icon.svelte";
+  import { useLabels } from "./labels.svelte.ts";
 
   let {
     value,
@@ -34,6 +35,8 @@
     class: className,
     style,
   }: SearchFieldProps = $props();
+
+  const labels = useLabels();
 
   let input = $state<HTMLInputElement>();
 </script>
@@ -81,7 +84,7 @@
       <span class="acme-text-field__slot acme-text-field__slot--trailing">
         <button
           type="button"
-          aria-label={clearLabel ?? "Clear"}
+          aria-label={clearLabel ?? labels().clear}
           onclick={() => {
             onChange("");
             // The control is about to disappear, and focus would be lost with it.

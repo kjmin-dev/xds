@@ -29,6 +29,7 @@ import * as datePicker from "@zag-js/date-picker";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
 import { type MouseEvent, useEffect, useId, useRef, useState } from "react";
 import { Icon } from "./Icon.tsx";
+import { useLabels } from "./Labels.tsx";
 import { useModalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
 import { usePresence } from "./presence.ts";
@@ -63,6 +64,7 @@ export function DateRangePicker({ onChange, className, style, ...props }: DateRa
   const id = useId();
   const ids = datePickerIds(id);
   const locale = datePickerLocale(props.locale);
+  const labels = useLabels();
   // A start alone while the end is chosen; null while the calendar shows the chosen range.
   const [draft, setDraft] = useState<RangeDraft | null>(null);
   const [months, setMonths] = useState(1);
@@ -76,6 +78,7 @@ export function DateRangePicker({ onChange, className, style, ...props }: DateRa
       onDraft: setDraft,
       onChange,
       gutter: readCssPx(null, "--acme-space-1", space[1]),
+      labels,
     }),
   );
   const api = datePicker.connect(service, normalizeProps);
@@ -91,7 +94,7 @@ export function DateRangePicker({ onChange, className, style, ...props }: DateRa
   useEffect(() => endRangeChoiceOnClose(service, api.open), [api.open]);
   // oxlint-disable-next-line react/exhaustive-deps -- only once the focused day has moved
   useEffect(() => keepRangePreview(service, shown, api.open), [focused]);
-  const summary = rangeSummary(shown, props, locale);
+  const summary = rangeSummary(shown, props, locale, labels);
   const invalid = error !== undefined;
   const positionerProps = api.getPositionerProps();
   return (

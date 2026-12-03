@@ -40,6 +40,9 @@ export type SearchFieldBaseProps = {
   label: string;
   placeholder?: string;
   disabled?: boolean;
-  /** Names the control that empties the field, for assistive technology. */
+  /**
+   * Names the control that empties the field, for assistive technology. The `clear` label of a
+   * `Labels` provider unless set.
+   */
   clearLabel?: string;
 };

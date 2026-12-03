@@ -79,7 +79,9 @@ data class DateRange(val start: LocalDate, val end: LocalDate) {
  * @param endLabel Names the last day: "Check-out".
  * @param previousLabel Names the button that shows the months before, for a screen reader.
  * @param nextLabel Names the button that shows the months after.
- * @param doneLabel Names the button at the bottom of the touch sheet that closes it.
+ * @param doneLabel Names the button at the bottom of the touch sheet that closes it. Each label is
+ *   the one of the same name in [Labels] unless set (`previousMonth` and `nextMonth` for the month
+ *   buttons).
  */
 @Composable
 fun DateRangePicker(
@@ -95,11 +97,11 @@ fun DateRangePicker(
     description: String? = null,
     error: String? = null,
     enabled: Boolean = true,
-    startLabel: String = "Start",
-    endLabel: String = "End",
-    previousLabel: String = "Previous month",
-    nextLabel: String = "Next month",
-    doneLabel: String = "Done",
+    startLabel: String = LocalLabels.current.start,
+    endLabel: String = LocalLabels.current.end,
+    previousLabel: String = LocalLabels.current.previousMonth,
+    nextLabel: String = LocalLabels.current.nextMonth,
+    doneLabel: String = LocalLabels.current.done,
 ) {
     DateRangePicker(
         label, value, onValueChange, modifier, min, max, minLength, maxLength, placeholder, description, error,

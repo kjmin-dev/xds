@@ -112,7 +112,8 @@ import kotlinx.datetime.yearMonth
  * @param placeholder Shown in the field while nothing is chosen.
  * @param description Help shown under the field. Replaced by `error` while there is one.
  * @param error What is wrong and how to fix it. Clear it when the value changes.
- * @param previousLabel Names the button that shows the month before, for a screen reader.
+ * @param previousLabel Names the button that shows the month before, for a screen reader:
+ *   `previousMonth` of [Labels] unless set, as the other labels take theirs.
  * @param nextLabel Names the button that shows the month after.
  */
 @Composable
@@ -127,8 +128,8 @@ fun DatePicker(
     description: String? = null,
     error: String? = null,
     enabled: Boolean = true,
-    previousLabel: String = "Previous month",
-    nextLabel: String = "Next month",
+    previousLabel: String = LocalLabels.current.previousMonth,
+    nextLabel: String = LocalLabels.current.nextMonth,
 ) {
     DatePicker(
         label, value, onValueChange, modifier, min, max, placeholder, description, error, enabled,

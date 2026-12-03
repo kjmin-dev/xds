@@ -20,6 +20,7 @@ import * as datePicker from "@zag-js/date-picker";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
 import { type MouseEvent, useEffect, useId, useRef } from "react";
 import { Icon } from "./Icon.tsx";
+import { useLabels } from "./Labels.tsx";
 import { useModalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
 import { usePresence } from "./presence.ts";
@@ -50,6 +51,7 @@ export function DatePicker({ onChange, className, style, ...props }: DatePickerP
   const id = useId();
   const ids = datePickerIds(id);
   const locale = datePickerLocale(props.locale);
+  const labels = useLabels();
   const service = useMachine(
     datePicker.machine,
     datePickerMachineProps(props, {
@@ -57,6 +59,7 @@ export function DatePicker({ onChange, className, style, ...props }: DatePickerP
       locale,
       onChange,
       gutter: readCssPx(null, "--acme-space-1", space[1]),
+      labels,
     }),
   );
   const api = datePicker.connect(service, normalizeProps);

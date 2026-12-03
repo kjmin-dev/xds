@@ -15,6 +15,7 @@ import {
 import Button from "./Button.vue";
 import { useDefaults } from "./defaults.ts";
 import IconButton from "./IconButton.vue";
+import { useLabels } from "./labels.ts";
 
 export type { BannerTone } from "@acme/ui-core";
 
@@ -28,9 +29,10 @@ export type BannerProps = BannerBaseProps & {
   onDismiss?: () => void;
 };
 
-const { tone, title, dismissLabel = "Dismiss", action, onDismiss } = defineProps<BannerProps>();
+const { tone, title, dismissLabel, action, onDismiss } = defineProps<BannerProps>();
 defineSlots<{ default(): unknown }>();
 const options = useDefaults("Banner", () => ({ tone }));
+const labels = useLabels();
 </script>
 
 <template>
@@ -49,7 +51,13 @@ const options = useDefaults("Banner", () => ({ tone }));
       </div>
     </div>
     <div v-if="onDismiss" :class="BANNER_PARTS.dismiss">
-      <IconButton icon="x" :label="dismissLabel" variant="ghost" size="sm" @press="onDismiss()" />
+      <IconButton
+        icon="x"
+        :label="dismissLabel ?? labels.dismiss"
+        variant="ghost"
+        size="sm"
+        @press="onDismiss()"
+      />
     </div>
   </div>
 </template>

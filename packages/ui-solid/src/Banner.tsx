@@ -12,6 +12,7 @@ import { type Element, Show } from "solid-js";
 import { Button } from "./Button.tsx";
 import { useDefaults } from "./Defaults.tsx";
 import { IconButton } from "./IconButton.tsx";
+import { useLabels } from "./Labels.tsx";
 import type { RootProps } from "./root.ts";
 
 export type { BannerTone } from "@acme/ui-core";
@@ -37,6 +38,7 @@ const ROOT = rootPart("Banner");
  */
 export function Banner(props: BannerProps) {
   const defaults = useDefaults("Banner");
+  const labels = useLabels();
   const tone = () => props.tone ?? defaults().tone;
   return (
     <div
@@ -65,7 +67,7 @@ export function Banner(props: BannerProps) {
         <div class={BANNER_PARTS.dismiss}>
           <IconButton
             icon="x"
-            label={props.dismissLabel ?? "Dismiss"}
+            label={props.dismissLabel ?? labels().dismiss}
             variant="ghost"
             size="sm"
             onPress={() => props.onDismiss?.()}

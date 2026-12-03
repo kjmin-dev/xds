@@ -193,6 +193,55 @@ void main() {
       ),
     );
   });
+  test('the built-in labels are the contract\'s, with its defaults', () {
+    final contract = jsonDecode(
+      File('../../design/components.json').readAsStringSync(),
+    ) as Map<String, Object?>;
+    final labels = contract['labels']! as Map<String, Object?>;
+    expect(BuiltInLabels.english.toMap(), {
+      for (final MapEntry(:key, :value) in labels.entries)
+        if (value is Map<String, Object?>) key: value['default']! as String,
+    });
+  });
+
+  testWidgets('a component names its parts with the closest Labels', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _host(
+        AcmeTheme(
+          child: Labels(
+            value: const ComponentLabels(dismiss: '닫기', back: '뒤로'),
+            child: Column(
+              children: [
+                Labels(
+                  value: const ComponentLabels(dismiss: '숨기기'),
+                  child: Banner(message: 'Nested', onDismiss: () {}),
+                ),
+                Banner(message: 'Saved', onDismiss: () {}),
+                Banner(message: 'Own', onDismiss: () {}, dismissLabel: 'Own'),
+                TopBar(title: 'Title', onBack: () {}),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    // A banner's dismiss button is an IconButton named by its label.
+    expect(
+      [
+        for (final button in tester.widgetList<IconButton>(
+          find.byType(IconButton),
+        ))
+          button.label,
+      ],
+      ['숨기기', '닫기', 'Own'],
+    );
+    expect(find.bySemanticsLabel(RegExp('뒤로')), findsOneWidget);
+    handle.dispose();
+  });
+
   test('a theme\'s families are those before the platform\'s UI font', () {
     expect(nativeFamilies(['Georgia', 'serif']), ['Georgia']);
     expect(

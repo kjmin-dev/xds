@@ -2,6 +2,7 @@ import { space } from "@acme/tokens";
 import { type DateValue, getLocalTimeZone, parseDate, today } from "@internationalized/date";
 import type * as datePicker from "@zag-js/date-picker";
 import { buttonClass } from "./button.ts";
+import { type ComponentLabels, DEFAULT_LABELS } from "./labels.ts";
 
 /** A day of the calendar without a time or a time zone, as `YYYY-MM-DD`. */
 export type IsoDate = string;
@@ -25,9 +26,12 @@ export type DatePickerBaseProps = {
   /** The name the day is submitted under with a form, as `YYYY-MM-DD`. */
   name?: string;
   disabled?: boolean;
-  /** Names the calendar's button to the month before, for assistive technology. */
+  /**
+   * Names the calendar's button to the month before, for assistive technology. The
+   * `previousMonth` label of a `Labels` provider unless set.
+   */
   previousLabel?: string;
-  /** Names the calendar's button to the month after, for assistive technology. */
+  /** Names the button to the month after, as `previousLabel` does, from `nextMonth`. */
   nextLabel?: string;
   /** Formats dates and calendar headings in a fixed locale (avoids SSR locale mismatches). */
   locale?: string;
@@ -109,7 +113,14 @@ type Ids = ReturnType<typeof datePickerIds>;
  */
 export function datePickerMachineProps(
   props: DatePickerBaseProps,
-  options: { id: string; locale: string; onChange: (value: IsoDate) => void; gutter?: number },
+  options: {
+    id: string;
+    locale: string;
+    onChange: (value: IsoDate) => void;
+    gutter?: number;
+    /** The labels of the closest `Labels` provider, for those the props leave out. */
+    labels?: ComponentLabels;
+  },
 ): datePicker.Props {
   const value = parseIsoDate(props.value);
   const min = parseIsoDate(props.min);
@@ -135,7 +146,7 @@ export function datePickerMachineProps(
     minView: "day",
     maxView: "day",
     positioning: { placement: "bottom-start", gutter: options.gutter ?? space[1] },
-    translations: datePickerTranslations(props),
+    translations: datePickerTranslations(props, options.labels),
   };
 }
 
@@ -143,16 +154,17 @@ export function datePickerMachineProps(
  * Zag's strings that the calendar shows assistive technology. A day is named by its long
  * localized name alone ("Tuesday, March 10, 2026"): its grid cell says whether it is selected
  * and whether it is today, where Zag would add English words for both. The month buttons take
- * `previousLabel` and `nextLabel`. Zag's other strings name parts that are not drawn, or whose
+ * `previousLabel` and `nextLabel`, or else the `labels` of a provider. Zag's other strings name parts that are not drawn, or whose
  * names `datePickerTriggerAttrs` and `datePickerContentAttrs` replace.
  */
 export function datePickerTranslations(
   props: Pick<DatePickerBaseProps, "previousLabel" | "nextLabel">,
+  labels: ComponentLabels = DEFAULT_LABELS,
 ): datePicker.IntlTranslations {
   return {
     dayCell: (state) => state.valueText,
-    previousTrigger: () => props.previousLabel ?? "Previous month",
-    nextTrigger: () => props.nextLabel ?? "Next month",
+    previousTrigger: () => props.previousLabel ?? labels.previousMonth,
+    nextTrigger: () => props.nextLabel ?? labels.nextMonth,
   };
 }
 

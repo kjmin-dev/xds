@@ -57,6 +57,7 @@
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
   import { untrack } from "svelte";
   import Icon from "./Icon.svelte";
+  import { useLabels } from "./labels.svelte.ts";
   import { modalPopover } from "./modal-popover.svelte.ts";
   import Portal from "./Portal.svelte";
   import { createPresence } from "./presence.svelte.ts";
@@ -67,6 +68,7 @@
   const id = $props.id();
   const ids = datePickerIds(id);
   const locale = $derived(datePickerLocale(props.locale));
+  const labels = useLabels();
   // A start alone while the end is chosen; null while the calendar shows the chosen range.
   let draft = $state.raw<RangeDraft | null>(null);
   let months = $state(1);
@@ -79,12 +81,13 @@
       onDraft: (next) => (draft = next),
       onChange,
       gutter: readCssPx(null, "--acme-space-1", space[1]),
+      labels: labels(),
     }),
   );
   const api = $derived(datePicker.connect(service, normalizeProps));
   const trigger = $derived(api.getTriggerProps());
   const invalid = $derived(props.error !== undefined);
-  const summary = $derived(rangeSummary(shown, props, locale));
+  const summary = $derived(rangeSummary(shown, props, locale, labels()));
   const views = $derived(rangeMonthViews(api, months));
   let positioner = $state<HTMLDivElement>();
   let surface = $state<HTMLDivElement>();

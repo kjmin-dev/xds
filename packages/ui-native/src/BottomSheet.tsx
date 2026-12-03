@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassMaterial, type Surface } from "./Glass";
 import { PreviewGlassTier } from "./glassPreview.ts";
+import { useLabels } from "./labels.ts";
 import {
   useAnimated,
   useKeyboardHeight,
@@ -31,7 +32,7 @@ export type BottomSheetProps = {
   /** Called when the person dismisses the sheet: a tap outside, a drag down, the back button. */
   onClose: () => void;
   title?: string;
-  /** What a screen reader says for the area outside the sheet. */
+  /** What a screen reader says for the area outside the sheet: `close` of `Labels`. */
   closeLabel?: string;
   /** Put on the sheet's surface, after its own look. Where it is and how it moves stay its own. */
   style?: StyleProp<ViewStyle>;
@@ -66,13 +67,15 @@ function Sheet({
   open,
   onClose,
   title,
-  closeLabel = "Close",
+  closeLabel: givenCloseLabel,
   surface = "solid",
   style,
   children,
   tall,
 }: BottomSheetProps & { tall: boolean }) {
   const styles = useStyles();
+  const labels = useLabels();
+  const closeLabel = givenCloseLabel ?? labels.close;
   const { motion, radius, space } = useTheme();
   const colors = useColors();
   const reduced = useReducedMotion();

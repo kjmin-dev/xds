@@ -37,6 +37,7 @@
   import Button from "./Button.svelte";
   import { useDefaults } from "./defaults.svelte.ts";
   import IconButton from "./IconButton.svelte";
+  import { useLabels } from "./labels.svelte.ts";
 
   let {
     tone: ownTone,
@@ -50,6 +51,7 @@
   }: BannerProps = $props();
 
   const defaults = useDefaults("Banner");
+  const labels = useLabels();
   const tone = $derived(ownTone ?? defaults().tone);
 </script>
 
@@ -78,7 +80,7 @@
     <div class={BANNER_PARTS.dismiss}>
       <IconButton
         icon="x"
-        label={dismissLabel ?? "Dismiss"}
+        label={dismissLabel ?? labels().dismiss}
         variant="ghost"
         size="sm"
         onPress={() => onDismiss()}

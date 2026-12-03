@@ -26,6 +26,7 @@ export { Divider, type DividerProps } from "./Divider.tsx";
 export { EmptyState, type EmptyStateProps } from "./EmptyState.tsx";
 export { Icon, type IconName, type IconProps, type IconSize } from "./Icon.tsx";
 export { IconButton, type IconButtonProps } from "./IconButton.tsx";
+export { type ComponentLabels, Labels, type LabelsProps } from "./Labels.tsx";
 export { ListRow, type ListRowProps } from "./ListRow.tsx";
 export { MediaCard, type MediaCardProps } from "./MediaCard.tsx";
 export { Menu, type MenuItem, type MenuProps } from "./Menu.tsx";

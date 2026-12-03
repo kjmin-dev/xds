@@ -31,6 +31,7 @@ import * as datePicker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, useId, useTemplateRef, watch } from "vue";
 import Icon from "./Icon.vue";
+import { useLabels } from "./labels.ts";
 import { useModalPopover } from "./modal-popover.ts";
 import Portal from "./Portal.vue";
 import { usePresence } from "./presence.ts";
@@ -50,6 +51,7 @@ const emit = defineEmits<{ "update:value": [value: IsoDate] }>();
 const id = useId();
 const ids = datePickerIds(id);
 const locale = computed(() => datePickerLocale(props.locale));
+const labels = useLabels();
 const service = useMachine(
   datePicker.machine,
   computed(() =>
@@ -58,6 +60,7 @@ const service = useMachine(
       locale: locale.value,
       onChange: (value) => emit("update:value", value),
       gutter: readCssPx(null, "--acme-space-1", space[1]),
+      labels: labels.value,
     }),
   ),
 );

@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart' as w;
 import 'button.dart';
 import 'defaults.dart';
 import 'icon.dart';
+import 'labels.dart';
 import 'text.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';
@@ -129,9 +130,12 @@ class Banner extends w.StatelessWidget {
     this.title,
     this.action,
     this.onDismiss,
-    this.dismissLabel = 'Dismiss',
+    this.dismissLabel,
   });
-  final String message, dismissLabel;
+  final String message;
+
+  /// Names the close button for a screen reader: the `dismiss` of the closest [Labels] unless set.
+  final String? dismissLabel;
   final String? title;
 
   /// Without one, it is the closest [Defaults]' or `info`.
@@ -219,7 +223,7 @@ class Banner extends w.StatelessWidget {
             if (onDismiss != null)
               IconButton(
                 icon: IconName.x,
-                label: dismissLabel,
+                label: dismissLabel ?? Labels.of(context).dismiss,
                 onPressed: onDismiss,
                 variant: ButtonVariant.ghost,
                 size: ControlSize.sm,

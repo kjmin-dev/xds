@@ -47,6 +47,7 @@ export {
   AcmeTheme,
   type Colors,
   type ControlSize,
+  type Fonts,
   type Theme,
   themed,
   useColors,

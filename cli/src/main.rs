@@ -65,6 +65,8 @@ enum Command {
     Create(CreateArgs),
     /// Add client stacks to a project created earlier
     Add(AddArgs),
+    /// Take client stacks out of a project
+    Remove(commands::RemoveArgs),
     /// Apply a color theme to a project
     Theme(ThemeArgs),
     /// Show the design tokens with their values in each mode
@@ -122,6 +124,7 @@ fn main() -> ExitCode {
         Command::Themes { name } => commands::themes(name.as_deref(), out),
         Command::Create(args) => commands::create(args, out),
         Command::Add(args) => commands::add(args, out),
+        Command::Remove(args) => commands::remove(args, out),
         Command::Theme(args) => commands::theme(args, out),
         Command::Tokens(args) => inspect::tokens(args, out),
         Command::Components(args) => inspect::components(args, out),

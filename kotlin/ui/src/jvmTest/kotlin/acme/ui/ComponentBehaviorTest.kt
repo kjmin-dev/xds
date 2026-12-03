@@ -226,4 +226,22 @@ class ComponentBehaviorTest {
             scene.close()
         }
     }
+    @Test
+    fun aThemeFamilyReachesEveryTypeRoleAndNestedThemes() {
+        val family = androidx.compose.ui.text.font.FontFamily.Serif
+        var outer: TextStyle? = null
+        var nested: TextStyle? = null
+        var plain: TextStyle? = null
+        render {
+            AcmeTheme(Mode.Light, Input.Pointer, fontFamily = family) {
+                outer = Typography.title
+                // A theme of its own inside keeps the family of the one around it.
+                AcmeTheme(theme = DefaultTheme) { nested = Typography.body }
+            }
+            AcmeTheme(Mode.Light, Input.Pointer) { plain = Typography.body }
+        }.close()
+        assertEquals(family, outer?.fontFamily)
+        assertEquals(family, nested?.fontFamily)
+        assertEquals(null, plain?.fontFamily)
+    }
 }

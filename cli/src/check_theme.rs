@@ -17,10 +17,10 @@ use crate::{render, say, template, theme};
 #[derive(Debug, clap::Args)]
 pub struct Args {
     /// A full theme, overrides on a preset, or an accent and neutral palette file
-    file: PathBuf,
+    pub(crate) file: PathBuf,
     /// The project to read tokens from [default: the current directory, or the embedded template]
     #[arg(long)]
-    project: Option<PathBuf>,
+    pub(crate) project: Option<PathBuf>,
 }
 
 #[derive(Deserialize)]
@@ -35,26 +35,26 @@ struct Report {
 #[derive(Debug, clap::Args)]
 pub struct ExportArgs {
     /// A full theme, overrides on a preset, or an accent and neutral palette file
-    file: PathBuf,
+    pub(crate) file: PathBuf,
     /// The theme's name: what a page names it with, in `data-<prefix>-theme`, the Kotlin
     /// value's, `<Name>Theme`, the Rust constant's, `<NAME>_THEME`, and the Dart constant's,
     /// `<name>Theme` [default: the file's name]
     #[arg(long)]
-    name: Option<String>,
+    pub(crate) name: Option<String>,
     /// What to write: a stylesheet for the web, a Kotlin file for the Compose components, a
     /// TypeScript module for the React Native components, a Rust file for the GPUI components,
     /// or a Dart file for the Flutter components
     #[arg(long, value_enum, default_value_t = Format::Css)]
-    format: Format,
+    pub(crate) format: Format,
     /// The Kotlin file's package, with `--format compose` [default: `<prefix>.themes`]
     #[arg(long)]
-    package: Option<String>,
+    pub(crate) package: Option<String>,
     /// Where to write it [default: standard output]
     #[arg(long, short)]
-    out: Option<PathBuf>,
+    pub(crate) out: Option<PathBuf>,
     /// The project to read tokens from [default: the current directory, or the embedded template]
     #[arg(long)]
-    project: Option<PathBuf>,
+    pub(crate) project: Option<PathBuf>,
 }
 
 /// The kinds of file `export-theme` writes.

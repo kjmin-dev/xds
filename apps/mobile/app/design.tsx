@@ -18,6 +18,7 @@ import {
   Badge,
   type BadgeTone,
   Banner,
+  Breadcrumb,
   type BannerTone,
   BottomSheet,
   Button,
@@ -108,7 +109,7 @@ const kebab = (name: string) => name.replace(/[A-Z0-9]+/g, (match) => `-${match.
 
 /** Semantic colors by group. Component colors are shown by the components that use them. */
 const COMPONENT_COLORS =
-  /^(button|field|badge|banner|card|switch|checkbox|radio|segmented|avatar|progress|slider|listRow|topBar|tabBar|sheet|chip|tabs|menu|datePicker|dialog|toast|tooltip|skeleton|thumbnail|sidebar|emptyState|accordion|link)/;
+  /^(breadcrumb|button|field|badge|banner|card|switch|checkbox|radio|segmented|avatar|progress|slider|listRow|topBar|tabBar|sheet|chip|tabs|menu|datePicker|dialog|toast|tooltip|skeleton|thumbnail|sidebar|emptyState|accordion|link)/;
 
 // The preview works offline, so its picture ships with it: a 16 by 16 gradient, scaled up.
 const PICTURE =
@@ -969,6 +970,23 @@ export default function Design() {
           <TabBar items={TABS} value={tab} onChange={setTab} />
         </View>
       </View>
+      <Breadcrumb
+        items={[
+          { label: "Home", onPress: () => {} },
+          { label: "Projects", onPress: () => {} },
+          { label: "Website redesign" },
+        ]}
+      />
+      <View style={styles.narrow}>
+        <Breadcrumb
+          items={[
+            { label: "Home", onPress: () => {} },
+            { label: "Settings", onPress: () => {} },
+            { label: "Notifications", onPress: () => {} },
+            { label: "Email and messages" },
+          ]}
+        />
+      </View>
     </Section>,
 
     <Section key="menu" title="Menu">
@@ -1255,6 +1273,8 @@ const useStyles = themed(({ border, radius, space }) =>
       alignItems: "center",
       padding: space[6],
     },
+    // Narrower than the trail it holds, so that the trail wraps between places.
+    narrow: { maxWidth: 224 },
     radius: {
       width: 48,
       height: 48,

@@ -192,6 +192,8 @@ const PAIRS: Pair[] = [
   ...["link.text", "link.text-hover", "link.text-pressed"].flatMap((text) =>
     on(text, SURFACES, TEXT),
   ),
+  ...on("breadcrumb.current", SURFACES, TEXT),
+  ...on("breadcrumb.separator", SURFACES, PART),
   ...["tabs.text", "tabs.text-hover", "tabs.text-selected"].flatMap((text) =>
     on(text, SURFACES, TEXT),
   ),

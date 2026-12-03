@@ -1654,6 +1654,75 @@
       }
     },
     {
+      "name": "Breadcrumb",
+      "purpose": "Where the current view sits in the app: the places above it, each a Link, then the view itself. For an app with levels that a person moves up through, beside the app's own navigation, not in place of it.",
+      "options": {
+        "fields": [
+          "items",
+          "label"
+        ]
+      },
+      "states": [],
+      "accessibility": "A navigation landmark named by `label` (`breadcrumb` from Labels), holding a list of the places in order. Every place but the last is a link; the last is the current page (`aria-current=\"page\"` on the web) and is not a link. The chevrons between them are decoration and mirror in a right-to-left layout.",
+      "tokens": [
+        "color.breadcrumb",
+        "color.link"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Breadcrumb.tsx",
+          "symbol": "Breadcrumb"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Breadcrumb.tsx",
+          "symbol": "Breadcrumb"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Breadcrumb.vue",
+          "symbol": "Breadcrumb"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Breadcrumb.svelte",
+          "symbol": "Breadcrumb"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/breadcrumb.rs",
+          "symbol": "Breadcrumb"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Breadcrumb.tsx",
+          "symbol": "Breadcrumb"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Breadcrumb.kt",
+          "symbol": "Breadcrumb"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/breadcrumb.dart",
+          "symbol": "Breadcrumb"
+        }
+      },
+      "differences": [
+        {
+          "option": "items",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "desktop-gpui",
+            "mobile-react-native",
+            "kotlin-compose"
+          ],
+          "kind": "only",
+          "note": "A place's `href`, which its Link opens. Flutter's Link has no address, so a Flutter place has only `onPressed`, where the app opens it."
+        }
+      ],
+      "a2ui": {
+        "omit": "The trail is the app's own navigation, around every surface an agent draws, as the sidebar is."
+      }
+    },
+    {
       "name": "ChipBar",
       "purpose": "A row of chips that scrolls sideways when it does not fit, and never wraps.",
       "options": {
@@ -3663,6 +3732,12 @@
       "default": "Done",
       "components": [
         "DateRangePicker"
+      ]
+    },
+    "breadcrumb": {
+      "default": "Breadcrumb",
+      "components": [
+        "Breadcrumb"
       ]
     }
   }

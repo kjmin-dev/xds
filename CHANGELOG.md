@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Breadcrumb** — A new component on every client: where the current view sits in the app, as the places above it, each a Link, then the view itself, which is not a link (`aria-current="page"` on the web). It is a navigation landmark named by `label`, or by `breadcrumb` from Labels, a new key whose English default is "Breadcrumb". A long trail wraps between places, never between a place and its chevron, which mirrors in a right-to-left layout. Its colors are `color.breadcrumb.current` and `color.breadcrumb.separator`. It is in every design preview (a Navigation section on the web and in GPUI) and in the web libraries' behavior checks; A2UI leaves it out, as it leaves out the sidebar, since it is the app's own navigation.
 - **Link** — A new component on every client: text that takes the person somewhere, underlined in the accent color (`color.link`), with hover, pressed and disabled colors, `href` opened by the browser or the system (Flutter calls `onPress`, where the app opens it), and `external`, which opens outside the app and shows the external-link icon. It is in every design preview, in the behavior checks of the web libraries, and in the A2UI catalog.
 
 ## 1.1.0

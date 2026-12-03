@@ -398,13 +398,15 @@ impl CalendarLocale {
 // ---------------------------------------------------------------- accessibility
 
 /// What an accessibility node says that GPUI has no setter for: that it is disabled, that it is
-/// a grid where more than one day can be selected, and that it is read out when it changes.
+/// a grid where more than one day can be selected, that it is read out when it changes, and that
+/// it is the current page of a trail.
 /// GPUI Base keeps its own wrapper to itself.
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct NodeFlags {
     pub(crate) disabled: bool,
     pub(crate) multiselectable: bool,
     pub(crate) polite: bool,
+    pub(crate) current_page: bool,
 }
 
 /// An element with [`NodeFlags`] written onto its node. It adds no layout node, focus stop or
@@ -499,6 +501,9 @@ impl<E: Element> Element for Flagged<E> {
         }
         if self.flags.polite {
             node.set_live(accesskit::Live::Polite);
+        }
+        if self.flags.current_page {
+            node.set_aria_current(accesskit::AriaCurrent::Page);
         }
     }
 

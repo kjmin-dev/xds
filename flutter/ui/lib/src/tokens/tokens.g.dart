@@ -151,6 +151,8 @@ final class ColorTokens {
     required this.linkTextHover,
     required this.linkTextPressed,
     required this.linkDisabledText,
+    required this.breadcrumbSeparator,
+    required this.breadcrumbCurrent,
     required this.tabsBorder,
     required this.tabsText,
     required this.tabsTextHover,
@@ -416,6 +418,10 @@ final class ColorTokens {
   final Color linkTextHover;
   final Color linkTextPressed;
   final Color linkDisabledText;
+  /// The chevron between two places of the trail.
+  final Color breadcrumbSeparator;
+  /// The place the person is at, the last of the trail. Not a link, so not in the link color.
+  final Color breadcrumbCurrent;
   /// The hairline the tabs stand on.
   final Color tabsBorder;
   final Color tabsText;
@@ -680,6 +686,8 @@ final class ColorTokens {
     ('link-text-hover', linkTextHover),
     ('link-text-pressed', linkTextPressed),
     ('link-disabled-text', linkDisabledText),
+    ('breadcrumb-separator', breadcrumbSeparator),
+    ('breadcrumb-current', breadcrumbCurrent),
     ('tabs-border', tabsBorder),
     ('tabs-text', tabsText),
     ('tabs-text-hover', tabsTextHover),
@@ -1303,6 +1311,8 @@ const defaultTheme = ThemeTokens(
     linkTextHover: Color(0xFF4338CA),
     linkTextPressed: Color(0xFF3730A3),
     linkDisabledText: Color(0xFFA9A9B4),
+    breadcrumbSeparator: Color(0xFF5C5C66),
+    breadcrumbCurrent: Color(0xFF18181C),
     tabsBorder: Color(0xFFE2E2E8),
     tabsText: Color(0xFF5C5C66),
     tabsTextHover: Color(0xFF18181C),
@@ -1523,6 +1533,8 @@ const defaultTheme = ThemeTokens(
     linkTextHover: Color(0xFFC7D2FE),
     linkTextPressed: Color(0xFFE0E7FF),
     linkDisabledText: Color(0xFF5C5C66),
+    breadcrumbSeparator: Color(0xFFA9A9B4),
+    breadcrumbCurrent: Color(0xFFF5F5F7),
     tabsBorder: Color(0xFF2C2C33),
     tabsText: Color(0xFFA9A9B4),
     tabsTextHover: Color(0xFFF5F5F7),

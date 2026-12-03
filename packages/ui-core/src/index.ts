@@ -51,6 +51,12 @@ export {
   type IconButtonBaseProps,
   isHeld,
 } from "./button.ts";
+export {
+  BREADCRUMB_PARTS,
+  BREADCRUMB_SEPARATOR,
+  type BreadcrumbBaseProps,
+  type BreadcrumbItem,
+} from "./breadcrumb.ts";
 export { CARD_PARTS, type CardBaseProps, cardClass, cardMediaClass } from "./card.ts";
 export {
   CHECKBOX_MARK,

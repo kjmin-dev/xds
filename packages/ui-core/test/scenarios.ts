@@ -13,6 +13,7 @@ export type Scenario =
   | "radio-group"
   | "tabs"
   | "link"
+  | "breadcrumb"
   | "menu"
   | "select"
   | "date-picker"
@@ -182,6 +183,21 @@ function link(): Screen {
     ui.Link({ onPress: press, disabled: true }, LINKS.disabled),
     ui.Button({}, "After"),
     el("p", {}, "Presses: ", (state) => String(state.presses)),
+  ]);
+}
+
+// A trail of three places: one with an address, one the app moves to itself, and the current one.
+function breadcrumb(): Screen {
+  const { ui, el, screen } = builder<{ moved: number }>();
+  return screen({ moved: 0 }, [
+    ui.Breadcrumb({
+      items: [
+        { label: "Home", href: "#top" },
+        { label: "Projects", onPress: (state: { moved: number }) => ({ moved: state.moved + 1 }) },
+        { label: "Website redesign" },
+      ],
+    }),
+    el("p", {}, "Moved: ", (state) => String(state.moved)),
   ]);
 }
 
@@ -412,6 +428,7 @@ export const PART_NAMES = [
   "avatar-stack",
   "badge",
   "banner",
+  "breadcrumb",
   "button",
   "card",
   "checkbox",
@@ -466,6 +483,10 @@ function parts(): Screen {
     }),
     ui.Badge({ ...app("badge") }, "New"),
     ui.Banner({ ...app("banner") }, "Saved"),
+    ui.Breadcrumb({
+      ...app("breadcrumb"),
+      items: [{ label: "Home", href: "#top" }, { label: "Here" }],
+    }),
     ui.Button({ ...app("button") }, "Save"),
     ui.Card({ ...app("card"), title: "Card" }),
     ui.Checkbox({ ...app("checkbox"), label: "Agree", checked: false, onChange: change }),
@@ -612,6 +633,7 @@ export const SCREENS: Record<Scenario, Screen> = {
   "radio-group": radioGroup(),
   tabs: tabs(),
   link: link(),
+  breadcrumb: breadcrumb(),
   menu: menu(),
   select: select(),
   "date-picker": datePicker(),

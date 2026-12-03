@@ -200,6 +200,10 @@ interface Colors {
     val linkTextHover: Color
     val linkTextPressed: Color
     val linkDisabledText: Color
+    /** The chevron between two places of the trail. */
+    val breadcrumbSeparator: Color
+    /** The place the person is at, the last of the trail. Not a link, so not in the link color. */
+    val breadcrumbCurrent: Color
     /** The hairline the tabs stand on. */
     val tabsBorder: Color
     val tabsText: Color
@@ -464,6 +468,8 @@ interface Colors {
         "link-text-hover" to linkTextHover,
         "link-text-pressed" to linkTextPressed,
         "link-disabled-text" to linkDisabledText,
+        "breadcrumb-separator" to breadcrumbSeparator,
+        "breadcrumb-current" to breadcrumbCurrent,
         "tabs-border" to tabsBorder,
         "tabs-text" to tabsText,
         "tabs-text-hover" to tabsTextHover,
@@ -1070,6 +1076,8 @@ private object DefaultLightColors : Colors {
     override val linkTextHover = Color(0xFF4338CA)
     override val linkTextPressed = Color(0xFF3730A3)
     override val linkDisabledText = Color(0xFFA9A9B4)
+    override val breadcrumbSeparator = Color(0xFF5C5C66)
+    override val breadcrumbCurrent = Color(0xFF18181C)
     override val tabsBorder = Color(0xFFE2E2E8)
     override val tabsText = Color(0xFF5C5C66)
     override val tabsTextHover = Color(0xFF18181C)
@@ -1291,6 +1299,8 @@ private object DefaultDarkColors : Colors {
     override val linkTextHover = Color(0xFFC7D2FE)
     override val linkTextPressed = Color(0xFFE0E7FF)
     override val linkDisabledText = Color(0xFF5C5C66)
+    override val breadcrumbSeparator = Color(0xFFA9A9B4)
+    override val breadcrumbCurrent = Color(0xFFF5F5F7)
     override val tabsBorder = Color(0xFF2C2C33)
     override val tabsText = Color(0xFFA9A9B4)
     override val tabsTextHover = Color(0xFFF5F5F7)

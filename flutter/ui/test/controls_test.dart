@@ -653,4 +653,48 @@ void main() {
       semantics.dispose();
     },
   );
+  testWidgets(
+    'a breadcrumb names its trail and links every place but the current one',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final pressed = <String>[];
+      await tester.pumpWidget(
+        screen(
+          ui.Breadcrumb(
+            items: [
+              ui.BreadcrumbItem(
+                label: 'Home',
+                onPressed: () => pressed.add('Home'),
+              ),
+              ui.BreadcrumbItem(
+                label: 'Projects',
+                onPressed: () => pressed.add('Projects'),
+              ),
+              const ui.BreadcrumbItem.current(label: 'Website redesign'),
+            ],
+          ),
+        ),
+      );
+      expect(
+        tester.getSemantics(find.byType(ui.Breadcrumb)),
+        isSemantics(label: 'Breadcrumb'),
+      );
+      expect(find.byType(ui.Link), findsNWidgets(2));
+      expect(
+        find.descendant(
+          of: find.byType(ui.Link),
+          matching: find.text('Website redesign'),
+        ),
+        findsNothing,
+      );
+      final current = tester.widget<Text>(find.text('Website redesign'));
+      expect(current.style?.color, defaultTheme.light.breadcrumbCurrent);
+      final chevrons = tester.widgetList<ui.Icon>(find.byType(ui.Icon));
+      expect(chevrons, hasLength(2));
+      expect(chevrons.every((icon) => icon.directional), isTrue);
+      await tester.tap(find.text('Projects'));
+      expect(pressed, ['Projects']);
+      semantics.dispose();
+    },
+  );
 }

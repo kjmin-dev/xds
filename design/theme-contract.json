@@ -140,6 +140,8 @@
     "color.link.text-hover": "color",
     "color.link.text-pressed": "color",
     "color.link.disabled-text": "color",
+    "color.breadcrumb.separator": "color",
+    "color.breadcrumb.current": "color",
     "color.tabs.border": "color",
     "color.tabs.text": "color",
     "color.tabs.text-hover": "color",

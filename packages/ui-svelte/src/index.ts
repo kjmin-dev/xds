@@ -14,6 +14,11 @@ export { default as AvatarStack, type AvatarStackProps } from "./AvatarStack.sve
 export { default as Badge, type BadgeProps, type BadgeTone } from "./Badge.svelte";
 export { default as Banner, type BannerProps, type BannerTone } from "./Banner.svelte";
 export {
+  type BreadcrumbItem,
+  type BreadcrumbProps,
+  default as Breadcrumb,
+} from "./Breadcrumb.svelte";
+export {
   default as Button,
   type ButtonProps,
   type ButtonVariant,

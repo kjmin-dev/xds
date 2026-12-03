@@ -18,12 +18,12 @@ The script downloads the prebuilt binary for your platform from the latest [GitH
 
 | Variable | Meaning | Default |
 | --- | --- | --- |
-| `XDS_VERSION` | Specific release version to install, such as `0.2.0` | Latest release |
+| `XDS_VERSION` | Specific release version to install, such as `1.1.0` | Latest release |
 | `XDS_INSTALL_DIR` | Directory where the binary is installed | `$HOME/.local/bin` |
 | `XDS_DOWNLOAD_BASE` | Custom URL or local directory containing the release archives, overriding GitHub Releases | |
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/kjmin-dev/xds/main/install.sh | XDS_VERSION=0.2.0 XDS_INSTALL_DIR=/usr/local/bin sh
+curl -fsSL https://raw.githubusercontent.com/kjmin-dev/xds/main/install.sh | XDS_VERSION=1.1.0 XDS_INSTALL_DIR=/usr/local/bin sh
 ```
 
 Prebuilt binaries are published for macOS (arm64, x86_64), statically linked Linux (arm64, x86_64), and Windows (x86_64).
@@ -39,7 +39,7 @@ powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/kjm
 The script downloads `xds-x86_64-pc-windows-msvc.tar.gz` from the latest [GitHub release](https://github.com/kjmin-dev/xds/releases), verifies its SHA-256 checksum, installs `xds.exe` to `%LOCALAPPDATA%\Programs\xds\bin`, and adds that directory to your user `PATH`, which a new terminal reads. It needs no administrator rights. Windows on Arm runs the x86_64 build under emulation. It takes the same `XDS_VERSION`, `XDS_INSTALL_DIR` and `XDS_DOWNLOAD_BASE` variables as `install.sh`, and `XDS_NO_MODIFY_PATH=1` leaves `PATH` alone and prints the line to add instead:
 
 ```powershell
-$env:XDS_VERSION = '1.0.0'; irm https://raw.githubusercontent.com/kjmin-dev/xds/main/install.ps1 | iex
+$env:XDS_VERSION = '1.1.0'; irm https://raw.githubusercontent.com/kjmin-dev/xds/main/install.ps1 | iex
 ```
 
 Without the script, download the archive and its `.sha256` file from the release, check one against the other, and unpack `xds.exe` (`tar -xzf xds-x86_64-pc-windows-msvc.tar.gz`) into a directory on your `PATH`.
@@ -309,7 +309,7 @@ For example, save this as `brand.json`. It inherits the ocean preset, uses the p
 
 ```json
 {
-  "version": "0.2.0",
+  "version": "1.1.0",
   "preset": "ocean",
   "light": { "color.field.text": "{color.text.primary}" },
   "touch": { "size.control.md": { "value": 48, "unit": "px" } }
@@ -370,7 +370,7 @@ Copies React components from the `@xds/react` installed in an app into that app,
 
 ```console
 $ xds eject Dialog
-Ejected from @xds/react 0.1.0 into src/components/xds
+Ejected from @xds/react 1.1.0 into src/components/xds
   Dialog
   3 files, their class names starting shop-
 
@@ -583,13 +583,13 @@ No Rust code changes are needed when adding a stack that follows this structure.
 
 ## Releasing
 
-The release train uses the version in `cli/Cargo.toml` for the CLI, the generated theme contract and every library package. Run `mise run tokens` after changing that version, and give `npm/web/consumer/brand.json`, the theme file of the consumer checks, the same `version`: a theme file names the contract version it was written for. Add channel-labelled entries under `## Unreleased` in the root `CHANGELOG.md` as changes land. Before tagging, move those entries under a heading such as `## 0.1.0` and commit the changelog and generated contract. The tag workflow requires one nonempty section with the exact version and publishes that section as its release notes. A prerelease tag produces a GitHub prerelease and uses npm’s `next` tag.
+The release train uses the version in `cli/Cargo.toml` for the CLI, the generated theme contract and every library package. Run `mise run tokens` after changing that version: it writes the version into the theme contract, into `npm/web/consumer/brand.json`, the theme file of the consumer checks (a theme file names the contract version it was written for), and into the versions the guides tell an app to install (`npm/release-docs.ts` lists the places), and `mise run check:generated` fails while one of them names another. Add channel-labelled entries under `## Unreleased` in the root `CHANGELOG.md` as changes land. Before tagging, move those entries under a heading with the version, such as `## 1.2.0`, and commit the changelog with what `mise run tokens` wrote. The tag workflow requires one nonempty section with the exact version and publishes that section as its release notes. A prerelease tag produces a GitHub prerelease and uses npm’s `next` tag.
 
 Push the matching tag when the release is ready.
 
 ```sh
-git tag v0.1.0
-git push origin v0.1.0
+git tag v1.2.0
+git push origin v1.2.0
 ```
 
 `.github/workflows/release.yml` builds release binaries for five targets (`aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, `x86_64-pc-windows-msvc`) and attaches `xds-<target>.tar.gz` plus its `.sha256` checksum to the GitHub release.

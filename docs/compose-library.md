@@ -8,12 +8,14 @@ The xds components for Compose Multiplatform are published on Maven Central. The
 
 The Compose channel has `preview` stability while kotlinx-datetime is 0.x: a `DatePicker`'s value is its `LocalDate`, so a breaking change there reaches the app. Maven Central has nothing like npm's dist-tags, so the artifacts carry the release's version as it is. This release is built with Kotlin 2.4.21 and Compose Multiplatform 1.12.2, for Android API 24 and later, iOS (arm64 devices and the arm64 simulator) and the desktop JVM 17 or later, and checked on the desktop and on Android with those versions.
 
+Maven Central has every release from 0.2.0 on but 1.0.0, whose check on Android failed on the emulator's status bar rather than on the library ([#91](https://github.com/kjmin-dev/xds/issues/91)), so nothing of it was uploaded. 1.0.1 carries 1.0.0's changes.
+
 ```kotlin
 // build.gradle.kts of a Compose Multiplatform module
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.kjmin-dev:xds-ui:0.2.0")
+            implementation("io.github.kjmin-dev:xds-ui:1.1.0")
         }
     }
 }

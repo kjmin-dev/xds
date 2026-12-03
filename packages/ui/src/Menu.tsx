@@ -8,6 +8,8 @@ import {
   type MenuBaseProps,
   menuItemClass,
   opensOnPress,
+  readCssPx,
+  underlayLayerStyle,
 } from "@acme/ui-core";
 import * as menu from "@zag-js/menu";
 import { normalizeProps, useMachine } from "@zag-js/react";
@@ -42,7 +44,7 @@ export function Menu({ trigger, label, items, align = "start", className, style 
     "aria-label": label,
     positioning: {
       placement: `bottom-${align}`,
-      gutter: space[1],
+      gutter: readCssPx(null, "--acme-space-1", space[1]),
       getAnchorRect: (anchor) => (anchor instanceof HTMLElement ? layoutRect(anchor) : null),
     },
     onSelect: (details) => {
@@ -106,6 +108,7 @@ export function Menu({ trigger, label, items, align = "start", className, style 
         api.setHighlightedValue(value),
       ),
   });
+  const positionerProps = api.getPositionerProps();
   return (
     <>
       <TriggerContext value={provided}>{trigger}</TriggerContext>
@@ -116,9 +119,13 @@ export function Menu({ trigger, label, items, align = "start", className, style 
             // Takes a press outside, which then only closes the menu. The focus stays in the
             // menu until the menu hands it back to the trigger.
             // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is
-            <div className="acme-menu__underlay" onMouseDown={(event) => event.preventDefault()} />
+            <div
+              className="acme-menu__underlay"
+              style={underlayLayerStyle(positionerProps.style)}
+              onMouseDown={(event) => event.preventDefault()}
+            />
           )}
-          <div {...api.getPositionerProps()} ref={positioner} className="acme-menu__positioner">
+          <div {...positionerProps} ref={positioner} className="acme-menu__positioner">
             {/* Shown until its exit animation ends; Zag would hide it as it closes. */}
             <div {...content} ref={surface} hidden={!present}>
               {items.map((item, index) =>

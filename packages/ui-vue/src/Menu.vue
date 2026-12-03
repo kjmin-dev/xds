@@ -14,12 +14,15 @@ import {
   type MenuBaseProps,
   menuItemClass,
   opensOnPress,
+  readCssPx,
+  underlayLayerStyle,
 } from "@acme/ui-core";
 import * as menu from "@zag-js/menu";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, useId, useTemplateRef } from "vue";
 import Icon from "./Icon.vue";
 import { useModalPopover } from "./modal-popover.ts";
+import Portal from "./Portal.vue";
 import { usePresence } from "./presence.ts";
 import { type TriggerProps, TriggerScope } from "./trigger.ts";
 
@@ -44,7 +47,7 @@ const service = useMachine(
     "aria-label": label,
     positioning: {
       placement: `bottom-${align}`,
-      gutter: space[1],
+      gutter: readCssPx(null, "--acme-space-1", space[1]),
       getAnchorRect: (anchor) => (anchor instanceof HTMLElement ? layoutRect(anchor) : null),
     },
     onSelect: (details) => {
@@ -120,12 +123,17 @@ const content = computed(() =>
 
 <template>
   <TriggerScope :trigger="trigger"><slot name="trigger" /></TriggerScope>
-  <Teleport to="body">
+  <Portal>
     <!-- Nothing inside opens an overlay from a control outside it. -->
     <TriggerScope :trigger="null">
       <!-- Takes a press outside, which then only closes the menu. The focus stays in the menu
            until the menu hands it back to the trigger. -->
-      <div v-if="api.open" class="acme-menu__underlay" @mousedown.prevent />
+      <div
+        v-if="api.open"
+        class="acme-menu__underlay"
+        :style="underlayLayerStyle(api.getPositionerProps().style)"
+        @mousedown.prevent
+      />
       <div ref="positioner" v-bind="api.getPositionerProps()" class="acme-menu__positioner">
         <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
         <div
@@ -156,5 +164,5 @@ const content = computed(() =>
         </div>
       </div>
     </TriggerScope>
-  </Teleport>
+  </Portal>
 </template>

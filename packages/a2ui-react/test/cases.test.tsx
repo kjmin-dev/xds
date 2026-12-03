@@ -143,3 +143,73 @@ test("every icon of the basic catalog has an xds icon", () => {
   expect(names.length).toBeGreaterThan(0);
   expect(Object.keys(BASIC_ICONS).sort()).toEqual([...names].sort());
 });
+
+test("xds catalog sanitizes media URLs and rejects invalid dates and inverted ranges without crashing", async () => {
+  const processor = replay(
+    {
+      name: "safety",
+      title: "Safety",
+      description: "Sanitizes URLs and guards date inputs.",
+      messages: [
+        {
+          version: "1.0",
+          createSurface: {
+            surfaceId: "safe",
+            catalogId: CATALOG_DOCUMENTS.core.catalogId,
+          },
+        },
+        {
+          version: "1.0",
+          updateComponents: {
+            surfaceId: "safe",
+            components: [
+              {
+                id: "root",
+                component: "Column",
+                "@catalogId": basicCatalog.id,
+                children: ["avatar", "thumb", "picker", "range"],
+              },
+              {
+                id: "avatar",
+                component: "Avatar",
+                name: "Ada",
+                // oxlint-disable-next-line eslint/no-script-url -- the address the sanitizer must refuse
+                src: "javascript:alert(1)",
+              },
+              {
+                id: "thumb",
+                component: "Thumbnail",
+                alt: "Cover",
+                // oxlint-disable-next-line eslint/no-script-url -- the address the sanitizer must refuse
+                src: "javascript:alert(2)",
+              },
+              {
+                id: "picker",
+                component: "DatePicker",
+                label: "Due",
+                value: "2026-02-30",
+                placeholder: "Choose a day",
+              },
+              {
+                id: "range",
+                component: "DateRangePicker",
+                label: "Stay",
+                value: { start: "2026-03-20", end: "2026-03-10" },
+                placeholder: "Choose dates",
+              },
+            ],
+          },
+        },
+      ],
+      screen: [],
+      steps: [],
+      actions: [],
+    },
+    () => {},
+  );
+  draw(processor);
+  // Unsafe javascript: URLs must be stripped so no <img> with them is rendered.
+  expect(document.querySelectorAll("img[src^='javascript:']").length).toBe(0);
+  await expect.element(find({ role: "button", name: "Choose a day Due" })).toBeInTheDocument();
+  await expect.element(find({ role: "button", name: "Choose dates Stay" })).toBeInTheDocument();
+});

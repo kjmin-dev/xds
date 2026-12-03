@@ -34,6 +34,7 @@
     {@const address = src}
     <!-- The name is on the avatar itself; a second one on the picture would be read twice. -->
     <img
+      {@attach picture.sync(address)}
       src={address}
       alt=""
       aria-hidden="true"

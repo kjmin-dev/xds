@@ -1913,6 +1913,7 @@ impl Render for DesignPreview {
                     .child(
                         labelled("segmented", secondary, t).child(
                             SegmentedControl::new("view", VIEWS)
+                                .label("Calendar view")
                                 .selected(self.view)
                                 .on_change(cx.listener(|this, index: &usize, _, cx| {
                                     this.view = *index;
@@ -2081,13 +2082,13 @@ impl Render for DesignPreview {
                             )
                             .child(
                                 labelled("progress", secondary, t)
-                                    .child(div().w(px(320.0)).child(ProgressBar::new(0.6))),
+                                    .child(div().w(px(320.0)).child(ProgressBar::new(0.6).label("Upload"))),
                             )
                             .child(
                                 labelled("spinner", secondary, t)
                                     .child(spinner().spinner_size(SpinnerSize::Sm))
                                     .child(spinner().spinner_size(SpinnerSize::Md))
-                                    .child(spinner().spinner_size(SpinnerSize::Lg)),
+                                    .child(spinner().spinner_size(SpinnerSize::Lg).label("Loading")),
                             ),
                     )
                     .child(

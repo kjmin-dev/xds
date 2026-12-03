@@ -3,7 +3,7 @@ import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { checkContrast, contrastRatio } from "./contrast.ts";
+import { checkContrast, contrastRatio, floor2 } from "./contrast.ts";
 import {
   emitCss,
   dartThemeConstant,
@@ -148,6 +148,12 @@ test("a bright glass edge can hide the sheet handle even when its tint passes", 
     ),
   );
   assert.ok(failures.every((line) => line.includes("glass.highlight")));
+});
+
+test("a failing ratio is rounded down, so it never prints as the minimum it misses", () => {
+  assert.equal(floor2(4.496), "4.49");
+  assert.equal(floor2(4.5), "4.50");
+  assert.equal(floor2(21), "21.00");
 });
 
 test("contrast ratio matches the WCAG reference values", () => {
@@ -505,6 +511,54 @@ test("a theme as a Dart constant has the default theme's fields, under its own n
     () => emitDartTheme(model, { name: "x", source: "x", tokensLibrary: "xds_ui/tokens.dart" }),
     TokenError,
   );
+});
+
+test("a deprecated token is marked as deprecated on every platform", () => {
+  const [onAccent, surface] = sample.colors as [Model["colors"][0], Model["colors"][0]];
+  const deprecated: Model = {
+    ...sample,
+    colors: [{ ...onAccent, deprecated: "Use overlay.surface." }, surface],
+    sizes: sample.sizes.map((token) => ({ ...token, deprecated: true as const })),
+  };
+  assert.match(
+    emitCss(deprecated),
+    /\/\* Deprecated: Use overlay\.surface\. \*\/\n {2}--acme-color-text-on-accent:/,
+  );
+  assert.match(
+    emitCss(deprecated),
+    /\/\* Deprecated: This token is deprecated\. \*\/\n {2}--acme-size-control-md: 36px;/,
+  );
+  assert.match(
+    emitTypeScript(deprecated),
+    /\/\*\* @deprecated Use overlay\.surface\. \*\/\n {4}"textOnAccent"/,
+  );
+  assert.match(
+    emitTypeScript(deprecated),
+    /"pointer": \{\n {4}\/\*\* @deprecated This token is deprecated\. \*\/\n {4}"controlMd": 36/,
+  );
+  const kotlin = emitKotlin(deprecated, "acme.tokens");
+  assert.match(kotlin, /^@file:Suppress\("DEPRECATION", "OVERRIDE_DEPRECATION"\)$/m);
+  assert.match(kotlin, /@Deprecated\("Use overlay\.surface\."\)\n {4}val textOnAccent: Color/);
+  const rust = emitRust(deprecated);
+  assert.match(
+    rust,
+    /#\[deprecated\(note = "Use overlay\.surface\."\)\]\n {4}pub text_on_accent: Color,/,
+  );
+  assert.match(rust, /#\[expect\(deprecated, reason = "[^"]+"\)\]\npub const DEFAULT_THEME/);
+  assert.match(
+    emitDart(deprecated),
+    /@Deprecated\("Use overlay\.surface\."\)\n {2}final Color textOnAccent;/,
+  );
+  // Nothing at all while no token is deprecated, so the generated files do not change.
+  for (const source of [
+    emitCss(sample),
+    emitTypeScript(sample),
+    emitKotlin(sample, "acme.tokens"),
+    emitRust(sample),
+    emitDart(sample),
+  ]) {
+    assert.doesNotMatch(source, /deprecat/i);
+  }
 });
 
 test("a theme stylesheet sets every token on the elements that name the theme", async () => {

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { app, BrowserWindow, net, protocol, session, shell } from "electron";
@@ -54,22 +54,38 @@ function serveWebApp(): void {
   const index = path.join(WEB, "index.html");
   const html = readFileSync(index, "utf8");
   const policy = contentSecurityPolicy(html);
+  const page = () =>
+    new Response(html, {
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "content-security-policy": policy,
+      },
+    });
   protocol.handle(SCHEME, async (request) => {
     const url = new URL(request.url);
     if (!belongsToApp(url)) return new Response(null, { status: 404 });
-    const { pathname } = url;
-    const file = path.join(WEB, decodeURIComponent(pathname));
+    let pathname: string;
+    try {
+      pathname = decodeURIComponent(url.pathname);
+    } catch {
+      // A stray `%` in a typed or pasted address, which names no file and no page.
+      return new Response("Bad request", { status: 400 });
+    }
+    const file = path.join(WEB, pathname);
     // Nothing outside the web app, however the path is written.
     if (!file.startsWith(WEB + path.sep) && file !== WEB) {
       return new Response("Not found", { status: 404 });
     }
-    // A path without a file extension is a page of the app, such as /design.
-    if (path.extname(file) === "" || file === index) {
-      return new Response(html, {
-        headers: { "content-type": "text/html", "content-security-policy": policy },
-      });
+    if (file === index) return page();
+    if (statSync(file, { throwIfNoEntry: false })?.isFile()) {
+      return net.fetch(pathToFileURL(file).toString());
     }
-    return net.fetch(pathToFileURL(file).toString());
+    // Any other address the window opens is a page of the app: /design, and /users/jane.doe
+    // too, whose dot is not a file's extension. A script or a picture that is missing stays
+    // missing, rather than arriving as the page.
+    const navigation =
+      path.extname(file) === "" || (request.headers.get("accept") ?? "").includes("text/html");
+    return navigation ? page() : new Response("Not found", { status: 404 });
   });
 }
 
@@ -94,17 +110,32 @@ function createWindow(): void {
   void window.loadURL(belongsToApp(page) ? page.href : base);
 }
 
+/** The address, when it is one: a page can ask for any string, and `new URL` throws on most. */
+function parse(url: string): URL | undefined {
+  try {
+    return new URL(url);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Only a website goes to the browser: never a file, a custom scheme or a script. */
+function openInBrowser(url: URL | undefined): void {
+  if (url?.protocol === "https:") void shell.openExternal(url.href);
+}
+
 // Every window and frame: no new windows, no navigation away from the app, and links to
 // websites open in the browser instead.
 app.on("web-contents-created", (_event, contents) => {
   contents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith("https:")) void shell.openExternal(url);
+    openInBrowser(parse(url));
     return { action: "deny" };
   });
   contents.on("will-navigate", (event, url) => {
-    if (belongsToApp(new URL(url))) return;
+    const target = parse(url);
+    if (target && belongsToApp(target)) return;
     event.preventDefault();
-    if (url.startsWith("https:")) void shell.openExternal(url);
+    openInBrowser(target);
   });
 });
 

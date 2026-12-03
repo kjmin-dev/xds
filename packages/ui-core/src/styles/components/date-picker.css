@@ -29,7 +29,7 @@
   .acme-date-picker__underlay {
     position: fixed;
     inset: 0;
-    z-index: var(--acme-layer-overlay);
+    z-index: calc(var(--acme-layer-overlay) + var(--layer-index, 0));
   }
 
   .acme-date-picker__positioner {

@@ -55,12 +55,12 @@
   }
 
   /* A press shrinks the button a little: feedback that does not depend on color. */
-  .acme-button:active:not(:disabled) {
+  .acme-button:active:not(:disabled):not([data-pending]) {
     transform: scale(var(--acme-motion-press-scale));
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .acme-button:active:not(:disabled) {
+    .acme-button:active:not(:disabled):not([data-pending]) {
       transform: none;
     }
   }

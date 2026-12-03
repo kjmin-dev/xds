@@ -39,6 +39,30 @@ function cssColor(color: Rgba): string {
   return color.a === 1 ? hex(color) : `rgb(${color.r} ${color.g} ${color.b} / ${color.a})`;
 }
 
+/**
+ * What a deprecated token's marker says: its `$deprecated` note, which names the replacement, or
+ * a plain notice. Undefined for a token that is not deprecated.
+ */
+function deprecationNote(token: { deprecated?: true | string }): string | undefined {
+  if (token.deprecated === undefined) return undefined;
+  return token.deprecated === true ? "This token is deprecated." : token.deprecated;
+}
+
+/** A note as the text of a block comment, which it must not end. */
+function commentText(note: string): string {
+  return note.replaceAll("*/", "* /").replaceAll(/\s*\n\s*/g, " ");
+}
+
+/**
+ * Whether any token is deprecated. The generated files that set every token use the deprecated
+ * ones too, and on the platforms that warn about such a use they say it is expected.
+ */
+function hasDeprecated(model: Model): boolean {
+  return [...model.colors, ...model.sizes, ...model.values].some(
+    (token) => token.deprecated !== undefined,
+  );
+}
+
 function cssValue(value: Value): string {
   switch (value.kind) {
     case "dimension":
@@ -86,30 +110,58 @@ function valueVariable(token: ValueToken): string {
   return `--acme-${kebab(token.path)}`;
 }
 
+/** A custom property, its value, and the note of a deprecated token. */
+type Declaration = [name: string, value: string, deprecated?: string];
+
 /** Every token as a custom property: colors and the other values, then sizes per input. */
 function declarations(model: Model) {
-  const shared: [string, string][] = [];
+  const shared: Declaration[] = [];
   for (const token of model.colors) {
     const [light, dark] = [cssColor(token.light), cssColor(token.dark)];
-    shared.push([colorVariable(token), light === dark ? light : `light-dark(${light}, ${dark})`]);
+    shared.push([
+      colorVariable(token),
+      light === dark ? light : `light-dark(${light}, ${dark})`,
+      deprecationNote(token),
+    ]);
   }
-  const values: [string, string][] = [];
+  const values: Declaration[] = [];
   for (const token of model.values) {
+    const note = deprecationNote(token);
     if (token.value.kind === "typography") {
-      values.push(...typographyVariables(token, token.value.typography));
+      values.push(
+        ...typographyVariables(token, token.value.typography).map(([name, value]): Declaration => [
+          name,
+          value,
+          note,
+        ]),
+      );
     } else {
-      values.push([valueVariable(token), cssValue(token.value)]);
+      values.push([valueVariable(token), cssValue(token.value), note]);
     }
   }
-  const pointer = model.sizes.map((token): [string, string] => [
+  const pointer = model.sizes.map((token): Declaration => [
     sizeVariable(token),
     `${token.pointer}px`,
+    deprecationNote(token),
   ]);
-  const touch = model.sizes.map((token): [string, string] => [
+  const touch = model.sizes.map((token): Declaration => [
     sizeVariable(token),
     `${token.touch}px`,
+    deprecationNote(token),
   ]);
   return { colors: shared, values, pointer, touch };
+}
+
+/** Declarations as lines, each deprecated one after a comment that says so. */
+function declarationLines(
+  list: Declaration[],
+  indent: string,
+  rename: (name: string) => string = (name) => name,
+): string[] {
+  return list.flatMap(([name, value, note]) => [
+    ...(note === undefined ? [] : [`${indent}/* Deprecated: ${commentText(note)} */`]),
+    `${indent}${rename(name)}: ${value};`,
+  ]);
 }
 
 const TOUCH_COMMENT = [
@@ -123,8 +175,7 @@ const TOUCH_COMMENT = [
  */
 export function emitCss(model: Model): string {
   const { colors, values, pointer, touch } = declarations(model);
-  const block = (list: [string, string][], indent: string) =>
-    list.map(([name, value]) => `${indent}${name}: ${value};`);
+  const block = (list: Declaration[], indent: string) => declarationLines(list, indent);
   const lines = [`/* ${HEADER} */`, "", ":root {", "  color-scheme: light dark;", ""];
   lines.push(...block(colors, "  "), "", ...block(values, "  "));
   if (pointer.length > 0) lines.push("", ...block(pointer, "  "));
@@ -172,8 +223,7 @@ export function emitThemeCss(
     `${indent}:root[data-${prefix}-theme="${options.name}"],`,
     `${indent}[data-${prefix}-theme="${options.name}"] {`,
   ];
-  const block = (list: [string, string][], indent: string) =>
-    list.map(([name, value]) => `${indent}${rename(name)}: ${value};`);
+  const block = (list: Declaration[], indent: string) => declarationLines(list, indent, rename);
   const body = [...selector(outer), ...block([...colors, ...values, ...pointer], `${outer}  `)];
   body.push(`${outer}}`);
   if (touch.length > 0) {
@@ -316,8 +366,59 @@ function typeScriptGroups(model: Model): [name: string, value: unknown][] {
   return entries;
 }
 
+/** Where each deprecated token is in the TypeScript groups, as a dotted path, with its note. */
+function typeScriptDeprecations(model: Model): Map<string, string> {
+  const notes = new Map<string, string>();
+  for (const token of model.colors) {
+    const note = deprecationNote(token);
+    if (note === undefined) continue;
+    for (const mode of MODES) notes.set(`colors.${mode}.${camel(kebab(token.path))}`, note);
+  }
+  for (const token of model.values) {
+    const note = deprecationNote(token);
+    if (note !== undefined) notes.set(token.path.map(camel).join("."), note);
+  }
+  for (const token of model.sizes) {
+    const note = deprecationNote(token);
+    if (note === undefined) continue;
+    for (const mode of INPUT_MODES) notes.set(`size.${mode}.${camel(kebab(token.path))}`, note);
+  }
+  return notes;
+}
+
+/**
+ * A value as `JSON.stringify(value, null, 2)` writes it, with a `@deprecated` comment before the
+ * key of each deprecated token, which editors and the type-aware linter report where it is used.
+ */
+function typeScriptLiteral(
+  value: unknown,
+  notes: Map<string, string>,
+  path = "",
+  indent = "",
+): string {
+  const inner = `${indent}  `;
+  if (Array.isArray(value)) {
+    if (value.length === 0) return "[]";
+    const items = value.map((item) => `${inner}${typeScriptLiteral(item, notes, path, inner)}`);
+    return `[\n${items.join(",\n")}\n${indent}]`;
+  }
+  if (value !== null && typeof value === "object") {
+    const entries = Object.entries(value).filter(([, item]) => item !== undefined);
+    if (entries.length === 0) return "{}";
+    const lines = entries.map(([key, item]) => {
+      const at = path ? `${path}.${key}` : key;
+      const note = notes.get(at);
+      const doc = note === undefined ? "" : `${inner}/** @deprecated ${commentText(note)} */\n`;
+      return `${doc}${inner}${JSON.stringify(key)}: ${typeScriptLiteral(item, notes, at, inner)}`;
+    });
+    return `{\n${lines.join(",\n")}\n${indent}}`;
+  }
+  return JSON.stringify(value);
+}
+
 export function emitTypeScript(model: Model): string {
   const groups = typeScriptGroups(model);
+  const notes = typeScriptDeprecations(model);
   const lines = [`// ${HEADER}`, "// Lengths are in logical pixels and durations in milliseconds."];
   for (const [name, group] of groups) {
     lines.push("");
@@ -326,7 +427,7 @@ export function emitTypeScript(model: Model): string {
         "/** Control sizes by input device: `pointer` for a mouse, `touch` for fingers. */",
       );
     }
-    lines.push(`export const ${name} = ${JSON.stringify(group, null, 2)} as const;`);
+    lines.push(`export const ${name} = ${typeScriptLiteral(group, notes, name)} as const;`);
   }
   lines.push(
     "",
@@ -467,6 +568,26 @@ const KOTLIN_VALUE_IMPORTS = [
 ];
 
 /** The token types a theme value refers to by name. */
+/** A Kotlin string literal. */
+function kotlinString(value: string): string {
+  return JSON.stringify(value).replaceAll("$", "\\$");
+}
+
+/** The `@Deprecated` line a deprecated token's member gets in Kotlin, at `indent`. */
+function kotlinDeprecated(token: { deprecated?: true | string }, indent: string): string[] {
+  const note = deprecationNote(token);
+  return note === undefined ? [] : [`${indent}@Deprecated(${kotlinString(note)})`];
+}
+
+/**
+ * A file that sets every token sets the deprecated ones too, and overrides their members:
+ * expected, so the compiler is told so. Only when there are any, since a suppression of nothing
+ * is itself reported.
+ */
+function kotlinFileSuppressions(model: Model): string[] {
+  return hasDeprecated(model) ? ['@file:Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")', ""] : [];
+}
+
 function kotlinTokenTypes(model: Model): string[] {
   const types = ["Colors", "Theme", ...[...valueGroups(model).keys()].map(kotlinGroupClass)];
   if (model.sizes.length > 0) types.push("Sizes");
@@ -527,6 +648,7 @@ export function emitKotlin(model: Model, packageName: string): string {
   const lines = [
     `// ${HEADER}`,
     "",
+    ...kotlinFileSuppressions(model),
     `package ${packageName}`,
     "",
     ...[
@@ -545,7 +667,7 @@ export function emitKotlin(model: Model, packageName: string): string {
   ];
   for (const token of model.colors) {
     if (token.description) lines.push(`    /** ${token.description} */`);
-    lines.push(`    val ${property(token.path)}: Color`);
+    lines.push(...kotlinDeprecated(token, "    "), `    val ${property(token.path)}: Color`);
   }
   lines.push(
     "",
@@ -561,7 +683,7 @@ export function emitKotlin(model: Model, packageName: string): string {
     lines.push("", "/** Control sizes, for one input device. */", "class Sizes(");
     for (const token of model.sizes) {
       if (token.description) lines.push(`    /** ${token.description} */`);
-      lines.push(`    val ${property(token.path)}: Dp,`);
+      lines.push(...kotlinDeprecated(token, "    "), `    val ${property(token.path)}: Dp,`);
     }
     lines.push(")");
   }
@@ -570,7 +692,10 @@ export function emitKotlin(model: Model, packageName: string): string {
     lines.push("", `/** The \`${group}\` tokens. */`, `class ${kotlinGroupClass(group)}(`);
     for (const token of tokens) {
       if (token.description) lines.push(`    /** ${token.description} */`);
-      lines.push(`    val ${kotlinMember(group, token)}: ${kotlinValue(token)[0]},`);
+      lines.push(
+        ...kotlinDeprecated(token, "    "),
+        `    val ${kotlinMember(group, token)}: ${kotlinValue(token)[0]},`,
+      );
     }
     lines.push(")");
   }
@@ -647,6 +772,7 @@ export function emitKotlinTheme(
   return [
     `// Generated by xds from ${options.source}. Do not edit.`,
     "",
+    ...kotlinFileSuppressions(model),
     `package ${options.packageName}`,
     "",
     ...imports.map((line) => `import ${line}`),
@@ -719,6 +845,30 @@ function rustGroupStruct(group: string): string {
 }
 
 /** The token types a theme value names, for its `use` line. */
+/** A Rust string literal. */
+function rustString(value: string): string {
+  return JSON.stringify(value).replaceAll(/\\u([0-9a-f]{4})/g, "\\u{$1}");
+}
+
+/** The `#[deprecated]` line a deprecated token's field gets in Rust, at `indent`. */
+function rustDeprecated(token: { deprecated?: true | string }, indent: string): string[] {
+  const note = deprecationNote(token);
+  return note === undefined ? [] : [`${indent}#[deprecated(note = ${rustString(note)})]`];
+}
+
+/**
+ * What an item that sets or reads every token says about the deprecated ones among them: that
+ * its use of them is expected. Only when there are any, since an expectation nothing meets is
+ * itself reported.
+ */
+function rustExpectDeprecated(model: Model, indent = ""): string[] {
+  return hasDeprecated(model)
+    ? [
+        `${indent}#[expect(deprecated, reason = "a theme sets every token, the deprecated ones too")]`,
+      ]
+    : [];
+}
+
 function rustTokenTypes(model: Model): string[] {
   const types = [
     "Color",
@@ -740,7 +890,7 @@ function rustTokenTypes(model: Model): string[] {
  */
 function rustThemeValue(model: Model, constant: string, doc: string[]): string[] {
   const lines = doc.map((line) => (line ? `/// ${line}` : "///"));
-  lines.push(`pub const ${constant}: Theme = Theme {`);
+  lines.push(...rustExpectDeprecated(model), `pub const ${constant}: Theme = Theme {`);
   for (const mode of MODES) {
     lines.push(`    ${mode}: Colors {`);
     for (const token of model.colors) {
@@ -811,11 +961,16 @@ export function emitRust(model: Model): string {
   ];
   for (const token of model.colors) {
     if (token.description) lines.push(`    /// ${token.description}`);
-    lines.push(`    pub ${rustField(token.path)}: Color,`);
+    lines.push(...rustDeprecated(token, "    "), `    pub ${rustField(token.path)}: Color,`);
   }
   lines.push(
     "}",
     "",
+    ...(model.colors.some((token) => token.deprecated !== undefined)
+      ? [
+          '#[expect(deprecated, reason = "the list of colors names every token, the deprecated ones too")]',
+        ]
+      : []),
     "impl Colors {",
     "    /// Every color with its token name, in token order. For screens that list the colors.",
     `    pub const fn entries(&self) -> [(&'static str, Color); ${model.colors.length}] {`,
@@ -835,7 +990,7 @@ export function emitRust(model: Model): string {
     );
     for (const token of model.sizes) {
       if (token.description) lines.push(`    /// ${token.description}`);
-      lines.push(`    pub ${rustField(token.path)}: f32,`);
+      lines.push(...rustDeprecated(token, "    "), `    pub ${rustField(token.path)}: f32,`);
     }
     lines.push("}");
   }
@@ -849,7 +1004,10 @@ export function emitRust(model: Model): string {
     );
     for (const token of tokens) {
       if (token.description) lines.push(`    /// ${token.description}`);
-      lines.push(`    pub ${rustMember(group, token)}: ${rustValue(token)[0]},`);
+      lines.push(
+        ...rustDeprecated(token, "    "),
+        `    pub ${rustMember(group, token)}: ${rustValue(token)[0]},`,
+      );
     }
     lines.push("}");
   }
@@ -960,6 +1118,32 @@ function dartString(value: string): string {
   return JSON.stringify(value).replaceAll("$", "\\$");
 }
 
+/** A Dart string literal in single quotes, as the icon paths are written. */
+function dartSingleQuoted(value: string): string {
+  const escaped = value
+    .replaceAll("\\", "\\\\")
+    .replaceAll("'", "\\'")
+    .replaceAll("$", "\\$")
+    .replaceAll("\n", "\\n");
+  return `'${escaped}'`;
+}
+
+/** The `@Deprecated` line a deprecated token's field gets in Dart, at `indent`. */
+function dartDeprecated(token: { deprecated?: true | string }, indent: string): string[] {
+  const note = deprecationNote(token);
+  return note === undefined ? [] : [`${indent}@Deprecated(${dartString(note)})`];
+}
+
+/**
+ * The analyzer's reports that a file setting every token, the deprecated ones too, expects: of
+ * a use in the token library's own package, or, for a theme file, in another.
+ */
+function dartIgnoreDeprecated(model: Model): string[] {
+  return hasDeprecated(model)
+    ? ["// ignore_for_file: deprecated_member_use, deprecated_member_use_from_same_package"]
+    : [];
+}
+
 function dartValue(token: ValueToken): [type: string, value: string] {
   const { value } = token;
   switch (value.kind) {
@@ -1058,6 +1242,7 @@ export function emitDart(model: Model): string {
     "// dart format off",
     // `space.0-5` is the field `s0_5`, as it is in the other clients.
     "// ignore_for_file: non_constant_identifier_names",
+    ...dartIgnoreDeprecated(model),
     "",
     "import 'dart:ui' show Brightness;",
     "",
@@ -1073,6 +1258,7 @@ export function emitDart(model: Model): string {
   lines.push("  });", "");
   for (const token of model.colors) {
     if (token.description) lines.push(`  /// ${token.description}`);
+    lines.push(...dartDeprecated(token, "  "));
     lines.push(`  final Color ${property(token.path)};`);
   }
   lines.push(
@@ -1095,7 +1281,7 @@ export function emitDart(model: Model): string {
     lines.push("  });", "");
     for (const token of model.sizes) {
       if (token.description) lines.push(`  /// ${token.description}`);
-      lines.push(`  final double ${property(token.path)};`);
+      lines.push(...dartDeprecated(token, "  "), `  final double ${property(token.path)};`);
     }
     lines.push("}");
   }
@@ -1111,7 +1297,10 @@ export function emitDart(model: Model): string {
     lines.push("  });", "");
     for (const token of tokens) {
       if (token.description) lines.push(`  /// ${token.description}`);
-      lines.push(`  final ${dartValue(token)[0]} ${dartMember(group, token)};`);
+      lines.push(
+        ...dartDeprecated(token, "  "),
+        `  final ${dartValue(token)[0]} ${dartMember(group, token)};`,
+      );
     }
     lines.push("}");
   }
@@ -1171,7 +1360,7 @@ export function emitDart(model: Model): string {
       "enum IconName {",
     );
     icons.forEach((icon, index) => {
-      const paths = icon.paths.map((p) => `'${p}'`).join(", ");
+      const paths = icon.paths.map(dartSingleQuoted).join(", ");
       const end = index === icons.length - 1 ? ";" : ",";
       lines.push(`  ${camel(icon.name)}([${paths}])${end}`);
     });
@@ -1207,6 +1396,7 @@ export function emitDartTheme(
   return [
     `// Generated by xds from ${options.source}. Do not edit.`,
     "// dart format off",
+    ...dartIgnoreDeprecated(model),
     "",
     ...DART_VALUE_IMPORTS,
     "",

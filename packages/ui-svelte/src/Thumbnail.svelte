@@ -59,6 +59,7 @@
     {#if picture.loaded() !== false && src}
       {@const address = src}
       <img
+        {@attach picture.sync(address)}
         src={address}
         alt=""
         aria-hidden="true"

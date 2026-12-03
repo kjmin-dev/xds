@@ -101,6 +101,9 @@ function Panel(props: {
 }) {
   let panel!: HTMLDivElement;
   let rendered = false;
+  // A page rendered on the server shows the panel before the effect below can run, so a closed
+  // one starts hidden. Read once so the effect owns `hidden` from then on.
+  const closedAtFirst = !props.open;
   createEffect(
     () => props.open,
     (open) => {
@@ -118,6 +121,7 @@ function Panel(props: {
     <div
       {...props.attributes}
       ref={(element) => (panel = element)}
+      hidden={closedAtFirst || undefined}
       role="group"
       aria-hidden={props.open ? undefined : "true"}
       class="acme-accordion__panel"

@@ -1,5 +1,11 @@
 import { motion, space } from "@acme/tokens";
-import { classes, type TooltipBaseProps, tooltipEndSide } from "@acme/ui-core";
+import {
+  classes,
+  readCssMs,
+  readCssPx,
+  type TooltipBaseProps,
+  tooltipEndSide,
+} from "@acme/ui-core";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
 import * as tooltip from "@zag-js/tooltip";
 import { type ReactNode, useId, useRef } from "react";
@@ -72,13 +78,17 @@ function Overlay({
 }) {
   const service = useMachine(tooltip.machine, {
     id: useId(),
-    openDelay: motion.duration.tooltipDelay,
+    openDelay: readCssMs(
+      null,
+      "--acme-motion-duration-tooltip-delay",
+      motion.duration.tooltipDelay,
+    ),
     closeDelay: 0,
     // It stays and follows its control when the page scrolls, for as long as the control keeps
     // focus or the pointer. Tabbing to a control out of view scrolls the page, and a tooltip
     // closed by that scroll would never show for it.
     closeOnScroll: false,
-    positioning: { placement, gutter: space[1] },
+    positioning: { placement, gutter: readCssPx(null, "--acme-space-1", space[1]) },
   });
   const api = tooltip.connect(service, normalizeProps);
   const trigger = useProvideTrigger(api.getTriggerProps());

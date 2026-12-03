@@ -30,7 +30,7 @@ export function SegmentedControl<Value extends string>({
   const colors = useColors();
   return (
     <View
-      role="tablist"
+      role="radiogroup"
       aria-label={accessibilityLabel}
       style={[
         [
@@ -46,8 +46,8 @@ export function SegmentedControl<Value extends string>({
         return (
           <Pressable
             key={option.value}
-            role="tab"
-            aria-selected={selected}
+            role="radio"
+            aria-checked={selected}
             onPress={() => onChange(option.value)}
             style={[
               styles.segment,

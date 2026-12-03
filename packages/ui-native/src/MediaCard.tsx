@@ -73,7 +73,7 @@ export function MediaCard({
   const none = under && styles.none;
 
   const content = (
-    <View style={[horizontal ? styles.horizontal : styles.vertical, through]}>
+    <View style={[horizontal ? styles.horizontal : styles.vertical, through, !under && style]}>
       <View {...hidden} style={[horizontal && styles.side, none]}>
         <Thumbnail src={src} alt={alt} ratio={ratio ?? "16:9"} badge={badge} progress={progress} />
       </View>

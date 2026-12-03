@@ -1,9 +1,10 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide Icon;
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 
 import 'button.dart';
 import 'icon.dart';
@@ -17,6 +18,29 @@ import 'tokens/tokens.g.dart';
 DateTime _day(DateTime date) => DateTime.utc(date.year, date.month, date.day);
 int _month(DateTime d) => d.year * 12 + d.month - 1;
 DateTime _first(int month) => DateTime.utc(month ~/ 12, month % 12 + 1);
+int _clampMonth(int month, int min, int max) =>
+    min > max ? month.clamp(0, 119999) : month.clamp(min, max);
+DateTime _addMonths(DateTime day, int delta) {
+  final target = (_month(day) + delta).clamp(0, 119999);
+  final year = target ~/ 12;
+  final month = target % 12 + 1;
+  final lastDay = DateTime.utc(year, month + 1, 0).day;
+  return DateTime.utc(year, month, math.min(day.day, lastDay));
+}
+
+DateTime _clampDay(DateTime day, DateTime? min, DateTime? max) {
+  var result = _day(day);
+  if (min case final lo?) {
+    final loDay = _day(lo);
+    if (result.isBefore(loDay)) result = loDay;
+  }
+  if (max case final hi?) {
+    final hiDay = _day(hi);
+    if (result.isAfter(hiDay)) result = hiDay;
+  }
+  return result;
+}
+
 String _key(DateTime day) =>
     '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
 
@@ -43,8 +67,19 @@ class _DateNames {
       unawaited(initializeDateFormatting());
       _initialized = true;
     }
-    final name = Intl.canonicalizedLocale(
-      Localizations.localeOf(context).toString(),
+    final locale = Localizations.maybeLocaleOf(context);
+    final candidates = <String>[
+      if (locale != null) ...[
+        Intl.canonicalizedLocale(locale.toString()),
+        Intl.canonicalizedLocale(locale.languageCode),
+      ],
+      if (Intl.defaultLocale case final fallback?)
+        Intl.canonicalizedLocale(fallback),
+      'en_US',
+    ];
+    final name = candidates.firstWhere(
+      DateFormat.localeExists,
+      orElse: () => 'en_US',
     );
     return _cache.putIfAbsent(name, () => _DateNames(name));
   }
@@ -87,15 +122,31 @@ class DatePicker extends StatefulWidget {
 
 class _DatePickerState extends State<DatePicker> {
   late bool _open = widget.defaultOpen && !widget.disabled;
-  int _opening() => _month(widget.value ?? DateTime.now()).clamp(
+  int _opening() => _clampMonth(
+    _month(widget.value ?? DateTime.now()),
     widget.min == null ? 0 : _month(widget.min!),
     widget.max == null ? 119999 : _month(widget.max!),
   );
   late int _shown = _opening();
+  DateTime? _focusedDay;
+  int _focusSeq = 0;
+
   @override
   void didUpdateWidget(DatePicker old) {
     super.didUpdateWidget(old);
     if (widget.disabled) _open = false;
+  }
+
+  void _navigate(DateTime from, DateTime target) {
+    final lo = widget.min == null ? null : _day(widget.min!);
+    final hi = widget.max == null ? null : _day(widget.max!);
+    if (lo != null && hi != null && lo.isAfter(hi)) return;
+    final clamped = _clampDay(target, lo, hi);
+    setState(() {
+      _shown = _month(clamped);
+      _focusedDay = clamped;
+      _focusSeq++;
+    });
   }
 
   @override
@@ -103,7 +154,8 @@ class _DatePickerState extends State<DatePicker> {
     final names = _DateNames.of(context), theme = AcmeTheme.of(context);
     final min = widget.min == null ? 0 : _month(widget.min!),
         max = widget.max == null ? 119999 : _month(widget.max!);
-    final shown = _shown.clamp(min, max);
+    final validBounds = min <= max;
+    final shown = _clampMonth(_shown, min, max);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -121,6 +173,7 @@ class _DatePickerState extends State<DatePicker> {
           icon: IconName.calendar,
           onPressed: () => setState(() {
             _shown = _opening();
+            _focusedDay = null;
             _open = true;
           }),
         ),
@@ -141,7 +194,7 @@ class _DatePickerState extends State<DatePicker> {
                       _MonthButton(
                         label: widget.previousLabel,
                         earlier: true,
-                        onPressed: shown > min
+                        onPressed: validBounds && shown > min
                             ? () => setState(() => _shown = shown - 1)
                             : null,
                       ),
@@ -162,7 +215,7 @@ class _DatePickerState extends State<DatePicker> {
                       _MonthButton(
                         label: widget.nextLabel,
                         earlier: false,
-                        onPressed: shown < max
+                        onPressed: validBounds && shown < max
                             ? () => setState(() => _shown = shown + 1)
                             : null,
                       ),
@@ -176,6 +229,9 @@ class _DatePickerState extends State<DatePicker> {
                     max: widget.max,
                     start: widget.value,
                     end: widget.value,
+                    focusedDay: _focusedDay,
+                    focusSeq: _focusSeq,
+                    onNavigate: _navigate,
                     choose: (date) {
                       setState(() => _open = false);
                       widget.onChanged(date);
@@ -210,6 +266,7 @@ class _MonthButton extends StatelessWidget {
       enabled: onPressed != null,
       child: Pressable(
         onPressed: onPressed,
+        alignment: AlignmentDirectional.center,
         radius: radius,
         builder: (pressed, hover) => Container(
           width: theme.sizes.controlSm,
@@ -275,10 +332,17 @@ class _DateRangePickerState extends State<DateRangePicker> {
   late bool _open = widget.defaultOpen && !widget.disabled;
   DateTime? _pending;
   late int _opening = _openingMonth();
-  int _openingMonth() => _month(widget.value?.start ?? DateTime.now()).clamp(
+  final ScrollController _scroll = ScrollController();
+  final Set<int> _mountedMonths = {};
+  DateTime? _focusedDay;
+  int _focusSeq = 0;
+
+  int _openingMonth() => _clampMonth(
+    _month(widget.value?.start ?? DateTime.now()),
     widget.min == null ? 0 : _month(widget.min!),
     widget.max == null ? 119999 : _month(widget.max!),
   );
+
   @override
   void didUpdateWidget(DateRangePicker old) {
     super.didUpdateWidget(old);
@@ -288,10 +352,18 @@ class _DateRangePickerState extends State<DateRangePicker> {
     }
   }
 
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   void _close() => setState(() {
     _pending = null;
+    _focusedDay = null;
     _open = false;
   });
+
   bool _canChoose(DateTime day) {
     final start = _pending;
     if (start == null || day.isBefore(start)) return true;
@@ -311,6 +383,40 @@ class _DateRangePickerState extends State<DateRangePicker> {
     widget.onChanged(DateRange(start: start, end: date));
   }
 
+  void _navigate(DateTime from, DateTime target) {
+    final lo = widget.min == null ? null : _day(widget.min!);
+    final hi = widget.max == null ? null : _day(widget.max!);
+    if (lo != null && hi != null && lo.isAfter(hi)) return;
+    var next = _clampDay(target, lo, hi);
+    if (!_canChoose(next)) {
+      final start = _pending!;
+      if (next.isAfter(start) || next == start) {
+        final nights = next.difference(start).inDays;
+        if (nights < widget.minLength) {
+          next = next.isBefore(from)
+              ? start.subtract(const Duration(days: 1))
+              : start.add(Duration(days: widget.minLength));
+        } else if (widget.maxLength != null && nights > widget.maxLength!) {
+          next = start.add(Duration(days: widget.maxLength!));
+        }
+      }
+      next = _clampDay(next, lo, hi);
+      if (!_canChoose(next)) return;
+    }
+    final targetMonth = _month(next);
+    final recenter = !_mountedMonths.contains(targetMonth);
+    setState(() {
+      _focusedDay = next;
+      _focusSeq++;
+      if (recenter) _opening = targetMonth;
+    });
+    if (recenter && _scroll.hasClients) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _scroll.hasClients) _scroll.jumpTo(0);
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final names = _DateNames.of(context), theme = AcmeTheme.of(context);
@@ -322,13 +428,17 @@ class _DateRangePickerState extends State<DateRangePicker> {
         : '${names.medium.format(value.start)} – ${names.medium.format(value.end)}';
     final start = _pending ?? value?.start,
         end = _pending == null ? value?.end : null;
-    final first = widget.min == null
-        ? math.max(0, _opening - 12)
-        : _month(widget.min!);
-    final last = widget.max == null
-        ? math.min(119999, _opening + 24)
-        : _month(widget.max!);
-    final center = _opening.clamp(first, last);
+    final minMonth = widget.min == null ? null : _month(widget.min!);
+    final maxMonth = widget.max == null ? null : _month(widget.max!);
+    final int first, last;
+    if (minMonth != null && maxMonth != null && minMonth > maxMonth) {
+      first = last = _opening.clamp(0, 119999);
+    } else {
+      final anchor = _clampMonth(_opening, minMonth ?? 0, maxMonth ?? 119999);
+      first = minMonth ?? math.max(0, anchor - 12);
+      last = maxMonth ?? math.max(first, math.min(119999, anchor + 24));
+    }
+    final center = _clampMonth(_opening, first, last);
     const centerKey = ValueKey('opening-month');
     Widget month(int index) => Padding(
       padding: EdgeInsets.only(bottom: theme.space.s3),
@@ -358,6 +468,11 @@ class _DateRangePickerState extends State<DateRangePicker> {
             endLabel: widget.endLabel,
             allowed: _canChoose,
             choose: _choose,
+            focusedDay: _focusedDay,
+            focusSeq: _focusSeq,
+            onNavigate: _navigate,
+            onMonthMount: _mountedMonths.add,
+            onMonthUnmount: _mountedMonths.remove,
           ),
         ],
       ),
@@ -399,6 +514,7 @@ class _DateRangePickerState extends State<DateRangePicker> {
           onPressed: () => setState(() {
             _opening = _openingMonth();
             _pending = null;
+            _focusedDay = null;
             _open = true;
           }),
         ),
@@ -410,11 +526,15 @@ class _DateRangePickerState extends State<DateRangePicker> {
           child: Column(
             spacing: theme.space.s2,
             children: [
-              Row(
-                children: [
-                  endpoint(widget.startLabel, start),
-                  endpoint(widget.endLabel, end),
-                ],
+              Semantics(
+                liveRegion: true,
+                container: true,
+                child: Row(
+                  children: [
+                    endpoint(widget.startLabel, start),
+                    endpoint(widget.endLabel, end),
+                  ],
+                ),
               ),
               Expanded(
                 child: ConstrainedBox(
@@ -427,6 +547,7 @@ class _DateRangePickerState extends State<DateRangePicker> {
                       // A centered pair of slivers opens at the chosen month without building or measuring the preceding years.
                       Expanded(
                         child: CustomScrollView(
+                          controller: _scroll,
                           center: centerKey,
                           physics: const ClampingScrollPhysics(),
                           slivers: [
@@ -488,7 +609,7 @@ class _Weekdays extends StatelessWidget {
   }
 }
 
-class _MonthGrid extends StatelessWidget {
+class _MonthGrid extends StatefulWidget {
   const _MonthGrid({
     required this.month,
     required this.names,
@@ -500,161 +621,299 @@ class _MonthGrid extends StatelessWidget {
     this.allowed,
     this.startLabel,
     this.endLabel,
+    this.focusedDay,
+    this.focusSeq = 0,
+    this.onNavigate,
+    this.onMonthMount,
+    this.onMonthUnmount,
   });
   final int month;
   final _DateNames names;
-  final DateTime? start, end, min, max;
+  final DateTime? start, end, min, max, focusedDay;
+  final int focusSeq;
   final String? startLabel, endLabel;
   final ValueChanged<DateTime> choose;
   final bool Function(DateTime day)? allowed;
+  final void Function(DateTime from, DateTime target)? onNavigate;
+  final ValueChanged<int>? onMonthMount;
+  final ValueChanged<int>? onMonthUnmount;
+
+  @override
+  State<_MonthGrid> createState() => _MonthGridState();
+}
+
+class _MonthGridState extends State<_MonthGrid> {
+  final Map<int, FocusNode> _nodes = {};
+
+  FocusNode _nodeFor(int day) => _nodes.putIfAbsent(day, FocusNode.new);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.onMonthMount?.call(widget.month);
+    _scheduleFocusIfTarget();
+  }
+
+  @override
+  void didUpdateWidget(_MonthGrid old) {
+    super.didUpdateWidget(old);
+    if (old.month != widget.month) {
+      old.onMonthUnmount?.call(old.month);
+      widget.onMonthMount?.call(widget.month);
+    }
+    if (widget.focusSeq != old.focusSeq ||
+        widget.month != old.month ||
+        widget.focusedDay != old.focusedDay) {
+      _scheduleFocusIfTarget();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.onMonthUnmount?.call(widget.month);
+    for (final node in _nodes.values) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  void _scheduleFocusIfTarget() {
+    final target = widget.focusedDay;
+    if (target == null || _month(target) != widget.month) return;
+    final day = target.day;
+    final seq = widget.focusSeq;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || widget.focusSeq != seq) return;
+      final node = _nodes[day];
+      if (node == null || !node.canRequestFocus) return;
+      node.requestFocus();
+      if (node.context case final ctx?) {
+        Scrollable.ensureVisible(ctx);
+      }
+    });
+  }
+
+  DateTime? _focusedDateInMonth() {
+    final first = _first(widget.month);
+    for (final entry in _nodes.entries) {
+      if (entry.value.hasFocus) {
+        return DateTime.utc(first.year, first.month, entry.key);
+      }
+    }
+    return null;
+  }
+
+  void _moveTo(DateTime current, DateTime rawTarget) {
+    final lo = widget.min == null ? null : _day(widget.min!);
+    final hi = widget.max == null ? null : _day(widget.max!);
+    if (lo != null && hi != null && lo.isAfter(hi)) return;
+    final clamped = _clampDay(rawTarget, lo, hi);
+    if (_month(clamped) == widget.month &&
+        (widget.allowed?.call(clamped) ?? true)) {
+      final node = _nodes[clamped.day];
+      if (node != null && node.canRequestFocus) {
+        node.requestFocus();
+        if (node.context case final ctx?) {
+          Scrollable.ensureVisible(ctx);
+        }
+        return;
+      }
+    }
+    widget.onNavigate?.call(current, rawTarget);
+  }
+
+  void _stepDays(int days) {
+    final current = _focusedDateInMonth();
+    if (current == null) return;
+    _moveTo(current, current.add(Duration(days: days)));
+  }
+
+  void _stepMonths(int months) {
+    final current = _focusedDateInMonth();
+    if (current == null) return;
+    _moveTo(current, _addMonths(current, months));
+  }
+
+  void _stepWeekEdge({required bool start}) {
+    final current = _focusedDateInMonth();
+    if (current == null) return;
+    final col = (current.weekday - widget.names.firstWeekday) % 7;
+    final delta = start ? -col : 6 - col;
+    _moveTo(current, current.add(Duration(days: delta)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = AcmeTheme.of(context), c = theme.colors;
-    final first = _first(month),
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final first = _first(widget.month),
         count = DateTime.utc(first.year, first.month + 1, 0).day;
-    final offset = (first.weekday - names.firstWeekday) % 7,
+    final offset = (first.weekday - widget.names.firstWeekday) % 7,
         rows = (offset + count + 6) ~/ 7;
-    final a = start == null ? null : _day(start!),
-        b = end == null ? null : _day(end!),
-        lo = min == null ? null : _day(min!),
-        hi = max == null ? null : _day(max!);
+    final a = widget.start == null ? null : _day(widget.start!),
+        b = widget.end == null ? null : _day(widget.end!),
+        lo = widget.min == null ? null : _day(widget.min!),
+        hi = widget.max == null ? null : _day(widget.max!);
     final today = _day(DateTime.now());
-    return Semantics(
-      container: true,
-      explicitChildNodes: true,
-      label: names.month.format(first),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final cell = math.min(theme.sizes.calendarDay, box.maxWidth / 7);
-          Widget dayCell(int row, int col) {
-            final number = row * 7 + col - offset + 1;
-            if (number < 1 || number > count) {
-              return SizedBox(width: cell, height: theme.sizes.calendarDay);
-            }
-            final day = DateTime.utc(first.year, first.month, number);
-            final isStart = day == a,
-                isEnd = day == b,
-                edge = isStart || isEnd,
-                between =
-                    a != null &&
-                    b != null &&
-                    !day.isBefore(a) &&
-                    !day.isAfter(b);
-            final band =
-                between &&
-                a != b &&
-                !(isStart && col == 6) &&
-                !(isEnd && col == 0);
-            final enabled =
-                (lo == null || !day.isBefore(lo)) &&
-                (hi == null || !day.isAfter(hi)) &&
-                (allowed?.call(day) ?? true);
-            final color = edge
-                ? c.datePickerSelectedText
-                : !enabled
-                ? c.datePickerDisabledText
-                : day == today
-                ? c.datePickerTodayText
-                : between
-                ? c.datePickerRangeText
-                : c.datePickerDayText;
-            final full = [
-              if (isStart && startLabel != null) startLabel!,
-              if (isEnd && endLabel != null) endLabel!,
-              names.full.format(day),
-            ].join(', ');
-            final corner = Radius.circular(theme.radius.full);
-            return SizedBox(
-              width: cell,
-              height: theme.sizes.calendarDay,
-              child: Semantics(
-                key: ValueKey(_key(day)),
-                label: full,
-                button: true,
-                selected: edge || between,
-                enabled: enabled,
-                child: Pressable(
-                  minTarget: false,
-                  onPressed: enabled ? () => choose(day) : null,
-                  radius: BorderRadius.circular(theme.radius.full),
-                  builder: (pressed, hover) => Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      if (band)
-                        PositionedDirectional(
-                          start: isStart ? cell / 2 : 0,
-                          end: isEnd ? cell / 2 : 0,
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+            _stepDays(rtl ? 1 : -1),
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+            _stepDays(rtl ? -1 : 1),
+        const SingleActivator(LogicalKeyboardKey.arrowUp): () => _stepDays(-7),
+        const SingleActivator(LogicalKeyboardKey.arrowDown): () => _stepDays(7),
+        const SingleActivator(LogicalKeyboardKey.home): () =>
+            _stepWeekEdge(start: true),
+        const SingleActivator(LogicalKeyboardKey.end): () =>
+            _stepWeekEdge(start: false),
+        const SingleActivator(LogicalKeyboardKey.pageUp): () => _stepMonths(-1),
+        const SingleActivator(LogicalKeyboardKey.pageDown): () =>
+            _stepMonths(1),
+        const SingleActivator(LogicalKeyboardKey.pageUp, shift: true): () =>
+            _stepMonths(-12),
+        const SingleActivator(LogicalKeyboardKey.pageDown, shift: true): () =>
+            _stepMonths(12),
+      },
+      child: Semantics(
+        container: true,
+        explicitChildNodes: true,
+        label: widget.names.month.format(first),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final cell = math.min(theme.sizes.calendarDay, box.maxWidth / 7);
+            Widget dayCell(int row, int col) {
+              final number = row * 7 + col - offset + 1;
+              if (number < 1 || number > count) {
+                return SizedBox(width: cell, height: theme.sizes.calendarDay);
+              }
+              final day = DateTime.utc(first.year, first.month, number);
+              final isStart = day == a,
+                  isEnd = day == b,
+                  edge = isStart || isEnd,
+                  between =
+                      a != null &&
+                      b != null &&
+                      !day.isBefore(a) &&
+                      !day.isAfter(b);
+              final band =
+                  between &&
+                  a != b &&
+                  !(isStart && col == 6) &&
+                  !(isEnd && col == 0);
+              final enabled =
+                  (lo == null || !day.isBefore(lo)) &&
+                  (hi == null || !day.isAfter(hi)) &&
+                  (widget.allowed?.call(day) ?? true);
+              final color = edge
+                  ? c.datePickerSelectedText
+                  : !enabled
+                  ? c.datePickerDisabledText
+                  : day == today
+                  ? c.datePickerTodayText
+                  : between
+                  ? c.datePickerRangeText
+                  : c.datePickerDayText;
+              final full = [
+                if (isStart && widget.startLabel != null) widget.startLabel!,
+                if (isEnd && widget.endLabel != null) widget.endLabel!,
+                widget.names.full.format(day),
+              ].join(', ');
+              final corner = Radius.circular(theme.radius.full);
+              return SizedBox(
+                width: cell,
+                height: theme.sizes.calendarDay,
+                child: Semantics(
+                  key: ValueKey(_key(day)),
+                  label: full,
+                  button: true,
+                  selected: edge || between,
+                  enabled: enabled,
+                  child: Pressable(
+                    minTarget: false,
+                    focusNode: _nodeFor(number),
+                    onPressed: enabled ? () => widget.choose(day) : null,
+                    radius: BorderRadius.circular(theme.radius.full),
+                    builder: (pressed, hover) => Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        if (band)
+                          PositionedDirectional(
+                            start: isStart ? cell / 2 : 0,
+                            end: isEnd ? cell / 2 : 0,
+                            height: cell,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: c.datePickerRangeBackground,
+                                borderRadius:
+                                    BorderRadiusDirectional.horizontal(
+                                      start: col == 0 ? corner : Radius.zero,
+                                      end: col == 6 ? corner : Radius.zero,
+                                    ),
+                              ),
+                            ),
+                          ),
+                        Container(
+                          width: cell,
                           height: cell,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: c.datePickerRangeBackground,
-                              borderRadius: BorderRadiusDirectional.horizontal(
-                                start: col == 0 ? corner : Radius.zero,
-                                end: col == 6 ? corner : Radius.zero,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: edge
+                                ? (pressed
+                                      ? c.datePickerSelectedBackgroundPressed
+                                      : hover
+                                      ? c.datePickerSelectedBackgroundHover
+                                      : c.datePickerSelectedBackground)
+                                : pressed
+                                ? (between
+                                      ? c.datePickerRangeBackgroundPressed
+                                      : c.datePickerDayBackgroundPressed)
+                                : hover
+                                ? (between
+                                      ? c.datePickerRangeBackgroundHover
+                                      : c.datePickerDayBackgroundHover)
+                                : null,
+                            border: day == today && !edge
+                                ? Border.all(
+                                    width: theme.border.widthThin,
+                                    color: c.datePickerTodayBorder,
+                                  )
+                                : null,
+                          ),
+                          child: ExcludeSemantics(
+                            child: Text(
+                              widget.names.number.format(day),
+                              style: theme.text(
+                                edge
+                                    ? theme.typography.bodyStrong
+                                    : theme.typography.body,
+                                color,
                               ),
                             ),
                           ),
                         ),
-                      Container(
-                        width: cell,
-                        height: cell,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: edge
-                              ? (pressed
-                                    ? c.datePickerSelectedBackgroundPressed
-                                    : hover
-                                    ? c.datePickerSelectedBackgroundHover
-                                    : c.datePickerSelectedBackground)
-                              : pressed
-                              ? (between
-                                    ? c.datePickerRangeBackgroundPressed
-                                    : c.datePickerDayBackgroundPressed)
-                              : hover
-                              ? (between
-                                    ? c.datePickerRangeBackgroundHover
-                                    : c.datePickerDayBackgroundHover)
-                              : null,
-                          border: day == today && !edge
-                              ? Border.all(
-                                  width: theme.border.widthThin,
-                                  color: c.datePickerTodayBorder,
-                                )
-                              : null,
-                        ),
-                        child: ExcludeSemantics(
-                          child: Text(
-                            names.number.format(day),
-                            style: theme.text(
-                              edge
-                                  ? theme.typography.bodyStrong
-                                  : theme.typography.body,
-                              color,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            );
-          }
+              );
+            }
 
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (var row = 0; row < rows; row++)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    for (var col = 0; col < 7; col++) dayCell(row, col),
-                  ],
-                ),
-            ],
-          );
-        },
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var row = 0; row < rows; row++)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (var col = 0; col < 7; col++) dayCell(row, col),
+                    ],
+                  ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

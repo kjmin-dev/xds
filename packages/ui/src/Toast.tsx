@@ -1,5 +1,5 @@
 import { motion } from "@acme/tokens";
-import { classes, rootPart, TOAST_PARTS, type ToastBaseProps } from "@acme/ui-core";
+import { classes, readCssMs, rootPart, TOAST_PARTS, type ToastBaseProps } from "@acme/ui-core";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { RootProps } from "./root.ts";
 
@@ -16,15 +16,7 @@ export type ToastProps = ToastBaseProps &
  *
  * Do not put the only way to do something in a toast: it is gone in a few seconds.
  */
-export function Toast({
-  open,
-  onClose,
-  message,
-  action,
-  duration = motion.duration.toast,
-  className,
-  style,
-}: ToastProps) {
+export function Toast({ open, onClose, message, action, duration, className, style }: ToastProps) {
   const region = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -38,7 +30,9 @@ export function Toast({
     const element = region.current;
     if (!element?.showPopover) return;
     element.showPopover();
-    return () => element.hidePopover();
+    return () => {
+      if (element.isConnected && element.matches(":popover-open")) element.hidePopover();
+    };
   }, []);
 
   useEffect(() => {
@@ -47,10 +41,12 @@ export function Toast({
       setHovered(false);
       setFocused(false);
     }
-    if (!open || held || duration <= 0) return;
-    const timer = setTimeout(() => close(), duration);
+    const ms =
+      duration ?? readCssMs(region.current, "--acme-motion-duration-toast", motion.duration.toast);
+    if (!open || held || ms <= 0) return;
+    const timer = setTimeout(() => close(), ms);
     return () => clearTimeout(timer);
-  }, [open, held, duration]);
+  }, [open, held, duration, message]);
 
   return (
     <div ref={region} role="status" popover="manual" className={TOAST_PARTS.region}>

@@ -16,10 +16,10 @@ export function usePicture(src: string | undefined) {
     // handed to an element's `ref` for a ref object, and everything read off the same object
     // with it.
     image: {
-      // On a page rendered by a server the picture can be complete before React listens.
+      // On a page rendered by a server the picture can finish loading or fail before React listens.
       ref: (image: HTMLImageElement | null) => {
-        if (src && image?.complete && image.naturalWidth > 0 && loaded === undefined) {
-          setPicture({ src, loaded: true });
+        if (src && image?.complete && loaded === undefined) {
+          setPicture({ src, loaded: image.naturalWidth > 0 });
         }
       },
       onLoad: () => {

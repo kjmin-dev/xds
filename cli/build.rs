@@ -207,12 +207,15 @@ fn is_executable(path: &Path) -> io::Result<bool> {
     Ok(fs::metadata(path)?.permissions().mode() & 0o111 != 0)
 }
 
+/// Windows keeps no executable bit, and a binary built there would scaffold projects whose
+/// scripts cannot be run. The scripts the template carries are known by their names: the Gradle
+/// wrapper and the shell scripts.
 #[cfg(not(unix))]
 #[expect(
-    clippy::missing_const_for_fn,
     clippy::unnecessary_wraps,
     reason = "the signature of the Unix function, which reads the file system and can fail"
 )]
-fn is_executable(_path: &Path) -> io::Result<bool> {
-    Ok(false)
+fn is_executable(path: &Path) -> io::Result<bool> {
+    Ok(path.file_name().is_some_and(|name| name == "gradlew")
+        || path.extension().is_some_and(|extension| extension == "sh"))
 }

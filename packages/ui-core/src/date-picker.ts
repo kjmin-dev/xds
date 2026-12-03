@@ -29,13 +29,27 @@ export type DatePickerBaseProps = {
   previousLabel?: string;
   /** Names the calendar's button to the month after, for assistive technology. */
   nextLabel?: string;
+  /** Formats dates and calendar headings in a fixed locale (avoids SSR locale mismatches). */
+  locale?: string;
 };
+
+/** Parses a strict calendar `YYYY-MM-DD` day, returning `undefined` for malformed or impossible dates. */
+export function parseIsoDate(value: IsoDate | undefined): DateValue | undefined {
+  if (value === undefined || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+  try {
+    const parsed = parseDate(value);
+    return parsed.toString() === value ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * The day as the field shows it: the locale's medium form ("Mar 10, 2026", "2026. 3. 10.").
  * Read at noon UTC and formatted in UTC, so no time zone can move it to another day.
  */
 export function formatDay(value: IsoDate, locale: string): string {
+  if (!parseIsoDate(value)) return "";
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(
     new Date(`${value}T12:00:00Z`),
   );
@@ -48,6 +62,8 @@ export function todayIso(): IsoDate {
 
 /** `day`, or the nearer of `min` and `max` when it is outside them. */
 export function clampDay(day: IsoDate, min?: IsoDate, max?: IsoDate): IsoDate {
+  // Inverted bounds leave nothing to clamp between; keep `day` as given.
+  if (min !== undefined && max !== undefined && min > max) return day;
   // Strings of the same form sort as the days they name.
   if (min !== undefined && day < min) return min;
   if (max !== undefined && day > max) return max;
@@ -62,15 +78,16 @@ export function openingDay(
   props: Pick<DatePickerBaseProps, "value" | "min" | "max">,
   now: IsoDate = todayIso(),
 ): IsoDate {
-  return clampDay(props.value ?? now, props.min, props.max);
+  const valid = (value: IsoDate | undefined) => (parseIsoDate(value) ? value : undefined);
+  return clampDay(valid(props.value) ?? now, valid(props.min), valid(props.max));
 }
 
 /**
  * The language of the names of the days and months, and of the field's form of a day: the
- * page's, as a native date input takes it. Zag's own default is English.
+ * explicit `locale` prop if given, otherwise the page's language (falling back to English on SSR).
  */
-export function datePickerLocale(): string {
-  return typeof navigator === "undefined" ? "en-US" : navigator.language;
+export function datePickerLocale(locale?: string): string {
+  return locale ?? (typeof navigator === "undefined" ? "en-US" : navigator.language);
 }
 
 /** The ids of the parts the library names itself, under the DatePicker's own id. */
@@ -92,17 +109,19 @@ type Ids = ReturnType<typeof datePickerIds>;
  */
 export function datePickerMachineProps(
   props: DatePickerBaseProps,
-  options: { id: string; locale: string; onChange: (value: IsoDate) => void },
+  options: { id: string; locale: string; onChange: (value: IsoDate) => void; gutter?: number },
 ): datePicker.Props {
-  const day = (value: IsoDate | undefined) => (value === undefined ? undefined : parseDate(value));
+  const value = parseIsoDate(props.value);
+  const min = parseIsoDate(props.min);
+  const max = parseIsoDate(props.max);
   return {
     id: options.id,
     locale: options.locale,
     // Today is the day where the page runs; Zag's own is the day in UTC.
     timeZone: getLocalTimeZone(),
-    value: props.value === undefined ? [] : [parseDate(props.value)],
-    min: day(props.min),
-    max: day(props.max),
+    value: value === undefined ? [] : [value],
+    min,
+    max,
     defaultFocusedValue: parseDate(openingDay(props)),
     onValueChange: (details) => {
       const next = details.value[0];
@@ -115,7 +134,7 @@ export function datePickerMachineProps(
     outsideDaySelectable: false,
     minView: "day",
     maxView: "day",
-    positioning: { placement: "bottom-start", gutter: space[1] },
+    positioning: { placement: "bottom-start", gutter: options.gutter ?? space[1] },
     translations: datePickerTranslations(props),
   };
 }

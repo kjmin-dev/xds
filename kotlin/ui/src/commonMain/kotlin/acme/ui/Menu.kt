@@ -32,15 +32,25 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -124,12 +134,28 @@ internal fun Menu(
 ) {
     var open by remember { mutableStateOf(initiallyOpen) }
     val close = { open = false }
+    val enabledItems = remember(items) { items.map { it is MenuItem.Action && it.enabled } }
+    val initialFocus = remember(items) {
+        initialFocusedIndex(
+            enabled = enabledItems,
+            selected = items.map { it is MenuItem.Action && it.selected },
+        )
+    }
     Box(modifier) {
         CompositionLocalProvider(LocalMenuTrigger provides MenuTrigger(open) { open = it }) {
             trigger { open = true }
         }
-        MenuList(label, open, onClose = close, align = align) { compact ->
-            for (item in items) MenuEntry(item, compact, onChosen = close)
+        MenuList(
+            label = label,
+            open = open,
+            onClose = close,
+            align = align,
+            enabledItems = enabledItems,
+            initialFocus = initialFocus,
+        ) { compact, rowModifier ->
+            items.forEachIndexed { index, item ->
+                MenuEntry(item, compact, onChosen = close, modifier = rowModifier(index))
+            }
         }
     }
 }
@@ -153,11 +179,17 @@ internal fun MenuList(
     align: MenuAlign = MenuAlign.Start,
     width: Dp? = null,
     listModifier: Modifier = Modifier,
-    rows: @Composable (compact: Boolean) -> Unit,
+    enabledItems: List<Boolean> = emptyList(),
+    initialFocus: Int? = null,
+    rows: @Composable (compact: Boolean, rowModifier: (index: Int) -> Modifier) -> Unit,
 ) {
     // The form goes with the sizes: rows sized for a finger are never squeezed into a popup.
     if (LocalInput.current == Input.Pointer) {
-        if (open) MenuPopup(label, align, width, listModifier, onClose) { rows(true) }
+        if (open) {
+            MenuPopup(label, align, width, listModifier, enabledItems, initialFocus, onClose) { rowModifier ->
+                rows(true, rowModifier)
+            }
+        }
     } else {
         BottomSheet(open = open, onDismiss = onClose, title = label) {
             // The rows reach into the sheet's padding, so their text lines up with the title
@@ -171,7 +203,7 @@ internal fun MenuList(
                     .verticalScroll(rememberScrollState())
                     .then(listModifier),
             ) {
-                rows(false)
+                rows(false) { Modifier }
             }
         }
     }
@@ -183,13 +215,25 @@ private fun MenuPopup(
     align: MenuAlign,
     width: Dp?,
     listModifier: Modifier,
+    enabledItems: List<Boolean>,
+    initialFocus: Int?,
     onClose: () -> Unit,
-    rows: @Composable () -> Unit,
+    rows: @Composable (rowModifier: (index: Int) -> Modifier) -> Unit,
 ) {
     val colors = LocalColors.current
     val gap = with(LocalDensity.current) { Space.s1.roundToPx() }
     val position = remember(align, gap) { MenuPosition(align, gap) }
     val shape = RoundedCornerShape(Radius.md)
+    val requesters = remember(enabledItems.size) { List(enabledItems.size) { FocusRequester() } }
+    var focusedIndex by remember(enabledItems.size) { mutableStateOf(initialFocus) }
+    LaunchedEffect(initialFocus, enabledItems.size) {
+        if (initialFocus != null && initialFocus in requesters.indices) {
+            // A frame later: a popup takes the focus for itself as it appears, which would undo
+            // a request made before.
+            withFrameNanos {}
+            requesters[initialFocus].requestFocus()
+        }
+    }
     Popup(
         popupPositionProvider = position,
         onDismissRequest = onClose,
@@ -211,19 +255,41 @@ private fun MenuPopup(
                 .background(colors.menuBackground, shape)
                 .border(Border.widthThin, colors.menuBorder, shape)
                 .semantics { paneTitle = label }
+                .onPreviewKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    val step = when (event.key) {
+                        Key.DirectionDown -> FocusStep.Next
+                        Key.DirectionUp -> FocusStep.Previous
+                        Key.MoveHome -> FocusStep.First
+                        Key.MoveEnd -> FocusStep.Last
+                        else -> return@onPreviewKeyEvent false
+                    }
+                    val next = moveEnabledIndex(focusedIndex, enabledItems, step) ?: return@onPreviewKeyEvent false
+                    focusedIndex = next
+                    requesters[next].requestFocus()
+                    true
+                }
                 // Inside the outline, so the outline stays put while the rows scroll.
                 .verticalScroll(rememberScrollState())
                 .padding(Space.s1)
                 .then(listModifier),
         ) {
-            rows()
+            rows { index ->
+                if (index in requesters.indices && enabledItems[index]) {
+                    Modifier
+                        .focusRequester(requesters[index])
+                        .onFocusChanged { if (it.isFocused) focusedIndex = index }
+                } else {
+                    Modifier
+                }
+            }
         }
     }
 }
 
 /** @param compact A popup's row, like a compact list row. Otherwise a full list row, for a sheet. */
 @Composable
-private fun MenuEntry(item: MenuItem, compact: Boolean, onChosen: () -> Unit) {
+private fun MenuEntry(item: MenuItem, compact: Boolean, onChosen: () -> Unit, modifier: Modifier = Modifier) {
     when (item) {
         // In a sheet it starts and ends where the rows' text does.
         MenuItem.Separator -> Box(
@@ -240,6 +306,7 @@ private fun MenuEntry(item: MenuItem, compact: Boolean, onChosen: () -> Unit) {
                 onChosen()
             },
             compact = compact,
+            modifier = modifier,
             icon = item.icon,
             danger = item.danger,
             enabled = item.enabled,

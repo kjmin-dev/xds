@@ -117,7 +117,7 @@ export function DateRangePicker({
   style,
 }: DateRangePickerProps) {
   const styles = useStyles();
-  const calendar = useCalendarOpen(defaultOpen && !disabled);
+  const calendar = useCalendarOpen(defaultOpen, disabled);
 
   return (
     <View style={[styles.field, style]}>
@@ -255,7 +255,10 @@ function RangeCalendar({
           keyExtractor={(month) => month}
           // The days drawn depend on what is chosen, which the months themselves do not show.
           extraData={shown.join()}
-          initialScrollIndex={Math.max(0, months.indexOf(opening))}
+          // Guard against min > max producing an empty month list, where index 0 throws.
+          {...(months.length > 0
+            ? { initialScrollIndex: Math.max(0, months.indexOf(opening)) }
+            : {})}
           getItemLayout={(_, index) => layouts[index] ?? { index, length: 0, offset: 0 }}
           initialNumToRender={2}
           windowSize={5}

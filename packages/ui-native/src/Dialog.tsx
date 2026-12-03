@@ -11,7 +11,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useAnimated, useReducedMotion } from "./motion.ts";
+import { useAnimated, useKeyboardHeight, useReducedMotion } from "./motion.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors, useTheme } from "./theme.ts";
@@ -58,6 +58,7 @@ export function Dialog({
   // 0 is hidden, 1 shown. The modal stays mounted until the way out has played.
   const progress = useAnimated(0);
   const [mounted, setMounted] = useState(open);
+  const keyboard = useKeyboardHeight(mounted);
 
   useEffect(() => {
     if (open) setMounted(true);
@@ -96,9 +97,10 @@ export function Dialog({
           styles.screen,
           {
             paddingTop: insets.top + space[4],
-            paddingBottom: insets.bottom + space[4],
-            paddingStart: insets.left + space[4],
-            paddingEnd: insets.right + space[4],
+            paddingBottom: Math.max(insets.bottom, keyboard) + space[4],
+            // Safe-area insets are physical edges, not reading-direction start and end.
+            paddingLeft: insets.left + space[4],
+            paddingRight: insets.right + space[4],
           },
         ]}
       >

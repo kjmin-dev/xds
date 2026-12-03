@@ -12,14 +12,22 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
 class GlassSettingsModule : Module() {
-    private val context get() = requireNotNull(appContext.reactContext)
     private var stop: (() -> Unit)? = null
 
     private fun allowed(): Boolean {
         if (Build.VERSION.SDK_INT < 33) return false
-        return !context.getSystemService(ActivityManager::class.java).isLowRamDevice &&
-            !context.getSystemService(PowerManager::class.java).isPowerSaveMode &&
-            (Build.VERSION.SDK_INT < 36 || !context.getSystemService(AccessibilityManager::class.java).isHighContrastTextEnabled)
+        val owner = appContext.reactContext ?: return false
+        val activity: ActivityManager? = owner.getSystemService(ActivityManager::class.java)
+        val power: PowerManager? = owner.getSystemService(PowerManager::class.java)
+        if (activity == null || power == null) return false
+        val highContrast = if (Build.VERSION.SDK_INT >= 36) {
+            val accessibility: AccessibilityManager? =
+                owner.getSystemService(AccessibilityManager::class.java)
+            accessibility?.isHighContrastTextEnabled ?: false
+        } else {
+            false
+        }
+        return !activity.isLowRamDevice && !power.isPowerSaveMode && !highContrast
     }
 
     override fun definition() = ModuleDefinition {
@@ -28,20 +36,33 @@ class GlassSettingsModule : Module() {
         Function("allowed") { allowed() }
         OnStartObserving("change") {
             if (Build.VERSION.SDK_INT >= 33) {
-                val owner = context
+                val owner = appContext.reactContext ?: return@OnStartObserving
+                stop?.invoke()
                 fun changed() = sendEvent("change", mapOf("allowed" to allowed()))
                 val receiver = object : BroadcastReceiver() {
                     override fun onReceive(context: Context, intent: Intent) { changed() }
                 }
                 owner.registerReceiver(receiver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED), Context.RECEIVER_NOT_EXPORTED)
                 val stopContrast: () -> Unit = if (Build.VERSION.SDK_INT >= 36) {
-                    val accessibility = owner.getSystemService(AccessibilityManager::class.java)
-                    val listener = AccessibilityManager.HighContrastTextStateChangeListener { changed() }
-                    accessibility.addHighContrastTextStateChangeListener(owner.mainExecutor, listener)
-                    val remove: () -> Unit = { accessibility.removeHighContrastTextStateChangeListener(listener) }
-                    remove
+                    val accessibility: AccessibilityManager? =
+                        owner.getSystemService(AccessibilityManager::class.java)
+                    if (accessibility != null) {
+                        val listener = AccessibilityManager.HighContrastTextStateChangeListener { changed() }
+                        accessibility.addHighContrastTextStateChangeListener(owner.mainExecutor, listener)
+                        val remove: () -> Unit = { accessibility.removeHighContrastTextStateChangeListener(listener) }
+                        remove
+                    } else {
+                        {}
+                    }
                 } else ({})
-                stop = { owner.unregisterReceiver(receiver); stopContrast() }
+                stop = {
+                    try {
+                        owner.unregisterReceiver(receiver)
+                    } catch (_: IllegalArgumentException) {
+                        // Already unregistered if the context was torn down.
+                    }
+                    stopContrast()
+                }
             }
         }
         OnStopObserving("change") { stop?.invoke(); stop = null }

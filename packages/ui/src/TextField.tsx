@@ -1,5 +1,5 @@
 import { classes, type TextFieldBaseProps } from "@acme/ui-core";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
 import type { RootProps } from "./root.ts";
 
 export type TextFieldProps = TextFieldBaseProps &
@@ -45,9 +45,13 @@ export function TextField({
   style,
 }: TextFieldProps) {
   const id = useId();
+  const inputRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const descriptionId = `${id}-description`;
   const errorId = `${id}-error`;
   const invalid = error !== undefined;
+  useEffect(() => {
+    inputRef.current?.setCustomValidity(error ?? "");
+  }, [error, multiline]);
   // The box is drawn by the input itself until something has to sit inside it beside the
   // text; then a group draws the box and the input inside it has none.
   const grouped = leading != null || trailing != null;
@@ -70,9 +74,19 @@ export function TextField({
     "aria-describedby": invalid ? errorId : description ? descriptionId : undefined,
   };
   const field = multiline ? (
-    <textarea {...shared} rows={rows} onChange={(event) => onChange(event.currentTarget.value)} />
+    <textarea
+      {...shared}
+      ref={inputRef}
+      rows={rows}
+      onChange={(event) => onChange(event.currentTarget.value)}
+    />
   ) : (
-    <input {...shared} type={type} onChange={(event) => onChange(event.currentTarget.value)} />
+    <input
+      {...shared}
+      ref={inputRef}
+      type={type}
+      onChange={(event) => onChange(event.currentTarget.value)}
+    />
   );
   return (
     <div className={classes("acme-text-field", className)} style={style}>

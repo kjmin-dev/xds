@@ -41,6 +41,23 @@ for (const theme of ["light", "dark"]) {
       await page.waitForTimeout(300);
       assert.ok(page.url().startsWith("app://acme/"), page.url());
       assert.deepEqual(errors, []);
+
+      // Every address is a page of the app, a dot in it too, and a file that is missing or a
+      // broken escape is not. After the check of the console, where the two are errors.
+      const served = await page.evaluate(async () => {
+        const html = { headers: { accept: "text/html" } };
+        const response = await fetch("/users/jane.doe", html);
+        return {
+          page: [response.status, response.headers.get("content-type")],
+          missing: (await fetch("/assets/missing.js")).status,
+          broken: (await fetch("/%E0%A4%A", html)).status,
+        };
+      });
+      assert.deepEqual(served, {
+        page: [200, "text/html; charset=utf-8"],
+        missing: 404,
+        broken: 400,
+      });
     } finally {
       await app.close();
     }

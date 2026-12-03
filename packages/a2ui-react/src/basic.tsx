@@ -188,7 +188,6 @@ const BUTTON_VARIANT = { default: "secondary", primary: "primary", borderless: "
 const button = createComponentImplementation(ButtonApi, ({ props, buildChild }) => (
   <Button
     variant={BUTTON_VARIANT[props.variant ?? "default"]}
-    size="md"
     // A button whose checks fail stays disabled, as A2UI's own does.
     disabled={props.isValid === false}
     aria-label={named(props)}
@@ -245,7 +244,12 @@ const checkBox = createComponentImplementation(CheckBoxApi, ({ props }) => {
   const errorId = useId();
   const error = firstError(props);
   return (
-    <div className="acme-a2ui-field" style={weighted(props.weight)}>
+    <div
+      className="acme-a2ui-field"
+      aria-describedby={error === undefined ? undefined : errorId}
+      aria-invalid={error === undefined ? undefined : true}
+      style={weighted(props.weight)}
+    >
       <Checkbox label={props.label} checked={props.value ?? false} onChange={props.setValue} />
       <CheckError message={error} id={errorId} />
     </div>
@@ -282,11 +286,20 @@ const choicePicker = createComponentImplementation(ChoicePickerApi, ({ props }) 
 
   if (props.displayStyle === "chips") {
     return (
-      <div className="acme-a2ui-field" style={weighted(props.weight)}>
+      <div
+        role="group"
+        className="acme-a2ui-field"
+        aria-labelledby={props.label === undefined ? undefined : labelId}
+        aria-describedby={error === undefined ? undefined : errorId}
+        aria-invalid={error === undefined ? undefined : true}
+        style={weighted(props.weight)}
+      >
         {props.label === undefined ? null : (
-          <Text as="span" variant="label" tone="primary">
-            {props.label}
-          </Text>
+          <span id={labelId}>
+            <Text as="span" variant="label" tone="primary">
+              {props.label}
+            </Text>
+          </span>
         )}
         {search}
         <ChipBar label={label}>
@@ -352,28 +365,61 @@ const choicePicker = createComponentImplementation(ChoicePickerApi, ({ props }) 
 });
 
 const slider = createComponentImplementation(SliderApi, ({ props }) => {
+  const errorId = useId();
+  const error = firstError(props);
   const min = props.min ?? 0;
   const max = props.max;
   // `steps` is how many steps the range has, where the xds slider takes the size of one.
   const step = props.steps !== undefined && props.steps > 0 ? (max - min) / props.steps : undefined;
   return (
-    <Slider
-      label={props.label ?? named(props) ?? ""}
-      value={props.value ?? min}
-      onChange={props.setValue}
-      min={min}
-      max={max}
-      step={step}
-      showValue={true}
+    <div
+      className="acme-a2ui-field"
+      aria-describedby={error === undefined ? undefined : errorId}
+      aria-invalid={error === undefined ? undefined : true}
       style={weighted(props.weight)}
-    />
+    >
+      <Slider
+        label={props.label ?? named(props) ?? ""}
+        value={props.value ?? min}
+        onChange={props.setValue}
+        min={min}
+        max={max}
+        step={step}
+        showValue={true}
+      />
+      <CheckError message={error} id={errorId} />
+    </div>
   );
 });
 
-/** The day of an ISO 8601 date or date and time, as the date picker takes it. */
+/** The valid calendar day of an ISO 8601 date or date-time, rejecting impossible dates like 2026-02-30. */
 const day = (value: string | undefined) => {
-  const match = value === undefined ? null : /^\d{4}-\d{2}-\d{2}/.exec(value);
-  return match ? match[0] : undefined;
+  if (value === undefined) return undefined;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match) return undefined;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const d = Number(match[3]);
+  const check = new Date(Date.UTC(year, month - 1, d));
+  return check.getUTCFullYear() === year &&
+    check.getUTCMonth() === month - 1 &&
+    check.getUTCDate() === d
+    ? `${match[1]}-${match[2]}-${match[3]}`
+    : undefined;
+};
+
+/** Extracts HH:MM for `<input type="time">` from either a bare time or a full ISO datetime. */
+const timePart = (value: string): string => {
+  const iso = /T(\d{2}:\d{2})/.exec(value);
+  if (iso?.[1]) return iso[1];
+  const bare = /^(\d{2}:\d{2})/.exec(value);
+  return bare?.[1] ?? "";
+};
+
+/** Extracts YYYY-MM-DDTHH:MM for `<input type="datetime-local">`. */
+const dateTimePart = (value: string): string => {
+  const match = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})/.exec(value);
+  return match?.[1] ?? "";
 };
 
 const dateTimeInput = createComponentImplementation(DateTimeInputApi, ({ props }) => {
@@ -399,7 +445,7 @@ const dateTimeInput = createComponentImplementation(DateTimeInputApi, ({ props }
   return (
     <TextField
       label={label}
-      value={enableDate ? value.slice(0, 16) : value.slice(0, 5)}
+      value={enableDate ? dateTimePart(value) : timePart(value)}
       onChange={(next) => props.setValue(enableDate && next !== "" ? `${next}:00` : next)}
       type={enableDate ? "datetime-local" : "time"}
       error={firstError(props)}
@@ -479,12 +525,19 @@ function nameOf(event: MouseEvent): string {
 
 const modal = createComponentImplementation(ModalApi, ({ props, buildChild }) => {
   const [opened, setOpened] = useState<string | undefined>(undefined);
+  const [everOpened, setEverOpened] = useState(false);
   return (
     <>
-      {/* A2UI opens the modal on any press inside the trigger, which keeps its own action. */}
+      {/* A2UI opens the modal on any press inside the trigger, which keeps its own action.
+          When weighted inside a Row/Column, use a flex box instead of `display: contents` so
+          `flex: weight` takes effect. */}
       <div
-        className="acme-a2ui-trigger"
-        onClick={(event) => setOpened(nameOf(event))}
+        className={props.weight === undefined ? "acme-a2ui-trigger" : undefined}
+        onClick={(event) => {
+          if ((event.target as Element).closest("[disabled], [aria-disabled='true']")) return;
+          setEverOpened(true);
+          setOpened(nameOf(event));
+        }}
         style={weighted(props.weight)}
       >
         {buildChild(props.trigger)}
@@ -495,7 +548,9 @@ const modal = createComponentImplementation(ModalApi, ({ props, buildChild }) =>
         title={named(props) ?? opened ?? ""}
         onClose={() => setOpened(undefined)}
       >
-        {opened === undefined ? null : buildChild(props.content)}
+        {/* Keep content mounted through Dialog's exit animation once opened; Dialog itself returns
+            null before open and after exit finishes. */}
+        {everOpened ? buildChild(props.content) : null}
       </Dialog>
     </>
   );

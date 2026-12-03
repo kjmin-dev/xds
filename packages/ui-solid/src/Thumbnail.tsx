@@ -48,6 +48,7 @@ export function Thumbnail(props: ThumbnailProps) {
         <Show when={picture.loaded() !== false && props.src}>
           {(src) => (
             <img
+              ref={(element) => picture.sync(element, src())}
               src={src()}
               alt=""
               aria-hidden="true"

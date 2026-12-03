@@ -31,6 +31,8 @@
     leaveEscapeToFields,
     menuItemClass,
     opensOnPress,
+    readCssPx,
+    underlayLayerStyle,
   } from "@acme/ui-core";
   import * as menu from "@zag-js/menu";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
@@ -48,7 +50,7 @@
     "aria-label": label,
     positioning: {
       placement: `bottom-${align}` as const,
-      gutter: space[1],
+      gutter: readCssPx(null, "--acme-space-1", space[1]),
       getAnchorRect: (anchor) => (anchor instanceof HTMLElement ? layoutRect(anchor) : null),
     },
     onSelect: (details: menu.SelectionDetails) => {
@@ -127,7 +129,11 @@
     <!-- Takes a press outside, which then only closes the menu. The focus stays in the menu until
        the menu hands it back to the trigger. -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div class="acme-menu__underlay" onmousedown={(event) => event.preventDefault()}></div>
+    <div
+      class="acme-menu__underlay"
+      style:--layer-index={underlayLayerStyle(api.getPositionerProps().style)?.["--layer-index"]}
+      onmousedown={(event) => event.preventDefault()}
+    ></div>
   {/if}
   <div {...api.getPositionerProps()} bind:this={positioner} class="acme-menu__positioner">
     <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->

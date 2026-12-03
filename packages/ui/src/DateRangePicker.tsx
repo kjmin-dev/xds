@@ -1,3 +1,4 @@
+import { space } from "@acme/tokens";
 import {
   classes,
   DATE_PICKER_NAV_CLASS,
@@ -20,7 +21,9 @@ import {
   rangeMonths,
   rangeMonthViews,
   rangeSummary,
+  readCssPx,
   shownRange,
+  underlayLayerStyle,
 } from "@acme/ui-core";
 import * as datePicker from "@zag-js/date-picker";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
@@ -59,14 +62,21 @@ export function DateRangePicker({ onChange, className, style, ...props }: DateRa
   const { label, value, placeholder, description, error, startName, endName } = props;
   const id = useId();
   const ids = datePickerIds(id);
-  const locale = datePickerLocale();
+  const locale = datePickerLocale(props.locale);
   // A start alone while the end is chosen; null while the calendar shows the chosen range.
   const [draft, setDraft] = useState<RangeDraft | null>(null);
   const [months, setMonths] = useState(1);
   const shown = shownRange(value, draft);
   const service = useMachine(
     datePicker.machine,
-    dateRangeMachineProps(props, shown, { id, locale, months, onDraft: setDraft, onChange }),
+    dateRangeMachineProps(props, shown, {
+      id,
+      locale,
+      months,
+      onDraft: setDraft,
+      onChange,
+      gutter: readCssPx(null, "--acme-space-1", space[1]),
+    }),
   );
   const api = datePicker.connect(service, normalizeProps);
   const trigger = api.getTriggerProps();
@@ -83,6 +93,7 @@ export function DateRangePicker({ onChange, className, style, ...props }: DateRa
   useEffect(() => keepRangePreview(service, shown, api.open), [focused]);
   const summary = rangeSummary(shown, props, locale);
   const invalid = error !== undefined;
+  const positionerProps = api.getPositionerProps();
   return (
     <div
       {...mergeProps(api.getRootProps(), {
@@ -113,20 +124,18 @@ export function DateRangePicker({ onChange, className, style, ...props }: DateRa
           <Icon name="calendar" size="sm" className="text-acme-field-placeholder" />
         </button>
       </div>
-      {/* One line under the box: the help, or the error in its place. */}
-      {(invalid || description) && (
-        <div className="acme-date-picker__footer">
-          {invalid ? (
-            <span id={ids.error} className="acme-date-picker__error">
-              {error}
-            </span>
-          ) : (
-            <span id={ids.description} className="acme-date-picker__description">
-              {description}
-            </span>
-          )}
-        </div>
-      )}
+      {/* One line under the box: the help, or the error in its place. The error stays mounted as
+          a live region so assistive technology announces it when it appears. */}
+      <div className="acme-date-picker__footer">
+        {!invalid && description && (
+          <span id={ids.description} className="acme-date-picker__description">
+            {description}
+          </span>
+        )}
+        <span id={ids.error} className="acme-date-picker__error" aria-live="polite">
+          {error}
+        </span>
+      </div>
       {/* What a form submits. Zag gives the names to its text inputs, which are not drawn. */}
       {startName !== undefined && (
         <input type="hidden" name={startName} value={value?.start ?? ""} />
@@ -139,14 +148,11 @@ export function DateRangePicker({ onChange, className, style, ...props }: DateRa
           // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is
           <div
             className="acme-date-picker__underlay"
+            style={underlayLayerStyle(positionerProps.style)}
             onMouseDown={(event) => event.preventDefault()}
           />
         )}
-        <div
-          {...api.getPositionerProps()}
-          ref={positioner}
-          className="acme-date-picker__positioner"
-        >
+        <div {...positionerProps} ref={positioner} className="acme-date-picker__positioner">
           {/* Shown until its exit animation ends; Zag would hide it as it closes. */}
           {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- a dialog: datePickerContentAttrs gives it the role */}
           <div

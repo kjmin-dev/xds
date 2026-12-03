@@ -60,7 +60,7 @@ pub struct Args {
     #[arg(long)]
     pub prefix: Option<String>,
     /// Copy again a component that was ejected, and replace files that are in the way. The support
-    /// files the app changed (parts.ts, base.css) stay
+    /// files the app changed (parts.ts, base.css, overlay.css) stay
     #[arg(long)]
     pub force: bool,
     /// Print what would be written and write nothing
@@ -135,6 +135,20 @@ impl Package {
                 "{LIBRARY} {version} describes its sources in a newer shape than this xds reads. \
                  Upgrade xds to {version} or later."
             )));
+        }
+        let paths = manifest.support.iter().chain(&manifest.styles).chain(
+            manifest
+                .groups
+                .iter()
+                .flat_map(|group| group.files.iter().map(|file| &file.path)),
+        );
+        for path in paths {
+            if !inside(path) {
+                return Err(Error::Message(format!(
+                    "{LIBRARY} {version} is damaged: its list of sources names \"{path}\", which \
+                     is not a file inside the directory of the copies."
+                )));
+            }
         }
         Ok(Self { eject, manifest })
     }
@@ -273,6 +287,17 @@ fn prefix_from_package(name: &str) -> Option<String> {
         .collect::<String>()
         .to_ascii_lowercase();
     prefix_problem(&prefix).is_none().then_some(prefix)
+}
+
+/// Whether a path the package's list of sources names stays inside the directory it is joined
+/// to: names separated by `/`, none of them `.`, `..` or a drive. The list comes from an
+/// installed package, and a damaged one would otherwise have files written anywhere.
+fn inside(path: &str) -> bool {
+    !path.is_empty()
+        && !path.contains(['\\', ':'])
+        && path
+            .split('/')
+            .all(|part| !part.is_empty() && part != "." && part != "..")
 }
 
 /// The directory of the copies as the record keeps it: relative, with `/`.
@@ -733,6 +758,9 @@ pub fn run(args: &Args, out: Out) -> Result<Value> {
         fs::create_dir_all(&directory).context(directory.display())?;
         for (path, text) in &planned {
             let file = directory.join(path);
+            if let Some(parent) = file.parent() {
+                fs::create_dir_all(parent).context(parent.display())?;
+            }
             fs::write(&file, text).context(file.display())?;
             // What a file written beside the app's own holds is what `xds eject` wrote for that
             // file last, so the next eject asks for a merge only when it has more to import.
@@ -1064,6 +1092,25 @@ mod tests {
         #[cfg(windows)]
         for dir in [r"\copies", "C:copies"] {
             normalize_dir(Path::new(dir)).unwrap_err();
+        }
+    }
+
+    #[test]
+    fn a_file_the_package_lists_has_to_stay_inside_the_copies() {
+        for path in ["Button.tsx", "parts.ts", "styles/button.css"] {
+            assert!(inside(path), "{path}");
+        }
+        for path in [
+            "",
+            "../App.tsx",
+            "styles/../../App.tsx",
+            "/etc/passwd",
+            "./Button.tsx",
+            "styles//button.css",
+            r"..\App.tsx",
+            "C:App.tsx",
+        ] {
+            assert!(!inside(path), "{path}");
         }
     }
 

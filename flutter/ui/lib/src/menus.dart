@@ -69,26 +69,19 @@ class Menu extends StatelessWidget {
     defaultOpen: defaultOpen,
     align: align,
     trigger: (open, show) => Semantics(expanded: open, child: trigger(show)),
-    rows: (close) => [
+    entries: [
       for (final item in items)
         if (item.label case final name?)
-          _ChoiceRow(
+          _ChoiceEntry(
             label: name,
             icon: item.icon,
             selected: item.selected,
             danger: item.danger,
-            onPressed: item.disabled
-                ? null
-                : () {
-                    close();
-                    item.onSelected?.call();
-                  },
+            disabled: item.disabled,
+            onSelected: item.onSelected,
           )
         else
-          ColoredBox(
-            color: AcmeTheme.of(context).colors.menuBorder,
-            child: SizedBox(height: AcmeTheme.of(context).border.widthThin),
-          ),
+          const _ChoiceEntry.separator(),
     ],
   );
 }
@@ -129,19 +122,15 @@ class Select<T> extends StatelessWidget {
       disabled: disabled,
       onPressed: show,
     ),
-    rows: (close) => [
+    entries: [
       for (final item in options)
-        _ChoiceRow(
+        _ChoiceEntry(
           label: item.label,
           description: item.description,
           radio: true,
           selected: item.value == value,
-          onPressed: item.disabled
-              ? null
-              : () {
-                  close();
-                  onChanged(item.value);
-                },
+          disabled: item.disabled,
+          onSelected: () => onChanged(item.value),
         ),
     ],
   );
@@ -216,6 +205,35 @@ class ChoiceField extends StatelessWidget {
   }
 }
 
+class _ChoiceEntry {
+  const _ChoiceEntry({
+    required this.label,
+    required this.onSelected,
+    this.description,
+    this.icon,
+    this.danger = false,
+    this.selected = false,
+    this.radio = false,
+    this.disabled = false,
+  }) : separator = false;
+  const _ChoiceEntry.separator()
+    : separator = true,
+      label = '',
+      description = null,
+      icon = null,
+      danger = false,
+      selected = false,
+      radio = false,
+      disabled = true,
+      onSelected = null;
+
+  final bool separator, danger, selected, radio, disabled;
+  final String label;
+  final String? description;
+  final IconName? icon;
+  final VoidCallback? onSelected;
+}
+
 class _ChoiceRow extends StatelessWidget {
   const _ChoiceRow({
     required this.label,
@@ -224,21 +242,29 @@ class _ChoiceRow extends StatelessWidget {
     this.danger = false,
     this.selected = false,
     this.radio = false,
+    this.focusNode,
     required this.onPressed,
   });
   final String label;
   final String? description;
   final IconName? icon;
   final bool danger, selected, radio;
+  final FocusNode? focusNode;
   final VoidCallback? onPressed;
   @override
   Widget build(BuildContext context) {
     final theme = AcmeTheme.of(context), c = theme.colors;
-    final text = onPressed == null
-        ? c.textDisabled
+    final disabled = onPressed == null;
+    final text = disabled
+        ? c.menuTextDisabled
         : danger
         ? c.menuDangerText
         : c.menuText;
+    final iconColor = disabled
+        ? c.menuTextDisabled
+        : danger
+        ? text
+        : c.menuIcon;
     return Semantics(
       container: true,
       excludeSemantics: true,
@@ -247,9 +273,10 @@ class _ChoiceRow extends StatelessWidget {
       onTap: onPressed,
       role: radio ? SemanticsRole.menuItemRadio : SemanticsRole.menuItem,
       checked: radio ? selected : null,
-      enabled: onPressed != null,
+      enabled: !disabled,
       selected: !radio && selected ? true : null,
       child: Pressable(
+        focusNode: focusNode,
         onPressed: onPressed,
         builder: (pressed, hovered) => Container(
           constraints: BoxConstraints(minHeight: theme.sizes.listRowCompact),
@@ -271,11 +298,7 @@ class _ChoiceRow extends StatelessWidget {
             spacing: theme.space.s3,
             children: [
               if (icon case final name?)
-                Icon(
-                  name,
-                  size: IconSize.md,
-                  color: danger ? text : c.menuIcon,
-                ),
+                Icon(name, size: IconSize.md, color: iconColor),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -286,14 +309,18 @@ class _ChoiceRow extends StatelessWidget {
                         desc,
                         style: theme.text(
                           theme.typography.detail,
-                          c.textSecondary,
+                          disabled ? c.menuTextDisabled : c.textSecondary,
                         ),
                       ),
                   ],
                 ),
               ),
               if (selected)
-                Icon(IconName.check, color: c.menuIcon, size: IconSize.sm),
+                Icon(
+                  IconName.check,
+                  color: disabled ? c.menuTextDisabled : c.menuIcon,
+                  size: IconSize.sm,
+                ),
             ],
           ),
         ),
@@ -306,7 +333,7 @@ class _Choices extends StatefulWidget {
   const _Choices({
     required this.label,
     required this.trigger,
-    required this.rows,
+    required this.entries,
     required this.defaultOpen,
     this.disabled = false,
     this.align = MenuAlign.start,
@@ -316,7 +343,7 @@ class _Choices extends StatefulWidget {
   final bool defaultOpen, disabled, matchWidth;
   final MenuAlign align;
   final Widget Function(bool open, VoidCallback show) trigger;
-  final List<Widget> Function(VoidCallback close) rows;
+  final List<_ChoiceEntry> entries;
   @override
   State<_Choices> createState() => _ChoicesState();
 }
@@ -335,6 +362,21 @@ class _ChoicesState extends State<_Choices> {
     }
   }
 
+  @override
+  void didUpdateWidget(_Choices old) {
+    super.didUpdateWidget(old);
+    if (widget.disabled && !old.disabled) {
+      _sheet = false;
+      if (_controller.isOpen) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && widget.disabled && _controller.isOpen) {
+            _controller.close();
+          }
+        });
+      }
+    }
+  }
+
   void _show() {
     if (widget.disabled) return;
     if (_pointer) {
@@ -349,17 +391,44 @@ class _ChoicesState extends State<_Choices> {
     if (_sheet) setState(() => _sheet = false);
   }
 
-  Widget _items() => Semantics(
-    container: true,
-    role: SemanticsRole.menu,
-    label: widget.label,
-    explicitChildNodes: true,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: widget.rows(_close),
-    ),
-  );
+  Widget _items(BuildContext context, [List<FocusNode>? nodes]) {
+    final theme = AcmeTheme.of(context);
+    return Semantics(
+      container: true,
+      role: SemanticsRole.menu,
+      label: widget.label,
+      explicitChildNodes: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < widget.entries.length; i++)
+            if (widget.entries[i].separator)
+              ColoredBox(
+                color: theme.colors.menuBorder,
+                child: SizedBox(height: theme.border.widthThin),
+              )
+            else
+              _ChoiceRow(
+                label: widget.entries[i].label,
+                description: widget.entries[i].description,
+                icon: widget.entries[i].icon,
+                selected: widget.entries[i].selected,
+                danger: widget.entries[i].danger,
+                radio: widget.entries[i].radio,
+                focusNode: nodes?[i],
+                onPressed: widget.entries[i].disabled
+                    ? null
+                    : () {
+                        _close();
+                        widget.entries[i].onSelected?.call();
+                      },
+              ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_pointer) {
@@ -372,12 +441,12 @@ class _ChoicesState extends State<_Choices> {
             open: _sheet && !widget.disabled,
             title: widget.label,
             onClose: _close,
-            child: _items(),
+            child: _items(context),
           ),
         ],
       );
     }
-    final theme = AcmeTheme.of(context), c = theme.colors;
+    final theme = AcmeTheme.of(context);
     return RawMenuAnchor(
       controller: _controller,
       onOpen: () => setState(() {}),
@@ -408,30 +477,140 @@ class _ChoicesState extends State<_Choices> {
           bottom: up ? screen.height - rect.top + theme.space.s1 : null,
           child: TapRegion(
             groupId: info.tapRegionGroupId,
-            child: CallbackShortcuts(
-              bindings: {
-                const SingleActivator(LogicalKeyboardKey.escape): _close,
-              },
-              child: Focus(
-                autofocus: true,
-                child: Container(
-                  constraints: BoxConstraints(
-                    maxHeight: math.max(0, up ? above : below),
-                  ),
-                  decoration: BoxDecoration(
-                    color: c.menuBackground,
-                    border: Border.all(color: c.menuBorder),
-                    borderRadius: BorderRadius.circular(theme.radius.md),
-                    boxShadow: [theme.shadow.overlay.toBoxShadow()],
-                  ),
-                  padding: EdgeInsets.all(theme.space.s1),
-                  child: SingleChildScrollView(child: _items()),
-                ),
-              ),
+            child: _PointerMenuPopup(
+              entries: widget.entries,
+              maxHeight: math.max(0, up ? above : below),
+              onClose: _close,
+              builder: (context, nodes) => _items(context, nodes),
             ),
           ),
         );
       },
+    );
+  }
+}
+
+class _PointerMenuPopup extends StatefulWidget {
+  const _PointerMenuPopup({
+    required this.entries,
+    required this.maxHeight,
+    required this.onClose,
+    required this.builder,
+  });
+  final List<_ChoiceEntry> entries;
+  final double maxHeight;
+  final VoidCallback onClose;
+  final Widget Function(BuildContext context, List<FocusNode> nodes) builder;
+
+  @override
+  State<_PointerMenuPopup> createState() => _PointerMenuPopupState();
+}
+
+class _PointerMenuPopupState extends State<_PointerMenuPopup> {
+  final FocusNode _fallback = FocusNode();
+  final List<FocusNode> _nodes = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _syncNodes();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focusInitial();
+    });
+  }
+
+  @override
+  void didUpdateWidget(_PointerMenuPopup old) {
+    super.didUpdateWidget(old);
+    if (old.entries.length != widget.entries.length) _syncNodes();
+  }
+
+  void _syncNodes() {
+    while (_nodes.length < widget.entries.length) {
+      _nodes.add(FocusNode());
+    }
+    while (_nodes.length > widget.entries.length) {
+      _nodes.removeLast().dispose();
+    }
+  }
+
+  @override
+  void dispose() {
+    _fallback.dispose();
+    for (final node in _nodes) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  List<int> get _enabledIndices => [
+    for (var i = 0; i < widget.entries.length; i++)
+      if (!widget.entries[i].separator && !widget.entries[i].disabled) i,
+  ];
+
+  void _focusIndex(int index) {
+    final node = _nodes[index];
+    node.requestFocus();
+    if (node.context case final ctx?) {
+      Scrollable.ensureVisible(ctx);
+    }
+  }
+
+  void _focusInitial() {
+    final enabled = _enabledIndices;
+    if (enabled.isEmpty) {
+      _fallback.requestFocus();
+      return;
+    }
+    final selected = enabled.where((i) => widget.entries[i].selected);
+    _focusIndex(selected.isNotEmpty ? selected.first : enabled.first);
+  }
+
+  void _move(int delta) {
+    final enabled = _enabledIndices;
+    if (enabled.isEmpty) return;
+    final current = enabled.indexWhere((i) => _nodes[i].hasFocus);
+    final next = current < 0
+        ? (delta > 0 ? enabled.first : enabled.last)
+        : enabled[(current + delta) % enabled.length];
+    _focusIndex(next);
+  }
+
+  void _focusEdge(bool first) {
+    final enabled = _enabledIndices;
+    if (enabled.isEmpty) return;
+    _focusIndex(first ? enabled.first : enabled.last);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = AcmeTheme.of(context), c = theme.colors;
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): widget.onClose,
+        const SingleActivator(LogicalKeyboardKey.arrowDown): () => _move(1),
+        const SingleActivator(LogicalKeyboardKey.arrowUp): () => _move(-1),
+        const SingleActivator(LogicalKeyboardKey.home): () => _focusEdge(true),
+        const SingleActivator(LogicalKeyboardKey.end): () => _focusEdge(false),
+      },
+      child: Focus(
+        focusNode: _fallback,
+        autofocus: true,
+        child: Container(
+          constraints: BoxConstraints(maxHeight: widget.maxHeight),
+          decoration: BoxDecoration(
+            color: c.menuBackground,
+            border: Border.all(
+              color: c.menuBorder,
+              width: theme.border.widthThin,
+            ),
+            borderRadius: BorderRadius.circular(theme.radius.md),
+            boxShadow: [theme.shadow.overlay.toBoxShadow()],
+          ),
+          padding: EdgeInsets.all(theme.space.s1),
+          child: SingleChildScrollView(child: widget.builder(context, _nodes)),
+        ),
+      ),
     );
   }
 }

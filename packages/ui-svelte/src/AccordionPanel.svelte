@@ -6,7 +6,7 @@
 -->
 <script lang="ts">
   import { setPanelOpen } from "@acme/ui-core";
-  import type { Snippet } from "svelte";
+  import { untrack, type Snippet } from "svelte";
   import type { Attachment } from "svelte/attachments";
   import type { HTMLAttributes } from "svelte/elements";
 
@@ -17,6 +17,9 @@
   }: { open: boolean; attributes: HTMLAttributes<HTMLDivElement>; children: Snippet } = $props();
 
   let rendered = false;
+  // A page rendered on the server shows the panel before the attachment can run, so a closed one
+  // starts hidden. Read once so setPanelOpen owns `hidden` from then on.
+  const closedAtFirst = untrack(() => !open);
   // Again on each toggle; the next one takes over from this one.
   const toggle: Attachment<HTMLDivElement> = (panel) => {
     const stop = setPanelOpen(panel, open, rendered);
@@ -32,6 +35,7 @@
 <div
   {...attributes}
   {@attach toggle}
+  hidden={closedAtFirst || undefined}
   role="group"
   aria-hidden={open ? undefined : "true"}
   class="acme-accordion__panel"

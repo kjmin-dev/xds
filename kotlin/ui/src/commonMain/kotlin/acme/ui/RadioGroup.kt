@@ -18,15 +18,29 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 
 /**
  * One option of a [RadioGroup].
@@ -59,6 +73,9 @@ fun <T> RadioGroup(
     enabled: Boolean = true,
     error: String? = null,
 ) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val requesters = remember(options.size) { List(options.size) { FocusRequester() } }
+    var focusedIndex by remember(options.size) { mutableStateOf<Int?>(null) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.s1)) {
         // The group carries the legend for a screen reader, which would otherwise hear it twice.
         FieldLabel(label, enabled, Modifier.clearAndSetSemantics {})
@@ -68,11 +85,39 @@ fun <T> RadioGroup(
                     contentDescription = label
                     if (error != null) error(error)
                 }
-                .selectableGroup(),
+                .selectableGroup()
+                .onPreviewKeyEvent { event ->
+                    if (!enabled || event.type != KeyEventType.KeyDown || options.isEmpty()) {
+                        return@onPreviewKeyEvent false
+                    }
+                    val step = when (event.key) {
+                        Key.DirectionDown -> FocusStep.Next
+                        Key.DirectionUp -> FocusStep.Previous
+                        Key.DirectionRight -> if (rtl) FocusStep.Previous else FocusStep.Next
+                        Key.DirectionLeft -> if (rtl) FocusStep.Next else FocusStep.Previous
+                        Key.MoveHome -> FocusStep.First
+                        Key.MoveEnd -> FocusStep.Last
+                        else -> return@onPreviewKeyEvent false
+                    }
+                    val current = focusedIndex ?: options.indexOfFirst { it.value == value }.takeIf { it >= 0 }
+                    val next = moveIndex(current, options.size, step) ?: return@onPreviewKeyEvent false
+                    focusedIndex = next
+                    onValueChange(options[next].value)
+                    requesters[next].requestFocus()
+                    true
+                },
             verticalArrangement = Arrangement.spacedBy(Space.s2),
         ) {
-            for (option in options) {
-                Radio(option, selected = option.value == value, enabled = enabled) { onValueChange(option.value) }
+            options.forEachIndexed { index, option ->
+                Radio(
+                    option = option,
+                    selected = option.value == value,
+                    enabled = enabled,
+                    modifier = Modifier
+                        .focusRequester(requesters[index])
+                        .onFocusChanged { if (it.isFocused) focusedIndex = index },
+                    onClick = { onValueChange(option.value) },
+                )
             }
         }
         FieldHelp(error, description = null)
@@ -80,13 +125,19 @@ fun <T> RadioGroup(
 }
 
 @Composable
-private fun <T> Radio(option: RadioOption<T>, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+private fun <T> Radio(
+    option: RadioOption<T>,
+    selected: Boolean,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     val colors = LocalColors.current
     val sizes = LocalSizes.current
     // One line of the label, which grows with the system's text size.
     val line = with(LocalDensity.current) { Typography.body.lineHeight.toDp() }
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             // The circle is smaller than a finger: the whole row is pressable, and never lower
             // than `targetMin`.

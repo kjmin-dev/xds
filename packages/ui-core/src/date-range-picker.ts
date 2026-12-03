@@ -7,6 +7,7 @@ import {
   formatDay,
   type IsoDate,
   openingDay,
+  parseIsoDate,
 } from "./date-picker.ts";
 
 /** The first and the last day of a range, both chosen, `start` no later than `end`. */
@@ -70,9 +71,13 @@ export function rangeDayChoice(
  * as `formatDay` does.
  */
 export function formatRange(value: DateRange, locale: string): string {
+  if (!parseIsoDate(value.start) || !parseIsoDate(value.end)) return "";
+  // Guard inverted bounds so Intl.DateTimeFormat.formatRange never throws RangeError.
+  const [start, end] =
+    value.start <= value.end ? [value.start, value.end] : [value.end, value.start];
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).formatRange(
-    new Date(`${value.start}T12:00:00Z`),
-    new Date(`${value.end}T12:00:00Z`),
+    new Date(`${start}T12:00:00Z`),
+    new Date(`${end}T12:00:00Z`),
   );
 }
 
@@ -106,9 +111,12 @@ export function dateRangeMachineProps(
     months: number;
     onDraft: (draft: RangeDraft | null) => void;
     onChange: (value: DateRange) => void;
+    gutter?: number;
   },
 ): datePicker.Props {
-  const day = (value: IsoDate | undefined) => (value === undefined ? undefined : parseDate(value));
+  const parsedShown = shown
+    .map((value) => parseIsoDate(value))
+    .filter((value): value is DateValue => value !== undefined);
   const [first] = shown;
   return {
     id: options.id,
@@ -116,9 +124,9 @@ export function dateRangeMachineProps(
     timeZone: getLocalTimeZone(),
     selectionMode: "range",
     numOfMonths: options.months,
-    value: shown.map((value) => parseDate(value)),
-    min: day(props.min),
-    max: day(props.max),
+    value: parsedShown,
+    min: parseIsoDate(props.min),
+    max: parseIsoDate(props.max),
     defaultFocusedValue: parseDate(openingDay({ ...props, value: props.value?.start })),
     isDateUnavailable: (date: DateValue) =>
       shown.length === 1 &&
@@ -141,7 +149,7 @@ export function dateRangeMachineProps(
     outsideDaySelectable: false,
     minView: "day",
     maxView: "day",
-    positioning: { placement: "bottom-start", gutter: space[1] },
+    positioning: { placement: "bottom-start", gutter: options.gutter ?? space[1] },
     translations: dateRangeTranslations(props),
   };
 }

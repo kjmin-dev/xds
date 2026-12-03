@@ -262,11 +262,44 @@ pub fn load_tokens(source: &Source<'_>) -> Result<Vec<Token>> {
             }
         }
     }
+    // A color both modes share is in base.json, and a mode's file takes a change to it for that
+    // mode, as a theme file writes one. Such a token has a value in each mode: the mode's own, or
+    // the shared one.
+    for token in found.values_mut() {
+        if !MODES.iter().any(|mode| token.values.contains_key(*mode)) {
+            continue;
+        }
+        let Some(shared) = token.values.remove("value") else {
+            continue;
+        };
+        let shared_alias = token.aliases.remove("value");
+        let (mut values, mut aliases) = (Map::new(), Map::new());
+        for mode in MODES {
+            let own = token.values.remove(mode);
+            values.insert(
+                mode.to_owned(),
+                own.clone().unwrap_or_else(|| shared.clone()),
+            );
+            let alias = match own {
+                Some(_) => token.aliases.remove(mode),
+                None => shared_alias.clone(),
+            };
+            if let Some(alias) = alias {
+                aliases.insert(mode.to_owned(), alias);
+            }
+        }
+        values.append(&mut token.values);
+        aliases.append(&mut token.aliases);
+        (token.values, token.aliases) = (values, aliases);
+    }
     Ok(order
         .into_iter()
         .filter_map(|path| found.remove(&path))
         .collect())
 }
+
+/// The color modes, in the order a token's values are shown.
+const MODES: [&str; 2] = ["light", "dark"];
 
 fn collect_paths(node: &Value, path: &mut Vec<String>, paths: &mut Vec<String>) {
     let Value::Object(members) = node else { return };
@@ -1160,6 +1193,14 @@ pub fn doctor(args: &DoctorArgs, out: Out) -> Result<Value> {
                 "skipped",
                 "needs Node to compare the generated files with the tokens".to_owned(),
             );
+        } else if !project.join(GENERATOR).is_file() {
+            // Node would fail to find the script and the check would read as stale files.
+            check("node", "ok", "node is installed".to_owned());
+            check(
+                "generated",
+                "skipped",
+                format!("the project has no {GENERATOR} to compare the generated files with"),
+            );
         } else {
             check("node", "ok", "node can run the token generator".to_owned());
             let script = project.join(GENERATOR);
@@ -1225,5 +1266,49 @@ pub fn doctor(args: &DoctorArgs, out: Out) -> Result<Value> {
         Ok(result)
     } else {
         Err(Error::Failed(result))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+    use std::path::Path;
+
+    use serde_json::{Value, json};
+
+    use super::{Source, TOKEN_FILES, load_tokens};
+
+    #[test]
+    fn a_shared_color_that_one_mode_changes_has_a_value_in_each_mode() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let project = tempfile::tempdir().expect("a temporary directory");
+        for (path, _) in TOKEN_FILES {
+            let target = project.path().join(path);
+            fs::create_dir_all(target.parent().expect("a parent")).expect("the directory");
+            fs::copy(root.join(path), &target).expect("the token file copies");
+        }
+        // As a theme file writes it: the dark file lays its own value over the shared one.
+        let dark = project.path().join("design/tokens/color.dark.json");
+        let mut document: Value =
+            serde_json::from_str(&fs::read_to_string(&dark).expect("readable")).expect("JSON");
+        document["color"]["scrim"] = json!({ "$value": "{palette.neutral.950}" });
+        fs::write(&dark, document.to_string()).expect("writable");
+
+        let tokens = load_tokens(&Source::Project(project.path())).expect("the tokens load");
+        let scrim = tokens
+            .iter()
+            .find(|token| token.path == "color.scrim")
+            .expect("the scrim");
+        assert_eq!(
+            scrim.values.keys().map(String::as_str).collect::<Vec<_>>(),
+            ["light", "dark"]
+        );
+        assert_eq!(scrim.values["light"], json!("#000000 at 50%"));
+        assert_ne!(scrim.values["dark"], scrim.values["light"]);
+        assert_eq!(
+            scrim.aliases.get("dark"),
+            Some(&json!("palette.neutral.950"))
+        );
+        assert_eq!(scrim.aliases.get("light"), None);
     }
 }

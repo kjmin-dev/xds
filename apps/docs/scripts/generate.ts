@@ -6,7 +6,7 @@
 //   design/tokens, design/themes           ->  src/content/docs/tokens
 //   scripts/components.ts, template.json,
 //   design/components.json, captures.json  ->  src/content/docs/components, src/generated
-//   install.sh                             ->  public/install.sh
+//   install.sh, install.ps1                ->  public/install.sh, public/install.ps1
 //   a2ui/generated/v1/*.json               ->  public/a2ui/v1, served at the catalogs' IDs
 //
 // Everything written here is ignored by git. Runs before `astro dev` and `astro build`.
@@ -679,7 +679,9 @@ await guide(
 await tokens();
 await components();
 await mkdir(join(import.meta.dirname, "../public"), { recursive: true });
-await copyFile(join(root, "install.sh"), join(import.meta.dirname, "../public/install.sh"));
+for (const installer of ["install.sh", "install.ps1"]) {
+  await copyFile(join(root, installer), join(import.meta.dirname, "../public", installer));
+}
 // A catalog's ID is the address it is served at, which an agent or a person may open to read it.
 const catalogs = join(import.meta.dirname, "../public/a2ui/v1");
 await rm(catalogs, { recursive: true, force: true });
@@ -687,4 +689,4 @@ await mkdir(catalogs, { recursive: true });
 for (const file of await readdir(join(root, "a2ui/generated/v1"))) {
   await copyFile(join(root, "a2ui/generated/v1", file), join(catalogs, file));
 }
-console.log("docs: wrote the generated pages, public/install.sh and public/a2ui/v1");
+console.log("docs: wrote the generated pages, the installers and public/a2ui/v1");

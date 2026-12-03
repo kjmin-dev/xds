@@ -10,10 +10,16 @@ You can adopt xds in two ways:
 
 ## Create a project
 
-Install the `xds` CLI on macOS or Linux with the installer script (on Windows, download the prebuilt binary from the [latest GitHub release](https://github.com/kjmin-dev/xds/releases); see [Install xds](/cli/install/) for source builds and checksums):
+Install the `xds` CLI on macOS or Linux with the installer script (see [Install xds](/cli/install/) for source builds and checksums):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/kjmin-dev/xds/main/install.sh | sh
+```
+
+On Windows, in PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/kjmin-dev/xds/main/install.ps1 | iex"
 ```
 
 Then scaffold a new project:

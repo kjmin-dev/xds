@@ -27,7 +27,7 @@ Both commands run `scripts/generate.ts` first to sync pages whose sources live e
 | Libraries | `docs/library.md`, `docs/*-library.md`, `docs/a2ui-react.md` |
 | Tokens | `design/tokens`, `design/themes` |
 | Components | `apps/docs/scripts/components.ts`, `design/components.json`, `apps/docs/captures.json` |
-| `/install.sh` | `install.sh` |
+| `/install.sh`, `/install.ps1` | `install.sh`, `install.ps1` |
 | `/a2ui/v1/*.json` | `a2ui/generated/v1/*.json` |
 
 The build also outputs `/llms.txt`, `/llms-full.txt`, and `/llms-small.txt`, plus a plain Markdown version of every English page with `.md` replacing the trailing slash (for example, `/components/button.md`).
@@ -89,7 +89,7 @@ Each `wrangler.jsonc` binds its site to a Workers Custom Domain (`xds.studiocyf.
 
 In a fork, replace each `pattern` with a hostname in your zone and update `DOCS_SITE` and `PREVIEW_SITE` to match. To use `workers.dev` URLs instead, remove the `routes` entries and set `workers_dev` to `true`; the sites will be served at `xds-docs.<your-subdomain>.workers.dev` and `xds-preview.<your-subdomain>.workers.dev`.
 
-The documentation site also serves the CLI installer script and, at `/a2ui/v1/`, the A2UI catalog documents at their IDs:
+The documentation site also serves the CLI installer scripts and, at `/a2ui/v1/`, the A2UI catalog documents at their IDs:
 
 ```sh
 curl -fsSL https://xds.studiocyf.app/install.sh | sh
@@ -97,4 +97,4 @@ curl -fsSL https://xds.studiocyf.app/install.sh | sh
 
 ## GitHub Pages
 
-You can host the site on GitHub Pages instead, without moving DNS to Cloudflare. Build with `mise run //docs:build`, upload `apps/docs/dist` using `actions/upload-pages-artifact`, and deploy with `actions/deploy-pages`. For a custom subdomain, configure it in the repository's Pages settings and point a CNAME record to `kjmin-dev.github.io`. Note that GitHub Pages ignores `_headers`, so `/install.sh` uses GitHub's default content type, `/a2ui/*` omits `Access-Control-Allow-Origin: *`, and static assets inherit GitHub's 10-minute cache lifetime instead of immutable caching.
+You can host the site on GitHub Pages instead, without moving DNS to Cloudflare. Build with `mise run //docs:build`, upload `apps/docs/dist` using `actions/upload-pages-artifact`, and deploy with `actions/deploy-pages`. For a custom subdomain, configure it in the repository's Pages settings and point a CNAME record to `kjmin-dev.github.io`. Note that GitHub Pages ignores `_headers`, so `/install.sh` and `/install.ps1` use GitHub's default content type, `/a2ui/*` omits `Access-Control-Allow-Origin: *`, and static assets inherit GitHub's 10-minute cache lifetime instead of immutable caching.

@@ -277,6 +277,11 @@ fn build_outputs(template: &Template) -> Result<Vec<(String, String)>> {
         .files
         .get(BUILD_CONFIG)
         .ok_or_else(|| Error::Message(format!("the template has no {BUILD_CONFIG}")))?;
+    outputs(file)
+}
+
+/// The `outputs` of a rendered `design/build.json`: kind and path, in file order.
+pub fn outputs(file: &File) -> Result<Vec<(String, String)>> {
     Ok(parse_outputs(&file.contents)?
         .into_iter()
         .filter_map(|(kind, path)| Some((kind, path.as_str()?.to_owned())))
@@ -317,6 +322,24 @@ pub fn merge_build_config(current: &[u8], wanted: &[u8]) -> Result<Option<String
         return Ok(None);
     }
     config["outputs"] = Value::Object(outputs);
+    Ok(Some(json::stringify(&config)))
+}
+
+/// Removes the outputs `current` has and `wanted` lacks, leaving everything else in `current`
+/// as the project has it. Returns `None` when nothing is to be removed.
+pub fn drop_build_outputs(current: &[u8], wanted: &[u8]) -> Result<Option<String>> {
+    let mut config: Value = serde_json::from_slice(current).context(BUILD_CONFIG)?;
+    let wanted = parse_outputs(wanted)?;
+    let outputs = parse_outputs(current)?;
+    let kept: Map<String, Value> = outputs
+        .clone()
+        .into_iter()
+        .filter(|(kind, _)| wanted.contains_key(kind))
+        .collect();
+    if kept.len() == outputs.len() {
+        return Ok(None);
+    }
+    config["outputs"] = Value::Object(kept);
     Ok(Some(json::stringify(&config)))
 }
 

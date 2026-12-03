@@ -1,11 +1,14 @@
 import { defaultTheme, type Theme } from "@acme/tokens";
 import { createContext, createElement, type ReactNode, useContext } from "react";
 import { useColorScheme } from "react-native";
+import { type Fonts, themeWithFonts } from "./fonts.ts";
 import { ColorSchemeOverride } from "./scheme.ts";
 
+export type { Fonts } from "./fonts.ts";
 export type { Theme };
 
 const ThemeContext = createContext<Theme>(defaultTheme);
+const FontsContext = createContext<Fonts | undefined>(undefined);
 
 /** The tokens in effect: the theme of the closest AcmeTheme, or the default one without one. */
 export function useTheme(): Theme {
@@ -21,17 +24,32 @@ export function useTheme(): Theme {
 export function AcmeTheme({
   theme,
   scheme,
+  fonts,
   children,
 }: {
   /** A full set of token values, such as one `xds export-theme --format react-native` writes. */
   theme?: Theme;
   /** Light or dark, whatever the system's setting. */
   scheme?: "light" | "dark";
+  /**
+   * The families the app has loaded to draw the components' text in. Without them, text is in
+   * the platform's font: a theme's `font.family` names fonts for the web, and React Native
+   * stops at a name it has not loaded.
+   */
+  fonts?: Fonts;
   children?: ReactNode;
 }) {
   const outer = useTheme();
-  const themed = createElement(ThemeContext, { value: theme ?? outer }, children);
-  return scheme ? createElement(ColorSchemeOverride, { value: scheme }, themed) : themed;
+  const outerFonts = useContext(FontsContext);
+  const drawnIn = fonts ?? outerFonts;
+  // The outer theme already has the outer fonts; a theme of this one's own has none yet.
+  const base = theme ?? outer;
+  const value = drawnIn !== undefined && (theme || fonts) ? themeWithFonts(base, drawnIn) : base;
+  const themedTree = createElement(ThemeContext, { value }, children);
+  const tree: ReactNode = fonts
+    ? createElement(FontsContext, { value: fonts }, themedTree)
+    : themedTree;
+  return scheme ? createElement(ColorSchemeOverride, { value: scheme }, tree) : tree;
 }
 
 /**

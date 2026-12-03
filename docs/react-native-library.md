@@ -75,7 +75,25 @@ function Panel() {
 }
 ```
 
-The font families of a theme file do not apply: the components draw with the platform's font.
+The font families of a theme file name fonts for the web, and React Native stops at a family it has not loaded, so the components draw with the platform's font unless the app gives them the fonts it has loaded:
+
+```tsx
+// One family for every weight: a system font, or one loaded with a face per weight under one name.
+<XdsTheme theme={brandTheme} fonts="Georgia">
+
+// A family per weight, as expo-font loads a file at a time.
+const [loaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
+<XdsTheme
+  fonts={{
+    regular: "Inter_400Regular",
+    medium: "Inter_500Medium",
+    semibold: "Inter_600SemiBold",
+    bold: "Inter_700Bold",
+  }}
+>
+```
+
+Every type role is drawn in the family of its weight, and a weight left out takes `regular`, so the text inside the components (a Button's label, a ListRow's title, a sheet's title, a field's input) is in the app's typeface. A theme inside another keeps the fonts of the one around it unless it is given its own. The app loads the files: the library cannot.
 
 ### Defaults
 

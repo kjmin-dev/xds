@@ -31,6 +31,15 @@ xds add desktop-gpui --json
 
 Run this command from the project root, or pass `--project <dir>`. It writes all files belonging to the new client stack. Shared configuration files such as `mise.toml` are updated in place only if they have not been modified since the project was created; otherwise, the updated file is written alongside the existing one as `<file>.xds-new` and reported in the `conflicts` array. Merge any conflicts manually and delete the `.xds-new` files.
 
+## Remove a client
+
+```sh
+xds remove desktop-gpui --dry-run --json
+xds remove desktop-gpui --json
+```
+
+It deletes the files only that client had, as long as the project has not changed them; a changed file stays and is listed in `kept`. Shared files are rewritten without the client's lines, or get a `<file>.xds-new` beside them (`conflicts`) when the project changed them. A web target cannot go while a desktop shell runs it.
+
 ## Switch the theme
 
 ```sh

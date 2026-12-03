@@ -241,4 +241,37 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('뒤로')), findsOneWidget);
     handle.dispose();
   });
+
+  test('a theme\'s families are those before the platform\'s UI font', () {
+    expect(nativeFamilies(['Georgia', 'serif']), ['Georgia']);
+    expect(
+      nativeFamilies([
+        'Pretendard Variable',
+        'Pretendard',
+        '-apple-system',
+        'Roboto',
+        'sans-serif',
+      ]),
+      ['Pretendard Variable', 'Pretendard'],
+    );
+    expect(nativeFamilies(['system-ui', 'Inter']), isEmpty);
+  });
+
+  test('text takes the app\'s family, or else the theme\'s', () {
+    const theme = AcmeThemeData(
+      brightness: Brightness.light,
+      input: Input.touch,
+    );
+    final role = theme.text(theme.typography.body, const Color(0xff000000));
+    expect(role.fontFamily, 'Pretendard Variable');
+    expect(role.fontFamilyFallback, ['Pretendard']);
+    const bundled = AcmeThemeData(
+      brightness: Brightness.light,
+      input: Input.touch,
+      fontFamily: 'Inter',
+    );
+    final own = bundled.text(bundled.typography.body, const Color(0xff000000));
+    expect(own.fontFamily, 'Inter');
+    expect(own.fontFamilyFallback, isNull);
+  });
 }

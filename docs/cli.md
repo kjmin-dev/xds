@@ -28,13 +28,21 @@ curl -fsSL https://raw.githubusercontent.com/kjmin-dev/xds/main/install.sh | XDS
 
 Prebuilt binaries are published for macOS (arm64, x86_64), statically linked Linux (arm64, x86_64), and Windows (x86_64).
 
-### Windows
+### Installer script (Windows)
 
-Download `xds-x86_64-pc-windows-msvc.tar.gz` from the latest [GitHub release](https://github.com/kjmin-dev/xds/releases), check it against the `.sha256` file beside it, and unpack `xds.exe` into a directory on your `PATH`:
+In PowerShell, Windows PowerShell 5.1 or PowerShell 7:
 
 ```powershell
-tar -xzf xds-x86_64-pc-windows-msvc.tar.gz
+powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/kjmin-dev/xds/main/install.ps1 | iex"
 ```
+
+The script downloads `xds-x86_64-pc-windows-msvc.tar.gz` from the latest [GitHub release](https://github.com/kjmin-dev/xds/releases), verifies its SHA-256 checksum, installs `xds.exe` to `%LOCALAPPDATA%\Programs\xds\bin`, and adds that directory to your user `PATH`, which a new terminal reads. It needs no administrator rights. Windows on Arm runs the x86_64 build under emulation. It takes the same `XDS_VERSION`, `XDS_INSTALL_DIR` and `XDS_DOWNLOAD_BASE` variables as `install.sh`, and `XDS_NO_MODIFY_PATH=1` leaves `PATH` alone and prints the line to add instead:
+
+```powershell
+$env:XDS_VERSION = '1.0.0'; irm https://raw.githubusercontent.com/kjmin-dev/xds/main/install.ps1 | iex
+```
+
+Without the script, download the archive and its `.sha256` file from the release, check one against the other, and unpack `xds.exe` (`tar -xzf xds-x86_64-pc-windows-msvc.tar.gz`) into a directory on your `PATH`.
 
 ### From source
 
@@ -204,6 +212,26 @@ Because the template embeds generated token files for the default theme, `add` r
 `--dry-run` reports the same comparison and writes nothing.
 
 If a project was created with an older version of `xds`, shared files may differ from what the current version writes even without local edits. In that case, `add` flags those files for manual merge and notes which version originally created the project.
+
+### `xds remove <target>...`
+
+Takes one or more client stacks out of a project: the inverse of `xds add`. Run it from the project root, or pass `--project <dir>`, and pass `--dry-run` to see what it would do first.
+
+```console
+$ xds remove kotlin-compose
+Removed kotlin-compose from Orbit
+  95 files deleted
+  updated: .gitattributes, .github/workflows/ci.yml, AGENTS.md, README.md, design/build.json, design/components.json, mise.toml
+```
+
+It compares the template's output with and without the targets, as `add` does:
+
+- A file only the removed targets had is deleted if the project's copy is still what `xds` wrote, and the directories it leaves empty go with it. A file the project changed stays, and is listed under "Left for you to delete" (`kept` in the JSON output), since it may hold the project's own work.
+- A generated token file of the removed targets is deleted whatever it holds, since `mise run tokens` writes it from the project's tokens.
+- A shared file the targets had lines in is rewritten without them if the project's copy is still what `xds` wrote; otherwise the version without them is written beside it as `<file>.xds-new`. The removed targets' outputs are taken out of `design/build.json` and the rest of it stays as it is.
+- Files `xds` did not write, such as `node_modules` and build output, are left in place. Run `mise install` and `pnpm install` afterwards to bring the lockfiles in line.
+
+A project keeps at least one target, and a web target cannot go while a desktop shell runs it: remove the shell with it, or point the shell at another web app first. Removing a target and then adding it again gives the files `create` would have.
 
 ### `xds themes [name]`
 
@@ -448,11 +476,13 @@ claude mcp add xds -- xds mcp
 | `component` | Returns the details for a single component, including source code when `code` is true |
 | `contrast` | Computes the contrast ratio between two colors or color tokens |
 | `doctor` | Runs project health checks |
-| `create`, `add`, `theme` | Scaffolds a project, adds targets, or applies a theme |
+| `create`, `add`, `remove`, `theme` | Scaffolds a project, adds or removes targets, or applies a theme |
 | `eject`, `ejected` | Copies React components from an app's `@xds/react` into the app, or lists what was ejected |
+| `check_theme` | Checks a theme file against the token contract and every contrast pairing, as `xds check-theme` does |
+| `export_theme` | Checks a theme file and returns it for a client, in `format` `css`, `compose`, `react-native`, `gpui` or `flutter`, as `xds export-theme` does; it writes the file at `out` only with `"write": true` |
 | `a2ui_catalog` | Returns an A2UI catalog of the components, `core`, `pointer` or `touch`, as the document an agent writes messages from |
 
-Each tool returns the same JSON payload as the corresponding CLI command with `--json`. `create`, `add`, `theme` and `eject` run in dry-run mode unless `"write": true` is passed. The read-only tools accept an optional `project` directory; when omitted, they inspect the server's working directory, or fall back to the embedded template if the working directory is not a project.
+Each tool returns the same JSON payload as the corresponding CLI command with `--json`. `create`, `add`, `remove`, `theme`, `eject` and `export_theme` run in dry-run mode unless `"write": true` is passed. The read-only tools accept an optional `project` directory; when omitted, they inspect the server's working directory, or fall back to the embedded template if the working directory is not a project.
 
 Agents with shell access do not need the MCP server; running the CLI commands with `--json` produces identical output.
 

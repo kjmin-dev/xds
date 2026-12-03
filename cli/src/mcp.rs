@@ -13,7 +13,8 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::a2ui::{self, CatalogArgs};
-use crate::commands::{self, AddArgs, CreateArgs, ThemeArgs};
+use crate::check_theme::{self, ExportArgs, Format};
+use crate::commands::{self, AddArgs, CreateArgs, RemoveArgs, ThemeArgs};
 use crate::eject;
 use crate::error::Error;
 use crate::inspect::{self, ComponentsArgs, ContrastArgs, DoctorArgs, TokensArgs};
@@ -120,6 +121,15 @@ struct AddRequest {
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct RemoveRequest {
+    targets: Vec<String>,
+    project: Option<PathBuf>,
+    /// Delete and rewrite the files. Without it this is a dry run.
+    #[serde(default)]
+    write: bool,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
 struct ThemeRequest {
     /// Theme name, from `list`.
     name: String,
@@ -155,6 +165,31 @@ struct EjectRequest {
 struct A2uiCatalogRequest {
     /// `core` (every client's components, the default), `pointer` or `touch`.
     name: Option<String>,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct CheckThemeRequest {
+    /// A theme file: a full theme, overrides on a preset, or an accent and neutral palette.
+    file: PathBuf,
+    project: Option<PathBuf>,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct ExportThemeRequest {
+    /// A theme file: a full theme, overrides on a preset, or an accent and neutral palette.
+    file: PathBuf,
+    /// What to write: css (the default), compose, react-native, gpui or flutter.
+    format: Option<String>,
+    /// The theme's name: lowercase letters, digits and hyphens. Defaults to the file's name.
+    name: Option<String>,
+    /// The Kotlin file's package, with the compose format.
+    package: Option<String>,
+    /// Where to write it. Without it, or without `write`, the theme comes back in the result.
+    out: Option<PathBuf>,
+    /// Write the file at `out`. Without it this is a dry run.
+    #[serde(default)]
+    write: bool,
+    project: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone)]
@@ -231,6 +266,56 @@ impl Server {
         reply(a2ui::catalog(&CatalogArgs { name: request.name }, out()))
     }
 
+    #[tool(
+        description = "Check a theme file against the token contract and every contrast pairing, \
+                       in both modes."
+    )]
+    fn check_theme(&self, Parameters(request): Parameters<CheckThemeRequest>) -> CallToolResult {
+        reply(check_theme::run(
+            &check_theme::Args {
+                file: request.file,
+                project: request.project,
+            },
+            out(),
+        ))
+    }
+
+    #[tool(
+        description = "Check a theme file and write it for a client: a stylesheet, a Kotlin, \
+                       TypeScript, Rust or Dart file. Returns it, and writes it to `out` only \
+                       when `write` is true."
+    )]
+    fn export_theme(&self, Parameters(request): Parameters<ExportThemeRequest>) -> CallToolResult {
+        let format = match request.format.as_deref().map(|name| {
+            <Format as clap::ValueEnum>::from_str(name, true).map_err(|_| {
+                format!("no theme format \"{name}\": css, compose, react-native, gpui or flutter")
+            })
+        }) {
+            None => Format::Css,
+            Some(Ok(format)) => format,
+            Some(Err(message)) => return reply(Err(Error::Message(message))),
+        };
+        let planned = request.out.clone().filter(|_| !request.write);
+        let result = check_theme::export(
+            &ExportArgs {
+                file: request.file,
+                name: request.name,
+                format,
+                package: request.package,
+                out: request.out.filter(|_| request.write),
+                project: request.project,
+            },
+            out(),
+        );
+        // A dry run says where it would have written, beside the theme it returns.
+        reply(result.map(|mut value| {
+            if let Some(path) = planned {
+                value["would_write"] = serde_json::json!(path);
+            }
+            value
+        }))
+    }
+
     #[tool(description = "Check a project: record, tokens, theme, generated files.")]
     fn doctor(&self, Parameters(request): Parameters<ProjectRequest>) -> CallToolResult {
         reply(inspect::doctor(
@@ -265,6 +350,21 @@ impl Server {
         reply(commands::add(
             &AddArgs {
                 wrap: request.wrap,
+                targets: request.targets,
+                project: request.project,
+                dry_run: !request.write,
+            },
+            out(),
+        ))
+    }
+
+    #[tool(
+        description = "Take client stacks out of a project, keeping files it changed. Dry run \
+                       unless `write` is true."
+    )]
+    fn remove(&self, Parameters(request): Parameters<RemoveRequest>) -> CallToolResult {
+        reply(commands::remove(
+            &RemoveArgs {
                 targets: request.targets,
                 project: request.project,
                 dry_run: !request.write,

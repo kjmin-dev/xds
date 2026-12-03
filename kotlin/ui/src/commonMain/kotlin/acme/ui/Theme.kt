@@ -15,6 +15,7 @@ import acme.tokens.LocalTheme
 import acme.tokens.Mode
 import acme.tokens.ShadowToken
 import acme.tokens.Theme
+import acme.tokens.TypographyTokens
 import acme.tokens.colors
 import acme.tokens.sizes
 import androidx.compose.foundation.ScrollState
@@ -43,6 +44,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 // Renamed: the tokens have a `Shadow` of their own.
 import androidx.compose.ui.graphics.shadow.Shadow as DropShadow
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -115,16 +117,23 @@ fun systemMode(): Mode = if (isSystemInDarkTheme()) Mode.Dark else Mode.Light
  *   composable around this one, or the platform's: pointer on the desktop, touch on phones.
  * @param theme The token values. Without one, it is the theme around this one, or
  *   [DefaultTheme].
+ * @param fontFamily The family the app has bundled for the components' text, with a face for each
+ *   weight the type roles use. Without one, it is that of the theme composable around this one, or
+ *   the platform's font: a theme's `font.family` names fonts for the web, which Compose cannot
+ *   load by name.
  */
 @Composable
 fun AcmeTheme(
     mode: Mode = if (LocalThemed.current) LocalMode.current else systemMode(),
     input: Input = if (LocalThemed.current) LocalInput.current else platformInput,
     theme: Theme = LocalTheme.current,
+    fontFamily: FontFamily? = LocalFontFamily.current,
     content: @Composable () -> Unit,
 ) {
-    val colors = theme.colors(mode)
-    val sizes = theme.sizes(input)
+    // The theme with its type roles in the family: what the components read from LocalTheme.
+    val drawn = remember(theme, fontFamily) { if (fontFamily == null) theme else theme.drawnIn(fontFamily) }
+    val colors = drawn.colors(mode)
+    val sizes = drawn.sizes(input)
     val platform = LocalViewConfiguration.current
     // Compose widens the area that reacts to a touch up to this size, whatever is drawn. Taking
     // it from the token makes every pressable part honor `targetMin` without changing its layout.
@@ -136,13 +145,14 @@ fun AcmeTheme(
     // A nested theme keeps an enclosing non-default text style (such as an Accordion body's),
     // while still adopting the new theme's body style when no inner component overrode it.
     val textStyle = if (!LocalThemed.current || LocalTextStyle.current == LocalTheme.current.typography.body) {
-        theme.typography.body
+        drawn.typography.body
     } else {
         LocalTextStyle.current
     }
     CompositionLocalProvider(
         LocalThemed provides true,
-        LocalTheme provides theme,
+        LocalTheme provides drawn,
+        LocalFontFamily provides fontFamily,
         LocalMode provides mode,
         LocalInput provides input,
         LocalColors provides colors,
@@ -156,6 +166,39 @@ fun AcmeTheme(
             backgroundColor = colors.accentSubtle,
         ),
         content = content,
+    )
+}
+
+/** The family of the closest [AcmeTheme], or none for the platform's font. */
+internal val LocalFontFamily = staticCompositionLocalOf<FontFamily?> { null }
+
+/** This theme with every type role drawn in [family]. */
+private fun Theme.drawnIn(family: FontFamily): Theme {
+    fun TextStyle.inFamily() = copy(fontFamily = family)
+    val type = typography
+    return Theme(
+        light = light,
+        dark = dark,
+        pointer = pointer,
+        touch = touch,
+        space = space,
+        radius = radius,
+        border = border,
+        focus = focus,
+        font = font,
+        typography = TypographyTokens(
+            display = type.display.inFamily(),
+            title = type.title.inFamily(),
+            heading = type.heading.inFamily(),
+            body = type.body.inFamily(),
+            bodyStrong = type.bodyStrong.inFamily(),
+            label = type.label.inFamily(),
+            detail = type.detail.inFamily(),
+            footnote = type.footnote.inFamily(),
+        ),
+        motion = motion,
+        shadow = shadow,
+        glass = glass,
     )
 }
 

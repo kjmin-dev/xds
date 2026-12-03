@@ -15,7 +15,7 @@ use std::thread;
 use serde_json::Value;
 use tempfile::TempDir;
 
-use crate::commands::{self, AddArgs, CreateArgs, MERGE_SUFFIX, ThemeArgs};
+use crate::commands::{self, AddArgs, CreateArgs, MERGE_SUFFIX, RemoveArgs, ThemeArgs};
 use crate::error::Error;
 use crate::inspect::{self, COMPONENTS_PATH, Location};
 use crate::manifest::{TEMPLATE_ONLY, Target, is_under, manifest};
@@ -40,6 +40,7 @@ const TEMPLATE_ONLY_PATHS: &[&str] = &[
     "cli",
     "npm",
     "install.sh",
+    "install.ps1",
     "template.json",
     "README.ko.md",
     "CONTRIBUTING.md",
@@ -2001,6 +2002,144 @@ fn add_needs_a_project_and_a_known_target() {
         dry_run: false,
     };
     commands::add(&args, Out::plain()).unwrap_err();
+}
+
+// ---------------------------------------------------------------- remove
+
+fn remove_args(directory: &Path, targets: &[&str], dry_run: bool) -> RemoveArgs {
+    RemoveArgs {
+        targets: targets.iter().map(|target| (*target).to_owned()).collect(),
+        project: Some(directory.to_path_buf()),
+        dry_run,
+    }
+}
+
+#[test]
+fn removing_a_target_gives_the_project_that_create_would_have() {
+    for (kept, removed) in [
+        (WEB, DESKTOP),
+        (DESKTOP, MOBILE),
+        (KOTLIN, WEB),
+        (MOBILE, KOTLIN),
+        (WEB, SOLID),
+        (SOLID, VUE),
+        (SVELTE, WEB),
+        (WEB, FLUTTER),
+    ] {
+        let (_temp, shrunk) = project(&[kept, removed]);
+        commands::remove(&remove_args(&shrunk, &[removed], false), Out::plain())
+            .expect("remove succeeds");
+        let (_temp, fresh) = project(&[kept]);
+
+        let tree = read_tree(&shrunk);
+        assert!(
+            !tree.keys().any(|path| path.ends_with(MERGE_SUFFIX)),
+            "{kept} - {removed}: nothing to merge"
+        );
+        let fresh = read_tree(&fresh);
+        assert_eq!(
+            tree.keys().collect::<Vec<_>>(),
+            fresh.keys().collect::<Vec<_>>(),
+            "{kept} - {removed}: the same files"
+        );
+        for (path, contents) in &fresh {
+            assert!(
+                &tree[path] == contents,
+                "{kept} - {removed}: {path} differs"
+            );
+        }
+        // The directories the target alone was made of are gone, not left empty.
+        let target = manifest().target(removed).expect("a target");
+        for path in &target.paths {
+            if !manifest()
+                .select(&[kept.to_owned()])
+                .unwrap()
+                .iter()
+                .any(|other| {
+                    other
+                        .paths
+                        .iter()
+                        .any(|own| is_under(own, path) || is_under(path, own))
+                })
+            {
+                assert!(
+                    !shrunk.join(path).exists(),
+                    "{kept} - {removed}: {path} is left"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn remove_keeps_what_the_project_changed() {
+    let (_temp, directory) = project(&[WEB, KOTLIN]);
+    let own = directory.join("kotlin/README.md");
+    fs::write(&own, "Our notes\n").expect("writable");
+    let mise = directory.join("mise.toml");
+    let edited = format!(
+        "{}\n[tasks.mine]\nrun = \"echo mine\"\n",
+        fs::read_to_string(&mise).expect("mise.toml")
+    );
+    fs::write(&mise, &edited).expect("writable");
+    // A generated file holds the project's tokens, not the template's: it goes all the same.
+    let outputs = build_outputs(&read_tree(&directory));
+    let generated = directory.join(&outputs["kotlin"]);
+    fs::write(&generated, "// the project's tokens\n").expect("writable");
+
+    // A dry run says the same and writes nothing.
+    let before = read_tree(&directory);
+    let planned = commands::remove(&remove_args(&directory, &[KOTLIN], true), Out::plain())
+        .expect("a dry run");
+    assert!(read_tree(&directory) == before, "a dry run writes nothing");
+
+    let result = commands::remove(&remove_args(&directory, &[KOTLIN], false), Out::plain())
+        .expect("remove succeeds");
+    assert_eq!(planned["deleted"], result["deleted"]);
+    assert_eq!(result["kept"], serde_json::json!(["kotlin/README.md"]));
+    assert_eq!(fs::read_to_string(&own).expect("kept"), "Our notes\n");
+    assert!(!generated.exists());
+    assert!(!directory.join("kotlin/settings.gradle.kts").exists());
+
+    let tree = read_tree(&directory);
+    let (_temp, fresh) = project(&[WEB]);
+    let fresh = read_tree(&fresh);
+    assert_eq!(text(&tree, "mise.toml"), edited);
+    assert_eq!(
+        text(&tree, &format!("mise.toml{MERGE_SUFFIX}")),
+        text(&fresh, "mise.toml")
+    );
+    assert!(!build_outputs(&tree).contains_key("kotlin"));
+    let record: Record = serde_json::from_str(&text(&tree, RECORD)).expect("a valid record");
+    assert_eq!(record.targets, [WEB]);
+}
+
+#[test]
+fn remove_refuses_what_would_leave_a_broken_project() {
+    let (_temp, directory) = project(&[WEB, "desktop-electron"]);
+    let before = read_tree(&directory);
+    for (targets, message) in [
+        (vec![KOTLIN], "has no kotlin-compose"),
+        (vec![WEB, "desktop-electron"], "at least one target"),
+        (vec![WEB], "desktop-electron runs web-react"),
+        (vec!["web-angular"], "no target"),
+    ] {
+        let error = commands::remove(&remove_args(&directory, &targets, false), Out::plain())
+            .expect_err("refused");
+        assert!(error.to_string().contains(message), "{targets:?}: {error}");
+        assert!(
+            read_tree(&directory) == before,
+            "{targets:?} wrote something"
+        );
+    }
+    commands::remove(
+        &remove_args(&directory, &["desktop-electron"], false),
+        Out::plain(),
+    )
+    .expect("a shell goes on its own");
+    let record = Record::read(&directory).expect("a record");
+    assert_eq!(record.targets, [WEB]);
+    assert!(record.wraps.is_empty());
 }
 
 // ---------------------------------------------------------------- themes

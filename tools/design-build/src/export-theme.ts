@@ -25,11 +25,16 @@ import {
   emitTypeScriptTheme,
 } from "./emit.ts";
 import type { Model } from "./model.ts";
-import { deprecationWarnings, readContract, themeModel } from "./theme-contract.ts";
+import {
+  deprecationWarnings,
+  reactNativeFonts,
+  readContract,
+  themeModel,
+} from "./theme-contract.ts";
 
 const [directory, file, cliVersion, name, format, first, second] = process.argv.slice(2);
 
-function emit(model: Model, source: string): string {
+function emit(model: Model, source: string, input: unknown): string {
   switch (format) {
     case "css":
       return emitThemeCss(model, {
@@ -48,7 +53,12 @@ function emit(model: Model, source: string): string {
       });
     case "react-native":
       if (!first) throw new Error("expected the module that exports the Theme type");
-      return emitTypeScriptTheme(model, { name: name ?? "", source, importFrom: first });
+      return emitTypeScriptTheme(model, {
+        name: name ?? "",
+        source,
+        importFrom: first,
+        fonts: reactNativeFonts(input),
+      });
     case "gpui":
       if (!first) throw new Error("expected the path of the token types");
       return emitRustTheme(model, { name: name ?? "", source, tokensPath: first });
@@ -69,7 +79,7 @@ try {
   const failures = checkContrast(model);
   const warnings = deprecationWarnings(input, contract);
   const ok = failures.length === 0;
-  const output = ok ? emit(model, basename(file)) : undefined;
+  const output = ok ? emit(model, basename(file), input) : undefined;
   console.log(
     JSON.stringify({
       version: contract.version,

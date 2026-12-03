@@ -973,6 +973,32 @@ fn exports_a_checked_theme_as_a_typescript_value_for_the_library_or_a_project() 
         written.contains("import type { Theme } from \"@orbit/tokens\";"),
         "{written}"
     );
+    assert!(!written.contains("Fonts"), "{written}");
+
+    // The fonts the app loaded, named by the file, are written beside the theme.
+    let file = serde_json::json!({
+        "version": version,
+        "preset": "ocean",
+        "react-native": { "fonts": { "regular": "Inter_400Regular", "bold": "Inter_700Bold" } },
+    });
+    fs::write(&theme, file.to_string()).unwrap();
+    for directory in [temp.path(), project.as_path()] {
+        let (output, stdout, stderr) = run(xds()
+            .current_dir(directory)
+            .args(["export-theme", "--format", "react-native"])
+            .arg(&theme));
+        assert!(output.status.success(), "{stderr}");
+        assert!(
+            stdout.contains("export const brandFonts = {\n  \"regular\": \"Inter_400Regular\",\n  \"bold\": \"Inter_700Bold\"\n} as const;"),
+            "{stdout}"
+        );
+    }
+    let (output, stdout, stderr) = run(xds()
+        .current_dir(temp.path())
+        .args(["export-theme", "--format", "css"])
+        .arg(&theme));
+    assert!(output.status.success(), "{stderr}");
+    assert!(!stdout.contains("Inter"), "{stdout}");
 }
 
 #[test]

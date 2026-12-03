@@ -61,7 +61,8 @@ function knownKeys(values: object, allowed: string[], label: string) {
 }
 
 function overrides(file: Record<string, unknown>, contract: Contract) {
-  knownKeys(file, ["version", "preset", ...SECTIONS], "theme");
+  knownKeys(file, ["version", "preset", ...SECTIONS, REACT_NATIVE], "theme");
+  reactNativeFonts(file);
   if (file.version !== contract.version) {
     throw new TokenError(`theme.version must match the contract version "${contract.version}"`);
   }
@@ -89,6 +90,51 @@ function overrides(file: Record<string, unknown>, contract: Contract) {
     sections[section] = changes;
   }
   return sections;
+}
+
+/**
+ * The section of a theme file that only React Native reads. Its `fonts` are what the app gives
+ * the theme provider's `fonts`: the names the app loaded its font files under, which no token can
+ * hold. A token's `font.family.sans` names families, as CSS, GPUI and Flutter find them by name;
+ * React Native finds a font only by the name it was loaded under, and a font loaded a file at a
+ * time, as `expo-font` loads it, is a family of its own per weight. So the names are not tokens
+ * the contract lists for every client, and `xds export-theme --format react-native` writes them
+ * beside the theme rather than into it, where the provider's `fonts` keep working as they do.
+ */
+const REACT_NATIVE = "react-native";
+
+/** The weights of the type roles, by the names React Native's `fonts` gives them. */
+const FONT_WEIGHTS = ["regular", "medium", "semibold", "bold"] as const;
+
+export type ReactNativeFonts =
+  | string
+  | ({ regular: string } & Partial<Record<(typeof FONT_WEIGHTS)[number], string>>);
+
+/** The `fonts` of a theme file's React Native section, checked, if it has one. */
+export function reactNativeFonts(input: unknown): ReactNativeFonts | undefined {
+  const file = object(input, "theme");
+  if (!Object.hasOwn(file, REACT_NATIVE)) return undefined;
+  const section = object(file[REACT_NATIVE], REACT_NATIVE);
+  knownKeys(section, ["fonts"], REACT_NATIVE);
+  if (!Object.hasOwn(section, "fonts")) return undefined;
+  const fonts = section.fonts;
+  const name = (value: unknown, label: string) => {
+    if (typeof value !== "string" || value.trim() === "")
+      throw new TokenError(`${label} must be the name a font was loaded under`);
+    return value;
+  };
+  if (typeof fonts === "string") return name(fonts, `${REACT_NATIVE}.fonts`);
+  const weights = object(fonts, `${REACT_NATIVE}.fonts`);
+  knownKeys(weights, [...FONT_WEIGHTS], `${REACT_NATIVE}.fonts`);
+  // A weight left out is drawn in `regular`, so `regular` is the one a theme must name.
+  if (!Object.hasOwn(weights, "regular"))
+    throw new TokenError(`${REACT_NATIVE}.fonts must name the regular face`);
+  const checked: Record<string, string> = {};
+  for (const weight of FONT_WEIGHTS) {
+    if (Object.hasOwn(weights, weight))
+      checked[weight] = name(weights[weight], `${REACT_NATIVE}.fonts.${weight}`);
+  }
+  return checked as ReactNativeFonts;
 }
 
 /**

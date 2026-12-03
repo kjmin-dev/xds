@@ -422,6 +422,19 @@ test("a theme as a TypeScript module has the default theme's groups, under its o
   const groups = project.match(/export const defaultTheme = \{ (.*) \} as const;/)?.[1];
   assert.deepEqual(Object.keys(parsed).join(", "), groups);
   assert.equal((parsed.radius as { md: number }).md, 10);
+  assert.doesNotMatch(module, /Fonts/);
+  // A theme file's fonts for React Native are written beside the theme, as the provider takes them.
+  const withFonts = emitTypeScriptTheme(model, {
+    name: "ocean-2",
+    source: "ocean.json",
+    importFrom: "@xds/react-native",
+    fonts: { regular: "Inter_400Regular", bold: "Inter_700Bold" },
+  });
+  assert.ok(withFonts.startsWith(module.slice(0, -1)));
+  assert.match(
+    withFonts,
+    /\nexport const ocean2Fonts = \{\n {2}"regular": "Inter_400Regular",\n {2}"bold": "Inter_700Bold"\n\} as const;\n$/,
+  );
   assert.throws(
     () => emitTypeScriptTheme(model, { name: "Ocean", source: "x", importFrom: "a" }),
     TokenError,

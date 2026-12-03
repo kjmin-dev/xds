@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Theme files** — A theme file can name the fonts a React Native app loaded, by weight, under `react-native` (`"react-native": { "fonts": { "regular": "Inter_400Regular", "bold": "Inter_700Bold" } }`), and `xds export-theme --format react-native` writes them as `<name>Fonts` beside `<name>Theme`, for `<XdsTheme theme={brandTheme} fonts={brandFonts}>`. They are not tokens: a token's `font.family.sans` names families as the web, GPUI and Flutter find them by name, while React Native finds a font only by the name each file was loaded under. `xds check-theme` checks the section, and the other formats leave it out. The version check is unchanged, so an older CLI refuses such a file as it refuses any other of a newer contract.
+
 ## 1.1.0
 
 - **React Native library** — `@xds/react-native` 1.0.1 was not published: its release check failed on the emulator's status bar, not on the library (#91), and every other channel published 1.0.1. 1.1.0 is the first `@xds/react-native` with 1.0.1's change below, the native module that says the release's version (#87).

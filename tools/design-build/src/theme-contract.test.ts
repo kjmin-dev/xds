@@ -6,9 +6,11 @@ import { test } from "node:test";
 import { isRecord, loadModel } from "./model.ts";
 import {
   checkTheme,
+  reactNativeFonts,
   readContract,
   themeContract,
   themeModel,
+  themeOverrides,
   writeThemeTokens,
 } from "./theme-contract.ts";
 import { applyTheme } from "./themes.ts";
@@ -115,10 +117,26 @@ test("malformed themes identify the bad section, token, type, alias or version",
     [{ values: { "font.weight.medium": "{glass.saturation}" } }, /fontWeight.*number/],
     [{ values: { "glass.blur": { value: Infinity, unit: "px" } } }, /glass.blur/],
     [{ dark: { "color.text.primary": "{color.text.primary}" } }, /refers to itself/],
+    [{ "react-native": { font: "Inter" } }, /react-native: unknown key "font"/],
+    [{ "react-native": { fonts: "" } }, /react-native\.fonts must be the name/],
+    [{ "react-native": { fonts: { bold: "Inter-Bold" } } }, /must name the regular face/],
+    [{ "react-native": { fonts: { regular: "Inter", heavy: "Inter-Black" } } }, /"heavy"/],
+    [{ "react-native": { fonts: { regular: "Inter", bold: 700 } } }, /fonts\.bold must be/],
   ];
   for (const [fields, message] of cases) {
     await assert.rejects(checkTheme(root, { ...partial, ...fields }, contract), message);
   }
+});
+
+test("a theme file names the fonts a React Native app loaded, which only React Native reads", async () => {
+  const fonts = { regular: "Inter_400Regular", bold: "Inter_700Bold" };
+  const file = { ...partial, "react-native": { fonts } };
+  assert.deepEqual(reactNativeFonts(file), fonts);
+  assert.equal(reactNativeFonts({ ...partial, "react-native": { fonts: "Georgia" } }), "Georgia");
+  assert.equal(reactNativeFonts(partial), undefined);
+  // The other clients' checks and builds take the file as they take it without the section.
+  assert.equal((await checkTheme(root, file, contract)).ok, true);
+  assert.deepEqual(themeOverrides(file, contract), themeOverrides(partial, contract));
 });
 
 test("ramp files must provide exactly the preset's steps", async () => {

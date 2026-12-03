@@ -95,6 +95,16 @@ const [loaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold
 
 Every type role is drawn in the family of its weight, and a weight left out takes `regular`, so the text inside the components (a Button's label, a ListRow's title, a sheet's title, a field's input) is in the app's typeface. A theme inside another keeps the fonts of the one around it unless it is given its own. The app loads the files: the library cannot.
 
+A [theme file](cli.md#xds-check-theme-file) can name them too, in a section of its own beside `version` and `preset`, so that a theme and its fonts travel together. Its `fonts` take the same values as the prop: one name, or one per weight with `regular` required. They are the names the app loads the files under, which is why they are not tokens: `font.family.sans` names families as the web, GPUI and Flutter find them, and only React Native needs a name for each file. The other clients' formats leave the section out.
+
+```json
+"react-native": {
+  "fonts": { "regular": "Inter_400Regular", "semibold": "Inter_600SemiBold", "bold": "Inter_700Bold" }
+}
+```
+
+`xds export-theme brand.json --format react-native -o brand.ts` then writes `brandFonts` beside `brandTheme`, and the app gives both: `<XdsTheme theme={brandTheme} fonts={brandFonts}>`.
+
 ### Defaults
 
 ```tsx

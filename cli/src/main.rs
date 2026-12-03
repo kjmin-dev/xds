@@ -75,7 +75,7 @@ enum Command {
     Contrast(ContrastArgs),
     /// Check a theme file against the token contract and every contrast requirement
     CheckTheme(check_theme::Args),
-    /// Check a theme file, then write it as a stylesheet that applies it to part of a web page
+    /// Check a theme file, then write it for a client: a stylesheet for the web, or a theme value for Compose, React Native, GPUI or Flutter
     ExportTheme(check_theme::ExportArgs),
     /// Check a project: its record, its tokens, and whether the generated files are current
     Doctor(DoctorArgs),

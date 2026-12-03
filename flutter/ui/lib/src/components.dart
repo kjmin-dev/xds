@@ -7,6 +7,7 @@ export 'fields.dart' show TextField, SearchField;
 export 'icon.dart' show Icon, IconSize;
 export 'indicators.dart';
 export 'labels.dart' show BuiltInLabels, ComponentLabels, Labels;
+export 'link.dart';
 export 'sections.dart';
 export 'slider.dart' show Slider;
 export 'text.dart';

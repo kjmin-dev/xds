@@ -12,6 +12,7 @@ mod date_picker;
 mod date_range_picker;
 mod defaults;
 mod labels;
+mod link;
 mod navigation;
 mod overlays;
 mod preview;
@@ -36,6 +37,7 @@ pub use defaults::{
     TextDefaults, ThumbnailDefaults, defaults, set_defaults,
 };
 pub use labels::{Labels, labels, set_labels};
+pub use link::Link;
 pub use navigation::{Sidebar, SidebarItem, SidebarSection};
 pub use overlays::{
     Dialog, Menu, MenuAlign, MenuItem, Select, SelectOption, Toast, Tooltip, TooltipPlacement,

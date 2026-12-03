@@ -147,6 +147,10 @@ final class ColorTokens {
     required this.chipSelectedText,
     required this.chipDisabledBackground,
     required this.chipDisabledText,
+    required this.linkText,
+    required this.linkTextHover,
+    required this.linkTextPressed,
+    required this.linkDisabledText,
     required this.tabsBorder,
     required this.tabsText,
     required this.tabsTextHover,
@@ -407,6 +411,11 @@ final class ColorTokens {
   final Color chipSelectedText;
   final Color chipDisabledBackground;
   final Color chipDisabledText;
+  /// An inline link: accent-colored and underlined, so it does not depend on color alone.
+  final Color linkText;
+  final Color linkTextHover;
+  final Color linkTextPressed;
+  final Color linkDisabledText;
   /// The hairline the tabs stand on.
   final Color tabsBorder;
   final Color tabsText;
@@ -667,6 +676,10 @@ final class ColorTokens {
     ('chip-selected-text', chipSelectedText),
     ('chip-disabled-background', chipDisabledBackground),
     ('chip-disabled-text', chipDisabledText),
+    ('link-text', linkText),
+    ('link-text-hover', linkTextHover),
+    ('link-text-pressed', linkTextPressed),
+    ('link-disabled-text', linkDisabledText),
     ('tabs-border', tabsBorder),
     ('tabs-text', tabsText),
     ('tabs-text-hover', tabsTextHover),
@@ -1286,6 +1299,10 @@ const defaultTheme = ThemeTokens(
     chipSelectedText: Color(0xFF18181C),
     chipDisabledBackground: Color(0xFFECECF0),
     chipDisabledText: Color(0xFFA9A9B4),
+    linkText: Color(0xFF4F46E5),
+    linkTextHover: Color(0xFF4338CA),
+    linkTextPressed: Color(0xFF3730A3),
+    linkDisabledText: Color(0xFFA9A9B4),
     tabsBorder: Color(0xFFE2E2E8),
     tabsText: Color(0xFF5C5C66),
     tabsTextHover: Color(0xFF18181C),
@@ -1502,6 +1519,10 @@ const defaultTheme = ThemeTokens(
     chipSelectedText: Color(0xFFF5F5F7),
     chipDisabledBackground: Color(0xFF2C2C33),
     chipDisabledText: Color(0xFF5C5C66),
+    linkText: Color(0xFFA5B4FC),
+    linkTextHover: Color(0xFFC7D2FE),
+    linkTextPressed: Color(0xFFE0E7FF),
+    linkDisabledText: Color(0xFF5C5C66),
     tabsBorder: Color(0xFF2C2C33),
     tabsText: Color(0xFFA9A9B4),
     tabsTextHover: Color(0xFFF5F5F7),

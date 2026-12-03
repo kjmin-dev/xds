@@ -186,6 +186,11 @@ pub struct Colors {
     pub chip_selected_text: Color,
     pub chip_disabled_background: Color,
     pub chip_disabled_text: Color,
+    /// An inline link: accent-colored and underlined, so it does not depend on color alone.
+    pub link_text: Color,
+    pub link_text_hover: Color,
+    pub link_text_pressed: Color,
+    pub link_disabled_text: Color,
     /// The hairline the tabs stand on.
     pub tabs_border: Color,
     pub tabs_text: Color,
@@ -312,7 +317,7 @@ pub struct Colors {
 
 impl Colors {
     /// Every color with its token name, in token order. For screens that list the colors.
-    pub const fn entries(&self) -> [(&'static str, Color); 214] {
+    pub const fn entries(&self) -> [(&'static str, Color); 218] {
         [
             ("scrim", self.scrim),
             ("background-base", self.background_base),
@@ -449,6 +454,10 @@ impl Colors {
             ("chip-selected-text", self.chip_selected_text),
             ("chip-disabled-background", self.chip_disabled_background),
             ("chip-disabled-text", self.chip_disabled_text),
+            ("link-text", self.link_text),
+            ("link-text-hover", self.link_text_hover),
+            ("link-text-pressed", self.link_text_pressed),
+            ("link-disabled-text", self.link_disabled_text),
             ("tabs-border", self.tabs_border),
             ("tabs-text", self.tabs_text),
             ("tabs-text-hover", self.tabs_text_hover),
@@ -900,6 +909,10 @@ pub const DEFAULT_THEME: Theme = Theme {
         chip_selected_text: Color::rgba(24, 24, 28, 1.0),
         chip_disabled_background: Color::rgba(236, 236, 240, 1.0),
         chip_disabled_text: Color::rgba(169, 169, 180, 1.0),
+        link_text: Color::rgba(79, 70, 229, 1.0),
+        link_text_hover: Color::rgba(67, 56, 202, 1.0),
+        link_text_pressed: Color::rgba(55, 48, 163, 1.0),
+        link_disabled_text: Color::rgba(169, 169, 180, 1.0),
         tabs_border: Color::rgba(226, 226, 232, 1.0),
         tabs_text: Color::rgba(92, 92, 102, 1.0),
         tabs_text_hover: Color::rgba(24, 24, 28, 1.0),
@@ -1116,6 +1129,10 @@ pub const DEFAULT_THEME: Theme = Theme {
         chip_selected_text: Color::rgba(245, 245, 247, 1.0),
         chip_disabled_background: Color::rgba(44, 44, 51, 1.0),
         chip_disabled_text: Color::rgba(92, 92, 102, 1.0),
+        link_text: Color::rgba(165, 180, 252, 1.0),
+        link_text_hover: Color::rgba(199, 210, 254, 1.0),
+        link_text_pressed: Color::rgba(224, 231, 255, 1.0),
+        link_disabled_text: Color::rgba(92, 92, 102, 1.0),
         tabs_border: Color::rgba(44, 44, 51, 1.0),
         tabs_text: Color::rgba(169, 169, 180, 1.0),
         tabs_text_hover: Color::rgba(245, 245, 247, 1.0),

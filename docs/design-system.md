@@ -258,6 +258,7 @@ Every platform exposes the same component names, variants, sizes, and tones.
 
 | IconButton | icon, label. variant and size as Button. selected, disabled, loading | A square with Button's corner, colors, and states. `label` is required, since there is no visible text. Pair it with a Tooltip where a pointer is used |
 | Chip | label, iconStart, selected, disabled | A pill that filters what is shown. A selected chip is tinted, outlined, and marked with a check |
+| Link | label, href, onPress, external, disabled | Text that takes the person somewhere, in a sentence or on its own. Always underlined in the accent color, so it does not depend on color alone. An external link opens outside the app and shows the external-link icon. Use a Button for an action that changes something |
 | ChipBar | label, chips | One row of chips that scrolls sideways and never wraps. It holds no state |
 | Tabs | items (value, label, icon), value, label, fullWidth | Switches between views inside one screen. The selected tab has a bar under it. Use SegmentedControl for two to four short modes |
 | Menu | trigger, items (label, icon, danger, disabled, selected, or a separator), label, align | A popup under the trigger for pointer input, and a bottom sheet of rows for touch. Choosing an item closes it |

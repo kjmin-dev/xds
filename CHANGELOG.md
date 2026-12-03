@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Link** — A new component on every client: text that takes the person somewhere, underlined in the accent color (`color.link`), with hover, pressed and disabled colors, `href` opened by the browser or the system (Flutter calls `onPress`, where the app opens it), and `external`, which opens outside the app and shows the external-link icon. It is in every design preview, in the behavior checks of the web libraries, and in the A2UI catalog.
+
 ## 1.1.0
 
 - **React Native library** — `@xds/react-native` 1.0.1 was not published: its release check failed on the emulator's status bar, not on the library (#91), and every other channel published 1.0.1. 1.1.0 is the first `@xds/react-native` with 1.0.1's change below, the native module that says the release's version (#87).

@@ -15,6 +15,7 @@ import {
   controls,
   dialog,
   emptyState,
+  links,
   list,
   media,
   menu,
@@ -29,10 +30,14 @@ import { colorSpecimens, iconSpecimens, spaceSpecimens, typographySpecimens } fr
 
 type Content = (open: Overlay | undefined) => readonly Child<DesignState>[];
 
+// Links after the type styles, since a link takes the type of the text around it.
+const typography = () => [...typographySpecimens(), ...links()];
+
 // The titles keep their literal types here, so that page.ts can only name a section that exists.
+// Each entry stays `["Title", name],` on one line: the documentation site reads them so.
 const sections = [
   ["Colors", colorSpecimens],
-  ["Typography", typographySpecimens],
+  ["Typography", typography],
   ["Space, radius, size", spaceSpecimens],
   ["Icons", iconSpecimens],
   ["Buttons", buttons],
@@ -107,6 +112,7 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     dismissed: false,
     picked: true,
     opened: "Nothing opened yet.",
+    linked: "Nothing followed yet.",
     place: "messages",
     question: ["seats"],
     preferences: ["notifications", "language"],

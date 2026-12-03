@@ -122,6 +122,13 @@ export { type IconBaseProps, type IconName, type IconSize, iconClass } from "./i
 export { initials } from "./initials.ts";
 export { type ComponentLabels, DEFAULT_LABELS, mergeLabels } from "./labels.ts";
 export {
+  LINK_ICON,
+  LINK_PARTS,
+  type LinkBaseProps,
+  type LinkElement,
+  linkElement,
+} from "./link.ts";
+export {
   LIST_ROW_PARTS,
   type ListRowBaseProps,
   listRowClass,

@@ -71,7 +71,7 @@ private val ComponentColorGroups = setOf(
     "button", "field", "badge", "banner", "card", "switch", "checkbox", "radio", "segmented",
     "chip", "tabs", "menu", "dialog", "toast", "tooltip", "skeleton", "thumbnail", "sidebar",
     "empty", "accordion", "avatar", "progress", "slider", "list", "top", "tab", "sheet", "scrim",
-    "date",
+    "date", "link",
 )
 
 // The preview has to work without a network, so the picture it shows is part of the code: a
@@ -309,6 +309,23 @@ private fun TypographySection() {
         for ((name, style) in textRoles()) {
             Text("$name · 다람쥐 헌 쳇바퀴 Quick fox 123", style = style)
         }
+        // After the type roles, since a link takes the type of the text around it.
+        var followed by remember { mutableStateOf("Nothing followed yet.") }
+        Samples(gap = Space.s4) {
+            Link("Go to the buttons", onClick = { followed = "Followed the link." })
+            Link("example.com", href = "https://example.com", external = true)
+            Link("Not available yet", onClick = {}, enabled = false)
+        }
+        // A link cannot sit inside a run of Compose text, so the sentence is laid out as a row of
+        // its pieces, which wraps between them and not inside them.
+        FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
+            Text("By signing up you agree to the ")
+            Link("terms of service", onClick = { followed = "Opened the terms." })
+            Text(" and the ")
+            Link("privacy policy", href = "https://example.com/privacy", external = true)
+            Text(".")
+        }
+        Text(followed, style = Typography.detail, tone = TextTone.Secondary)
     }
 }
 

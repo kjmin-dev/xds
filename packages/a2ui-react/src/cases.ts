@@ -274,6 +274,46 @@ export const CASES: readonly Case[] = [
     ],
   },
   {
+    name: "links",
+    title: "Links",
+    description:
+      "A link that sends an action, an external one that opens its address in a new tab, and a disabled one.",
+    messages: [
+      surface("links"),
+      components("links", [
+        column("root", ["intro", "terms", "courier", "invoice"]),
+        { id: "intro", component: "Text", text: "The parcel is on its way." },
+        {
+          id: "terms",
+          component: "Link",
+          label: "Read the delivery terms",
+          onPress: event("terms"),
+        },
+        {
+          id: "courier",
+          component: "Link",
+          label: "Track it on the courier's site",
+          href: "https://example.com/track",
+          external: true,
+        },
+        {
+          id: "invoice",
+          component: "Link",
+          label: "Download the invoice",
+          disabled: true,
+          onPress: event("invoice"),
+        },
+      ]),
+    ],
+    screen: [
+      { role: "link", name: "Read the delivery terms" },
+      { role: "link", name: "Track it on the courier's site" },
+      { role: "link", name: "Download the invoice" },
+    ],
+    steps: [{ click: { role: "link", name: "Read the delivery terms" } }],
+    actions: [{ name: "terms", context: {} }],
+  },
+  {
     name: "settings",
     title: "Choices",
     description:

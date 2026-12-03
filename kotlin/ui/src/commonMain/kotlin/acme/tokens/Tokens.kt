@@ -195,6 +195,11 @@ interface Colors {
     val chipSelectedText: Color
     val chipDisabledBackground: Color
     val chipDisabledText: Color
+    /** An inline link: accent-colored and underlined, so it does not depend on color alone. */
+    val linkText: Color
+    val linkTextHover: Color
+    val linkTextPressed: Color
+    val linkDisabledText: Color
     /** The hairline the tabs stand on. */
     val tabsBorder: Color
     val tabsText: Color
@@ -455,6 +460,10 @@ interface Colors {
         "chip-selected-text" to chipSelectedText,
         "chip-disabled-background" to chipDisabledBackground,
         "chip-disabled-text" to chipDisabledText,
+        "link-text" to linkText,
+        "link-text-hover" to linkTextHover,
+        "link-text-pressed" to linkTextPressed,
+        "link-disabled-text" to linkDisabledText,
         "tabs-border" to tabsBorder,
         "tabs-text" to tabsText,
         "tabs-text-hover" to tabsTextHover,
@@ -1057,6 +1066,10 @@ private object DefaultLightColors : Colors {
     override val chipSelectedText = Color(0xFF18181C)
     override val chipDisabledBackground = Color(0xFFECECF0)
     override val chipDisabledText = Color(0xFFA9A9B4)
+    override val linkText = Color(0xFF4F46E5)
+    override val linkTextHover = Color(0xFF4338CA)
+    override val linkTextPressed = Color(0xFF3730A3)
+    override val linkDisabledText = Color(0xFFA9A9B4)
     override val tabsBorder = Color(0xFFE2E2E8)
     override val tabsText = Color(0xFF5C5C66)
     override val tabsTextHover = Color(0xFF18181C)
@@ -1274,6 +1287,10 @@ private object DefaultDarkColors : Colors {
     override val chipSelectedText = Color(0xFFF5F5F7)
     override val chipDisabledBackground = Color(0xFF2C2C33)
     override val chipDisabledText = Color(0xFF5C5C66)
+    override val linkText = Color(0xFFA5B4FC)
+    override val linkTextHover = Color(0xFFC7D2FE)
+    override val linkTextPressed = Color(0xFFE0E7FF)
+    override val linkDisabledText = Color(0xFF5C5C66)
     override val tabsBorder = Color(0xFF2C2C33)
     override val tabsText = Color(0xFFA9A9B4)
     override val tabsTextHover = Color(0xFFF5F5F7)

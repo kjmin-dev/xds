@@ -39,6 +39,7 @@ import {
   type IconName,
   type IconSize,
   type IsoDate,
+  Link,
   ListRow,
   MediaCard,
   Menu,
@@ -107,7 +108,7 @@ const kebab = (name: string) => name.replace(/[A-Z0-9]+/g, (match) => `-${match.
 
 /** Semantic colors by group. Component colors are shown by the components that use them. */
 const COMPONENT_COLORS =
-  /^(button|field|badge|banner|card|switch|checkbox|radio|segmented|avatar|progress|slider|listRow|topBar|tabBar|sheet|chip|tabs|menu|datePicker|dialog|toast|tooltip|skeleton|thumbnail|sidebar|emptyState|accordion)/;
+  /^(button|field|badge|banner|card|switch|checkbox|radio|segmented|avatar|progress|slider|listRow|topBar|tabBar|sheet|chip|tabs|menu|datePicker|dialog|toast|tooltip|skeleton|thumbnail|sidebar|emptyState|accordion|link)/;
 
 // The preview works offline, so its picture ships with it: a 16 by 16 gradient, scaled up.
 const PICTURE =
@@ -349,6 +350,14 @@ export default function Design() {
           {variant} · 다람쥐 헌 쳇바퀴 Quick fox 123
         </Text>
       ))}
+      <View style={styles.row}>
+        <Link label="Release notes" onPress={() => {}} />
+        <Link label="example.com" href="https://example.com" external />
+        <Link label="Archived page" disabled />
+      </View>
+      <Text variant="body">
+        Read the <Link label="privacy policy" onPress={() => {}} /> before you share your location.
+      </Text>
     </Section>,
 
     <Section key="sizes" title="Space, radius, size">

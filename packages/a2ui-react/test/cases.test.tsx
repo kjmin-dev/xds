@@ -144,7 +144,7 @@ test("every icon of the basic catalog has an xds icon", () => {
   expect(Object.keys(BASIC_ICONS).sort()).toEqual([...names].sort());
 });
 
-test("xds catalog sanitizes media URLs and rejects invalid dates and inverted ranges without crashing", async () => {
+test("xds catalog sanitizes media and link URLs and rejects invalid dates and inverted ranges without crashing", async () => {
   const processor = replay(
     {
       name: "safety",
@@ -167,7 +167,7 @@ test("xds catalog sanitizes media URLs and rejects invalid dates and inverted ra
                 id: "root",
                 component: "Column",
                 "@catalogId": basicCatalog.id,
-                children: ["avatar", "thumb", "picker", "range"],
+                children: ["avatar", "thumb", "link", "picker", "range"],
               },
               {
                 id: "avatar",
@@ -182,6 +182,13 @@ test("xds catalog sanitizes media URLs and rejects invalid dates and inverted ra
                 alt: "Cover",
                 // oxlint-disable-next-line eslint/no-script-url -- the address the sanitizer must refuse
                 src: "javascript:alert(2)",
+              },
+              {
+                id: "link",
+                component: "Link",
+                label: "Unsafe",
+                // oxlint-disable-next-line eslint/no-script-url -- the address the link must refuse
+                href: "javascript:alert(3)",
               },
               {
                 id: "picker",
@@ -210,6 +217,8 @@ test("xds catalog sanitizes media URLs and rejects invalid dates and inverted ra
   draw(processor);
   // Unsafe javascript: URLs must be stripped so no <img> with them is rendered.
   expect(document.querySelectorAll("img[src^='javascript:']").length).toBe(0);
+  // A link whose address is refused is still there, as one that only sends its action.
+  await expect.element(find({ role: "link", name: "Unsafe" })).not.toHaveAttribute("href");
   await expect.element(find({ role: "button", name: "Choose a day Due" })).toBeInTheDocument();
   await expect.element(find({ role: "button", name: "Choose dates Stay" })).toBeInTheDocument();
 });

@@ -15,9 +15,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -243,5 +248,47 @@ class ComponentBehaviorTest {
         assertEquals(family, outer?.fontFamily)
         assertEquals(family, nested?.fontFamily)
         assertEquals(null, plain?.fontFamily)
+    }
+
+    @Test
+    fun linkOpensItsAddressAndADisabledOneDoesNothing() {
+        val opened = mutableListOf<String>()
+        val handler = object : UriHandler {
+            override fun openUri(uri: String) {
+                opened += uri
+            }
+        }
+        var clicks = 0
+        var enabled by mutableStateOf(true)
+        var size = IntSize.Zero
+        val scene = render {
+            AcmeTheme(Mode.Light, Input.Pointer) {
+                CompositionLocalProvider(LocalUriHandler provides handler) {
+                    Box(Modifier.onSizeChanged { size = it }) {
+                        Link("example.com", href = "https://example.com", onClick = { clicks++ }, external = true, enabled = enabled)
+                    }
+                }
+            }
+        }
+        fun click() {
+            val center = Offset(size.width / 2f, size.height / 2f)
+            scene.sendPointerEvent(PointerEventType.Press, center)
+            scene.sendPointerEvent(PointerEventType.Release, center)
+            scene.render().close()
+        }
+        try {
+            assertTrue(size.width > 0 && size.height > 0, "Link has no size: $size")
+            click()
+            assertEquals(listOf("https://example.com"), opened)
+            assertEquals(1, clicks)
+
+            enabled = false
+            scene.render().close()
+            click()
+            assertEquals(listOf("https://example.com"), opened, "A disabled link opened its address")
+            assertEquals(1, clicks, "A disabled link was pressed")
+        } finally {
+            scene.close()
+        }
     }
 }

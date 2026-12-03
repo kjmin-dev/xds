@@ -1564,6 +1564,96 @@
       }
     },
     {
+      "name": "Link",
+      "purpose": "Text that takes the person somewhere: another view of the app, a page or a site. In a sentence or on its own; underlined in the accent color, so it does not depend on color alone.",
+      "options": {
+        "fields": [
+          "label",
+          "href"
+        ],
+        "flags": [
+          "external",
+          "disabled"
+        ]
+      },
+      "states": [
+        "hover",
+        "pressed",
+        "focus",
+        "disabled"
+      ],
+      "accessibility": "A link, named by its text. An external one opens outside the app (a new tab on the web, the browser elsewhere) and shows the external-link icon after its text.",
+      "tokens": [
+        "color.link"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Link.tsx",
+          "symbol": "Link"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Link.tsx",
+          "symbol": "Link"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Link.vue",
+          "symbol": "Link"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Link.svelte",
+          "symbol": "Link"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/link.rs",
+          "symbol": "Link"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Link.tsx",
+          "symbol": "Link"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Link.kt",
+          "symbol": "Link"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/link.dart",
+          "symbol": "Link"
+        }
+      },
+      "differences": [
+        {
+          "option": "href",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "desktop-gpui",
+            "mobile-react-native",
+            "kotlin-compose"
+          ],
+          "kind": "only",
+          "note": "The link opens `href` itself: the browser follows it, and the other clients hand it to the system (`cx.open_url`, `Linking.openURL`, `LocalUriHandler`). Flutter has no way to open an address without a plugin, so a Flutter link only calls `onPress`, where the app opens it."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "href": {
+            "type": "string",
+            "description": "The address the link opens. Leave it out for a link that only sends `onPress`."
+          },
+          "onPress": {
+            "type": "action",
+            "description": "Sent when the link is pressed."
+          }
+        }
+      }
+    },
+    {
       "name": "ChipBar",
       "purpose": "A row of chips that scrolls sideways when it does not fit, and never wraps.",
       "options": {

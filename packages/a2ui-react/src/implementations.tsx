@@ -29,6 +29,7 @@ import {
   EmptyState,
   Icon,
   IconButton,
+  Link,
   ListRow,
   MediaCard,
   Menu,
@@ -89,6 +90,21 @@ function children(buildChild: BuildChild, list: ChildList | undefined): ReactNod
 /** An action, called the way a component calls its handler. */
 const send = (action: (() => Promise<void>) | undefined) =>
   action === undefined ? undefined : () => void action();
+
+/**
+ * An address the agent gave a link, if it has a scheme that A2UI's own `openUrl` opens. Any
+ * other is dropped, and the link only sends its action: a `javascript:` address would run in the
+ * app's page.
+ */
+const linkHref = (value: string | undefined) => {
+  if (value === undefined) return undefined;
+  try {
+    const url = new URL(value, location.href);
+    return ["http:", "https:", "mailto:", "tel:"].includes(url.protocol) ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+};
 
 /** A valid calendar day: rejects malformed strings and impossible dates like 2026-02-30. */
 const day = (value: string | undefined) => {
@@ -292,6 +308,16 @@ export const CORE_VIEWS: Views<CoreComponent> = {
       disabled={props.disabled}
       onPress={toggle(props)}
     />
+  ),
+  Link: ({ props }) => (
+    <Link
+      href={linkHref(props.href)}
+      external={props.external}
+      disabled={props.disabled}
+      onPress={send(props.onPress)}
+    >
+      {props.label}
+    </Link>
   ),
   ChipBar: ({ props, buildChild }) => (
     <ChipBar label={props.label ?? ""}>{children(buildChild, props.children)}</ChipBar>

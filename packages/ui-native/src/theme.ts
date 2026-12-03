@@ -90,6 +90,13 @@ export type Colors = Theme["colors"]["light"];
 export const ContentColor = createContext<string | undefined>(undefined);
 
 /**
+ * Whether a component is drawn inside the library's `Text`, where it takes the type style of the
+ * sentence around it. React Native's own answer to this is `unstable_` and react-native-web,
+ * which draws the documentation's examples, does not export it.
+ */
+export const InText = createContext(false);
+
+/**
  * Whether the menu that a button opens is open. A Menu sets it around its trigger, and the
  * button says so to a screen reader; outside a Menu a button opens nothing and says nothing.
  */

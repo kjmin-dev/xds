@@ -11,6 +11,7 @@ class Pressable extends StatefulWidget {
     this.focusNode,
     this.radius,
     this.minTarget = true,
+    this.alignment = AlignmentDirectional.centerStart,
   });
 
   final VoidCallback? onPressed;
@@ -18,6 +19,7 @@ class Pressable extends StatefulWidget {
   final FocusNode? focusNode;
   final BorderRadius? radius;
   final bool minTarget;
+  final AlignmentGeometry alignment;
 
   @override
   State<Pressable> createState() => _PressableState();
@@ -73,7 +75,7 @@ class _PressableState extends State<Pressable> {
                   minWidth: theme.sizes.targetMin,
                 ),
                 child: Align(
-                  alignment: AlignmentDirectional.centerStart,
+                  alignment: widget.alignment,
                   widthFactor: 1,
                   heightFactor: 1,
                   child: body,

@@ -1,5 +1,6 @@
 import 'package:acme_ui/src/components.dart' as ui;
 import 'package:acme_ui/src/icon.dart' show parseSvgPath;
+import 'package:acme_ui/src/navigation.dart' as nav;
 import 'package:acme_ui/src/slider.dart' show snapSlider;
 import 'package:acme_ui/tokens.dart';
 import 'package:flutter/services.dart';
@@ -277,4 +278,255 @@ void main() {
     await tester.pumpAndSettle();
     expect(opened, {'a', 'b'});
   });
+
+  testWidgets(
+    'text field preserves valid IME composing range and aligns multiline placeholder to top',
+    (tester) async {
+      var value = '한';
+      late StateSetter update;
+      await tester.pumpWidget(
+        screen(
+          StatefulBuilder(
+            builder: (context, setState) {
+              update = setState;
+              return ui.TextField(
+                label: 'Korean',
+                value: value,
+                onChanged: (next) => setState(() => value = next),
+              );
+            },
+          ),
+        ),
+      );
+      final editable = tester.widget<EditableText>(find.byType(EditableText));
+      editable.controller.value = const TextEditingValue(
+        text: '한',
+        selection: TextSelection.collapsed(offset: 1),
+        composing: TextRange(start: 0, end: 1),
+      );
+      // Matching rebuild keeps composing intact.
+      update(() {});
+      await tester.pump();
+      expect(
+        editable.controller.value.composing,
+        const TextRange(start: 0, end: 1),
+      );
+
+      // Transformed update where composing still fits keeps composing.
+      update(() => value = '하');
+      await tester.pump();
+      expect(editable.controller.value.text, '하');
+      expect(
+        editable.controller.value.composing,
+        const TextRange(start: 0, end: 1),
+      );
+
+      // Truncated update where composing no longer fits clears composing safely.
+      editable.controller.value = const TextEditingValue(
+        text: '한글입',
+        selection: TextSelection.collapsed(offset: 3),
+        composing: TextRange(start: 2, end: 3),
+      );
+      update(() => value = '한');
+      await tester.pump();
+      expect(editable.controller.value.text, '한');
+      expect(editable.controller.value.composing, TextRange.empty);
+
+      // Multiline placeholder aligns to the top of the editable field (line 1).
+      await tester.pumpWidget(
+        screen(
+          ui.TextField(
+            label: 'Bio',
+            value: '',
+            placeholder: 'Tell us about yourself',
+            multiline: true,
+            rows: 4,
+            onChanged: (_) {},
+          ),
+        ),
+      );
+      final fieldTop = tester.getTopLeft(find.byType(EditableText)).dy;
+      final placeholderTop = tester
+          .getTopLeft(find.text('Tell us about yourself'))
+          .dy;
+      expect((placeholderTop - fieldTop).abs(), lessThanOrEqualTo(2));
+    },
+  );
+
+  testWidgets(
+    'icon buttons center inside minTarget while switch stays start-aligned',
+    (tester) async {
+      await tester.pumpWidget(
+        screen(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  ui.IconButton(
+                    icon: IconName.x,
+                    label: 'Dismiss',
+                    size: ui.ControlSize.sm,
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+              ui.Switch(label: 'Alerts', checked: true, onChanged: (_) {}),
+            ],
+          ),
+        ),
+      );
+      final iconButton = find.byType(ui.IconButton);
+      final visualBox = find
+          .descendant(of: iconButton, matching: find.byType(Container))
+          .first;
+      expect(
+        tester.getCenter(visualBox).dx,
+        moreOrLessEquals(tester.getCenter(iconButton).dx),
+      );
+      expect(
+        tester.getCenter(visualBox).dy,
+        moreOrLessEquals(tester.getCenter(iconButton).dy),
+      );
+      final sw = find.byType(ui.Switch);
+      final switchRow = find.descendant(of: sw, matching: find.byType(Row));
+      expect(tester.getTopLeft(switchRow).dx, tester.getTopLeft(sw).dx);
+    },
+  );
+
+  testWidgets(
+    'tabs support Left/Right/Home/End navigation skipping disabled tabs and styling them disabled',
+    (tester) async {
+      var selected = 'one';
+      await tester.pumpWidget(
+        screen(
+          StatefulBuilder(
+            builder: (context, setState) => ui.Tabs(
+              label: 'Sections',
+              items: const [
+                ui.ChoiceOption('one', 'One'),
+                ui.ChoiceOption('two', 'Two', disabled: true),
+                ui.ChoiceOption('three', 'Three'),
+                ui.ChoiceOption('four', 'Four'),
+              ],
+              value: selected,
+              onChanged: (next) => setState(() => selected = next),
+            ),
+          ),
+        ),
+      );
+      final disabledText = tester.widget<Text>(find.text('Two'));
+      expect(disabledText.style?.color, defaultTheme.light.textDisabled);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      expect(selected, 'three');
+      await tester.sendKeyEvent(LogicalKeyboardKey.end);
+      await tester.pump();
+      expect(selected, 'four');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      expect(selected, 'one');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pump();
+      expect(selected, 'four');
+      await tester.sendKeyEvent(LogicalKeyboardKey.home);
+      await tester.pump();
+      expect(selected, 'one');
+    },
+  );
+
+  testWidgets(
+    'segmented control, banner, avatar stack, icon, and tab bar accessibility contracts hold',
+    (tester) async {
+      await tester.pumpWidget(
+        screen(
+          Column(
+            children: [
+              ui.SegmentedControl(
+                label: 'Density',
+                options: const [
+                  ui.ChoiceOption('a', 'Compact'),
+                  ui.ChoiceOption('b', 'Wide', disabled: true),
+                ],
+                value: 'a',
+                onChanged: (_) {},
+              ),
+              const ui.Banner(message: 'Info note', tone: ui.BannerTone.info),
+              const ui.Banner(
+                message: 'Check disk',
+                tone: ui.BannerTone.warning,
+              ),
+              const ui.AvatarStack(
+                people: [
+                  ui.AvatarPerson('Ada'),
+                  ui.AvatarPerson('Grace'),
+                  ui.AvatarPerson('Alan'),
+                ],
+                max: 1,
+              ),
+              const ui.Icon(IconName.star),
+              nav.TabBar(
+                label: 'Main navigation',
+                items: const [
+                  nav.TabBarItem(
+                    value: 'home',
+                    label: 'Home',
+                    icon: IconName.house,
+                  ),
+                  nav.TabBarItem(
+                    value: 'search',
+                    label: 'Search',
+                    icon: IconName.search,
+                  ),
+                ],
+                value: 'home',
+                onChanged: (_) {},
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(find.bySemanticsLabel('Density'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.text('Wide')).style?.color,
+        defaultTheme.light.textDisabled,
+      );
+      final banners = tester.widgetList<Semantics>(
+        find.descendant(
+          of: find.byType(ui.Banner),
+          matching: find.byWidgetPredicate(
+            (w) => w is Semantics && w.container,
+          ),
+        ),
+      );
+      expect(banners.first.properties.liveRegion, isFalse);
+      expect(banners.last.properties.liveRegion, isTrue);
+      final mark = tester.widget<Text>(find.text('i'));
+      expect(mark.textScaler, TextScaler.noScaling);
+      final extra = tester.widget<Text>(find.text('+2'));
+      expect(extra.textScaler, TextScaler.noScaling);
+      expect(extra.maxLines, 1);
+      final decorativeIcon = find.byWidgetPredicate(
+        (w) => w is ui.Icon && w.name == IconName.star,
+      );
+      expect(
+        find.descendant(of: decorativeIcon, matching: find.byType(Semantics)),
+        findsNothing,
+      );
+      expect(find.bySemanticsLabel('Main navigation'), findsOneWidget);
+      final tabIcons = tester
+          .widgetList<ui.Icon>(
+            find.descendant(
+              of: find.byType(nav.TabBar<String>),
+              matching: find.byType(ui.Icon),
+            ),
+          )
+          .toList();
+      expect(tabIcons[0].filled, isTrue);
+      expect(tabIcons[1].filled, isFalse);
+    },
+  );
 }

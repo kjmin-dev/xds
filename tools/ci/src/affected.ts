@@ -117,6 +117,9 @@ export const RULES: Record<string, Need[] | typeof ALL> = {
   // The custom theme the consumer checks of every library apply.
   "npm/web/consumer/brand.json": ["js", ...LIBRARIES],
   "npm/react-native": ["js", "library-react-native"],
+  // Read only by the token build, to write the release's version into the guides and the theme
+  // file above: those paths run their own jobs when it changes them.
+  "npm/release-docs.ts": ["js"],
   maven: ["js", "library-compose", "library-gpui", "library-flutter", "library-react-native"],
   "crates-io": ["js", "library-gpui"],
   "pub-dev": ["js", "library-flutter"],

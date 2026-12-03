@@ -39,8 +39,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
-import { type Emulator, startEmulator } from "../../maven/emulator.ts";
-import { decodePng, differingPixels, isBlank } from "../../maven/png.ts";
+import { type Emulator, startEmulator, takeSame } from "../../maven/emulator.ts";
+import { decodePng, describeDifference, difference, isBlank } from "../../maven/png.ts";
 import { emitTypeScript } from "../../tools/design-build/src/emit.ts";
 import { loadIcons } from "../../tools/design-build/src/icons.ts";
 import { readContract, themeModel } from "../../tools/design-build/src/theme-contract.ts";
@@ -457,7 +457,7 @@ async function shoot(emulator: Emulator, app: App, uri: string): Promise<Buffer>
   for (let tries = 0; tries < 40; tries++) {
     await sleep(700);
     const next = emulator.screenshot();
-    if (next.equals(last) && ready(next)) return next;
+    if (next.equals(last) && ready(next) && (await emulator.demoMode())) return next;
     last = next;
   }
   throw new Error(`${uri} did not settle on a drawn screen`);
@@ -467,7 +467,8 @@ let differences = 0;
 
 /**
  * Each screen of one app beside the same screen of the other, in both modes, one right after
- * the other. A pair that differs is taken again, twice at most, before it counts.
+ * the other, until a picture of the one is the same as a picture of the other (`takeSame`),
+ * three times each at most. Every picture of a screen that never matched is kept.
  */
 async function compareApps(
   emulator: Emulator,
@@ -483,27 +484,33 @@ async function compareApps(
     await sleep(1500);
     for (const screen of list) {
       const name = `${screen.name}-${mode}.png`;
-      let pixels: number | undefined = 0;
-      let pictures: [Buffer, Buffer] = [Buffer.alloc(0), Buffer.alloc(0)];
-      for (let attempt = 1; attempt <= 3; attempt++) {
-        pictures = [
+      const takes = await takeSame(
+        async () => [
           await shoot(emulator, reference, reference.link(screen.query, referenceTheme)),
           await shoot(emulator, library, library.link(screen.query, libraryTheme)),
-        ];
-        pixels = pictures[0].equals(pictures[1])
-          ? 0
-          : differingPixels(decodePng(pictures[0]), decodePng(pictures[1]));
-        if (pixels === 0) break;
-        if (attempt < 3) console.log(`  ${label}: ${name} differs; taken again`);
-      }
-      drawn.set(name, pictures[1]);
-      if (pixels === 0) continue;
+        ],
+        (found) =>
+          console.log(`  ${label}: ${name} differs in ${describeDifference(found)}; taken again`),
+      );
+      drawn.set(name, takes.pair[1]);
+      if (takes.same) continue;
       differ++;
       const where = join(out, label.replaceAll(/\W+/g, "-"));
       await mkdir(where, { recursive: true });
-      await writeFile(join(where, `reference-${name}`), pictures[0]);
-      await writeFile(join(where, `library-${name}`), pictures[1]);
-      console.log(`  ${label}: ${name} differs in ${pixels ?? "size, not"} pixels`);
+      for (const [side, pictures] of [
+        ["reference", takes.reference],
+        ["library", takes.library],
+      ] as const) {
+        for (const [index, picture] of pictures.entries()) {
+          const suffix = index === pictures.length - 1 ? "" : `-take${index + 1}`;
+          await writeFile(
+            join(where, `${side}-${name.replace(/\.png$/, "")}${suffix}.png`),
+            picture,
+          );
+        }
+      }
+      const found = difference(decodePng(takes.pair[0]), decodePng(takes.pair[1]));
+      console.log(`  ${label}: ${name} differs in ${describeDifference(found)}`);
     }
   }
   differences += differ;

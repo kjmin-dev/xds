@@ -93,3 +93,41 @@ export function differingPixels(a: Image, b: Image): number | undefined {
   }
   return count;
 }
+
+/** Where two pictures differ: how many pixels, and the smallest rectangle that holds them all. */
+export type Difference = {
+  pixels: number;
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+};
+
+/**
+ * Where two pictures of the same size differ, or undefined when their sizes differ. A
+ * difference of no pixels is `{ pixels: 0 }` with an empty rectangle.
+ */
+export function difference(a: Image, b: Image): Difference | undefined {
+  if (a.width !== b.width || a.height !== b.height || a.channels !== b.channels) return undefined;
+  const found = { pixels: 0, left: a.width, top: a.height, right: -1, bottom: -1 };
+  for (let y = 0; y < a.height; y++) {
+    for (let x = 0; x < a.width; x++) {
+      const i = (y * a.width + x) * a.channels;
+      if (a.pixels.subarray(i, i + a.channels).equals(b.pixels.subarray(i, i + a.channels))) {
+        continue;
+      }
+      found.pixels++;
+      found.left = Math.min(found.left, x);
+      found.top = Math.min(found.top, y);
+      found.right = Math.max(found.right, x);
+      found.bottom = Math.max(found.bottom, y);
+    }
+  }
+  return found;
+}
+
+/** A difference as the checks report it: "87 pixels, from (12, 2310) to (1068, 2398)". */
+export function describeDifference(found: Difference | undefined): string {
+  if (!found) return "size";
+  return `${found.pixels} pixels, from (${found.left}, ${found.top}) to (${found.right}, ${found.bottom})`;
+}

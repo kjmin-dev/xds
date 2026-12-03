@@ -2,6 +2,7 @@
 // release (docs/library.md, L3).
 //
 //   node npm/react-native/consumer.ts [--skip-build] [--skip-android] [--xds <binary>]
+//                                     [--app expo|bare]... [--theme default|brand]...
 //
 // It packs @xds/react-native as build.ts built it and installs it with npm into three new apps
 // outside this repository, each with nothing of xds's but the package:
@@ -24,6 +25,13 @@
 //
 // `--xds <binary>` names the CLI to scaffold and export with; by default it is built from this
 // repository. Android needs the Android SDK at $ANDROID_HOME with a system image installed.
+//
+// `--app` and `--theme` narrow a run to some of the apps (`expo`, or `bare` for the two without
+// Expo, which are compared with each other) and some of the themes; each may be given more than
+// once, and by default every one is checked. Most of a whole run is the emulator's pictures, so
+// the release workflow checks each app with each theme in a job of its own, at the same time,
+// and publishes once all four pass. A run that checks the custom theme without the default one
+// draws the library's app with the default theme as well, until a screen differs.
 
 import { execFileSync } from "node:child_process";
 import { copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -31,8 +39,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
-import { type Emulator, startEmulator } from "../../maven/emulator.ts";
-import { decodePng, differingPixels, isBlank } from "../../maven/png.ts";
+import { type Emulator, startEmulator, takeSame } from "../../maven/emulator.ts";
+import { decodePng, describeDifference, difference, isBlank } from "../../maven/png.ts";
 import { emitTypeScript } from "../../tools/design-build/src/emit.ts";
 import { loadIcons } from "../../tools/design-build/src/icons.ts";
 import { readContract, themeModel } from "../../tools/design-build/src/theme-contract.ts";
@@ -40,6 +48,8 @@ import { buildPackage, NAME, nativeModuleVersions, PEERS, root } from "./build.t
 
 type Theme = "default" | "brand";
 const THEMES: Theme[] = ["default", "brand"];
+type Kind = "expo" | "bare";
+const KINDS: Kind[] = ["expo", "bare"];
 
 /** The two ends of the support window, as the peer range in build.ts states it. */
 const NEWEST = "0.88.1";
@@ -59,8 +69,31 @@ const { values: options } = parseArgs({
     "skip-build": { type: "boolean", default: false },
     "skip-android": { type: "boolean", default: false },
     xds: { type: "string" },
+    app: { type: "string", multiple: true },
+    theme: { type: "string", multiple: true },
   },
 });
+
+/** The values an option names, or all of them when it is not given. */
+function chosen<T extends string>(option: string, given: string[] | undefined, all: T[]): T[] {
+  if (!given) return all;
+  const unknown = given.filter((value) => !(all as string[]).includes(value));
+  if (unknown.length > 0) {
+    throw new Error(`--${option} takes ${all.join(" or ")}, not ${unknown.join(", ")}`);
+  }
+  return all.filter((value) => given.includes(value));
+}
+const kinds = chosen("app", options.app, KINDS);
+const themes = chosen("theme", options.theme, THEMES);
+
+/** The apps this run makes, as its messages name them. */
+function apps(): string {
+  const names = [
+    ...(kinds.includes("expo") ? ["an Expo app"] : []),
+    ...(kinds.includes("bare") ? [`React Native ${OLDEST} and ${NEWEST} apps`] : []),
+  ];
+  return names.join(" and ");
+}
 const work = join(tmpdir(), "xds-rn-consumer");
 const out = join(tmpdir(), "xds-rn-consumer-compare");
 const themeFile = join(root, "npm/web/consumer/brand.json");
@@ -424,7 +457,7 @@ async function shoot(emulator: Emulator, app: App, uri: string): Promise<Buffer>
   for (let tries = 0; tries < 40; tries++) {
     await sleep(700);
     const next = emulator.screenshot();
-    if (next.equals(last) && ready(next)) return next;
+    if (next.equals(last) && ready(next) && (await emulator.demoMode())) return next;
     last = next;
   }
   throw new Error(`${uri} did not settle on a drawn screen`);
@@ -434,7 +467,8 @@ let differences = 0;
 
 /**
  * Each screen of one app beside the same screen of the other, in both modes, one right after
- * the other. A pair that differs is taken again, twice at most, before it counts.
+ * the other, until a picture of the one is the same as a picture of the other (`takeSame`),
+ * three times each at most. Every picture of a screen that never matched is kept.
  */
 async function compareApps(
   emulator: Emulator,
@@ -450,27 +484,33 @@ async function compareApps(
     await sleep(1500);
     for (const screen of list) {
       const name = `${screen.name}-${mode}.png`;
-      let pixels: number | undefined = 0;
-      let pictures: [Buffer, Buffer] = [Buffer.alloc(0), Buffer.alloc(0)];
-      for (let attempt = 1; attempt <= 3; attempt++) {
-        pictures = [
+      const takes = await takeSame(
+        async () => [
           await shoot(emulator, reference, reference.link(screen.query, referenceTheme)),
           await shoot(emulator, library, library.link(screen.query, libraryTheme)),
-        ];
-        pixels = pictures[0].equals(pictures[1])
-          ? 0
-          : differingPixels(decodePng(pictures[0]), decodePng(pictures[1]));
-        if (pixels === 0) break;
-        if (attempt < 3) console.log(`  ${label}: ${name} differs; taken again`);
-      }
-      drawn.set(name, pictures[1]);
-      if (pixels === 0) continue;
+        ],
+        (found) =>
+          console.log(`  ${label}: ${name} differs in ${describeDifference(found)}; taken again`),
+      );
+      drawn.set(name, takes.pair[1]);
+      if (takes.same) continue;
       differ++;
       const where = join(out, label.replaceAll(/\W+/g, "-"));
       await mkdir(where, { recursive: true });
-      await writeFile(join(where, `reference-${name}`), pictures[0]);
-      await writeFile(join(where, `library-${name}`), pictures[1]);
-      console.log(`  ${label}: ${name} differs in ${pixels ?? "size, not"} pixels`);
+      for (const [side, pictures] of [
+        ["reference", takes.reference],
+        ["library", takes.library],
+      ] as const) {
+        for (const [index, picture] of pictures.entries()) {
+          const suffix = index === pictures.length - 1 ? "" : `-take${index + 1}`;
+          await writeFile(
+            join(where, `${side}-${name.replace(/\.png$/, "")}${suffix}.png`),
+            picture,
+          );
+        }
+      }
+      const found = difference(decodePng(takes.pair[0]), decodePng(takes.pair[1]));
+      console.log(`  ${label}: ${name} differs in ${describeDifference(found)}`);
     }
   }
   differences += differ;
@@ -478,16 +518,39 @@ async function compareApps(
   return drawn;
 }
 
-/** Fails the run when the custom theme changed none of an app's screens. */
-function checkThemed(label: string, plain: Map<string, Buffer>, branded: Map<string, Buffer>) {
-  const same = [...plain].filter(([name, picture]) => branded.get(name)?.equals(picture));
-  console.log(
-    `${label}: the custom theme changes ${plain.size - same.length} of ${plain.size} screens`,
-  );
-  if (same.length === plain.size) {
-    differences++;
-    console.log(`  ${label}: the custom theme changed nothing`);
+/**
+ * Fails the run when the custom theme changed none of an app's screens. Without the default
+ * theme's pictures from this run, it draws the app with the default theme in the mode the
+ * emulator is left in, screen after screen, until one differs from the custom theme's.
+ */
+async function checkThemed(
+  emulator: Emulator,
+  label: string,
+  app: App,
+  list: { name: string; query: string }[],
+  branded: Map<string, Buffer>,
+  plain: Map<string, Buffer> | undefined,
+) {
+  if (plain) {
+    const same = [...plain].filter(([name, picture]) => branded.get(name)?.equals(picture));
+    console.log(
+      `${label}: the custom theme changes ${plain.size - same.length} of ${plain.size} screens`,
+    );
+    if (same.length < plain.size) return;
+  } else {
+    const mode = "dark";
+    emulator.adb(["shell", "cmd", "uimode", "night", "yes"]);
+    await sleep(1500);
+    for (const screen of list) {
+      const picture = await shoot(emulator, app, app.link(screen.query, "default"));
+      if (!picture.equals(branded.get(`${screen.name}-${mode}.png`) ?? Buffer.alloc(0))) {
+        console.log(`${label}: the custom theme changes ${screen.name}-${mode}.png`);
+        return;
+      }
+    }
   }
+  differences++;
+  console.log(`  ${label}: the custom theme changed nothing`);
 }
 
 // ----------------------------------------------------------------------------- the run
@@ -537,33 +600,42 @@ const brandModel = await themeModel(
 brandModel.icons = await loadIcons(join(project, "design/icons"));
 const brandTokens = emitTypeScript(brandModel);
 
-const expo = await expoConsumer(xds, project, tarball);
-const newest = await bareConsumer("XdsNewest", NEWEST, project, tarball);
-const oldest = await bareConsumer("XdsOldest", OLDEST, project, tarball);
-checkJavaScript(expo, true);
-checkJavaScript(newest, false);
-checkJavaScript(oldest, false);
-console.log("All three apps type-check against the package and bundle for iOS and Android.");
+const expo = kinds.includes("expo") ? await expoConsumer(xds, project, tarball) : undefined;
+const bare = kinds.includes("bare")
+  ? {
+      newest: await bareConsumer("XdsNewest", NEWEST, project, tarball),
+      oldest: await bareConsumer("XdsOldest", OLDEST, project, tarball),
+    }
+  : undefined;
+if (expo) checkJavaScript(expo, true);
+if (bare) {
+  checkJavaScript(bare.newest, false);
+  checkJavaScript(bare.oldest, false);
+}
+console.log(`${apps()} type-check against the package and bundle for iOS and Android.`);
 
 if (!options["skip-android"]) {
-  // The scaffolded app, built once for each theme.
+  // The scaffolded app, built once for each theme, which the Expo app is compared with.
   const mobile = join(project, "apps/mobile");
-  run("pnpm", ["exec", "expo", "prebuild", "--platform", "android", "--no-install"], mobile);
   const scaffolded = new Map<Theme, string>();
-  for (const theme of THEMES) {
-    await writeFile(tokensFile, theme === "brand" ? brandTokens : defaultTokens);
-    const apk = join(work, `scaffold-${theme}.apk`);
-    // Metro reads the workspace's packages, which Gradle does not watch: the bundle is made again.
-    await copyFile(assemble(join(mobile, "android"), true), apk);
-    scaffolded.set(theme, apk);
+  const apks = new Map<App, string>();
+  if (expo) {
+    run("pnpm", ["exec", "expo", "prebuild", "--platform", "android", "--no-install"], mobile);
+    for (const theme of themes) {
+      await writeFile(tokensFile, theme === "brand" ? brandTokens : defaultTokens);
+      const apk = join(work, `scaffold-${theme}.apk`);
+      // Metro reads the workspace's packages, which Gradle does not watch: the bundle is made again.
+      await copyFile(assemble(join(mobile, "android"), true), apk);
+      scaffolded.set(theme, apk);
+    }
+    await writeFile(tokensFile, defaultTokens);
+    run("npx", ["expo", "prebuild", "--platform", "android", "--no-install"], expo.dir);
+    apks.set(expo, assemble(join(expo.dir, "android")));
   }
-  await writeFile(tokensFile, defaultTokens);
-  run("npx", ["expo", "prebuild", "--platform", "android", "--no-install"], expo.dir);
-  const apks = new Map<App, string>([
-    [expo, assemble(join(expo.dir, "android"))],
-    [newest, assemble(join(newest.dir, "android"))],
-    [oldest, assemble(join(oldest.dir, "android"))],
-  ]);
+  if (bare) {
+    apks.set(bare.newest, assemble(join(bare.newest.dir, "android")));
+    apks.set(bare.oldest, assemble(join(bare.oldest.dir, "android")));
+  }
   const reference: App = {
     dir: mobile,
     activity: "com.example.xds.mobile/.MainActivity",
@@ -577,41 +649,57 @@ if (!options["skip-android"]) {
     for (const apk of apks.values()) emulator.adb(["install", "-r", "-t", apk]);
     const expoDrawn = new Map<Theme, Map<string, Buffer>>();
     const bareDrawn = new Map<Theme, Map<string, Buffer>>();
-    for (const theme of THEMES) {
-      emulator.adb(["install", "-r", "-t", scaffolded.get(theme) ?? ""]);
-      expoDrawn.set(
-        theme,
-        await compareApps(
-          emulator,
-          `expo, ${theme} theme`,
-          [reference, "default", expo, theme],
-          list,
-        ),
-      );
-      bareDrawn.set(
-        theme,
-        await compareApps(
-          emulator,
-          `react native ${OLDEST} and ${NEWEST}, ${theme} theme`,
-          [newest, theme, oldest, theme],
-          list,
-        ),
-      );
+    for (const theme of themes) {
+      if (expo) {
+        emulator.adb(["install", "-r", "-t", scaffolded.get(theme) ?? ""]);
+        expoDrawn.set(
+          theme,
+          await compareApps(
+            emulator,
+            `expo, ${theme} theme`,
+            [reference, "default", expo, theme],
+            list,
+          ),
+        );
+      }
+      if (bare) {
+        bareDrawn.set(
+          theme,
+          await compareApps(
+            emulator,
+            `react native ${OLDEST} and ${NEWEST}, ${theme} theme`,
+            [bare.newest, theme, bare.oldest, theme],
+            list,
+          ),
+        );
+      }
     }
-    checkThemed("expo", expoDrawn.get("default") ?? new Map(), expoDrawn.get("brand") ?? new Map());
-    checkThemed(
-      "react native",
-      bareDrawn.get("default") ?? new Map(),
-      bareDrawn.get("brand") ?? new Map(),
-    );
+    // The app whose pictures compareApps keeps is the second of its pair.
+    const themed: [string, App | undefined, Map<Theme, Map<string, Buffer>>][] = [
+      ["expo", expo, expoDrawn],
+      ["react native", bare?.oldest, bareDrawn],
+    ];
+    for (const [label, app, drawn] of themed) {
+      const branded = drawn.get("brand");
+      if (app && branded) {
+        await checkThemed(emulator, label, app, list, branded, drawn.get("default"));
+      }
+    }
   } finally {
     emulator.stop();
   }
 }
 
+const drawnWith =
+  themes.length === 2
+    ? "the default theme and a custom one"
+    : themes[0] === "brand"
+      ? "a custom theme"
+      : "the default theme";
+const drawnAs = expo ? "as the scaffolded app does" : `on React Native ${OLDEST} as on ${NEWEST}`;
 console.log(
   differences === 0
-    ? `${NAME} installs, type-checks and bundles in an Expo app and in React Native ${OLDEST} and ${NEWEST} apps${options["skip-android"] ? "" : ", and draws the design preview as the scaffolded app does, with the default theme and a custom one"}.`
+    ? `${NAME} installs, type-checks and bundles in ${apps()}${options["skip-android"] ? "" : `, and draws the design preview ${drawnAs}, with ${drawnWith}`}.`
     : `${differences} screens differ. Both sides of each are in ${out}.`,
 );
 process.exitCode = differences === 0 ? 0 : 1;

@@ -1,7 +1,8 @@
 // The Compose library's external consumer check: what must pass before the library joins a
 // release (docs/library.md, L2).
 //
-//   node maven/consumer.ts [--platforms desktop,android,ios] [--skip-build] [--xds <binary>]
+//   node maven/consumer.ts [--platforms desktop,android,ios] [--theme default|brand]
+//                          [--skip-build] [--xds <binary>]
 //
 // It builds the library into a Maven repository directory with build.ts, then consumes it from
 // new Gradle projects outside this repository, which have nothing of xds's but the dependency on
@@ -24,6 +25,12 @@
 //
 // `--xds <binary>` names the CLI to scaffold and export with; by default it is built from this
 // repository. Android needs the Android SDK at $ANDROID_HOME with a system image installed.
+//
+// `--theme default` or `--theme brand` narrows a run to one of the themes; by default it checks
+// both. Most of a whole run on Android is the emulator's pictures, so the release workflow checks
+// each theme there in a job of its own, at the same time. A run that checks the custom theme
+// without the default one draws the library's app with the default theme as well, until a
+// picture differs, so it still fails when the theme changes nothing.
 
 import { copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -35,8 +42,8 @@ import { emitKotlin } from "../tools/design-build/src/emit.ts";
 import { loadIcons } from "../tools/design-build/src/icons.ts";
 import { readContract, themeModel } from "../tools/design-build/src/theme-contract.ts";
 import { ARTIFACT, buildLibrary, GROUP, gradlew, root, run, scaffold, xdsBinary } from "./build.ts";
-import { type Emulator, startEmulator } from "./emulator.ts";
-import { decodePng, differingPixels, isBlank } from "./png.ts";
+import { type Emulator, startEmulator, type Takes, takeSame } from "./emulator.ts";
+import { decodePng, describeDifference, difference, isBlank } from "./png.ts";
 
 type Platform = "desktop" | "android" | "ios";
 type Theme = "default" | "brand";
@@ -50,9 +57,17 @@ const { values: options } = parseArgs({
     },
     "skip-build": { type: "boolean", default: false },
     xds: { type: "string" },
+    theme: { type: "string", multiple: true },
   },
 });
 const platforms = options.platforms.split(",") as Platform[];
+const unknownThemes = (options.theme ?? []).filter(
+  (theme) => !(THEMES as string[]).includes(theme),
+);
+if (unknownThemes.length > 0) {
+  throw new Error(`--theme takes ${THEMES.join(" or ")}, not ${unknownThemes.join(", ")}`);
+}
+const themes = THEMES.filter((theme) => !options.theme || options.theme.includes(theme));
 const work = join(tmpdir(), "xds-maven-consumer");
 const out = join(tmpdir(), "xds-maven-consumer-compare");
 const dist = join(root, "maven/dist");
@@ -402,17 +417,13 @@ async function compare(
     const other = library.get(name);
     if (other?.equals(picture)) continue;
     // The same pixels may be encoded differently; only the pixels count.
-    const pixels = other && differingPixels(decodePng(picture), decodePng(other));
-    if (pixels === 0) continue;
+    const found = other && difference(decodePng(picture), decodePng(other));
+    if (found?.pixels === 0) continue;
     differ++;
     await mkdir(where, { recursive: true });
     await writeFile(join(where, `scaffold-${name}`), picture);
     if (other) await writeFile(join(where, `library-${name}`), other);
-    const how = !other
-      ? "is missing"
-      : pixels === undefined
-        ? "differs in size"
-        : `differs in ${pixels} pixels`;
+    const how = !other ? "is missing" : `differs in ${describeDifference(found)}`;
     console.log(`  ${label}: ${name} ${how}`);
   }
   for (const name of library.keys()) {
@@ -429,9 +440,7 @@ async function compare(
  * Fails the run when the custom theme changed none of the library's pictures: the comparison
  * would then show only that both sides ignore it.
  */
-function checkThemed(label: string, drawn: Map<Theme, Map<string, Buffer>>) {
-  const plain = drawn.get("default") ?? new Map<string, Buffer>();
-  const branded = drawn.get("brand") ?? new Map<string, Buffer>();
+function checkThemed(label: string, branded: Map<string, Buffer>, plain: Map<string, Buffer>) {
   const same = [...plain].filter(([name, picture]) => branded.get(name)?.equals(picture));
   console.log(
     `${label}: the custom theme changes ${plain.size - same.length} of ${plain.size} pictures`,
@@ -490,9 +499,10 @@ async function shoot(emulator: Emulator, component: string, extras: string[]): P
     console.log(`  ${component} ${extras.join(" ")}: the launch was not reported`);
   }
   // A picture counts once the activity's window has the focus, the system's splash window for
-  // the app is gone, and the screen shows more than one color. The splash, or a blank screen
-  // between the old process and the new one's first frame, would match the same screen of the
-  // other app and hide a difference.
+  // the app is gone, the screen shows more than one color, and the status bar is demo mode's.
+  // The splash, or a blank screen between the old process and the new one's first frame, would
+  // match the same screen of the other app and hide a difference; the real status bar's clock
+  // and signal change between one picture and the next.
   const ready = (picture: Buffer) => {
     if (isBlank(decodePng(picture))) return false;
     const windows = emulator.adb(["shell", "dumpsys", "window"]).toString();
@@ -506,7 +516,7 @@ async function shoot(emulator: Emulator, component: string, extras: string[]): P
   for (let tries = 0; tries < 30; tries++) {
     await sleep(700);
     const next = emulator.screenshot();
-    if (next.equals(last) && ready(next)) return next;
+    if (next.equals(last) && ready(next) && (await emulator.demoMode())) return next;
     last = next;
   }
   throw new Error(`${component} ${extras.join(" ")} did not settle on a drawn screen`);
@@ -517,9 +527,10 @@ const LIBRARY_APP = "xds.consumer/xds.consumer.MainActivity";
 
 /**
  * Each screen of the scaffolded app with the theme its build was given, and the same screen of
- * the library's app told to take that theme, one right after the other. A pair that differs is
- * taken again, twice at most, before it counts: a picture that the app decodes while the screen
- * is drawn can land a frame apart from one launch to the next.
+ * the library's app told to take that theme, one right after the other, until a picture of the
+ * one is the same as a picture of the other (`takeSame`), three times each at most: a picture
+ * that the app decodes while the screen is drawn can land a frame apart from one launch to the
+ * next. Every picture of a screen that never matched is kept, beside the pair `compare` keeps.
  */
 async function androidPictures(
   emulator: Emulator,
@@ -533,26 +544,65 @@ async function androidPictures(
     await sleep(1500);
     for (const screen of screens) {
       const name = `${screen.name}-${mode}.png`;
-      for (let attempt = 1; attempt <= 3; attempt++) {
-        const reference = await shoot(emulator, SCAFFOLD_APP, screen.extras);
-        const drawn = await shoot(emulator, LIBRARY_APP, [
-          ...screen.extras,
-          "--es",
-          "theme",
-          theme,
-        ]);
-        scaffolded.set(name, reference);
-        library.set(name, drawn);
-        if (
-          drawn.equals(reference) ||
-          differingPixels(decodePng(drawn), decodePng(reference)) === 0
-        )
-          break;
-        if (attempt < 3) console.log(`  android, ${theme} theme: ${name} differs; taken again`);
-      }
+      const label = `android, ${theme} theme`;
+      const takes = await takeSame(
+        async () => [
+          await shoot(emulator, SCAFFOLD_APP, screen.extras),
+          await shoot(emulator, LIBRARY_APP, [...screen.extras, "--es", "theme", theme]),
+        ],
+        (found) =>
+          console.log(`  ${label}: ${name} differs in ${describeDifference(found)}; taken again`),
+      );
+      scaffolded.set(name, takes.pair[0]);
+      library.set(name, takes.pair[1]);
+      if (!takes.same) await keepTakes(label, name, takes);
     }
   }
   return { scaffolded, library };
+}
+
+/** Keeps the pictures of a screen that `compare` does not: each but the last of each app. */
+async function keepTakes(label: string, name: string, takes: Takes) {
+  const where = join(out, label.replaceAll(/\W+/g, "-"));
+  await mkdir(where, { recursive: true });
+  for (const [side, pictures] of [
+    ["scaffold", takes.reference],
+    ["library", takes.library],
+  ] as const) {
+    for (const [index, picture] of pictures.slice(0, -1).entries()) {
+      await writeFile(
+        join(where, `${side}-${name.replace(/\.png$/, "")}-take${index + 1}.png`),
+        picture,
+      );
+    }
+  }
+}
+
+/**
+ * The library's app with the default theme, screen after screen in the mode the emulator is
+ * left in, until one differs from the custom theme's: a run that checks the custom theme alone
+ * has no pictures of the default one to hold its pictures against.
+ */
+async function checkThemedOnAndroid(
+  emulator: Emulator,
+  screens: { name: string; extras: string[] }[],
+  branded: Map<string, Buffer>,
+) {
+  for (const screen of screens) {
+    const name = `${screen.name}-dark.png`;
+    const picture = await shoot(emulator, LIBRARY_APP, [
+      ...screen.extras,
+      "--es",
+      "theme",
+      "default",
+    ]);
+    if (!picture.equals(branded.get(name) ?? Buffer.alloc(0))) {
+      console.log(`android: the custom theme changes ${name}`);
+      return;
+    }
+  }
+  differences++;
+  console.log("  android: the custom theme changed nothing");
 }
 
 // ----------------------------------------------------------------------------- the run
@@ -580,12 +630,12 @@ const brandModel = await themeModel(
 brandModel.icons = await loadIcons(join(project, "design/icons"));
 const brandTokens = emitKotlin(brandModel, "xds.tokens");
 
-// What the scaffolded project draws, with each theme.
+// What the scaffolded project draws, with each theme this run checks.
 const scaffolded = {
   desktop: new Map<Theme, Map<string, Buffer>>(),
   android: new Map<Theme, string>(),
 };
-for (const theme of THEMES) {
+for (const theme of themes) {
   await writeFile(tokensFile, theme === "brand" ? brandTokens : defaultTokens);
   const tasks = [];
   if (platforms.includes("desktop")) tasks.push(":ui:renderPreview");
@@ -605,8 +655,7 @@ await writeFile(tokensFile, defaultTokens);
 
 if (platforms.includes("desktop")) {
   const dir = await desktopConsumer(xds, reference, repository, version);
-  const drawn = new Map<Theme, Map<string, Buffer>>();
-  for (const theme of THEMES) {
+  const render = async (theme: Theme) => {
     const pictureDir = join(work, "desktop-pictures", theme);
     await mkdir(pictureDir, { recursive: true });
     run(
@@ -614,14 +663,21 @@ if (platforms.includes("desktop")) {
       ["renderPreview", `-Pout=${pictureDir}`, `-Ptheme=${theme}`, "--console=plain", "--quiet"],
       dir,
     );
-    drawn.set(theme, await pictures(pictureDir));
+    return pictures(pictureDir);
+  };
+  const drawn = new Map<Theme, Map<string, Buffer>>();
+  for (const theme of themes) {
+    drawn.set(theme, await render(theme));
     await compare(
       `desktop, ${theme} theme`,
       scaffolded.desktop.get(theme) ?? new Map(),
       drawn.get(theme) ?? new Map(),
     );
   }
-  checkThemed("desktop", drawn);
+  // A run with the custom theme alone draws the library's default theme too: on the desktop that
+  // is one more render of every page.
+  const branded = drawn.get("brand");
+  if (branded) checkThemed("desktop", branded, drawn.get("default") ?? (await render("default")));
 }
 
 if (platforms.includes("android")) {
@@ -636,13 +692,16 @@ if (platforms.includes("android")) {
     const drawn = new Map<Theme, Map<string, Buffer>>();
     // Both apps are installed side by side; the scaffolded one is built once per theme.
     emulator.adb(["install", "-r", "-t", apk]);
-    for (const theme of THEMES) {
+    for (const theme of themes) {
       emulator.adb(["install", "-r", "-t", scaffolded.android.get(theme) ?? ""]);
       const pictures = await androidPictures(emulator, theme, screens);
       drawn.set(theme, pictures.library);
       await compare(`android, ${theme} theme`, pictures.scaffolded, pictures.library);
     }
-    checkThemed("android", drawn);
+    const branded = drawn.get("brand");
+    const plain = drawn.get("default");
+    if (branded && plain) checkThemed("android", branded, plain);
+    else if (branded) await checkThemedOnAndroid(emulator, screens, branded);
   } finally {
     emulator.stop();
   }
@@ -664,9 +723,15 @@ if (platforms.includes("ios")) {
 }
 
 const drawn = platforms.filter((platform) => platform !== "ios");
+const drawnWith =
+  themes.length === 2
+    ? "the default theme and a custom one"
+    : themes[0] === "brand"
+      ? "a custom theme"
+      : "the default theme";
 const passed = [
   drawn.length > 0
-    ? `draws the design preview as the scaffolded project does on ${drawn.join(" and ")}, with the default theme and a custom one`
+    ? `draws the design preview as the scaffolded project does on ${drawn.join(" and ")}, with ${drawnWith}`
     : "",
   platforms.includes("ios") ? "links into iOS frameworks" : "",
 ].filter(Boolean);

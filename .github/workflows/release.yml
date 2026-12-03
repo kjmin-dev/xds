@@ -381,6 +381,14 @@ jobs:
           mise exec -- node npm/react-native/consumer.ts --skip-build --xds binary/xds
           --app "$APP" --theme "$THEME"
 
+      # Both sides of each screen that differs, as the Compose check on Android keeps them.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: react-native-differences-${{ matrix.app }}-${{ matrix.theme }}
+          path: /tmp/xds-rn-consumer-compare/
+          if-no-files-found: ignore
+
   react-native-publish:
     name: Publish the React Native library
     needs: [react-native, react-native-android]
@@ -505,6 +513,15 @@ jobs:
       # preview with a scaffolded project's Android app, pixel by pixel, on an emulator.
       - name: Check the library on Android
         run: mise exec -- node maven/consumer.ts --skip-build --platforms android --xds binary/xds
+
+      # Both sides of each picture that differs, so a failure can be seen without running it
+      # again: the emulator's pictures fail now and then on what a run of its own does not repeat.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: compose-android-differences
+          path: /tmp/xds-maven-consumer-compare/
+          if-no-files-found: ignore
 
   maven-publish:
     name: Publish the Compose library

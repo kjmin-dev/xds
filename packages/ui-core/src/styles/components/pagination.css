@@ -1,0 +1,102 @@
+/*
+ * Pagination: a `<nav>` holding a row of native buttons, the step back, the pages and the step
+ * on, with an ellipsis where pages are left out.
+ *
+ * Parts: `.acme-pagination` (the root), `__list`, `__page` (`aria-current="page"` on the page
+ * shown), `__gap` and `__step`. A step with no page to go to has `aria-disabled="true"`, which
+ * keeps it in the tab order, so the focus stays on it once it reaches the end.
+ */
+@layer components {
+  .acme-pagination__list {
+    display: flex;
+    align-items: center;
+    gap: var(--acme-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .acme-pagination__list > li {
+    display: flex;
+  }
+
+  .acme-pagination__page,
+  .acme-pagination__step,
+  .acme-pagination__gap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--acme-size-control-sm);
+    height: var(--acme-size-control-sm);
+    font-size: var(--acme-typography-label-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-label-line-height);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .acme-pagination__page,
+  .acme-pagination__step {
+    padding-inline: var(--acme-space-2);
+    /* Transparent until it is the page shown, so the outline never changes its size. */
+    border: var(--acme-border-width-thin) solid transparent;
+    border-radius: var(--acme-radius-md);
+    background-color: transparent;
+    color: var(--acme-color-pagination-text);
+    outline: none;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition-property: background-color, border-color;
+    transition-duration: var(--acme-motion-duration-fast);
+    transition-timing-function: var(--acme-motion-easing-standard);
+  }
+
+  .acme-pagination__step {
+    padding-inline: 0;
+  }
+
+  .acme-pagination__step svg {
+    pointer-events: none;
+  }
+
+  /* They point back and on, so they turn with the reading direction. */
+  .acme-pagination__step svg:dir(rtl) {
+    transform: scaleX(-1);
+  }
+
+  @media (hover: hover) {
+    .acme-pagination__page:not([aria-current]):hover,
+    .acme-pagination__step:not([aria-disabled="true"]):hover {
+      background-color: var(--acme-color-pagination-background-hover);
+    }
+  }
+
+  .acme-pagination__page:not([aria-current]):active,
+  .acme-pagination__step:not([aria-disabled="true"]):active {
+    background-color: var(--acme-color-pagination-background-pressed);
+  }
+
+  /* The page shown: an outline as well as a tint, so it does not depend on color. */
+  .acme-pagination__page[aria-current="page"] {
+    border-color: var(--acme-color-pagination-border-current);
+    background-color: var(--acme-color-pagination-background-current);
+    color: var(--acme-color-pagination-text-current);
+    cursor: default;
+  }
+
+  .acme-pagination__step[aria-disabled="true"] {
+    color: var(--acme-color-pagination-text-disabled);
+    cursor: not-allowed;
+  }
+
+  .acme-pagination__gap {
+    color: var(--acme-color-pagination-gap);
+  }
+
+  .acme-pagination__page:focus-visible,
+  .acme-pagination__step:focus-visible {
+    box-shadow:
+      0 0 0 var(--acme-focus-offset) var(--acme-color-background-base),
+      0 0 0 calc(var(--acme-focus-width) + var(--acme-focus-offset)) var(--acme-color-border-focus);
+  }
+}

@@ -100,14 +100,14 @@ How the interactive web components behave (keyboard, focus, and ARIA state) is t
 
 | Client | How to open a specific section directly |
 | --- | --- |
-| Web (React) | Run `mise run //web:dev`, then open `http://localhost:5173/design#buttons` (each section has an anchor; `?theme=light` or `?theme=dark` pins the color mode; `?open=menu`, `select`, `datepicker`, `daterange`, `dialog`, `toast`, or `tooltip` opens that overlay) |
+| Web (React) | Run `mise run //web:dev`, then open `http://localhost:5173/design#buttons` (each section has an anchor; `?theme=light` or `?theme=dark` pins the color mode; `?open=menu`, `popover`, `select`, `datepicker`, `daterange`, `dialog`, `toast`, or `tooltip` opens that overlay) |
 | Web (Solid) | Run `mise run //web-solid:dev`, then open `http://localhost:5174/design#buttons` (the same preview, anchors, and parameters as the React app's, drawn by the Solid library; it must look the same) |
 | Web (Vue) | Run `mise run //web-vue:dev`, then open `http://localhost:5175/design#buttons` (the same preview, anchors, and parameters as the React app's, drawn by the Vue library; it must look the same) |
 | Web (Svelte) | Run `mise run //web-svelte:dev`, then open `http://localhost:5176/design#buttons` (the same preview, anchors, and parameters as the React app's, drawn by the Svelte library; it must look the same) |
-| GPUI desktop | `cargo run --package acme-desktop -- --design --dark --scroll 800` (`--open menu`, `select`, `datepicker`, `daterange`, `dialog`, `toast`, or `tooltip` opens that overlay). `mise run //desktop:render` draws every page and overlay off screen into `target/preview`, in both modes |
-| React Native | Pass `?section=<key>` (`navigation`), `?from=<section number>`, `?sheet=1`, `?menu=1`, `?select=1`, `?datepicker=1`, `?daterange=1`, `?dialog=1`, or `?toast=1` to the design screen route |
+| GPUI desktop | `cargo run --package acme-desktop -- --design --dark --scroll 800` (`--open menu`, `popover`, `select`, `datepicker`, `daterange`, `dialog`, `toast`, or `tooltip` opens that overlay). `mise run //desktop:render` draws every page and overlay off screen into `target/preview`, in both modes |
+| React Native | Pass `?section=<key>` (`navigation`), `?from=<section number>`, `?sheet=1`, `?menu=1`, `?popover=1`, `?select=1`, `?datepicker=1`, `?daterange=1`, `?dialog=1`, or `?toast=1` to the design screen route |
 | Flutter | `mise run //flutter:render` renders the phone screens. Open the app at `/design` to interact with them. |
-| Compose | `mise run //kotlin:render` renders PNG screenshots to `kotlin/build/preview`: the whole preview, and each overlay open (`menu-*`, `select-*`, `datepicker-*`, `daterange-*`, `sheet-*`, `dialog-*`, `toast-*`) |
+| Compose | `mise run //kotlin:render` renders PNG screenshots to `kotlin/build/preview`: the whole preview, and each overlay open (`menu-*`, `popover-*`, `select-*`, `datepicker-*`, `daterange-*`, `sheet-*`, `dialog-*`, `toast-*`) |
 
 ## Changing the CLI
 

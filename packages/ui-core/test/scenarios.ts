@@ -5,6 +5,7 @@
 
 import type { DateRange } from "../src/date-range-picker.ts";
 import { builder, type Screen } from "../src/preview/model.ts";
+import { queueToast } from "../src/toast-queue.ts";
 
 /** The screens behavior.ts checks; SCREENS, at the end, says what each one draws. */
 export type Scenario =
@@ -12,7 +13,11 @@ export type Scenario =
   | "selection"
   | "radio-group"
   | "tabs"
+  | "link"
+  | "breadcrumb"
+  | "pagination"
   | "menu"
+  | "popover"
   | "select"
   | "date-picker"
   | "date-range-picker"
@@ -21,6 +26,7 @@ export type Scenario =
   | "accordion"
   | "tooltip"
   | "toast"
+  | "toast-queue"
   | "defaults"
   | "labels"
   | "parts"
@@ -60,6 +66,11 @@ export const COUNTRIES = ["Canada", "France", "Germany", "Japan", "Korea"].map((
 }));
 
 export const COUNTRY_PLACEHOLDER = "Choose a country";
+
+export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday"].map((label) => ({
+  value: label.slice(0, 3).toLowerCase(),
+  label,
+}));
 
 // Far from any day the tests run on, so that no cell is today; a Tuesday, with a minimum five
 // days earlier, in a month of 31 days.
@@ -163,6 +174,62 @@ function tabs(): Screen {
   );
 }
 
+export const LINKS = {
+  page: "Back to the top",
+  external: "Example",
+  action: "Show the terms",
+  disabled: "Unavailable",
+} as const;
+
+// A link of each kind, and a button after the disabled one, for where Tab goes past it.
+function link(): Screen {
+  const { ui, el, screen } = builder<{ presses: number }>();
+  const press = (state: { presses: number }) => ({ presses: state.presses + 1 });
+  return screen({ presses: 0 }, [
+    ui.Link({ href: "#top" }, LINKS.page),
+    ui.Link({ href: "https://example.com", external: true }, LINKS.external),
+    ui.Link({ onPress: press }, LINKS.action),
+    ui.Link({ onPress: press, disabled: true }, LINKS.disabled),
+    ui.Button({}, "After"),
+    el("p", {}, "Presses: ", (state) => String(state.presses)),
+  ]);
+}
+
+// A trail of three places: one with an address, one the app moves to itself, and the current one.
+function breadcrumb(): Screen {
+  const { ui, el, screen } = builder<{ moved: number }>();
+  return screen({ moved: 0 }, [
+    ui.Breadcrumb({
+      items: [
+        { label: "Home", href: "#top" },
+        { label: "Projects", onPress: (state: { moved: number }) => ({ moved: state.moved + 1 }) },
+        { label: "Website redesign" },
+      ],
+    }),
+    el("p", {}, "Moved: ", (state) => String(state.moved)),
+  ]);
+}
+
+/**
+ * A pagination whose page the screen keeps and shows, one whose owner keeps page 2 whatever is
+ * pressed, and one that keeps its own, from the last page, with its own names for the steps.
+ */
+function pagination(): Screen {
+  const { ui, el, bind, screen } = builder<{ results: number }>();
+  return screen({ results: 1 }, [
+    ui.Pagination({ count: 12, ...bind("results") }),
+    el("p", {}, "Showing page ", (state) => String(state.results)),
+    ui.Pagination({ label: "Kept", count: 3, value: 2, onChange: keep }),
+    ui.Pagination({
+      label: "Own",
+      count: 8,
+      defaultValue: 8,
+      previousLabel: "Back",
+      nextLabel: "On",
+    }),
+  ]);
+}
+
 function menu(): Screen {
   const { ui, el, show, screen } = builder<{ chosen: string | undefined }>();
   const choose = (chosen: string) => () => ({ chosen });
@@ -185,9 +252,54 @@ function menu(): Screen {
   ]);
 }
 
+/**
+ * A popover whose openness the screen keeps and shows, with a button inside that closes it;
+ * one whose owner keeps it closed whatever is pressed; and one that keeps its own, with its
+ * own name for its close button.
+ */
+function popover(): Screen {
+  const { ui, el, screen } = builder<{ sharing: boolean; copied: boolean }>();
+  return screen({ sharing: false, copied: false }, [
+    ui.Popover(
+      {
+        title: "Share the report",
+        trigger: ui.Button({}, "Share"),
+        open: (state) => state.sharing,
+        onOpenChange: (_, sharing) => ({ sharing }),
+      },
+      ui.Text({}, "Everyone with the link can read it."),
+      ui.Button({ onPress: () => ({ sharing: false, copied: true }) }, "Copy the link"),
+    ),
+    el(
+      "p",
+      {},
+      (state) => (state.sharing ? "Sharing" : "Not sharing"),
+      (state) => (state.copied ? ", copied." : "."),
+    ),
+    ui.Popover({
+      title: "Kept",
+      trigger: ui.Button({}, "Kept shut"),
+      open: false,
+      onOpenChange: keep,
+    }),
+    ui.Popover(
+      {
+        title: "Due dates",
+        closeLabel: "Hide",
+        trigger: ui.IconButton({ icon: "info", label: "About due dates" }),
+      },
+      ui.Text({}, "A report is due on Friday."),
+    ),
+  ]);
+}
+
 function select(): Screen {
-  const { ui, bind, screen } = builder<{ plan: string; country: string | undefined }>();
-  return screen({ plan: "team", country: undefined }, [
+  const { ui, el, bind, screen } = builder<{
+    plan: string;
+    country: string | undefined;
+    days: readonly string[];
+  }>();
+  return screen({ plan: "team", country: undefined, days: ["mon", "thu"] }, [
     ui.Select({ label: "Plan", options: PLANS, ...bind("plan") }),
     ui.Select({
       label: "Country",
@@ -195,6 +307,15 @@ function select(): Screen {
       options: COUNTRIES,
       ...bind("country"),
     }),
+    ui.Select({
+      label: "Reminder days",
+      options: WEEKDAYS,
+      multiple: true,
+      values: (state) => state.days,
+      onValuesChange: (_, days) => ({ days }),
+    }),
+    // What the app is given, in the order it is given.
+    el("p", {}, "Days: ", (state) => state.days.join(" ")),
   ]);
 }
 
@@ -331,6 +452,38 @@ function toast(): Screen {
   ]);
 }
 
+/** The messages the toast queue's screen raises at once, in order, and one raised again. */
+export const QUEUED = [
+  "The weekly report is archived.",
+  "The monthly report is archived.",
+] as const;
+
+/**
+ * A button that raises two toasts at once and one that raises the first again, through the
+ * queue's own rule, `queueToast`; and how many are left to show.
+ */
+function toastQueue(): Screen {
+  type Queued = { id: number; message: string; duration: number };
+  const { ui, el, screen } = builder<{ queued: readonly Queued[]; raised: number }>();
+  const raise = (state: { queued: readonly Queued[]; raised: number }, messages: string[]) => ({
+    queued: messages.reduce(
+      (queued, message, index) =>
+        queueToast(queued, { id: state.raised + index, message, duration: TOAST.duration }),
+      state.queued,
+    ),
+    raised: state.raised + messages.length,
+  });
+  return screen({ queued: [], raised: 0 }, [
+    ui.Button({ onPress: (state) => raise(state, [...QUEUED]) }, "Archive two"),
+    ui.Button({ onPress: (state) => raise(state, [QUEUED[1]]) }, "Archive the monthly again"),
+    el("p", {}, "Left: ", (state) => String(state.queued.length)),
+    ui.ToastQueue({
+      toasts: (state) => state.queued,
+      onClose: (state, id) => ({ queued: state.queued.filter((toast) => toast.id !== id) }),
+    }),
+  ]);
+}
+
 // A component's defaults come from the closest Defaults around it, merged with the outer ones;
 // what the screen gives the component itself wins.
 function defaults(): Screen {
@@ -382,7 +535,7 @@ function labels(): Screen {
  * Every component, each given the class `app-<name>` (React's `className`), the id `app-<name>`
  * and `data-testid="app-<name>"`, which its root element takes beside its root part,
  * `acme-<name>`. The Toast is open; the check opens the
- * Menu, the Tooltip and the Dialog, which is modal, last.
+ * Menu, the Popover, the Tooltip and the Dialog, which is modal, last.
  */
 export const PART_NAMES = [
   "accordion",
@@ -390,6 +543,7 @@ export const PART_NAMES = [
   "avatar-stack",
   "badge",
   "banner",
+  "breadcrumb",
   "button",
   "card",
   "checkbox",
@@ -403,9 +557,12 @@ export const PART_NAMES = [
   "empty-state",
   "icon",
   "icon-button",
+  "link",
   "list-row",
   "media-card",
   "menu",
+  "pagination",
+  "popover",
   "progress-bar",
   "radio-group",
   "search-field",
@@ -443,6 +600,10 @@ function parts(): Screen {
     }),
     ui.Badge({ ...app("badge") }, "New"),
     ui.Banner({ ...app("banner") }, "Saved"),
+    ui.Breadcrumb({
+      ...app("breadcrumb"),
+      items: [{ label: "Home", href: "#top" }, { label: "Here" }],
+    }),
     ui.Button({ ...app("button") }, "Save"),
     ui.Card({ ...app("card"), title: "Card" }),
     ui.Checkbox({ ...app("checkbox"), label: "Agree", checked: false, onChange: change }),
@@ -460,6 +621,7 @@ function parts(): Screen {
     ui.EmptyState({ ...app("empty-state"), icon: "search", title: "Nothing here" }),
     ui.Icon({ ...app("icon"), name: "search" }),
     ui.IconButton({ ...app("icon-button"), icon: "search", label: "Search" }),
+    ui.Link({ ...app("link"), href: "#top" }, "Link"),
     ui.ListRow({ ...app("list-row"), title: "Row" }),
     ui.MediaCard({ ...app("media-card"), title: "Media", src: "" }),
     ui.Menu({
@@ -469,6 +631,8 @@ function parts(): Screen {
       trigger: ui.Button({ id: "app-trigger", "data-testid": "app-trigger" }, "Options"),
       items: [{ label: "Rename", onSelect: change }],
     }),
+    ui.Pagination({ ...app("pagination"), count: 3, value: 1, onChange: change }),
+    ui.Popover({ ...app("popover"), title: "Popover", trigger: ui.Button({}, "Details") }),
     ui.ProgressBar({ ...app("progress-bar"), label: "Upload", value: 40 }),
     ui.RadioGroup({
       ...app("radio-group"),
@@ -587,7 +751,11 @@ export const SCREENS: Record<Scenario, Screen> = {
   selection: selection(),
   "radio-group": radioGroup(),
   tabs: tabs(),
+  link: link(),
+  breadcrumb: breadcrumb(),
+  pagination: pagination(),
   menu: menu(),
+  popover: popover(),
   select: select(),
   "date-picker": datePicker(),
   "date-range-picker": dateRangePicker(),
@@ -596,6 +764,7 @@ export const SCREENS: Record<Scenario, Screen> = {
   accordion: accordion(),
   tooltip: tooltip(),
   toast: toast(),
+  "toast-queue": toastQueue(),
   defaults: defaults(),
   labels: labels(),
   parts: parts(),

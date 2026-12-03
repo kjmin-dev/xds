@@ -41,7 +41,7 @@ use gpui_kit::{
 
 use crate::components::{ControlSize, field_frame, field_label, field_note, field_outline, shadow};
 use crate::controls::{ClickHandler, IconSize, Step, ValueHandler, focus_handle, icon, move_index};
-use crate::date_picker::a11y_disabled;
+use crate::date_picker::{NodeFlags, a11y_disabled, a11y_flags};
 use crate::theme::{TypographyExt as _, color, palette, theme};
 
 /// Called when an overlay asks to be closed. Takes a reference, like the handlers of GPUI
@@ -255,7 +255,8 @@ fn menu_row(
     item: &MenuItem,
     role: Role,
     focus: FocusHandle,
-    popover: Entity<PopoverState>,
+    // `None` for a row of a select of several, which leaves the list open.
+    popover: Option<Entity<PopoverState>>,
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
@@ -347,7 +348,9 @@ fn menu_row(
                     if let Some(on_select) = &on_select {
                         on_select(event, window, cx);
                     }
-                    popover.update(cx, |popover, cx| popover.dismiss(window, cx));
+                    if let Some(popover) = &popover {
+                        popover.update(cx, |popover, cx| popover.dismiss(window, cx));
+                    }
                 })
         });
     // GPUI has no setter for it, so a disabled row would be reported as one that can be chosen.
@@ -397,7 +400,7 @@ impl Menu {
                                 item,
                                 Role::MenuItem,
                                 focus,
-                                popover.clone(),
+                                Some(popover.clone()),
                                 window,
                                 cx,
                             )
@@ -530,6 +533,11 @@ const SELECT_ROWS: f32 = 8.0;
 /// has a check mark. Choosing one calls `on_change` and closes the list; Escape or a press
 /// outside closes it too.
 ///
+/// With `.multiple(true)`, any number of options can be chosen: choosing one adds it to
+/// `.values` or takes it away, calls `on_values_change` with them all, in the options' order,
+/// and leaves the list open. The list says that several can be chosen, and the field shows the
+/// chosen labels joined by commas.
+///
 /// GPUI Component's popover holds the list, as it holds a menu: it places it, moves the focus
 /// into it, closes it and gives the focus back.
 #[derive(IntoElement)]
@@ -544,7 +552,34 @@ pub struct Select {
     error: Option<SharedString>,
     disabled: bool,
     on_change: Option<ValueHandler>,
+    multiple: bool,
+    values: Vec<SharedString>,
+    on_values_change: Option<ValuesHandler>,
     default_open: bool,
+}
+
+type ValuesHandler = Rc<dyn Fn(&Vec<SharedString>, &mut Window, &mut App)>;
+
+/// `values` with `value` added, or taken away if it is there, in the options' order: the order a
+/// select of several reports, whatever order they were chosen in.
+fn toggled_values(
+    options: &[SelectOption],
+    values: &[SharedString],
+    value: &SharedString,
+) -> Vec<SharedString> {
+    let had = values.contains(value);
+    options
+        .iter()
+        .map(|option| &option.value)
+        .filter(|option| {
+            if *option == value {
+                !had
+            } else {
+                values.contains(option)
+            }
+        })
+        .cloned()
+        .collect()
 }
 
 impl Select {
@@ -565,8 +600,34 @@ impl Select {
             error: None,
             disabled: false,
             on_change: None,
+            multiple: false,
+            values: Vec::new(),
+            on_values_change: None,
             default_open: false,
         }
+    }
+
+    /// Lets the person choose any number of options, reported by `on_values_change`.
+    pub const fn multiple(mut self, multiple: bool) -> Self {
+        self.multiple = multiple;
+        self
+    }
+
+    /// The values of the chosen options of a select with `.multiple(true)`.
+    pub fn values(mut self, values: impl IntoIterator<Item = impl Into<SharedString>>) -> Self {
+        self.values = values.into_iter().map(Into::into).collect();
+        self
+    }
+
+    /// Called with the values of the chosen options of a select with `.multiple(true)`, in the
+    /// options' order, each time one is chosen or unchosen. Takes a reference, like the handlers
+    /// of GPUI Component, so `cx.listener` fits.
+    pub fn on_values_change(
+        mut self,
+        handler: impl Fn(&Vec<SharedString>, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_values_change = Some(Rc::new(handler));
+        self
     }
 
     /// The value of the chosen option. Nothing is chosen unless this is set.
@@ -716,10 +777,31 @@ impl Select {
     fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
         let c = palette(cx);
-        let chosen = self.value.as_ref().and_then(|value| {
-            self.options
-                .iter()
-                .position(|option| &option.value == value)
+        let multiple = self.multiple;
+        // Every chosen option, by its place in the list.
+        let picked: Vec<usize> = self
+            .options
+            .iter()
+            .enumerate()
+            .filter(|(_, option)| {
+                if multiple {
+                    self.values.contains(&option.value)
+                } else {
+                    self.value.as_ref() == Some(&option.value)
+                }
+            })
+            .map(|(index, _)| index)
+            .collect();
+        let chosen = picked.first().copied();
+        // In the options' order, as the web's field shows them.
+        let shown = (!picked.is_empty()).then(|| {
+            SharedString::from(
+                picked
+                    .iter()
+                    .map(|&index| self.options[index].label.as_ref())
+                    .collect::<Vec<_>>()
+                    .join(", "),
+            )
         });
         let width = window
             .use_keyed_state((self.id.clone(), "width"), cx, |_, _| {
@@ -730,7 +812,7 @@ impl Select {
         let field = SelectField {
             id: (self.id.clone(), "field").into(),
             label: self.label.clone(),
-            shown: chosen.map(|index| self.options[index].label.clone()),
+            shown,
             placeholder: self.placeholder,
             invalid: self.error.is_some(),
             disabled: self.disabled,
@@ -753,6 +835,7 @@ impl Select {
                 .get(chosen.unwrap_or(0))
                 .map(|(_, focus)| focus.clone());
             let (id, label, on_change) = (self.id.clone(), self.label.clone(), self.on_change);
+            let (values, on_values_change) = (Rc::new(self.values), self.on_values_change);
             let options = Rc::new(self.options);
             Popover::new(self.id.clone())
                 // The surface is the menu's, drawn below.
@@ -788,12 +871,19 @@ impl Select {
                     });
                     let items = options.iter().enumerate().map(|(index, option)| {
                         let on_change = on_change.clone();
+                        let on_values_change = on_values_change.clone();
+                        let (options, values) = (options.clone(), values.clone());
                         let value = option.value.clone();
                         MenuItem::new(option.label.clone())
                             .description(option.description.clone())
-                            .selected(chosen == Some(index))
+                            .selected(picked.contains(&index))
                             .on_select(move |_, window, cx| {
-                                if let Some(on_change) = &on_change {
+                                if multiple {
+                                    if let Some(on_values_change) = &on_values_change {
+                                        let next = toggled_values(&options, &values, &value);
+                                        on_values_change(&next, window, cx);
+                                    }
+                                } else if let Some(on_change) = &on_change {
                                     on_change(&value, window, cx);
                                 }
                             })
@@ -809,7 +899,8 @@ impl Select {
                                 &item,
                                 Role::ListBoxOption,
                                 focus.clone(),
-                                popover.clone(),
+                                // Several are chosen one after another, so the list stays open.
+                                (!multiple).then(|| popover.clone()),
                                 window,
                                 cx,
                             )
@@ -831,7 +922,16 @@ impl Select {
                     .when(width > Pixels::ZERO, |list| list.min_w(width).w(width));
                     // The list shows only so many rows, and a row cut off at its edge is the one
                     // hint that there are more. The scrollbar says how many and where it is.
-                    div().relative().child(list).vertical_scrollbar(&scroll)
+                    div()
+                        .relative()
+                        .child(a11y_flags(
+                            list,
+                            NodeFlags {
+                                multiselectable: multiple,
+                                ..NodeFlags::default()
+                            },
+                        ))
+                        .vertical_scrollbar(&scroll)
                 })
                 .into_any_element()
         };
@@ -1726,7 +1826,7 @@ mod tests {
         accesskit, div,
     };
 
-    use super::{Described, take_tooltip_description, tooltip};
+    use super::{Described, SelectOption, take_tooltip_description, toggled_values, tooltip};
 
     type Taken = Rc<RefCell<Vec<(&'static str, Option<SharedString>)>>>;
 
@@ -1813,5 +1913,35 @@ mod tests {
         };
         Element::write_a11y_info(&described, &mut node);
         assert_eq!(node.description(), Some("Makes the text bold. ⌘B"));
+    }
+
+    fn days() -> Vec<SelectOption> {
+        [("mon", "Monday"), ("tue", "Tuesday"), ("wed", "Wednesday")]
+            .map(|(value, label)| SelectOption::new(value, label))
+            .into()
+    }
+
+    fn values(values: &[&'static str]) -> Vec<SharedString> {
+        values
+            .iter()
+            .copied()
+            .map(SharedString::new_static)
+            .collect()
+    }
+
+    #[test]
+    fn choosing_an_option_of_several_adds_it_in_the_options_order() {
+        assert_eq!(
+            toggled_values(&days(), &values(&["wed", "mon"]), &"tue".into()),
+            values(&["mon", "tue", "wed"])
+        );
+    }
+
+    #[test]
+    fn choosing_a_chosen_option_takes_it_away() {
+        assert_eq!(
+            toggled_values(&days(), &values(&["mon", "wed"]), &"mon".into()),
+            values(&["wed"])
+        );
     }
 }

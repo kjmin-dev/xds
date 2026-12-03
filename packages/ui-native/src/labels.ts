@@ -18,6 +18,10 @@ export const DEFAULT_LABELS = {
   start: "Start",
   end: "End",
   done: "Done",
+  breadcrumb: "Breadcrumb",
+  pagination: "Pagination",
+  previousPage: "Previous page",
+  nextPage: "Next page",
 } as const;
 
 /** The built-in labels in effect, by key. */

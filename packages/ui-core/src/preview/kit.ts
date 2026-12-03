@@ -1,6 +1,7 @@
 // The state of the design preview, and the functions its sections are written with.
 
 import type { DateRange } from "../date-range-picker.ts";
+import type { QueuedToast } from "../toast-queue.ts";
 import { builder, type Child } from "./model.ts";
 
 /** Every value the design preview's controls hold, by slot. */
@@ -10,6 +11,8 @@ export type DesignState = {
   liked: boolean;
   saved: boolean;
   pinned: boolean;
+  // Typography
+  linked: string;
   // Text fields
   email: string;
   query: string;
@@ -29,28 +32,34 @@ export type DesignState = {
   plan: string;
   country: string | undefined;
   timeZone: string | undefined;
+  reminderDays: readonly string[];
   volume: number;
   fontSize: number;
   dueDate: string;
   startDate: string | undefined;
   stay: DateRange;
   leave: DateRange | undefined;
-  // Chips, Tabs, Banners, Card, Media, Sidebar, Accordion
+  // Chips, Tabs, Navigation, Banners, Card, Media, Sidebar, Accordion
   filters: readonly string[];
   page: string;
+  results: number;
   dismissed: boolean;
   picked: boolean;
   opened: string;
   place: string;
   question: readonly string[];
   preferences: readonly string[];
-  // Menu, Dialog, Toast
+  // Menu, Popover, Dialog, Toast
   chosen: string;
   density: string;
+  sharing: boolean;
   confirming: boolean;
   asking: boolean;
   copyName: string;
   toast: boolean;
+  /** The toasts the queue shows in turn, and how many reports have been archived. */
+  queued: readonly Omit<QueuedToast, "action">[];
+  archived: number;
   deleted: boolean;
 };
 

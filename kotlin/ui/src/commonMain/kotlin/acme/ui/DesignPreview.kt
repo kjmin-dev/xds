@@ -71,7 +71,7 @@ private val ComponentColorGroups = setOf(
     "button", "field", "badge", "banner", "card", "switch", "checkbox", "radio", "segmented",
     "chip", "tabs", "menu", "dialog", "toast", "tooltip", "skeleton", "thumbnail", "sidebar",
     "empty", "accordion", "avatar", "progress", "slider", "list", "top", "tab", "sheet", "scrim",
-    "date",
+    "date", "link", "breadcrumb", "pagination", "popover",
 )
 
 // The preview has to work without a network, so the picture it shows is part of the code: a
@@ -159,7 +159,7 @@ fun DesignPreview(
 }
 
 /** What the preview can start with open, so that it can be drawn into an image open. */
-enum class PreviewOverlay { Sheet, Menu, Select, DatePicker, DateRange, Dialog, Toast }
+enum class PreviewOverlay { Sheet, Menu, Popover, Select, DatePicker, DateRange, Dialog, Toast }
 
 /**
  * The design preview in the form that draws it into an image, as the library's external check
@@ -232,7 +232,7 @@ fun DesignPreviewScreen(onBack: () -> Unit, scrolls: Boolean, open: PreviewOverl
                     "accordion" to { AccordionSection() },
                     "empty" to { EmptyStateSection() },
                     "navigation" to { NavigationSection(colors, sheetOpen = open == PreviewOverlay.Sheet) },
-                    "menu" to { MenuSection(open = open == PreviewOverlay.Menu) },
+                    "menu" to { MenuSection(open = open == PreviewOverlay.Menu, popoverOpen = open == PreviewOverlay.Popover) },
                     "dialog" to { DialogSection(open = open == PreviewOverlay.Dialog) },
                     "toast" to { ToastSection(open = open == PreviewOverlay.Toast) },
                     "skeleton" to { SkeletonSection() },
@@ -309,6 +309,23 @@ private fun TypographySection() {
         for ((name, style) in textRoles()) {
             Text("$name · 다람쥐 헌 쳇바퀴 Quick fox 123", style = style)
         }
+        // After the type roles, since a link takes the type of the text around it.
+        var followed by remember { mutableStateOf("Nothing followed yet.") }
+        Samples(gap = Space.s4) {
+            Link("Go to the buttons", onClick = { followed = "Followed the link." })
+            Link("example.com", href = "https://example.com", external = true)
+            Link("Not available yet", onClick = {}, enabled = false)
+        }
+        // A link cannot sit inside a run of Compose text, so the sentence is laid out as a row of
+        // its pieces, which wraps between them and not inside them.
+        FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
+            Text("By signing up you agree to the ")
+            Link("terms of service", onClick = { followed = "Opened the terms." })
+            Text(" and the ")
+            Link("privacy policy", href = "https://example.com/privacy", external = true)
+            Text(".")
+        }
+        Text(followed, style = Typography.detail, tone = TextTone.Secondary)
     }
 }
 
@@ -655,6 +672,15 @@ private fun ControlsSection(selectOpen: Boolean, datePickerOpen: Boolean, dateRa
             onValueChange = { zone = it },
             placeholder = "Choose a time zone",
             error = if (zone == null) "Choose a time zone to see the right times." else null,
+        )
+        var reminderDays by remember { mutableStateOf(setOf("mon", "thu")) }
+        Select(
+            label = "Reminder days",
+            options = Weekdays,
+            values = reminderDays,
+            onValuesChange = { reminderDays = it },
+            placeholder = "Choose days",
+            description = "Choose as many as you like.",
         )
         Select(
             label = "Currency",
@@ -1209,6 +1235,28 @@ private fun NavigationSection(colors: Colors, sheetOpen: Boolean) {
             )
         }
 
+        Breadcrumb(
+            listOf(
+                BreadcrumbItem("Home", onClick = {}),
+                BreadcrumbItem("Projects", onClick = {}),
+                BreadcrumbItem("Website redesign"),
+            ),
+        )
+        // Narrower than the trail, so it wraps between places.
+        Breadcrumb(
+            listOf(
+                BreadcrumbItem("Home", onClick = {}),
+                BreadcrumbItem("Settings", onClick = {}),
+                BreadcrumbItem("Notifications", onClick = {}),
+                BreadcrumbItem("Email and messages"),
+            ),
+            Modifier.widthIn(max = 224.dp),
+        )
+        var results by remember { mutableStateOf(4) }
+        Pagination(count = 12, value = results, onValueChange = { results = it })
+        Pagination(count = 12, value = 11, onValueChange = {})
+        Pagination(count = 3, value = 1, onValueChange = {})
+
         var open by remember { mutableStateOf(sheetOpen) }
         Button("Open the sheet", onClick = { open = true })
         BottomSheet(open = open, onDismiss = { open = false }, title = "Share the report") {
@@ -1221,7 +1269,7 @@ private fun NavigationSection(colors: Colors, sheetOpen: Boolean) {
 
 /** @param open Starts with the first menu open. */
 @Composable
-private fun MenuSection(open: Boolean) {
+private fun MenuSection(open: Boolean, popoverOpen: Boolean) {
     Section("Menu") {
         var pinned by remember { mutableStateOf(true) }
         var sort by remember { mutableStateOf("name") }
@@ -1251,6 +1299,35 @@ private fun MenuSection(open: Boolean) {
                 align = MenuAlign.End,
             ) { openMenu ->
                 IconButton(IconName.Ellipsis, "Sort by", onClick = openMenu)
+            }
+        }
+        // A surface beside its trigger with a pointer, a sheet on touch.
+        Samples {
+            var sharing by remember { mutableStateOf(popoverOpen) }
+            var explaining by remember { mutableStateOf(false) }
+            Popover(
+                title = "Share the report",
+                open = sharing,
+                onOpenChange = { sharing = it },
+                trigger = { openPopover -> Button("Share", onClick = openPopover, iconStart = IconName.Share2) },
+            ) {
+                Text(
+                    "Everyone with the link can read the report. No one can change it.",
+                    style = Typography.detail,
+                    tone = TextTone.Secondary,
+                )
+                Button("Copy the link", onClick = { sharing = false }, variant = ButtonVariant.Primary)
+            }
+            Popover(
+                title = "Due dates",
+                open = explaining,
+                onOpenChange = { explaining = it },
+                placement = PopoverPlacement.Top,
+                trigger = { openPopover ->
+                    IconButton(IconName.Info, "About due dates", onClick = openPopover, variant = ButtonVariant.Secondary)
+                },
+            ) {
+                Text("A report is due at the end of the Friday it is for.", style = Typography.detail, tone = TextTone.Secondary)
             }
         }
     }
@@ -1292,8 +1369,40 @@ private fun ToastSection(open: Boolean) {
             action = ToastAction("Undo") {},
             duration = if (open) 0 else Motion.durationToast,
         )
+        var queued by remember { mutableStateOf(emptyList<QueuedToast>()) }
+        var archived by remember { mutableStateOf(0) }
+        Samples {
+            Button(
+                "Archive three reports",
+                variant = ButtonVariant.Secondary,
+                onClick = {
+                    queued = Reports.foldIndexed(queued) { index, next, report ->
+                        queueToast(next, QueuedToast(archived + index, "The $report report is archived."))
+                    }
+                    archived += Reports.size
+                },
+            )
+            Text(
+                if (queued.isEmpty()) "Nothing to show." else "${queued.size} to show, one at a time.",
+                style = Typography.detail,
+                tone = TextTone.Secondary,
+            )
+        }
+        ToastQueue(toasts = queued, onClose = { id -> queued = queued.filter { it.id != id } })
     }
 }
+
+/** The days the select of several chooses reminders on. */
+private val Weekdays = listOf(
+    SelectOption("mon", "Monday"),
+    SelectOption("tue", "Tuesday"),
+    SelectOption("wed", "Wednesday"),
+    SelectOption("thu", "Thursday"),
+    SelectOption("fri", "Friday"),
+)
+
+/** The reports the Toast section's queue archives at once, one toast each. */
+private val Reports = listOf("weekly", "monthly", "yearly")
 
 @Composable
 private fun SkeletonSection() {

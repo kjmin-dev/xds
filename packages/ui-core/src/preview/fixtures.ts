@@ -85,6 +85,15 @@ export const TIME_ZONES = [
 
 export const CURRENCIES = [{ value: "eur", label: "Euro" }];
 
+/** The days a multiple select chooses reminders on. */
+export const WEEKDAYS = [
+  { value: "mon", label: "Monday" },
+  { value: "tue", label: "Tuesday" },
+  { value: "wed", label: "Wednesday" },
+  { value: "thu", label: "Thursday" },
+  { value: "fri", label: "Friday" },
+];
+
 export const FILTERS: readonly { value: string; label: string; icon: IconName }[] = [
   { value: "open", label: "Open", icon: "flag" },
   { value: "mine", label: "Assigned to me", icon: "user" },

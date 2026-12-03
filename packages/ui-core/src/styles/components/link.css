@@ -1,0 +1,60 @@
+/*
+ * Link: an `<a>` with an `href`, or a `<button>` with the link role when it only calls `onPress`.
+ *
+ * Parts: `.acme-link` (the root) and `__icon`, the external-link icon after the text.
+ * States: `:hover`, `:active`, `:focus-visible`, and `[aria-disabled="true"]`.
+ */
+@layer components {
+  /* Inline text in the type of the text around it, so a link reads as part of its sentence.
+     Underlined in every state, so it does not depend on color alone. A button keeps none of
+     its own look. */
+  .acme-link {
+    display: inline;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--acme-radius-sm);
+    background: none;
+    color: var(--acme-color-link-text);
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: inherit;
+    text-decoration-line: underline;
+    text-decoration-thickness: from-font;
+    cursor: pointer;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: color var(--acme-motion-duration-fast) var(--acme-motion-easing-standard);
+  }
+
+  @media (hover: hover) {
+    .acme-link:hover {
+      color: var(--acme-color-link-text-hover);
+    }
+  }
+
+  /* After the hover, so a press under a pointer shows too. */
+  .acme-link:active {
+    color: var(--acme-color-link-text-pressed);
+  }
+
+  .acme-link:focus-visible {
+    outline: var(--acme-focus-width) solid var(--acme-color-border-focus);
+    outline-offset: var(--acme-focus-offset);
+  }
+
+  /* Last, so neither the hover nor a press recolors it. Still underlined: it is a link that
+     cannot be followed now, not text. */
+  .acme-link[aria-disabled="true"] {
+    color: var(--acme-color-link-disabled-text);
+    cursor: not-allowed;
+  }
+
+  /* Underlines do not reach an inline-block, so the icon stands clear of the line under the
+     text. Its bottom sits on the bottom of the text, as a letter's descender does. */
+  .acme-link__icon {
+    display: inline-block;
+    margin-inline-start: var(--acme-space-1);
+    vertical-align: text-bottom;
+  }
+}

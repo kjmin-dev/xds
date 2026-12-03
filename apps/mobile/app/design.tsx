@@ -4,10 +4,10 @@
 //
 // `/design?section=navigation` starts at the section with that key, and `/design?from=3` at the
 // third section, for taking screenshots from a script, which can neither scroll nor tap. For the
-// same reason `/design?sheet=1` opens the bottom sheet, `?menu=1` the menu, `?select=1` the
-// select's list, `?datepicker=1` the calendar of the first date picker, `?daterange=1` the
-// calendar of the first date range picker, `?dialog=1` the dialog and `?toast=1` the toast, which
-// then stays.
+// same reason `/design?sheet=1` opens the bottom sheet, `?menu=1` the menu, `?popover=1` the
+// first popover, `?select=1` the select's list, `?datepicker=1` the calendar of the first date
+// picker, `?daterange=1` the calendar of the first date range picker, `?dialog=1` the dialog and
+// `?toast=1` the toast, which then stays.
 
 import { colors as defaultColors, icons } from "@acme/tokens";
 import {
@@ -18,6 +18,7 @@ import {
   Badge,
   type BadgeTone,
   Banner,
+  Breadcrumb,
   type BannerTone,
   BottomSheet,
   Button,
@@ -39,10 +40,15 @@ import {
   type IconName,
   type IconSize,
   type IsoDate,
+  Link,
   ListRow,
   MediaCard,
   Menu,
+  Pagination,
+  Popover,
   type MenuItem,
+  type QueuedToast,
+  queueToast,
   ProgressBar,
   RadioGroup,
   SearchField,
@@ -62,6 +68,7 @@ import {
   Thumbnail,
   type ThumbnailProps,
   Toast,
+  ToastQueue,
   TopBar,
   useColors,
   useTheme,
@@ -107,13 +114,25 @@ const kebab = (name: string) => name.replace(/[A-Z0-9]+/g, (match) => `-${match.
 
 /** Semantic colors by group. Component colors are shown by the components that use them. */
 const COMPONENT_COLORS =
-  /^(button|field|badge|banner|card|switch|checkbox|radio|segmented|avatar|progress|slider|listRow|topBar|tabBar|sheet|chip|tabs|menu|datePicker|dialog|toast|tooltip|skeleton|thumbnail|sidebar|emptyState|accordion)/;
+  /^(breadcrumb|button|field|badge|banner|card|switch|checkbox|radio|segmented|avatar|progress|slider|listRow|topBar|tabBar|sheet|chip|tabs|menu|datePicker|dialog|toast|tooltip|skeleton|thumbnail|sidebar|emptyState|accordion|link|pagination|popover)/;
 
 // The preview works offline, so its picture ships with it: a 16 by 16 gradient, scaled up.
 const PICTURE =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAn0lEQVR42mNITvuYkfY+N/1tUfrrsoyX1RnPGzKetmY+7sp82J91f3LW3RlZt+dm31yUfX15ztU1OVcYSFK9IecSA0mqt+ZeYCBJ9a7ccwwkqd6fd4aBJNVH8k4xkKT6ZN4JBpJUn80/xkCS6kv5RxhIUn294BADSarvFBxgIEn1w4J9DCSpfla4h4Ek1a8KdzGQpPp90Q4GklR/KdoGANKd6y5LxwwKAAAAAElFTkSuQmCC";
 /** Not a picture at all, to show an avatar whose picture fails. */
 const BROKEN_PICTURE = "data:image/png;base64,AAAA";
+
+// The days the multiple select chooses reminders on.
+const WEEKDAYS = [
+  { value: "mon", label: "Monday" },
+  { value: "tue", label: "Tuesday" },
+  { value: "wed", label: "Wednesday" },
+  { value: "thu", label: "Thursday" },
+  { value: "fri", label: "Friday" },
+];
+
+// The reports the Toast section's queue archives at once, one toast each.
+const REPORTS = ["weekly", "monthly", "yearly"] as const;
 
 const PEOPLE = [
   { name: "Ada Lovelace", src: PICTURE },
@@ -274,6 +293,7 @@ export default function Design() {
   const [value, setValue] = useState("");
   const [notifications, setNotifications] = useState(true);
   const [agreed, setAgreed] = useState(true);
+  const [results, setResults] = useState(4);
   const [view, setView] = useState<(typeof VIEWS)[number]["value"]>("week");
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("home");
   const [starred, setStarred] = useState(true);
@@ -295,6 +315,7 @@ export default function Design() {
   const [country, setCountry] = useState<(typeof COUNTRIES)[number]["value"]>();
   const [zone, setZone] = useState<(typeof TIME_ZONES)[number]["value"]>("seoul");
   const [language, setLanguage] = useState<(typeof LANGUAGES)[number]["value"]>();
+  const [reminderDays, setReminderDays] = useState<readonly string[]>(["mon", "thu"]);
   // Fixed days, in months that are over: the calendars mark today, and a picture of them must
   // not change from one day to the next.
   const [due, setDue] = useState<IsoDate>("2026-03-10");
@@ -313,6 +334,7 @@ export default function Design() {
     from?: string;
     sheet?: string;
     menu?: string;
+    popover?: string;
     select?: string;
     datepicker?: string;
     daterange?: string;
@@ -323,6 +345,8 @@ export default function Design() {
   const [sheet, setSheet] = useState(params.section !== "glass" && params.sheet === "1");
   const [dialog, setDialog] = useState(params.dialog === "1");
   const [toast, setToast] = useState(params.toast === "1");
+  const [queued, setQueued] = useState<readonly QueuedToast[]>([]);
+  const [archived, setArchived] = useState(0);
 
   const sections = [
     <Section key="colors" title="Colors">
@@ -349,6 +373,14 @@ export default function Design() {
           {variant} · 다람쥐 헌 쳇바퀴 Quick fox 123
         </Text>
       ))}
+      <View style={styles.row}>
+        <Link label="Release notes" onPress={() => {}} />
+        <Link label="example.com" href="https://example.com" external />
+        <Link label="Archived page" disabled />
+      </View>
+      <Text variant="body">
+        Read the <Link label="privacy policy" onPress={() => {}} /> before you share your location.
+      </Text>
     </Section>,
 
     <Section key="sizes" title="Space, radius, size">
@@ -598,6 +630,15 @@ export default function Design() {
         value={language}
         onChange={setLanguage}
         error={language === undefined ? "Choose a language to continue." : undefined}
+      />
+      <Select
+        label="Reminder days"
+        placeholder="Choose days"
+        description="Choose as many as you like."
+        options={WEEKDAYS}
+        multiple
+        values={reminderDays}
+        onValuesChange={setReminderDays}
       />
       <Select label="Currency" options={CURRENCIES} value="krw" onChange={() => {}} disabled />
       <DatePicker
@@ -960,6 +1001,26 @@ export default function Design() {
           <TabBar items={TABS} value={tab} onChange={setTab} />
         </View>
       </View>
+      <Breadcrumb
+        items={[
+          { label: "Home", onPress: () => {} },
+          { label: "Projects", onPress: () => {} },
+          { label: "Website redesign" },
+        ]}
+      />
+      <View style={styles.narrow}>
+        <Breadcrumb
+          items={[
+            { label: "Home", onPress: () => {} },
+            { label: "Settings", onPress: () => {} },
+            { label: "Notifications", onPress: () => {} },
+            { label: "Email and messages" },
+          ]}
+        />
+      </View>
+      <Pagination count={12} value={results} onChange={setResults} />
+      <Pagination count={12} value={11} onChange={() => {}} />
+      <Pagination count={3} value={1} onChange={() => {}} />
     </Section>,
 
     <Section key="menu" title="Menu">
@@ -988,6 +1049,26 @@ export default function Design() {
           ]}
         />
       </View>
+      <View style={styles.row}>
+        <Popover
+          title="Share the report"
+          defaultOpen={params.popover === "1"}
+          trigger={<Button iconStart="share-2" label="Share" />}
+        >
+          <Text variant="detail" tone="secondary">
+            Everyone with the link can read the report. No one can change it.
+          </Text>
+          <Button variant="primary" label="Copy the link" />
+        </Popover>
+        <Popover
+          title="Due dates"
+          trigger={<IconButton icon="info" label="About due dates" variant="secondary" />}
+        >
+          <Text variant="detail" tone="secondary">
+            A report is due at the end of the Friday it is for.
+          </Text>
+        </Popover>
+      </View>
     </Section>,
 
     <Section key="dialog" title="Dialog">
@@ -999,6 +1080,28 @@ export default function Design() {
     <Section key="toast" title="Toast">
       <View style={styles.row}>
         <Button label="Archive the report" onPress={() => setToast(true)} />
+      </View>
+      <View style={styles.row}>
+        <Button
+          variant="secondary"
+          label="Archive three reports"
+          onPress={() => {
+            setQueued((current) =>
+              REPORTS.reduce(
+                (next, report, index) =>
+                  queueToast(next, {
+                    id: archived + index,
+                    message: `The ${report} report is archived.`,
+                  }),
+                current,
+              ),
+            );
+            setArchived((count) => count + REPORTS.length);
+          }}
+        />
+        <Text variant="detail" tone="secondary">
+          {queued.length === 0 ? "Nothing to show." : `${queued.length} to show, one at a time.`}
+        </Text>
       </View>
     </Section>,
 
@@ -1135,6 +1238,10 @@ export default function Design() {
         // Opened by a script, it stays until the picture is taken.
         duration={params.toast === "1" ? 0 : motion.duration.toast}
       />
+      <ToastQueue
+        toasts={queued}
+        onClose={(id) => setQueued((current) => current.filter((item) => item.id !== id))}
+      />
     </View>
   );
 }
@@ -1246,6 +1353,8 @@ const useStyles = themed(({ border, radius, space }) =>
       alignItems: "center",
       padding: space[6],
     },
+    // Narrower than the trail it holds, so that the trail wraps between places.
+    narrow: { maxWidth: 224 },
     radius: {
       width: 48,
       height: 48,

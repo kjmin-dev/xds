@@ -28,18 +28,19 @@ use gpui_kit::{
 
 use crate::{
     Accordion, AccordionItem, Avatar, AvatarSize, AvatarStack, Badge, BadgeTone, Banner,
-    BannerTone, ButtonVariant, Chip, ChipBar, ControlSize, CountBadge, DatePicker, DateRange,
-    DateRangePicker, Dialog, EmptyState, IconSize, ListRow, MediaCard, MediaCardLayout, Menu,
-    MenuAlign, MenuItem, Person, ProgressBar, RadioGroup, RadioOption, SearchField, SectionHeader,
+    BannerTone, Breadcrumb, BreadcrumbItem, ButtonVariant, Chip, ChipBar, ControlSize, CountBadge,
+    DatePicker, DateRange, DateRangePicker, Dialog, EmptyState, IconSize, Link, ListRow, MediaCard,
+    MediaCardLayout, Menu, MenuAlign, MenuItem, Pagination, Person, Popover, PopoverPlacement,
+    ProgressBar, QueuedToast, RadioGroup, RadioOption, SearchField, SectionHeader,
     SegmentedControl, Select, SelectOption, Sidebar, SidebarItem, SidebarSection, Skeleton,
     SkeletonShape, Slider, SpinnerSize, TabItem, Tabs, TextField, TextVariant, Thumbnail,
-    ThumbnailRatio, Toast, TooltipPlacement, TypographyExt as _, button, card, checkbox, color,
-    divider, icon, icon_button, icon_filled, mode, palette, set_mode, spinner, switch, text, theme,
-    tooltip,
+    ThumbnailRatio, Toast, ToastQueue, TooltipPlacement, TypographyExt as _, button, card,
+    checkbox, color, divider, icon, icon_button, icon_filled, mode, palette, queue_toast, set_mode,
+    spinner, switch, text, theme, tooltip,
 };
 
 /// Component colors are shown by the components that use them, not as swatches.
-const COMPONENT_COLORS: [&str; 28] = [
+const COMPONENT_COLORS: [&str; 32] = [
     "button-",
     "field-",
     "badge-",
@@ -68,6 +69,10 @@ const COMPONENT_COLORS: [&str; 28] = [
     "sidebar-",
     "empty-state-",
     "accordion-",
+    "link-",
+    "breadcrumb-",
+    "pagination-",
+    "popover-",
 ];
 
 /// An overlay the preview shows open from the start, for a script that takes screenshots and
@@ -75,6 +80,7 @@ const COMPONENT_COLORS: [&str; 28] = [
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PreviewOverlay {
     Menu,
+    Popover,
     Select,
     DatePicker,
     DateRange,
@@ -84,8 +90,9 @@ pub enum PreviewOverlay {
 }
 
 impl PreviewOverlay {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Menu,
+        Self::Popover,
         Self::Select,
         Self::DatePicker,
         Self::DateRange,
@@ -98,6 +105,7 @@ impl PreviewOverlay {
     pub const fn name(self) -> &'static str {
         match self {
             Self::Menu => "menu",
+            Self::Popover => "popover",
             Self::Select => "select",
             Self::DatePicker => "datepicker",
             Self::DateRange => "daterange",
@@ -117,8 +125,8 @@ impl FromStr for PreviewOverlay {
             .find(|overlay| overlay.name() == name)
             .ok_or_else(|| {
                 format!(
-                    "there is no overlay called `{name}`: use menu, select, datepicker, daterange, \
-                 dialog, toast or tooltip"
+                    "there is no overlay called `{name}`: use menu, popover, select, datepicker, \
+                 daterange, dialog, toast or tooltip"
                 )
             })
     }
@@ -341,6 +349,18 @@ fn landscape(t: &tokens::Theme) -> Arc<Image> {
 
 const VIEWS: [&str; 3] = ["Day", "Week", "Month"];
 
+/// The days the select of several chooses reminders on.
+const WEEKDAYS: [(&str, &str); 5] = [
+    ("mon", "Monday"),
+    ("tue", "Tuesday"),
+    ("wed", "Wednesday"),
+    ("thu", "Thursday"),
+    ("fri", "Friday"),
+];
+
+/// The reports the Toast section's queue archives at once, one toast each.
+const REPORTS: [&str; 3] = ["weekly", "monthly", "yearly"];
+
 const VARIANTS: [(&str, ButtonVariant); 4] = [
     ("primary", ButtonVariant::Primary),
     ("secondary", ButtonVariant::Secondary),
@@ -402,13 +422,20 @@ pub struct DesignPreview {
     pinned: bool,
     filters: Vec<&'static str>,
     page: SharedString,
+    results: usize,
     density: &'static str,
     chosen: SharedString,
+    sharing: bool,
+    explaining: bool,
     confirming: bool,
     asking: bool,
     copy_name: Entity<InputState>,
     toast_open: bool,
     draft_deleted: bool,
+    /// The toasts the queue shows in turn, and how many reports have been archived.
+    queued: Vec<QueuedToast>,
+    archived: u64,
+    reminder_days: Vec<SharedString>,
     billing: SharedString,
     delivery: Option<SharedString>,
     country: Option<SharedString>,
@@ -503,13 +530,19 @@ impl DesignPreview {
             pinned: true,
             filters: vec!["open", "review"],
             page: "overview".into(),
+            results: 4,
             density: "comfortable",
             chosen: "Nothing chosen yet.".into(),
+            sharing: false,
+            explaining: false,
             confirming: false,
             asking: false,
             copy_name,
             toast_open: false,
             draft_deleted: true,
+            queued: Vec::new(),
+            archived: 0,
+            reminder_days: vec!["mon".into(), "thu".into()],
             billing: "yearly".into(),
             delivery: None,
             country: None,
@@ -580,12 +613,14 @@ impl DesignPreview {
         preview.start_at = (offset > 0.0).then_some(offset);
         preview.overlay = overlay;
         preview.confirming = overlay == Some(PreviewOverlay::Dialog);
+        preview.sharing = overlay == Some(PreviewOverlay::Popover);
         preview.toast_open = overlay == Some(PreviewOverlay::Toast);
         preview.find_overlay = preview.start_at.is_none()
             && matches!(
                 overlay,
                 Some(
                     PreviewOverlay::Menu
+                        | PreviewOverlay::Popover
                         | PreviewOverlay::Select
                         | PreviewOverlay::DatePicker
                         | PreviewOverlay::DateRange
@@ -759,6 +794,27 @@ impl Render for DesignPreview {
             )
             .child(text("다람쥐 헌 쳇바퀴에 타고파. The quick brown fox 123").variant(variant))
         });
+        let links = labelled("link", secondary, t)
+            .typography(t.typography.body)
+            .child(Link::new("link-plain", "Forgot your password?").on_click(|_, _, _| {}))
+            .child(
+                Link::new("link-external", "Visit example.com")
+                    .href("https://example.com")
+                    .external(true),
+            )
+            .child(Link::new("link-disabled", "Download the report").disabled(true));
+        // GPUI cannot lay an element out inside a run of text, so the sentence is laid out as
+        // a row of its pieces, which wraps between them and not inside them.
+        let link_in_text = labelled("link in text", secondary, t).child(
+            div()
+                .flex()
+                .flex_wrap()
+                .typography(t.typography.body)
+                .text_color(color(colors.text_primary))
+                .child("Read the ")
+                .child(Link::new("link-in-text", "terms of service").on_click(|_, _, _| {}))
+                .child(" before you sign up."),
+        );
 
         let spaces = spaces(t).map(|(name, value)| {
             div()
@@ -1066,6 +1122,10 @@ impl Render for DesignPreview {
             cx.notify();
         });
         let on_page = Rc::new(on_page);
+        let on_results = cx.listener(|this, value: &usize, _, cx| {
+            this.results = *value;
+            cx.notify();
+        });
         let tabs = |id: &'static str, label: &'static str, items: Vec<TabItem>| {
             let on_page = on_page.clone();
             Tabs::new(id, label, items)
@@ -1183,6 +1243,23 @@ impl Render for DesignPreview {
                         )
                         .placeholder("Choose a language")
                         .error(Some("Choose the language of the app.")),
+                    ))
+                    .child(field(
+                        Select::new(
+                            "reminder-days",
+                            "Reminder days",
+                            WEEKDAYS.map(|(value, label)| SelectOption::new(value, label)),
+                        )
+                        .placeholder("Choose days")
+                        .description("Choose as many as you like.")
+                        .multiple(true)
+                        .values(self.reminder_days.clone())
+                        .on_values_change(cx.listener(
+                            |this, values: &Vec<SharedString>, _, cx| {
+                                this.reminder_days.clone_from(values);
+                                cx.notify();
+                            },
+                        )),
                     ))
                     .child(field(
                         Select::new("region", "Region", countries())
@@ -1767,7 +1844,12 @@ impl Render for DesignPreview {
             .p(px(t.space.s6))
             .child(header)
             .child(section("Colors", t).children(color_groups))
-            .child(section("Typography", t).children(texts))
+            .child(
+                section("Typography", t)
+                    .children(texts)
+                    .child(links)
+                    .child(link_in_text),
+            )
             .child(
                 section("Space, radius, size", t)
                     .child(labelled("space", secondary, t).children(spaces))
@@ -1962,6 +2044,46 @@ impl Render for DesignPreview {
                             )
                             .value(self.page.clone()),
                         ),
+                    ),
+            )
+            .child(
+                section("Navigation", t)
+                    .child(labelled("breadcrumb", secondary, t).child(Breadcrumb::new(
+                        "breadcrumb",
+                        [
+                            BreadcrumbItem::new("Home").on_click(|_, _, _| {}),
+                            BreadcrumbItem::new("Projects").on_click(|_, _, _| {}),
+                            BreadcrumbItem::new("Website redesign"),
+                        ],
+                    )))
+                    .child(
+                        labelled("wrapping", secondary, t).child(
+                            // Narrower than the trail, so it wraps between places.
+                            div().w(px(224.0)).child(Breadcrumb::new(
+                                "breadcrumb-wrapping",
+                                [
+                                    BreadcrumbItem::new("Home").on_click(|_, _, _| {}),
+                                    BreadcrumbItem::new("Settings").on_click(|_, _, _| {}),
+                                    BreadcrumbItem::new("Notifications").on_click(|_, _, _| {}),
+                                    BreadcrumbItem::new("Email and messages"),
+                                ],
+                            )),
+                        ),
+                    )
+                    .child(
+                        labelled("pagination", secondary, t).child(
+                            Pagination::new("pagination", 12)
+                                .value(self.results)
+                                .on_change(on_results),
+                        ),
+                    )
+                    .child(
+                        labelled("near the end", secondary, t)
+                            .child(Pagination::new("pagination-end", 12).value(11)),
+                    )
+                    .child(
+                        labelled("few pages", secondary, t)
+                            .child(Pagination::new("pagination-few", 3).value(1)),
                     ),
             )
             .child(
@@ -2187,7 +2309,58 @@ impl Render for DesignPreview {
                                 text(format!("{} Density: {}.", self.chosen, self.density)).variant(TextVariant::Detail)
                                 .text_color(color(secondary)),
                             ),
+                    )
+                    .child(self.mark_overlay(
+                PreviewOverlay::Popover,
+                labelled("popover", secondary, t)
+                    .child(
+                        Popover::new("share-popover", "Share the report")
+                            .open(self.sharing)
+                            .on_open_change(cx.listener(|this, open: &bool, _, cx| {
+                                this.sharing = *open;
+                                cx.notify();
+                            }))
+                            .trigger(
+                                button("share-report", "Share")
+                                    .variant(ButtonVariant::Secondary)
+                                    .control_size(ControlSize::Md)
+                                    .icon_start(tokens::Icon::Share2),
+                            )
+                            .child(
+                                text("Everyone with the link can read the report. No one can change it.")
+                                    .variant(TextVariant::Detail)
+                                    .text_color(color(secondary)),
+                            )
+                            .child(
+                                button("copy-share-link", "Copy the link")
+                                    .variant(ButtonVariant::Primary)
+                                    .control_size(ControlSize::Md)
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.sharing = false;
+                                        this.chosen = "The link is copied.".into();
+                                        cx.notify();
+                                    })),
+                            ),
+                    )
+                    .child(
+                        Popover::new("due-dates-popover", "Due dates")
+                            .placement(PopoverPlacement::Top)
+                            .open(self.explaining)
+                            .on_open_change(cx.listener(|this, open: &bool, _, cx| {
+                                this.explaining = *open;
+                                cx.notify();
+                            }))
+                            .trigger(
+                                icon_button("about-due-dates", tokens::Icon::Info, "About due dates")
+                                    .variant(ButtonVariant::Secondary),
+                            )
+                            .child(
+                                text("A report is due at the end of the Friday it is for.")
+                                    .variant(TextVariant::Detail)
+                                    .text_color(color(secondary)),
+                            ),
                     ),
+            )),
                 ),
             )
             .child(
@@ -2239,7 +2412,43 @@ impl Render for DesignPreview {
                                 .text_color(color(secondary)),
                             ),
                     )
-                    .child(toast),
+                    .child(
+                        labelled("queue", secondary, t)
+                            .child(
+                                button("archive-reports", "Archive three reports")
+                                    .variant(ButtonVariant::Secondary)
+                                    .control_size(ControlSize::Md)
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        for report in REPORTS {
+                                            let toast = QueuedToast::new(
+                                                this.archived,
+                                                format!("The {report} report is archived."),
+                                            );
+                                            queue_toast(&mut this.queued, toast);
+                                            this.archived += 1;
+                                        }
+                                        cx.notify();
+                                    })),
+                            )
+                            .child(
+                                text(if self.queued.is_empty() {
+                                    "Nothing to show.".to_owned()
+                                } else {
+                                    format!("{} to show, one at a time.", self.queued.len())
+                                })
+                                .variant(TextVariant::Detail)
+                                .text_color(color(secondary)),
+                            ),
+                    )
+                    .child(toast)
+                    .child(
+                        ToastQueue::new("report-toasts", self.queued.clone()).on_close(
+                            cx.listener(|this, id: &u64, _, cx| {
+                                this.queued.retain(|toast| toast.id() != *id);
+                                cx.notify();
+                            }),
+                        ),
+                    ),
             )
             .child(
                 section("Skeleton", t)
@@ -2425,6 +2634,7 @@ mod tests {
     #[test]
     fn an_overlay_is_named_as_on_the_web() {
         assert_eq!("menu".parse(), Ok(PreviewOverlay::Menu));
+        assert_eq!("popover".parse(), Ok(PreviewOverlay::Popover));
         assert_eq!("select".parse(), Ok(PreviewOverlay::Select));
         assert_eq!("datepicker".parse(), Ok(PreviewOverlay::DatePicker));
         assert_eq!("daterange".parse(), Ok(PreviewOverlay::DateRange));
@@ -2452,6 +2662,10 @@ mod tests {
             "sidebar",
             "empty-state",
             "accordion",
+            "link",
+            "breadcrumb",
+            "pagination",
+            "popover",
         ] {
             let names = colors
                 .entries()

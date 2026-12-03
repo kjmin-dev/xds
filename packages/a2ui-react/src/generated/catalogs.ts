@@ -22,7 +22,7 @@ export const CORE_CATALOG: CatalogDocument = {
   "title": "xds",
   "description": "The components of the xds design system that every client has, drawn in the app's own theme.",
   "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
-  "instructions": "These are the components of the xds design system that every client has. The app draws them in its own theme, in light and dark mode, so a component takes no colors, fonts or sizes: choose among its variants, sizes and tones instead.\n\nLay them out with Row, Column and List from A2UI's basic catalog, which has no xds counterpart. A surface mixes catalogs: create it with this catalog as its default, give Row, Column and List `\"@catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`, and give a function call, such as `required` in a check or `formatString`, `\"catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`. Leave out a component's options to take the app's defaults.\n\nA component that a person changes (a field, a switch, a select) reads its value from a path in the data model and writes it back there: bind `value`, or `checked`, `selected`, `open` or `expanded`, with `{\"@path\": ...}`. An action, such as a Button's `onPress`, sends an event to the agent; put the paths it needs in the event's `context`. A field shows the message of a failing check in `@checks` as its error, and a Button with checks is disabled while one fails.\n\n## Accessibility\n\n- Button: The label is the accessible name. A loading button keeps its label and ignores presses. A button given `selected` reports whether it is pressed.\n- TextField: The label is always visible and tied to the input. An error replaces the description and is announced; clear it when the value changes.\n- Text: Pick the element or heading flag for the document outline, and the variant for the look.\n- Badge: Never relies on color alone: it always has a text label.\n- CountBadge: `label` says what is counted, such as \"3 unread notifications\". Without it assistive technology reads the number.\n- Banner: Each tone has its own mark. `warning` and `danger` interrupt a screen reader; `info` and `success` wait their turn. The dismiss control has a name of its own.\n- Card: The title is a heading. A pressable card is one button: put no other control inside it. A selected card is outlined, not only tinted.\n- Divider: Decorative.\n- Spinner: Announced only when it has a label. With reduced motion on the web it pulses instead of spinning.\n- Switch: Has the switch role. Without a visible label it needs an accessible label.\n- Checkbox: Without a visible label it needs an accessible label.\n- SegmentedControl: A radio group: it needs a label that says what is being chosen. The selected segment is outlined as well as filled.\n- Avatar: Assistive technology gets the full name, with or without a picture.\n- AvatarStack: One image whose name is every person's name, or `label`. The avatars inside are hidden from assistive technology.\n- ProgressBar: The label says what is progressing; it is read with the percentage.\n- Icon: Decoration unless it has a label, which names it for assistive technology. An arrow or a chevron can mirror in a right-to-left layout.\n- ListRow: With an action the whole row is a button, so do not put another control in `trailing`.\n- IconButton: `label` is required: it is the accessible name, since there is no visible text. The pressable area is at least the minimum target even when the square is smaller.\n- Chip: A toggle button that reports whether it is selected.\n- ChipBar: A group named by `label`. It holds no state: the app decides which chips are selected.\n- Tabs: A tab list with a selected tab. The component is only the row: the app shows the matching view.\n- Menu: A menu with menu items. The trigger says that it opens a menu and whether it is open; Escape or Back closes it and focus returns to the trigger.\n- Dialog: A modal dialog named by its title. Focus moves into it, stays inside it, and returns on close. Escape, Back and the scrim close it unless `dismissible` is off.\n- SearchField: `label` is required and not shown: it names the field. The clear control has a name of its own.\n- RadioGroup: A radio group named by its visible legend. The whole row of an option is pressable, and the chosen one has a dot, not only a color.\n- Select: The field says that it opens a list and whether it is open. The list is a listbox, and the chosen option is marked with a check.\n- DatePicker: The field is a button named by the chosen day and the label; it says that it opens a dialog and whether it is open, and the error describes it. The calendar is a grid of days, each named in full; the chosen day is selected and today is the current date. The arrow keys move a day or a week, Page Up and Page Down a month (with Shift a year), Home and End to the first and last day of the month, never past min or max. Enter or Space chooses and closes; Escape or Back closes without choosing. Focus returns to the field.\n- DateRangePicker: The field is a button named by the chosen range and the label; it says that it opens a dialog and whether it is open, and the error describes it. The calendar is a grid of days for each month shown, named by its month and allowing more than one selected day; each day is named in full, the two ends after startLabel and endLabel, and every day of the range is selected. The keys are DatePicker's. Enter or Space on a day sets the start and moves to the next day, and the moves after it preview the range; Enter or Space again sets the end. A day before the start starts again from there. Days the length does not allow as the end cannot be chosen. Escape or Back closes and drops an unfinished range. Focus returns to the field.\n- Slider: A slider named by its label, with its value, minimum and maximum. Each key press moves it one step.\n- Thumbnail: `alt` describes the picture; an empty `alt` makes it decoration.\n- MediaCard: A pressable card is one button named by its title and details. Its action is a control of its own.\n- SectionHeader: The title is a heading, at the level given for the document outline.\n- EmptyState: The icon is decoration; the title says what is missing.\n- Accordion: Each title row is a button that says whether its body is expanded.",
+  "instructions": "These are the components of the xds design system that every client has. The app draws them in its own theme, in light and dark mode, so a component takes no colors, fonts or sizes: choose among its variants, sizes and tones instead.\n\nLay them out with Row, Column and List from A2UI's basic catalog, which has no xds counterpart. A surface mixes catalogs: create it with this catalog as its default, give Row, Column and List `\"@catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`, and give a function call, such as `required` in a check or `formatString`, `\"catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`. Leave out a component's options to take the app's defaults.\n\nA component that a person changes (a field, a switch, a select) reads its value from a path in the data model and writes it back there: bind `value`, or `checked`, `selected`, `open` or `expanded`, with `{\"@path\": ...}`. An action, such as a Button's `onPress`, sends an event to the agent; put the paths it needs in the event's `context`. A field shows the message of a failing check in `@checks` as its error, and a Button with checks is disabled while one fails.\n\n## Accessibility\n\n- Button: The label is the accessible name. A loading button keeps its label and ignores presses. A button given `selected` reports whether it is pressed.\n- TextField: The label is always visible and tied to the input. An error replaces the description and is announced; clear it when the value changes.\n- Text: Pick the element or heading flag for the document outline, and the variant for the look.\n- Badge: Never relies on color alone: it always has a text label.\n- CountBadge: `label` says what is counted, such as \"3 unread notifications\". Without it assistive technology reads the number.\n- Banner: Each tone has its own mark. `warning` and `danger` interrupt a screen reader; `info` and `success` wait their turn. The dismiss control has a name of its own.\n- Card: The title is a heading. A pressable card is one button: put no other control inside it. A selected card is outlined, not only tinted.\n- Divider: Decorative.\n- Spinner: Announced only when it has a label. With reduced motion on the web it pulses instead of spinning.\n- Switch: Has the switch role. Without a visible label it needs an accessible label.\n- Checkbox: Without a visible label it needs an accessible label.\n- SegmentedControl: A radio group: it needs a label that says what is being chosen. The selected segment is outlined as well as filled.\n- Avatar: Assistive technology gets the full name, with or without a picture.\n- AvatarStack: One image whose name is every person's name, or `label`. The avatars inside are hidden from assistive technology.\n- ProgressBar: The label says what is progressing; it is read with the percentage.\n- Icon: Decoration unless it has a label, which names it for assistive technology. An arrow or a chevron can mirror in a right-to-left layout.\n- ListRow: With an action the whole row is a button, so do not put another control in `trailing`.\n- IconButton: `label` is required: it is the accessible name, since there is no visible text. The pressable area is at least the minimum target even when the square is smaller.\n- Chip: A toggle button that reports whether it is selected.\n- Link: A link, named by its text. An external one opens outside the app (a new tab on the web, the browser elsewhere) and shows the external-link icon after its text.\n- Pagination: A navigation landmark named by `label` (`pagination` from Labels). Every page is a button named by its number, and the page shown is the current page (`aria-current=\"page\"` on the web, selected elsewhere). The steps are buttons named by `previousLabel` and `nextLabel` (`previousPage` and `nextPage` from Labels); a step with no page to go to is unavailable but stays focusable, so the focus is not lost at either end. The ellipsis and the chevrons are decoration, and the chevrons mirror in a right-to-left layout.\n- Popover: A dialog named by its title, and not modal: the page behind it stays as it was. The trigger says that it opens a dialog and whether it is open. As it opens the focus moves to it, so its title is read first; Escape, a press outside or its close button (named by `closeLabel`, `close` from Labels) closes it, and the focus goes back to the trigger.\n- ChipBar: A group named by `label`. It holds no state: the app decides which chips are selected.\n- Tabs: A tab list with a selected tab. The component is only the row: the app shows the matching view.\n- Menu: A menu with menu items. The trigger says that it opens a menu and whether it is open; Escape or Back closes it and focus returns to the trigger.\n- Dialog: A modal dialog named by its title. Focus moves into it, stays inside it, and returns on close. Escape, Back and the scrim close it unless `dismissible` is off.\n- SearchField: `label` is required and not shown: it names the field. The clear control has a name of its own.\n- RadioGroup: A radio group named by its visible legend. The whole row of an option is pressable, and the chosen one has a dot, not only a color.\n- Select: The field says that it opens a list and whether it is open. The list is a listbox, and the chosen option is marked with a check. With `multiple`, the list box says that several can be chosen, each chosen option is selected and checked, and choosing one leaves the list open.\n- DatePicker: The field is a button named by the chosen day and the label; it says that it opens a dialog and whether it is open, and the error describes it. The calendar is a grid of days, each named in full; the chosen day is selected and today is the current date. The arrow keys move a day or a week, Page Up and Page Down a month (with Shift a year), Home and End to the first and last day of the month, never past min or max. Enter or Space chooses and closes; Escape or Back closes without choosing. Focus returns to the field.\n- DateRangePicker: The field is a button named by the chosen range and the label; it says that it opens a dialog and whether it is open, and the error describes it. The calendar is a grid of days for each month shown, named by its month and allowing more than one selected day; each day is named in full, the two ends after startLabel and endLabel, and every day of the range is selected. The keys are DatePicker's. Enter or Space on a day sets the start and moves to the next day, and the moves after it preview the range; Enter or Space again sets the end. A day before the start starts again from there. Days the length does not allow as the end cannot be chosen. Escape or Back closes and drops an unfinished range. Focus returns to the field.\n- Slider: A slider named by its label, with its value, minimum and maximum. Each key press moves it one step.\n- Thumbnail: `alt` describes the picture; an empty `alt` makes it decoration.\n- MediaCard: A pressable card is one button named by its title and details. Its action is a control of its own.\n- SectionHeader: The title is a heading, at the level given for the document outline.\n- EmptyState: The icon is decoration; the title says what is missing.\n- Accordion: Each title row is a button that says whether its body is expanded.",
   "components": {
     "Button": {
       "type": "object",
@@ -748,6 +748,112 @@ export const CORE_CATALOG: CatalogDocument = {
       ],
       "description": "A choice that filters what is shown. Unlike a Badge it is pressed; a selected chip is tinted, outlined and marked with a check."
     },
+    "Link": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Link"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "href": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The address the link opens. Leave it out for a link that only sends `onPress`. Only some clients use it: The link opens `href` itself: the browser follows it, and the other clients hand it to the system (`cx.open_url`, `Linking.openURL`, `LocalUriHandler`). Flutter has no way to open an address without a plugin, so a Flutter link only calls `onPress`, where the app opens it."
+        },
+        "onPress": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent when the link is pressed."
+        },
+        "external": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        },
+        "disabled": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        }
+      },
+      "required": [
+        "component",
+        "label"
+      ],
+      "description": "Text that takes the person somewhere: another view of the app, a page or a site. In a sentence or on its own; underlined in the accent color, so it does not depend on color alone."
+    },
+    "Pagination": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Pagination"
+        },
+        "count": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "How many pages there are."
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "The page shown, from 1. Bind it to a path, which the pagination writes."
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Names the landmark for assistive technology. \"Pagination\" unless given."
+        },
+        "previousLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Names the step back a page."
+        },
+        "nextLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Names the step on a page."
+        }
+      },
+      "required": [
+        "component",
+        "count",
+        "value"
+      ],
+      "description": "Moves through a list split into pages: a step back, the first and the last pages, the page shown, and a step on. For results or records that come a page at a time; a list that grows as it scrolls needs none."
+    },
+    "Popover": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Popover"
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Names the popover, and stands at its top."
+        },
+        "trigger": {
+          "$ref": "common_types.json#/$defs/Child",
+          "description": "The Button or IconButton that opens the popover, with no onPress of its own."
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "What the popover holds, under its title."
+        },
+        "placement": {
+          "type": "string",
+          "enum": [
+            "bottom",
+            "top"
+          ],
+          "description": "The side of the trigger it opens on, where there is room. Where fingers are used it is a sheet across the bottom of the screen instead."
+        },
+        "closeLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Names the close button. \"Close\" unless given."
+        },
+        "open": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Bind it to a path, which the component writes."
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "trigger"
+      ],
+      "description": "A surface that opens beside the control that opens it, for details or a short task that do not need the whole screen: a few lines of text, a short form, an action or two. A list of actions is a Menu, and what must be answered before anything else is a Dialog."
+    },
     "ChipBar": {
       "type": "object",
       "properties": {
@@ -1028,7 +1134,7 @@ export const CORE_CATALOG: CatalogDocument = {
     },
     "Select": {
       "type": "object",
-      "description": "A field for choosing one option from a list too long to show at once. The list opens as a popup where a pointer is used and as a bottom sheet where fingers are.",
+      "description": "A field for choosing one option, or with `multiple` any number of them, from a list too long to show at once. The list opens as a popup where a pointer is used and as a bottom sheet where fingers are.",
       "allOf": [
         {
           "$ref": "common_types.json#/$defs/Checkable"
@@ -1068,7 +1174,11 @@ export const CORE_CATALOG: CatalogDocument = {
             },
             "value": {
               "$ref": "common_types.json#/$defs/DynamicString",
-              "description": "The value of the chosen option. Bind it to a path, which the select writes."
+              "description": "The value of the chosen option of a select of one. Bind it to a path, which the select writes."
+            },
+            "values": {
+              "$ref": "common_types.json#/$defs/DynamicStringList",
+              "description": "The values of the chosen options of a select with `multiple`, in the options' order. Bind it to a path, which the select writes."
             },
             "placeholder": {
               "$ref": "common_types.json#/$defs/DynamicString",
@@ -1083,13 +1193,15 @@ export const CORE_CATALOG: CatalogDocument = {
             },
             "disabled": {
               "$ref": "common_types.json#/$defs/DynamicBoolean"
+            },
+            "multiple": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean"
             }
           },
           "required": [
             "component",
             "label",
-            "options",
-            "value"
+            "options"
           ]
         }
       ]
@@ -1570,6 +1682,15 @@ export const CORE_CATALOG: CatalogDocument = {
         },
         {
           "$ref": "#/components/Chip"
+        },
+        {
+          "$ref": "#/components/Link"
+        },
+        {
+          "$ref": "#/components/Pagination"
+        },
+        {
+          "$ref": "#/components/Popover"
         },
         {
           "$ref": "#/components/ChipBar"
@@ -2067,6 +2188,30 @@ export type ResolvedProps = {
     disabled?: boolean;
     setSelected: (value: boolean) => void;
   };
+  Link: {
+    label?: string;
+    href?: string;
+    onPress?: () => Promise<void>;
+    external?: boolean;
+    disabled?: boolean;
+  };
+  Pagination: {
+    count?: number;
+    value?: number;
+    label?: string;
+    previousLabel?: string;
+    nextLabel?: string;
+    setValue: (value: number) => void;
+  };
+  Popover: {
+    title?: string;
+    trigger?: string;
+    children?: ChildList;
+    placement?: "bottom" | "top";
+    closeLabel?: string;
+    open?: boolean;
+    setOpen: (value: boolean) => void;
+  };
   ChipBar: {
     label?: string;
     children?: ChildList;
@@ -2138,11 +2283,14 @@ export type ResolvedProps = {
     description?: string;
   }[];
     value?: string;
+    values?: string[];
     placeholder?: string;
     description?: string;
     error?: string;
     disabled?: boolean;
+    multiple?: boolean;
     setValue: (value: string) => void;
+    setValues: (value: string[]) => void;
     isValid?: boolean;
     validationErrors?: readonly string[];
   };
@@ -2253,6 +2401,6 @@ export type ResolvedProps = {
   };
 };
 
-export type CoreComponent = "Button" | "TextField" | "Text" | "Badge" | "CountBadge" | "Banner" | "Card" | "Divider" | "Spinner" | "Switch" | "Checkbox" | "SegmentedControl" | "Avatar" | "AvatarStack" | "ProgressBar" | "Icon" | "ListRow" | "IconButton" | "Chip" | "ChipBar" | "Tabs" | "Menu" | "Dialog" | "SearchField" | "RadioGroup" | "Select" | "DatePicker" | "DateRangePicker" | "Slider" | "Thumbnail" | "MediaCard" | "SectionHeader" | "EmptyState" | "Accordion";
+export type CoreComponent = "Button" | "TextField" | "Text" | "Badge" | "CountBadge" | "Banner" | "Card" | "Divider" | "Spinner" | "Switch" | "Checkbox" | "SegmentedControl" | "Avatar" | "AvatarStack" | "ProgressBar" | "Icon" | "ListRow" | "IconButton" | "Chip" | "Link" | "Pagination" | "Popover" | "ChipBar" | "Tabs" | "Menu" | "Dialog" | "SearchField" | "RadioGroup" | "Select" | "DatePicker" | "DateRangePicker" | "Slider" | "Thumbnail" | "MediaCard" | "SectionHeader" | "EmptyState" | "Accordion";
 export type PointerComponent = "Tooltip";
 export type TouchComponent = "BottomSheet";

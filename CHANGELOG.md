@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Release** — The React Native library's check runs as four jobs at the same time, one for each app (the Expo app, and the two without Expo) and each theme, on the package one job builds, and a last job publishes that package once all four pass. The check took one job more than an hour, most of it the emulator's pictures, and set the length of every release (#81). `npm/react-native/consumer.ts` takes `--app` and `--theme` to run part of it.
+
 ## 1.0.0
 
 - **Release** — xds 1.0. The release train of 1.0.0-rc.1 published every channel from its tag by automation, as [Order of work](docs/library.md#order-of-work) asks of 1.0: npm by trusted publishing, Maven Central, crates.io, and pub.dev by automated publishing. 1.0.0 carries those libraries with the fixes below. From here a breaking change is a major release, as [What counts as breaking](docs/library.md#what-counts-as-breaking) sets out, where before 1.0 it was a minor one. Every channel stays `preview`, for the reason its guide gives, so its platform peers may still move in a minor release ([Stability levels](docs/library.md#stability-levels)).

@@ -1,13 +1,14 @@
-// The sources `xds eject` copies into an app: each React component as the app's own code, built
-// into @xds/react's `eject` directory with the rest of the package (docs/web-library.md, "Eject a
-// component").
+// The sources `xds eject` copies into an app: each component of a web library as the app's own
+// code, built into the `eject` directory of the library's package with the rest of it
+// (docs/web-library.md, "Eject a component").
 //
-// A copy holds the component's own sources: its React module, the recipe module of its classes,
-// and the stylesheet of its parts. Components that share one of these are ejected together, as a
+// A copy holds the component's own sources: its module in the framework's form (a React or Solid
+// module, a Vue or Svelte component, and the framework's components that draw only its parts),
+// the recipe module of its classes, and the stylesheet of its parts. Components that share one of these are ejected together, as a
 // group, since a copy of the file could not serve one of them while the library serves the other.
-// Everything a copy takes from the rest of the library comes from `@acme/ui/base` (published as
-// `@xds/react/base`), and another component from `@acme/ui` itself, unless that one is ejected
-// too: `imports` gives the CLI both forms of each such line.
+// Everything a copy takes from the rest of the library comes from its base (`@acme/ui/base`,
+// published as `@xds/react/base`), and another component from the library itself, unless that one
+// is ejected too: `imports` gives the CLI both forms of each such line.
 //
 // The part classes and keyframes a copy owns are written with `{{prefix}}`, which the CLI
 // replaces with the app's own prefix, so the library's stylesheet never styles a copy and the
@@ -25,9 +26,62 @@ export const PREFIX = "{{prefix}}";
 /** The stylesheet of what every overlay shares, in packages/ui-core/src/styles/components. */
 const OVERLAY_SHEET = "overlay.css";
 
-/** The module that the copies take the rest of the library from, and the library itself. */
-export const BASE = "@acme/ui/base";
-export const LIBRARY = "@acme/ui";
+/** A web library that `xds eject` copies components from. */
+export type EjectLibrary = {
+  /** The client of the library in the contract. */
+  client: string;
+  /** The package, in the repository. */
+  dir: string;
+  /** The library itself, which the copies take another component from. */
+  library: string;
+  /** The module that the copies take the rest of the library from. */
+  base: string;
+  /** The packages that are the app's already: the library's peers. */
+  peers: Set<string>;
+  /**
+   * Packages that the app's build needs to compile the copies, though no copy imports them, and
+   * the versions it needs. The library's own build leaves the app none of them.
+   */
+  compiler?: Record<string, string>;
+};
+
+export const LIBRARIES = {
+  react: {
+    client: "web-react",
+    dir: "packages/ui",
+    library: "@acme/ui",
+    base: "@acme/ui/base",
+    peers: new Set(["react", "react-dom"]),
+  },
+  solid: {
+    client: "web-solid",
+    dir: "packages/ui-solid",
+    library: "@acme/ui-solid",
+    base: "@acme/ui-solid/base",
+    peers: new Set(["solid-js", "@solidjs/web"]),
+  },
+  vue: {
+    client: "web-vue",
+    dir: "packages/ui-vue",
+    library: "@acme/ui-vue",
+    base: "@acme/ui-vue/base",
+    peers: new Set(["vue"]),
+    // A copy's props are a type from another module (`defineProps<ButtonProps>()`), which Vite's
+    // compiler of .vue files resolves with TypeScript's JavaScript API. TypeScript 7 no longer
+    // has one, so it is the last release that does.
+    compiler: { typescript: "^6.0.3" },
+  },
+  svelte: {
+    client: "web-svelte",
+    dir: "packages/ui-svelte",
+    library: "@acme/ui-svelte",
+    base: "@acme/ui-svelte/base",
+    peers: new Set(["svelte"]),
+  },
+} satisfies Record<string, EjectLibrary>;
+
+/** A Vue or Svelte component: markup, with its scripts in `<script>` elements. */
+const SINGLE_FILE = /\.(?:vue|svelte)$/;
 
 export type ComponentImport = {
   /** The component whose module the line imports from. */
@@ -54,6 +108,8 @@ export type EjectGroup = {
 };
 
 export type EjectPlan = {
+  /** The library the copies come from. */
+  source: EjectLibrary;
   groups: EjectGroup[];
   /**
    * The files every ejected component uses: `rootPart` with the app's prefix, the base styles,
@@ -62,9 +118,9 @@ export type EjectPlan = {
   support: PlannedFile[];
   /** Each stylesheet among the copies, in the order the library's stylesheet has them. */
   styles: string[];
-  /** Each name the copies import from BASE, with the module of the library that has it. */
+  /** Each name the copies import from the base, with the module of the library that has it. */
   base: Map<string, string>;
-  /** Each name the copies import from LIBRARY. */
+  /** Each name the copies import from the library. */
   library: Set<string>;
 };
 
@@ -82,7 +138,28 @@ export function kebab(name: string): string {
 
 /** The text without its comments, for finding the part classes a file uses. */
 function code(text: string): string {
-  return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
+  return text
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
+}
+
+/**
+ * Where the scripts of a file are, as `[start, end]` offsets: each `<script>` element of a Vue or
+ * Svelte component, whose imports stay in it (a Svelte module script and its instance script
+ * are two scopes), and the whole of any other module.
+ */
+function scripts(path: string, text: string): [number, number][] {
+  if (!SINGLE_FILE.test(path)) return [[0, text.length]];
+  return [...text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map((match) => {
+    const start = (match.index ?? 0) + match[0].indexOf(">") + 1;
+    return [start, start + (match[1] ?? "").length];
+  });
+}
+
+/** `text`'s lines after the first, indented by `indent`, as a statement inside a script. */
+function indented(text: string, indent: string) {
+  return text.replaceAll("\n", `\n${indent}`);
 }
 
 /** The part classes of `root` (`acme-button`, `acme-button__label`, `acme-button--sm`). */
@@ -91,13 +168,17 @@ function rootPattern(root: string, flags = "") {
 }
 
 type Statement = {
-  /** The whole statement, as the file has it. */
+  /** The whole statement, as the file has it, without the indentation of its line. */
   text: string;
+  /** The indentation of its line: a statement in a Svelte component's script is indented. */
+  indent: string;
   kind: "import" | "export";
   /** `import type { … }`: every name is a type. */
   type: boolean;
   /** The named list, or undefined for a namespace or default import. */
   names: Name[] | undefined;
+  /** The name a default import binds: `Icon` in `import Icon from "./Icon.vue"`. */
+  binding: string | undefined;
   from: string;
 };
 
@@ -107,10 +188,12 @@ type Name = { name: string; alias: string | undefined; type: boolean };
 function statements(text: string): Statement[] {
   const found: Statement[] = [];
   const pattern =
-    /^(import|export)\s+(type\s+)?(\{[^}]*\}|\*\s+as\s+\w+|\w+)\s+from\s+"([^"]+)";/gm;
+    /^([ \t]*)((import|export)\s+(type\s+)?(\{[^}]*\}|\*\s+as\s+\w+|\w+)\s+from\s+"([^"]+)";)/gm;
   for (const match of text.matchAll(pattern)) {
-    const [whole, kind, type, clause, from] = match;
-    if (!whole || !clause || !from) continue;
+    const [, indent = "", raw, kind, type, clause, from] = match;
+    if (!raw || !clause || !from) continue;
+    // The lines of a statement that spans them are indented as its first is.
+    const whole = raw.replaceAll(`\n${indent}`, "\n");
     const names = clause.startsWith("{")
       ? clause
           .slice(1, -1)
@@ -125,9 +208,11 @@ function statements(text: string): Statement[] {
       : undefined;
     found.push({
       text: whole,
+      indent,
       kind: kind as "import" | "export",
       type: Boolean(type),
       names,
+      binding: /^\w+$/.test(clause) ? clause : undefined,
       from,
     });
   }
@@ -203,23 +288,30 @@ function packageName(specifier: string) {
   return specifier.startsWith("@") ? parts.slice(0, 2).join("/") : (parts[0] ?? specifier);
 }
 
-/** React and React DOM are the app's already: the library's peers. */
-const PEERS = new Set(["react", "react-dom"]);
-
-export async function planEject(root: string): Promise<EjectPlan> {
-  const ui = join(root, "packages/ui/src");
+export async function planEject(
+  root: string,
+  source: EjectLibrary = LIBRARIES.react,
+): Promise<EjectPlan> {
+  const { client, dir, library: LIBRARY, base: BASE, peers, compiler = {} } = source;
+  const ui = join(root, dir, "src");
   const core = join(root, "packages/ui-core/src");
   const styles = join(core, "styles/components");
   const contract = JSON.parse(
     await readFile(join(root, "design/components.json"), "utf8"),
   ) as Contract;
   const components = contract.components.flatMap((component) => {
-    const source = component.clients["web-react"]?.source;
+    const source = component.clients[client]?.source;
     return source
       ? [{ name: component.name, root: kebab(component.name), file: basename(source) }]
       : [];
   });
   const byFile = new Map(components.map((component) => [component.file, component]));
+  // A Vue or Svelte component draws some of its parts with components of their own, in files of
+  // their own (AccordionPanel.vue): those go with the component whose parts they draw, and the
+  // ones that draw no component's parts (Portal.vue) come from the base.
+  const parts = (await readdir(ui)).filter(
+    (file) => SINGLE_FILE.test(file) && !byFile.has(file) && /^[A-Z]/.test(file),
+  );
 
   // Where @acme/ui-core gets each name it exports, and what the library's entry exports.
   const coreIndex = await readFile(join(core, "index.ts"), "utf8");
@@ -240,7 +332,8 @@ export async function planEject(root: string): Promise<EjectPlan> {
   const text = new Map<string, string>();
   for (const file of modules) text.set(`core:${file}`, await readFile(join(core, file), "utf8"));
   for (const file of sheets) text.set(`css:${file}`, await readFile(join(styles, file), "utf8"));
-  for (const { file } of components) text.set(`ui:${file}`, await readFile(join(ui, file), "utf8"));
+  for (const file of [...components.map(({ file }) => file), ...parts])
+    text.set(`ui:${file}`, await readFile(join(ui, file), "utf8"));
 
   // The files each component owns: its React module, the recipe module named after it, and every
   // recipe module and stylesheet whose code names its part classes.
@@ -258,6 +351,17 @@ export async function planEject(root: string): Promise<EjectPlan> {
     const stripped = code(source);
     for (const component of components) {
       if (rootPattern(component.root).test(stripped)) own(key, component.name);
+    }
+  }
+  // A part's own component may name no class itself and take it from a recipe instead
+  // (SidebarRailButton.vue draws `sidebarRailButtonClass`): it goes with the recipe's component.
+  for (const file of parts) {
+    for (const { names, from } of statements(text.get(`ui:${file}`) ?? "")) {
+      if (from !== "@acme/ui-core") continue;
+      for (const { name } of names ?? []) {
+        const module = coreModule.get(name);
+        for (const owner of owners.get(`core:${module}`) ?? []) own(`ui:${file}`, owner);
+      }
     }
   }
 
@@ -299,6 +403,11 @@ export async function planEject(root: string): Promise<EjectPlan> {
     const key = find(name);
     groupsByRoot.set(key, [...(groupsByRoot.get(key) ?? []), name]);
   }
+  /** The components of the group that copies a file of the library's own, if one does. */
+  const groupOfFile = (file: string) => {
+    const [first] = owners.get(`ui:${file}`) ?? [];
+    return first === undefined ? undefined : groupsByRoot.get(find(first));
+  };
 
   const base = new Map<string, string>();
   const library = new Set<string>();
@@ -323,24 +432,33 @@ export async function planEject(root: string): Promise<EjectPlan> {
       const [where, file] = key.split(":") as [string, string];
       let source = text.get(key) ?? "";
       const imports: ComponentImport[] = [];
-      if (where !== "css") {
+      // Each script from the last, so the places of the earlier ones stay where they were found.
+      for (const [start, end] of where === "css" ? [] : scripts(file, source).reverse()) {
+        let script = source.slice(start, end);
         // The imports leave their places and come back as one block where the first was, with
         // the names from one module in one statement; the build's oxfmt then sorts them.
-        const found = statements(source);
+        const found = statements(script);
         const block: Rewritten[] = [];
         let at = -1;
+        let indent = "";
         for (const statement of found.filter(({ kind }) => kind === "import")) {
-          const index = source.indexOf(statement.text);
-          if (at < 0) at = index;
-          source = `${source.slice(0, index)}${source.slice(index + statement.text.length).replace(/^\n/, "")}`;
+          const line = `${statement.indent}${indented(statement.text, statement.indent)}`;
+          const index = script.indexOf(line);
+          if (at < 0) [at, indent] = [index, statement.indent];
+          script = `${script.slice(0, index)}${script.slice(index + line.length).replace(/^\n/, "")}`;
           block.push(...rewriteStatement(statement, where, file));
         }
-        if (at >= 0)
-          source = `${source.slice(0, at)}${merge(block).join("\n")}\n${source.slice(at)}`;
-        for (const statement of found.filter(({ kind }) => kind === "export")) {
-          const replaced = merge(rewriteStatement(statement, where, file)).join("\n");
-          source = source.replace(statement.text, replaced);
+        if (at >= 0) {
+          const lines = merge(block).map((line) => `${indent}${indented(line, indent)}`);
+          script = `${script.slice(0, at)}${lines.join("\n")}\n${script.slice(at)}`;
         }
+        for (const statement of found.filter(({ kind }) => kind === "export")) {
+          const replaced = merge(rewriteStatement(statement, where, file))
+            .map((line) => indented(line, statement.indent))
+            .join(`\n${statement.indent}`);
+          script = script.replace(indented(statement.text, statement.indent), replaced);
+        }
+        source = `${source.slice(0, start)}${script}${source.slice(end)}`;
       }
       for (const name of roots)
         source = source.replace(rootPattern(name, "g"), `${PREFIX}-${name}`);
@@ -361,10 +479,16 @@ export async function planEject(root: string): Promise<EjectPlan> {
           ...name,
           type: name.type || found.type,
         }));
+        // A default import of a component file takes the name it binds, which is the name the
+        // library and its base export the component by.
+        const named: Name[] = found.binding
+          ? [{ name: found.binding, alias: undefined, type: found.type }]
+          : names;
         const toBase = (module: string): Rewritten[] => {
-          if (!found.names) throw new Error(`${file}: only named imports can come from the base`);
-          for (const name of names) base.set(name.name, module);
-          return [{ kind, from: BASE, names }];
+          if (!found.names && !found.binding)
+            throw new Error(`${file}: only named and default imports can come from the base`);
+          for (const name of named) base.set(name.name, module);
+          return [{ kind, from: BASE, names: named }];
         };
         if (from === "@acme/ui-core" && found.names) {
           // Each name from where it is: the group's own recipe module, the copy of `parts.ts`
@@ -386,26 +510,34 @@ export async function planEject(root: string): Promise<EjectPlan> {
             if (ownModules.has(target) || target === "parts.ts") return kept;
             return toBase(`@acme/ui-core (${target})`);
           }
+          const owner = groupOfFile(target);
+          // One of the library's own hooks and types, such as RootProps or useDefaults, or a
+          // component that draws no component's parts, such as Portal.
+          if (!owner) return toBase(`${LIBRARY} (${target})`);
+          if (owner.some((name) => members.includes(name))) return kept;
           const component = byFile.get(target);
-          // One of the library's own hooks and types, such as RootProps or useDefaults.
-          if (!component) return toBase(`@acme/ui (${target})`);
-          if (members.includes(component.name)) return kept;
+          if (found.binding && component && found.binding !== component.name)
+            throw new Error(`${file} imports ${component.name} as ${found.binding}`);
           // Another component: its copy beside this one once it is ejected too, and until then
           // the library's, with what is not public in the library's entry from the base.
-          const publicNames = names.filter(({ name }) => libraryExports.has(name));
-          const internal = names.filter(({ name }) => !libraryExports.has(name));
+          const publicNames = named.filter(({ name }) => libraryExports.has(name));
+          const internal = named.filter(({ name }) => !libraryExports.has(name));
           for (const { name } of publicNames) library.add(name);
-          for (const { name } of internal) base.set(name, `@acme/ui (${target})`);
+          for (const { name } of internal) base.set(name, `${LIBRARY} (${target})`);
           const lines = merge([
             ...(publicNames.length > 0 ? [{ kind, from: LIBRARY, names: publicNames }] : []),
             ...(internal.length > 0 ? [{ kind, from: BASE, names: internal }] : []),
           ]);
-          imports.push({ component: component.name, local: found.text, library: lines.join("\n") });
+          imports.push({
+            component: component?.name ?? owner[0] ?? "",
+            local: indented(found.text, found.indent),
+            library: indented(lines.join("\n"), found.indent),
+          });
           return kept;
         }
         if (!from.startsWith(".") && !from.startsWith("@acme/")) {
           const name = packageName(from);
-          if (!PEERS.has(name)) dependencies.add(name);
+          if (!peers.has(name)) dependencies.add(name);
           return kept;
         }
         throw new Error(`${file}: an import the copy cannot take: ${from}`);
@@ -417,7 +549,10 @@ export async function planEject(root: string): Promise<EjectPlan> {
     groups.push({
       components: components.filter(({ name }) => members.includes(name)).map(({ name }) => name),
       files,
-      dependencies: [...dependencies].sort(),
+      dependencies: [
+        ...dependencies,
+        ...(files.some(({ path }) => SINGLE_FILE.test(path)) ? Object.keys(compiler) : []),
+      ].sort(),
     });
   }
 
@@ -438,6 +573,7 @@ export async function planEject(root: string): Promise<EjectPlan> {
     throw new Error(`components.css does not import ${unordered.join(", ")}`);
 
   return {
+    source,
     groups,
     support: [
       await partsModule(core),
@@ -488,14 +624,15 @@ async function baseStyles(root: string): Promise<PlannedFile> {
 }
 
 /** The comment at the top of every copy: where it came from, and that it is the app's now. */
-export function header(path: string, version: string) {
+export function header(path: string, version: string, library = LIBRARIES.react.library) {
   const lines = [
-    `Ejected from \`@acme/ui\` ${version} by \`xds eject\`. This copy is the app's own: change it`,
+    `Ejected from \`${library}\` ${version} by \`xds eject\`. This copy is the app's own: change it`,
     "as you need. `xds eject --list` says which ejected files differ from what was copied.",
   ];
-  return path.endsWith(".css")
-    ? `/*\n${lines.map((line) => ` * ${line}`).join("\n")}\n */\n`
-    : `${lines.map((line) => `// ${line}`).join("\n")}\n\n`;
+  if (path.endsWith(".css")) return `/*\n${lines.map((line) => ` * ${line}`).join("\n")}\n */\n`;
+  // A Vue or Svelte component begins with its markup or a script, so the comment is markup.
+  if (SINGLE_FILE.test(path)) return `<!--\n${lines.map((line) => `  ${line}`).join("\n")}\n-->\n`;
+  return `${lines.map((line) => `// ${line}`).join("\n")}\n\n`;
 }
 
 /**
@@ -512,11 +649,15 @@ export async function writeEject(
   const all = [...plan.support, ...plan.groups.flatMap(({ files }) => files)];
   await mkdir(join(dir, "files"), { recursive: true });
   for (const file of all) {
-    await writeFile(join(dir, "files", file.path), `${header(file.path, release)}${file.text}`);
+    await writeFile(
+      join(dir, "files", file.path),
+      `${header(file.path, release, plan.source.library)}${file.text}`,
+    );
   }
   const manifest = {
     format: EJECT_FORMAT,
-    library: LIBRARY,
+    library: plan.source.library,
+    base: plan.source.base,
     version: release,
     prefix: PREFIX,
     support: plan.support.map(({ path }) => path),
@@ -524,7 +665,9 @@ export async function writeEject(
     groups: plan.groups.map((group) => ({
       components: group.components,
       files: group.files.map(({ path, imports }) => ({ path, imports })),
-      dependencies: Object.fromEntries(group.dependencies.map((name) => [name, version(name)])),
+      dependencies: Object.fromEntries(
+        group.dependencies.map((name) => [name, plan.source.compiler?.[name] ?? version(name)]),
+      ),
     })),
   };
   await writeFile(join(dir, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);

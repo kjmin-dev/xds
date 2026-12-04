@@ -148,8 +148,15 @@ const _lacking: { [N in ComponentName as [Lacks<N>] extends [never] ? never : N]
 
 type Props = Record<string, unknown>;
 
-export function Preview(props: { screen: Screen }): Element {
+/**
+ * Components to draw in place of the library's, by name: an app's ejected copies (`xds eject`),
+ * which the design preview then shows as it shows the library's.
+ */
+export type PreviewComponents = { [N in ComponentName]?: Component<Components<Element>[N]> };
+
+export function Preview(props: { screen: Screen; components?: PreviewComponents }): Element {
   const screen = untrack(() => props.screen);
+  const components = untrack(() => props.components);
   const state: Props = {};
   const writes = new Map<string, (value: unknown) => void>();
   for (const [key, first] of Object.entries(screen.state)) {
@@ -191,7 +198,7 @@ export function Preview(props: { screen: Screen }): Element {
       const type =
         slot.kind === "element"
           ? (dynamic(() => slot.tag, { static: true }) as Component<Props>)
-          : (COMPONENTS[slot.name] as Component<Props>);
+          : ((components?.[slot.name] ?? COMPONENTS[slot.name]) as Component<Props>);
       return createComponent(type, propsOf(slot));
     },
   };

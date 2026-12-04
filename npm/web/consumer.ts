@@ -14,9 +14,9 @@
 // theme, and once with a custom theme (consumer/brand.json), which the library app applies with
 // the stylesheet `xds export-theme` writes, and the scaffolded app with its token build.
 //
-// For React it draws the preview a third time, in an app with Tailwind CSS that ejected every
-// component with `xds eject --all` and hands the copies to the preview: the copies must
-// type-check there and draw what the package draws.
+// It draws the preview a third time, in an app with Tailwind CSS that ejected every component
+// with `xds eject --all` and hands the copies to the preview: the copies must type-check there
+// and draw what the package draws.
 //
 // `--xds <binary>` names the CLI to scaffold with; by default it is built from this repository.
 // `--quick`, which CI passes on a pull request, leaves out the custom theme where it meets a way
@@ -182,6 +182,26 @@ mount(Preview, { target: document.getElementById("root"), props: { screen: desig
   ],
 };
 
+/** Where each entry hands the preview its screen, and the same with the ejected copies. */
+const EJECTED_ENTRY: Record<Framework, [library: string, ejected: string]> = {
+  react: [
+    "<Preview screen={designPreview()} />",
+    "<Preview screen={designPreview()} components={ejected} />",
+  ],
+  solid: [
+    "<Preview screen={designPreview()} />",
+    "<Preview screen={designPreview()} components={ejected} />",
+  ],
+  vue: [
+    "h(Preview, { screen: designPreview() })",
+    "h(Preview, { screen: designPreview(), components: ejected })",
+  ],
+  svelte: [
+    "props: { screen: designPreview() }",
+    "props: { screen: designPreview(), components: ejected }",
+  ],
+};
+
 const VITE_CONFIG: Record<Framework, string> = {
   react: `import react from "@vitejs/plugin-react";\nexport default { plugins: [react()] };\n`,
   solid: `import solid from "@solidjs/vite-plugin";\nexport default { plugins: [solid()] };\n`,
@@ -285,6 +305,8 @@ async function consumerApp(
     )}\n`,
   );
   const [main, source] = MAIN[framework];
+  const [entry, ejectedEntry] = EJECTED_ENTRY[framework];
+  if (!source.includes(entry)) throw new Error(`the ${framework} entry no longer has ${entry}`);
   await writeFile(join(dir, "index.html"), INDEX.replace("MAIN", main));
   await writeFile(
     join(dir, "src", main),
@@ -294,10 +316,7 @@ async function consumerApp(
             'import "./styles.js";',
             'import "./styles.js";\nimport { ejected } from "./ejected.js";',
           )
-          .replace(
-            "<Preview screen={designPreview()} />",
-            "<Preview screen={designPreview()} components={ejected} />",
-          )
+          .replace(entry, ejectedEntry)
       : source,
   );
   await writeFile(
@@ -334,34 +353,73 @@ async function consumerApp(
       : VITE_CONFIG[framework],
   );
   run("npm", ["install", "--no-audit", "--no-fund", "--loglevel=error"], dir);
-  if (variant === "ejected") await eject(dir);
+  if (variant === "ejected") await eject(dir, framework);
   return dir;
 }
 
-/** The React app's own types, for the type check of the copies. */
-const TYPES = ["@types/react", "@types/react-dom"];
+/** The app's own types, for the type check of the copies: React's are a package of their own. */
+const TYPES: Record<Framework, string[]> = {
+  react: ["@types/react", "@types/react-dom"],
+  solid: [],
+  vue: [],
+  svelte: [],
+};
+
+/**
+ * How the copies are type-checked: the options of the library's own tsconfig.json that its
+ * sources need, and the checker its package runs, which reads its components' files.
+ */
+const CHECK: Record<
+  Framework,
+  { options: Record<string, unknown>; extra?: Record<string, unknown>; checker: string[] }
+> = {
+  react: { options: { jsx: "react-jsx", types: [] }, checker: ["npm/web", "tsrs"] },
+  solid: {
+    options: { jsx: "preserve", jsxImportSource: "@solidjs/web", types: [] },
+    checker: ["npm/web", "tsrs"],
+  },
+  vue: {
+    options: { types: [], noUnusedLocals: true },
+    extra: {
+      vueCompilerOptions: { strictTemplates: true, dataAttributes: ["data-*"], htmlAttributes: [] },
+    },
+    checker: ["packages/ui-vue", "vue-tsc", "--noEmit"],
+  },
+  svelte: {
+    options: { types: ["svelte"], noUnusedLocals: true, noUnusedParameters: true },
+    checker: [
+      "packages/ui-svelte",
+      "svelte-check",
+      "--tsgo-experimental-api",
+      "--fail-on-warnings",
+    ],
+  },
+};
 
 /**
  * Ejects every component into the app, installs what `xds eject` says the copies need, and
  * type-checks the copies with the repository's compiler settings. `src/ejected.js` then hands
  * every copy to the preview by its name.
  */
-async function eject(dir: string) {
+async function eject(dir: string, framework: Framework) {
   if (!xds) throw new Error("the xds binary is resolved before the apps are made");
   const output = execFileSync(xds, ["eject", "--all", "--json", "--prefix", "app"], {
     cwd: dir,
     encoding: "utf8",
   });
   const result = JSON.parse(output) as {
+    library: string;
     dir: string;
     dependencies: Record<string, string>;
-    ejected: { components: string[] }[];
+    ejected: { components: string[]; files: string[] }[];
   };
+  if (result.library !== `@xds/${framework}`)
+    throw new Error(`xds eject copied from ${result.library}, not from @xds/${framework}`);
   const ui = JSON.parse(await readFile(join(root, "packages/ui/package.json"), "utf8")) as {
     devDependencies: Record<string, string>;
   };
   const catalog = await readFile(join(root, "pnpm-workspace.yaml"), "utf8");
-  const types = TYPES.map((name) => {
+  const types = TYPES[framework].map((name) => {
     const declared = ui.devDependencies[name] ?? "";
     const version =
       declared === "catalog:"
@@ -382,6 +440,7 @@ async function eject(dir: string) {
   const base = JSON.parse(await readFile(join(root, "tsconfig.base.json"), "utf8")) as {
     compilerOptions: Record<string, unknown>;
   };
+  const { options, extra, checker } = CHECK[framework];
   await writeFile(
     join(dir, "tsconfig.json"),
     `${JSON.stringify(
@@ -389,24 +448,40 @@ async function eject(dir: string) {
         compilerOptions: {
           ...base.compilerOptions,
           lib: ["ES2024", "DOM", "DOM.Iterable"],
-          jsx: "react-jsx",
-          types: [],
+          ...options,
         },
         include: [result.dir],
+        ...extra,
       },
       null,
       2,
     )}\n`,
   );
-  run(join(here, "node_modules/.bin/tsrs"), ["-p", "tsconfig.json"], dir);
+  const [from = "", binary = "", ...flags] = checker;
+  run(
+    join(root, from, "node_modules/.bin", binary),
+    binary === "svelte-check"
+      ? ["--workspace", ".", "--tsconfig", "./tsconfig.json", ...flags]
+      : ["-p", "tsconfig.json", ...flags],
+    dir,
+  );
 
-  const names = result.ejected.flatMap(({ components }) => components);
+  // Each component from the file named after it: a Vue or Svelte component is its file's
+  // default export.
+  const imports = result.ejected.flatMap(({ components, files }) =>
+    components.map((name) => {
+      const file = files.find((path) => path.replace(/\.\w+$/, "") === name);
+      if (!file) throw new Error(`xds eject wrote no file for ${name}`);
+      const binding = /\.(?:vue|svelte)$/.test(file) ? name : `{ ${name} }`;
+      return [name, `import ${binding} from "./components/xds/${file}";`] as const;
+    }),
+  );
   await writeFile(
     join(dir, "src/ejected.js"),
     [
-      ...names.map((name) => `import { ${name} } from "./components/xds/${name}.tsx";`),
+      ...imports.map(([, line]) => line),
       "",
-      `export const ejected = { ${names.join(", ")} };`,
+      `export const ejected = { ${imports.map(([name]) => name).join(", ")} };`,
       "",
     ].join("\n"),
   );
@@ -475,14 +550,10 @@ try {
       await devServer(await consumerApp(framework, tarballs, brand, "tailwind")),
       servers,
     );
-    // `xds eject` copies React components only.
-    const ejected =
-      framework === "react"
-        ? await listen(
-            await devServer(await consumerApp(framework, tarballs, brand, "ejected")),
-            servers,
-          )
-        : undefined;
+    const ejected = await listen(
+      await devServer(await consumerApp(framework, tarballs, brand, "ejected")),
+      servers,
+    );
     const app = join(scaffold, SCAFFOLDED[framework].dir);
     const scaffolded = await listen(await devServer(app), servers);
     const branded = await listen(
@@ -497,12 +568,8 @@ try {
       ["custom theme", finished, branded, "&xds-theme=brand"],
       ["with Tailwind", unbuilt, scaffolded, ""],
       ["with Tailwind, custom theme", unbuilt, branded, "&xds-theme=brand"],
-      ...(ejected
-        ? ([
-            ["ejected", ejected, scaffolded, ""],
-            ["ejected, custom theme", ejected, branded, "&xds-theme=brand"],
-          ] as const)
-        : []),
+      ["ejected", ejected, scaffolded, ""],
+      ["ejected, custom theme", ejected, branded, "&xds-theme=brand"],
     ] as const) {
       for (const width of WIDTHS) {
         if (options.quick && leftOutWhenQuick(label, width)) continue;

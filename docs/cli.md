@@ -397,7 +397,7 @@ The command exits with code 1 if any check fails. Warnings do not affect the exi
 
 ### `xds eject <component>...`
 
-Copies React components from the `@xds/react` installed in an app into that app, as its own sources: [Eject a component](web-library.md#eject-a-component) says what is written and what the app does with it. Run it from the app's directory (the one with `package.json`), or pass `--project <dir>`.
+Copies components from the web library installed in an app (`@xds/react`, `@xds/solid`, `@xds/vue` or `@xds/svelte`) into that app, as its own sources: [Eject a component](web-library.md#eject-a-component) says what is written and what the app does with it. Run it from the app's directory (the one with `package.json`), or pass `--project <dir>`.
 
 ```console
 $ xds eject Dialog
@@ -421,6 +421,7 @@ Next steps
 | `--dir` | Where the copies go, relative to the app. Defaults to `src/components/xds`, then to the directory recorded in `xds-eject.json` |
 | `--prefix` | What the copies' class names start with in place of `xds`. Defaults to the app's package name, in lowercase letters and digits, then to the recorded prefix |
 | `--force` | Copy a component again and replace files in the way. The shared files the app changed stay |
+| `--library` | The library to copy from, `react`, `solid`, `vue` or `svelte`, when the app depends on more than one. An app ejects from one, which `xds-eject.json` records |
 | `--dry-run` | Print what would be written and write nothing |
 
 The copies come from the installed package, so the CLI's version does not have to match the library's. Components that share a source are ejected together, and the command names them. `xds eject` never runs a package manager: it prints the install command for the packages the copies import that the app lacks.

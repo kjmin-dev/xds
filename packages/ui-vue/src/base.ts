@@ -1,0 +1,60 @@
+// What an ejected component takes from the library: the hooks and types the components share,
+// the parts of a component that another draws, the classes and helpers of @acme/ui-core that a
+// component's own recipe does not hold, and the token values a component reads. `xds eject`
+// copies a component's own sources into an app; every other import of the copy comes from here
+// (`@xds/vue/base` once published), so the copy keeps working as the library moves on.
+//
+// What is here is public: a release that removes or changes a name breaks the apps that ejected
+// a component that uses it, as a change to a component's props does.
+// @if template
+// npm/web/eject.test.ts fails when a copy imports a name that is not here, and when a name here
+// is used by no copy.
+// @endif
+
+// keep-sorted start block=yes by_regex=['from "([^"]+)"']
+export { default as PlaceRow } from "./PlaceRow.vue";
+export { default as Portal } from "./Portal.vue";
+export { default as TooltipOverlay } from "./TooltipOverlay.vue";
+export {
+  focusable,
+  formDefault,
+  keepChecked,
+  keepValue,
+  useControllable,
+  useFormReset,
+} from "./controlled.ts";
+export { useDefaults } from "./defaults.ts";
+export { useLabels } from "./labels.ts";
+export { useModalPopover } from "./modal-popover.ts";
+export { usePicture } from "./picture.ts";
+export { usePresence } from "./presence.ts";
+export { type TriggerProps, TriggerScope, useTrigger, withAttributes } from "./trigger.ts";
+export { Wrap } from "./wrap.ts";
+export { type IconName, icons, motion, space } from "@acme/tokens";
+export {
+  AVATAR_SIZE,
+  type AvatarSize,
+  afterAnimations,
+  buttonClass,
+  type ComponentLabels,
+  DEFAULT_LABELS,
+  focusWithoutRing,
+  type IconSize,
+  initials,
+  keepListKeys,
+  leaveEscapeToFields,
+  PEER_FOCUS,
+  PRESSABLE_ROW,
+  pictureClass,
+  readCssMs,
+  readCssPx,
+  type SelectOption,
+  selectOptionIds,
+  switchClass,
+  switchLabelClass,
+  type ThumbnailRatio,
+  type ToastAction,
+  tooltipEndSide,
+  underlayLayerStyle,
+} from "@acme/ui-core";
+// keep-sorted end

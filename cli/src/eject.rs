@@ -1,5 +1,6 @@
-//! `xds eject`: copies React components from the installed `@xds/react` into an app, as the
-//! app's own sources (docs/web-library.md, "Eject a component").
+//! `xds eject`: copies components from the installed web library (`@xds/react`, `@xds/solid`,
+//! `@xds/vue` or `@xds/svelte`) into an app, as the app's own sources (docs/web-library.md,
+//! "Eject a component").
 //!
 //! The package carries the copies (`eject/files`) and a manifest that says what goes with what
 //! (`eject/manifest.json`, written by npm/web/eject.ts). Each copy is taken from the version the
@@ -20,10 +21,8 @@ use crate::error::{Context as _, Error, Result};
 use crate::output::Out;
 use crate::say;
 
-/// The package that carries the copies.
-pub const LIBRARY: &str = "@xds/react";
-/// Where the base of every copy comes from.
-const BASE: &str = "@xds/react/base";
+/// The packages that carry copies, one per framework.
+pub const LIBRARIES: [&str; 4] = ["@xds/react", "@xds/solid", "@xds/vue", "@xds/svelte"];
 /// The app's record of what it ejected, beside its package.json.
 pub const RECORD: &str = "xds-eject.json";
 /// The shape of `eject/manifest.json` that this CLI reads.
@@ -66,6 +65,10 @@ pub struct Args {
     /// Print what would be written and write nothing
     #[arg(long)]
     pub dry_run: bool,
+    /// The library to copy from, when the app has more than one: react, solid, vue or svelte
+    /// [default: the record's, or the one the app depends on]
+    #[arg(long, value_name = "LIBRARY")]
+    pub library: Option<String>,
 }
 
 // ---------------------------------------------------------------- the package's manifest
@@ -73,6 +76,10 @@ pub struct Args {
 #[derive(Debug, Deserialize)]
 struct Manifest {
     format: u64,
+    /// The library, and the module its copies take the rest of it from: `@xds/react` wrote no
+    /// `base` before the other libraries had copies, and its base was `@xds/react/base`.
+    library: String,
+    base: Option<String>,
     version: String,
     support: Vec<String>,
     styles: Vec<String>,
@@ -99,23 +106,79 @@ struct ComponentImport {
     library: String,
 }
 
-/// The installed library: its version and the directory of its copies.
+/// The installed library: its name, its version and the directory of its copies.
 struct Package {
+    library: String,
+    base: String,
     eject: PathBuf,
     manifest: Manifest,
 }
 
+/// `react` or `@xds/react` as the library's package.
+fn library_named(name: &str) -> Result<&'static str> {
+    LIBRARIES
+        .into_iter()
+        .find(|library| *library == name || library.strip_prefix("@xds/") == Some(name))
+        .ok_or_else(|| {
+            Error::Message(format!(
+                "There is no library \"{name}\" to eject from. Libraries: react, solid, vue, svelte"
+            ))
+        })
+}
+
+/// The library to copy from: the one asked for, the one the record names, or the one the app
+/// depends on.
+fn choose_library(app: &Value, asked: Option<&str>, record: Option<&Record>) -> Result<String> {
+    let from_record = record.map(|record| record.library.as_str());
+    if let Some(asked) = asked {
+        let library = library_named(asked)?;
+        if let Some(recorded) = from_record
+            && recorded != library
+        {
+            return Err(Error::Message(format!(
+                "The components of this app were ejected from {recorded}. One app ejects from \
+                 one library: leave --library out."
+            )));
+        }
+        return Ok(library.to_owned());
+    }
+    if let Some(recorded) = from_record {
+        return Ok(recorded.to_owned());
+    }
+    let has = |name: &str| {
+        ["dependencies", "devDependencies", "peerDependencies"]
+            .iter()
+            .any(|field| app[field].get(name).is_some())
+    };
+    match LIBRARIES
+        .into_iter()
+        .filter(|library| has(library))
+        .collect::<Vec<_>>()[..]
+    {
+        [library] => Ok(library.to_owned()),
+        [] => Err(Error::Message(format!(
+            "The app depends on none of {}. Install the one it draws with, such as npm install \
+             @xds/react.",
+            LIBRARIES.join(", ")
+        ))),
+        ref several => Err(Error::Message(format!(
+            "The app depends on {}: choose the one to eject from with --library.",
+            several.join(" and ")
+        ))),
+    }
+}
+
 impl Package {
-    /// The `@xds/react` the app resolves, as Node finds it: in `node_modules` here or above.
-    fn find(project: &Path) -> Result<Self> {
+    /// The library the app resolves, as Node finds it: in `node_modules` here or above.
+    fn find(project: &Path, library: &str) -> Result<Self> {
         let start = std::path::absolute(project).context(project.display())?;
         let directory = start
             .ancestors()
-            .map(|directory| directory.join("node_modules").join(LIBRARY))
+            .map(|directory| directory.join("node_modules").join(library))
             .find(|directory| directory.join("package.json").is_file())
             .ok_or_else(|| {
                 Error::Message(format!(
-                    "{LIBRARY} is not installed in {}. Install it first: npm install {LIBRARY}",
+                    "{library} is not installed in {}. Install it first: npm install {library}",
                     project.display()
                 ))
             })?;
@@ -125,14 +188,14 @@ impl Package {
         let manifest_path = eject.join("manifest.json");
         if !manifest_path.is_file() {
             return Err(Error::Message(format!(
-                "{LIBRARY} {version} has no sources to eject: it was published before `xds eject`. \
-                 Upgrade it to a later release."
+                "{library} {version} has no sources to eject: it was published before `xds eject` \
+                 could copy from it. Upgrade it to a later release."
             )));
         }
         let manifest: Manifest = read_json(&manifest_path)?;
         if manifest.format != FORMAT {
             return Err(Error::Message(format!(
-                "{LIBRARY} {version} describes its sources in a newer shape than this xds reads. \
+                "{library} {version} describes its sources in a newer shape than this xds reads. \
                  Upgrade xds to {version} or later."
             )));
         }
@@ -145,12 +208,21 @@ impl Package {
         for path in paths {
             if !inside(path) {
                 return Err(Error::Message(format!(
-                    "{LIBRARY} {version} is damaged: its list of sources names \"{path}\", which \
+                    "{library} {version} is damaged: its list of sources names \"{path}\", which \
                      is not a file inside the directory of the copies."
                 )));
             }
         }
-        Ok(Self { eject, manifest })
+        let base = manifest
+            .base
+            .clone()
+            .unwrap_or_else(|| format!("{}/base", manifest.library));
+        Ok(Self {
+            library: manifest.library.clone(),
+            base,
+            eject,
+            manifest,
+        })
     }
 
     fn copy(&self, path: &str) -> Result<String> {
@@ -167,6 +239,20 @@ impl Package {
                 .iter()
                 .any(|component| component.to_lowercase() == wanted)
         })
+    }
+
+    /// The file a component is in, which a copy imports it from: `Button.tsx`, `Button.vue`.
+    fn file_of(&self, component: &str) -> String {
+        self.group_of(component)
+            .and_then(|group| {
+                group.files.iter().find(|file| {
+                    Path::new(&file.path)
+                        .file_stem()
+                        .and_then(|stem| stem.to_str())
+                        == Some(component)
+                })
+            })
+            .map_or_else(|| component.to_owned(), |file| file.path.clone())
     }
 
     fn component_names(&self) -> Vec<&str> {
@@ -356,20 +442,29 @@ fn install_command(project: &Path, packages: &BTreeMap<String, String>) -> Strin
 struct Import {
     start: usize,
     end: usize,
+    /// The indentation of its line: the script of a Svelte component is indented.
+    indent: String,
+    /// Which script of a Vue or Svelte component it is in, counted from 0: the imports of two
+    /// scripts are in two scopes. A module is one script.
+    script: usize,
     from: String,
     names: Vec<(String, bool)>,
 }
 
-/// The named imports at the top level of a module. A statement may span lines.
+/// The named imports at the top level of a module, or of the scripts of a component. A statement
+/// may span lines.
 fn named_imports(text: &str) -> Vec<Import> {
     let mut found = Vec::new();
     let mut offset = 0;
     for line in text.split_inclusive('\n') {
         let start = offset;
         offset += line.len();
-        if !line.starts_with("import ") || found.iter().any(|import: &Import| import.end > start) {
+        let trimmed = line.trim_start_matches([' ', '\t']);
+        if !trimmed.starts_with("import ") || found.iter().any(|import: &Import| import.end > start)
+        {
             continue;
         }
+        let indent = line[..line.len() - trimmed.len()].to_owned();
         let Some(close) = text[start..].find(';').map(|index| start + index + 1) else {
             continue;
         };
@@ -399,6 +494,8 @@ fn named_imports(text: &str) -> Vec<Import> {
         found.push(Import {
             start,
             end,
+            indent,
+            script: text[..start].matches("<script").count(),
             from: from.trim_end_matches("\";").to_owned(),
             names,
         });
@@ -426,8 +523,9 @@ fn compare_names(a: &str, b: &str) -> std::cmp::Ordering {
     a.len().cmp(&b.len())
 }
 
-/// One statement for `names`, on one line when it fits in 100 columns, as oxfmt writes it.
-fn import_statement(names: &[(String, bool)], from: &str) -> String {
+/// One statement for `names`, on one line when it fits in 100 columns, as oxfmt writes it, its
+/// lines indented by `indent`.
+fn import_statement(names: &[(String, bool)], from: &str, indent: &str) -> String {
     let all_types = names.iter().all(|(_, is_type)| *is_type);
     let list: Vec<String> = names
         .iter()
@@ -440,27 +538,32 @@ fn import_statement(names: &[(String, bool)], from: &str) -> String {
         })
         .collect();
     let head = if all_types { "import type " } else { "import " };
-    let line = format!("{head}{{ {} }} from \"{from}\";", list.join(", "));
+    let line = format!("{indent}{head}{{ {} }} from \"{from}\";", list.join(", "));
     if line.len() <= 100 {
         return line;
     }
-    let mut lines = format!("{head}{{\n");
+    let mut lines = format!("{indent}{head}{{\n");
     for item in list {
-        let _ = writeln!(lines, "  {item},");
+        let _ = writeln!(lines, "{indent}  {item},");
     }
-    let _ = write!(lines, "}} from \"{from}\";");
+    let _ = write!(lines, "{indent}}} from \"{from}\";");
     lines
 }
 
-/// Merges the statements that import from the library or its base into one each, at the place
-/// of the first: a component taken from the library adds one beside those the copy had.
-fn merge_library_imports(text: &str) -> String {
+/// Merges the statements of one script that import from the library or its base into one each,
+/// at the place of the first: a component taken from the library adds one beside those the copy
+/// had.
+fn merge_library_imports(text: &str, library: &str, base: &str) -> String {
     let mut result = text.to_owned();
-    for from in [LIBRARY, BASE] {
+    let scripts = text.matches("<script").count();
+    for (from, script) in [library, base]
+        .into_iter()
+        .flat_map(|from| (0..=scripts).map(move |script| (from, script)))
+    {
         let imports = named_imports(&result);
         let same: Vec<&Import> = imports
             .iter()
-            .filter(|import| import.from == from)
+            .filter(|import| import.from == from && import.script == script)
             .collect();
         let [first, rest @ ..] = same.as_slice() else {
             continue;
@@ -485,7 +588,7 @@ fn merge_library_imports(text: &str) -> String {
         }
         result.replace_range(
             first.start..first.end,
-            &format!("{}\n", import_statement(&names, from)),
+            &format!("{}\n", import_statement(&names, from, &first.indent)),
         );
     }
     result
@@ -503,8 +606,11 @@ pub fn run(args: &Args, out: Out) -> Result<Value> {
             project.display()
         )));
     }
-    let package = Package::find(&project)?;
+    let app: Value = read_json(&package_json)?;
     let record = Record::read(&project)?;
+    let library = choose_library(&app, args.library.as_deref(), record.as_ref())?;
+    let package = Package::find(&project, &library)?;
+    let (library, base) = (package.library.as_str(), package.base.as_str());
     if args.list {
         return Ok(list(&project, &package, record.as_ref(), out));
     }
@@ -515,7 +621,6 @@ pub fn run(args: &Args, out: Out) -> Result<Value> {
         )));
     }
 
-    let app: Value = read_json(&package_json)?;
     let prefix = match (&args.prefix, &record) {
         (Some(prefix), Some(record)) if *prefix != record.prefix => {
             return Err(Error::Message(format!(
@@ -556,7 +661,7 @@ pub fn run(args: &Args, out: Out) -> Result<Value> {
     };
     let directory = project.join(&dir);
     let mut record = record.unwrap_or_else(|| Record {
-        library: LIBRARY.to_owned(),
+        library: library.to_owned(),
         prefix: prefix.clone(),
         dir: dir.clone(),
         ..Record::default()
@@ -621,13 +726,16 @@ pub fn run(args: &Args, out: Out) -> Result<Value> {
                 let line = format!("{}\n", import.local);
                 if !text.contains(&line) {
                     return Err(Error::Message(format!(
-                        "{LIBRARY} {} is damaged: its copy of {} has no line {}",
+                        "{library} {} is damaged: its copy of {} has no line {}",
                         manifest.version, file.path, import.local
                     )));
                 }
                 text = text.replacen(&line, &format!("{}\n", import.library), 1);
             }
-            planned.push((file.path.clone(), merge_library_imports(&text)));
+            planned.push((
+                file.path.clone(),
+                merge_library_imports(&text, library, base),
+            ));
         }
     }
 
@@ -692,7 +800,7 @@ pub fn run(args: &Args, out: Out) -> Result<Value> {
         let mut text = format!(
             "/*\n * Written by `xds eject`, which writes it again when it ejects a component: \
              import it once\n * in the app's stylesheet, after Tailwind CSS. The stylesheets of \
-             the ejected\n * components, in the order of {LIBRARY}'s stylesheet.\n */\n"
+             the ejected\n * components, in the order of {library}'s stylesheet.\n */\n"
         );
         for sheet in sheets {
             let _ = writeln!(text, "@import \"./{sheet}\";");
@@ -789,6 +897,7 @@ pub fn run(args: &Args, out: Out) -> Result<Value> {
     Ok(report(
         out,
         &Report {
+            package: &package,
             dry_run: args.dry_run,
             version: &manifest.version,
             prefix: &prefix,
@@ -809,6 +918,7 @@ pub fn run(args: &Args, out: Out) -> Result<Value> {
 }
 
 struct Report<'a> {
+    package: &'a Package,
     dry_run: bool,
     version: &'a str,
     prefix: &'a str,
@@ -828,6 +938,7 @@ struct Report<'a> {
 
 fn report(out: Out, report: &Report<'_>) -> Value {
     let style = out.style;
+    let library = report.package.library.as_str();
     let written: Vec<&str> = report
         .planned
         .iter()
@@ -836,7 +947,7 @@ fn report(out: Out, report: &Report<'_>) -> Value {
     let stylesheet = format!("{}/{STYLES}", report.dir);
     let result = json!({
         "dryRun": report.dry_run,
-        "library": LIBRARY,
+        "library": library,
         "version": report.version,
         "prefix": report.prefix,
         "dir": report.dir,
@@ -881,7 +992,7 @@ fn report(out: Out, report: &Report<'_>) -> Value {
     };
     say!(
         out,
-        "{verb} from {LIBRARY} {} into {}",
+        "{verb} from {library} {} into {}",
         report.version,
         style.bold(report.dir)
     );
@@ -944,12 +1055,16 @@ fn report(out: Out, report: &Report<'_>) -> Value {
         stale.entry(file).or_default().push(component);
     }
     for (file, components) in stale {
+        let files: Vec<String> = components
+            .iter()
+            .map(|component| format!("./{}", report.package.file_of(component)))
+            .collect();
         say!(
             out,
-            "  {} {file} still imports {} from {LIBRARY}; import from ./{}.tsx to use the copies",
+            "  {} {file} still imports {} from {library}; import from {} to use the copies",
             style.dim("note:"),
             components.join(", "),
-            components.join(".tsx, ./")
+            files.join(", ")
         );
     }
 
@@ -970,7 +1085,7 @@ fn report(out: Out, report: &Report<'_>) -> Value {
         );
         say!(
             out,
-            "    @import \"{LIBRARY}/tailwind.css\";\n    @import \"tailwindcss\";\n    @import \"{path}\";"
+            "    @import \"{library}/tailwind.css\";\n    @import \"tailwindcss\";\n    @import \"{path}\";"
         );
     }
     if !report.tailwind {
@@ -983,7 +1098,7 @@ fn report(out: Out, report: &Report<'_>) -> Value {
     }
     say!(
         out,
-        "  Import the components from {} instead of {LIBRARY}.",
+        "  Import the components from {} instead of {library}.",
         report.dir
     );
     result
@@ -992,10 +1107,11 @@ fn report(out: Out, report: &Report<'_>) -> Value {
 /// `--list`: the ejected components, and the state of every file `xds eject` wrote.
 fn list(project: &Path, package: &Package, record: Option<&Record>, out: Out) -> Value {
     let installed = &package.manifest.version;
+    let library = package.library.as_str();
     let Some(record) = record else {
         say!(out, "Nothing was ejected in {}.", project.display());
         return json!({
-            "library": LIBRARY,
+            "library": library,
             "installed": installed,
             "components": [],
             "files": [],
@@ -1020,7 +1136,7 @@ fn list(project: &Path, package: &Package, record: Option<&Record>, out: Out) ->
         .map(|(name, version)| json!({ "name": name, "version": version }))
         .collect();
     let result = json!({
-        "library": LIBRARY,
+        "library": library,
         "installed": installed,
         "prefix": record.prefix,
         "dir": record.dir,
@@ -1033,7 +1149,7 @@ fn list(project: &Path, package: &Package, record: Option<&Record>, out: Out) ->
     let style = out.style;
     say!(
         out,
-        "Ejected into {}, class names {}-*; {LIBRARY} {installed} is installed",
+        "Ejected into {}, class names {}-*; {library} {installed} is installed",
         style.bold(&record.dir),
         record.prefix
     );
@@ -1068,6 +1184,9 @@ fn list(project: &Path, package: &Package, record: Option<&Record>, out: Out) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const REACT: &str = "@xds/react";
+    const REACT_BASE: &str = "@xds/react/base";
 
     #[test]
     fn makes_a_prefix_from_the_package_name() {
@@ -1131,16 +1250,16 @@ mod tests {
         };
         write(
             "package.json",
-            r#"{ "name": "shop", "devDependencies": { "tailwindcss": "4" } }"#,
+            r#"{ "name": "shop", "dependencies": { "@xds/react": "1" }, "devDependencies": { "tailwindcss": "4" } }"#,
         );
-        let package = format!("node_modules/{LIBRARY}");
+        let package = format!("node_modules/{REACT}");
         write(
             &format!("{package}/package.json"),
             r#"{ "version": "1.0.0" }"#,
         );
         let manifest = json!({
             "format": FORMAT,
-            "library": LIBRARY,
+            "library": REACT,
             "version": "1.0.0",
             "prefix": PREFIX,
             "support": ["parts.ts", "base.css"],
@@ -1187,12 +1306,13 @@ mod tests {
             prefix: None,
             force: false,
             dry_run: false,
+            library: None,
         };
         run(&args, Out::plain()).expect("eject succeeds")
     }
 
     fn states(project: &Path) -> BTreeMap<String, String> {
-        let package = Package::find(project).expect("the package");
+        let package = Package::find(project, REACT).expect("the package");
         let record = Record::read(project).expect("a record");
         let listed = list(project, &package, record.as_ref(), Out::plain());
         listed["files"]
@@ -1268,6 +1388,7 @@ mod tests {
             prefix: None,
             force: true,
             dry_run: false,
+            library: None,
         };
         let result = run(&args, Out::plain()).expect("eject succeeds");
         assert_eq!(result["conflicts"], json!([]));
@@ -1296,7 +1417,7 @@ mod tests {
                     \n\
                     export function Button() {}\n";
         assert_eq!(
-            merge_library_imports(text),
+            merge_library_imports(text, REACT, REACT_BASE),
             "import { PlaceRow, type RootProps, useDefaults } from \"@xds/react/base\";\n\
              import type { ReactNode } from \"react\";\n\
              import { Icon, Spinner } from \"@xds/react\";\n\
@@ -1311,15 +1432,63 @@ mod tests {
         let text = "import {\n  usePresence,\n  type RootProps,\n} from \"@xds/react/base\";\n\
                     import { TooltipBeside } from \"@xds/react/base\";\n";
         assert_eq!(
-            merge_library_imports(text),
+            merge_library_imports(text, REACT, REACT_BASE),
             "import { type RootProps, TooltipBeside, usePresence } from \"@xds/react/base\";\n"
         );
     }
 
     #[test]
+    fn merges_the_imports_of_each_script_of_a_component_apart() {
+        // A Svelte component's module script and instance script are two scopes, and indented.
+        let text = "<script module lang=\"ts\">\n  import type { RootProps } from \"@xds/svelte/base\";\n</script>\n\n\
+                    <script lang=\"ts\">\n  import { useDefaults } from \"@xds/svelte/base\";\n  \
+                    import { Icon } from \"@xds/svelte\";\n  import { useLabels } from \"@xds/svelte/base\";\n  \
+                    import { Spinner } from \"@xds/svelte\";\n</script>\n";
+        assert_eq!(
+            merge_library_imports(text, "@xds/svelte", "@xds/svelte/base"),
+            "<script module lang=\"ts\">\n  import type { RootProps } from \"@xds/svelte/base\";\n</script>\n\n\
+             <script lang=\"ts\">\n  import { useDefaults, useLabels } from \"@xds/svelte/base\";\n  \
+             import { Icon, Spinner } from \"@xds/svelte\";\n</script>\n"
+        );
+    }
+
+    #[test]
+    fn copies_from_the_library_the_app_depends_on() {
+        let app = |dependencies: Value| json!({ "dependencies": dependencies });
+        let chosen = |app: &Value, asked: Option<&str>| choose_library(app, asked, None);
+        assert_eq!(
+            chosen(&app(json!({ "@xds/vue": "1" })), None)
+                .ok()
+                .as_deref(),
+            Some("@xds/vue")
+        );
+        let both = app(json!({ "@xds/react": "1", "@xds/svelte": "1" }));
+        let Err(Error::Message(message)) = chosen(&both, None) else {
+            panic!("two libraries need --library");
+        };
+        assert!(message.contains("--library"), "{message}");
+        assert_eq!(
+            chosen(&both, Some("svelte")).ok().as_deref(),
+            Some("@xds/svelte")
+        );
+        chosen(&app(json!({})), None).unwrap_err();
+        chosen(&both, Some("angular")).unwrap_err();
+        // An app keeps the library it ejected from.
+        let record = Record {
+            library: "@xds/solid".to_owned(),
+            ..Record::default()
+        };
+        assert_eq!(
+            choose_library(&both, None, Some(&record)).ok().as_deref(),
+            Some("@xds/solid")
+        );
+        choose_library(&both, Some("react"), Some(&record)).unwrap_err();
+    }
+
+    #[test]
     fn leaves_one_statement_alone() {
         let text = "import { Icon } from \"@xds/react\";\nimport { x } from \"./x.ts\";\n";
-        assert_eq!(merge_library_imports(text), text);
+        assert_eq!(merge_library_imports(text, REACT, REACT_BASE), text);
     }
 
     #[test]

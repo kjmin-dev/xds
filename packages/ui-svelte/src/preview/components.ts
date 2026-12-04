@@ -120,6 +120,15 @@ const components = {
  */
 export const COMPONENTS: ComponentTable = components;
 
+/**
+ * Components to draw in place of the library's, by name: an app's ejected copies (`xds eject`),
+ * which the design preview then shows as it shows the library's.
+ */
+export type PreviewComponents = Partial<ComponentTable>;
+
+/** The context that Preview hands PreviewComponents to each component of the screen in. */
+export const COMPONENTS_KEY = Symbol("preview components");
+
 // `satisfies` checks the type of each prop a component takes against the data's, but lets a
 // component lack one (see Lacking). This names each component that lacks any, with the props it
 // lacks.

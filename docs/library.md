@@ -120,8 +120,7 @@ Ejecting copies one component's sources out of the installed library into the ap
 
 | Channel | Eject |
 | --- | --- |
-| npm, web: React | `preview`: [`xds eject`](web-library.md#eject-a-component) |
-| npm, web: Solid, Vue, Svelte | Not yet |
+| npm, web: React, Solid, Vue, Svelte | `preview`: [`xds eject`](web-library.md#eject-a-component) |
 | npm, React Native | Not yet |
 | crates.io, Maven Central, pub.dev | Not yet |
 

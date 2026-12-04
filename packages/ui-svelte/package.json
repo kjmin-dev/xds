@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./preview": "./src/preview/index.ts",
+    "./base": "./src/base.ts",
     "./styles.css": "./src/styles/index.css"
   },
   "scripts": {

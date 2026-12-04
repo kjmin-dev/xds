@@ -7,10 +7,16 @@
 -->
 <script lang="ts">
   import type { Host, Screen } from "@acme/ui-core/preview";
-  import { onMount, type Snippet, untrack } from "svelte";
+  import { onMount, setContext, type Snippet, untrack } from "svelte";
+  import { COMPONENTS_KEY, type PreviewComponents } from "./components.ts";
   import Draw from "./Draw.svelte";
 
-  let { screen }: { screen: Screen } = $props();
+  let { screen, components }: { screen: Screen; components?: PreviewComponents } = $props();
+
+  setContext(
+    COMPONENTS_KEY,
+    untrack(() => components),
+  );
 
   const { state: first, root, mount } = untrack(() => screen);
   const values: Record<string, unknown> = {};

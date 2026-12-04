@@ -139,7 +139,7 @@ A RadioGroup or Select given `value={undefined}` is controlled and shows nothing
 
 ## Eject a component
 
-When a React app needs what the layers above do not offer, such as another variant or a different structure, `xds eject` copies a component's sources into the app. The app then owns that component. The other components stay in the library and keep receiving fixes when the app upgrades it. Ejecting is available for `@xds/react` only, with `preview` stability. The other channels are listed in [Eject](library.md#eject).
+When an app needs what the layers above do not offer, such as another variant or a different structure, `xds eject` copies a component's sources into the app. The app then owns that component. The other components stay in the library and keep receiving fixes when the app upgrades it. Ejecting is available for `@xds/react`, `@xds/solid`, `@xds/vue` and `@xds/svelte`, with `preview` stability, and copies from the one the app depends on (`--library react`, `solid`, `vue` or `svelte` chooses when it has more than one). The other channels are listed in [Eject](library.md#eject).
 
 ```sh
 xds eject Dialog          # one or more components, by name: Dialog, date-picker
@@ -151,7 +151,7 @@ The copies come from the `@xds/react` the app has installed, at that version, so
 
 | File | Contents |
 | --- | --- |
-| `Dialog.tsx`, `dialog.ts`, `dialog.css` | The component, its classes and its stylesheet. A file starts with a comment naming the version it was copied from |
+| `Dialog.tsx`, `dialog.ts`, `dialog.css` | The component, its classes and its stylesheet. A file starts with a comment naming the version it was copied from. In Solid the component is `Dialog.tsx` too; in Vue and Svelte it is `Dialog.vue` or `Dialog.svelte`, with the components that draw only its parts beside it (`AccordionPanel.vue`) |
 | `parts.ts`, `base.css`, `overlay.css` | What the copies share: the function that names their parts, the reset and font that the library applies to its own elements, and the level the overlays are drawn on and how they leave. Each eject writes them again from the installed version, unless the app has changed them |
 | `styles.css` | Imports the copies' stylesheets in the order of the library's stylesheet. `xds eject` writes it again when it adds a component, and writes `styles.css.xds-new` beside it if the app has changed it |
 | `xds-eject.json` | At the root of the app: the components, the version each came from, and a hash of each file as copied |
@@ -164,17 +164,19 @@ A copy is compiled by the app's own Tailwind CSS 4.1 or later. Import the librar
 @import "./components/xds/styles.css";
 ```
 
-Then import the component from its copy instead of from `@xds/react`:
+Then import the component from its copy instead of from the library:
 
 ```tsx
-import { Dialog } from "./components/xds/Dialog.tsx";
+import { Dialog } from "./components/xds/Dialog.tsx"; // React and Solid
+import Dialog from "./components/xds/Dialog.vue"; // Vue; Dialog.svelte in Svelte
 ```
 
 - **Class names.** A copy's part classes and keyframes start with the app's prefix instead of `xds`: `shop-dialog__title` in the copy of an app named `shop`, `xds-dialog__title` in the library. The rules for one never match the other, so the app can use both. The prefix is the app's package name without its scope, in lowercase letters and digits, or the value of `--prefix`; `xds-eject.json` keeps it for the next components. Choose one that the app's own classes do not start with: `base.css` resets the elements whose class starts with the prefix, as the library's stylesheet does for `xds-`. The copies keep reading the library's tokens (`--xds-*`), so a theme reaches them as it reaches the library.
-- **What a copy still imports.** Components that a copy draws, such as the Button in a Banner, come from `@xds/react`, or from their copies when they have been ejected too. Hooks, types and helpers that components share come from `@xds/react/base`. Both are public: a release that changes a name in `@xds/react/base` is breaking.
+- **What a copy still imports.** Components that a copy draws, such as the Button in a Banner, come from the library, or from their copies when they have been ejected too. Hooks, types and helpers that components share come from the library's base: `@xds/react/base`, `@xds/solid/base`, `@xds/vue/base` or `@xds/svelte/base`. Both are public: a release that changes a name in a base is breaking.
 - **Components that share a source** are ejected together: Button and IconButton; TextField and SearchField; Select, DatePicker and DateRangePicker.
 - **Packages.** Copies of components built on Zag.js import its packages directly. `xds eject` prints the install command for any the app lacks, at the versions the library uses.
-- **React Compiler.** The library's components are published compiled by React Compiler. A copy is source: it is compiled when the app runs the compiler itself, and is drawn again in full on every render when it does not. Every copy keeps to the compiler's rules, so the app can turn it on for them.
+- **Compiling the copies.** A copy is the library's source, so the app's own tools compile it: Vite with the framework's plugin, which a Vite app of that framework has. The copies type-check with the library's own settings: React's JSX transform, Solid's JSX with `jsxImportSource: "@solidjs/web"`, `vue-tsc` with `strictTemplates`, and `svelte-check`. A Vue copy's props are a type from another module, which Vite's compiler of `.vue` files resolves with TypeScript's JavaScript API: TypeScript 7 has none, so `xds eject` lists `typescript@^6.0.3` among the packages to install when the app has no `typescript` of its own.
+- **React Compiler.** `@xds/react`'s components are published compiled by React Compiler. A copy is source: it is compiled when the app runs the compiler itself, and is drawn again in full on every render when it does not. Every copy keeps to the compiler's rules, so the app can turn it on for them.
 - **Files already present.** Nothing in the app is replaced without `--force`. A copy written before another component was ejected keeps importing that component from `@xds/react`, and `xds eject` names those files so their imports can be changed by hand.
 - **A newer library.** A copy does not change when `@xds/react` is upgraded, though the next eject brings `parts.ts` and `base.css` up to the installed version if the app has not changed them. `xds eject --list` shows the version each component came from and which files no longer match their copies. To take a newer version, commit the copies, run `xds eject <component> --force`, and review the difference.
 
@@ -197,6 +199,6 @@ The MCP server offers the same as the `eject` tool (a dry run unless `write` is 
 - draws the design preview from `./preview` in that app, once with `styles.css` and once in an app with its own Tailwind CSS that imports `tailwind.css`;
 - compares every section and every open overlay, pixel by pixel, with the same app in a project that `xds create` makes from this repository under the name `xds`, at 1280 and 390 pixels wide, in both modes. A capture that differs is taken again, twice at most, before it counts. Up to 16 pixels may differ by at most 8 levels in a channel: Chrome sometimes draws the anti-aliased corner of a native button differently while the computed styles match;
 - repeats the comparison with a custom theme ([`npm/web/consumer/brand.json`](../npm/web/consumer/brand.json)). The app built from the packages applies it with the stylesheet `xds export-theme` writes. The scaffolded app applies it with its token build.
-- for React, ejects every component with `xds eject --all` into another app with Tailwind CSS, type-checks the copies, draws the preview with them in place of the library's components, and compares it in the same way, with the default theme and the custom one.
+- ejects every component with `xds eject --all` into another app with Tailwind CSS, type-checks the copies with the framework's checker, draws the preview with them in place of the library's components (`Preview`'s `components`), and compares it in the same way, with the default theme and the custom one.
 
 CI runs this check for every change that can reach a web library, for the frameworks it touches, and on a pull request with `--quick`: the custom theme is compared with the finished stylesheet at both widths, with Tailwind CSS at 1280 pixels only, and not with the ejected copies, which read its colors from the same variables as the package does ([how CI chooses](library.md#order-of-work)). The release workflow runs it whole and publishes the web packages only after it passes.

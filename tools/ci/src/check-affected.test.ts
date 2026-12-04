@@ -3,7 +3,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { plan } from "./affected.ts";
-import { affectedJsPackages, localTasks } from "./check-affected.ts";
+import {
+  affectedJsPackages,
+  budgetExceeded,
+  localTasks,
+  resolveQuietMode,
+  tailOutput,
+} from "./check-affected.ts";
 
 const root = join(import.meta.dirname, "../../..");
 const template = JSON.parse(readFileSync(join(root, "template.json"), "utf8")) as Parameters<
@@ -75,4 +81,27 @@ test("affectedJsPackages resolves owning packages and falls back to all on works
     "all",
   );
   assert.deepEqual(affectedJsPackages(["AGENTS.md", ".claude/rules/web.md"], packages), []);
+});
+
+test("resolveQuietMode defaults to quiet under agent environments and honors overrides", () => {
+  assert.equal(resolveQuietMode({}, {}), false);
+  assert.equal(resolveQuietMode({ quiet: true }, {}), true);
+  assert.equal(resolveQuietMode({}, { CLAUDECODE: "1" }), true);
+  assert.equal(resolveQuietMode({}, { CODEX_CI: "1" }), true);
+  assert.equal(resolveQuietMode({}, { ANTIGRAVITY_AGENT: "1" }), true);
+  assert.equal(resolveQuietMode({}, { CLAUDECODE: "1", XDS_QUIET: "0" }), false);
+  assert.equal(resolveQuietMode({ verbose: true }, { CLAUDECODE: "1", XDS_QUIET: "1" }), false);
+  assert.equal(resolveQuietMode({}, { XDS_QUIET: "1" }), true);
+});
+
+test("tailOutput trims leading lines while keeping short output intact", () => {
+  assert.equal(tailOutput("", 10), "");
+  assert.equal(tailOutput("a\nb\n", 5), "a\nb");
+  assert.equal(tailOutput("1\n2\n3\n4\n5\n", 2), "... (3 earlier lines omitted)\n4\n5");
+});
+
+test("budgetExceeded checks elapsed seconds against an optional budget", () => {
+  assert.equal(budgetExceeded(1_000, 999_000, undefined), false);
+  assert.equal(budgetExceeded(1_000, 240_999, 240), false);
+  assert.equal(budgetExceeded(1_000, 241_000, 240), true);
 });

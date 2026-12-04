@@ -101,7 +101,10 @@ Verbose passing build and test logs accumulate in an agent's conversation histor
   - Rust tests: `cargo test -q --package <crate>`
   - Compose Gradle tasks: `./gradlew --quiet --console=plain ...`
   - Flutter tests: `flutter test --no-pub -r compact`
-- In this repository, wrap noisy commands with `node tools/repo/src/quiet-run.ts -- <command>`, which prints a single `PASS (<seconds>s)` line on success and writes the full log to a temporary file while printing the trailing error lines on failure (`--tail <n>` adjusts excerpt length).
+- In this repository, `mise run check:affected` and `mise run check:js:changed` automatically switch to one-line `PASS (<seconds>s)` summaries under coding agents (`-- --quiet` / `-- --verbose` to override, `-- --budget 240` to stop before a 5-minute prompt-cache TTL boundary).
+- For ad-hoc commands, wrap noisy runs with `node tools/repo/src/quiet-run.ts -- <command>`, which prints a single `PASS (<seconds>s)` line on success and writes the full log to a temporary file while printing the trailing error lines on failure (`--tail <n>` adjusts excerpt length).
+- Avoid blocking shell polling loops (`until`/`while ... sleep`) inside subagents or long sessions; run long checks asynchronously or split them across turns so cached prefixes do not expire.
+- Audit local agent cache hit rates and miss root causes at any time with `mise run audit:cache -- --days 7`.
 
 ## What to look for
 

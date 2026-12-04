@@ -1,14 +1,18 @@
 // Runs only the local mise checks that the current branch and working tree can reach, reusing
 // CI's planner (affected.ts).
 //
-//   node tools/ci/src/check-affected.ts [--base <ref>] [--fast-js] [--libraries] [--full] [--dry-run]
-//   node tools/ci/src/check-affected.ts --js-changed [--base <ref>] [--dry-run]
+//   node tools/ci/src/check-affected.ts [--base <ref>] [--fast-js] [--libraries] [--full] [--quiet|--verbose] [--tail <n>] [--budget <seconds>] [--dry-run]
+//   node tools/ci/src/check-affected.ts --js-changed [--base <ref>] [--quiet|--verbose] [--tail <n>] [--budget <seconds>] [--dry-run]
 //
 // Keeping inner-loop verification scoped to changed stacks avoids unnecessary multi-minute runs
-// across untouched clients and keeps agent turns well within prompt-cache TTL windows.
+// across untouched clients and keeps agent turns well within prompt-cache TTL windows. When run
+// under a coding agent (or with --quiet), each passing step emits one concise PASS line instead of
+// streaming full build/test logs into conversation context.
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { type Plan, plan } from "./affected.ts";
@@ -203,14 +207,107 @@ function localChangedFiles(root: string, base: string | undefined): string[] | u
   return [...files].toSorted((a, b) => a.localeCompare(b, "en"));
 }
 
-function runCommand(
-  command: string,
-  args: string[],
-  cwd: string,
-  env: NodeJS.ProcessEnv = process.env,
-) {
-  console.log(`$ ${command} ${args.join(" ")}`);
-  execFileSync(command, args, { cwd, stdio: "inherit", env });
+const AGENT_ENV_VARS = [
+  "CLAUDECODE",
+  "CODEX_CI",
+  "CODEX_SANDBOX",
+  "ANTIGRAVITY_AGENT",
+  "AGENT",
+] as const;
+
+export type QuietModeFlags = {
+  quiet?: boolean;
+  verbose?: boolean;
+};
+
+/**
+ * Decides whether verification commands should emit one-line PASS summaries instead of streaming
+ * raw stdout/stderr. Explicit CLI flags win; otherwise quiet mode turns on automatically under
+ * known coding-agent environments unless disabled with `XDS_QUIET=0`.
+ */
+export function resolveQuietMode(
+  flags: QuietModeFlags,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  if (flags.verbose) return false;
+  if (flags.quiet) return true;
+  if (env.XDS_QUIET === "0") return false;
+  if (env.XDS_QUIET === "1") return true;
+  return AGENT_ENV_VARS.some((name) => {
+    const value = env[name];
+    return value !== undefined && value !== "" && value !== "0" && value !== "false";
+  });
+}
+
+/** Formats the trailing `limit` lines of captured output for compact failure diagnostics. */
+export function tailOutput(output: string, limit: number): string {
+  const normalized = output.replaceAll("\r\n", "\n").replace(/\n$/, "");
+  if (!normalized) return "";
+  const lines = normalized.split("\n");
+  if (lines.length <= limit) return normalized;
+  return `... (${lines.length - limit} earlier lines omitted)\n${lines.slice(-limit).join("\n")}`;
+}
+
+/** Returns whether elapsed execution time has reached the optional soft time budget (in seconds). */
+export function budgetExceeded(
+  startedMs: number,
+  nowMs: number,
+  budgetSeconds: number | undefined,
+): boolean {
+  if (budgetSeconds === undefined) return false;
+  return (nowMs - startedMs) / 1000 >= budgetSeconds;
+}
+
+type RunOptions = {
+  cwd: string;
+  env?: NodeJS.ProcessEnv;
+  quiet: boolean;
+  tail: number;
+  label?: string;
+};
+
+async function runCommand(command: string, args: string[], options: RunOptions): Promise<void> {
+  const env = options.env ?? process.env;
+  const label = options.label ?? `${command} ${args.join(" ")}`;
+  if (!options.quiet) {
+    console.log(`$ ${command} ${args.join(" ")}`);
+    execFileSync(command, args, { cwd: options.cwd, stdio: "inherit", env });
+    return;
+  }
+
+  const started = Date.now();
+  const result = await new Promise<{ code: number; output: string }>((resolve, reject) => {
+    const child = spawn(command, args, {
+      cwd: options.cwd,
+      stdio: ["ignore", "pipe", "pipe"],
+      env,
+    });
+    const chunks: Buffer[] = [];
+    child.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
+    child.stderr.on("data", (chunk: Buffer) => chunks.push(chunk));
+    child.on("error", reject);
+    child.on("close", (code, signal) => {
+      resolve({
+        code: code ?? (signal ? 128 : 1),
+        output: Buffer.concat(chunks).toString("utf8"),
+      });
+    });
+  });
+
+  const seconds = ((Date.now() - started) / 1000).toFixed(1);
+  if (result.code === 0) {
+    console.log(`PASS (${seconds}s): ${label}`);
+    return;
+  }
+
+  const safe = label.replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 60);
+  const logPath = join(tmpdir(), `xds-check-${safe}-${Date.now()}-${process.pid}.log`);
+  await writeFile(logPath, result.output);
+  console.error(`FAIL (exit ${result.code}, ${seconds}s): ${label}`);
+  console.error(`Full log: ${logPath}`);
+  const excerpt = tailOutput(result.output, options.tail);
+  if (excerpt) console.error(excerpt);
+  process.exit(result.code);
 }
 
 function workspacePackages(root: string): WorkspacePackage[] {
@@ -229,7 +326,14 @@ function workspacePackages(root: string): WorkspacePackage[] {
     .filter((entry) => entry.path !== "" && !entry.path.startsWith(".."));
 }
 
-function runJsChanged(root: string, files: readonly string[], dryRun: boolean) {
+type ExecOptions = {
+  dryRun: boolean;
+  quiet: boolean;
+  tail: number;
+  budgetSeconds?: number;
+};
+
+async function runJsChanged(root: string, files: readonly string[], options: ExecOptions) {
   const affected = affectedJsPackages(files, workspacePackages(root));
   const filterArgs =
     affected === "all" ? ["--recursive"] : affected.flatMap((name) => ["--filter", `...${name}`]);
@@ -269,7 +373,7 @@ function runJsChanged(root: string, files: readonly string[], dryRun: boolean) {
     console.log("No JavaScript workspace packages changed; running format and lint only.");
   }
 
-  if (dryRun) {
+  if (options.dryRun) {
     console.log(
       `JS packages (${affected === "all" ? "all" : affected.join(", ") || "none"}): ${steps.length} steps`,
     );
@@ -277,9 +381,36 @@ function runJsChanged(root: string, files: readonly string[], dryRun: boolean) {
     return;
   }
 
-  for (const step of steps) {
-    runCommand(step.command, step.args, root, step.env);
+  const started = Date.now();
+  for (const [index, step] of steps.entries()) {
+    if (index > 0 && budgetExceeded(started, Date.now(), options.budgetSeconds)) {
+      const elapsed = ((Date.now() - started) / 1000).toFixed(1);
+      console.error(
+        `BUDGET REACHED (${elapsed}s >= ${options.budgetSeconds}s): stopping before "${step.command} ${step.args.join(" ")}" to protect prompt-cache TTL.`,
+      );
+      console.error("Remaining steps:");
+      for (const pending of steps.slice(index)) {
+        console.error(`  - ${pending.command} ${pending.args.join(" ")}`);
+      }
+      process.exit(124);
+    }
+    await runCommand(step.command, step.args, {
+      cwd: root,
+      env: step.env,
+      quiet: options.quiet,
+      tail: options.tail,
+    });
   }
+}
+
+function parsePositiveInt(raw: string | undefined, flag: string): number | undefined {
+  if (raw === undefined) return undefined;
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    console.error(`${flag} must be a positive integer, got "${raw}"`);
+    process.exit(2);
+  }
+  return parsed;
 }
 
 if (import.meta.main) {
@@ -290,15 +421,31 @@ if (import.meta.main) {
       "fast-js": { type: "boolean", default: false },
       "js-changed": { type: "boolean", default: false },
       full: { type: "boolean", default: false },
+      quiet: { type: "boolean", default: false },
+      verbose: { type: "boolean", default: false },
+      tail: { type: "string", default: "80" },
+      budget: { type: "string" },
       "dry-run": { type: "boolean", default: false },
     },
   });
   const root = join(import.meta.dirname, "../../..");
   const base = resolveBase(root, values.base);
   const changed = localChangedFiles(root, base);
+  const tail = parsePositiveInt(values.tail, "--tail") ?? 80;
+  const budgetSeconds = parsePositiveInt(
+    values.budget ?? process.env.XDS_CHECK_BUDGET_SECONDS,
+    "--budget",
+  );
+  const quiet = resolveQuietMode({ quiet: values.quiet, verbose: values.verbose });
+  const execOptions: ExecOptions = {
+    dryRun: values["dry-run"],
+    quiet,
+    tail,
+    budgetSeconds,
+  };
 
   if (values["js-changed"]) {
-    runJsChanged(root, changed ?? [...JS_ROOT_FILES], values["dry-run"]);
+    await runJsChanged(root, changed ?? [...JS_ROOT_FILES], execOptions);
   } else {
     const template = JSON.parse(readFileSync(join(root, "template.json"), "utf8")) as Parameters<
       typeof plan
@@ -311,15 +458,35 @@ if (import.meta.main) {
       quick: !values.full,
     });
     console.log(
-      `Affected checks for ${changed ? `${changed.length} changed files` : "all files"} (base: ${base ?? "none"}):`,
+      `Affected checks for ${changed ? `${changed.length} changed files` : "all files"} (base: ${base ?? "none"}${quiet ? ", quiet" : ""}):`,
     );
     for (const item of tasks) console.log(`  - ${item.label}`);
     if (!values["dry-run"]) {
-      for (const item of tasks) {
+      const started = Date.now();
+      for (const [index, item] of tasks.entries()) {
+        if (index > 0 && budgetExceeded(started, Date.now(), budgetSeconds)) {
+          const elapsed = ((Date.now() - started) / 1000).toFixed(1);
+          console.error(
+            `BUDGET REACHED (${elapsed}s >= ${budgetSeconds}s): stopping before "${item.label}" to protect prompt-cache TTL.`,
+          );
+          console.error("Remaining tasks:");
+          for (const pending of tasks.slice(index)) {
+            const cmd = pending.args?.length
+              ? `mise run ${pending.task} -- ${pending.args.join(" ")}`
+              : `mise run ${pending.task}`;
+            console.error(`  - ${cmd}`);
+          }
+          process.exit(124);
+        }
         const args = item.args?.length
           ? ["run", item.task, "--", ...item.args]
           : ["run", item.task];
-        runCommand("mise", args, root);
+        await runCommand("mise", args, {
+          cwd: root,
+          quiet,
+          tail,
+          label: item.label,
+        });
       }
     }
   }

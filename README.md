@@ -49,7 +49,15 @@ xds theme sunset              # change the theme later
 
 ### Installing xds
 
-Install the latest release with the installer script on macOS and Linux:
+Install from npm (`@xds/cli`) or run directly with `npx`:
+
+```sh
+npm install --global @xds/cli
+# or without installing globally:
+npx @xds/cli create my-app
+```
+
+Or install the standalone binary with the installer script on macOS and Linux:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/kjmin-dev/xds/main/install.sh | sh
@@ -60,6 +68,8 @@ On Windows, in PowerShell:
 ```powershell
 powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/kjmin-dev/xds/main/install.ps1 | iex"
 ```
+
+Update an installed CLI (and its embedded MCP server) with `xds self-update` (`xds self-update --check` to check first).
 
 Or build it from a local checkout:
 
@@ -86,7 +96,7 @@ Every command accepts `--json` for structured output. The repository also integr
 
 - `AGENTS.md` documents the design system rules and conventions. `xds create` generates a tailored copy for each new project covering only the selected clients.
 - `skills/xds` is an [Agent Skill](https://agentskills.io). Install it with `npx skills add kjmin-dev/xds`, or in Claude Code with `/plugin install xds --marketplace kjmin-dev/xds`.
-- `xds mcp` runs a Model Context Protocol server over stdio that exposes the same commands as MCP tools: `claude mcp add xds -- xds mcp`.
+- `xds mcp` runs a Model Context Protocol server over stdio that exposes the same commands as MCP tools (including `self_update`): `claude mcp add xds -- xds mcp`, or without installing first via npm: `claude mcp add xds -- npx -y @xds/cli@latest mcp`.
 
 See the [CLI documentation](docs/cli.md#for-scripts-and-agents) for details on the JSON output format and exit codes.
 
@@ -219,7 +229,7 @@ apps/desktop/           GPUI app
 apps/mobile/            Expo app
 apps/docs/              the documentation site (not copied into projects)
 cli/                    the xds command-line tool
-npm/                    npm packages that deliver the xds binary
+npm/                    @xds npm packages (CLI, web, React Native, A2UI) and publishing scripts
 install.sh              the installer script
 template.json           which paths belong to which client
 ```

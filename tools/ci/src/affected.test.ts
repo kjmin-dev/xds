@@ -97,6 +97,7 @@ test("the longest path decides", () => {
     "library-compose",
     "library-flutter",
   ]);
+  assert.deepEqual(jobsFor("npm/cli/build.ts"), ["js", "rust", "cli"]);
 });
 
 test("the tokens, the toolchains and the planner itself run every job", () => {

@@ -252,6 +252,10 @@ run = [
   "cargo test --package xds",
 ]
 
+[tasks."check:cli-npm"]
+description = "Build @xds/cli for this machine and verify it in a fresh directory outside the repository"
+run = "node npm/cli/consumer.ts"
+
 [tasks."check:docs"]
 description = "Build the documentation site, which fails on a page whose source is missing"
 depends = ["install"]

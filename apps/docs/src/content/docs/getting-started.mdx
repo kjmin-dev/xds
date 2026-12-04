@@ -3,6 +3,8 @@ title: Getting started
 description: Use xds as published component libraries or scaffold a standalone project with the xds CLI.
 ---
 
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
 You can adopt xds in two ways:
 
 - **As a library** — Install the published component packages for an existing app on [Web](/libraries/web/), [React Native](/libraries/react-native/), [Compose Multiplatform](/libraries/compose/), [GPUI](/libraries/gpui/), or [Flutter](/libraries/flutter/) (plus [`@xds/a2ui-react`](/libraries/a2ui-react/) for [A2UI](https://a2ui.org/) agent surfaces on React). On the four web libraries, `xds eject` can also copy individual components into your source tree while keeping the rest on the package. See [xds as a library](/libraries/overview/) for customization layers and versioning.
@@ -10,17 +12,38 @@ You can adopt xds in two ways:
 
 ## Create a project
 
-Install the `xds` CLI on macOS or Linux with the installer script (see [Install xds](/cli/install/) for source builds and checksums):
+Install the `xds` CLI via **npm** (`@xds/cli`) or the standalone **installer script** (see [Install xds](/cli/install/) for version pins, checksums, and building from source):
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/kjmin-dev/xds/main/install.sh | sh
-```
+<Tabs syncKey="cli-install">
+  <TabItem label="npm">
+    Install globally:
 
-On Windows, in PowerShell:
+    ```sh
+    npm install --global @xds/cli
+    ```
 
-```powershell
-powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/kjmin-dev/xds/main/install.ps1 | iex"
-```
+    Or run without installing globally:
+
+    ```sh
+    npx @xds/cli create my-app
+    ```
+
+  </TabItem>
+  <TabItem label="Installer script">
+    On macOS or Linux:
+
+    ```sh
+    curl -fsSL https://raw.githubusercontent.com/kjmin-dev/xds/main/install.sh | sh
+    ```
+
+    On Windows, in PowerShell:
+
+    ```powershell
+    powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/kjmin-dev/xds/main/install.ps1 | iex"
+    ```
+
+  </TabItem>
+</Tabs>
 
 Then scaffold a new project:
 
@@ -38,18 +61,18 @@ xds create my-app --yes
 
 Available targets:
 
-| Target | Runs on | Stack |
-| --- | --- | --- |
-| `web-react` | Browsers | React 19, Vite, Tailwind v4, Zag.js |
-| `web-solid` | Browsers | SolidJS 2 (release candidate), Vite, Tailwind v4, Zag.js |
-| `web-vue` | Browsers | Vue 3, Vite, Tailwind v4, Zag.js |
-| `web-svelte` | Browsers | Svelte 5, Vite, Tailwind v4, Zag.js |
-| `desktop-electron` | macOS, Windows, Linux | Electron (wraps a web target) |
-| `desktop-tauri` | macOS, Windows, Linux | Tauri 2 (wraps a web target) |
-| `desktop-gpui` | macOS | Rust, GPUI, GPUI Component |
-| `mobile-react-native` | iOS, Android | React Native, Expo |
-| `kotlin-compose` | Android, iOS, desktop | Kotlin Multiplatform, Compose Multiplatform |
-| `dart-flutter` | Android, iOS | Dart, Flutter widgets |
+| Target                | Runs on               | Stack                                                    |
+| --------------------- | --------------------- | -------------------------------------------------------- |
+| `web-react`           | Browsers              | React 19, Vite, Tailwind v4, Zag.js                      |
+| `web-solid`           | Browsers              | SolidJS 2 (release candidate), Vite, Tailwind v4, Zag.js |
+| `web-vue`             | Browsers              | Vue 3, Vite, Tailwind v4, Zag.js                         |
+| `web-svelte`          | Browsers              | Svelte 5, Vite, Tailwind v4, Zag.js                      |
+| `desktop-electron`    | macOS, Windows, Linux | Electron (wraps a web target)                            |
+| `desktop-tauri`       | macOS, Windows, Linux | Tauri 2 (wraps a web target)                             |
+| `desktop-gpui`        | macOS                 | Rust, GPUI, GPUI Component                               |
+| `mobile-react-native` | iOS, Android          | React Native, Expo                                       |
+| `kotlin-compose`      | Android, iOS, desktop | Kotlin Multiplatform, Compose Multiplatform              |
+| `dart-flutter`        | Android, iOS          | Dart, Flutter widgets                                    |
 
 Multiple web targets can live in the same project; each gets its own app directory, dev port, and `mise` alias.
 
@@ -75,10 +98,45 @@ Every starter app includes a design preview screen showing all tokens and compon
 2. Run `mise run tokens` to regenerate the platform files. The build fails if a token is malformed or if any color pairing drops below its WCAG contrast threshold.
 3. Commit both the token sources and the generated files.
 
+## Connect coding agents and keep xds updated
+
+`xds` includes a stdio [Model Context Protocol](https://modelcontextprotocol.io) server (`xds mcp`) exposing tokens, components, contrast checks, theme validation/export, scaffolding, and `self_update`. Connect it either through npm without pre-installing or with an installed `xds` binary (see [For scripts and agents](/cli/agents/) for the full tool list):
+
+<Tabs syncKey="cli-install">
+  <TabItem label="npm">
+    ```sh
+    claude mcp add xds -- npx -y @xds/cli@latest mcp
+    ```
+
+    ```json
+    { "mcpServers": { "xds": { "command": "npx", "args": ["-y", "@xds/cli@latest", "mcp"] } } }
+    ```
+
+  </TabItem>
+  <TabItem label="Installer script">
+    ```sh
+    claude mcp add xds -- xds mcp
+    ```
+
+    ```json
+    { "mcpServers": { "xds": { "command": "xds", "args": ["mcp"] } } }
+    ```
+
+  </TabItem>
+</Tabs>
+
+To check for and install a newer release of the `xds` CLI and MCP server:
+
+```sh
+xds self-update --check
+xds self-update
+```
+
 ## Next steps
 
 - [Why xds](/why-xds/) — mixed-stack use cases, alternatives, and verification boundaries.
 - [xds as a library](/libraries/overview/) — install and customize published packages without scaffolding.
 - [Commands](/cli/commands/) — full reference for `xds` commands and flags.
+- [For scripts and agents](/cli/agents/) — JSON output, agent skill, and MCP server tools.
 - [How it fits together](/design-system/overview/) — token tiers, platform architecture, and the component contract.
 - [Colors](/tokens/colors/) — all semantic and component color tokens in light and dark modes.

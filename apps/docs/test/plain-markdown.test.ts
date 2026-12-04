@@ -93,3 +93,38 @@ test("plainMarkdown strips indented Demo frames inside PreviewTabs while keeping
     "One design system across stacks.\n\nThe page also shows pictures of the real component, taken from the clients: iOS ([light](/captures/datepicker/ios-light.webp), [dark](/captures/datepicker/ios-dark.webp)).",
   );
 });
+
+test("plainMarkdown turns Starlight Tabs into plain Markdown subsections", () => {
+  const body = [
+    'import { TabItem, Tabs } from "@astrojs/starlight/components";',
+    "",
+    '<Tabs syncKey="cli-install">',
+    '  <TabItem label="npm">',
+    "    ```sh",
+    "    npm install --global @xds/cli",
+    "    ```",
+    "  </TabItem>",
+    '  <TabItem label="Installer script">',
+    "    ```sh",
+    "    curl -fsSL https://raw.githubusercontent.com/kjmin-dev/xds/main/install.sh | sh",
+    "    ```",
+    "  </TabItem>",
+    "</Tabs>",
+  ].join("\n");
+  assert.equal(
+    plainMarkdown(body, empty),
+    [
+      "### npm",
+      "",
+      "```sh",
+      "npm install --global @xds/cli",
+      "```",
+      "",
+      "### Installer script",
+      "",
+      "```sh",
+      "curl -fsSL https://raw.githubusercontent.com/kjmin-dev/xds/main/install.sh | sh",
+      "```",
+    ].join("\n"),
+  );
+});

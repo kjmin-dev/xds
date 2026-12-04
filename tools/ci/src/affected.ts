@@ -109,6 +109,7 @@ export const RULES: Record<string, Need[] | typeof ALL> = {
   // The libraries' release tooling: workspace packages of their own, which the js job checks,
   // and the scripts of their consumer checks, which import each other.
   npm: ["js", ...LIBRARIES],
+  "npm/cli": ["js", "cli"],
   "npm/web": [
     "js",
     ...FRAMEWORKS.map((framework) => `library-web:${framework}` as const),

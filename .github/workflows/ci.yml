@@ -459,6 +459,13 @@ jobs:
             & (Join-Path $env:XDS_INSTALL_DIR 'xds.exe') --version
             if ($LASTEXITCODE -ne 0) { throw "the xds.exe that $shell installed does not run" }
           }
+      - name: Install with @xds/cli (npm)
+        if: runner.os != 'Windows'
+        run: node npm/cli/consumer.ts --binary target/debug/xds
+      - name: Install with @xds/cli (npm)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: node npm/cli/consumer.ts --binary target/debug/xds.exe
 
   # The libraries' external consumer checks (check:libraries), as far as they run without an
   # emulator or macOS, and the GPUI library's, which runs on macOS, so that a change that breaks a

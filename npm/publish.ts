@@ -1,6 +1,6 @@
-// Publishes one channel's or extension's npm packages for a release, or rehearses it:
+// Publishes one channel's, extension's or CLI's npm packages for a release, or rehearses it:
 //
-//   node npm/publish.ts <web|react-native|a2ui-react> [--dry-run]
+//   node npm/publish.ts <cli|web|react-native|a2ui-react> [--dry-run]
 //
 // Every package is under the @xds scope: nothing of xds is published under a name of its own.
 // The packages are the ones the channel's build wrote under npm/dist, and they go out in
@@ -28,15 +28,28 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { npmDistTag } from "./channels.ts";
+import { CLI_PLATFORMS } from "./cli/platforms.ts";
 import { releaseVersion } from "./release-version.ts";
 
 const root = resolve(import.meta.dirname, "..");
 const dist = join(root, "npm/dist");
 const REGISTRY = "https://registry.npmjs.org/";
 
-type Channel = { id: "web" | "react-native" | "a2ui-react"; packages: () => Promise<string[]> };
+type Channel = {
+  id: "cli" | "web" | "react-native" | "a2ui-react";
+  packages: () => Promise<string[]>;
+};
 
 const CHANNELS: Record<string, Channel> = {
+  // The five platform binary packages first, then `@xds/cli`, which lists them as optional
+  // dependencies.
+  cli: {
+    id: "cli",
+    packages: async () => [
+      ...CLI_PLATFORMS.map((platform) => join(dist, "cli", platform.dir)),
+      join(dist, "cli", "cli"),
+    ],
+  },
   // The tokens, then what the frameworks share, then the frameworks.
   web: {
     id: "web",

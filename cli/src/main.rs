@@ -16,6 +16,7 @@ mod preview;
 mod prompt;
 mod rename;
 mod render;
+mod self_update;
 mod style;
 mod template;
 mod theme;
@@ -93,6 +94,9 @@ enum Command {
     /// The A2UI catalogs that describe the components to an agent
     #[command(subcommand)]
     A2ui(a2ui::Command),
+    /// Check for a newer release of the xds CLI and MCP server, and update it
+    #[command(disable_version_flag = true)]
+    SelfUpdate(self_update::Args),
     /// Serve the commands to an agent as a Model Context Protocol server on stdin and stdout
     Mcp,
 }
@@ -143,6 +147,7 @@ fn main() -> ExitCode {
         Command::Diff(args) => upgrade::diff(args, out),
         Command::Eject(args) => eject::run(args, out),
         Command::A2ui(command) => a2ui::run(command, out),
+        Command::SelfUpdate(args) => self_update::run(args, out),
         // The protocol owns stdout until the client hangs up; there is no result to print.
         Command::Mcp => {
             return match mcp::serve() {

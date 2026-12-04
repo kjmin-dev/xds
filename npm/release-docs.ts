@@ -15,6 +15,7 @@ const PLACES: Record<string, RegExp[]> = {
     /`XDS_VERSION` \| Specific release version to install, such as `([^`]+)`/,
     /\| XDS_VERSION=(\S+) XDS_INSTALL_DIR=/,
     /\$env:XDS_VERSION = '([^']+)'/,
+    /xds self-update --version (\S+)/g,
     /save this as `brand\.json`[\s\S]*?"version": "([^"]+)"/,
     /Ejected from @xds\/react (\S+) into/,
     /^Upgraded Shop from xds \S+ to (\S+)$/m,

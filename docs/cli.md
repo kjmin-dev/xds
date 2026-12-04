@@ -6,7 +6,22 @@ The template files are compiled directly into the binary. `xds` requires no netw
 
 ## Install
 
-The CLI is not published to npm; the `@xds` npm scope is reserved for the component libraries.
+Install `xds` either from **npm** (`@xds/cli`) or with the standalone **installer scripts** (`install.sh` / `install.ps1`). Both install the same native Rust binary; everything xds publishes to npm stays under the `@xds` scope.
+
+### npm
+
+```sh
+npm install --global @xds/cli
+xds --version
+```
+
+Or run commands directly without installing globally:
+
+```sh
+npx @xds/cli create my-app
+```
+
+`@xds/cli` is a thin launcher. The native binary comes from an optional platform package that npm selects by OS and CPU: `@xds/cli-darwin-arm64`, `@xds/cli-darwin-x64`, `@xds/cli-linux-arm64`, `@xds/cli-linux-x64`, or `@xds/cli-win32-x64` (Windows on Arm runs `win32-x64` under emulation). If optional dependencies are skipped (`npm install --omit=optional`), the launcher exits with an error naming the missing platform package. Set `XDS_BINARY` to point the launcher at a locally built binary.
 
 ### Installer script (macOS and Linux)
 
@@ -53,6 +68,16 @@ cargo install --path cli        # installs xds into ~/.cargo/bin
 mise run xds -- list            # or run it without installing
 mise run build:cli              # the release build, at target/dist/xds
 ```
+
+### Updating xds
+
+```sh
+xds self-update --check
+xds self-update
+xds self-update --version 1.2.0
+```
+
+For a standalone binary installed with `install.sh`, `install.ps1`, or downloaded from GitHub Releases, `xds self-update` downloads the release archive, verifies its SHA-256 checksum, checks `--version`, and swaps the binary into place atomically. For a global `@xds/cli` install, it runs the package manager's global update command (`npm install --global @xds/cli@<version>`, or the equivalent `pnpm`/`yarn`/`bun` command) rather than modifying files inside `node_modules`. For a project-local `@xds/cli` dependency or an ephemeral `npx` cache, it reports the command to run instead.
 
 ## Commands
 
@@ -258,7 +283,7 @@ A project holds what `xds` wrote and what the project has made of it since, and 
 - The files the project changed and this version did not are left as they are, and counted (`own`).
 - `.xds.json` then names this version. Files `xds` did not write, such as `node_modules`, are not looked at.
 
-The other version's binary comes from its [GitHub release](https://github.com/kjmin-dev/xds/releases), checked against the checksum the release lists, as the installers check it, and kept in the user's cache directory (`~/Library/Caches/xds/releases` on macOS, `$XDG_CACHE_HOME/xds/releases` or `~/.cache/xds/releases` on Linux, `%LOCALAPPDATA%\xds\releases` on Windows) for the next time. This is the one command that uses the network, through `curl`. Without it, pass that version's binary with `--from <binary>`. A project last written by this version needs neither.
+The other version's binary comes from its [GitHub release](https://github.com/kjmin-dev/xds/releases), checked against the checksum the release lists, as the installers check it, and kept in the user's cache directory (`~/Library/Caches/xds/releases` on macOS, `$XDG_CACHE_HOME/xds/releases` or `~/.cache/xds/releases` on Linux, `%LOCALAPPDATA%\xds\releases` on Windows) for the next time. Alongside `self-update`, this is one of the two commands that use the network, through `curl`. Without it, pass that version's binary with `--from <binary>`. A project last written by this version needs neither.
 
 A project made with a preset theme and overrides is recorded by its preset alone, so the token files its overrides changed count as the project's own changes. A theme of the project's own, in `design/themes`, is made again from that file. After an upgrade, run `mise install`, `pnpm install` and `mise run tokens`, merge any `.xds-new` file and delete it, and run `mise run check`.
 
@@ -442,6 +467,25 @@ xds a2ui catalog pointer --json > pointer.json
 
 The catalogs are compiled into `xds` and are the documents served at their IDs, so the command reads no project and needs no network. [A2UI for React](a2ui-react.md) says how an app draws what an agent sends.
 
+### `xds self-update`
+
+Checks for a newer release of the `xds` CLI (and its embedded MCP server) and updates it in place.
+
+```sh
+xds self-update --check
+xds self-update --dry-run
+xds self-update
+xds self-update --version 1.2.0
+```
+
+| Flag | Meaning |
+| --- | --- |
+| `--check` | Only check whether a newer release is available, without updating |
+| `--dry-run` | Print what would change (the install method, target version, and path or command) and change nothing |
+| `--version <version>` | Install a specific release version instead of the latest release |
+
+Standalone binaries are downloaded from GitHub Releases (or from `XDS_DOWNLOAD_BASE`, a URL or local directory), verified against their `.sha256` checksum and `--version` output, and replaced atomically (on Windows, the running `xds.exe` is renamed to `xds.exe.old` before moving the new binary into place). Installations launched through `@xds/cli` are detected automatically: a global install updates through its package manager, while a project-local dependency or ephemeral `npx` run never mutates `node_modules` and reports the exact command to run instead.
+
 ### `xds mcp`
 
 Starts a [Model Context Protocol](https://modelcontextprotocol.io) server communicating over stdin and stdout. See [For scripts and agents](#for-scripts-and-agents).
@@ -497,12 +541,24 @@ In Claude Code, this repository can also be added directly as a plugin marketpla
 
 `xds mcp` exposes the CLI commands as MCP tools for agents that cannot run shell commands directly. It communicates over stdio and is built on `rmcp`, the official Rust SDK.
 
+With the `xds` CLI installed:
+
 ```sh
 claude mcp add xds -- xds mcp
 ```
 
 ```json
 { "mcpServers": { "xds": { "command": "xds", "args": ["mcp"] } } }
+```
+
+Or without installing first, via npm (`@xds/cli@latest` always picks up the latest published release):
+
+```sh
+claude mcp add xds -- npx -y @xds/cli@latest mcp
+```
+
+```json
+{ "mcpServers": { "xds": { "command": "npx", "args": ["-y", "@xds/cli@latest", "mcp"] } } }
 ```
 
 | Tool | Description |
@@ -515,12 +571,13 @@ claude mcp add xds -- xds mcp
 | `doctor` | Runs project health checks |
 | `create`, `add`, `remove`, `theme` | Scaffolds a project, adds or removes targets, or applies a theme |
 | `upgrade` | Brings a project to the server's version of xds, as `xds upgrade` does; its report lists what would change |
-| `eject`, `ejected` | Copies React components from an app's `@xds/react` into the app, or lists what was ejected |
+| `eject`, `ejected` | Copies web components from an app's `@xds/react`, `@xds/solid`, `@xds/vue`, or `@xds/svelte` into the app, or lists what was ejected |
 | `check_theme` | Checks a theme file against the token contract and every contrast pairing, as `xds check-theme` does |
 | `export_theme` | Checks a theme file and returns it for a client, in `format` `css`, `compose`, `react-native`, `gpui` or `flutter`, as `xds export-theme` does; it writes the file at `out` only with `"write": true` |
 | `a2ui_catalog` | Returns an A2UI catalog of the components, `core`, `pointer` or `touch`, as the document an agent writes messages from |
+| `self_update` | Checks whether a newer release of the `xds` CLI and MCP server is available, and updates it when `"write": true` (setting `restartRequired: true` so the client knows to restart the server) |
 
-Each tool returns the same JSON payload as the corresponding CLI command with `--json`. `create`, `add`, `remove`, `upgrade`, `theme`, `eject` and `export_theme` run in dry-run mode unless `"write": true` is passed. The read-only tools accept an optional `project` directory; when omitted, they inspect the server's working directory, or fall back to the embedded template if the working directory is not a project.
+Each tool returns the same JSON payload as the corresponding CLI command with `--json`. `create`, `add`, `remove`, `upgrade`, `theme`, `eject`, `export_theme` and `self_update` run in dry-run mode unless `"write": true` is passed. The read-only tools accept an optional `project` directory; when omitted, they inspect the server's working directory, or fall back to the embedded template if the working directory is not a project.
 
 Agents with shell access do not need the MCP server; running the CLI commands with `--json` produces identical output.
 
@@ -630,11 +687,11 @@ git tag v1.2.0
 git push origin v1.2.0
 ```
 
-`.github/workflows/release.yml` builds release binaries for five targets (`aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, `x86_64-pc-windows-msvc`) and attaches `xds-<target>.tar.gz` plus its `.sha256` checksum to the GitHub release.
+`.github/workflows/release.yml` builds release binaries for five targets (`aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, `x86_64-pc-windows-msvc`), attaches `xds-<target>.tar.gz` plus its `.sha256` checksum to the GitHub release, and packages them as `@xds/cli` with its five optional platform packages (`@xds/cli-darwin-arm64`, `@xds/cli-darwin-x64`, `@xds/cli-linux-arm64`, `@xds/cli-linux-x64`, `@xds/cli-win32-x64`) in the `cli-npm` job.
 
-Once the consumer checks pass, the same workflow publishes the platform libraries:
+Once the consumer checks pass, the same workflow publishes the CLI npm packages and the platform libraries:
 
-- **npm (trusted publishing, or `NPM_TOKEN`):** Web and React Native packages under `@xds`, and the A2UI extension for React, published in dependency order by `npm/publish.ts`, with provenance, by [trusted publishing](#trusted-publishing-on-npm). A package npm does not yet let the workflow publish, as one npm does not have yet, publishes with `NPM_TOKEN` (a token that can publish without OTP), which npm stops taking for publishing in January 2027.
+- **npm (trusted publishing, or `NPM_TOKEN`):** CLI (`@xds/cli` and its five platform packages), web and React Native packages under `@xds`, and the A2UI extension for React, published in dependency order by `npm/publish.ts`, with provenance, by [trusted publishing](#trusted-publishing-on-npm). A package npm does not yet let the workflow publish, as one npm does not have yet, publishes with `NPM_TOKEN` (a token that can publish without OTP), which npm stops taking for publishing in January 2027.
 - **Maven Central (`MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY`, `SIGNING_PASSWORD`):** Compose library under `io.github.kjmin-dev`, uploaded by `maven/upload.ts`. `SIGNING_KEY` is an ASCII-armored PGP private key whose public half is uploaded to a public key server.
 - **crates.io (`CARGO_REGISTRY_TOKEN`):** GPUI crates, published by `crates-io/publish.ts` (requires a token scoped to `publish-new` and `publish-update`).
 - **pub.dev (no secret):** Flutter package `xds_ui`, published by `pub-dev/publish.ts` with the token GitHub issues the job for pub.dev (automated publishing, which the package's admin page allows for this repository and the tag pattern `v{{version}}`). pub.dev creates a package only for a person, so the first version is published by hand ([the Flutter library](flutter-library.md#how-the-package-is-published)).
@@ -648,7 +705,7 @@ npm publishes a package from this repository's release workflow when the package
 npm sets a trusted publisher only on a package it has, so a new package's first version publishes with `NPM_TOKEN`, and the rehearsal warns for each package that still does. To set one up, a maintainer with two-factor authentication, on each package's **Settings > Trusted publishing** page on npmjs.com, or with npm 11.15 or later:
 
 ```sh
-for name in tokens core react solid vue svelte react-native a2ui-react; do
+for name in cli cli-darwin-arm64 cli-darwin-x64 cli-linux-arm64 cli-linux-x64 cli-win32-x64 tokens core react solid vue svelte react-native a2ui-react; do
   npm trust github "@xds/$name" --repository kjmin-dev/xds --file release.yml --allow-publish --yes
   sleep 2
 done

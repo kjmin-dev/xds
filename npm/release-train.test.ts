@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
-import { CHANNELS, EXTENSIONS, npmDistTag } from "./channels.ts";
+import { CHANNELS, CLI_NPM, EXTENSIONS, npmDistTag } from "./channels.ts";
 import { releaseVersion } from "./release-version.ts";
 
 const root = resolve(import.meta.dirname, "..");
@@ -85,6 +85,30 @@ test("an extension publishes only after the channel it is built on", async () =>
       `${extension.releaseJob} must need ${CHANNELS[extension.channel].releaseJob}`,
     );
   }
+});
+
+test("the CLI npm packages are documented and published with a rehearsal from the same tag", async () => {
+  const cliDoc = await readFile(join(root, CLI_NPM.doc), "utf8");
+  const overview = await readFile(join(root, "docs/library.md"), "utf8");
+  for (const pkg of CLI_NPM.packages) {
+    assert.ok(pkg.startsWith("@xds/"), `${pkg} must live under the @xds scope`);
+    assert.ok(cliDoc.includes(`\`${pkg}\``), `${CLI_NPM.doc} must name package \`${pkg}\``);
+  }
+  assert.ok(
+    overview.includes(`\`${CLI_NPM.package}\``),
+    `docs/library.md must name ${CLI_NPM.package}`,
+  );
+
+  const yaml = await readFile(join(root, ".github/workflows/release.yml"), "utf8");
+  const block = workflowJob(yaml, CLI_NPM.releaseJob);
+  assert.ok(
+    block.includes("if: github.event_name == 'push'"),
+    `${CLI_NPM.releaseJob} must gate publishing on tag push`,
+  );
+  assert.ok(
+    block.includes("if: github.event_name != 'push'") && block.includes("--dry-run"),
+    `${CLI_NPM.releaseJob} must rehearse publishing with --dry-run`,
+  );
 });
 
 test("the theme contract carries the same release version as cli/Cargo.toml", async () => {

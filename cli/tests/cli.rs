@@ -40,6 +40,7 @@ fn every_command_has_help() {
         vec!["components", "--help"],
         vec!["contrast", "--help"],
         vec!["doctor", "--help"],
+        vec!["self-update", "--help"],
         vec!["mcp", "--help"],
     ] {
         let (output, stdout, _) = run(xds().args(&arguments));
@@ -649,6 +650,7 @@ fn mcp_serves_the_tools_over_stdio() {
             "export_theme",
             "list",
             "remove",
+            "self_update",
             "theme",
             "tokens",
             "upgrade"

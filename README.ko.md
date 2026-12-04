@@ -49,7 +49,15 @@ xds theme sunset              # 나중에 테마 변경
 
 ### xds 설치
 
-macOS와 Linux에서는 설치 스크립트로 최신 릴리스를 설치할 수 있습니다.
+npm(`@xds/cli`)으로 설치하거나 `npx`로 바로 실행할 수 있습니다.
+
+```sh
+npm install --global @xds/cli
+# 또는 전역 설치 없이 바로 실행:
+npx @xds/cli create my-app
+```
+
+또는 macOS·Linux에서는 설치 스크립트로 단독 바이너리를 설치할 수 있습니다.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/kjmin-dev/xds/main/install.sh | sh
@@ -60,6 +68,8 @@ Windows에서는 PowerShell에서 실행하세요.
 ```powershell
 powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/kjmin-dev/xds/main/install.ps1 | iex"
 ```
+
+설치된 CLI(및 내장 MCP 서버)는 `xds self-update`로 업데이트할 수 있습니다(`xds self-update --check`로 먼저 확인).
 
 저장소를 클론해 소스에서 직접 빌드할 수도 있습니다.
 
@@ -86,7 +96,7 @@ xds doctor                                        # 프로젝트 상태가 일�
 
 - `AGENTS.md`에는 디자인 시스템의 규칙과 관례가 정리되어 있습니다. `xds create`로 새 프로젝트를 생성하면 선택한 클라이언트에 맞는 내용만 담긴 `AGENTS.md`가 함께 생성됩니다.
 - `skills/xds`는 [Agent Skill](https://agentskills.io)입니다. `npx skills add kjmin-dev/xds`로 설치하거나, Claude Code에서는 `/plugin install xds --marketplace kjmin-dev/xds`로 설치할 수 있습니다.
-- `xds mcp`는 동일한 명령어를 MCP 도구로 노출하는 stdio 기반 Model Context Protocol 서버입니다. `claude mcp add xds -- xds mcp`로 등록해 사용합니다.
+- `xds mcp`는 동일한 명령어(`self_update` 포함)를 MCP 도구로 노출하는 stdio 기반 Model Context Protocol 서버입니다. `claude mcp add xds -- xds mcp`로 등록하거나, 사전 설치 없이 npm으로 `claude mcp add xds -- npx -y @xds/cli@latest mcp`처럼 바로 연결할 수 있습니다.
 
 JSON 출력 형식과 종료 코드에 대한 자세한 내용은 [CLI 문서](docs/cli.md#for-scripts-and-agents)(영문)를 참고하세요.
 
@@ -219,7 +229,7 @@ apps/desktop/           GPUI 앱
 apps/mobile/            Expo 앱
 apps/docs/              문서 사이트 (프로젝트에는 복사되지 않음)
 cli/                    xds 명령줄 도구
-npm/                    xds 바이너리를 배포하는 npm 패키지
+npm/                    @xds npm 패키지(CLI, 웹, React Native, A2UI) 빌드 및 배포 스크립트
 install.sh              설치 스크립트
 template.json           어떤 경로가 어느 클라이언트에 속하는지
 ```

@@ -26,6 +26,13 @@ export function plainMarkdown(
     .replace(/^\s*<(Demo|PhoneDemo|Platforms) .*\/>$/gm, "")
     .replace(/^<div style="[^"]*"><iframe data-demo="[^"]*"[^>]*><\/iframe><\/div>$/gm, "")
     .replace(/^<\/?CardGrid>$/gm, "")
+    .replace(/^<Tabs(?:\s+[^>]*)?>$/gm, "")
+    .replace(/^<\/Tabs>$/gm, "")
+    .replace(
+      /^ {2}<TabItem label="([^"]+)"[^>]*>\n([\s\S]*?)\n {2}<\/TabItem>$/gm,
+      (_, label: string, content: string) =>
+        `\n### ${label}\n\n${content.replace(/^ {4}/gm, "")}\n`,
+    )
     .replace(
       /^ {2}<Card title="([^"]+)"[^>]*>\n([\s\S]*?)\n {2}<\/Card>$/gm,
       (_, title: string, content: string) => `\n## ${title}\n\n${content.replace(/^ {4}/gm, "")}\n`,

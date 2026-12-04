@@ -5,6 +5,8 @@
 // Each channel and extension is explicitly `stable` or `preview`, and npm/release-train.test.ts
 // checks that the release workflow and the docs agree with this file.
 
+import { CLI_NPM_PACKAGES, CLI_PACKAGE } from "./cli/platforms.ts";
+
 export type Stability = "stable" | "preview";
 export type Registry = "npm" | "maven-central" | "crates.io" | "pub.dev";
 export type ChannelId = "web" | "react-native" | "compose" | "gpui" | "flutter";
@@ -94,6 +96,13 @@ export const EXTENSIONS: Record<ExtensionId, ExtensionSpec> = {
     releaseJob: "a2ui-react",
   },
 };
+
+export const CLI_NPM = {
+  package: CLI_PACKAGE,
+  packages: CLI_NPM_PACKAGES,
+  doc: "docs/cli.md",
+  releaseJob: "cli-npm",
+} as const;
 
 /**
  * The npm dist-tag for a release: a prerelease goes to `next`, and every release to `latest`,

@@ -62,6 +62,8 @@ kotlin {
             // Reads the component contract, design/components.json, which the tests hold the
             // components to.
             implementation(libs.kotlinx.serialization.json)
+            // Reads Kotlin @Metadata on compiled composable facades for ApiContractTest.
+            implementation("org.jetbrains.kotlin:kotlin-metadata-jvm:${libs.versions.kotlin.get()}")
         }
     }
 }

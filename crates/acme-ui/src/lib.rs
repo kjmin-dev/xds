@@ -6,6 +6,8 @@
 
 #![forbid(unsafe_code)]
 
+#[cfg(test)]
+mod api_contract;
 mod breadcrumb;
 mod combobox;
 mod components;

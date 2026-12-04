@@ -1,5 +1,33 @@
 {
   "$description": "The component contract: what each component is for, the options it takes, where it is implemented on each client, and where clients differ in a way its names do not show (`differences`: an option only some clients have, a part the platform draws, a different presentation for touch). Keep it in step with the components.",
+  "conventions": {
+    "$description": "Platform naming rules that map canonical names in each component's `api` block to each client's idiom. Exceptions that do not follow a rule are recorded under `names` on that prop or event.",
+    "naming": {
+      "kotlin-compose": {
+        "disabled": "enabled",
+        "children": "content",
+        "onPress": "onClick",
+        "onChange": "onValueChange",
+        "onChangeWhenChecked": "onCheckedChange",
+        "onChangeWhenExpanded": "onExpandedChange"
+      },
+      "dart-flutter": {
+        "children": "child",
+        "onPress": "onPressed",
+        "onChange": "onChanged",
+        "onChangeSuffix": "Changed"
+      },
+      "desktop-gpui": {
+        "case": "snake_case",
+        "children": "child",
+        "onPress": "on_click"
+      },
+      "web-vue": {
+        "aria-label": "ariaLabel",
+        "eventModelPrefix": "update:"
+      }
+    }
+  },
   "components": [
     {
       "name": "Accordion",
@@ -12,6 +40,25 @@
         "flags": [
           "multiple"
         ]
+      },
+      "api": {
+        "props": {
+          "items": {
+            "type": "AccordionItem[]",
+            "required": true
+          },
+          "expanded": {
+            "type": "string[]"
+          },
+          "multiple": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(expanded: string[]) => void"
+          }
+        }
       },
       "states": [
         "hover",
@@ -119,6 +166,24 @@
           "src"
         ]
       },
+      "api": {
+        "props": {
+          "name": {
+            "type": "string",
+            "required": true
+          },
+          "src": {
+            "type": "string"
+          },
+          "size": {
+            "type": "enum",
+            "names": {
+              "desktop-gpui": "avatar_size"
+            }
+          }
+        },
+        "events": {}
+      },
       "states": [],
       "accessibility": "Assistive technology gets the full name, with or without a picture.",
       "tokens": [
@@ -188,6 +253,27 @@
           "max",
           "label"
         ]
+      },
+      "api": {
+        "props": {
+          "people": {
+            "type": "Person[]",
+            "required": true
+          },
+          "max": {
+            "type": "number"
+          },
+          "size": {
+            "type": "enum",
+            "names": {
+              "desktop-gpui": "avatar_size"
+            }
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "events": {}
       },
       "states": [],
       "accessibility": "One image whose name is every person's name, or `label`. The avatars inside are hidden from assistive technology.",
@@ -275,6 +361,30 @@
           "icon"
         ]
       },
+      "api": {
+        "props": {
+          "children": {
+            "type": "node",
+            "required": true,
+            "names": {
+              "mobile-react-native": "label",
+              "kotlin-compose": "label",
+              "dart-flutter": "label",
+              "desktop-gpui": "label"
+            }
+          },
+          "tone": {
+            "type": "enum"
+          },
+          "dot": {
+            "type": "boolean"
+          },
+          "icon": {
+            "type": "icon"
+          }
+        },
+        "events": {}
+      },
       "states": [],
       "accessibility": "Never relies on color alone: it always has a text label.",
       "tokens": [
@@ -342,6 +452,36 @@
           "onDismiss",
           "dismissLabel"
         ]
+      },
+      "api": {
+        "props": {
+          "children": {
+            "type": "node",
+            "required": true,
+            "names": {
+              "kotlin-compose": "message",
+              "dart-flutter": "message",
+              "desktop-gpui": "message"
+            }
+          },
+          "tone": {
+            "type": "enum"
+          },
+          "title": {
+            "type": "string"
+          },
+          "action": {
+            "type": "BannerAction"
+          },
+          "dismissLabel": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "onDismiss": {
+            "type": "() => void"
+          }
+        }
       },
       "states": [],
       "accessibility": "Each tone has its own mark. `warning` and `danger` interrupt a screen reader; `info` and `success` wait their turn. The dismiss control has a name of its own.",
@@ -446,6 +586,42 @@
           "glass"
         ]
       },
+      "api": {
+        "props": {
+          "open": {
+            "type": "boolean",
+            "required": true
+          },
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "node",
+            "required": true,
+            "names": {
+              "mobile-react-native": "children",
+              "dart-flutter": "child"
+            }
+          },
+          "surface": {
+            "type": "enum"
+          },
+          "closeLabel": {
+            "type": "string"
+          },
+          "tall": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onClose": {
+            "type": "() => void",
+            "names": {
+              "kotlin-compose": "onDismiss"
+            }
+          }
+        }
+      },
       "states": [],
       "accessibility": "Modal. Closes on a tap outside, a drag down, or the back button.",
       "tokens": [
@@ -487,6 +663,23 @@
           ],
           "kind": "adapts",
           "note": "A list that scrolls in the sheet is joined to the sheet's drag when the app draws it with Gesture Handler's `ScrollView` or `FlatList` and spreads `useSheetList()` on it, as the sheets of Select, Menu and DateRangePicker do: a drag down from its top moves the sheet, and any other drag on it scrolls it. React Native's own `ScrollView` is not joined: on Android a drag down that starts on it moves the sheet even while it is scrolled. Compose and Flutter hand the sheet what any scrolling list leaves of a drag."
+        },
+        {
+          "option": "closeLabel",
+          "clients": [
+            "mobile-react-native",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Overrides the sheet's close action label per instance. Compose takes its close label from `LocalLabels`."
+        },
+        {
+          "option": "tall",
+          "clients": [
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Allows the sheet to grow taller for multi-month calendars such as DateRangePicker."
         }
       ],
       "a2ui": {
@@ -511,6 +704,18 @@
           "items",
           "label"
         ]
+      },
+      "api": {
+        "props": {
+          "items": {
+            "type": "BreadcrumbItem[]",
+            "required": true
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "events": {}
       },
       "states": [],
       "accessibility": "A navigation landmark named by `label` (`breadcrumb` from Labels), holding a list of the places in order. Every place but the last is a link; the last is the current page (`aria-current=\"page\"` on the web) and is not a link. The chevrons between them are decoration and mirror in a right-to-left layout.",
@@ -564,7 +769,7 @@
             "mobile-react-native",
             "kotlin-compose"
           ],
-          "kind": "only",
+          "kind": "adapts",
           "note": "A place's `href`, which its Link opens. Flutter's Link has no address, so a Flutter place has only `onPressed`, where the app opens it."
         }
       ],
@@ -597,6 +802,64 @@
           "iconStart",
           "iconEnd"
         ]
+      },
+      "api": {
+        "props": {
+          "children": {
+            "type": "node",
+            "required": true,
+            "names": {
+              "mobile-react-native": "label",
+              "kotlin-compose": "label",
+              "dart-flutter": "label",
+              "desktop-gpui": "label"
+            }
+          },
+          "variant": {
+            "type": "enum"
+          },
+          "size": {
+            "type": "enum",
+            "names": {
+              "desktop-gpui": "control_size"
+            }
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "loading": {
+            "type": "boolean"
+          },
+          "fullWidth": {
+            "type": "boolean"
+          },
+          "selected": {
+            "type": "boolean"
+          },
+          "iconStart": {
+            "type": "icon"
+          },
+          "iconEnd": {
+            "type": "icon"
+          },
+          "type": {
+            "type": "\"button\" | \"submit\" | \"reset\""
+          },
+          "accessibilityLabel": {
+            "type": "string",
+            "names": {
+              "web-react": "aria-label",
+              "web-solid": "aria-label",
+              "web-vue": "ariaLabel",
+              "web-svelte": "aria-label"
+            }
+          }
+        },
+        "events": {
+          "onPress": {
+            "type": "() => void"
+          }
+        }
       },
       "states": [
         "hover",
@@ -660,6 +923,43 @@
           ],
           "kind": "system",
           "note": "GPUI Component draws a disabled button by fading its enabled colors to half or less of their opacity, with the label in `color.text.secondary`, instead of with the disabled colors of the `button` group."
+        },
+        {
+          "option": "fullWidth",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Stretches the button across its container. In GPUI, call `.w_full()` from `Styled` on the button."
+        },
+        {
+          "option": "type",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "HTML button `type` attribute (`button`, `submit`, or `reset`) for form submission on the web."
+        },
+        {
+          "option": "accessibilityLabel",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native"
+          ],
+          "kind": "only",
+          "note": "Accessible name override (`aria-label` on the web, `accessibilityLabel` in React Native) when the visible label needs extra context."
         }
       ],
       "a2ui": {
@@ -699,6 +999,39 @@
           "flush",
           "selected"
         ]
+      },
+      "api": {
+        "props": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "actions": {
+            "type": "node"
+          },
+          "media": {
+            "type": "node"
+          },
+          "children": {
+            "type": "node"
+          },
+          "flush": {
+            "type": "boolean"
+          },
+          "selected": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onPress": {
+            "type": "() => void",
+            "names": {
+              "desktop-gpui": "on_press"
+            }
+          }
+        }
       },
       "states": [
         "hover",
@@ -772,7 +1105,65 @@
             "description": "What the card holds, under its header."
           }
         }
-      }
+      },
+      "differences": [
+        {
+          "option": "title",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Header title slot inside the card. In GPUI, add title elements directly as children of `card(cx)`."
+        },
+        {
+          "option": "description",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Header description slot inside the card. In GPUI, add description elements directly as children of `card(cx)`."
+        },
+        {
+          "option": "actions",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Header actions slot inside the card. In GPUI, add action buttons directly as children of `card(cx)`."
+        },
+        {
+          "option": "flush",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Removes internal card padding for edge-to-edge lists. In GPUI, chain `.p(px(0.0)).gap(px(0.0)).overflow_hidden()` on `card(cx)`."
+        }
+      ]
     },
     {
       "name": "Checkbox",
@@ -786,6 +1177,45 @@
           "indeterminate",
           "disabled"
         ]
+      },
+      "api": {
+        "props": {
+          "checked": {
+            "type": "boolean"
+          },
+          "defaultChecked": {
+            "type": "boolean"
+          },
+          "indeterminate": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          },
+          "accessibilityLabel": {
+            "type": "string",
+            "names": {
+              "web-react": "aria-label",
+              "web-solid": "aria-label",
+              "web-vue": "ariaLabel",
+              "web-svelte": "aria-label"
+            }
+          },
+          "name": {
+            "type": "string"
+          },
+          "disabled": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(checked: boolean) => void",
+            "names": {
+              "desktop-gpui": "on_click"
+            }
+          }
+        }
       },
       "states": [
         "focus",
@@ -858,6 +1288,41 @@
           ],
           "kind": "only",
           "note": "Shows a dash in place of the check and is reported as mixed, whatever `checked` is; a press still reports the opposite of `checked`, and the app clears it. GPUI's `checkbox` is GPUI Component's checkbox, which has no mixed state to draw or report."
+        },
+        {
+          "option": "defaultChecked",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Initial checked state for an uncontrolled web checkbox, restored on form reset."
+        },
+        {
+          "option": "name",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "HTML form field name for native form submission on the web."
+        },
+        {
+          "option": "accessibilityLabel",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Accessible name (`aria-label` on the web) when the checkbox is rendered without a visible `label`."
         }
       ],
       "a2ui": {
@@ -882,6 +1347,28 @@
           "selected",
           "disabled"
         ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "iconStart": {
+            "type": "icon"
+          },
+          "selected": {
+            "type": "boolean"
+          },
+          "disabled": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onPress": {
+            "type": "() => void"
+          }
+        }
       },
       "states": [
         "hover",
@@ -955,6 +1442,22 @@
           "children"
         ]
       },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "children": {
+            "type": "node",
+            "required": true,
+            "names": {
+              "dart-flutter": "children"
+            }
+          }
+        },
+        "events": {}
+      },
       "states": [],
       "accessibility": "A group named by `label`. It holds no state: the app decides which chips are selected.",
       "tokens": [
@@ -1026,6 +1529,50 @@
           "disabled"
         ]
       },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "options": {
+            "type": "SelectOption[]",
+            "required": true
+          },
+          "value": {
+            "type": "string"
+          },
+          "defaultValue": {
+            "type": "string"
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "emptyLabel": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "defaultOpen": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(value: string) => void"
+          }
+        }
+      },
       "states": [
         "focus",
         "disabled",
@@ -1084,6 +1631,37 @@
           ],
           "kind": "system",
           "note": "Rust's standard library and Dart's have no Unicode decomposition, so the letters of Latin-1 and Latin Extended-A lose their accents through a table: \"sao\" finds \"São Paulo\" everywhere, but a letter outside those blocks keeps its accent on these two."
+        },
+        {
+          "option": "defaultValue",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Initial value for an uncontrolled web combobox, restored on form reset."
+        },
+        {
+          "option": "name",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "HTML form field name for native form submission on the web."
+        },
+        {
+          "option": "defaultOpen",
+          "clients": [
+            "mobile-react-native",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Starts with the options sheet open for previews and screenshot captures."
         }
       ],
       "a2ui": {
@@ -1145,6 +1723,25 @@
           "label",
           "children"
         ]
+      },
+      "api": {
+        "props": {
+          "count": {
+            "type": "number",
+            "required": true
+          },
+          "max": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "children": {
+            "type": "node",
+            "required": true
+          }
+        },
+        "events": {}
       },
       "states": [],
       "accessibility": "`label` says what is counted, such as \"3 unread notifications\". Without it assistive technology reads the number.",
@@ -1226,6 +1823,55 @@
           "disabled"
         ]
       },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "date"
+          },
+          "min": {
+            "type": "date"
+          },
+          "max": {
+            "type": "date"
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "previousLabel": {
+            "type": "string"
+          },
+          "nextLabel": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "defaultOpen": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(value: date) => void"
+          }
+        }
+      },
       "states": [
         "focus",
         "disabled",
@@ -1281,6 +1927,37 @@
           ],
           "kind": "adapts",
           "note": "The calendar opens in a BottomSheet titled with `label` instead of a popup under the field, its days at the touch value of `size.calendar-day` (48) unless seven of them are wider than the sheet. A tap outside, a drag down or Back closes it without choosing. Compose on the desktop opens the popup, as the pointer clients do; Flutter opens the sheet on the desktop too, with the pointer day size. The web clients keep the popup on a touch screen, with the touch day size (`pointer: coarse`)."
+        },
+        {
+          "option": "name",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "HTML form field name submitting the chosen day as `YYYY-MM-DD`."
+        },
+        {
+          "option": "locale",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Fixes the BCP 47 locale used to format dates and month names on the web, keeping SSR and browser output aligned."
+        },
+        {
+          "option": "defaultOpen",
+          "clients": [
+            "mobile-react-native",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Starts with the calendar sheet open for previews and screenshot captures."
         }
       ],
       "a2ui": {
@@ -1349,6 +2026,73 @@
         "flags": [
           "disabled"
         ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "dateRange"
+          },
+          "min": {
+            "type": "date"
+          },
+          "max": {
+            "type": "date"
+          },
+          "minLength": {
+            "type": "number"
+          },
+          "maxLength": {
+            "type": "number"
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "startLabel": {
+            "type": "string"
+          },
+          "endLabel": {
+            "type": "string"
+          },
+          "previousLabel": {
+            "type": "string"
+          },
+          "nextLabel": {
+            "type": "string"
+          },
+          "doneLabel": {
+            "type": "string"
+          },
+          "startName": {
+            "type": "string"
+          },
+          "endName": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "defaultOpen": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(value: dateRange) => void"
+          }
+        }
       },
       "states": [
         "focus",
@@ -1426,6 +2170,48 @@
           ],
           "kind": "adapts",
           "note": "Where the platform has no formatter for a range of days (GPUI, Compose on the desktop JVM, Flutter's intl package, and React Native, whose JavaScript engine Hermes has none), the field shows both days in the medium form joined by an en dash, \"Mar 10, 2026 – Mar 14, 2026\", where the others shorten what the two share, \"Mar 10 – 14, 2026\"."
+        },
+        {
+          "option": "startName",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "HTML form field name submitting the start date as `YYYY-MM-DD`."
+        },
+        {
+          "option": "endName",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "HTML form field name submitting the end date as `YYYY-MM-DD`."
+        },
+        {
+          "option": "locale",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Fixes the BCP 47 locale used to format date ranges and month names on the web."
+        },
+        {
+          "option": "defaultOpen",
+          "clients": [
+            "mobile-react-native",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Starts with the range-calendar sheet open for previews and screenshot captures."
         }
       ],
       "a2ui": {
@@ -1507,6 +2293,41 @@
           "dismissible"
         ]
       },
+      "api": {
+        "props": {
+          "open": {
+            "type": "boolean",
+            "required": true
+          },
+          "title": {
+            "type": "string",
+            "required": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "children": {
+            "type": "node"
+          },
+          "actions": {
+            "type": "node",
+            "names": {
+              "desktop-gpui": "action"
+            }
+          },
+          "dismissible": {
+            "type": "boolean"
+          },
+          "closeLabel": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "onClose": {
+            "type": "() => void"
+          }
+        }
+      },
       "states": [],
       "accessibility": "A modal dialog named by its title. Focus moves into it, stays inside it, and returns on close. Escape, Back and the scrim close it unless `dismissible` is off.",
       "tokens": [
@@ -1559,6 +2380,14 @@
           ],
           "kind": "system",
           "note": "The browser draws the scrollbar of a body that does not fit, in its own colors and by the platform's rule for when one shows. GPUI draws its own in the dialog's padding: no track, and a thumb of `color.border.strong`, which is `color.text.secondary` under the pointer."
+        },
+        {
+          "option": "closeLabel",
+          "clients": [
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Overrides the dialog's close action label per instance. The other clients read it from `Labels`."
         }
       ],
       "a2ui": {
@@ -1590,6 +2419,10 @@
       "name": "Divider",
       "purpose": "A hairline between rows or sections.",
       "options": {},
+      "api": {
+        "props": {},
+        "events": {}
+      },
       "states": [],
       "accessibility": "Decorative.",
       "tokens": [
@@ -1643,6 +2476,25 @@
           "description",
           "action"
         ]
+      },
+      "api": {
+        "props": {
+          "icon": {
+            "type": "icon",
+            "required": true
+          },
+          "title": {
+            "type": "string",
+            "required": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "action": {
+            "type": "node"
+          }
+        },
+        "events": {}
       },
       "states": [],
       "accessibility": "The icon is decoration; the title says what is missing.",
@@ -1723,6 +2575,36 @@
           "filled"
         ]
       },
+      "api": {
+        "props": {
+          "name": {
+            "type": "icon",
+            "required": true
+          },
+          "size": {
+            "type": "enum",
+            "names": {
+              "desktop-gpui": "icon_size"
+            }
+          },
+          "filled": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          },
+          "color": {
+            "type": "color"
+          },
+          "directional": {
+            "type": "boolean"
+          },
+          "rotate": {
+            "type": "number"
+          }
+        },
+        "events": {}
+      },
       "states": [],
       "accessibility": "Decoration unless it has a label, which names it for assistive technology. An arrow or a chevron can mirror in a right-to-left layout.",
       "tokens": [
@@ -1773,7 +2655,38 @@
             "description": "Names the icon for assistive technology. Leave it out of an icon that only decorates."
           }
         }
-      }
+      },
+      "differences": [
+        {
+          "option": "color",
+          "clients": [
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Explicit stroke/fill color override on native clients. On the web and GPUI, `Icon` inherits the surrounding text color."
+        },
+        {
+          "option": "directional",
+          "clients": [
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter",
+            "desktop-gpui"
+          ],
+          "kind": "only",
+          "note": "Mirrors directional arrows and chevrons in right-to-left layouts on native clients."
+        },
+        {
+          "option": "rotate",
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "only",
+          "note": "Rotates the rendered icon element in GPUI (used for animated indicators)."
+        }
+      ]
     },
     {
       "name": "IconButton",
@@ -1799,6 +2712,41 @@
           "disabled",
           "loading"
         ]
+      },
+      "api": {
+        "props": {
+          "icon": {
+            "type": "icon",
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "variant": {
+            "type": "enum"
+          },
+          "size": {
+            "type": "enum",
+            "names": {
+              "desktop-gpui": "control_size"
+            }
+          },
+          "selected": {
+            "type": "boolean"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "loading": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onPress": {
+            "type": "() => void"
+          }
+        }
       },
       "states": [
         "hover",
@@ -1888,6 +2836,34 @@
           "external",
           "disabled"
         ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "node",
+            "required": true,
+            "names": {
+              "web-react": "children",
+              "web-solid": "children",
+              "web-vue": "children",
+              "web-svelte": "children"
+            }
+          },
+          "href": {
+            "type": "string"
+          },
+          "external": {
+            "type": "boolean"
+          },
+          "disabled": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onPress": {
+            "type": "() => void"
+          }
+        }
       },
       "states": [
         "hover",
@@ -1990,6 +2966,40 @@
           "compact"
         ]
       },
+      "api": {
+        "props": {
+          "title": {
+            "type": "string",
+            "required": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "leading": {
+            "type": "node"
+          },
+          "trailing": {
+            "type": "node"
+          },
+          "chevron": {
+            "type": "boolean"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "selected": {
+            "type": "boolean"
+          },
+          "compact": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onPress": {
+            "type": "() => void"
+          }
+        }
+      },
       "states": [
         "hover",
         "pressed",
@@ -2081,6 +3091,49 @@
           "action",
           "onPress"
         ]
+      },
+      "api": {
+        "props": {
+          "title": {
+            "type": "string",
+            "required": true
+          },
+          "layout": {
+            "type": "enum"
+          },
+          "src": {
+            "type": "string"
+          },
+          "alt": {
+            "type": "string"
+          },
+          "ratio": {
+            "type": "enum"
+          },
+          "badge": {
+            "type": "string"
+          },
+          "progress": {
+            "type": "number"
+          },
+          "meta": {
+            "type": "string"
+          },
+          "leading": {
+            "type": "node"
+          },
+          "action": {
+            "type": "node"
+          }
+        },
+        "events": {
+          "onPress": {
+            "type": "() => void",
+            "names": {
+              "desktop-gpui": "on_press"
+            }
+          }
+        }
       },
       "states": [
         "hover",
@@ -2188,6 +3241,35 @@
           "align"
         ]
       },
+      "api": {
+        "props": {
+          "trigger": {
+            "type": "node",
+            "required": true
+          },
+          "items": {
+            "type": "MenuItem[]",
+            "required": true,
+            "names": {
+              "desktop-gpui": "item"
+            }
+          },
+          "separator": {
+            "type": "method"
+          },
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "align": {
+            "type": "enum"
+          },
+          "defaultOpen": {
+            "type": "boolean"
+          }
+        },
+        "events": {}
+      },
       "states": [
         "hover",
         "pressed",
@@ -2240,6 +3322,24 @@
           "input": "touch",
           "kind": "adapts",
           "note": "Opens as a BottomSheet titled with `label`, its items full list rows, instead of a popup of compact rows lined up with the trigger, so `align` changes nothing. A tap outside, a drag down or Back closes it without choosing. Compose on the desktop opens the popup, as the pointer clients do."
+        },
+        {
+          "option": "separator",
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "only",
+          "note": "Appends a divider between items on GPUI's builder (`Menu::item` / `Menu::separator`). Other clients pass separators inside `items`."
+        },
+        {
+          "option": "defaultOpen",
+          "clients": [
+            "mobile-react-native",
+            "dart-flutter",
+            "desktop-gpui"
+          ],
+          "kind": "only",
+          "note": "Starts with the menu open for previews and screenshot captures."
         }
       ],
       "a2ui": {
@@ -2311,6 +3411,34 @@
           "previousLabel",
           "nextLabel"
         ]
+      },
+      "api": {
+        "props": {
+          "count": {
+            "type": "number",
+            "required": true
+          },
+          "value": {
+            "type": "number"
+          },
+          "defaultValue": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "previousLabel": {
+            "type": "string"
+          },
+          "nextLabel": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(page: number) => void"
+          }
+        }
       },
       "states": [
         "hover",
@@ -2384,7 +3512,20 @@
           }
         },
         "value": "value"
-      }
+      },
+      "differences": [
+        {
+          "option": "defaultValue",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Initial page number for an uncontrolled web pagination control."
+        }
+      ]
     },
     {
       "name": "Popover",
@@ -2400,6 +3541,39 @@
         "flags": [
           "open"
         ]
+      },
+      "api": {
+        "props": {
+          "title": {
+            "type": "string",
+            "required": true
+          },
+          "trigger": {
+            "type": "node",
+            "required": true
+          },
+          "children": {
+            "type": "node",
+            "required": true
+          },
+          "placement": {
+            "type": "enum"
+          },
+          "closeLabel": {
+            "type": "string"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "defaultOpen": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onOpenChange": {
+            "type": "(open: boolean) => void"
+          }
+        }
       },
       "states": [],
       "accessibility": "A dialog named by its title, and not modal: the page behind it stays as it was. The trigger says that it opens a dialog and whether it is open. As it opens the focus moves to it, so its title is read first; Escape, a press outside or its close button (named by `closeLabel`, `close` from Labels) closes it, and the focus goes back to the trigger.",
@@ -2446,6 +3620,18 @@
           "input": "touch",
           "kind": "adapts",
           "note": "Opens as a BottomSheet titled with `title`, with what it holds under the title, instead of a surface beside the trigger: a surface of a few lines beside a control leaves too little room for a finger, and is hidden by the keyboard as soon as a field in it takes the focus. `placement` changes nothing, and the sheet's own means close it: a tap outside, which `closeLabel` names for a screen reader, a drag down and Back. Compose on the desktop opens the surface beside the trigger, as the pointer clients do."
+        },
+        {
+          "option": "defaultOpen",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native"
+          ],
+          "kind": "only",
+          "note": "Initial open state for an uncontrolled popover on the web and React Native."
         }
       ],
       "a2ui": {
@@ -2488,6 +3674,19 @@
           "value",
           "label"
         ]
+      },
+      "api": {
+        "props": {
+          "value": {
+            "type": "number",
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "required": true
+          }
+        },
+        "events": {}
       },
       "states": [],
       "accessibility": "The label says what is progressing; it is read with the percentage.",
@@ -2556,6 +3755,38 @@
         "flags": [
           "disabled"
         ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "options": {
+            "type": "RadioOption[]",
+            "required": true
+          },
+          "value": {
+            "type": "string"
+          },
+          "defaultValue": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "disabled": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(value: string) => void"
+          }
+        }
       },
       "states": [
         "focus",
@@ -2638,7 +3869,31 @@
         },
         "value": "value",
         "checks": "error"
-      }
+      },
+      "differences": [
+        {
+          "option": "defaultValue",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Initial selection for an uncontrolled web radio group, restored on form reset."
+        },
+        {
+          "option": "name",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "HTML radio group `name` attribute for native form submission on the web."
+        }
+      ]
     },
     {
       "name": "SearchField",
@@ -2655,6 +3910,43 @@
           "disabled",
           "readOnly"
         ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "string"
+          },
+          "defaultValue": {
+            "type": "string"
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "clearLabel": {
+            "type": "string"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "readOnly": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "Entity<InputState>"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(value: string) => void"
+          },
+          "onSubmit": {
+            "type": "(value: string) => void"
+          }
+        }
       },
       "states": [
         "focus",
@@ -2735,6 +4027,67 @@
           ],
           "kind": "only",
           "note": "The native `readonly` attribute: the query can be selected and copied but not changed, and the clear control is not shown."
+        },
+        {
+          "option": "value",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Current query string. GPUI binds the field to a GPUI Component `Entity<InputState>` via `state` instead."
+        },
+        {
+          "option": "onChange",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Called as the query changes. GPUI observes changes on the `Entity<InputState>` passed to `state`."
+        },
+        {
+          "option": "placeholder",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Placeholder text shown while empty. GPUI configures placeholder text on its `InputState`."
+        },
+        {
+          "option": "state",
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "only",
+          "note": "GPUI Component `Entity<InputState>` holding the field's text, placeholder, selection, and IME state."
+        },
+        {
+          "option": "defaultValue",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Initial query for an uncontrolled web search field, restored on form reset."
         }
       ]
     },
@@ -2749,6 +4102,27 @@
           "action",
           "level"
         ]
+      },
+      "api": {
+        "props": {
+          "title": {
+            "type": "string",
+            "required": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "icon"
+          },
+          "action": {
+            "type": "node"
+          },
+          "level": {
+            "type": "number"
+          }
+        },
+        "events": {}
       },
       "states": [],
       "accessibility": "The title is a heading, at the level given for the document outline.",
@@ -2845,6 +4219,48 @@
           "fullWidth"
         ]
       },
+      "api": {
+        "props": {
+          "options": {
+            "type": "SegmentOption[]",
+            "required": true,
+            "names": {
+              "desktop-gpui": "labels"
+            }
+          },
+          "value": {
+            "type": "string",
+            "names": {
+              "kotlin-compose": "selected",
+              "desktop-gpui": "selected"
+            }
+          },
+          "defaultValue": {
+            "type": "string"
+          },
+          "fullWidth": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string",
+            "names": {
+              "web-react": "aria-label",
+              "web-solid": "aria-label",
+              "web-vue": "ariaLabel",
+              "web-svelte": "aria-label",
+              "mobile-react-native": "accessibilityLabel"
+            }
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(value: string) => void",
+            "names": {
+              "kotlin-compose": "onSelect"
+            }
+          }
+        }
+      },
       "states": [
         "focus"
       ],
@@ -2918,7 +4334,20 @@
           }
         },
         "value": "value"
-      }
+      },
+      "differences": [
+        {
+          "option": "defaultValue",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Initial selection for an uncontrolled web segmented control, restored on form reset."
+        }
+      ]
     },
     {
       "name": "Select",
@@ -2937,6 +4366,59 @@
           "disabled",
           "multiple"
         ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "options": {
+            "type": "SelectOption[]",
+            "required": true
+          },
+          "value": {
+            "type": "string"
+          },
+          "defaultValue": {
+            "type": "string"
+          },
+          "values": {
+            "type": "string[]"
+          },
+          "defaultValues": {
+            "type": "string[]"
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "multiple": {
+            "type": "boolean"
+          },
+          "defaultOpen": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(value: string) => void"
+          },
+          "onValuesChange": {
+            "type": "(values: string[]) => void"
+          }
+        }
       },
       "states": [
         "focus",
@@ -3007,6 +4489,62 @@
           ],
           "kind": "adapts",
           "note": "Not a flag beside `value`: Compose takes several through the overload of `Select` that takes `values` and `onValuesChange`, and Flutter through `Select.multiple`, so the types say which of the two the select reports."
+        },
+        {
+          "option": "multiple",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native",
+            "dart-flutter",
+            "desktop-gpui"
+          ],
+          "kind": "only",
+          "note": "Enables multi-selection (`Select.multiple` in Flutter, `Select::multiple` in GPUI). Compose selects multi-selection through the overload taking `values` and `onValuesChange`."
+        },
+        {
+          "option": "defaultValue",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Initial value for an uncontrolled single-select on the web, restored on form reset."
+        },
+        {
+          "option": "defaultValues",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Initial selection for an uncontrolled multi-select on the web, restored on form reset."
+        },
+        {
+          "option": "name",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "HTML form field name for native form submission on the web."
+        },
+        {
+          "option": "defaultOpen",
+          "clients": [
+            "mobile-react-native",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Starts with the options sheet open for previews and screenshot captures."
         }
       ],
       "a2ui": {
@@ -3076,6 +4614,36 @@
           "collapsed"
         ]
       },
+      "api": {
+        "props": {
+          "sections": {
+            "type": "SidebarSection[]",
+            "required": true
+          },
+          "value": {
+            "type": "string",
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "header": {
+            "type": "node"
+          },
+          "footer": {
+            "type": "node"
+          },
+          "collapsed": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(value: string) => void"
+          }
+        }
+      },
       "states": [
         "hover",
         "pressed",
@@ -3141,6 +4709,20 @@
           "height"
         ]
       },
+      "api": {
+        "props": {
+          "shape": {
+            "type": "enum"
+          },
+          "width": {
+            "type": "dimension"
+          },
+          "height": {
+            "type": "dimension"
+          }
+        },
+        "events": {}
+      },
       "states": [],
       "accessibility": "Hidden from assistive technology: the screen that shows skeletons says that it is loading.",
       "tokens": [
@@ -3201,6 +4783,46 @@
           "showValue"
         ]
       },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "number"
+          },
+          "defaultValue": {
+            "type": "number"
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "step": {
+            "type": "number"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "showValue": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(value: number) => void"
+          }
+        }
+      },
       "states": [
         "focus",
         "disabled"
@@ -3252,6 +4874,39 @@
           ],
           "kind": "system",
           "note": "GPUI Base takes a press and a drag from the left edge of the slider, so in a right-to-left layout the slider still runs from left to right, and its arrow keys move the way they point; its label row follows the direction."
+        },
+        {
+          "option": "defaultValue",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Initial value for an uncontrolled web slider, restored on form reset."
+        },
+        {
+          "option": "name",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "HTML form field name for native form submission on the web."
+        },
+        {
+          "option": "locale",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Fixes the BCP 47 locale used to format the displayed value on the web."
         }
       ],
       "a2ui": {
@@ -3293,6 +4948,23 @@
         "fields": [
           "label"
         ]
+      },
+      "api": {
+        "props": {
+          "size": {
+            "type": "enum",
+            "names": {
+              "desktop-gpui": "spinner_size"
+            }
+          },
+          "label": {
+            "type": "string"
+          },
+          "color": {
+            "type": "color"
+          }
+        },
+        "events": {}
       },
       "states": [],
       "accessibility": "Announced only when it has a label. With reduced motion on the web it pulses instead of spinning.",
@@ -3340,6 +5012,15 @@
           ],
           "kind": "system",
           "note": "React Native draws the platform's own spinner at the size of the `size.spinner-*` tokens. iOS draws its spinner in two sizes only, so there `lg` is the large one, as `md` is."
+        },
+        {
+          "option": "color",
+          "clients": [
+            "dart-flutter",
+            "desktop-gpui"
+          ],
+          "kind": "only",
+          "note": "Overrides the spinner color (used when drawing a spinner inside a colored surface such as a primary button)."
         }
       ],
       "a2ui": {
@@ -3362,6 +5043,39 @@
           "checked",
           "disabled"
         ]
+      },
+      "api": {
+        "props": {
+          "checked": {
+            "type": "boolean"
+          },
+          "defaultChecked": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          },
+          "accessibilityLabel": {
+            "type": "string",
+            "names": {
+              "web-react": "aria-label",
+              "web-solid": "aria-label",
+              "web-vue": "ariaLabel",
+              "web-svelte": "aria-label"
+            }
+          },
+          "disabled": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(checked: boolean) => void",
+            "names": {
+              "desktop-gpui": "on_click"
+            }
+          }
+        }
       },
       "states": [
         "focus",
@@ -3420,6 +5134,30 @@
           ],
           "kind": "system",
           "note": "GPUI Component draws the label to the right of the track in a right-to-left layout too."
+        },
+        {
+          "option": "defaultChecked",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Initial state for an uncontrolled web switch, restored on form reset."
+        },
+        {
+          "option": "accessibilityLabel",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Accessible name (`aria-label` on the web) when the switch is rendered without a visible `label`."
         }
       ],
       "a2ui": {
@@ -3444,6 +5182,35 @@
           "solid",
           "glass"
         ]
+      },
+      "api": {
+        "props": {
+          "items": {
+            "type": "TabBarItem[]",
+            "required": true
+          },
+          "value": {
+            "type": "string",
+            "required": true,
+            "names": {
+              "kotlin-compose": "selected"
+            }
+          },
+          "surface": {
+            "type": "enum"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(value: string) => void",
+            "names": {
+              "kotlin-compose": "onSelect"
+            }
+          }
+        }
       },
       "states": [
         "pressed"
@@ -3479,6 +5246,15 @@
           ],
           "kind": "system",
           "note": "On iOS 26 and later, the content sits inside a system Liquid Glass view when transparency is allowed. Earlier iOS and Android 33 or later can blur the marked backdrop. Power saving, accessibility settings, low-memory Android devices and an unmarked backdrop use the opaque fallback."
+        },
+        {
+          "option": "label",
+          "clients": [
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Accessible landmark name for the tab bar in Compose and Flutter."
         }
       ],
       "a2ui": {
@@ -3498,6 +5274,39 @@
           "ascendingLabel",
           "descendingLabel"
         ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "columns": {
+            "type": "TableColumn[]",
+            "required": true
+          },
+          "rows": {
+            "type": "TableRow[]",
+            "required": true
+          },
+          "sort": {
+            "type": "TableSort"
+          },
+          "empty": {
+            "type": "string"
+          },
+          "ascendingLabel": {
+            "type": "string"
+          },
+          "descendingLabel": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "onSortChange": {
+            "type": "(sort: TableSort) => void"
+          }
+        }
       },
       "states": [
         "focus"
@@ -3562,6 +5371,16 @@
           ],
           "kind": "system",
           "note": "Where the columns do not fit, the table scrolls sideways inside its frame, and the browser draws that scrollbar. The other clients share the width between the columns by the longest word of each, so that no word breaks, and wrap a cell's text between words."
+        },
+        {
+          "option": "descendingLabel",
+          "clients": [
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Announces descending sort order on touch platforms where accessibility has no `aria-sort` property (paired with `ascendingLabel`)."
         }
       ],
       "a2ui": {
@@ -3658,6 +5477,32 @@
           "fullWidth"
         ]
       },
+      "api": {
+        "props": {
+          "items": {
+            "type": "TabItem[]",
+            "required": true
+          },
+          "value": {
+            "type": "string"
+          },
+          "defaultValue": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "fullWidth": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(value: string) => void"
+          }
+        }
+      },
       "states": [
         "hover",
         "focus",
@@ -3735,7 +5580,20 @@
           }
         },
         "value": "value"
-      }
+      },
+      "differences": [
+        {
+          "option": "defaultValue",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Initial tab value for an uncontrolled web tab strip."
+        }
+      ]
     },
     {
       "name": "Text",
@@ -3760,6 +5618,47 @@
           "warning",
           "inherit"
         ]
+      },
+      "api": {
+        "props": {
+          "children": {
+            "type": "node",
+            "required": true,
+            "names": {
+              "kotlin-compose": "text",
+              "dart-flutter": "text",
+              "desktop-gpui": "content"
+            }
+          },
+          "variant": {
+            "type": "enum",
+            "names": {
+              "kotlin-compose": "style"
+            }
+          },
+          "tone": {
+            "type": "enum"
+          },
+          "as": {
+            "type": "string"
+          },
+          "heading": {
+            "type": "boolean"
+          },
+          "maxLines": {
+            "type": "number",
+            "names": {
+              "mobile-react-native": "numberOfLines"
+            }
+          },
+          "level": {
+            "type": "number"
+          },
+          "align": {
+            "type": "TextAlign"
+          }
+        },
+        "events": {}
       },
       "states": [],
       "accessibility": "Pick the element or heading flag for the document outline, and the variant for the look.",
@@ -3810,6 +5709,53 @@
           ],
           "kind": "adapts",
           "note": "Compose takes the variant as the type role itself, `style = Typography.title`: the `TextStyle` that the `typography` tokens give each variant, rather than its name. A `Defaults` sets it the same way (`TextDefaults(style = …)`), and without one the text takes the type role of the component it is in."
+        },
+        {
+          "option": "as",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "HTML element tag (`p`, `span`, `h1`–`h6`, `label`) so document semantics stay independent of visual `variant`."
+        },
+        {
+          "option": "heading",
+          "clients": [
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Marks the text as a heading for mobile screen readers."
+        },
+        {
+          "option": "maxLines",
+          "clients": [
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Truncates text with an ellipsis after this many lines (`numberOfLines` in React Native)."
+        },
+        {
+          "option": "level",
+          "clients": [
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Optional heading level passed to Flutter's semantics tree when `heading` is true."
+        },
+        {
+          "option": "align",
+          "clients": [
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Text alignment override in Flutter."
         }
       ],
       "a2ui": {
@@ -3841,6 +5787,100 @@
           "multiline",
           "readOnly"
         ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "string"
+          },
+          "defaultValue": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "leading": {
+            "type": "node"
+          },
+          "trailing": {
+            "type": "node"
+          },
+          "multiline": {
+            "type": "boolean"
+          },
+          "rows": {
+            "type": "number"
+          },
+          "maxLength": {
+            "type": "number"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "readOnly": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "Entity<InputState | TextareaState>"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "TextFieldType"
+          },
+          "inputMode": {
+            "type": "string"
+          },
+          "autoComplete": {
+            "type": "string"
+          },
+          "autoFocus": {
+            "type": "boolean"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "autoCapitalize": {
+            "type": "string"
+          },
+          "keyboardType": {
+            "type": "string"
+          },
+          "returnKeyType": {
+            "type": "string"
+          },
+          "secureTextEntry": {
+            "type": "boolean"
+          },
+          "textContentType": {
+            "type": "string"
+          },
+          "secure": {
+            "type": "boolean"
+          },
+          "keyboardOptions": {
+            "type": "KeyboardOptions"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(value: string) => void"
+          },
+          "onSubmit": {
+            "type": "() => void"
+          }
+        }
       },
       "states": [
         "focus",
@@ -3911,6 +5951,201 @@
           ],
           "kind": "system",
           "note": "GPUI Component aligns the text of a multiline field to the left in a right-to-left layout too; a one-line field aligns it to the right."
+        },
+        {
+          "option": "value",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Current text value. GPUI binds the field to a GPUI Component `Entity<InputState>` or `Entity<TextareaState>` via `state` instead."
+        },
+        {
+          "option": "onChange",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Called when the text changes. GPUI observes changes on the `Entity` passed to `state`."
+        },
+        {
+          "option": "placeholder",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Placeholder text shown while empty. GPUI configures placeholder text on its `InputState`."
+        },
+        {
+          "option": "state",
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "only",
+          "note": "GPUI Component `Entity<InputState>` (or `Entity<TextareaState>` for `TextField::multiline`) holding the field's text, placeholder, selection, and IME state."
+        },
+        {
+          "option": "defaultValue",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Initial text for an uncontrolled web text field, restored on form reset."
+        },
+        {
+          "option": "name",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "HTML form field name for native form submission on the web."
+        },
+        {
+          "option": "type",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "HTML input `type` (`text`, `email`, `password`, `search`, `tel`, `url`, `number`, etc.) on one-line web fields."
+        },
+        {
+          "option": "inputMode",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "HTML `inputmode` hint for virtual keyboards on the web."
+        },
+        {
+          "option": "autoComplete",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native"
+          ],
+          "kind": "only",
+          "note": "Autofill hint (`autocomplete` on the web, `autoComplete` passed through to React Native's `TextInput`)."
+        },
+        {
+          "option": "autoFocus",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native"
+          ],
+          "kind": "only",
+          "note": "Moves focus to the field on mount on the web and React Native."
+        },
+        {
+          "option": "required",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "HTML `required` constraint validation attribute on the web."
+        },
+        {
+          "option": "autoCapitalize",
+          "clients": [
+            "mobile-react-native"
+          ],
+          "kind": "only",
+          "note": "Passed through to React Native's `TextInput` to control automatic capitalization."
+        },
+        {
+          "option": "keyboardType",
+          "clients": [
+            "mobile-react-native"
+          ],
+          "kind": "only",
+          "note": "Passed through to React Native's `TextInput` to select the software keyboard."
+        },
+        {
+          "option": "returnKeyType",
+          "clients": [
+            "mobile-react-native"
+          ],
+          "kind": "only",
+          "note": "Passed through to React Native's `TextInput` to label the return key."
+        },
+        {
+          "option": "secureTextEntry",
+          "clients": [
+            "mobile-react-native"
+          ],
+          "kind": "only",
+          "note": "Masks typed characters for passwords in React Native (`type=\"password\"` on the web, `secure` in Compose; Flutter and GPUI do not yet expose a password mask option)."
+        },
+        {
+          "option": "textContentType",
+          "clients": [
+            "mobile-react-native"
+          ],
+          "kind": "only",
+          "note": "Passed through to React Native's `TextInput` for iOS autofill hints."
+        },
+        {
+          "option": "secure",
+          "clients": [
+            "kotlin-compose"
+          ],
+          "kind": "only",
+          "note": "Masks typed characters for passwords in Compose (`type=\"password\"` on the web, `secureTextEntry` in React Native; Flutter and GPUI do not yet expose a password mask option)."
+        },
+        {
+          "option": "keyboardOptions",
+          "clients": [
+            "kotlin-compose"
+          ],
+          "kind": "only",
+          "note": "Compose `KeyboardOptions` controlling software keyboard type, capitalization, and IME action."
+        },
+        {
+          "option": "onSubmit",
+          "clients": [
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Called when the user triggers the keyboard's submit/done action on touch clients."
         }
       ],
       "a2ui": {
@@ -3971,6 +6206,27 @@
           "badge",
           "progress"
         ]
+      },
+      "api": {
+        "props": {
+          "src": {
+            "type": "string"
+          },
+          "alt": {
+            "type": "string",
+            "required": true
+          },
+          "ratio": {
+            "type": "enum"
+          },
+          "badge": {
+            "type": "string"
+          },
+          "progress": {
+            "type": "number"
+          }
+        },
+        "events": {}
       },
       "states": [],
       "accessibility": "`alt` describes the picture; an empty `alt` makes it decoration.",
@@ -4053,6 +6309,55 @@
           "disabled"
         ]
       },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "time"
+          },
+          "defaultValue": {
+            "type": "time"
+          },
+          "min": {
+            "type": "time"
+          },
+          "max": {
+            "type": "time"
+          },
+          "step": {
+            "type": "number"
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "defaultOpen": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(value: time) => void"
+          }
+        }
+      },
       "states": [
         "focus",
         "disabled",
@@ -4122,6 +6427,50 @@
           ],
           "kind": "system",
           "note": "The times are on the clock of the system locale's glibc table, which chrono formats with: 12 hours where the table writes times with `%I` or `%r`, 24 elsewhere, so a locale whose table differs from the platforms' CLDR data (Korean, which glibc writes on 24 hours) shows the other clock. The other clients take the clock from the platform's own locale data."
+        },
+        {
+          "option": "defaultValue",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Initial time for an uncontrolled web time picker, restored on form reset."
+        },
+        {
+          "option": "name",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "HTML form field name submitting the chosen time as `HH:MM`."
+        },
+        {
+          "option": "locale",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native",
+            "desktop-gpui"
+          ],
+          "kind": "only",
+          "note": "Fixes the BCP 47 locale used to format times. Compose and Flutter read the active platform/widget locale instead."
+        },
+        {
+          "option": "defaultOpen",
+          "clients": [
+            "mobile-react-native",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Starts with the times sheet open for previews and screenshot captures."
         }
       ],
       "a2ui": {
@@ -4177,6 +6526,29 @@
           "open"
         ]
       },
+      "api": {
+        "props": {
+          "open": {
+            "type": "boolean",
+            "required": true
+          },
+          "message": {
+            "type": "string",
+            "required": true
+          },
+          "action": {
+            "type": "ToastAction"
+          },
+          "duration": {
+            "type": "number"
+          }
+        },
+        "events": {
+          "onClose": {
+            "type": "() => void"
+          }
+        }
+      },
       "states": [],
       "accessibility": "Announced politely, without taking focus. Do not put the only way to an action in a toast.",
       "tokens": [
@@ -4231,6 +6603,19 @@
           "onClose"
         ],
         "flags": []
+      },
+      "api": {
+        "props": {
+          "toasts": {
+            "type": "QueuedToast[]",
+            "required": true
+          }
+        },
+        "events": {
+          "onClose": {
+            "type": "(id: string | number) => void"
+          }
+        }
       },
       "states": [],
       "accessibility": "Each toast is announced as a message of its own: the next one comes `motion.duration.normal` after the last has gone, never in its place. At most three wait behind the one shown, and one that repeats the last to wait takes its place, so a burst of toasts does not keep a screen reader talking long after the moment has passed.",
@@ -4299,6 +6684,25 @@
           "children"
         ]
       },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "shortcut": {
+            "type": "string"
+          },
+          "placement": {
+            "type": "enum"
+          },
+          "children": {
+            "type": "node",
+            "required": true
+          }
+        },
+        "events": {}
+      },
       "states": [],
       "accessibility": "Describes the control; it is not the control's name, which the control still needs.",
       "tokens": [
@@ -4358,13 +6762,36 @@
       "options": {
         "fields": [
           "title",
-          "back",
+          "onBack",
+          "backLabel",
           "trailing"
         ],
         "surface": [
           "solid",
           "glass"
         ]
+      },
+      "api": {
+        "props": {
+          "title": {
+            "type": "string",
+            "required": true
+          },
+          "backLabel": {
+            "type": "string"
+          },
+          "trailing": {
+            "type": "node"
+          },
+          "surface": {
+            "type": "enum"
+          }
+        },
+        "events": {
+          "onBack": {
+            "type": "() => void"
+          }
+        }
       },
       "states": [
         "pressed"

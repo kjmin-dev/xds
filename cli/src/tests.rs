@@ -2477,6 +2477,8 @@ fn the_component_contract_matches_the_code() {
         }
         let problems = inspect::difference_problems(component);
         assert!(problems.is_empty(), "{problems:?}");
+        let api_problems = inspect::api_problems(component);
+        assert!(api_problems.is_empty(), "{api_problems:?}");
         for (id, client) in component["clients"].as_object().expect("clients") {
             assert!(manifest().target(id).is_some(), "{name}: no target {id}");
             let path = client["source"].as_str().expect("a path");
@@ -2616,6 +2618,70 @@ fn differences_that_name_no_known_client_or_kind_are_problems() {
             "{difference}: {found:?}"
         );
     }
+}
+
+#[test]
+fn api_problems_catches_missing_types_and_unknown_clients() {
+    let component = serde_json::json!({
+        "name": "Switch",
+        "options": { "fields": ["label"], "flags": ["checked", "disabled"] },
+        "api": {
+            "props": {
+                "label": { "type": "" },
+                "checked": { "type": "string" },
+                "disabled": { "type": "boolean", "names": { "desktop-gpui": "disabled" } }
+            },
+            "events": {}
+        },
+        "clients": { (WEB): {} }
+    });
+    let problems = inspect::api_problems(&component);
+    assert!(
+        problems.iter().any(|p| p.contains("has no type")),
+        "{problems:?}"
+    );
+    assert!(
+        problems.iter().any(|p| p.contains("flag \"checked\"")),
+        "{problems:?}"
+    );
+    assert!(
+        problems
+            .iter()
+            .any(|p| p.contains("names a client that has no Switch")),
+        "{problems:?}"
+    );
+}
+
+#[test]
+fn scaffolded_contract_prunes_api_options_exclusive_to_other_clients() {
+    let target = manifest().target(KOTLIN).expect("kotlin target");
+    let names = Names::new("orbit", None).expect("valid name");
+    let tree = render::render(template(), manifest(), &[target], &names).expect("renders");
+    let contract: Value =
+        serde_json::from_slice(&tree[COMPONENTS_PATH].contents).expect("valid JSON");
+    let text_field = contract["components"]
+        .as_array()
+        .expect("components")
+        .iter()
+        .find(|c| c["name"] == "TextField")
+        .expect("TextField");
+    let props = text_field["api"]["props"].as_object().expect("props");
+    assert!(props.contains_key("secure"), "Compose keeps secure");
+    assert!(
+        !props.contains_key("readOnly"),
+        "Compose drops web readOnly"
+    );
+    assert!(!props.contains_key("type"), "Compose drops web type");
+    assert!(
+        inspect::api_problems(text_field).is_empty(),
+        "filtered TextField api stays valid: {:?}",
+        inspect::api_problems(text_field)
+    );
+    assert!(
+        inspect::difference_problems(text_field).is_empty(),
+        "filtered TextField differences stay valid: {:?}",
+        inspect::difference_problems(text_field)
+    );
 }
 
 #[test]

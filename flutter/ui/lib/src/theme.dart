@@ -14,6 +14,7 @@ final class AcmeThemeData {
     this.tokens = defaultTheme,
     required this.brightness,
     required this.input,
+    this.contrast = Contrast.standard,
     this.reducedMotion = false,
     this.fontFamily,
   });
@@ -25,6 +26,9 @@ final class AcmeThemeData {
 
   /// The input device the sizes are for.
   final Input input;
+
+  /// The contrast the colors are drawn at.
+  final Contrast contrast;
 
   /// Whether the person asked the system for less motion. Animations jump instead.
   final bool reducedMotion;
@@ -39,8 +43,9 @@ final class AcmeThemeData {
       ? [fontFamily!]
       : nativeFamilies(tokens.font.familySans);
 
-  /// The colors of the mode in effect.
-  ColorTokens get colors => tokens.colors(brightness);
+  /// The colors of the mode and the contrast in effect.
+  ColorTokens get colors =>
+      tokens.colors(brightness, more: contrast == Contrast.more);
 
   /// The control sizes of the input device in effect.
   SizeTokens get sizes => tokens.sizes(input);
@@ -75,6 +80,7 @@ final class AcmeThemeData {
       identical(other.tokens, tokens) &&
       other.brightness == brightness &&
       other.input == input &&
+      other.contrast == contrast &&
       other.reducedMotion == reducedMotion &&
       other.fontFamily == fontFamily;
 
@@ -83,6 +89,7 @@ final class AcmeThemeData {
     identityHashCode(tokens),
     brightness,
     input,
+    contrast,
     reducedMotion,
     fontFamily,
   );
@@ -137,6 +144,7 @@ class AcmeTheme extends StatelessWidget {
     super.key,
     this.brightness,
     this.input,
+    this.contrast,
     this.theme,
     this.fontFamily,
     required this.child,
@@ -149,6 +157,11 @@ class AcmeTheme extends StatelessWidget {
   /// The input device the sizes are for. Without one, it is that of the [AcmeTheme] around this
   /// one, or the platform's: [platformInput].
   final Input? input;
+
+  /// Standard or more contrast. Without one, it is that of the [AcmeTheme] around this one, or
+  /// the system's: Increase Contrast on iOS, which Flutter reads as high contrast. Android gives
+  /// apps no such setting, and there it is standard.
+  final Contrast? contrast;
 
   /// The token values. Without one, it is the theme around this one, or [defaultTheme].
   final ThemeTokens? theme;
@@ -178,6 +191,10 @@ class AcmeTheme extends StatelessWidget {
           media?.platformBrightness ??
           Brightness.light,
       input: input ?? outer?.input ?? platformInput,
+      contrast:
+          contrast ??
+          outer?.contrast ??
+          (media?.highContrast ?? false ? Contrast.more : Contrast.standard),
       reducedMotion: media?.disableAnimations ?? false,
       fontFamily: fontFamily ?? outer?.fontFamily,
     );

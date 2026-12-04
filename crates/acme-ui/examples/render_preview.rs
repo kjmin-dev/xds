@@ -2,11 +2,12 @@
 //! time, and the preview with each overlay open, in both color modes.
 //!
 //! ```text
-//! cargo run --package acme-ui --example render_preview -- <directory> [--pages <n>]
+//! cargo run --package acme-ui --example render_preview -- <directory> [--pages <n>] [--more-contrast]
 //! ```
 //!
 //! The pictures are `page-<n>-<mode>.png` and `<overlay>-<mode>.png`. `--pages <n>` draws the
-//! first `n` pages of each mode, and every overlay. GPUI draws them with the
+//! first `n` pages of each mode, and every overlay. They are at the standard contrast, whatever
+//! the Mac is set to, or at more contrast with `--more-contrast`. GPUI draws them with the
 //! Metal renderer a window uses, at the main display's scale, on a clock that only moves when
 //! this program moves it. So two builds of the components that draw the same pixels give the
 //! same files on the same Mac, which is what the library's consumer check compares
@@ -43,7 +44,7 @@ const FRAME: Duration = Duration::from_millis(128);
 const FRAMES: usize = 8;
 
 fn usage() -> ! {
-    eprintln!("usage: render_preview <directory> [--pages <n>]");
+    eprintln!("usage: render_preview <directory> [--pages <n>] [--more-contrast]");
     std::process::exit(2);
 }
 
@@ -52,14 +53,20 @@ fn main() {
     let Some(out) = args.next().map(PathBuf::from) else {
         usage();
     };
-    let most_pages = match args.next().as_deref() {
-        None => usize::MAX,
-        Some("--pages") => args
-            .next()
-            .and_then(|pages| pages.parse().ok())
-            .unwrap_or_else(|| usage()),
-        Some(_) => usage(),
-    };
+    let mut most_pages = usize::MAX;
+    let mut contrast = acme_tokens::Contrast::Standard;
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--pages" => {
+                most_pages = args
+                    .next()
+                    .and_then(|pages| pages.parse().ok())
+                    .unwrap_or_else(|| usage());
+            }
+            "--more-contrast" => contrast = acme_tokens::Contrast::More,
+            _ => usage(),
+        }
+    }
     std::fs::create_dir_all(&out).expect("the output directory could not be made");
 
     let mut cx = VisualTestAppContext::with_asset_source(
@@ -68,6 +75,7 @@ fn main() {
     );
     cx.update(|cx| {
         acme_ui::init(cx);
+        acme_ui::set_contrast(contrast, cx);
         // Freeze repeating animations (spinners, skeletons) and snap oneshot entrances to their
         // end state so two runs never differ by a frame of animation jitter.
         cx.set_reduce_motion(true);

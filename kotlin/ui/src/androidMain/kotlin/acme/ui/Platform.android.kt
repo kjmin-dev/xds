@@ -2,7 +2,14 @@ package acme.ui
 
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
+import android.app.UiModeManager
+import android.os.Build
 import android.provider.Settings
+import acme.tokens.Contrast
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import acme.tokens.Input
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -35,6 +42,23 @@ internal actual fun systemReducedMotion(): Boolean {
     return remember(resolver) {
         Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
+}
+
+// Android 14 has a contrast level, from -1 to 1, in Settings > Accessibility > Color and motion:
+// standard is 0, and medium and high are more. Before it there is only High contrast text,
+// which outlines text and is not offered to apps.
+@Composable
+internal actual fun systemContrast(): Contrast {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return Contrast.Standard
+    val context = LocalContext.current
+    val modes = remember(context) { context.getSystemService(UiModeManager::class.java) }
+    var level by remember(modes) { mutableStateOf(modes.contrast) }
+    DisposableEffect(modes) {
+        val listener = UiModeManager.ContrastChangeListener { level = it }
+        modes.addContrastChangeListener(context.mainExecutor, listener)
+        onDispose { modes.removeContrastChangeListener(listener) }
+    }
+    return if (level > 0f) Contrast.More else Contrast.Standard
 }
 
 @Composable

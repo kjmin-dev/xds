@@ -153,4 +153,28 @@
     .acme-radio-group__description {
     color: var(--acme-color-text-disabled);
   }
+
+  /* Forced colors draw every fill in the page's color, which would hide the dot and a disabled
+     circle: the dot takes the system's highlight, and a disabled group the system's gray, its
+     circle outlined. */
+  @media (forced-colors: active) {
+    .acme-radio-group__dot {
+      background-color: Highlight;
+    }
+
+    .acme-radio-group__option:has(> .acme-radio-group__input:disabled) .acme-radio-group__circle {
+      border: var(--acme-border-width-thin) solid GrayText;
+    }
+
+    .acme-radio-group__option:has(> .acme-radio-group__input:disabled) .acme-radio-group__dot {
+      background-color: GrayText;
+    }
+
+    .acme-radio-group:has(.acme-radio-group__input:disabled) .acme-radio-group__label,
+    .acme-radio-group__option:has(> .acme-radio-group__input:disabled) .acme-radio-group__text,
+    .acme-radio-group__option:has(> .acme-radio-group__input:disabled)
+      .acme-radio-group__description {
+      color: GrayText;
+    }
+  }
 }

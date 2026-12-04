@@ -1,6 +1,6 @@
 // WCAG 2 contrast checks, run on every token build so an unreadable pairing cannot be committed.
 
-import { MODES, type Mode, type Model, type Rgba } from "./model.ts";
+import { colorAt, MODES, type Mode, type Model, type Rgba } from "./model.ts";
 
 type Pair = {
   foreground: string;
@@ -359,13 +359,17 @@ export function floor2(ratio: number): string {
   return (Math.floor(ratio * 100) / 100).toFixed(2);
 }
 
-/** Returns one message per failing pair. An empty list means every pair passes. */
+/**
+ * Returns one message per failing pair. An empty list means every pair passes, in each mode and
+ * at both contrasts: at more contrast a pair needs its minimum too, and no less contrast than it
+ * has at the standard one, since that is what the person asked for.
+ */
 export function checkContrast(model: Model): string[] {
   const byPath = new Map(model.colors.map((token) => [token.path.join("."), token]));
-  const color = (path: string, mode: Mode): Rgba => {
+  const color = (path: string, mode: Mode, more: boolean): Rgba => {
     const token = byPath.get(path);
     if (!token) throw new Error(`contrast check refers to the unknown color "${path}"`);
-    return token[mode];
+    return colorAt(token, mode, more);
   };
 
   const failures: string[] = [];
@@ -373,17 +377,30 @@ export function checkContrast(model: Model): string[] {
     const layers = typeof pair.background === "string" ? [pair.background] : pair.background;
     for (const mode of MODES) {
       for (const backdrop of pair.over ?? [WHITE]) {
-        const background = layers.reduce(
-          (under, layer) => composite(color(layer, mode), under),
-          backdrop,
-        );
-        const foreground = composite(color(pair.foreground, mode), background);
-        const ratio = contrastRatio(foreground, background);
-        if (ratio < pair.minimum) {
-          const where = pair.over ? ` over rgb(${backdrop.r} ${backdrop.g} ${backdrop.b})` : "";
+        const ratio = (more: boolean) => {
+          const background = layers.reduce(
+            (under, layer) => composite(color(layer, mode, more), under),
+            backdrop,
+          );
+          return contrastRatio(
+            composite(color(pair.foreground, mode, more), background),
+            background,
+          );
+        };
+        const [standard, more] = [ratio(false), ratio(true)];
+        const where = pair.over ? ` over rgb(${backdrop.r} ${backdrop.g} ${backdrop.b})` : "";
+        const name = `${pair.foreground} on ${layers.toReversed().join(" over ")}${where}`;
+        if (standard < pair.minimum) {
+          failures.push(`${name} (${mode}): ${floor2(standard)}:1, needs ${pair.minimum}:1`);
+        }
+        if (more < pair.minimum) {
           failures.push(
-            `${pair.foreground} on ${layers.toReversed().join(" over ")}${where} (${mode}): ` +
-              `${floor2(ratio)}:1, needs ${pair.minimum}:1`,
+            `${name} (${mode}, more contrast): ${floor2(more)}:1, needs ${pair.minimum}:1`,
+          );
+        } else if (more < standard - 0.005) {
+          failures.push(
+            `${name} (${mode}, more contrast): ${floor2(more)}:1, less than the ` +
+              `${floor2(standard)}:1 of the standard contrast`,
           );
         }
       }

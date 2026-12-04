@@ -1,6 +1,8 @@
 package acme.ui
 
+import platform.UIKit.UIAccessibilityDarkerSystemColorsEnabled
 import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
+import acme.tokens.Contrast
 import androidx.compose.runtime.remember
 import acme.tokens.Input
 import androidx.compose.runtime.Composable
@@ -35,6 +37,12 @@ actual val platformInput: Input = Input.Touch
 
 @Composable
 internal actual fun systemReducedMotion(): Boolean = remember { UIAccessibilityIsReduceMotionEnabled() }
+
+// Increase Contrast, in Settings > Accessibility > Display & Text Size, which UIKit names darker
+// system colors.
+@Composable
+internal actual fun systemContrast(): Contrast =
+    remember { if (UIAccessibilityDarkerSystemColorsEnabled()) Contrast.More else Contrast.Standard }
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable

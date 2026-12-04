@@ -1,5 +1,7 @@
 package acme.ui
 
+import acme.tokens.Colors
+import acme.tokens.Contrast
 import acme.tokens.DefaultTheme
 import acme.tokens.IconName
 import acme.tokens.Input
@@ -41,6 +43,26 @@ class ComponentBehaviorTest {
         val scene = ImageComposeScene(width, height, density, content = content)
         scene.render().close()
         return scene
+    }
+
+    @Test
+    fun moreContrastDrawsTheThemeSColorsAtMoreContrastAndNestedThemesKeepIt() {
+        var standard: Colors? = null
+        var more: Colors? = null
+        var nested: Colors? = null
+        render {
+            AcmeTheme(Mode.Light, Input.Pointer) { standard = LocalColors.current }
+            AcmeTheme(Mode.Dark, Input.Pointer, contrast = Contrast.More) {
+                more = LocalColors.current
+                AcmeTheme(mode = Mode.Light) { nested = LocalColors.current }
+            }
+        }.close()
+        assertTrue(standard === DefaultTheme.light)
+        assertTrue(more === DefaultTheme.darkMore)
+        assertTrue(nested === DefaultTheme.lightMore)
+        assertTrue(DefaultTheme.lightMore.textSecondary != DefaultTheme.light.textSecondary)
+        // What more contrast does not change is the mode's own.
+        assertEquals(DefaultTheme.light.backgroundBase, DefaultTheme.lightMore.backgroundBase)
     }
 
     @Test

@@ -153,6 +153,22 @@
     margin-block: var(--acme-space-1);
     background: var(--acme-color-menu-border);
   }
+
+  /* Forced colors draw every fill in the page's color, so the row under the pointer or the
+     keyboard takes the system's highlight. The browser draws a backplate in the page's color behind text in forced colors,
+     which would hide the highlight's text, so these keep their colors, which are the system's. */
+  @media (forced-colors: active) {
+    .acme-menu__item[data-highlighted],
+    .acme-menu__item--danger[data-highlighted] {
+      forced-color-adjust: none;
+      background-color: Highlight;
+      color: HighlightText;
+    }
+
+    .acme-menu__item[data-highlighted] * {
+      color: inherit;
+    }
+  }
 }
 
 /* Literal offsets and scales: a custom property inside a keyframe keeps WebKit from running the

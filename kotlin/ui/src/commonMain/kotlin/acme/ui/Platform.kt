@@ -2,6 +2,7 @@
 
 package acme.ui
 
+import acme.tokens.Contrast
 import acme.tokens.Input
 import androidx.compose.runtime.Composable
 import kotlinx.datetime.DayOfWeek
@@ -14,6 +15,13 @@ expect val platformInput: Input
 /** Whether the system is set to reduce motion. False where the platform has no such setting to read. */
 @Composable
 internal expect fun systemReducedMotion(): Boolean
+
+/**
+ * Whether the system is set to more contrast: the contrast level on Android 14 and later, and
+ * Increase Contrast on iOS. Standard where the platform has no such setting to read.
+ */
+@Composable
+internal expect fun systemContrast(): Contrast
 
 /**
  * A layer over the whole window, above everything else in it, for what interrupts the screen: a

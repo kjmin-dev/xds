@@ -51,6 +51,9 @@ async function main(): Promise<number> {
   // stale the same way, so the same check keeps them current.
   const { a2uiOutputs } = await import("../../../a2ui/catalog.ts");
   outputs.push(...(await a2uiOutputs(root)));
+  // So are the READMEs' lists of components, which the contract also decides.
+  const { readmeOutputs } = await import("../../repo/src/readme.ts");
+  outputs.push(...(await readmeOutputs(root)));
   // @endif
   if (config.contractVersion) {
     const contract = themeContract(model, config.contractVersion);

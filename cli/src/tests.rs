@@ -45,6 +45,8 @@ const TEMPLATE_ONLY_PATHS: &[&str] = &[
     "README.ko.md",
     "CONTRIBUTING.md",
     "CHANGELOG.md",
+    "changes",
+    "tools/repo",
     "skills",
     ".claude-plugin",
     "LICENSE",

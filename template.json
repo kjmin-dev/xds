@@ -10,6 +10,8 @@
     "apps/mobile/src/Bench.tsx",
     "tools/deploy",
     "tools/ci",
+    "tools/repo",
+    "changes",
     "npm",
     "maven",
     "crates-io",
@@ -51,6 +53,7 @@
   "common": [
     "design",
     "tools/design-build",
+    "tools/keep-sorted.ts",
     ".editorconfig",
     ".gitignore",
     ".gitattributes",

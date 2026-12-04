@@ -175,7 +175,7 @@ The first is [the A2UI extension](a2ui.md): the contract as a catalog an agent c
 
 - Every package on every channel, and the CLI, share one version, following semantic versioning.
 - A release publishes every channel, including channels with no change of their own. "Is my phone app on the same xds as my web app" is then answered by comparing two numbers.
-- The root `CHANGELOG.md` is shared by all channels. Each entry names the affected channels. The release workflow takes its GitHub release notes from the section for the tagged version.
+- The root `CHANGELOG.md` is shared by all channels. Each entry names the affected channels. Until its release an entry is a file of its own in `changes/`, which the release writes into the version's section. The release workflow takes its GitHub release notes from the section for the tagged version.
 - A scaffolded project records its creation version in `.xds.json` as `createdWith`. Older records retain their last known writer in `xds`.
 
 ### What counts as breaking

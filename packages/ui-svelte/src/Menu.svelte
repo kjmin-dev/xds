@@ -25,6 +25,7 @@
   import { space } from "@acme/tokens";
   import {
     classes,
+    createItemPropsCache,
     firstMenuValue,
     keepListKeys,
     layoutRect,
@@ -74,6 +75,9 @@
     loopFocus: true,
   }));
   const api = $derived(menu.connect(service, normalizeProps));
+  // The items' props as they last were while they draw the same, so that a step of the highlight
+  // sets the attributes and the handlers of the two items it moves between, not of every item.
+  const keep = createItemPropsCache();
   // Whether the last press on the trigger opened the menu, which its click must then not do.
   let pressOpened = false;
   provideTrigger(() => {
@@ -155,7 +159,10 @@
           <div {...api.getSeparatorProps()} class="acme-menu__separator"></div>
         {:else}
           <div
-            {...api.getItemProps({ value: String(index), disabled: item.disabled })}
+            {...keep(
+              `item:${index}`,
+              api.getItemProps({ value: String(index), disabled: item.disabled }),
+            )}
             class={menuItemClass(item.danger)}
           >
             {#if item.icon}

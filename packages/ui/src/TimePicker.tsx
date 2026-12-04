@@ -7,6 +7,7 @@ import {
   readCssPx,
   rootAttributes,
   type SelectOption,
+  sameRowProps,
   type TimePickerBaseProps,
   timeOptions,
   timePickerIds,
@@ -15,7 +16,7 @@ import {
 } from "@acme/ui-core";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
 import * as select from "@zag-js/select";
-import { type KeyboardEvent, useId, useMemo, useRef } from "react";
+import { type HTMLAttributes, type KeyboardEvent, memo, useId, useMemo, useRef } from "react";
 import { useControllable, useFormReset } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
 import { useModalPopover } from "./modal-popover.ts";
@@ -188,21 +189,13 @@ export function TimePicker(props: TimePickerProps) {
           <div {...content} ref={surface} hidden={!present} className="acme-time-picker__content">
             <div {...api.getListProps()} className="acme-time-picker__list">
               {collection.items.map((option) => (
-                <div
+                <TimePickerRow
                   key={option.value}
-                  {...api.getItemProps({ item: option })}
-                  className="acme-time-picker__item"
-                >
-                  <span className="acme-time-picker__item-words">
-                    <span
-                      {...api.getItemTextProps({ item: option })}
-                      className="acme-time-picker__item-label"
-                    >
-                      {option.label}
-                    </span>
-                  </span>
-                  {api.getItemState({ item: option }).selected && <Icon name="check" size="sm" />}
-                </div>
+                  label={option.label}
+                  itemProps={api.getItemProps({ item: option })}
+                  textProps={api.getItemTextProps({ item: option })}
+                  selected={api.getItemState({ item: option }).selected}
+                />
               ))}
             </div>
           </div>
@@ -211,3 +204,25 @@ export function TimePicker(props: TimePickerProps) {
     </div>
   );
 }
+
+type TimePickerRowProps = {
+  label: string;
+  itemProps: HTMLAttributes<HTMLElement>;
+  textProps: HTMLAttributes<HTMLElement>;
+  selected: boolean;
+};
+
+/** One time of the list, drawn again only when what it shows changes (`sameRowProps`). */
+const TimePickerRow = memo((props: TimePickerRowProps) => {
+  const { label, itemProps, textProps, selected } = props;
+  return (
+    <div {...itemProps} className="acme-time-picker__item">
+      <span className="acme-time-picker__item-words">
+        <span {...textProps} className="acme-time-picker__item-label">
+          {label}
+        </span>
+      </span>
+      {selected && <Icon name="check" size="sm" />}
+    </div>
+  );
+}, sameRowProps);

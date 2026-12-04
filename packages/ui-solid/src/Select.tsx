@@ -21,6 +21,7 @@ import { modalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
 import { type RootProps, rootAttributes, withStyle } from "./root.ts";
+import { createItemProps } from "./rows.ts";
 
 export type { SelectOption } from "@acme/ui-core";
 
@@ -240,20 +241,19 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
               <For each={collection().items}>
                 {(option, index) => {
                   const ids = () => selectOptionIds(id, index());
+                  const itemProps = createItemProps(() => api().getItemProps({ item: option }));
+                  const textProps = createItemProps(() => api().getItemTextProps({ item: option }));
+                  const selected = createMemo(() => api().getItemState({ item: option }).selected);
                   return (
                     // Named by its label alone, as the field shows it; the help line describes it.
                     <div
-                      {...api().getItemProps({ item: option })}
+                      {...itemProps()}
                       aria-labelledby={ids().label}
                       aria-describedby={option.description ? ids().description : undefined}
                       class="acme-select__item"
                     >
                       <span class="acme-select__item-words">
-                        <span
-                          {...api().getItemTextProps({ item: option })}
-                          id={ids().label}
-                          class="acme-select__item-label"
-                        >
+                        <span {...textProps()} id={ids().label} class="acme-select__item-label">
                           {option.label}
                         </span>
                         <Show when={option.description}>
@@ -263,7 +263,7 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
                         </Show>
                       </span>
                       {/* Unnamed, unlike a Menu's: the option itself reports that it is selected. */}
-                      <Show when={api().getItemState({ item: option }).selected}>
+                      <Show when={selected()}>
                         <Icon name="check" size="sm" />
                       </Show>
                     </div>

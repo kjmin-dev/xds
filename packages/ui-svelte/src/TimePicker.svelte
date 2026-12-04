@@ -26,6 +26,7 @@
   import { space } from "@acme/tokens";
   import {
     classes,
+    createItemPropsCache,
     keepListKeys,
     readCssPx,
     rootAttributes,
@@ -105,6 +106,9 @@
     },
   }));
   const api = $derived(select.connect(service, normalizeProps));
+  // The rows' props as they last were while they draw the same, so that a step of the highlight
+  // sets the attributes and the handlers of the two rows it moves between, not of every row.
+  const keep = createItemPropsCache();
   // As in Select: a handler taken from the machine when the key comes reads whether a search by
   // typing is still under way.
   const current = () => select.connect(service, normalizeProps);
@@ -196,10 +200,13 @@
       <div {...content} bind:this={surface} hidden={!present()} class="acme-time-picker__content">
         <div {...api.getListProps()} class="acme-time-picker__list">
           {#each collection.items as option (option.value)}
-            <div {...api.getItemProps({ item: option })} class="acme-time-picker__item">
+            <div
+              {...keep(`item:${option.value}`, api.getItemProps({ item: option }))}
+              class="acme-time-picker__item"
+            >
               <span class="acme-time-picker__item-words">
                 <span
-                  {...api.getItemTextProps({ item: option })}
+                  {...keep(`text:${option.value}`, api.getItemTextProps({ item: option }))}
                   class="acme-time-picker__item-label">{option.label}</span
                 >
               </span>

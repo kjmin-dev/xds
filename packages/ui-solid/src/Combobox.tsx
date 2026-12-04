@@ -17,6 +17,7 @@ import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import { Portal } from "./portal.tsx";
 import { type RootProps, rootAttributes, withStyle } from "./root.ts";
+import { createItemProps } from "./rows.ts";
 
 export type ComboboxProps<Value extends string = string> = ComboboxBaseProps<Value> &
   RootProps & {
@@ -150,19 +151,22 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
                 <For each={shown()}>
                   {(option, index) => {
                     const ids = () => selectOptionIds(id, index());
+                    const itemProps = createItemProps(() => api().getItemProps({ item: option }));
+                    const textProps = createItemProps(() =>
+                      api().getItemTextProps({ item: option }),
+                    );
+                    const selected = createMemo(
+                      () => api().getItemState({ item: option }).selected,
+                    );
                     return (
                       <div
-                        {...api().getItemProps({ item: option })}
+                        {...itemProps()}
                         aria-labelledby={ids().label}
                         aria-describedby={option.description ? ids().description : undefined}
                         class={PARTS.item}
                       >
                         <span class={PARTS.itemWords}>
-                          <span
-                            {...api().getItemTextProps({ item: option })}
-                            id={ids().label}
-                            class={PARTS.itemLabel}
-                          >
+                          <span {...textProps()} id={ids().label} class={PARTS.itemLabel}>
                             {option.label}
                           </span>
                           <Show when={option.description}>
@@ -171,7 +175,7 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
                             </span>
                           </Show>
                         </span>
-                        <Show when={api().getItemState({ item: option }).selected}>
+                        <Show when={selected()}>
                           <Icon name="check" size="sm" />
                         </Show>
                       </div>

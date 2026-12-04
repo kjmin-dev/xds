@@ -66,7 +66,7 @@ function renamed(text: string): string {
  * their documentation. Relative imports name the files that are emitted. With `jsx`, the JSX is
  * left in the JavaScript, for React Compiler to read.
  */
-function compile(dir: string, out: string, jsx?: "preserve") {
+export function compile(dir: string, out: string, jsx?: "preserve") {
   const tsrs = join(root, "npm/react-native/node_modules/.bin/tsrs");
   const common = ["-p", dir, "--noEmit", "false", "--rootDir", dir, "--outDir", out];
   run(

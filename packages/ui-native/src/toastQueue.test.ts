@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type QueuedToast, queueToast, TOAST_QUEUE_WAITING, toastQueueStep } from "./toastQueue.ts";
+import {
+  type QueuedToast,
+  queueToast,
+  TOAST_QUEUE_WAITING,
+  toastQueueStep,
+} from "./toast-queue.ts";
 
 const add = (toasts: QueuedToast[], ...messages: string[]) =>
   messages.reduce(

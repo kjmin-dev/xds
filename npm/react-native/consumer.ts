@@ -2,10 +2,10 @@
 // release (docs/library.md, L3).
 //
 //   node npm/react-native/consumer.ts [--skip-build] [--skip-android] [--xds <binary>]
-//                                     [--app expo|bare]... [--theme default|brand]...
+//                                     [--app expo|oldest|newest|bare]... [--theme default|brand]... [--screen name]...
 //
 // It packs @xds/react-native as build.ts built it and installs it with npm into three new apps
-// outside this repository, each with nothing of xds's but the package:
+// outside this repository. The bare apps also host an independent source reference:
 //
 // - an Expo app on the template's Expo SDK and React Native, with the Expo modules the glass
 //   surfaces use: the scaffolded project's app/ and src/, with their imports of the project's
@@ -18,20 +18,20 @@
 // Each app is type-checked with its own TypeScript and bundled by Metro for iOS and Android.
 // Then each is built for Android and run on an emulator that this run makes and deletes, and its
 // screens are compared pixel by pixel: the Expo app's with the scaffolded project's app, which
-// `xds create` makes from this repository under the name `xds`, and the oldest React Native's
-// with the newest's. Once with the default theme, and once with a custom theme
+// `xds create` makes from this repository under the name `xds`, and each bare app's package
+// with the scaffolded sources on that same React Native version. Once with the default theme,
+// and once with a custom theme
 // (npm/web/consumer/brand.json): the library's apps apply it with the value
 // `xds export-theme --format react-native` writes, and the scaffolded app with its token build.
 //
 // `--xds <binary>` names the CLI to scaffold and export with; by default it is built from this
 // repository. Android needs the Android SDK at $ANDROID_HOME with a system image installed.
 //
-// `--app` and `--theme` narrow a run to some of the apps (`expo`, or `bare` for the two without
-// Expo, which are compared with each other) and some of the themes; each may be given more than
-// once, and by default every one is checked. Most of a whole run is the emulator's pictures, so
-// the release workflow checks each app with each theme in a job of its own, at the same time,
-// and publishes once all four pass. A run that checks the custom theme without the default one
-// draws the library's app with the default theme as well, until a screen differs.
+// `--app` and `--theme` narrow a run to some apps (`expo`, `oldest`, `newest`, or `bare` for
+// both without Expo) and themes. Each may be given more than once; by default all are checked.
+// The release runs each app and theme in its own job and publishes once all six pass. A custom
+// theme run also draws the default theme until a screen differs. `--screen` narrows a local
+// diagnosis to named screens; CI and releases always draw every screen.
 
 import { execFileSync } from "node:child_process";
 import { copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -46,11 +46,12 @@ import { emitTypeScript } from "../../tools/design-build/src/emit.ts";
 import { loadIcons } from "../../tools/design-build/src/icons.ts";
 import { readContract, themeModel } from "../../tools/design-build/src/theme-contract.ts";
 import { buildPackage, NAME, nativeModuleVersions, PEERS, root } from "./build.ts";
+import { sourceImports, sourceLibrary } from "./source.ts";
 
 type Theme = "default" | "brand";
 const THEMES: Theme[] = ["default", "brand"];
-type Kind = "expo" | "bare";
-const KINDS: Kind[] = ["expo", "bare"];
+type Kind = "expo" | "oldest" | "newest";
+const KINDS: Kind[] = ["expo", "oldest", "newest"];
 
 /** The two ends of the support window, as the peer range in build.ts states it. */
 const NEWEST = "0.88.1";
@@ -72,6 +73,7 @@ const { values: options } = parseArgs({
     xds: { type: "string" },
     app: { type: "string", multiple: true },
     theme: { type: "string", multiple: true },
+    screen: { type: "string", multiple: true },
   },
 });
 
@@ -84,14 +86,19 @@ function chosen<T extends string>(option: string, given: string[] | undefined, a
   }
   return all.filter((value) => given.includes(value));
 }
-const kinds = chosen("app", options.app, KINDS);
+const kinds = chosen(
+  "app",
+  options.app?.flatMap((app) => (app === "bare" ? ["oldest", "newest"] : [app])),
+  KINDS,
+);
 const themes = chosen("theme", options.theme, THEMES);
 
 /** The apps this run makes, as its messages name them. */
 function apps(): string {
   const names = [
     ...(kinds.includes("expo") ? ["an Expo app"] : []),
-    ...(kinds.includes("bare") ? [`React Native ${OLDEST} and ${NEWEST} apps`] : []),
+    ...(kinds.includes("oldest") ? [`a React Native ${OLDEST} app`] : []),
+    ...(kinds.includes("newest") ? [`a React Native ${NEWEST} app`] : []),
   ];
   return names.join(" and ");
 }
@@ -248,6 +255,7 @@ async function bareConsumer(
   version: string,
   project: string,
   tarball: string,
+  source: string,
 ): Promise<App> {
   const dir = join(work, name.toLowerCase());
   await rm(dir, { recursive: true, force: true });
@@ -280,6 +288,8 @@ async function bareConsumer(
     "react-native-svg": PEERS["react-native-svg"].slice(1),
   };
   await writeJson(join(dir, "package.json"), manifest);
+  const localSource = join(dir, "source-ui");
+  await cp(source, localSource, { recursive: true });
 
   // The design screen at the app's root and its sections in design/, as the Expo app's
   // app/design.tsx and src/design/ are laid out relative to each other.
@@ -312,6 +322,18 @@ async function bareConsumer(
     }
     await writeFile(to, text);
   }
+  await mkdir(join(dir, "source-design"), { recursive: true });
+  for (const { from, to } of screen) {
+    const target =
+      to === join(dir, "Design.tsx")
+        ? join(dir, "SourceDesign.tsx")
+        : join(dir, "source-design", to.slice(join(dir, "design").length + 1));
+    const text = sourceImports(await readFile(from, "utf8"), target, localSource)
+      .replace('from "expo-router";', 'from "./router";')
+      .replaceAll('from "../src/design/', 'from "./source-design/')
+      .replaceAll('from "../src/', 'from "./');
+    await writeFile(target, text);
+  }
   // The two calls the screen makes to Expo Router: the address's query, and a screen option.
   await writeFile(
     join(dir, "router.tsx"),
@@ -335,11 +357,13 @@ export const Stack = { Screen: (_props: { options?: object }) => null };
   await writeFile(
     join(dir, "App.tsx"),
     `import { XdsTheme } from "${NAME}";
+import { XdsTheme as SourceTheme } from "./source-ui/index.js";
 import { useEffect, useState } from "react";
 import { Linking, StatusBar, useColorScheme } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { brandTheme } from "./brand";
 import Design from "./Design";
+import SourceDesign from "./SourceDesign";
 import { Params } from "./router";
 
 /** The design screen at the address the app was opened with: its query, and the theme. */
@@ -353,14 +377,16 @@ export default function App() {
     });
   }, []);
   if (!params) return null;
+  const Theme = params.source === "1" ? SourceTheme : XdsTheme;
+  const Screen = params.source === "1" ? SourceDesign : Design;
   return (
     <SafeAreaProvider>
       <StatusBar barStyle={scheme === "dark" ? "light-content" : "dark-content"} />
-      <XdsTheme {...(params.theme === "brand" ? { theme: brandTheme } : {})}>
+      <Theme {...(params.theme === "brand" ? { theme: brandTheme } : {})}>
         <Params value={params}>
-          <Design />
+          <Screen />
         </Params>
-      </XdsTheme>
+      </Theme>
     </SafeAreaProvider>
   );
 }
@@ -633,17 +659,31 @@ brandModel.icons = await loadIcons(join(project, "design/icons"));
 const brandTokens = emitTypeScript(brandModel);
 
 const expo = kinds.includes("expo") ? await expoConsumer(xds, project, tarball) : undefined;
-const bare = kinds.includes("bare")
-  ? {
-      newest: await bareConsumer("XdsNewest", NEWEST, project, tarball),
-      oldest: await bareConsumer("XdsOldest", OLDEST, project, tarball),
-    }
-  : undefined;
-if (expo) checkJavaScript(expo, true);
-if (bare) {
-  checkJavaScript(bare.newest, false);
-  checkJavaScript(bare.oldest, false);
+const bare: {
+  version: string;
+  app: App;
+  reference: App;
+  drawn: Map<Theme, Map<string, Buffer>>;
+}[] = [];
+if (kinds.some((kind) => kind !== "expo")) {
+  const source = join(work, "source-ui");
+  await sourceLibrary(project, source);
+  for (const [kind, name, version] of [
+    ["oldest", "XdsOldest", OLDEST],
+    ["newest", "XdsNewest", NEWEST],
+  ] as const) {
+    if (!kinds.includes(kind)) continue;
+    const app = await bareConsumer(name, version, project, tarball, source);
+    bare.push({
+      version,
+      app,
+      reference: { ...app, link: (query, theme) => app.link(`${query}&source=1`, theme) },
+      drawn: new Map(),
+    });
+  }
 }
+if (expo) checkJavaScript(expo, true);
+for (const { app } of bare) checkJavaScript(app, false);
 console.log(`${apps()} type-check against the package and bundle for iOS and Android.`);
 
 if (!options["skip-android"]) {
@@ -664,23 +704,25 @@ if (!options["skip-android"]) {
     run("npx", ["expo", "prebuild", "--platform", "android", "--no-install"], expo.dir);
     apks.set(expo, assemble(join(expo.dir, "android")));
   }
-  if (bare) {
-    apks.set(bare.newest, assemble(join(bare.newest.dir, "android")));
-    apks.set(bare.oldest, assemble(join(bare.oldest.dir, "android")));
-  }
+  for (const { app } of bare) apks.set(app, assemble(join(app.dir, "android")));
   const reference: App = {
     dir: mobile,
     activity: "com.example.xds.mobile/.MainActivity",
     link: (query) => `xds://design?${query}`,
   };
 
-  const list = await screens(project);
+  const available = await screens(project);
+  const selected = chosen(
+    "screen",
+    options.screen,
+    available.map(({ name }) => name),
+  );
+  const list = available.filter(({ name }) => selected.includes(name));
   const log = join(work, "emulator.log");
   const emulator = await startEmulator(work, log);
   try {
     for (const apk of apks.values()) emulator.adb(["install", "-r", "-t", apk]);
     const expoDrawn = new Map<Theme, Map<string, Buffer>>();
-    const bareDrawn = new Map<Theme, Map<string, Buffer>>();
     for (const theme of themes) {
       if (expo) {
         emulator.adb(["install", "-r", "-t", scaffolded.get(theme) ?? ""]);
@@ -694,13 +736,13 @@ if (!options["skip-android"]) {
           ),
         );
       }
-      if (bare) {
-        bareDrawn.set(
+      for (const { app, reference, version, drawn } of bare) {
+        drawn.set(
           theme,
           await compareApps(
             emulator,
-            `react native ${OLDEST} and ${NEWEST}, ${theme} theme`,
-            [bare.newest, theme, bare.oldest, theme],
+            `react native ${version}, ${theme} theme`,
+            [reference, theme, app, theme],
             list,
           ),
         );
@@ -709,7 +751,10 @@ if (!options["skip-android"]) {
     // The app whose pictures compareApps keeps is the second of its pair.
     const themed: [string, App | undefined, Map<Theme, Map<string, Buffer>>][] = [
       ["expo", expo, expoDrawn],
-      ["react native", bare?.oldest, bareDrawn],
+      ...bare.map(
+        ({ app, version, drawn }) =>
+          [`react native ${version}`, app, drawn] as [string, App, Map<Theme, Map<string, Buffer>>],
+      ),
     ];
     for (const [label, app, drawn] of themed) {
       const branded = drawn.get("brand");
@@ -728,7 +773,7 @@ const drawnWith =
     : themes[0] === "brand"
       ? "a custom theme"
       : "the default theme";
-const drawnAs = expo ? "as the scaffolded app does" : `on React Native ${OLDEST} as on ${NEWEST}`;
+const drawnAs = "as the scaffolded sources do on each React Native version";
 console.log(
   differences === 0
     ? `${NAME} installs, type-checks and bundles in ${apps()}${options["skip-android"] ? "" : `, and draws the design preview ${drawnAs}, with ${drawnWith}`}.`

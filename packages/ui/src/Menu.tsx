@@ -6,15 +6,25 @@ import {
   layoutRect,
   leaveEscapeToFields,
   type MenuBaseProps,
+  type MenuItem,
   menuItemClass,
   opensOnPress,
   readCssPx,
   rootAttributes,
+  sameRowProps,
   underlayLayerStyle,
 } from "@acme/ui-core";
 import * as menu from "@zag-js/menu";
 import { normalizeProps, useMachine } from "@zag-js/react";
-import { type MouseEvent, type PointerEvent, type ReactNode, useId, useRef } from "react";
+import {
+  type HTMLAttributes,
+  type MouseEvent,
+  memo,
+  type PointerEvent,
+  type ReactNode,
+  useId,
+  useRef,
+} from "react";
 import { Icon } from "./Icon.tsx";
 import { useModalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
@@ -138,18 +148,11 @@ export function Menu(props: MenuProps) {
                   // A separator has nothing but its position to tell it apart.
                   <div key={index} {...api.getSeparatorProps()} className="acme-menu__separator" />
                 ) : (
-                  <div
+                  <MenuRow
                     key={index}
-                    {...api.getItemProps({ value: String(index), disabled: item.disabled })}
-                    className={menuItemClass(item.danger)}
-                  >
-                    {item.icon && (
-                      <Icon name={item.icon} size="sm" className="acme-menu__item-icon" />
-                    )}
-                    <span className="flex-1">{item.label}</span>
-                    {/* Named, so a screen reader hears the state that the check shows. */}
-                    {item.selected && <Icon name="check" size="sm" label="Selected" />}
-                  </div>
+                    item={item}
+                    itemProps={api.getItemProps({ value: String(index), disabled: item.disabled })}
+                  />
                 ),
               )}
             </div>
@@ -159,3 +162,23 @@ export function Menu(props: MenuProps) {
     </>
   );
 }
+
+type MenuRowProps = {
+  item: Exclude<MenuItem, "separator">;
+  itemProps: HTMLAttributes<HTMLElement>;
+};
+
+/**
+ * One item of the menu, drawn again only when what it shows changes (`sameRowProps`): the item's
+ * `onSelect` is not drawn, and the machine calls the one in `items` when it is chosen.
+ */
+const MenuRow = memo(({ item, itemProps }: MenuRowProps) => {
+  return (
+    <div {...itemProps} className={menuItemClass(item.danger)}>
+      {item.icon && <Icon name={item.icon} size="sm" className="acme-menu__item-icon" />}
+      <span className="flex-1">{item.label}</span>
+      {/* Named, so a screen reader hears the state that the check shows. */}
+      {item.selected && <Icon name="check" size="sm" label="Selected" />}
+    </div>
+  );
+}, sameRowProps);

@@ -31,6 +31,7 @@ export {
   readCssMs,
   readCssPx,
   rootAttributes,
+  sameRowProps,
   type SelectOption,
   selectOptionIds,
   switchClass,

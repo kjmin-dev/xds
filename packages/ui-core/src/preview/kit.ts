@@ -1,6 +1,7 @@
 // The state of the design preview, and the functions its sections are written with.
 
 import type { DateRange } from "../date-range-picker.ts";
+import type { TableSort } from "../table.ts";
 import type { QueuedToast } from "../toast-queue.ts";
 import { builder, type Child } from "./model.ts";
 
@@ -46,6 +47,8 @@ export type DesignState = {
   filters: readonly string[];
   page: string;
   results: number;
+  // List
+  fileSort: TableSort;
   dismissed: boolean;
   picked: boolean;
   opened: string;

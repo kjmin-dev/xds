@@ -31,7 +31,11 @@ const previewSections = <(String, String, List<String>)>[
   ('banners', 'Banners', ['Banner']),
   ('card', 'Card', ['Card', 'Divider']),
   ('media', 'Media', ['Thumbnail', 'MediaCard']),
-  ('list', 'List', ['SectionHeader', 'Avatar', 'AvatarStack', 'ListRow']),
+  (
+    'list',
+    'List',
+    ['Table', 'SectionHeader', 'Avatar', 'AvatarStack', 'ListRow'],
+  ),
   (
     'navigation',
     'Navigation',

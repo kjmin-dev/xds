@@ -233,6 +233,12 @@ final class ColorTokens {
     required this.listRowBackgroundPressed,
     required this.listRowBackgroundSelected,
     required this.listRowBackgroundSelectedHover,
+    required this.tableBackground,
+    required this.tableHeaderBackground,
+    required this.tableHeaderText,
+    required this.tableHeaderTextHover,
+    required this.tableText,
+    required this.tableBorder,
     required this.topBarBackground,
     required this.topBarText,
     required this.topBarAction,
@@ -560,6 +566,17 @@ final class ColorTokens {
   final Color listRowBackgroundSelected;
   /// Also while pressed: secondary text does not read on the pressed step.
   final Color listRowBackgroundSelectedHover;
+  /// Behind the rows.
+  final Color tableBackground;
+  /// Behind the column headers, set apart from the rows.
+  final Color tableHeaderBackground;
+  /// The column headers, and the arrows of a sortable one.
+  final Color tableHeaderText;
+  /// The header of a sortable column under the pointer, and of the column the rows are sorted by.
+  final Color tableHeaderTextHover;
+  final Color tableText;
+  /// Around the table and between its rows. Decorative: the cells' text keeps them apart.
+  final Color tableBorder;
   /// The same as the page: the bar has no edge of its own.
   final Color topBarBackground;
   final Color topBarText;
@@ -798,6 +815,12 @@ final class ColorTokens {
     ('list-row-background-pressed', listRowBackgroundPressed),
     ('list-row-background-selected', listRowBackgroundSelected),
     ('list-row-background-selected-hover', listRowBackgroundSelectedHover),
+    ('table-background', tableBackground),
+    ('table-header-background', tableHeaderBackground),
+    ('table-header-text', tableHeaderText),
+    ('table-header-text-hover', tableHeaderTextHover),
+    ('table-text', tableText),
+    ('table-border', tableBorder),
     ('top-bar-background', topBarBackground),
     ('top-bar-text', topBarText),
     ('top-bar-action', topBarAction),
@@ -1435,6 +1458,12 @@ const defaultTheme = ThemeTokens(
     listRowBackgroundPressed: Color(0xFFE2E2E8),
     listRowBackgroundSelected: Color(0xFFEEF2FF),
     listRowBackgroundSelectedHover: Color(0xFFE0E7FF),
+    tableBackground: Color(0xFFFFFFFF),
+    tableHeaderBackground: Color(0xFFF5F5F7),
+    tableHeaderText: Color(0xFF5C5C66),
+    tableHeaderTextHover: Color(0xFF18181C),
+    tableText: Color(0xFF18181C),
+    tableBorder: Color(0xFFE2E2E8),
     topBarBackground: Color(0xFFF5F5F7),
     topBarText: Color(0xFF18181C),
     topBarAction: Color(0xFF4F46E5),
@@ -1669,6 +1698,12 @@ const defaultTheme = ThemeTokens(
     listRowBackgroundPressed: Color(0xFF2C2C33),
     listRowBackgroundSelected: Color(0xFF1E1B4B),
     listRowBackgroundSelectedHover: Color(0xFF312E81),
+    tableBackground: Color(0xFF18181C),
+    tableHeaderBackground: Color(0xFF222228),
+    tableHeaderText: Color(0xFFA9A9B4),
+    tableHeaderTextHover: Color(0xFFF5F5F7),
+    tableText: Color(0xFFF5F5F7),
+    tableBorder: Color(0xFF2C2C33),
     topBarBackground: Color(0xFF0E0E11),
     topBarText: Color(0xFFF5F5F7),
     topBarAction: Color(0xFFA5B4FC),

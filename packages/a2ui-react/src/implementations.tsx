@@ -45,6 +45,7 @@ import {
   Slider,
   Spinner,
   Switch,
+  Table,
   Tabs,
   Text,
   TextField,
@@ -341,6 +342,29 @@ export const CORE_VIEWS: Views<CoreComponent> = {
       onChange={props.setValue}
       label={props.label ?? ""}
       fullWidth={props.fullWidth}
+    />
+  ),
+  // The agent sorts the rows, so the headers show its sort and ask for none: the web's
+  // aria-sort says the order, and `ascendingLabel` and `descendingLabel` are for the platforms
+  // that have no such property.
+  Table: ({ props }) => (
+    <Table
+      label={props.label ?? ""}
+      columns={(props.columns ?? []).map((column, index) => ({
+        key: column.key ?? String(index),
+        label: column.label ?? "",
+        align: column.align,
+      }))}
+      rows={(props.rows ?? []).map((row, index) => ({
+        id: row.id ?? String(index),
+        cells: row.cells ?? [],
+      }))}
+      sort={
+        props.sort?.column && props.sort.direction
+          ? { column: props.sort.column, direction: props.sort.direction }
+          : undefined
+      }
+      empty={props.empty}
     />
   ),
   Pagination: ({ props }) => (

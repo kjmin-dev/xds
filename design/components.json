@@ -1387,6 +1387,166 @@
       }
     },
     {
+      "name": "Table",
+      "purpose": "Rows of data under a row of column headers, to read and compare across. A column can be sortable: its header is then a button that asks the app to sort the rows by it, ascending first and then the other way, and shows which column the rows are sorted by and in which order. The table shows the rows in the order the app gives them.",
+      "options": {
+        "fields": [
+          "label",
+          "columns",
+          "rows",
+          "sort",
+          "empty",
+          "ascendingLabel",
+          "descendingLabel"
+        ]
+      },
+      "states": [
+        "focus"
+      ],
+      "accessibility": "A table named by `label`, with a header cell for each column and a cell for each value. The header of a sortable column holds a button named by the column's label; the header the rows are sorted by says the order: `aria-sort` on the web, AccessKit's sort direction in GPUI, and `ascendingLabel` or `descendingLabel` after the column's name where the platform has no such property. A column aligned to the end, for numbers, is aligned so to assistive technology too. With no rows, the table says `empty` in a single cell across the columns.",
+      "tokens": [
+        "color.table",
+        "space",
+        "typography"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Table.tsx",
+          "symbol": "Table"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Table.tsx",
+          "symbol": "Table"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Table.vue",
+          "symbol": "Table"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Table.svelte",
+          "symbol": "Table"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/table.rs",
+          "symbol": "Table"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Table.tsx",
+          "symbol": "Table"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Table.kt",
+          "symbol": "Table"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/table.dart",
+          "symbol": "Table"
+        }
+      },
+      "differences": [
+        {
+          "option": "ascendingLabel",
+          "clients": [
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "With `descendingLabel`: the words said after the name of the column the rows are sorted by, where the platform's accessibility has no property for a column's order. The browser says the order of a header cell with `aria-sort`, and GPUI with AccessKit's sort direction, each in the system's own words, so they take neither."
+        },
+        {
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "system",
+          "note": "Where the columns do not fit, the table scrolls sideways inside its frame, and the browser draws that scrollbar. The other clients share the width between the columns by the longest word of each, so that no word breaks, and wrap a cell's text between words."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "description": "Names the table for assistive technology.",
+            "required": true
+          },
+          "columns": {
+            "type": "list",
+            "item": {
+              "key": {
+                "type": "key",
+                "description": "Names the column, for `sort`.",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "description": "The column's header.",
+                "required": true
+              },
+              "align": {
+                "type": "enum",
+                "values": [
+                  "start",
+                  "end"
+                ],
+                "description": "`end` for numbers, so that their digits line up. `start` unless set."
+              }
+            },
+            "required": true
+          },
+          "rows": {
+            "type": "list",
+            "item": {
+              "id": {
+                "type": "key",
+                "description": "Tells the row from the others.",
+                "required": true
+              },
+              "cells": {
+                "type": "strings",
+                "description": "The row's values, one for each column, in the columns' order.",
+                "required": true
+              }
+            },
+            "required": true
+          },
+          "sort": {
+            "type": "object",
+            "props": {
+              "column": {
+                "type": "key",
+                "description": "The `key` of the column the rows are sorted by.",
+                "required": true
+              },
+              "direction": {
+                "type": "enum",
+                "values": [
+                  "ascending",
+                  "descending"
+                ],
+                "required": true
+              }
+            },
+            "description": "The column the agent sorted the rows by, which the table shows. The agent sorts them."
+          },
+          "empty": {
+            "type": "string",
+            "description": "Said in the table while it has no rows."
+          },
+          "ascendingLabel": {
+            "type": "string",
+            "description": "Said after the name of a column sorted ascending, where the platform has no property for it."
+          },
+          "descendingLabel": {
+            "type": "string",
+            "description": "Said after the name of a column sorted descending."
+          }
+        }
+      }
+    },
+    {
       "name": "IconButton",
       "purpose": "A button that holds only an icon, in Button's variants, sizes and states. Use it where the icon is familiar and room is short.",
       "options": {
@@ -4280,6 +4440,18 @@
       "default": "No matches",
       "components": [
         "Combobox"
+      ]
+    },
+    "sortedAscending": {
+      "default": "Sorted ascending",
+      "components": [
+        "Table"
+      ]
+    },
+    "sortedDescending": {
+      "default": "Sorted descending",
+      "components": [
+        "Table"
       ]
     }
   }

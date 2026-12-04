@@ -12,5 +12,6 @@ export 'link.dart';
 export 'pagination.dart' show Pagination;
 export 'sections.dart';
 export 'slider.dart' show Slider;
+export 'table.dart' show SortDirection, Table, TableColumn, TableRow, TableSort;
 export 'text.dart';
 export 'theme.dart';

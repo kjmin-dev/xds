@@ -33,6 +33,8 @@ pub struct Labels {
     pub previous_page: SharedString,
     pub next_page: SharedString,
     pub no_matches: SharedString,
+    pub sorted_ascending: SharedString,
+    pub sorted_descending: SharedString,
 }
 
 /// The English labels. `labels` in design/components.json lists the same keys and defaults; the
@@ -54,6 +56,8 @@ impl Default for Labels {
             previous_page: "Previous page".into(),
             next_page: "Next page".into(),
             no_matches: "No matches".into(),
+            sorted_ascending: "Sorted ascending".into(),
+            sorted_descending: "Sorted descending".into(),
         }
     }
 }
@@ -109,6 +113,8 @@ mod tests {
             previous_page,
             next_page,
             no_matches,
+            sorted_ascending,
+            sorted_descending,
         } = Labels::default();
         let actual: BTreeMap<String, String> = [
             ("close", close),
@@ -125,6 +131,8 @@ mod tests {
             ("previousPage", previous_page),
             ("nextPage", next_page),
             ("noMatches", no_matches),
+            ("sortedAscending", sorted_ascending),
+            ("sortedDescending", sorted_descending),
         ]
         .into_iter()
         .map(|(key, label)| (key.to_owned(), label.to_string()))

@@ -202,6 +202,11 @@ const PAIRS: Pair[] = [
   ...on("pagination.text-current", ["pagination.background-current"], TEXT),
   ...on("pagination.border-current", ["pagination.background-current", ...SURFACES], PART),
   ...on("pagination.gap", SURFACES, TEXT),
+  ...on("table.text", ["table.background"], TEXT),
+  // The cell of an empty table.
+  ...on("text.secondary", ["table.background"], TEXT),
+  ...on("table.header-text", ["table.header-background"], TEXT),
+  ...on("table.header-text-hover", ["table.header-background"], TEXT),
   ...on("popover.title", ["popover.background"], TEXT),
   ...on("popover.text", ["popover.background"], TEXT),
   ...["tabs.text", "tabs.text-hover", "tabs.text-selected"].flatMap((text) =>

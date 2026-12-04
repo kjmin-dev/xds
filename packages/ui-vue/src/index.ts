@@ -66,6 +66,14 @@ export { default as Skeleton, type SkeletonProps } from "./Skeleton.vue";
 export { default as Slider, type SliderProps } from "./Slider.vue";
 export { default as Spinner, type SpinnerProps } from "./Spinner.vue";
 export { default as Switch, type SwitchProps } from "./Switch.vue";
+export {
+  type SortDirection,
+  default as Table,
+  type TableColumn,
+  type TableProps,
+  type TableRow,
+  type TableSort,
+} from "./Table.vue";
 export { default as Tabs, type TabsProps } from "./Tabs.vue";
 export { default as Text, type TextProps } from "./Text.vue";
 export { default as TextField, type TextFieldProps } from "./TextField.vue";

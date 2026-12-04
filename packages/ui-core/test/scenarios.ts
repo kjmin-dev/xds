@@ -5,6 +5,7 @@
 
 import type { DateRange } from "../src/date-range-picker.ts";
 import { builder, type Screen } from "../src/preview/model.ts";
+import type { TableSort } from "../src/table.ts";
 import { queueToast } from "../src/toast-queue.ts";
 
 /** The screens behavior.ts checks; SCREENS, at the end, says what each one draws. */
@@ -16,6 +17,7 @@ export type Scenario =
   | "link"
   | "breadcrumb"
   | "pagination"
+  | "table"
   | "menu"
   | "popover"
   | "select"
@@ -228,6 +230,50 @@ function pagination(): Screen {
       defaultValue: 8,
       previousLabel: "Back",
       nextLabel: "On",
+    }),
+  ]);
+}
+
+export const PLANETS = [
+  { id: "mercury", name: "Mercury", moons: 0 },
+  { id: "earth", name: "Earth", moons: 1 },
+  { id: "jupiter", name: "Jupiter", moons: 95 },
+] as const;
+
+export const NO_PLANETS = "No planets yet.";
+
+/**
+ * A table of planets whose sort the screen keeps and applies to the rows, as an app does, and
+ * an empty one.
+ */
+function table(): Screen {
+  const { ui, el, screen } = builder<{ sort: TableSort | undefined }>();
+  const rows = (sort: TableSort | undefined) => {
+    const sorted = [...PLANETS];
+    if (sort?.column === "moons") sorted.sort((a, b) => a.moons - b.moons);
+    if (sort?.column === "name") sorted.sort((a, b) => a.name.localeCompare(b.name));
+    if (sort?.direction === "descending") sorted.reverse();
+    return sorted.map((planet) => ({ id: planet.id, cells: [planet.name, String(planet.moons)] }));
+  };
+  return screen({ sort: undefined }, [
+    ui.Table({
+      label: "Planets",
+      columns: [
+        { key: "name", label: "Planet", sortable: true },
+        { key: "moons", label: "Moons", align: "end", sortable: true },
+      ],
+      rows: (state) => rows(state.sort),
+      sort: (state) => state.sort,
+      onSortChange: (_, sort) => ({ sort }),
+    }),
+    el("p", {}, "Sorted: ", (state) =>
+      state.sort ? `${state.sort.column} ${state.sort.direction}` : "none",
+    ),
+    ui.Table({
+      label: "Moons",
+      columns: [{ key: "name", label: "Moon" }],
+      rows: [],
+      empty: NO_PLANETS,
     }),
   ]);
 }
@@ -639,6 +685,7 @@ export const PART_NAMES = [
   "slider",
   "spinner",
   "switch",
+  "table",
   "tabs",
   "text",
   "text-field",
@@ -698,6 +745,12 @@ function parts(): Screen {
       items: [{ label: "Rename", onSelect: change }],
     }),
     ui.Pagination({ ...app("pagination"), count: 3, value: 1, onChange: change }),
+    ui.Table({
+      ...app("table"),
+      label: "Table",
+      columns: [{ key: "name", label: "Name" }],
+      rows: [{ id: "one", cells: ["One"] }],
+    }),
     ui.Popover({ ...app("popover"), title: "Popover", trigger: ui.Button({}, "Details") }),
     ui.ProgressBar({ ...app("progress-bar"), label: "Upload", value: 40 }),
     ui.RadioGroup({
@@ -833,6 +886,7 @@ export const SCREENS: Record<Scenario, Screen> = {
   link: link(),
   breadcrumb: breadcrumb(),
   pagination: pagination(),
+  table: table(),
   menu: menu(),
   popover: popover(),
   select: select(),

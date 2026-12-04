@@ -23,6 +23,8 @@ final class ComponentLabels {
     this.previousPage,
     this.nextPage,
     this.noMatches,
+    this.sortedAscending,
+    this.sortedDescending,
   });
 
   final String? close,
@@ -38,7 +40,9 @@ final class ComponentLabels {
       pagination,
       previousPage,
       nextPage,
-      noMatches;
+      noMatches,
+      sortedAscending,
+      sortedDescending;
 }
 
 /// The labels in effect, every one of them given: what [Labels.of] returns. `labels` in
@@ -61,6 +65,8 @@ final class BuiltInLabels {
     required this.previousPage,
     required this.nextPage,
     required this.noMatches,
+    required this.sortedAscending,
+    required this.sortedDescending,
   });
 
   static const english = BuiltInLabels(
@@ -78,6 +84,8 @@ final class BuiltInLabels {
     previousPage: 'Previous page',
     nextPage: 'Next page',
     noMatches: 'No matches',
+    sortedAscending: 'Sorted ascending',
+    sortedDescending: 'Sorted descending',
   );
 
   final String close,
@@ -93,7 +101,9 @@ final class BuiltInLabels {
       pagination,
       previousPage,
       nextPage,
-      noMatches;
+      noMatches,
+      sortedAscending,
+      sortedDescending;
 
   /// The labels by key, as the contract lists them.
   Map<String, String> toMap() => {
@@ -111,6 +121,8 @@ final class BuiltInLabels {
     'previousPage': previousPage,
     'nextPage': nextPage,
     'noMatches': noMatches,
+    'sortedAscending': sortedAscending,
+    'sortedDescending': sortedDescending,
   };
 
   /// These labels with every one [inner] gives in place of this one's.
@@ -129,6 +141,8 @@ final class BuiltInLabels {
     previousPage: inner.previousPage ?? previousPage,
     nextPage: inner.nextPage ?? nextPage,
     noMatches: inner.noMatches ?? noMatches,
+    sortedAscending: inner.sortedAscending ?? sortedAscending,
+    sortedDescending: inner.sortedDescending ?? sortedDescending,
   );
 }
 

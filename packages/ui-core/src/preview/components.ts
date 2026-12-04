@@ -42,6 +42,7 @@ import type { SkeletonBaseProps } from "../skeleton.ts";
 import type { SliderBaseProps } from "../slider.ts";
 import type { SpinnerBaseProps } from "../spinner.ts";
 import type { SwitchBaseProps } from "../switch.ts";
+import type { TableBaseProps, TableSort } from "../table.ts";
 import type { TabsBaseProps } from "../tabs.ts";
 import type { SearchFieldBaseProps, TextFieldBaseProps } from "../text-field.ts";
 import type { TextBaseProps } from "../text.ts";
@@ -116,6 +117,7 @@ interface Own<N> {
   Slider: SliderBaseProps & { onChange?: (value: number) => void };
   Spinner: SpinnerBaseProps;
   Switch: SwitchBaseProps & Focus & { onChange?: (checked: boolean) => void };
+  Table: TableBaseProps & { onSortChange?: (sort: TableSort) => void };
   Tabs: TabsBaseProps<string> & { onChange?: (value: string) => void };
   Text: TextBaseProps & { as?: keyof HTMLElementTagNameMap; class?: string; children: N };
   TextField: TextFieldBaseProps &

@@ -40,6 +40,7 @@ import {
   Slider,
   Spinner,
   Switch,
+  Table,
   Tabs,
   Text,
   TextField,
@@ -50,7 +51,7 @@ import {
   Tooltip,
 } from "../index.ts";
 
-type Table = { readonly [N in ComponentName]: Component<Components<Snippet>[N]> };
+type ComponentTable = { readonly [N in ComponentName]: Component<Components<Snippet>[N]> };
 
 /**
  * Every component the data can name, each taking the props the data gives it, with a snippet
@@ -97,6 +98,7 @@ const components = {
   Slider,
   Spinner,
   Switch,
+  Table,
   Tabs,
   Text,
   TextField,
@@ -105,14 +107,14 @@ const components = {
   Toast,
   ToastQueue,
   Tooltip,
-} satisfies Table;
+} satisfies ComponentTable;
 
 /**
  * The table under a type of its own: inferred, its type would name the class that Svelte gives
  * each component, which a declaration file cannot name, and the published package would ship
  * this module without one.
  */
-export const COMPONENTS: Table = components;
+export const COMPONENTS: ComponentTable = components;
 
 // `satisfies` checks the type of each prop a component takes against the data's, but lets a
 // component lack one (see Lacking). This names each component that lacks any, with the props it

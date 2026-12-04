@@ -67,6 +67,9 @@ import {
   TextField,
   type TextVariant,
   themed,
+  Table,
+  type TableColumn,
+  type TableSort,
   Thumbnail,
   type ThumbnailProps,
   TimePicker,
@@ -263,6 +266,65 @@ const CURRENCIES = [
 ] as const;
 
 /** Every ratio, and between them a picture, one that fails, a badge and progress. */
+// What the files table shows, and the values its rows are sorted by: the size in bytes and the
+// day as YYYY-MM-DD, beside the text of their cells. The same as the web preview's.
+const FILES = [
+  {
+    id: "brief",
+    name: "Project brief.pdf",
+    owner: "Ada Lovelace",
+    size: 2_400_000,
+    shownSize: "2.4 MB",
+    modified: "2026-03-10",
+    shownModified: "Mar 10, 2026",
+  },
+  {
+    id: "budget",
+    name: "Budget 2026.xlsx",
+    owner: "Grace Hopper",
+    size: 860_000,
+    shownSize: "860 KB",
+    modified: "2026-03-12",
+    shownModified: "Mar 12, 2026",
+  },
+  {
+    id: "logo",
+    name: "Logo.svg",
+    owner: "Ada Lovelace",
+    size: 48_000,
+    shownSize: "48 KB",
+    modified: "2026-02-27",
+    shownModified: "Feb 27, 2026",
+  },
+  {
+    id: "notes",
+    name: "Meeting notes.md",
+    owner: "Alan Turing",
+    size: 12_000,
+    shownSize: "12 KB",
+    modified: "2026-03-14",
+    shownModified: "Mar 14, 2026",
+  },
+] as const;
+
+const FILE_COLUMNS: TableColumn[] = [
+  { key: "name", label: "Name", sortable: true },
+  { key: "owner", label: "Owner" },
+  { key: "size", label: "Size", align: "end", sortable: true },
+  { key: "modified", label: "Modified", sortable: true },
+];
+
+/** The files in the order the sort asks for, which the app keeps: the table does not sort. */
+function fileRows(sort: TableSort) {
+  const key = sort.column as "name" | "size" | "modified";
+  const sorted = [...FILES].sort((a, b) => (a[key] < b[key] ? -1 : a[key] > b[key] ? 1 : 0));
+  if (sort.direction === "descending") sorted.reverse();
+  return sorted.map((file) => ({
+    id: file.id,
+    cells: [file.name, file.owner, file.shownSize, file.shownModified],
+  }));
+}
+
 const THUMBNAILS: ThumbnailProps[] = [
   { ratio: "16:9", src: PICTURE, alt: "A gradient from blue to violet" },
   { ratio: "1:1", src: BROKEN_PICTURE, alt: "A picture that fails to load" },
@@ -338,6 +400,10 @@ export default function Design() {
   const [starts, setStarts] = useState<IsoDate>();
   const [stay, setStay] = useState<DateRange>({ start: "2026-03-10", end: "2026-03-14" });
   const [leave, setLeave] = useState<DateRange>();
+  const [fileSort, setFileSort] = useState<TableSort>({
+    column: "modified",
+    direction: "descending",
+  });
   const [reminderTime, setReminderTime] = useState<IsoTime>("09:30");
   const [meetingTime, setMeetingTime] = useState<IsoTime>();
   const [volume, setVolume] = useState(40);
@@ -972,6 +1038,19 @@ export default function Design() {
     </Section>,
 
     <Section key="list" title="List">
+      <Table
+        label="Files"
+        columns={FILE_COLUMNS}
+        rows={fileRows(fileSort)}
+        sort={fileSort}
+        onSortChange={setFileSort}
+      />
+      <Table
+        label="Shared files"
+        columns={FILE_COLUMNS.map(({ key, label }) => ({ key, label }))}
+        rows={[]}
+        empty="Nothing has been shared with you yet."
+      />
       <Card flush>
         <ListRow
           leading={<Avatar name="Ada Lovelace" />}

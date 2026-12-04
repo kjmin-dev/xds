@@ -29,6 +29,7 @@ import {
   untrack,
 } from "solid-js";
 import {
+  // keep-sorted start
   Accordion,
   Avatar,
   AvatarStack,
@@ -45,12 +46,12 @@ import {
   DatePicker,
   DateRangePicker,
   Defaults,
-  Labels,
   Dialog,
   Divider,
   EmptyState,
   Icon,
   IconButton,
+  Labels,
   Link,
   ListRow,
   MediaCard,
@@ -77,6 +78,7 @@ import {
   Toast,
   ToastQueue,
   Tooltip,
+  // keep-sorted end
 } from "./index.ts";
 
 export { designPreview } from "@acme/ui-core/preview";
@@ -85,6 +87,7 @@ export { designPreview } from "@acme/ui-core/preview";
 // imported by name: a namespace import of the entry would put every component in the chunk
 // that the app's own screens load too.
 const COMPONENTS = {
+  // keep-sorted start
   Accordion,
   Avatar,
   AvatarStack,
@@ -101,12 +104,12 @@ const COMPONENTS = {
   DatePicker,
   DateRangePicker,
   Defaults,
-  Labels,
   Dialog,
   Divider,
   EmptyState,
   Icon,
   IconButton,
+  Labels,
   Link,
   ListRow,
   MediaCard,
@@ -133,6 +136,7 @@ const COMPONENTS = {
   Toast,
   ToastQueue,
   Tooltip,
+  // keep-sorted end
 } satisfies { [N in ComponentName]: Component<Components<Element>[N]> };
 
 // `satisfies` checks the type of each prop a component takes against the data's, but lets a

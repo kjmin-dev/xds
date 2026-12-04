@@ -1,0 +1,95 @@
+// Routes Maven Central requests through Google's official Maven Central mirror first, keeping
+// Maven Central and the Gradle Plugin Portal as fallbacks.
+//
+// Shared GitHub Actions runners hit HTTP 429 from repo.maven.apache.org, both directly from
+// mavenCentral() and indirectly when plugins.gradle.org redirects Maven Central artifacts there
+// (such as Kotlin's BOM inside Flutter's included Gradle build). CI and release jobs copy this
+// script into ~/.gradle/init.d/ so it applies to every Gradle invocation — including included
+// builds and Flutter's own Gradle build — without changing any project file or template.
+
+import org.gradle.api.artifacts.dsl.RepositoryHandler
+import org.gradle.api.artifacts.repositories.ArtifactRepository
+import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
+final String mirrorName = "GoogleMavenCentralMirror"
+final String mirrorUrl = "https://maven-central.storage-download.googleapis.com/maven2/"
+
+def hitsMavenCentral = { ArtifactRepository repo ->
+    if (!(repo instanceof MavenArtifactRepository) || repo.name == mirrorName) {
+        return false
+    }
+    def host = repo.url?.host?.toLowerCase(Locale.ROOT)
+    return host == "repo.maven.apache.org" ||
+        host == "repo1.maven.org" ||
+        host == "plugins.gradle.org"
+}
+
+def insertMirrorBefore = { RepositoryHandler repos, ArtifactRepository target ->
+    if (repos.findByName(mirrorName) != null) {
+        return
+    }
+    int index = repos.indexOf(target)
+    if (index < 0) {
+        return
+    }
+    def mirror = repos.maven {
+        name = mirrorName
+        url = mirrorUrl
+    }
+    repos.remove(mirror)
+    repos.add(index, mirror)
+}
+
+def ensureMirror = { RepositoryHandler repos ->
+    if (repos.findByName(mirrorName) != null) {
+        return
+    }
+    def target = repos.find(hitsMavenCentral)
+    if (target != null) {
+        insertMirrorBefore(repos, target)
+    }
+}
+
+def watchRepositories = { RepositoryHandler repos ->
+    repos.whenObjectAdded { ArtifactRepository repo ->
+        if (hitsMavenCentral(repo)) {
+            insertMirrorBefore(repos, repo)
+        }
+    }
+}
+
+gradle.beforeSettings { settings ->
+    watchRepositories(settings.pluginManagement.repositories)
+    watchRepositories(settings.dependencyResolutionManagement.repositories)
+}
+
+gradle.settingsEvaluated { settings ->
+    // Included builds that omit pluginManagement.repositories (such as Flutter's
+    // packages/flutter_tools/gradle) implicitly default to gradlePluginPortal() alone, whose
+    // Maven Central artifacts redirect to repo.maven.apache.org. Seed the mirror ahead of the
+    // portal so those artifacts resolve from Google's mirror first.
+    if (settings.pluginManagement.repositories.isEmpty()) {
+        settings.pluginManagement.repositories.maven {
+            name = mirrorName
+            url = mirrorUrl
+        }
+        settings.pluginManagement.repositories.gradlePluginPortal()
+    } else {
+        ensureMirror(settings.pluginManagement.repositories)
+    }
+    ensureMirror(settings.dependencyResolutionManagement.repositories)
+}
+
+gradle.beforeProject { project ->
+    watchRepositories(project.buildscript.repositories)
+    // Only reacts when a project adds a Maven Central / Plugin Portal repository of its own, so
+    // builds using RepositoriesMode.FAIL_ON_PROJECT_REPOS are left untouched.
+    watchRepositories(project.repositories)
+}
+
+gradle.afterProject { project ->
+    ensureMirror(project.buildscript.repositories)
+    if (!project.repositories.isEmpty()) {
+        ensureMirror(project.repositories)
+    }
+}

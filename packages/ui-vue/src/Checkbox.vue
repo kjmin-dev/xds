@@ -1,18 +1,18 @@
 <script setup lang="ts">
 // A choice that is applied later, with the form it belongs to. A native checkbox: the input is
 // hidden and the box is drawn beside it. Without `checked` it keeps its own state, from
-// `defaultChecked`.
+// `defaultChecked`. With `indeterminate` it shows a dash and is reported as mixed.
 import {
-  CHECKBOX_MARK,
   type CheckboxBaseProps,
   checkboxBoxClass,
   checkboxClass,
   checkboxLabelClass,
+  checkboxMark,
   checkboxMarkClass,
   classes,
   rootPart,
 } from "@acme/ui-core";
-import { useTemplateRef } from "vue";
+import { useTemplateRef, watchEffect } from "vue";
 import {
   focusable,
   formDefault,
@@ -29,6 +29,7 @@ export type CheckboxProps = Omit<CheckboxBaseProps, "aria-label"> & { ariaLabel?
 const {
   checked: given,
   defaultChecked = false,
+  indeterminate = false,
   label,
   ariaLabel,
   name,
@@ -55,9 +56,15 @@ const {
 );
 useFormReset(() => input.value, controlled, reset);
 defineExpose(focusable(() => input.value));
+// A property of the native input, with no attribute: it is what reports the box as mixed.
+watchEffect(() => {
+  if (input.value) input.value.indeterminate = indeterminate;
+});
 
 function change(event: Event) {
   const element = event.currentTarget as HTMLInputElement;
+  // A press clears it on the input; it stays until the app clears it.
+  element.indeterminate = indeterminate;
   set(element.checked);
   keepChecked(element, () => checked.value);
 }
@@ -81,7 +88,7 @@ function change(event: Event) {
     <span :class="checkboxBoxClass">
       <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" :class="checkboxMarkClass">
         <path
-          :d="CHECKBOX_MARK"
+          :d="checkboxMark(indeterminate)"
           stroke="currentColor"
           stroke-width="2"
           stroke-linecap="round"

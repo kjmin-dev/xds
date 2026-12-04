@@ -290,6 +290,7 @@ export const selection = () => [
     "checkbox",
     ui.Checkbox({ label: "Remember me", ...bind("agreed", "checked") }),
     ui.Checkbox({ checked: false, onChange: keep, label: "Unchecked" }),
+    ui.Checkbox({ checked: false, indeterminate: true, onChange: keep, label: "Some selected" }),
     ui.Checkbox({ checked: true, onChange: keep, label: "Locked", disabled: true }),
   ),
   row(

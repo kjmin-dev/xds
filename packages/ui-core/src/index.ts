@@ -86,11 +86,13 @@ export {
 } from "./toast-queue.ts";
 export { CARD_PARTS, type CardBaseProps, cardClass, cardMediaClass } from "./card.ts";
 export {
+  CHECKBOX_DASH,
   CHECKBOX_MARK,
   type CheckboxBaseProps,
   checkboxBoxClass,
   checkboxClass,
   checkboxLabelClass,
+  checkboxMark,
   checkboxMarkClass,
 } from "./checkbox.ts";
 export { type ChipBaseProps, chipClass, chipIcon } from "./chip.ts";

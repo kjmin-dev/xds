@@ -542,4 +542,26 @@ class ComponentBehaviorTest {
             scene.close()
         }
     }
+
+    @Test
+    fun anIndeterminateCheckboxReportsAPressAsChecked() {
+        val changes = mutableListOf<Boolean>()
+        var size = IntSize.Zero
+        val scene = render {
+            AcmeTheme(Mode.Light, Input.Pointer) {
+                Box(Modifier.onSizeChanged { size = it }) {
+                    Checkbox(false, { changes += it }, label = "All", indeterminate = true)
+                }
+            }
+        }
+        try {
+            val center = Offset(size.width / 2f, size.height / 2f)
+            scene.sendPointerEvent(PointerEventType.Press, center)
+            scene.sendPointerEvent(PointerEventType.Release, center)
+            scene.render().close()
+            assertEquals(listOf(true), changes)
+        } finally {
+            scene.close()
+        }
+    }
 }

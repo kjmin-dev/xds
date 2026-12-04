@@ -246,6 +246,12 @@ class _ComponentSpecimenState extends State<ComponentSpecimen> {
             onChanged: (value) => toggle(!value),
           ),
           Checkbox(
+            label: 'Some selected',
+            checked: false,
+            indeterminate: true,
+            onChanged: (_) {},
+          ),
+          Checkbox(
             label: 'Required',
             checked: true,
             disabled: true,

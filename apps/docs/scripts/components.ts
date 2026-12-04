@@ -441,14 +441,30 @@ export const COMPONENTS: Component[] = [
     slug: "checkbox",
     name: "Checkbox",
     summary: "Binary selection applied when a form is submitted.",
-    guidance: ["For settings that take effect immediately, use `Switch`."],
+    guidance: [
+      "For settings that take effect immediately, use `Switch`.",
+      "`indeterminate` shows a dash and reports the checkbox as mixed, for one that stands for a group of which some are checked. A press reports the opposite of `checked`, as always, and the app clears `indeterminate`: with `checked` left `false` under it, a press checks the whole group.",
+      "GPUI's checkbox has no mixed state, so it has no `indeterminate`.",
+    ],
     example: `import { Checkbox } from "@acme/ui";
 
-<Checkbox label="Remember me" checked={remember} onChange={setRemember} />`,
+<Checkbox label="Remember me" checked={remember} onChange={setRemember} />
+<Checkbox
+  label="All notifications"
+  checked={email && texts}
+  indeterminate={email !== texts}
+  onChange={(all) => { setEmail(all); setTexts(all); }}
+/>`,
     exampleLanguage: "tsx",
     props: [
       { name: "checked", type: "boolean", description: "Required." },
       { name: "onChange", type: "(checked: boolean) => void", description: "Required." },
+      {
+        name: "indeterminate",
+        type: "boolean",
+        description:
+          "Shows a dash and reports the checkbox as mixed. Defaults to `false`; the app clears it in `onChange`.",
+      },
       {
         name: "label",
         type: "string",

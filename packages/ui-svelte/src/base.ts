@@ -31,6 +31,7 @@ export {
   afterAnimations,
   buttonClass,
   type ComponentLabels,
+  createItemPropsCache,
   DEFAULT_LABELS,
   focusWithoutRing,
   type IconSize,

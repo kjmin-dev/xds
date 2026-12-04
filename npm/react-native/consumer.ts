@@ -39,6 +39,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
+import { runGradle } from "../../maven/downloads.ts";
 import { type Emulator, startEmulator, takeSame } from "../../maven/emulator.ts";
 import { decodePng, describeDifference, difference, isBlank } from "../../maven/png.ts";
 import { emitTypeScript } from "../../tools/design-build/src/emit.ts";
@@ -386,18 +387,17 @@ function checkJavaScript(app: App, expo: boolean) {
  * the Kotlin daemon, which stops with the last Gradle daemon that uses it (maven/consumer.ts).
  */
 function assemble(android: string, rebundle = false): string {
-  run(
-    join(android, "gradlew"),
-    [
-      ...(rebundle ? [":app:createBundleReleaseJsAndAssets", "--rerun"] : []),
-      ":app:assembleRelease",
-      `-PreactNativeArchitectures=${ABI}`,
-      "--no-daemon",
-      "--console=plain",
-      "--quiet",
-    ],
-    android,
-  );
+  const gradlew = join(android, "gradlew");
+  const args = [
+    ...(rebundle ? [":app:createBundleReleaseJsAndAssets", "--rerun"] : []),
+    ":app:assembleRelease",
+    `-PreactNativeArchitectures=${ABI}`,
+    "--no-daemon",
+    "--console=plain",
+    "--quiet",
+  ];
+  console.log(`  $ ${[gradlew, ...args].join(" ")}`);
+  runGradle(gradlew, args, android);
   return join(android, "app/build/outputs/apk/release/app-release.apk");
 }
 

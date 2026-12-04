@@ -21,6 +21,7 @@ import { releaseVersion } from "../npm/release-version.ts";
 import { emitKotlinTheme } from "../tools/design-build/src/emit.ts";
 import { loadModel } from "../tools/design-build/src/model.ts";
 import { listThemes } from "../tools/design-build/src/themes.ts";
+import { runGradle } from "./downloads.ts";
 
 export const root = resolve(import.meta.dirname, "..");
 const here = import.meta.dirname;
@@ -153,7 +154,7 @@ export async function buildLibrary(out: string, xds: string): Promise<string> {
     await writeFile(join(themes, file), source);
   }
 
-  run(
+  runGradle(
     gradlew(kotlin),
     [
       `:${ARTIFACT}:publishAllPublicationsToReleaseRepository`,

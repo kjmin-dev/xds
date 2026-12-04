@@ -31,6 +31,7 @@
     "docs/images",
     "flutter/ui/test/goldens",
     "docs/cli.md",
+    "docs/why-xds.md",
     "docs/library.md",
     "docs/a2ui.md",
     "docs/a2ui-react.md",

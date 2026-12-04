@@ -5,7 +5,7 @@ description: xds를 배포된 컴포넌트 라이브러리로 설치하거나 CL
 
 xds는 두 가지 방식으로 도입할 수 있습니다.
 
-- **라이브러리로 설치** — 기존 앱에 [웹](/ko/libraries/web/), [React Native](/ko/libraries/react-native/), [Compose Multiplatform](/ko/libraries/compose/), [GPUI](/ko/libraries/gpui/), [Flutter](/ko/libraries/flutter/)용 패키지를 설치해 사용합니다(React에서 에이전트 [A2UI](https://a2ui.org/) 화면을 그리는 [`@xds/a2ui-react`](/ko/libraries/a2ui-react/) 확장 포함). React 앱에서는 `xds eject`로 필요한 컴포넌트만 앱 소스로 복사하고 나머지는 패키지로 유지할 수도 있습니다. 커스터마이징 단계와 버전 정책은 [라이브러리로서의 xds](/ko/libraries/overview/)(영문)를 참고하세요.
+- **라이브러리로 설치** — 기존 앱에 [웹](/ko/libraries/web/), [React Native](/ko/libraries/react-native/), [Compose Multiplatform](/ko/libraries/compose/), [GPUI](/ko/libraries/gpui/), [Flutter](/ko/libraries/flutter/)용 패키지를 설치해 사용합니다(React에서 에이전트 [A2UI](https://a2ui.org/) 화면을 그리는 [`@xds/a2ui-react`](/ko/libraries/a2ui-react/) 확장 포함). 네 웹 라이브러리에서는 `xds eject`로 필요한 컴포넌트만 앱 소스로 복사하고 나머지는 패키지로 유지할 수도 있습니다. 커스터마이징 단계와 버전 정책은 [라이브러리로서의 xds](/ko/libraries/overview/)(영문)를 참고하세요.
 - **프로젝트 템플릿으로 시작** — `xds create`로 디자인 토큰, 컴포넌트 라이브러리, 선택한 타깃별 샘플 앱을 새 저장소에 복사해 코드를 직접 소유하고 수정합니다.
 
 ## 프로젝트 만들기
@@ -77,6 +77,7 @@ mise run check
 
 ## 다음 문서
 
+- [왜 xds인가](/ko/why-xds/) — 혼합 스택 활용 사례, 대안 비교, 검증 경계 (영문)
 - [라이브러리로서의 xds](/ko/libraries/overview/) — 스캐폴딩 없이 패키지 설치 및 커스터마이징 가이드 (영문)
 - [명령어](/ko/cli/commands/) — `xds` 명령어와 플래그 전체 레퍼런스 (영문)
 - [구조](/ko/design-system/overview/) — 토큰 계층과 컴포넌트 규격 (영문)

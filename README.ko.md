@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-크로스플랫폼 디자인 시스템 템플릿입니다. 단일 디자인 토큰 세트를 기반으로 클라이언트별 컴포넌트 라이브러리를 생성하며, 각 클라이언트에는 이를 사용하는 작은 앱이 포함되어 있습니다. 명령줄 도구(`xds`)를 사용하면 필요한 클라이언트만 선택해 새 프로젝트를 생성할 수 있습니다.
+**서로 다른 스택에, 하나의 디자인 시스템.** 웹은 React·Solid·Vue·Svelte, 모바일은 React Native·Compose·Flutter, 데스크톱은 Rust(GPUI)를 사용해도 같은 브랜드와 컴포넌트 규칙을 유지합니다. 기존 앱에 npm, Maven Central, crates.io, pub.dev에서 배포된 라이브러리를 설치하거나, `xds` CLI로 필요한 클라이언트만 골라 독립 저장소를 스캐폴딩할 수 있습니다. 공유 범위, 스택별 경계, 검증 기준은 [왜 xds인가](docs/why-xds.md)(영문)를 참고하세요.
 
 ![웹과 데스크톱 디자인 프리뷰](docs/images/overview.png)
 
@@ -26,6 +26,8 @@
 `acme`는 플레이스홀더 이름이며, `xds create` 실행 시 입력한 프로젝트 이름으로 치환됩니다.
 
 ## 시작하기
+
+xds는 기존 앱에 [배포된 라이브러리](docs/library.md)(영문)를 설치해 쓰거나, `xds` CLI로 새 프로젝트를 스캐폴딩하는 두 가지 방식으로 시작할 수 있습니다.
 
 ```sh
 xds create my-app

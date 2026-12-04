@@ -23,7 +23,7 @@ export function plainMarkdown(
     .replace(/^import .* from "(@astrojs\/starlight\/components|.*\.astro)";$/gm, "")
     .replace(/^The frame above shows .*$/gm, "")
     .replace(/^\{\/\*.*\*\/\}$/gm, "")
-    .replace(/^<(Demo|PhoneDemo|Platforms) .*\/>$/gm, "")
+    .replace(/^\s*<(Demo|PhoneDemo|Platforms) .*\/>$/gm, "")
     .replace(/^<div style="[^"]*"><iframe data-demo="[^"]*"[^>]*><\/iframe><\/div>$/gm, "")
     .replace(/^<\/?CardGrid>$/gm, "")
     .replace(

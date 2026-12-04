@@ -5,7 +5,7 @@ description: Use xds as published component libraries or scaffold a standalone p
 
 You can adopt xds in two ways:
 
-- **As a library** — Install the published component packages for an existing app on [Web](/libraries/web/), [React Native](/libraries/react-native/), [Compose Multiplatform](/libraries/compose/), [GPUI](/libraries/gpui/), or [Flutter](/libraries/flutter/) (plus [`@xds/a2ui-react`](/libraries/a2ui-react/) for [A2UI](https://a2ui.org/) agent surfaces on React). In React apps, `xds eject` can also copy individual components into your source tree while keeping the rest on the package. See [xds as a library](/libraries/overview/) for customization layers and versioning.
+- **As a library** — Install the published component packages for an existing app on [Web](/libraries/web/), [React Native](/libraries/react-native/), [Compose Multiplatform](/libraries/compose/), [GPUI](/libraries/gpui/), or [Flutter](/libraries/flutter/) (plus [`@xds/a2ui-react`](/libraries/a2ui-react/) for [A2UI](https://a2ui.org/) agent surfaces on React). On the four web libraries, `xds eject` can also copy individual components into your source tree while keeping the rest on the package. See [xds as a library](/libraries/overview/) for customization layers and versioning.
 - **As a project template** — Run `xds create` to copy the design tokens, component libraries, and starter apps for your chosen targets into a repository you own and edit directly.
 
 ## Create a project
@@ -77,6 +77,7 @@ Every starter app includes a design preview screen showing all tokens and compon
 
 ## Next steps
 
+- [Why xds](/why-xds/) — mixed-stack use cases, alternatives, and verification boundaries.
 - [xds as a library](/libraries/overview/) — install and customize published packages without scaffolding.
 - [Commands](/cli/commands/) — full reference for `xds` commands and flags.
 - [How it fits together](/design-system/overview/) — token tiers, platform architecture, and the component contract.

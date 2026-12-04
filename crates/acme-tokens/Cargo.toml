@@ -3,7 +3,8 @@ name = "acme-tokens"
 description = "Acme design tokens as Rust constants, generated from design/tokens."
 version.workspace = true
 edition.workspace = true
-rust-version.workspace = true
+# No dependencies and no APIs beyond the 2024 edition, so crates outside GPUI on older Rust can use it.
+rust-version = "1.85"
 publish.workspace = true
 
 [lints]

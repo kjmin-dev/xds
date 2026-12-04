@@ -1,0 +1,1 @@
+- **GPUI library** — `xds-tokens` now declares `rust-version = "1.85"` instead of inheriting the workspace's `1.100`, so crates outside GPUI on any Rust 2024 toolchain can depend on it. `xds-ui` stays on `1.100` alongside GPUI Kit, and CI checks `acme-tokens` against Rust 1.85.

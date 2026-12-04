@@ -607,10 +607,15 @@ jobs:
       - run: mise run check:library-compose -- --platforms desktop --xds target/debug/xds
 
   # GPUI draws the design preview with Metal, off screen. It builds its own CLI, for macOS.
+  # Runs after desktop when both are planned so a full run peaks at three macOS runners instead of
+  # five, avoiding GitHub's hosted macOS arm64 capacity drops.
   library-gpui:
     name: GPUI library (macOS)
-    needs: plan
-    if: contains(fromJSON(needs.plan.outputs.jobs), 'library-gpui')
+    needs: [plan, desktop]
+    if: >-
+      !cancelled() && needs.plan.result == 'success'
+      && (needs.desktop.result == 'success' || needs.desktop.result == 'skipped')
+      && contains(fromJSON(needs.plan.outputs.jobs), 'library-gpui')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -662,10 +667,14 @@ jobs:
       - run: mise run check:library-flutter -- --platforms render,android --xds target/debug/xds
 
   # SwiftUI renders the design preview in the iOS Simulator on macOS and builds its own CLI.
+  # Runs after swift when both are planned to keep peak macOS runner demand under capacity limits.
   library-swift:
     name: Swift library (macOS)
-    needs: plan
-    if: contains(fromJSON(needs.plan.outputs.jobs), 'library-swift')
+    needs: [plan, swift]
+    if: >-
+      !cancelled() && needs.plan.result == 'success'
+      && (needs.swift.result == 'success' || needs.swift.result == 'skipped')
+      && contains(fromJSON(needs.plan.outputs.jobs), 'library-swift')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7

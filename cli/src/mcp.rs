@@ -320,7 +320,9 @@ impl Server {
     fn export_theme(&self, Parameters(request): Parameters<ExportThemeRequest>) -> CallToolResult {
         let format = match request.format.as_deref().map(|name| {
             <Format as clap::ValueEnum>::from_str(name, true).map_err(|_| {
-                format!("no theme format \"{name}\": css, compose, react-native, gpui, flutter or swift")
+                format!(
+                    "no theme format \"{name}\": css, compose, react-native, gpui, flutter or swift"
+                )
             })
         }) {
             None => Format::Css,

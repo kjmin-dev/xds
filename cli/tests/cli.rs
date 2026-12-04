@@ -1198,7 +1198,10 @@ fn exports_a_theme_as_a_swift_file_for_the_library_or_a_project() {
         .arg(&theme));
     assert!(output.status.success(), "{stderr}");
     assert!(stdout.contains("\nimport XdsUI\n"), "{stdout}");
-    assert!(stdout.contains("\npublic let brandTheme = ThemeTokens(\n"), "{stdout}");
+    assert!(
+        stdout.contains("\npublic let brandTheme = ThemeTokens(\n"),
+        "{stdout}"
+    );
     assert!(stdout.contains("static let brand = brandTheme"), "{stdout}");
     assert!(!stdout.contains("acme"), "{stdout}");
 

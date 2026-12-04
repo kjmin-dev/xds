@@ -36,7 +36,7 @@
 import { execFileSync } from "node:child_process";
 import { copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { runGradle } from "../../maven/downloads.ts";
@@ -281,14 +281,37 @@ async function bareConsumer(
   };
   await writeJson(join(dir, "package.json"), manifest);
 
+  // The design screen at the app's root and its sections in design/, as the Expo app's
+  // app/design.tsx and src/design/ are laid out relative to each other.
   const mobile = join(project, "apps/mobile");
-  const design = toLibrary(await readFile(join(mobile, "app/design.tsx"), "utf8"))
-    .replace('from "expo-router";', 'from "./router";')
-    .replace('from "../src/GlassPreview.tsx";', 'from "./GlassPreview";');
-  if (design.includes("expo-router") || design.includes("GlassPreview.tsx")) {
-    throw new Error("design.tsx imports something this check does not stand in for");
+  const sections = (await readdir(join(mobile, "src/design"))).filter((name) =>
+    /\.tsx?$/.test(name),
+  );
+  const screen = [
+    { from: join(mobile, "app/design.tsx"), to: join(dir, "Design.tsx") },
+    ...sections.map((name) => ({
+      from: join(mobile, "src/design", name),
+      to: join(dir, "design", name),
+    })),
+  ];
+  // What the screen's files may import of their own: each other, and the two stand-ins below.
+  const known = new Set([
+    ...screen.map(({ to }) => to.replace(/\.tsx?$/, "")),
+    join(dir, "router"),
+    join(dir, "GlassPreview"),
+  ]);
+  await mkdir(join(dir, "design"), { recursive: true });
+  for (const { from, to } of screen) {
+    const text = toLibrary(await readFile(from, "utf8"))
+      .replace('from "expo-router";', 'from "./router";')
+      .replaceAll('from "../src/', 'from "./');
+    for (const [, path = ""] of text.matchAll(/from "(\.\.?\/[^"]+)"/g)) {
+      if (!known.has(join(dirname(to), path).replace(/\.tsx?$/, ""))) {
+        throw new Error(`${from} imports ${path}, which this check does not stand in for`);
+      }
+    }
+    await writeFile(to, text);
   }
-  await writeFile(join(dir, "Design.tsx"), design);
   // The two calls the screen makes to Expo Router: the address's query, and a screen option.
   await writeFile(
     join(dir, "router.tsx"),
@@ -410,7 +433,10 @@ function assemble(android: string, rebundle = false): string {
  */
 async function screens(project: string): Promise<{ name: string; query: string }[]> {
   const design = await readFile(join(project, "apps/mobile/app/design.tsx"), "utf8");
-  const keys = [...design.matchAll(/<Section key="([a-z-]+)"/g)].map((match) => match[1] ?? "");
+  // Each section is its own component, given its key where the screen lists them.
+  const keys = [...design.matchAll(/<[A-Z]\w*Section\s+key="([a-z-]+)"/g)].map(
+    (match) => match[1] ?? "",
+  );
   if (keys.length < 10)
     throw new Error("design.tsx lists its sections in a way this check does not read");
   return [

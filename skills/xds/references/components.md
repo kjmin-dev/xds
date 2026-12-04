@@ -19,7 +19,7 @@ These commands read the component contract in `design/components.json`.
 | `web-solid` | `packages/ui-solid/src/<Name>.tsx`, re-exported from `index.ts`; its prop types, classes, and CSS in `packages/ui-core/src` | the section's file in `packages/ui-core/src/preview/sections/`, shared by every web app; drawn by `packages/ui-solid/src/preview.tsx` |
 | `web-vue` | `packages/ui-vue/src/<Name>.vue`, re-exported from `index.ts`; its prop types, classes, and CSS in `packages/ui-core/src` | the section's file in `packages/ui-core/src/preview/sections/`, shared by every web app; drawn by `packages/ui-vue/src/preview.ts` |
 | `web-svelte` | `packages/ui-svelte/src/<Name>.svelte`, re-exported from `index.ts`; its prop types, classes, and CSS in `packages/ui-core/src` | the section's file in `packages/ui-core/src/preview/sections/`, shared by every web app; drawn by `packages/ui-svelte/src/preview/` |
-| `mobile-react-native` | `packages/ui-native/src/<Name>.tsx`, re-exported from `index.ts` | `apps/mobile/app/design.tsx` |
+| `mobile-react-native` | `packages/ui-native/src/<Name>.tsx`, re-exported from `index.ts` | The section's file in `apps/mobile/src/design` (`ControlsSection.tsx`); a new section is listed in `apps/mobile/app/design.tsx` |
 | `desktop-gpui` | `crates/acme-ui/src/components.rs` or `controls.rs`, re-exported from `lib.rs` | The section's module in `crates/acme-ui/src/preview/` (`controls.rs`), with the state it keeps in that module's `State`; a new section is also added to `preview.rs` |
 | `kotlin-compose` | `kotlin/ui/src/commonMain/kotlin/acme/ui/<Name>.kt` | The section's `DesignPreview<Section>.kt` in the same directory (`DesignPreviewControls.kt`); a new section is also added to the list in `DesignPreview.kt` |
 

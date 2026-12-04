@@ -2,28 +2,14 @@
 
 use std::fs;
 use std::path::Path;
-use std::process::{Command, Output, Stdio};
+use std::process::Stdio;
+
+mod common;
+use common::{run, xds};
 
 use serde_json::Value;
 
 use tempfile::TempDir;
-
-fn xds() -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_xds"));
-    command
-        .stdin(Stdio::null())
-        .env_remove("NO_COLOR")
-        .env_remove("FORCE_COLOR")
-        .env_remove("CLICOLOR_FORCE");
-    command
-}
-
-fn run(command: &mut Command) -> (Output, String, String) {
-    let output = command.output().expect("xds starts");
-    let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
-    let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
-    (output, stdout, stderr)
-}
 
 fn is_empty(directory: &Path) -> bool {
     !directory.exists() || directory.read_dir().expect("a directory").next().is_none()
@@ -45,6 +31,8 @@ fn every_command_has_help() {
         vec!["create", "--help"],
         vec!["add", "--help"],
         vec!["remove", "--help"],
+        vec!["upgrade", "--help"],
+        vec!["diff", "--help"],
         vec!["theme", "--help"],
         vec!["check-theme", "--help"],
         vec!["export-theme", "--help"],
@@ -628,7 +616,8 @@ fn mcp_serves_the_tools_over_stdio() {
             "list",
             "remove",
             "theme",
-            "tokens"
+            "tokens",
+            "upgrade"
         ]
     );
 

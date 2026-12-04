@@ -40,6 +40,16 @@ xds remove desktop-gpui --json
 
 It deletes the files only that client had, as long as the project has not changed them; a changed file stays and is listed in `kept`. Shared files are rewritten without the client's lines, or get a `<file>.xds-new` beside them (`conflicts`) when the project changed them. A web target cannot go while a desktop shell runs it.
 
+## Upgrade to a newer xds
+
+```sh
+xds diff --name-only --json
+xds upgrade --dry-run --json
+xds upgrade --json
+```
+
+It compares the project with what the version in `.xds.json` (`xds`) and this version write for it. A file the project did not change takes the new version (`updated`, `added`, `deleted`); a file both changed keeps the project's, with the new version beside it as `<file>.xds-new` (`conflicts`); a file the new version no longer writes but the project changed stays (`kept`). The older version's binary is downloaded from its GitHub release; offline, pass it with `--from <binary>`. Afterwards run `mise install`, `pnpm install` and `mise run tokens`, and merge the `.xds-new` files.
+
 ## Switch the theme
 
 ```sh

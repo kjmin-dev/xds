@@ -100,6 +100,26 @@ export function describeSelect(mount: Mount) {
       expect(changes).toEqual([]);
     });
 
+    test("the pointer moves the highlight from option to option, and a press chooses", async () => {
+      await mount("select");
+      const country = selectField("Country");
+      await country.click();
+      const list = page.getByRole("listbox");
+      const option = (name: string) => list.getByRole("option", { name });
+      // Each option is drawn again only when it changes, so each handler here comes from an
+      // earlier draw than the last: it must still do what a new one would.
+      for (const name of ["Canada", "France", "Canada", "Korea"]) {
+        await option(name).hover();
+        await expect.element(option(name)).toHaveAttribute("data-highlighted");
+      }
+      await expect.element(option("Canada")).not.toHaveAttribute("data-highlighted");
+      await userEvent.keyboard("{ArrowUp}");
+      await expect.poll(() => isFocused(option("Japan"))).toBe(true);
+      await option("France").click();
+      await expect.element(list).not.toBeInTheDocument();
+      await expect.element(country).toHaveTextContent("France");
+    });
+
     test("Escape closes the list without choosing", async () => {
       await mount("select");
       const plan = selectField("Plan");

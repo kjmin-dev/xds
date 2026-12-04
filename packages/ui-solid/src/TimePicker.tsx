@@ -22,6 +22,7 @@ import { modalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
 import { type RootProps, rootAttributes, withStyle } from "./root.ts";
+import { createItemProps } from "./rows.ts";
 
 export type { IsoTime } from "@acme/ui-core";
 
@@ -198,21 +199,23 @@ export function TimePicker(props: TimePickerProps) {
           >
             <div {...api().getListProps()} class="acme-time-picker__list">
               <For each={collection().items}>
-                {(option) => (
-                  <div {...api().getItemProps({ item: option })} class="acme-time-picker__item">
-                    <span class="acme-time-picker__item-words">
-                      <span
-                        {...api().getItemTextProps({ item: option })}
-                        class="acme-time-picker__item-label"
-                      >
-                        {option.label}
+                {(option) => {
+                  const itemProps = createItemProps(() => api().getItemProps({ item: option }));
+                  const textProps = createItemProps(() => api().getItemTextProps({ item: option }));
+                  const selected = createMemo(() => api().getItemState({ item: option }).selected);
+                  return (
+                    <div {...itemProps()} class="acme-time-picker__item">
+                      <span class="acme-time-picker__item-words">
+                        <span {...textProps()} class="acme-time-picker__item-label">
+                          {option.label}
+                        </span>
                       </span>
-                    </span>
-                    <Show when={api().getItemState({ item: option }).selected}>
-                      <Icon name="check" size="sm" />
-                    </Show>
-                  </div>
-                )}
+                      <Show when={selected()}>
+                        <Icon name="check" size="sm" />
+                      </Show>
+                    </div>
+                  );
+                }}
               </For>
             </div>
           </div>

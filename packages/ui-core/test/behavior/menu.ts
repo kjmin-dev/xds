@@ -39,6 +39,22 @@ export function describeMenu(mount: Mount) {
       expect(changes).toEqual([]);
     });
 
+    test("the pointer moves the highlight from item to item, and a press chooses", async () => {
+      await mount("menu");
+      await page.getByRole("button", { name: "Actions" }).click();
+      const item = (name: string) => page.getByRole("menuitem", { name });
+      // Each item is drawn again only when it changes, so each handler here comes from an
+      // earlier draw than the last: it must still do what a new one would.
+      for (const name of ["Rename", "Duplicate", "Rename", "Delete"]) {
+        await item(name).hover();
+        await expect.element(item(name)).toHaveAttribute("data-highlighted");
+      }
+      await expect.element(item("Rename")).not.toHaveAttribute("data-highlighted");
+      await item("Duplicate").click();
+      await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+      await expect.element(page.getByText("Chose Duplicate.")).toBeVisible();
+    });
+
     test("the arrow keys pass over a disabled item, and Escape returns focus", async () => {
       await mount("menu");
       const trigger = page.getByRole("button", { name: "Actions" });

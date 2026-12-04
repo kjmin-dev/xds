@@ -180,6 +180,7 @@ export {
 } from "./progress-bar.ts";
 export type { RadioGroupBaseProps, RadioOption } from "./radio-group.ts";
 export { isControlled, onFormReset, type RootAttributes, rootAttributes } from "./root.ts";
+export { createItemPropsCache, sameItemProps, sameRowProps } from "./rows.ts";
 export { SECTION_HEADER_PARTS, type SectionHeaderBaseProps } from "./section-header.ts";
 export {
   type SegmentedControlBaseProps,

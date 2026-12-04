@@ -8,11 +8,12 @@ import {
   readCssPx,
   rootAttributes,
   type SelectOption,
+  sameRowProps,
   selectOptionIds,
 } from "@acme/ui-core";
 import * as combobox from "@zag-js/combobox";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
-import { useId, useMemo, useRef, useState } from "react";
+import { type HTMLAttributes, memo, useId, useMemo, useRef, useState } from "react";
 import { useControllable, useFormReset } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
@@ -167,31 +168,15 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
                 {shown.map((option, index) => {
                   const ids = selectOptionIds(id, index);
                   return (
-                    <div
+                    <ComboboxRow
                       key={option.value}
-                      {...api.getItemProps({ item: option })}
-                      aria-labelledby={ids.label}
-                      aria-describedby={option.description ? ids.description : undefined}
-                      className={PARTS.item}
-                    >
-                      <span className={PARTS.itemWords}>
-                        <span
-                          {...api.getItemTextProps({ item: option })}
-                          id={ids.label}
-                          className={PARTS.itemLabel}
-                        >
-                          {option.label}
-                        </span>
-                        {option.description && (
-                          <span id={ids.description} className={PARTS.itemDescription}>
-                            {option.description}
-                          </span>
-                        )}
-                      </span>
-                      {api.getItemState({ item: option }).selected && (
-                        <Icon name="check" size="sm" />
-                      )}
-                    </div>
+                      option={option}
+                      labelId={ids.label}
+                      descriptionId={ids.description}
+                      itemProps={api.getItemProps({ item: option })}
+                      textProps={api.getItemTextProps({ item: option })}
+                      selected={api.getItemState({ item: option }).selected}
+                    />
                   );
                 })}
               </div>
@@ -202,3 +187,37 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
     </div>
   );
 }
+
+type ComboboxRowProps = {
+  option: SelectOption<string>;
+  labelId: string;
+  descriptionId: string;
+  itemProps: HTMLAttributes<HTMLElement>;
+  textProps: HTMLAttributes<HTMLElement>;
+  selected: boolean;
+};
+
+/** One option of the list, drawn again only when what it shows changes (`sameRowProps`). */
+const ComboboxRow = memo((props: ComboboxRowProps) => {
+  const { option, labelId, descriptionId, itemProps, textProps, selected } = props;
+  return (
+    <div
+      {...itemProps}
+      aria-labelledby={labelId}
+      aria-describedby={option.description ? descriptionId : undefined}
+      className={PARTS.item}
+    >
+      <span className={PARTS.itemWords}>
+        <span {...textProps} id={labelId} className={PARTS.itemLabel}>
+          {option.label}
+        </span>
+        {option.description && (
+          <span id={descriptionId} className={PARTS.itemDescription}>
+            {option.description}
+          </span>
+        )}
+      </span>
+      {selected && <Icon name="check" size="sm" />}
+    </div>
+  );
+}, sameRowProps);

@@ -32,6 +32,7 @@
   import { space } from "@acme/tokens";
   import {
     classes,
+    createItemPropsCache,
     keepListKeys,
     orderedValues,
     readCssPx,
@@ -127,6 +128,9 @@
     },
   }));
   const api = $derived(select.connect(service, normalizeProps));
+  // The rows' props as they last were while they draw the same, so that a step of the highlight
+  // sets the attributes and the handlers of the two rows it moves between, not of every row.
+  const keep = createItemPropsCache();
   // Zag's key handlers read whether a search by typing is under way when the field renders, and
   // a search ends on a timer, which renders nothing: long after a search, Space would still
   // search for a space instead of opening the list or choosing. A handler taken from the
@@ -241,14 +245,14 @@
             {@const ids = selectOptionIds(id, index)}
             <!-- Named by its label alone, as the field shows it; the help line describes it. -->
             <div
-              {...api.getItemProps({ item: option })}
+              {...keep(`item:${option.value}`, api.getItemProps({ item: option }))}
               aria-labelledby={ids.label}
               aria-describedby={option.description ? ids.description : undefined}
               class="acme-select__item"
             >
               <span class="acme-select__item-words">
                 <span
-                  {...api.getItemTextProps({ item: option })}
+                  {...keep(`text:${option.value}`, api.getItemTextProps({ item: option }))}
                   id={ids.label}
                   class="acme-select__item-label">{option.label}</span
                 >

@@ -1,3 +1,4 @@
+// keep-sorted start
 export 'avatars.dart';
 export 'badges.dart';
 export 'breadcrumb.dart';
@@ -15,3 +16,5 @@ export 'slider.dart' show Slider;
 export 'table.dart' show SortDirection, Table, TableColumn, TableRow, TableSort;
 export 'text.dart';
 export 'theme.dart';
+
+// keep-sorted end

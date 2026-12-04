@@ -63,6 +63,7 @@ type Action = { label: string; onPress: () => void };
 export type Controlled = "value" | "checked" | "expanded";
 
 interface Own<N> {
+  // keep-sorted start block=yes
   Accordion: AccordionBaseProps & {
     items: readonly (AccordionItemBase & { content: string })[];
     onChange: (expanded: string[]) => void;
@@ -83,6 +84,7 @@ interface Own<N> {
   Checkbox: CheckboxBaseProps & Focus & { onChange?: (checked: boolean) => void };
   Chip: ChipBaseProps & { onPress?: () => void };
   ChipBar: ChipBarBaseProps & { children: N };
+  Combobox: ComboboxBaseProps & { onChange?: (value: string) => void };
   CountBadge: CountBadgeBaseProps & { children?: N };
   DatePicker: DatePickerBaseProps & { onChange: (value: IsoDate) => void };
   DateRangePicker: DateRangePickerBaseProps & { onChange: (value: DateRange) => void };
@@ -106,8 +108,6 @@ interface Own<N> {
     };
   SectionHeader: SectionHeaderBaseProps & { action?: Action };
   SegmentedControl: SegmentedControlBaseProps<string> & { onChange?: (value: string) => void };
-  Combobox: ComboboxBaseProps & { onChange?: (value: string) => void };
-  TimePicker: TimePickerBaseProps & { onChange?: (value: IsoTime) => void };
   Select: SelectBaseProps & {
     onChange?: (value: string) => void;
     onValuesChange?: (values: string[]) => void;
@@ -127,6 +127,7 @@ interface Own<N> {
       trailing?: N;
     };
   Thumbnail: ThumbnailBaseProps;
+  TimePicker: TimePickerBaseProps & { onChange?: (value: IsoTime) => void };
   Toast: ToastBaseProps & { onClose: () => void };
   // The data's toasts have no action: an action's handler would be a function in the state.
   ToastQueue: Omit<ToastQueueBaseProps, "toasts"> & {
@@ -134,6 +135,7 @@ interface Own<N> {
     onClose: (id: QueuedToast["id"]) => void;
   };
   Tooltip: TooltipBaseProps & { children: N };
+  // keep-sorted end
 }
 
 /**
@@ -177,6 +179,7 @@ export type NodeProp<N extends ComponentName> = {
  * text that follows the state, as well as a node.
  */
 export const NODE_PROPS = {
+  // keep-sorted start
   Card: ["actions", "media"],
   Dialog: ["actions"],
   EmptyState: ["action"],
@@ -186,6 +189,7 @@ export const NODE_PROPS = {
   Popover: ["trigger"],
   Sidebar: ["header", "footer"],
   TextField: ["leading", "trailing"],
+  // keep-sorted end
 } as const satisfies {
   readonly [
     N in ComponentName as [NodeProp<N>] extends [never] ? never : N

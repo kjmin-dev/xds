@@ -18,6 +18,19 @@ test("the built-in labels are the contract's, with its defaults", () => {
   assert.deepEqual({ ...DEFAULT_LABELS }, expected);
 });
 
+test("the contract lists the labels in alphabetical order", () => {
+  const contract = JSON.parse(
+    readFileSync(join(import.meta.dirname, "../../../design/components.json"), "utf8"),
+  ) as Contract;
+  const keys = Object.keys(contract.labels).filter((key) => !key.startsWith("$"));
+  // Sorted, two changes that each add a label add it in different places, not both at the end.
+  assert.deepEqual(
+    keys,
+    keys.toSorted(),
+    "keep the keys of `labels` in design/components.json in alphabetical order",
+  );
+});
+
 test("an inner provider replaces only the labels it names", () => {
   const outer = mergeLabels(DEFAULT_LABELS, { close: "닫기", back: "뒤로" });
   const inner = mergeLabels(outer, { back: "이전", clear: undefined });

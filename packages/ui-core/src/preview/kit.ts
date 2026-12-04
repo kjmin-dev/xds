@@ -7,72 +7,75 @@ import { builder, type Child } from "./model.ts";
 
 /** Every value the design preview's controls hold, by slot. */
 export type DesignState = {
-  theme: string | undefined;
-  // Buttons
-  liked: boolean;
-  saved: boolean;
-  pinned: boolean;
-  // Typography
-  linked: string;
-  // Text fields
-  email: string;
-  query: string;
-  secret: string;
-  revealed: boolean;
-  notes: string;
-  bio: string;
-  search: string;
-  submitted: string;
-  // Selection. `notifications` is also the switch in the List section: the same setting.
-  notifications: boolean;
+  // One slot to a line, sorted: the sections add theirs here without touching each other's.
+  // keep-sorted start block=yes
   agreed: boolean;
-  view: string;
-  delivery: string;
-  shirt: string | undefined;
-  // Controls
-  plan: string;
-  country: string | undefined;
-  timeZone: string | undefined;
-  reminderDays: readonly string[];
-  city: string | undefined;
-  volume: number;
-  fontSize: number;
-  dueDate: string;
-  startDate: string | undefined;
-  reminderTime: string | undefined;
-  meetingTime: string | undefined;
-  stay: DateRange;
-  leave: DateRange | undefined;
-  // Chips, Tabs, Navigation, Banners, Card, Media, Sidebar, Accordion
-  filters: readonly string[];
-  page: string;
-  results: number;
-  // List
-  fileSort: TableSort;
-  dismissed: boolean;
-  picked: boolean;
-  opened: string;
-  place: string;
-  question: readonly string[];
-  preferences: readonly string[];
-  // Menu, Popover, Dialog, Toast
-  chosen: string;
-  density: string;
-  sharing: boolean;
-  confirming: boolean;
-  asking: boolean;
-  copyName: string;
-  toast: boolean;
-  /** The toasts the queue shows in turn, and how many reports have been archived. */
-  queued: readonly Omit<QueuedToast, "action">[];
+  // How many reports the Toast section's queue has archived.
   archived: number;
+  asking: boolean;
+  bio: string;
+  chosen: string;
+  city: string | undefined;
+  confirming: boolean;
+  copyName: string;
+  country: string | undefined;
   deleted: boolean;
+  delivery: string;
+  density: string;
+  dismissed: boolean;
+  dueDate: string;
+  email: string;
+  fileSort: TableSort;
+  filters: readonly string[];
+  fontSize: number;
+  leave: DateRange | undefined;
+  liked: boolean;
+  linked: string;
+  meetingTime: string | undefined;
+  notes: string;
+  // Also the switch in the List section: the same setting.
+  notifications: boolean;
+  opened: string;
+  page: string;
+  picked: boolean;
+  pinned: boolean;
+  place: string;
+  plan: string;
+  preferences: readonly string[];
+  query: string;
+  question: readonly string[];
+  // The toasts the queue shows in turn.
+  queued: readonly Omit<QueuedToast, "action">[];
+  reminderDays: readonly string[];
+  reminderTime: string | undefined;
+  results: number;
+  revealed: boolean;
+  saved: boolean;
+  search: string;
+  secret: string;
+  sharing: boolean;
+  shirt: string | undefined;
+  startDate: string | undefined;
+  stay: DateRange;
+  submitted: string;
+  theme: string | undefined;
+  timeZone: string | undefined;
+  toast: boolean;
+  view: string;
+  volume: number;
+  // keep-sorted end
 };
 
 export const { ui, el, show, bind, screen } = builder<DesignState>();
 
 /** The callback of a control that shows a value it does not take changes to. */
 export const keep = () => undefined;
+
+/** The callback of a toggle, which flips its slot. */
+export const toggle =
+  (key: "liked" | "saved" | "pinned" | "revealed" | "picked") => (state: DesignState) => ({
+    [key]: !state[key],
+  });
 
 /** A labelled row of examples. */
 export const row = (label: string, ...children: Child<DesignState>[]) =>

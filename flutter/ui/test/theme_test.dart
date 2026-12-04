@@ -257,6 +257,23 @@ void main() {
     });
   });
 
+  test('the contract lists the labels in alphabetical order', () {
+    final contract = jsonDecode(
+      File('../../design/components.json').readAsStringSync(),
+    ) as Map<String, Object?>;
+    final labels = contract['labels']! as Map<String, Object?>;
+    final keys = [
+      for (final key in labels.keys)
+        if (!key.startsWith(r'$')) key,
+    ];
+    // Sorted, two changes that each add a label add it in different places, not both at the end.
+    expect(
+      keys,
+      [...keys]..sort(),
+      reason: 'keep the keys of `labels` in design/components.json in alphabetical order',
+    );
+  });
+
   testWidgets('a component names its parts with the closest Labels', (
     tester,
   ) async {

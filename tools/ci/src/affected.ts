@@ -139,6 +139,11 @@ export const RULES: Record<string, Need[] | typeof ALL> = {
   "README.md": ["docs"],
   "README.ko.md": ["docs"],
   "CHANGELOG.md": ["docs"],
+  // The generated job checks the changelog's waiting entries, and the lists' order, on every
+  // change; the js job runs the tests of the tools that do it.
+  changes: [],
+  "tools/keep-sorted.ts": [],
+  "tools/repo": ["js"],
   "CONTRIBUTING.md": ["docs"],
   "tools/deploy": ["js"],
   // npm/release-train.test.ts holds its jobs to the channels of npm/channels.ts.

@@ -5,7 +5,7 @@ import 'dart:ui' show FramePhase, FrameTiming;
 
 import '../../acme_ui.dart';
 import '../glass.dart' show GlassPreviewOverride, glassBlurEnabled;
-import 'specimen.dart' show previewTabs;
+import 'shared.dart' show previewTabs;
 
 /// A fixed backdrop makes the device tiers and their frame timings comparable.
 class GlassPreview extends StatefulWidget {

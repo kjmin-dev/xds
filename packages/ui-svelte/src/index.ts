@@ -7,7 +7,7 @@
 // the Compose ones under kotlin/ui. All of them take the same variants, sizes and tones, and draw
 // them from the same design tokens.
 
-export type { IconName, IconSize, TextTone, TextVariant } from "@acme/ui-core";
+// keep-sorted start block=yes by_regex=['from "([^"]+)"']
 export { default as Accordion, type AccordionItem, type AccordionProps } from "./Accordion.svelte";
 export { default as Avatar, type AvatarProps, type AvatarSize } from "./Avatar.svelte";
 export { default as AvatarStack, type AvatarStackProps } from "./AvatarStack.svelte";
@@ -18,8 +18,6 @@ export {
   type BreadcrumbProps,
   default as Breadcrumb,
 } from "./Breadcrumb.svelte";
-export { default as Pagination, type PaginationProps } from "./Pagination.svelte";
-export { default as Popover, type PopoverProps } from "./Popover.svelte";
 export {
   default as Button,
   type ButtonProps,
@@ -49,9 +47,10 @@ export { default as Link, type LinkProps } from "./Link.svelte";
 export { default as ListRow, type ListRowProps } from "./ListRow.svelte";
 export { default as MediaCard, type MediaCardProps } from "./MediaCard.svelte";
 export { default as Menu, type MenuItem, type MenuProps } from "./Menu.svelte";
+export { default as Pagination, type PaginationProps } from "./Pagination.svelte";
+export { default as Popover, type PopoverProps } from "./Popover.svelte";
 export { default as ProgressBar, type ProgressBarProps } from "./ProgressBar.svelte";
 export { default as RadioGroup, type RadioGroupProps, type RadioOption } from "./RadioGroup.svelte";
-export type { RootProps } from "./root.ts";
 export { default as SearchField, type SearchFieldProps } from "./SearchField.svelte";
 export { default as SectionHeader, type SectionHeaderProps } from "./SectionHeader.svelte";
 export { default as SegmentedControl, type SegmentedControlProps } from "./SegmentedControl.svelte";
@@ -81,5 +80,8 @@ export { default as Thumbnail, type ThumbnailProps, type ThumbnailRatio } from "
 export { type IsoTime, default as TimePicker, type TimePickerProps } from "./TimePicker.svelte";
 export { default as Toast, type ToastProps } from "./Toast.svelte";
 export { default as ToastQueue, type ToastQueueProps } from "./ToastQueue.svelte";
-export { type QueuedToast, queueToast } from "@acme/ui-core";
 export { default as Tooltip, type TooltipProps } from "./Tooltip.svelte";
+export type { RootProps } from "./root.ts";
+export type { IconName, IconSize, TextTone, TextVariant } from "@acme/ui-core";
+export { type QueuedToast, queueToast } from "@acme/ui-core";
+// keep-sorted end

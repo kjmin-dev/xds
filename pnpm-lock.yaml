@@ -1263,6 +1263,15 @@ importers:
         specifier: 'catalog:'
         version: 0.25.0-ts7.1.0-beta
 
+  tools/repo:
+    devDependencies:
+      '@types/node':
+        specifier: ^26.0.0
+        version: 26.6.6
+      tsrs:
+        specifier: 'catalog:'
+        version: 0.25.0-ts7.1.0-beta
+
 packages:
 
   2g@1.0.1:

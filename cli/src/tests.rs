@@ -45,6 +45,8 @@ const TEMPLATE_ONLY_PATHS: &[&str] = &[
     "README.ko.md",
     "CONTRIBUTING.md",
     "CHANGELOG.md",
+    "changes",
+    "tools/repo",
     "skills",
     ".claude-plugin",
     "LICENSE",
@@ -459,7 +461,9 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
             .keys()
             .map(String::as_str)
             .collect();
-        let mut expected_tools = BTreeSet::from(["node", "actionlint"]);
+        // Every project lints its workflows and keeps its marked lists sorted.
+        let mut expected_tools =
+            BTreeSet::from(["node", "actionlint", "github:google/keep-sorted"]);
         if js {
             expected_tools.insert("pnpm");
         }
@@ -530,7 +534,7 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
         if has(FLUTTER) {
             expected_checks.push("//flutter:check");
         }
-        expected_checks.push("check:workflows");
+        expected_checks.extend(["check:workflows", "check:sorted"]);
         assert_eq!(checks, expected_checks, "{selected:?}");
         for check in checks.iter().filter(|check| !check.starts_with("//")) {
             assert!(

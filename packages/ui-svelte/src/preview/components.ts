@@ -1,6 +1,7 @@
 import type { ComponentName, Components, Lacking } from "@acme/ui-core/preview";
 import type { Component, Snippet } from "svelte";
 import {
+  // keep-sorted start
   Accordion,
   Avatar,
   AvatarStack,
@@ -17,12 +18,12 @@ import {
   DatePicker,
   DateRangePicker,
   Defaults,
-  Labels,
   Dialog,
   Divider,
   EmptyState,
   Icon,
   IconButton,
+  Labels,
   Link,
   ListRow,
   MediaCard,
@@ -49,6 +50,7 @@ import {
   Toast,
   ToastQueue,
   Tooltip,
+  // keep-sorted end
 } from "../index.ts";
 
 type ComponentTable = { readonly [N in ComponentName]: Component<Components<Snippet>[N]> };
@@ -59,6 +61,7 @@ type ComponentTable = { readonly [N in ComponentName]: Component<Components<Snip
  * component in the chunk that the app's own screens load too.
  */
 const components = {
+  // keep-sorted start
   Accordion,
   Avatar,
   AvatarStack,
@@ -75,12 +78,12 @@ const components = {
   DatePicker,
   DateRangePicker,
   Defaults,
-  Labels,
   Dialog,
   Divider,
   EmptyState,
   Icon,
   IconButton,
+  Labels,
   Link,
   ListRow,
   MediaCard,
@@ -107,6 +110,7 @@ const components = {
   Toast,
   ToastQueue,
   Tooltip,
+  // keep-sorted end
 } satisfies ComponentTable;
 
 /**

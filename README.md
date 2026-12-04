@@ -92,7 +92,52 @@ See the [CLI documentation](docs/cli.md#for-scripts-and-agents) for details on t
 - `design/tokens` contains the design tokens in DTCG format: a color palette, light and dark semantic colors, component-specific colors, typographic roles, spacing, border radius, motion, shadows, and control sizes for pointer and touch input.
 - `design/themes` provides five color themes: `indigo` (the default), `ocean`, `forest`, `sunset`, and `plum`. Each theme defines an accent ramp and a neutral ramp, and every theme passes all contrast checks.
 - `tools/design-build` compiles the tokens into CSS custom properties, a Tailwind theme, TypeScript constants, Rust constants, Compose values, and Dart constants. It runs on plain Node with no external dependencies, and fails the build if any color pairing falls below its required WCAG contrast ratio.
-- Every client implements the same set of components with matching names and options: Button, TextField, Text, Badge, CountBadge, Banner, Card, Divider, Spinner, Switch, Checkbox, SegmentedControl, Avatar, AvatarStack, ProgressBar, ListRow, Table, Icon, IconButton, Chip, ChipBar, Link, Breadcrumb, Pagination, Tabs, Menu, Popover, Dialog, Toast, ToastQueue, Skeleton, SearchField, RadioGroup, Select, Combobox, DatePicker, DateRangePicker, TimePicker, Slider, Thumbnail, MediaCard, SectionHeader, EmptyState, and Accordion. The three touch clients (React Native, Compose, and Flutter) also provide TopBar, TabBar, and BottomSheet, and the pointer clients (the four web clients and GPUI) provide Tooltip and Sidebar.
+- Every client implements the same set of components with matching names and options: <!-- components: written by `mise run tokens` from design/components.json -->
+  Accordion,
+  Avatar,
+  AvatarStack,
+  Badge,
+  Banner,
+  Breadcrumb,
+  Button,
+  Card,
+  Checkbox,
+  Chip,
+  ChipBar,
+  Combobox,
+  CountBadge,
+  DatePicker,
+  DateRangePicker,
+  Dialog,
+  Divider,
+  EmptyState,
+  Icon,
+  IconButton,
+  Link,
+  ListRow,
+  MediaCard,
+  Menu,
+  Pagination,
+  Popover,
+  ProgressBar,
+  RadioGroup,
+  SearchField,
+  SectionHeader,
+  SegmentedControl,
+  Select,
+  Skeleton,
+  Slider,
+  Spinner,
+  Switch,
+  Table,
+  Tabs,
+  Text,
+  TextField,
+  Thumbnail,
+  TimePicker,
+  Toast,
+  and ToastQueue. <!-- /components -->
+  The three touch clients (React Native, Compose, and Flutter) also provide TopBar, TabBar, and BottomSheet, and the pointer clients (the four web clients and GPUI) provide Tooltip and Sidebar.
 - Each app includes a design preview screen that renders every token and component in a single view. The web apps share one, defined once as typed data in `packages/ui-core` and drawn by a small renderer in each web library.
 
 See the [design system documentation](docs/design-system.md) for the rationale behind this structure and the conventions it adopts from current open-source design systems.

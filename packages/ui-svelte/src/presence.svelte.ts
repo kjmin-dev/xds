@@ -10,14 +10,17 @@ export function createPresence(
   parts: () => readonly (Element | undefined)[],
 ): () => boolean {
   let exited = $state(true);
+  // Derived, so that the effect runs as the overlay opens or closes, not on every change to the
+  // machine that `open` usually reads.
+  const isOpen = $derived(open());
   $effect(() => {
-    if (open()) {
+    if (isOpen) {
       exited = false;
       return;
     }
     // Opening again before the animation ends stops the wait.
     return afterAnimations(parts(), () => (exited = true));
   });
-  const present = $derived(open() || !exited);
+  const present = $derived(isOpen || !exited);
   return () => present;
 }

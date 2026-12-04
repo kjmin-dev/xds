@@ -9,8 +9,12 @@ import { preventBodyScroll } from "@zag-js/remove-scroll";
  * while the component is set up.
  */
 export function modalPopover(open: () => boolean, popup: () => HTMLElement | undefined): void {
+  // Derived, so that the effect runs as the popup opens or closes: `open` usually reads the
+  // machine's api, which changes with every step of the highlight, and the effect would let the
+  // page scroll and hide it from assistive technology again each time.
+  const isOpen = $derived(open());
   $effect(() => {
-    if (!open()) return;
+    if (!isOpen) return;
     const unlock = preventBodyScroll(document);
     // A frame later, once the popup is shown.
     const reveal = ariaHidden(() => [popup() ?? null], { defer: true });

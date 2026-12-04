@@ -11,7 +11,10 @@ export function createPresence(
   parts: () => readonly (Element | undefined)[],
 ): Accessor<boolean> {
   const [exited, setExited] = createSignal(true);
-  createEffect(open, (isOpen) => {
+  // A memo, so that the effect runs as the overlay opens or closes, not on every change to the
+  // machine that `open` usually reads.
+  const isOpen = createMemo(open);
+  createEffect(isOpen, (isOpen) => {
     if (isOpen) {
       setExited(false);
       return;
@@ -19,5 +22,5 @@ export function createPresence(
     // Opening again before the animation ends stops the wait.
     return afterAnimations(parts(), () => setExited(true));
   });
-  return createMemo(() => open() || !exited());
+  return createMemo(() => isOpen() || !exited());
 }

@@ -22,6 +22,7 @@
   import {
     COMBOBOX_PARTS as PARTS,
     classes,
+    createItemPropsCache,
     matchOptions,
     readCssPx,
     rootAttributes,
@@ -107,6 +108,9 @@
     },
   }));
   const api = $derived(combobox.connect(service, normalizeProps));
+  // The rows' props as they last were while they draw the same, so that a step of the highlight
+  // sets the attributes and the handlers of the two rows it moves between, not of every row.
+  const keep = createItemPropsCache();
   // Zag puts the chosen label back only when the list closes by a press outside; after Escape,
   // text that names no option would stay in a field that has left it.
   const input = $derived(
@@ -160,14 +164,14 @@
             {#each shown as option, index (option.value)}
               {@const ids = selectOptionIds(id, index)}
               <div
-                {...api.getItemProps({ item: option })}
+                {...keep(`item:${option.value}`, api.getItemProps({ item: option }))}
                 aria-labelledby={ids.label}
                 aria-describedby={option.description ? ids.description : undefined}
                 class={PARTS.item}
               >
                 <span class={PARTS.itemWords}>
                   <span
-                    {...api.getItemTextProps({ item: option })}
+                    {...keep(`text:${option.value}`, api.getItemTextProps({ item: option }))}
                     id={ids.label}
                     class={PARTS.itemLabel}>{option.label}</span
                   >

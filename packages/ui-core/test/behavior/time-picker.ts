@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { type Locator, page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
-import { isFocused, selectField } from "./helpers.ts";
+import { changesBehind, isFocused, selectField, wait } from "./helpers.ts";
 
 export function describeTimePicker(mount: Mount) {
   describe("TimePicker", () => {
@@ -28,6 +28,24 @@ export function describeTimePicker(mount: Mount) {
       await expect.element(reminder).toHaveFocus();
       // The app gets the time on a 24-hour clock, whatever the locale shows.
       await expect.element(page.getByText("Time: 10:00")).toBeVisible();
+    });
+
+    test("moving the highlight changes nothing on the page behind the list", async () => {
+      await mount("time-picker");
+      await selectField("Reminder time").click();
+      const list = page.getByRole("listbox");
+      await expect.element(list).toBeVisible();
+      // Once the page behind the list is hidden, a frame after it opens.
+      await wait(100);
+      const changes = await changesBehind(list.element(), async () => {
+        for (const text of ["10:00 AM", "10:30 AM", "11:00 AM"]) {
+          await userEvent.keyboard("{ArrowDown}");
+          await expect
+            .poll(() => isFocused(list.getByRole("option", { name: time(text) })))
+            .toBe(true);
+        }
+      });
+      expect(changes).toEqual([]);
     });
 
     test("the list runs from min to max, step minutes apart", async () => {

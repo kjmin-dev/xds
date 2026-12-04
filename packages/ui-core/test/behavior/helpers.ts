@@ -69,3 +69,35 @@ export async function onDay(now: Date, check: (setNow: (now: Date) => void) => P
     vi.useRealTimers();
   }
 }
+
+/**
+ * What a modal list changes on the page behind it while `act` runs, by a description of each
+ * change: the attributes of the document, its body and the body's other children, where it
+ * locks the page's scrolling and hides the page from assistive technology. Moving through an
+ * open list changes none of them; it is locked and hidden once, as the list opens.
+ */
+export async function changesBehind(inside: Element, act: () => Promise<void>) {
+  // The portal's element at the end of the body, which holds the overlay and where it is placed.
+  const layer = inside.closest("body > *") ?? inside;
+  const changes: string[] = [];
+  const observer = new MutationObserver((records) => {
+    for (const record of records) {
+      const target = record.target;
+      if (!(target instanceof Element) || target === layer) continue;
+      const page =
+        target === document.documentElement ||
+        target === document.body ||
+        target.parentElement === document.body;
+      // Zag announces the highlighted option in a live region of its own.
+      if (!page || target.hasAttribute("data-live-announcer")) continue;
+      const html = target.outerHTML.slice(0, 80);
+      changes.push(`${record.attributeName ?? ""} on ${html}`);
+    }
+  });
+  observer.observe(document, { subtree: true, attributes: true });
+  await act();
+  // The changes of a frame later, such as a modal hiding the page again.
+  await wait(100);
+  observer.disconnect();
+  return changes;
+}

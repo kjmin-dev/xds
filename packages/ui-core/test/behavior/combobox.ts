@@ -11,6 +11,28 @@ export function describeCombobox(mount: Mount) {
         .elements()
         .map((option) => option.textContent?.trim());
 
+    test("the pointer moves the highlight from option to option, and a press chooses", async () => {
+      await mount("combobox");
+      const city = page.getByRole("combobox", { name: "City" });
+      await city.click();
+      const list = page.getByRole("listbox");
+      await expect.element(list).toBeVisible();
+      const [first, second, third] = options();
+      if (first === undefined || second === undefined || third === undefined)
+        throw new Error("the list has fewer than three options");
+      const option = (name: string) => list.getByRole("option", { name, exact: true });
+      // Each option is drawn again only when it changes, so each handler here comes from an
+      // earlier draw than the last: it must still do what a new one would.
+      for (const name of [first, second, first, third]) {
+        await option(name).hover();
+        await expect.element(option(name)).toHaveAttribute("data-highlighted");
+      }
+      await expect.element(option(first)).not.toHaveAttribute("data-highlighted");
+      await option(second).click();
+      await expect.element(list).not.toBeInTheDocument();
+      await expect.element(city).toHaveValue(second);
+    });
+
     test("typing narrows the list, those that start with it first, and Enter chooses the first", async () => {
       await mount("combobox");
       const city = page.getByRole("combobox", { name: "City" });

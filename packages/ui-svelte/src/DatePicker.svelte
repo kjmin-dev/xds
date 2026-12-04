@@ -80,15 +80,16 @@
     () => api.open,
     () => [surface],
   );
-  // Strings, so that the effect below runs only when the focused day or the month changes, not
-  // on every change of the machine.
+  // Derived, so that the effect below runs only when the calendar opens or closes or the focused
+  // day or the month changes, not on every change of the machine.
+  const open = $derived(api.open);
   const focused = $derived(api.focusedValue.toString());
   const month = $derived(api.visibleRange.start.toString());
   $effect(() => {
-    const open = api.open;
+    const isOpen = open;
     void focused;
     void month;
-    untrack(() => keepDayFocused(open, surface));
+    untrack(() => keepDayFocused(isOpen, surface));
   });
 </script>
 

@@ -74,7 +74,7 @@ Acme is built around a shared design system: a single set of design tokens and a
 <!-- @endif -->
 - When adding a variant, size, or tone to a component, implement it under the same name across every client in this project, add it to each client's design preview, and record it in `design/components.json`. A difference between clients that is not in the contract's names (an option only some clients have, a part the platform draws, a different presentation for touch) is listed in that component's `differences`.
 <!-- @if ui-core -->
-- The web design preview is written once, as typed data in `packages/ui-core/src/preview`, and each web library's renderer (its `src/preview` module) draws it at `/design`. Show a web component there, not in an app: its props go in `components.ts`, its examples in `sections.ts`, and the component into the `COMPONENTS` of each renderer, which fails to typecheck until it is there and takes every prop the data passes. The `README.md` there explains the data.
+- The web design preview is written once, as typed data in `packages/ui-core/src/preview`, and each web library's renderer (its `src/preview` module) draws it at `/design`. Show a web component there, not in an app: its props go in `components.ts`, its examples in its section's file under `sections/`, and the component into the `COMPONENTS` of each renderer, which fails to typecheck until it is there and takes every prop the data passes. The `README.md` there explains the data.
 <!-- @endif -->
 - Switch color themes with `mise run theme <name>`. Do not edit the accent or neutral color ramps in `design/tokens/palette.json` by hand.
 <!-- @if js-workspace -->
@@ -194,7 +194,7 @@ Inspect the design preview in both light and dark modes after making visual chan
 <!-- @endif -->
 <!-- @if ui-core -->
 
-`mise run check:js` also tests how the interactive web components behave (keyboard, focus, and ARIA state) in the Google Chrome installed on the machine. The checks are in `packages/ui-core/test/behavior.ts`, and the screens they run against are written as data in `scenarios.ts`, the way the design preview is. Every web library runs them: its `test/behavior.test` file draws each screen with the library's preview renderer. When you add or change an interactive web component, add its scenario and its checks to `packages/ui-core/test`.
+`mise run check:js` also tests how the interactive web components behave (keyboard, focus, and ARIA state) in the Google Chrome installed on the machine. The checks are in `packages/ui-core/test/behavior/`, a file for each component, and the screens they run against are written as data in `scenarios/`, a file for each, the way the design preview is; `behavior.ts` and `scenarios.ts` list them, one sorted line each. Every web library runs them: its `test/behavior.test` file draws each screen with the library's preview renderer. When you add or change an interactive web component, add its scenario and its checks to `packages/ui-core/test`.
 
 `mise run compare:previews` starts every web app in the project and compares their design previews pixel by pixel: every section and every `?open=` overlay, at 1280 and 390 px, in both modes. They draw the same data, so a difference is one library drawing a component differently. With one web app there is nothing to compare.
 <!-- @endif -->

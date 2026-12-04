@@ -9,7 +9,7 @@ The xds components for GPUI desktop apps are built as crates for crates.io. They
 
 The crates are built and checked on every change, and the release workflow publishes them to crates.io once their check passes. A version on crates.io is never replaced, only yanked. To try the crates of a commit no release has published, an app builds them with `node crates-io/build.ts` and patches them in (see below), or takes the components through `xds create`.
 
-The GPUI channel has `preview` stability while GPUI is 0.x. crates.io has nothing like npm's dist-tags, so the crates carry the release's version as it is, and a 0.x version already lets a minor release break. GPUI keeps no compatibility between its releases, so each release of `xds-ui` is built for exactly one GPUI Kit, which it asks for with an exact requirement. This release is built for GPUI Kit 0.9.1 (GPUI 0.3.12 and GPUI Component 0.9.1) and Rust 1.100 or later, and checked on macOS, where the desktop target is checked.
+The GPUI channel has `preview` stability while GPUI is 0.x. crates.io has nothing like npm's dist-tags, so the crates carry the release's version as it is, and a 0.x version already lets a minor release break. GPUI keeps no compatibility between its releases, so each release of `xds-ui` is built for exactly one GPUI Kit, which it asks for with an exact requirement. This release is built for GPUI Kit 0.9.1 (GPUI 0.3.12 and GPUI Component 0.9.1) and Rust 1.100 or later, and checked on macOS, where the desktop target is checked; `xds-tokens` has no dependencies and builds on Rust 1.85 or later.
 
 ```toml
 # Cargo.toml of a GPUI app

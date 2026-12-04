@@ -169,6 +169,14 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run check:rust
+      # @if template
+      # acme-tokens declares rust-version = "1.85" so crates outside GPUI can consume xds-tokens
+      # on any Rust 2024 toolchain; verify it still builds and tests there.
+      - name: Check acme-tokens on its MSRV (1.85)
+        run: |
+          mise exec -- rustup toolchain install 1.85.0 --profile minimal --no-self-update
+          CARGO_TARGET_DIR="$(mktemp -d)" mise exec -- rustup run 1.85.0 cargo test --package acme-tokens
+      # @endif
 
   desktop:
     name: Desktop (macOS)

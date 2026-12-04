@@ -5,7 +5,7 @@
 //! old and the new selection and compares, which is how it knows what a new target changes in
 //! the files the targets share.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
@@ -230,6 +230,53 @@ fn filter_components(
             .filter_map(|id| manifest.target(id))
             .map(|target| target.input.name())
             .collect();
+
+        // Find options whose option-level `kind == "only"` differences exclude every selected
+        // client before those differences are stripped below, so `api` stays aligned with the
+        // remaining clients.
+        let mut only_options: BTreeMap<String, bool> = BTreeMap::new();
+        if let Some(Value::Array(differences)) = component.get("differences") {
+            for difference in differences {
+                if difference["kind"].as_str() == Some("only")
+                    && difference["value"].is_null()
+                    && let Some(option) = difference["option"].as_str()
+                {
+                    let applies = match (
+                        difference["clients"].as_array(),
+                        difference["input"].as_str(),
+                    ) {
+                        (Some(ids), _) => {
+                            ids.iter().any(|id| id.as_str().is_some_and(&is_selected))
+                        }
+                        (None, Some(input)) => inputs.contains(&input),
+                        (None, None) => true,
+                    };
+                    let entry = only_options.entry(option.to_owned()).or_insert(false);
+                    *entry = *entry || applies;
+                }
+            }
+        }
+        let excluded_options: BTreeSet<String> = only_options
+            .into_iter()
+            .filter_map(|(option, applies)| (!applies).then_some(option))
+            .collect();
+        if let Some(Value::Object(api)) = component.get_mut("api") {
+            for section in ["props", "events"] {
+                if let Some(Value::Object(entries)) = api.get_mut(section) {
+                    entries.retain(|option, _| !excluded_options.contains(option));
+                    for entry in entries.values_mut() {
+                        if let Some(Value::Object(names)) = entry.get_mut("names") {
+                            names.retain(|id, _| is_selected(id));
+                            if names.is_empty()
+                                && let Value::Object(entry_obj) = entry
+                            {
+                                entry_obj.shift_remove("names");
+                            }
+                        }
+                    }
+                }
+            }
+        }
         let Some(Value::Array(differences)) = component.get_mut("differences") else {
             continue;
         };
@@ -248,10 +295,29 @@ fn filter_components(
                 (None, None) => true,
             }
         });
+        let kept_difference_options: BTreeSet<String> = differences
+            .iter()
+            .filter_map(|difference| difference["option"].as_str().map(str::to_owned))
+            .collect();
         if differences.is_empty()
             && let Value::Object(component) = component
         {
             component.shift_remove("differences");
+        }
+        // Prune excluded options from `options.flags` and `options.fields` unless a kept
+        // `differences` entry still refers to that option (for example Compose's `adapts` note on
+        // `Select.multiple`).
+        if let Some(Value::Object(options)) = component.get_mut("options") {
+            for group in ["flags", "fields"] {
+                if let Some(Value::Array(names)) = options.get_mut(group) {
+                    names.retain(|name| {
+                        name.as_str().is_none_or(|name| {
+                            !excluded_options.contains(name)
+                                || kept_difference_options.contains(name)
+                        })
+                    });
+                }
+            }
         }
     }
     components.retain(|component| {

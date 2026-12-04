@@ -390,6 +390,7 @@ Runs a set of health checks on a project and reports each one as `ok`, `warning`
 | `tokens` | All token files parse cleanly and every alias resolves |
 | `theme` | The palette matches one of the themes in `design/themes`, and it matches the theme named in the project record |
 | `components` | Every component source file listed in `design/components.json` exists on disk, and every `differences` entry names known clients, a known kind, and clients or an input |
+| `api` | Every component's `api` block (`props`, `events`, types, and per-client `names`) in `design/components.json` is complete and matches its `options` |
 | `node` | A Node version capable of running the token generator is available on `PATH` |
 | `generated` | The generated platform token files are up to date with the token sources |
 

@@ -461,20 +461,134 @@ fn input_of(id: &str) -> Option<Input> {
     manifest().target(id).map(|target| target.input)
 }
 
-/// The values an option takes, or an empty list for a flag or a field; `None` when the
-/// component has no such option.
+/// The values an option takes, or an empty list for a flag, field, or API prop/event; `None`
+/// when the component has no such option.
 fn option_values<'a>(component: &'a Value, option: &str) -> Option<&'a [Value]> {
-    let options = component["options"].as_object()?;
-    if !NAME_GROUPS.contains(&option)
-        && let Some(Value::Array(values)) = options.get(option)
-    {
-        return Some(values);
+    if let Some(options) = component["options"].as_object() {
+        if !NAME_GROUPS.contains(&option)
+            && let Some(Value::Array(values)) = options.get(option)
+        {
+            return Some(values);
+        }
+        if NAME_GROUPS
+            .iter()
+            .filter_map(|group| options.get(*group)?.as_array())
+            .any(|names| names.iter().any(|name| name.as_str() == Some(option)))
+        {
+            return Some(&[] as &[Value]);
+        }
     }
-    NAME_GROUPS
-        .iter()
-        .filter_map(|group| options.get(*group)?.as_array())
-        .any(|names| names.iter().any(|name| name.as_str() == Some(option)))
-        .then_some(&[] as &[Value])
+    for section in ["props", "events"] {
+        if component["api"][section]
+            .as_object()
+            .is_some_and(|entries| entries.contains_key(option))
+        {
+            return Some(&[] as &[Value]);
+        }
+    }
+    None
+}
+
+const API_ENTRY_KEYS: [&str; 3] = ["type", "required", "names"];
+
+/// What is wrong with a component's `api` block, one sentence per mistake. Each client's API
+/// contract test holds its signatures to this block.
+pub fn api_problems(component: &Value) -> Vec<String> {
+    let name = component["name"].as_str().unwrap_or("a component");
+    let mut problems = Vec::new();
+    let Some(api) = component.get("api").and_then(Value::as_object) else {
+        return vec![format!("{name}: missing `api` object")];
+    };
+    let has: Vec<&String> = clients(component);
+    for section in ["props", "events"] {
+        let Some(entries) = api.get(section).and_then(Value::as_object) else {
+            problems.push(format!("{name}: api.{section} is missing or not an object"));
+            continue;
+        };
+        for (option, raw) in entries {
+            let at = format!("{name}: api.{section}.{option}");
+            let Some(entry) = raw.as_object() else {
+                problems.push(format!("{at} is not an object"));
+                continue;
+            };
+            for key in entry.keys() {
+                if !API_ENTRY_KEYS.contains(&key.as_str()) {
+                    problems.push(format!("{at} has an unknown key \"{key}\""));
+                }
+            }
+            if entry
+                .get("type")
+                .and_then(Value::as_str)
+                .is_none_or(|ty| ty.trim().is_empty())
+            {
+                problems.push(format!("{at} has no type"));
+            }
+            if let Some(required) = entry.get("required")
+                && !required.is_boolean()
+            {
+                problems.push(format!("{at}: required must be a boolean"));
+            }
+            if let Some(names) = entry.get("names") {
+                match names.as_object() {
+                    Some(names) => {
+                        for (client_id, mapped) in names {
+                            if !has.contains(&client_id) {
+                                problems.push(format!(
+                                    "{at}: names.{client_id} names a client that has no {name}"
+                                ));
+                            }
+                            if mapped
+                                .as_str()
+                                .is_none_or(|mapped| mapped.trim().is_empty())
+                            {
+                                problems.push(format!(
+                                    "{at}: names.{client_id} must be a non-empty string"
+                                ));
+                            }
+                        }
+                    }
+                    None => problems.push(format!("{at}: names must be an object")),
+                }
+            }
+        }
+    }
+    let Some(props) = api.get("props").and_then(Value::as_object) else {
+        return problems;
+    };
+    let events = api.get("events").and_then(Value::as_object);
+    if let Some(options) = component["options"].as_object() {
+        for (key, value) in options {
+            if key == "flags" {
+                for flag in value.as_array().into_iter().flatten() {
+                    if let Some(flag) = flag.as_str()
+                        && props.get(flag).and_then(|e| e["type"].as_str()) != Some("boolean")
+                    {
+                        problems.push(format!(
+                            "{name}: flag \"{flag}\" must be in api.props with type \"boolean\""
+                        ));
+                    }
+                }
+            } else if key == "fields" {
+                for field in value.as_array().into_iter().flatten() {
+                    if let Some(field) = field.as_str()
+                        && !props.contains_key(field)
+                        && !events.is_some_and(|e| e.contains_key(field))
+                    {
+                        problems.push(format!(
+                            "{name}: field \"{field}\" must be in api.props or api.events"
+                        ));
+                    }
+                }
+            } else if value.is_array()
+                && props.get(key).and_then(|e| e["type"].as_str()) != Some("enum")
+            {
+                problems.push(format!(
+                    "{name}: enumerated option \"{key}\" must be in api.props with type \"enum\""
+                ));
+            }
+        }
+    }
+    problems
 }
 
 /// What is wrong with a component's `differences`, one sentence per mistake. The documentation
@@ -773,6 +887,12 @@ pub fn components(args: &ComponentsArgs, out: Out) -> Result<Value> {
                 show(values)
             );
         }
+    }
+    if let Some(events) = component["api"]["events"].as_object()
+        && !events.is_empty()
+    {
+        let names: Vec<&str> = events.keys().map(String::as_str).collect();
+        say!(out, "  {}  {}", style.cyan("events  "), names.join(", "));
     }
     for (label, key) in [("states", "states"), ("tokens", "tokens")] {
         if component[key]
@@ -1179,6 +1299,33 @@ pub fn doctor(args: &DoctorArgs, out: Out) -> Result<Value> {
                         "components",
                         "ok",
                         format!("{} components, every source file exists", components.len()),
+                    );
+                }
+                let api_issues: Vec<String> = components.iter().flat_map(api_problems).collect();
+                if api_issues.is_empty() {
+                    let props: usize = components
+                        .iter()
+                        .filter_map(|c| c["api"]["props"].as_object())
+                        .map(Map::len)
+                        .sum();
+                    let events: usize = components
+                        .iter()
+                        .filter_map(|c| c["api"]["events"].as_object())
+                        .map(Map::len)
+                        .sum();
+                    check(
+                        "api",
+                        "ok",
+                        format!(
+                            "{} components, {props} props and {events} events declared in the contract",
+                            components.len()
+                        ),
+                    );
+                } else {
+                    check(
+                        "api",
+                        "warning",
+                        format!("{COMPONENTS_PATH}: {}", api_issues.join("; ")),
                     );
                 }
             }

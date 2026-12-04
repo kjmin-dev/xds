@@ -313,14 +313,16 @@ export const CORE_CATALOG: CatalogDocument = {
           "const": "Card"
         },
         "title": {
-          "$ref": "common_types.json#/$defs/DynamicString"
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Only some clients use it: Header title slot inside the card. In GPUI, add title elements directly as children of `card(cx)`."
         },
         "description": {
-          "$ref": "common_types.json#/$defs/DynamicString"
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Only some clients use it: Header description slot inside the card. In GPUI, add description elements directly as children of `card(cx)`."
         },
         "actions": {
           "$ref": "common_types.json#/$defs/ChildList",
-          "description": "Buttons in the card's header. Left out of a card that has onPress."
+          "description": "Buttons in the card's header. Left out of a card that has onPress. Only some clients use it: Header actions slot inside the card. In GPUI, add action buttons directly as children of `card(cx)`."
         },
         "media": {
           "$ref": "common_types.json#/$defs/Child",
@@ -1214,10 +1216,11 @@ export const CORE_CATALOG: CatalogDocument = {
         },
         "value": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "The query. Bind it to a path, which the field writes as the person types."
+          "description": "The query. Bind it to a path, which the field writes as the person types. Only some clients use it: Current query string. GPUI binds the field to a GPUI Component `Entity<InputState>` via `state` instead."
         },
         "placeholder": {
-          "$ref": "common_types.json#/$defs/DynamicString"
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Only some clients use it: Placeholder text shown while empty. GPUI configures placeholder text on its `InputState`."
         },
         "onSubmit": {
           "$ref": "common_types.json#/$defs/Action",
@@ -1594,7 +1597,7 @@ export const CORE_CATALOG: CatalogDocument = {
         },
         "descendingLabel": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Said after the name of a column sorted descending."
+          "description": "Said after the name of a column sorted descending. Only some clients use it: Announces descending sort order on touch platforms where accessibility has no `aria-sort` property (paired with `ascendingLabel`)."
         }
       },
       "required": [
@@ -1715,7 +1718,7 @@ export const CORE_CATALOG: CatalogDocument = {
             },
             "value": {
               "$ref": "common_types.json#/$defs/DynamicString",
-              "description": "The text in the field. Bind it to a path, which the field writes as the person types."
+              "description": "The text in the field. Bind it to a path, which the field writes as the person types. Only some clients use it: Current text value. GPUI binds the field to a GPUI Component `Entity<InputState>` or `Entity<TextareaState>` via `state` instead."
             },
             "description": {
               "$ref": "common_types.json#/$defs/DynamicString",
@@ -1726,7 +1729,8 @@ export const CORE_CATALOG: CatalogDocument = {
               "description": "Says what is wrong with the value. A failing check shows its message here instead."
             },
             "placeholder": {
-              "$ref": "common_types.json#/$defs/DynamicString"
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "Only some clients use it: Placeholder text shown while empty. GPUI configures placeholder text on its `InputState`."
             },
             "leading": {
               "$ref": "common_types.json#/$defs/Child",

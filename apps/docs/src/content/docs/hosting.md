@@ -23,6 +23,7 @@ Both commands run `scripts/generate.ts` first to sync pages whose sources live e
 
 | Pages | Source |
 | --- | --- |
+| Why xds | `docs/why-xds.md` |
 | CLI, Design system | `docs/cli.md`, `docs/design-system.md` |
 | Libraries | `docs/library.md`, `docs/*-library.md`, `docs/a2ui-react.md` |
 | Tokens | `design/tokens`, `design/themes` |

@@ -1,16 +1,21 @@
 ---
 name: xds
-description: Work with a design system made from the xds template (one set of design tokens, with matching component libraries for React, Solid, Vue, and Svelte on the web, GPUI desktop, React Native, and Compose Multiplatform). Use when scaffolding a project with the xds CLI, adding a client, switching the color theme, adding or changing a design token, adding a component or a variant across clients, or checking a UI change in the design preview. Applies to any repository that has design/tokens and an .xds.json or template.json file.
+description: Work with the xds cross-platform design system—one set of DTCG design tokens and a shared component contract across React, Solid, Vue, and Svelte on the web, GPUI desktop, React Native, Compose Multiplatform, and Flutter (plus Electron and Tauri desktop shells). Use when consuming published xds libraries (checking or exporting custom themes, ejecting web components, inspecting tokens or component options) or when working in a scaffolded xds repository (scaffolding with the xds CLI, adding or removing clients, switching themes, editing tokens, adding components across clients, or checking previews).
 license: MIT
 ---
 
 # xds
 
-An xds project stores all design decisions in `design/tokens` and compiles them into platform-specific token files for each client. Every client has a component library built exclusively on those tokens, and all client libraries implement a shared contract: the same components, variants, sizes, and tones under identical names.
+One design system across different frameworks and languages. xds keeps DTCG design tokens, WCAG contrast checks, and a declared component contract aligned across eight implementations (React, Solid, Vue, Svelte, GPUI, React Native, Compose Multiplatform, and Flutter) while each app keeps its own stack, screens, and business logic.
+
+xds is used in two ways:
+
+- **Published libraries** — installed from npm (`@xds/react`, `@xds/solid`, `@xds/vue`, `@xds/svelte`, `@xds/react-native`, `@xds/tokens`, `@xds/a2ui-react`), Maven Central (`io.github.kjmin-dev:xds-ui`), crates.io (`xds-ui`, `xds-tokens`), and pub.dev (`xds_ui`), customized with runtime themes (`xds check-theme`, `xds export-theme`), `Defaults`/`Labels`, and `xds eject` on the four web libraries.
+- **Scaffolded repositories** — created with `xds create`, storing design tokens in `design/tokens` and compiling platform files for only the selected clients.
 
 ## Start here
 
-1. Read `AGENTS.md` at the repository root to see which client stacks and commands the project includes.
+1. In a scaffolded repository, read `AGENTS.md` at the repository root to see which client stacks and commands the project includes.
 2. Query the CLI instead of reading design files by hand. Every command supports `--json`.
 
 | Question | Command |
@@ -19,14 +24,17 @@ An xds project stores all design decisions in `design/tokens` and compiles them 
 | What are a token's resolved values in light and dark modes? | `xds tokens <query> --json` |
 | Which components exist, and where is each implemented? | `xds components --json`, `xds components Button --code --json` |
 | Does a foreground/background color pair meet WCAG contrast requirements? | `xds contrast text.secondary background.surface --min 4.5 --json` |
-| Is the project in a valid, consistent state? | `xds doctor --json` |
+| Does a custom theme file pass the token contract and contrast checks? | `xds check-theme brand.json --json` |
+| How do I export a checked theme for a published library? | `xds export-theme brand.json --format css --json` (`compose`, `react-native`, `gpui`, `flutter`) |
+| How do I copy a web library component into my app's source? | `xds eject Button --dry-run --json` (React, Solid, Vue, Svelte) |
+| Is a scaffolded project in a valid, consistent state? | `xds doctor --json` |
 | What may an agent draw with A2UI, and with which props? | `xds a2ui catalog --json` (`pointer` or `touch` for the input-specific components) |
 
-When run inside a project directory, these commands inspect the project's own files. Outside a project, they inspect the template embedded in `xds`. If `xds` is not installed, you can read the underlying data in `design/tokens/*.json` and `design/components.json`.
+When run inside a scaffolded project directory, these commands inspect the project's own files. Outside a project (or in an app consuming published packages), they inspect the template embedded in `xds`. If `xds` is not installed, you can read the underlying data in `design/tokens/*.json` and `design/components.json`.
 
 Exit codes: 0 for success, 1 for an execution error or failed check, 2 for invalid arguments, and 130 when an interactive prompt is cancelled. With `--json`, errors are written to stderr as `{"error": {"kind": "...", "message": "..."}}`.
 
-## Rules that always hold
+## Rules that always hold (scaffolded repositories)
 
 - Design tokens are the source of truth. Never edit generated token files directly. Edit `design/tokens`, run `mise run tokens`, and commit both the source and generated files.
 - Never hardcode hex colors in screens or components. Use a semantic color token; colors needed by only one component belong in that component's group in both `color.light.json` and `color.dark.json`.

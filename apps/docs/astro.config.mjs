@@ -22,7 +22,18 @@ export default defineConfig({
       title: "xds",
       logo: { src: "./src/assets/xds-logo.svg", replacesTitle: true },
       description:
-        "Cross-platform design system with shared DTCG tokens, published component libraries for web, desktop, and mobile, and a CLI for scaffolding.",
+        "One design system across different stacks: share DTCG design tokens, component options, and contrast-checked themes across React, Solid, Vue, Svelte, React Native, Compose, Flutter, and GPUI—installed as libraries or scaffolded with the xds CLI.",
+      head: [
+        {
+          tag: "link",
+          attrs: {
+            rel: "alternate",
+            type: "text/plain",
+            href: new URL("/llms.txt", site).href,
+            title: "xds documentation index for LLMs",
+          },
+        },
+      ],
       defaultLocale: "root",
       locales: {
         root: { label: "English", lang: "en" },
@@ -36,7 +47,7 @@ export default defineConfig({
         starlightLlmsTxt({
           projectName: "xds",
           description:
-            "xds is a cross-platform design system available both as published component libraries (npm, Maven Central, crates.io, pub.dev) and as a project template scaffolded by the `xds` CLI. DTCG design tokens compile to CSS, Tailwind, TypeScript, Rust, Kotlin, and Dart; matching component libraries ship for React, Solid, Vue, and Svelte (web), GPUI (desktop), React Native, Compose Multiplatform, and Flutter.",
+            "One design system across different frameworks and languages. xds lets a product family keep its stacks (React, Solid, Vue, and Svelte on the web; GPUI on macOS; React Native, Compose Multiplatform, and Flutter on mobile and desktop) while sharing DTCG design tokens, WCAG contrast checks, and a declared component contract. Adopt it as published libraries from npm, Maven Central, crates.io, and pub.dev, or scaffold a standalone repository with the `xds` CLI.",
           // The Korean pages translate the English ones; one language is enough for a model.
           exclude: ["ko/**"],
           // A component page's chips repeat its Platforms section, which says it in words, and
@@ -61,7 +72,10 @@ export default defineConfig({
         {
           label: "Start",
           translations: { ko: "시작하기" },
-          items: [{ slug: "getting-started" }],
+          items: [
+            { slug: "why-xds", translations: { ko: "왜 xds인가" } },
+            { slug: "getting-started" },
+          ],
         },
         {
           label: "Libraries",

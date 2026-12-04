@@ -83,6 +83,15 @@ mise run //kotlin:render
 
 This task renders the Compose preview headlessly without launching a window and writes PNG screenshots to `kotlin/build/preview`, each in a `-light` and a `-dark` version: the whole preview (`preview-touch`, `preview-pointer`), the open bottom sheet (`sheet-touch`), the open menu (`menu-touch` as a sheet, `menu-pointer` as a popup), the open select list (`select-touch`, `select-pointer`), the open calendar (`datepicker-touch` as a sheet, `datepicker-pointer` as a popup), the open range calendar (`daterange-touch` as a tall sheet of months, `daterange-pointer` as a popup of two months), the open dialog (`dialog-touch`, `dialog-pointer`), and the toast (`toast-touch`, `toast-pointer`). Because it runs on any OS without an emulator, it is the fastest way to visually check token changes.
 
+## Flutter
+
+```sh
+mise run //flutter:render
+mise run //flutter:check
+```
+
+`//flutter:render` renders the Flutter phone preview screens off screen, and `//flutter:check` runs the Flutter tests, analyzer, and Android build. Linux widget goldens are updated with `mise run //flutter:goldens`.
+
 ## What to look for
 
 - The change renders consistently across all modified clients with matching proportions.

@@ -4,6 +4,7 @@ dist/
 .wrangler/
 
 # Written by scripts/generate.ts from docs/*.md, design/tokens and design/themes.
+src/content/docs/why-xds.md
 src/content/docs/cli/
 src/content/docs/libraries/
 src/content/docs/design-system/

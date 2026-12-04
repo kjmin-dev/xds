@@ -1,6 +1,6 @@
 # Working in this repository
 
-This repository is the xds template: a single set of design tokens, component libraries for eight clients (four of them for the web), a sample app for each client, and the `xds` CLI that scaffolds a new project with a chosen subset of clients. `acme` is the placeholder name replaced by `xds create`, so keep it in all package names, identifiers, and file paths.
+This repository is the xds template: one design system across different frameworks and languages—a single set of design tokens and a shared component contract implemented across eight clients (four of them for the web), shipped both as published libraries and as projects scaffolded by the `xds` CLI with a chosen subset of clients. `acme` is the placeholder name replaced by `xds create`, so keep it in all package names, identifiers, and file paths.
 
 ## Where things are
 

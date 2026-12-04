@@ -7,6 +7,7 @@
 /// <reference types="@astrojs/starlight" />
 
 import { defineRouteMiddleware, type StarlightRouteData } from "@astrojs/starlight/route-data";
+import { isEnglishDoc } from "../scripts/plain-markdown.ts";
 
 type Entry = StarlightRouteData["sidebar"][number];
 type Link = Extract<Entry, { type: "link" }>;
@@ -16,8 +17,21 @@ const links = (entries: Entry[]): Link[] =>
 
 const isExternal = (link: Link | undefined) => link !== undefined && /^https?:\/\//.test(link.href);
 
-export const onRequest = defineRouteMiddleware(({ locals }) => {
-  const { sidebar, pagination } = locals.starlightRoute;
+export const onRequest = defineRouteMiddleware(({ locals, site }) => {
+  const { entry, head, locale, sidebar, pagination } = locals.starlightRoute;
+  // Advertise the plain-Markdown copy of every English page for agents and text clients.
+  if (locale === undefined && entry && isEnglishDoc(entry.id)) {
+    const slug = entry.id === "" || entry.id === "index" ? "index" : entry.id;
+    const mdPath = `/${slug}.md`;
+    head.push({
+      tag: "link",
+      attrs: {
+        rel: "alternate",
+        type: "text/markdown",
+        href: site ? new URL(mdPath, site).href : mdPath,
+      },
+    });
+  }
   if (!isExternal(pagination.prev) && !isExternal(pagination.next)) return;
   const pages = links(sidebar).filter((link) => !isExternal(link));
   const current = pages.findIndex((link) => link.isCurrent);

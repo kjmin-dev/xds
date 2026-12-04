@@ -459,9 +459,13 @@ impl ServerHandler for Server {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("xds", env!("CARGO_PKG_VERSION")))
             .with_instructions(
-                "Answers questions about an xds design system (tokens, components, themes, \
-             contrast) and scaffolds projects. Tools read the project in the working directory, \
-             or the template built into xds. Tools that write are dry runs unless `write` is true.",
+                "One design system across different stacks (React, Solid, Vue, Svelte, GPUI, \
+                 React Native, Compose Multiplatform, and Flutter). Inspects tokens, components, \
+                 themes, contrast, and A2UI catalogs; validates and exports custom themes or \
+                 ejects web components for apps using published libraries; and scaffolds or \
+                 updates template repositories. Tools read the project in the working directory, \
+                 or the template built into xds. Tools that write are dry runs unless `write` is \
+                 true.",
             )
     }
 }

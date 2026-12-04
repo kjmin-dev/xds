@@ -1,5 +1,6 @@
 // Writes the pages that have a source elsewhere in the repository, so they cannot drift from it:
 //
+//   docs/why-xds.md                        ->  src/content/docs/why-xds.md
 //   docs/cli.md, docs/design-system.md     ->  src/content/docs/cli, design-system
 //   docs/library.md, docs/*-library.md,
 //   docs/a2ui-react.md                     ->  src/content/docs/libraries
@@ -121,7 +122,7 @@ async function guide(source: string, directory: string, plan: Plan[], links: [Re
 async function docPage(
   source: string,
   destination: string,
-  frontmatter: { title: string; description: string; order: number },
+  frontmatter: { title: string; description: string; order?: number },
   links: [RegExp, string | ((match: string, ...groups: string[]) => string)][],
 ) {
   let body = (await readFile(join(root, source), "utf8")).replace(/^# .*\n+/, "").trim();
@@ -508,6 +509,7 @@ async function components() {
 for (const directory of ["cli", "libraries", "design-system", "tokens", "components"]) {
   await rm(join(content, directory), { recursive: true, force: true });
 }
+await rm(join(content, "why-xds.md"), { force: true });
 
 const libraryLinks: [RegExp, string][] = [
   [/\]\(library\.md(#[^)]+)?\)/g, "](/libraries/overview/$1)"],
@@ -521,8 +523,24 @@ const libraryLinks: [RegExp, string][] = [
   [/\]\(a2ui\.md(#[^)]+)?\)/g, `](${REPO}/docs/a2ui.md$1)`],
   [/\]\(cli\.md#xds-check-theme-file\)/g, "](/cli/commands/#xds-check-theme-file)"],
   [/\]\(cli\.md#rehearsing-a-release\)/g, "](/cli/releasing/#rehearsing-a-release)"],
+  [/\]\(cli\.md\)/g, "](/cli/commands/)"],
+  [/\]\(design-system\.md#how-it-fits-together\)/g, "](/design-system/overview/)"],
+  [/\]\(design-system\.md#standards\)/g, "](/design-system/standards/)"],
+  [/\]\(design-system\.md#known-limitations\)/g, "](/design-system/limitations/)"],
+  [/\]\(design-system\.md\)/g, "](/design-system/overview/)"],
   [/\]\(\.\.\/([^)]+)\)/g, `](${REPO}/$1)`],
 ];
+
+await docPage(
+  "docs/why-xds.md",
+  "why-xds.md",
+  {
+    title: "Why xds",
+    description:
+      "One design system across different frameworks and languages: what is shared, what each app keeps, when to choose another tool, and what the checks actually prove.",
+  },
+  libraryLinks,
+);
 
 await guide(
   "docs/cli.md",

@@ -2,7 +2,7 @@
 
 [한국어](README.ko.md)
 
-A cross-platform design system template. A single set of design tokens drives a component library for each client, paired with a small app that uses it. The command-line tool (`xds`) scaffolds a new project containing only the clients you choose.
+**One design system across different stacks.** Keep your frameworks and languages while sharing design tokens, component options, and brand decisions across React, Solid, Vue, Svelte, React Native, Compose Multiplatform, Flutter, and GPUI. Install the published libraries from npm, Maven Central, crates.io, and pub.dev into existing apps, or scaffold a standalone repository containing only the clients you choose with the `xds` CLI. See [Why xds](docs/why-xds.md) for what is shared, what each app keeps, and what the automated checks prove.
 
 ![The web and desktop design previews](docs/images/overview.png)
 
@@ -26,6 +26,8 @@ The web clients can be combined in one project: each has its own directory, port
 `acme` is a placeholder name that `xds create` replaces with your project name.
 
 ## Getting started
+
+Use xds in two ways: install the [published libraries](docs/library.md) into existing apps from each platform's registry, or scaffold a standalone project with the `xds` CLI:
 
 ```sh
 xds create my-app

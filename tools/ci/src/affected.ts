@@ -121,6 +121,14 @@ export const RULES: Record<string, Need[] | typeof ALL> = {
   // file above: those paths run their own jobs when it changes them.
   "npm/release-docs.ts": ["js"],
   maven: ["js", "library-compose", "library-gpui", "library-flutter", "library-react-native"],
+  "maven/mirror.init.gradle": [
+    "js",
+    "kotlin",
+    "flutter",
+    "library-compose",
+    "library-flutter",
+    "library-react-native",
+  ],
   "crates-io": ["js", "library-gpui"],
   "pub-dev": ["js", "library-flutter"],
   a2ui: ["js", "a2ui-react", "docs"],

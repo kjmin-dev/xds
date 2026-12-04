@@ -83,6 +83,16 @@ test("a change to the release workflow runs the test that holds it to the channe
 test("the longest path decides", () => {
   assert.ok(jobsFor("npm/web/consumer/brand.json").includes("library-gpui"));
   assert.ok(!jobsFor("npm/web/consumer.ts").includes("library-gpui"));
+  assert.deepEqual(jobsFor("maven/mirror.init.gradle"), [
+    "js",
+    "rust",
+    "kotlin",
+    "flutter",
+    "build",
+    "library-react-native",
+    "library-compose",
+    "library-flutter",
+  ]);
 });
 
 test("the tokens, the toolchains and the planner itself run every job", () => {

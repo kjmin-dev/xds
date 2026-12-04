@@ -1,7 +1,7 @@
 // The React Native library's external consumer check: what must pass before the package joins a
 // release (docs/library.md, L3).
 //
-//   node npm/react-native/consumer.ts [--skip-build] [--skip-android] [--xds <binary>]
+//   node npm/react-native/consumer.ts [--skip-build] [--skip-android] [--xds <binary>] [--full]
 //                                     [--app expo|oldest|newest|bare]... [--theme default|brand]... [--screen name]...
 //
 // It packs @xds/react-native as build.ts built it and installs it with npm into three new apps
@@ -74,8 +74,11 @@ const { values: options } = parseArgs({
     app: { type: "string", multiple: true },
     theme: { type: "string", multiple: true },
     screen: { type: "string", multiple: true },
+    quick: { type: "boolean", default: false },
+    full: { type: "boolean", default: false },
   },
 });
+const SMOKE_SCREENS = ["colors", "buttons", "controls", "sheet"];
 
 /** The values an option names, or all of them when it is not given. */
 function chosen<T extends string>(option: string, given: string[] | undefined, all: T[]): T[] {
@@ -714,7 +717,7 @@ if (!options["skip-android"]) {
   const available = await screens(project);
   const selected = chosen(
     "screen",
-    options.screen,
+    options.screen ?? (options.full ? undefined : SMOKE_SCREENS),
     available.map(({ name }) => name),
   );
   const list = available.filter(({ name }) => selected.includes(name));

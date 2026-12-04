@@ -1,6 +1,6 @@
 // Builds the GPUI library's crates, ready for crates.io:
 //
-//   node crates-io/build.ts [--out <dir>] [--xds <binary>]
+//   node crates-io/build.ts [--out <dir>] [--xds <binary>] [--no-verify]
 //
 // `xds-tokens` and `xds-ui`, at the release version, as the `.crate` files `cargo package` makes
 // and crates.io takes, and unpacked beside them. They are packaged from a project that
@@ -127,7 +127,7 @@ export function cargo(): { command: string; env: NodeJS.ProcessEnv } {
     env: {
       PATH: `${bin}:${process.env.PATH ?? ""}`,
       RUSTC: join(bin, "rustc"),
-      CARGO_TARGET_DIR: join(root, "target/crates-io"),
+      CARGO_TARGET_DIR: process.env.CARGO_TARGET_DIR ?? join(root, "target/crates-io"),
       CARGO_TERM_COLOR: "always",
     },
   };
@@ -344,10 +344,11 @@ if (import.meta.main) {
     options: {
       out: { type: "string", default: join(root, "crates-io/dist") },
       xds: { type: "string" },
+      "no-verify": { type: "boolean", default: false },
     },
   });
   const out = resolve(values.out);
   await mkdir(out, { recursive: true });
-  const built = await buildCrates(out, xdsBinary(values.xds));
+  const built = await buildCrates(out, xdsBinary(values.xds), { verify: !values["no-verify"] });
   console.log(`Built ${Object.keys(built).join(", ")} into ${out}`);
 }

@@ -10,8 +10,20 @@ import { OVERLAYS } from "../src/preview/page.ts";
 export const WIDTHS = [1280, 390];
 export const THEMES = ["light", "dark"];
 
+export type CaptureFilter = {
+  sections?: readonly string[];
+  overlays?: readonly string[];
+};
+
 /** Every section of the preview at rest and every overlay open, by name, in one width and mode. */
-export async function capture(page: Page, url: string, width: number, theme: string, query = "") {
+export async function capture(
+  page: Page,
+  url: string,
+  width: number,
+  theme: string,
+  query = "",
+  filter?: CaptureFilter,
+) {
   const shots = new Map<string, Buffer>();
   const load = async (open?: string) => {
     await page.setViewportSize({ width, height: 900 });
@@ -29,10 +41,20 @@ export async function capture(page: Page, url: string, width: number, theme: str
   await load();
   // The section links stay at the top of the window and would cover the section captured.
   await page.addStyleTag({ content: 'nav[aria-label="Sections"] { position: static !important }' });
-  for (const section of await page.locator("main > section").all()) {
-    shots.set(`${await section.getAttribute("id")}`, await section.screenshot());
+  if (filter?.sections) {
+    for (const id of filter.sections) {
+      const section = page.locator(`main > section#${id}`);
+      if ((await section.count()) === 0) {
+        throw new Error(`${url}/design has no section #${id}`);
+      }
+      shots.set(id, await section.screenshot());
+    }
+  } else {
+    for (const section of await page.locator("main > section").all()) {
+      shots.set(`${await section.getAttribute("id")}`, await section.screenshot());
+    }
   }
-  for (const open of Object.keys(OVERLAYS)) {
+  for (const open of filter?.overlays ?? Object.keys(OVERLAYS)) {
     await load(open);
     shots.set(`open=${open}`, await page.screenshot());
   }

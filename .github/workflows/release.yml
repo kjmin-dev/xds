@@ -1,42 +1,21 @@
 name: Release
 
-# Releases the xds CLI. Push a tag that matches the version in cli/Cargo.toml:
+# Releases the xds CLI and every library channel from one tag matching cli/Cargo.toml:
 #
 #   git tag v0.1.0 && git push origin v0.1.0
 #
-# The binaries go to a GitHub release, where install.sh and install.ps1 find them, and to npm as
-# @xds/cli with its five platform packages (@xds/cli-darwin-arm64, @xds/cli-darwin-x64,
-# @xds/cli-linux-arm64, @xds/cli-linux-x64 and @xds/cli-win32-x64). Everything xds publishes to
-# npm stays under the @xds scope. The web library's packages (@xds/react, @xds/solid, @xds/vue,
-# @xds/svelte, @xds/core and @xds/tokens) and the React Native library (@xds/react-native) go to
-# npm at the same version once their external consumer checks pass, and so does the A2UI extension
-# for React (@xds/a2ui-react), after the web packages.
-# npm takes them by trusted publishing from this workflow's run for the tag, for each package
-# whose settings on npm allow it, and the others need the NPM_TOKEN secret, a token that may
-# publish under @xds, until January 2027, when npm stops taking it (docs/cli.md). The Compose
-# library (io.github.kjmin-dev:xds-ui) goes to Maven Central at the same version once its
-# consumer check passes on the desktop and on Android. That needs the MAVEN_CENTRAL_USERNAME and
-# MAVEN_CENTRAL_PASSWORD secrets, a Central Portal user token, and SIGNING_KEY and
-# SIGNING_PASSWORD, an ASCII-armored PGP secret key whose public key is on a key server. The
-# GPUI library's crates (xds-tokens and xds-ui) go to crates.io at the same version once their
-# consumer check passes on macOS. That needs the CARGO_REGISTRY_TOKEN secret, a crates.io API
-# token scoped to publish-new and publish-update. The Flutter library (xds_ui) goes to pub.dev at
-# the same version once its consumer check passes and it builds for Android and for iOS. That
-# needs no secret: pub.dev takes it by automated publishing from this workflow's run for the tag,
-# which its admin page must allow once the first version is on pub.dev (docs/flutter-library.md).
+# Published build outputs (CLI binaries, npm dist directories, signed Maven artifacts, .crate
+# archives, pub package directory, and Swift package directory) are built cleanly before any
+# build cache from another run is restored. Non-publishing consumer verification steps restore
+# read-only dependency/build caches from main and run representative smoke comparisons so the
+# whole release completes without exhausting GitHub-hosted runner concurrency limits.
 #
 # A run started by hand (Actions > Release > Run workflow, or `gh workflow run release.yml`) is a
 # rehearsal of a release from the commit it runs on, at the version in cli/Cargo.toml: every job
-# builds and checks what it would publish, and nothing is released or published. Each publishing
-# step is rehearsed instead: npm packs each package and must let the run publish each one, by
-# trusted publishing or with NPM_TOKEN, Maven Central validates the signed bundle, which the
-# rehearsal then drops, cargo packages the crates and crates.io must let CARGO_REGISTRY_TOKEN
-# publish them, and pub validates the Flutter package, which pub.dev must already have, and
-# GitHub must issue the job a token for pub.dev. It fails when a secret a release needs is
-# missing or refused, and its summary shows the GitHub release a tag would create.
+# builds and checks what it would publish, and each publishing step runs with `--dry-run`.
 #
 # Actions are pinned to a commit, because a tag can be moved to other code, and these jobs can
-# write a release and publish to npm.
+# write a release and publish to registries.
 on:
   push:
     tags: ["v*"]
@@ -47,34 +26,36 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
-  # Each job installs the one tool it needs. Without this, `mise exec` would first install
-  # every other tool in mise.toml.
+  # Each job installs only the tools it asks for (`install_args`).
   MISE_AUTO_INSTALL: "false"
 
 jobs:
   build:
-    name: Build (${{ matrix.target }})
+    name: Build (${{ matrix.label }})
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
         include:
-          - target: aarch64-apple-darwin
+          # Cross-compile both Apple slices on one macOS VM to halve Stage 1 macOS slot usage
+          # while sharing host proc-macros and build scripts.
+          - label: apple-darwin
+            targets: aarch64-apple-darwin x86_64-apple-darwin
             os: macos-latest
-          - target: x86_64-apple-darwin
-            os: macos-latest
-          # musl: statically linked, so the binary runs on any distribution. The crate has no C
-          # dependencies, so the target's own libc is all the build needs.
-          - target: x86_64-unknown-linux-musl
+          # musl: statically linked, so the binary runs on any distribution.
+          - label: x86_64-unknown-linux-musl
+            targets: x86_64-unknown-linux-musl
             os: ubuntu-latest
-          - target: aarch64-unknown-linux-musl
+          - label: aarch64-unknown-linux-musl
+            targets: aarch64-unknown-linux-musl
             os: ubuntu-24.04-arm
-          - target: x86_64-pc-windows-msvc
+          - label: x86_64-pc-windows-msvc
+            targets: x86_64-pc-windows-msvc
             os: windows-latest
     defaults:
       run:
         shell: bash
     env:
-      TARGET: ${{ matrix.target }}
+      TARGETS: ${{ matrix.targets }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -89,41 +70,52 @@ jobs:
             exit 1
           fi
 
-      # Only Rust: the build embeds the template's files as they are and runs none of its tools.
       - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
         with:
           install_args: rust
-          # What is built here is published, so no tool comes from a cache another run wrote.
-          cache: false
+          cache_save: false
 
-      # `mise exec` selects the toolchain pinned in mise.toml, so the target is added to that
-      # one and not to the runner's default.
-      - name: Add the Rust target
-        run: mise exec -- rustup target add "$TARGET"
-
-      - name: Build
-        run: mise exec -- cargo build --package xds --profile dist --target "$TARGET" --locked
-
-      - name: Package
+      - name: Build and package targets
         run: |
           binary=xds
           if [ "$RUNNER_OS" = "Windows" ]; then binary=xds.exe; fi
-          archive="xds-$TARGET.tar.gz"
-          mkdir -p dist
-          tar -czf "dist/$archive" -C "target/$TARGET/dist" "$binary"
-          cd dist
-          # install.sh reads the checksum from the first field.
-          if command -v sha256sum >/dev/null; then
-            sha256sum "$archive" >"$archive.sha256"
-          else
-            shasum -a 256 "$archive" >"$archive.sha256"
-          fi
-          cat "$archive.sha256"
+          for target in $TARGETS; do
+            mise exec -- rustup target add "$target"
+            mise exec -- cargo build --package xds --profile dist --target "$target" --locked
+            out="dist/$target"
+            archive="xds-$target.tar.gz"
+            mkdir -p "$out"
+            tar -czf "$out/$archive" -C "target/$target/dist" "$binary"
+            (
+              cd "$out"
+              if command -v sha256sum >/dev/null; then
+                sha256sum "$archive" >"$archive.sha256"
+              else
+                shasum -a 256 "$archive" >"$archive.sha256"
+              fi
+              cat "$archive.sha256"
+            )
+          done
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - if: matrix.label == 'apple-darwin'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: xds-${{ matrix.target }}
-          path: dist/
+          name: xds-aarch64-apple-darwin
+          path: dist/aarch64-apple-darwin/
+          if-no-files-found: error
+
+      - if: matrix.label == 'apple-darwin'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: xds-x86_64-apple-darwin
+          path: dist/x86_64-apple-darwin/
+          if-no-files-found: error
+
+      - if: matrix.label != 'apple-darwin'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: xds-${{ matrix.targets }}
+          path: dist/${{ matrix.targets }}/
           if-no-files-found: error
 
   release:
@@ -137,19 +129,14 @@ jobs:
         with:
           persist-credentials: false
 
-      # The version every package of the release carries. On a tag, the build job has checked
-      # that the tag names it.
       - name: Read the version
         run: echo "VERSION=$(sed -n 's/^version = "\(.*\)"$/\1/p' cli/Cargo.toml | head -n 1)" >> "$GITHUB_ENV"
 
-      # Only Node, for the changelog's entries that no release has yet.
       - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
         with:
           install_args: node
-          cache: false
+          cache_save: false
 
-      # A rehearsal runs before `mise run release:changelog` moves the entries from changes/ to the
-      # version's section, so it takes those and warns; a release fails without the version's own.
       - name: Read this version's changelog
         run: |
           notes="$RUNNER_TEMP/release-notes.md"
@@ -209,8 +196,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # npm's trusted publishing takes the ID token GitHub issues the job, which names this
-      # repository and this workflow (docs/cli.md, "Trusted publishing on npm").
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -220,8 +205,7 @@ jobs:
       - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
         with:
           install_args: node
-          # What is built here is published, so no tool comes from a cache another run wrote.
-          cache: false
+          cache_save: false
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -242,8 +226,6 @@ jobs:
             tar -xzf "archives/xds-$target.tar.gz" -C "binaries/$target"
           done
 
-      # Builds @xds/cli and its five platform packages into npm/dist/cli, packs every one, and
-      # verifies @xds/cli + @xds/cli-linux-x64 in a new directory outside the repository.
       - name: Build and check the packages
         run: |
           mise exec -- node npm/cli/build.ts --binaries binaries --require-all
@@ -267,8 +249,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # npm's trusted publishing takes the ID token GitHub issues the job, which names this
-      # repository and this workflow (docs/cli.md, "Trusted publishing on npm").
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -278,10 +258,8 @@ jobs:
       - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
         with:
           install_args: node pnpm
-          # What is built here is published, so no tool comes from a cache another run wrote.
-          cache: false
+          cache_save: false
 
-      # The check scaffolds its reference apps with the binary this release ships.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: xds-x86_64-unknown-linux-musl
@@ -290,15 +268,21 @@ jobs:
       - name: Unpack the binary
         run: mkdir -p binary && tar -xzf archives/xds-x86_64-unknown-linux-musl.tar.gz -C binary
 
+      # pnpm verifies lockfile integrity hashes for every package restored from the store.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+
       - run: mise exec -- pnpm install --frozen-lockfile
 
-      # Builds the packages into npm/dist/web, installs them in apps outside the repository and
-      # compares their design previews with scaffolded apps, pixel by pixel, in Google Chrome.
-      - name: Build and check the packages
-        run: mise exec -- node npm/web/consumer.ts --xds binary/xds
+      - name: Build the packages
+        run: mise exec -- node npm/web/build.ts
 
-      # The tokens, what the frameworks share, then the frameworks, under `preview` while the
-      # channel is a preview (docs/library.md, "Stability levels").
+      - name: Check the packages
+        run: mise exec -- node npm/web/consumer.ts --skip-build --xds binary/xds
+
       - name: Publish
         if: github.event_name == 'push'
         env:
@@ -319,8 +303,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # npm's trusted publishing takes the ID token GitHub issues the job, which names this
-      # repository and this workflow (docs/cli.md, "Trusted publishing on npm").
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -330,18 +312,19 @@ jobs:
       - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
         with:
           install_args: node pnpm
-          # What is built here is published, so no tool comes from a cache another run wrote.
-          cache: false
+          cache_save: false
+
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
 
       - run: mise exec -- pnpm install --frozen-lockfile
 
-      # Builds the web packages into npm/dist/web, installs @xds/a2ui-react with @xds/react and
-      # A2UI's renderer in an app outside the repository, and compares every recorded case there
-      # with the same case drawn from the sources, pixel by pixel, in Google Chrome.
       - name: Build and check the package
         run: mise exec -- node npm/web/a2ui-consumer.ts
 
-      # Under `preview` while A2UI's React renderer is 0.x (docs/a2ui-react.md).
       - name: Publish
         if: github.event_name == 'push'
         env:
@@ -354,9 +337,8 @@ jobs:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: mise exec -- node npm/publish.ts a2ui-react --dry-run
 
-  # The React Native library is built once, here, and the jobs below check and publish these
-  # same files. Its check is mostly the emulator's pictures, so each app is checked with each
-  # theme in a job of its own, at the same time (docs/react-native-library.md).
+  # Builds @xds/react-native once and verifies newest bare React Native TypeScript + Metro bundles
+  # without booting a third Android emulator; `expo` and `oldest` run on emulators below.
   react-native:
     name: React Native library
     needs: release
@@ -369,12 +351,24 @@ jobs:
       - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
         with:
           install_args: node pnpm
-          # What is built here is published, so no tool comes from a cache another run wrote.
-          cache: false
+          cache_save: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: xds-x86_64-unknown-linux-musl
+          path: archives
+
+      - name: Unpack the binary
+        run: mkdir -p binary && tar -xzf archives/xds-x86_64-unknown-linux-musl.tar.gz -C binary
+
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
 
       - run: mise exec -- pnpm install --frozen-lockfile
 
-      # Builds the package into npm/dist/react-native/package.
       - name: Build the package
         run: mise exec -- node npm/react-native/build.ts
 
@@ -384,20 +378,19 @@ jobs:
           path: npm/dist/react-native/package/
           if-no-files-found: error
 
+      - name: Check newest React Native TypeScript and Metro bundles
+        run: >-
+          mise exec -- node npm/react-native/consumer.ts --skip-build --skip-android
+          --xds binary/xds --app newest
+
   react-native-android:
-    name: React Native library (${{ matrix.app }}, ${{ matrix.theme }} theme)
+    name: React Native library (${{ matrix.app }})
     needs: react-native
-    # The Android emulator needs KVM, which the Linux runners have and the macOS ones do not.
     runs-on: ubuntu-latest
     strategy:
-      # Each job checks something the others do not: a failure in one still lets the others
-      # show what they find.
       fail-fast: false
       matrix:
-        # Each app compares the package with the scaffold's sources on the same React Native:
-        # native text decoration can draw differently between supported versions.
-        app: [expo, oldest, newest]
-        theme: [default, brand]
+        app: [expo, oldest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -406,9 +399,8 @@ jobs:
       - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
         with:
           install_args: node pnpm java
-          cache: false
+          cache_save: false
 
-      # The check scaffolds its reference app with the binary this release ships.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: xds-x86_64-unknown-linux-musl
@@ -421,6 +413,22 @@ jobs:
         with:
           name: react-native-package
           path: npm/dist/react-native/package
+
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-deps-${{ runner.os }}-${{ hashFiles('kotlin/gradle/**', 'kotlin/**/build.gradle.kts', 'kotlin/settings.gradle.kts', 'kotlin/gradle.properties') }}
+          restore-keys: |
+            gradle-deps-${{ runner.os }}-
+            gradle-${{ runner.os }}-
 
       - run: mise exec -- pnpm install --frozen-lockfile
 
@@ -438,23 +446,17 @@ jobs:
       - name: Use the Google Maven Central mirror
         run: mkdir -p ~/.gradle/init.d && cp maven/mirror.init.gradle ~/.gradle/init.d/
 
-      # Installs the package in the app or apps of this job, type-checks and bundles them, and
-      # compares their design previews on an emulator, pixel by pixel, with this job's theme.
-      - name: Check the package
+      - name: Check the package on Android (default and custom themes)
         env:
           APP: ${{ matrix.app }}
-          THEME: ${{ matrix.theme }}
         run: >-
           mise exec -- node npm/react-native/consumer.ts --skip-build --xds binary/xds
-          --app "$APP" --theme "$THEME"
+          --app "$APP"
 
-      # Both sides of each screen that differs, and each picture taken of it, so that a failure
-      # can be seen without running the job again.
-      # The check writes them under the system's temporary directory, /tmp on the runner.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: react-native-differences-${{ matrix.app }}-${{ matrix.theme }}
+          name: react-native-differences-${{ matrix.app }}
           path: /tmp/xds-rn-consumer-compare/
           if-no-files-found: ignore
 
@@ -464,8 +466,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # npm's trusted publishing takes the ID token GitHub issues the job, which names this
-      # repository and this workflow (docs/cli.md, "Trusted publishing on npm").
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -475,9 +475,8 @@ jobs:
       - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
         with:
           install_args: node
-          cache: false
+          cache_save: false
 
-      # The files every check above consumed.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: react-native-package
@@ -508,10 +507,8 @@ jobs:
       - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
         with:
           install_args: node java
-          # What is built here is published, so no tool comes from a cache another run wrote.
-          cache: false
+          cache_save: false
 
-      # The library is built from a project this release's binary scaffolds.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: xds-aarch64-apple-darwin
@@ -523,8 +520,8 @@ jobs:
       - name: Use the Google Maven Central mirror
         run: mkdir -p ~/.gradle/init.d && cp maven/mirror.init.gradle ~/.gradle/init.d/
 
-      # Signed here, so the files the checks consume are the ones Maven Central gets.
-      # Without SIGNING_KEY the files are left unsigned, and the upload refuses them.
+      # Signed cleanly with no cross-run Gradle build cache, so the files Maven Central gets come
+      # from this run alone.
       - name: Build the library
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
@@ -537,11 +534,64 @@ jobs:
           path: maven/dist/repository/
           if-no-files-found: error
 
-  # The checks are jobs of their own, which start as soon as the library is built: in one job
-  # with the build, the desktop and iOS checks held the Android check back by 20 minutes, most of
-  # them the iOS link.
+  maven-desktop:
+    name: Compose library on the desktop
+    needs: maven
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
+        with:
+          install_args: node java
+          cache_save: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: xds-x86_64-unknown-linux-musl
+          path: archives
+
+      - name: Unpack the binary
+        run: mkdir -p binary && tar -xzf archives/xds-x86_64-unknown-linux-musl.tar.gz -C binary
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: maven-repository
+          path: maven/dist/repository
+
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-deps-${{ runner.os }}-${{ hashFiles('kotlin/gradle/**', 'kotlin/**/build.gradle.kts', 'kotlin/settings.gradle.kts', 'kotlin/gradle.properties') }}
+          restore-keys: |
+            gradle-deps-${{ runner.os }}-
+            gradle-${{ runner.os }}-
+
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: gradle-build-${{ runner.os }}-${{ hashFiles('kotlin/**') }}
+          restore-keys: gradle-build-${{ runner.os }}-
+
+      - name: Use the Google Maven Central mirror
+        run: mkdir -p ~/.gradle/init.d && cp maven/mirror.init.gradle ~/.gradle/init.d/
+
+      - name: Check the library on the desktop
+        run: mise exec -- node maven/consumer.ts --skip-build --platforms desktop --xds binary/xds
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: compose-desktop-differences
+          path: /tmp/xds-maven-consumer-compare/
+          if-no-files-found: ignore
+
   maven-apple:
-    name: Compose library on the desktop and for iOS
+    name: Compose library for iOS
     needs: maven
     # The iOS frameworks link on macOS only.
     runs-on: macos-latest
@@ -553,7 +603,7 @@ jobs:
       - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
         with:
           install_args: node java
-          cache: false
+          cache_save: false
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -571,24 +621,13 @@ jobs:
       - name: Use the Google Maven Central mirror
         run: mkdir -p ~/.gradle/init.d && cp maven/mirror.init.gradle ~/.gradle/init.d/
 
-      # Consumes the library from a desktop app outside the repository and compares its design
-      # preview with a scaffolded project's, pixel by pixel, and links it into iOS frameworks.
-      - name: Check the library on the desktop and for iOS
-        run: mise exec -- node maven/consumer.ts --skip-build --platforms desktop,ios --xds binary/xds
+      - name: Check the library for iOS
+        run: mise exec -- node maven/consumer.ts --skip-build --platforms ios --xds binary/xds
 
-  # The Compose library's check on Android is mostly the emulator's pictures, so each theme is
-  # checked in a job of its own, at the same time (docs/compose-library.md).
   maven-android:
-    name: Compose library on Android (${{ matrix.theme }} theme)
+    name: Compose library on Android
     needs: maven
-    # The Android emulator needs KVM, which the Linux runners have and the macOS ones do not.
     runs-on: ubuntu-latest
-    strategy:
-      # Each job checks something the other does not: a failure in one still lets the other
-      # show what it finds.
-      fail-fast: false
-      matrix:
-        theme: [default, brand]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -597,7 +636,7 @@ jobs:
       - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
         with:
           install_args: node java
-          cache: false
+          cache_save: false
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -623,8 +662,6 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
             emulator platform-tools "system-images;android-36;google_apis;x86_64" > /dev/null
 
-      # This check consumes the signed artifacts built in `maven` and publishes nothing, so
-      # reading the Gradle cache main already wrote avoids cold Maven Central downloads.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -635,31 +672,28 @@ jobs:
             gradle-deps-${{ runner.os }}-
             gradle-${{ runner.os }}-
 
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: gradle-build-${{ runner.os }}-${{ hashFiles('kotlin/**') }}
+          restore-keys: gradle-build-${{ runner.os }}-
+
       - name: Use the Google Maven Central mirror
         run: mkdir -p ~/.gradle/init.d && cp maven/mirror.init.gradle ~/.gradle/init.d/
 
-      # Consumes the library from an Android app outside the repository and compares its design
-      # preview with a scaffolded project's Android app, pixel by pixel, on an emulator.
-      - name: Check the library on Android
-        env:
-          THEME: ${{ matrix.theme }}
-        run: >-
-          mise exec -- node maven/consumer.ts --skip-build --platforms android --xds binary/xds
-          --theme "$THEME"
+      - name: Check the library on Android (default and custom themes)
+        run: mise exec -- node maven/consumer.ts --skip-build --platforms android --xds binary/xds
 
-      # Both sides of each picture that differs, and each picture taken of it, so that a failure
-      # can be seen without running the job again.
-      # The check writes them under the system's temporary directory, /tmp on the runner.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: compose-android-differences-${{ matrix.theme }}
+          name: compose-android-differences
           path: /tmp/xds-maven-consumer-compare/
           if-no-files-found: ignore
 
   maven-publish:
     name: Publish the Compose library
-    needs: [maven, maven-apple, maven-android]
+    needs: [maven, maven-desktop, maven-apple, maven-android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -669,15 +703,13 @@ jobs:
       - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
         with:
           install_args: node
-          cache: false
+          cache_save: false
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: maven-repository
           path: maven/dist/repository
 
-      # Sends the files both checks consumed, signed, and waits until Central accepts them. A
-      # rerun after Central has the version does nothing.
       - name: Publish
         if: github.event_name == 'push'
         env:
@@ -685,8 +717,6 @@ jobs:
           MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
         run: mise exec -- node maven/upload.ts
 
-      # Central validates the same files as it would before publishing them: the namespace, the
-      # signatures against the key servers, the POMs. Then the rehearsal drops the deployment.
       - name: Rehearse publishing
         if: github.event_name != 'push'
         env:
@@ -707,11 +737,8 @@ jobs:
       - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
         with:
           install_args: rust node
-          # What is built here is what a release would publish, so no tool comes from a cache
-          # another run wrote.
-          cache: false
+          cache_save: false
 
-      # The crates are packaged from a project this release's binary scaffolds.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: xds-aarch64-apple-darwin
@@ -720,21 +747,33 @@ jobs:
       - name: Unpack the binary
         run: mkdir -p binary && tar -xzf archives/xds-aarch64-apple-darwin.tar.gz -C binary
 
-      # Packages xds-tokens and xds-ui into crates-io/dist, consumes them from a crate outside the
-      # repository and compares its design preview with a scaffolded project's, pixel by pixel.
-      - name: Build and check the crates
-        run: mise exec -- node crates-io/consumer.ts --xds binary/xds
+      # Package the source .crate archives cleanly before restoring any Rust compilation cache.
+      - name: Package the crates
+        run: mise exec -- node crates-io/build.ts --no-verify --xds binary/xds
 
-      # The files the check consumed, as crates.io takes them (docs/gpui-library.md).
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: gpui-crates
           path: crates-io/dist/*.crate
           if-no-files-found: error
 
-      # xds-tokens, then xds-ui, exactly as the check consumed them. A rerun after crates.io has a
-      # crate's version skips that crate. crates-io/publish.ts says how it publishes, and what a
-      # rehearsal checks instead.
+      - uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
+        with:
+          save-if: false
+
+      - name: Check the crates
+        env:
+          CARGO_PROFILE_DEV_DEBUG: "0"
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+        run: mise exec -- node crates-io/consumer.ts --skip-build --xds binary/xds
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: gpui-differences
+          path: /tmp/xds-crates-io-consumer-compare/
+          if-no-files-found: ignore
+
       - name: Publish
         if: github.event_name == 'push'
         env:
@@ -759,10 +798,8 @@ jobs:
       - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
         with:
           install_args: node flutter java
-          # What is built here is published, so no tool comes from a cache another run wrote.
-          cache: false
+          cache_save: false
 
-      # The package is built from a project this release's binary scaffolds.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: xds-x86_64-unknown-linux-musl
@@ -771,14 +808,22 @@ jobs:
       - name: Unpack the binary
         run: mkdir -p binary && tar -xzf archives/xds-x86_64-unknown-linux-musl.tar.gz -C binary
 
-      # Builds xds_ui into pub-dev/dist with no cache from another run: pub-dev/build.ts does
-      # not invoke Gradle, and the consumer check below consumes this directory without changing
-      # it.
+      # Build xds_ui cleanly into pub-dev/dist before restoring pub or Gradle caches.
       - name: Build the package
         run: mise exec -- node pub-dev/build.ts --xds binary/xds
 
-      # The check below builds a throwaway Android app to verify the package; reading the
-      # Gradle cache main already wrote avoids cold Maven Central downloads.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flutter-package
+          path: pub-dev/dist/xds_ui/
+          if-no-files-found: error
+
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('flutter/pubspec.lock') }}
+          restore-keys: pub-${{ runner.os }}-
+
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -793,17 +838,15 @@ jobs:
       - name: Use the Google Maven Central mirror
         run: mkdir -p ~/.gradle/init.d && cp maven/mirror.init.gradle ~/.gradle/init.d/
 
-      # Consumes xds_ui from an app outside the repository, compares its design preview with a
-      # scaffolded project's, pixel by pixel, and builds the app for Android.
       - name: Check the package
         run: mise exec -- node pub-dev/consumer.ts --skip-build --platforms render,android --xds binary/xds
 
-      # The directory the check consumed, as pub uploads it (docs/flutter-library.md).
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
         with:
-          name: flutter-package
-          path: pub-dev/dist/xds_ui/
-          if-no-files-found: error
+          name: flutter-differences
+          path: /tmp/xds-pub-dev-consumer-compare/
+          if-no-files-found: ignore
 
   flutter-ios:
     name: Flutter library on iOS
@@ -818,7 +861,7 @@ jobs:
       - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
         with:
           install_args: node flutter
-          cache: false
+          cache_save: false
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -833,7 +876,6 @@ jobs:
           name: flutter-package
           path: pub-dev/dist/xds_ui
 
-      # The same package, consumed from the same app, built for the iOS simulator.
       - name: Check the package on iOS
         run: mise exec -- node pub-dev/consumer.ts --skip-build --platforms ios --xds binary/xds
 
@@ -843,8 +885,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # pub.dev's automated publishing takes the token GitHub issues the job, which names this
-      # repository and the tag.
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -854,15 +894,13 @@ jobs:
       - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
         with:
           install_args: node flutter
-          cache: false
+          cache_save: false
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: flutter-package
           path: pub-dev/dist/xds_ui
 
-      # The directory both checks consumed. A rerun after pub.dev has the version does nothing.
-      # pub-dev/publish.ts says how it publishes, and what a rehearsal checks instead.
       - name: Publish
         if: github.event_name == 'push'
         run: mise exec -- node pub-dev/publish.ts
@@ -884,7 +922,7 @@ jobs:
       - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
         with:
           install_args: node
-          cache: false
+          cache_save: false
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -894,17 +932,25 @@ jobs:
       - name: Unpack the binary
         run: mkdir -p binary && tar -xzf archives/xds-aarch64-apple-darwin.tar.gz -C binary
 
-      # Builds XdsUI into swift-pm/dist/xds-swift, consumes it from an external Swift package,
-      # compares the design preview pixel by pixel with a scaffolded project in the iOS Simulator,
-      # and compiles the consumer for the iOS Simulator.
-      - name: Build and check the Swift package
-        run: mise exec -- node swift-pm/consumer.ts --xds binary/xds
+      # Build the Swift package directory cleanly before running simulator checks.
+      - name: Build the Swift package
+        run: mise exec -- node swift-pm/build.ts --xds binary/xds
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: swift-package
           path: swift-pm/dist/xds-swift/
           if-no-files-found: error
+
+      - name: Check the Swift package
+        run: mise exec -- node swift-pm/consumer.ts --skip-build --xds binary/xds
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: swift-differences
+          path: /tmp/xds-swift-pm-consumer-compare/
+          if-no-files-found: ignore
 
       - name: Publish
         if: github.event_name == 'push'

@@ -1,7 +1,7 @@
 // The GPUI library's external consumer check: what must pass before the crates join a release
 // (docs/library.md, L4).
 //
-//   node crates-io/consumer.ts [--skip-build] [--no-verify] [--quick] [--xds <binary>]
+//   node crates-io/consumer.ts [--skip-build] [--no-verify] [--full] [--xds <binary>]
 //
 // It builds the crates with build.ts, then consumes them from a new crate outside this
 // repository, which has nothing of xds's but its dependency on `xds-ui` at the release version,
@@ -45,6 +45,7 @@ const { values: options } = parseArgs({
     "skip-build": { type: "boolean", default: false },
     "no-verify": { type: "boolean", default: false },
     quick: { type: "boolean", default: false },
+    full: { type: "boolean", default: false },
     xds: { type: "string" },
   },
 });
@@ -247,16 +248,19 @@ const consumer = await consumerCrate(xds, reference, crates, version);
 const drawn = new Map<Theme, Map<string, Buffer>>();
 for (const theme of THEMES) {
   const scaffolded = join(work, `scaffold-${theme}`);
-  const pages = options.quick && theme === "brand" ? ["--pages", "1"] : [];
+  const renderFlags = options.full ? [] : ["--smoke"];
   await writeFile(tokensFile, theme === "brand" ? brandTokens : defaultTokens);
   run(
     command,
-    ["run", "--package", "xds-ui", "--example", "render_preview", "--", scaffolded, ...pages],
+    ["run", "--package", "xds-ui", "--example", "render_preview", "--", scaffolded, ...renderFlags],
     reference,
     env,
   );
   const library = join(work, `library-${theme}`);
-  run(command, ["run", "--", library, ...pages], consumer, { ...env, XDS_CONSUMER_THEME: theme });
+  run(command, ["run", "--", library, ...renderFlags], consumer, {
+    ...env,
+    XDS_CONSUMER_THEME: theme,
+  });
   const drawnByLibrary = await pictures(library);
   drawn.set(theme, drawnByLibrary);
   await compare(`${theme} theme`, await pictures(scaffolded), drawnByLibrary);

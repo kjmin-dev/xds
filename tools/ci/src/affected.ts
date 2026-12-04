@@ -1,14 +1,14 @@
 // Which of CI's jobs a change needs (.github/workflows/ci.yml, the `plan` job).
 //
-//   node tools/ci/affected.ts --base <commit> [--head <commit>] [--quick]
-//   node tools/ci/affected.ts --all
+//   node tools/ci/src/affected.ts --base <commit> [--head <commit>] [--quick] [--no-libraries]
+//   node tools/ci/src/affected.ts --all
 //
 // A file belongs to the clients template.json gives it to: a target's own paths, a shared unit's
-// (and so every target that requires the unit), or `common`, which every target takes. What
-// template.json leaves out of a project (the CLI, the libraries' release tooling, the
-// documentation site) is mapped here, in RULES, and a test fails while an entry of its `exclude`
-// is not. A file that nothing maps runs every job, and so does a change to template.json itself
-// or to this planner: a job left out by mistake would pass a change it never looked at.
+// (and so every target that requires the unit), or `common`, which every target takes. Client and
+// common changes run the in-repo checks (`CORE_JOBS`) plus fast package builds inside those jobs,
+// while external consumer E2E jobs (`library-*` and `a2ui-react`) run on pull requests only when
+// packaging, CLI, token-builder, or manifest paths change (or with `--all`). `--no-libraries`
+// omits external consumer jobs on `push: main` so cache-warming runs never starve runner slots.
 //
 // The `generated` and `rust` jobs run for every change: the first lints the workflows, and the
 // second runs the CLI's tests, which read every file of the template.
@@ -22,7 +22,7 @@ import { appendFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
-export const JOBS = [
+export const CORE_JOBS = [
   "js",
   "rust",
   "desktop",
@@ -33,7 +33,9 @@ export const JOBS = [
   "swift",
   "docs",
   "cli",
-  "build",
+] as const;
+
+export const LIBRARY_JOBS = [
   "library-web",
   "a2ui-react",
   "library-react-native",
@@ -42,6 +44,8 @@ export const JOBS = [
   "library-flutter",
   "library-swift",
 ] as const;
+
+export const JOBS = [...CORE_JOBS, "build", ...LIBRARY_JOBS] as const;
 export type Job = (typeof JOBS)[number];
 
 export const FRAMEWORKS = ["react", "solid", "vue", "svelte"] as const;
@@ -50,30 +54,36 @@ export type Framework = (typeof FRAMEWORKS)[number];
 /** What a change asks for: a job, or one framework's web library check. */
 type Need = Job | `library-web:${Framework}`;
 
-/** Every job, for what may touch anything. */
+/** Every job, including external library consumer checks, for what may touch anything. */
 const ALL = "all";
 
-/** The jobs that check each client of the template. */
+/** In-repo jobs that check each client of the template. */
 const TARGETS: Record<string, Need[]> = {
   // The desktop shells run the React app, and the documentation site draws its components.
-  "web-react": [
-    "js",
-    "library-web:react",
-    "a2ui-react",
-    "desktop-electron",
-    "desktop-tauri",
-    "docs",
-  ],
-  "web-solid": ["js", "library-web:solid"],
-  "web-vue": ["js", "library-web:vue"],
-  "web-svelte": ["js", "library-web:svelte"],
+  "web-react": ["js", "desktop-electron", "desktop-tauri", "docs"],
+  "web-solid": ["js"],
+  "web-vue": ["js"],
+  "web-svelte": ["js"],
   "desktop-electron": ["js", "desktop-electron"],
   "desktop-tauri": ["js", "desktop-tauri"],
-  "desktop-gpui": ["desktop", "library-gpui"],
-  "mobile-react-native": ["js", "library-react-native", "docs"],
-  "dart-flutter": ["flutter", "library-flutter"],
-  "kotlin-compose": ["kotlin", "library-compose"],
-  "ios-swiftui": ["swift", "library-swift"],
+  "desktop-gpui": ["desktop"],
+  "mobile-react-native": ["js", "docs"],
+  "dart-flutter": ["flutter"],
+  "kotlin-compose": ["kotlin"],
+  "ios-swiftui": ["swift"],
+};
+
+/** External consumer checks per target, included locally when `check:affected --libraries` runs. */
+const TARGET_LIBRARIES: Record<string, Need[]> = {
+  "web-react": ["library-web:react", "a2ui-react"],
+  "web-solid": ["library-web:solid"],
+  "web-vue": ["library-web:vue"],
+  "web-svelte": ["library-web:svelte"],
+  "desktop-gpui": ["library-gpui"],
+  "mobile-react-native": ["library-react-native"],
+  "dart-flutter": ["library-flutter"],
+  "kotlin-compose": ["library-compose"],
+  "ios-swiftui": ["library-swift"],
 };
 
 /** Every library's consumer check, each of which scaffolds with the CLI and its embedded template. */
@@ -87,29 +97,26 @@ const LIBRARIES: Need[] = [
   "library-swift",
 ];
 
+const LIBRARY_JOB_SET = new Set<Job>(["build", ...LIBRARY_JOBS]);
+
 /**
  * What template.json leaves to this repository, and what it names but means more for CI than
  * its targets say. The longest path that a file is in decides.
  */
 export const RULES: Record<string, Need[] | typeof ALL> = {
   "template.json": ALL,
-  "mise.lock": ALL,
   "tools/ci": ALL,
+  ".github/workflows/ci.yml": ALL,
+  "mise.lock": [...CORE_JOBS],
   // The CLI's tests run in the rust job; its commands (create, eject, export-theme) make what the
   // libraries' checks compare, and it runs on macOS and Windows as well.
   cli: ["cli", ...LIBRARIES],
-  "Cargo.lock": ["cli", "desktop", "desktop-tauri", ...LIBRARIES],
+  "Cargo.lock": ["cli", "desktop", "desktop-tauri"],
   // The CLI job installs the binary it built with each installer.
   "install.sh": ["cli"],
   "install.ps1": ["cli"],
-  // The lockfile of every JavaScript package, the release tooling's included.
-  "pnpm-lock.yaml": [
-    "js",
-    "docs",
-    "desktop-electron",
-    "desktop-tauri",
-    ...LIBRARIES.filter((need) => need !== "library-gpui" && need !== "library-swift"),
-  ],
+  // The lockfile of every JavaScript package: verified across JS, docs, and web desktop shells.
+  "pnpm-lock.yaml": ["js", "docs", "desktop-electron", "desktop-tauri"],
   // The libraries' release tooling: workspace packages of their own, which the js job checks,
   // and the scripts of their consumer checks, which import each other.
   npm: ["js", ...LIBRARIES],
@@ -190,6 +197,13 @@ type Template = {
   targets: { id: string; paths: string[]; requires?: string[] }[];
 };
 
+export type PlanOptions = {
+  /** Also map client, shared, common, and lockfile changes to their library consumer checks. */
+  clientLibraries?: boolean;
+  /** Strip external library consumer jobs (used by `push: main` cache-warming runs). */
+  noLibraries?: boolean;
+};
+
 export type Plan = {
   jobs: Job[];
   web: Framework[];
@@ -202,19 +216,55 @@ function within(file: string, path: string) {
   return file === path || file.startsWith(`${path}/`);
 }
 
+function targetNeeds(id: string, clientLibraries: boolean): Need[] | undefined {
+  const core = TARGETS[id];
+  if (!core) return undefined;
+  return clientLibraries ? [...core, ...(TARGET_LIBRARIES[id] ?? [])] : core;
+}
+
 /** What one changed file asks for, as the longest rule or template.json path it is in decides. */
-export function needsOf(file: string, template: Template): Need[] | typeof ALL {
-  const candidates: [path: string, needs: Need[] | typeof ALL][] = Object.entries(RULES);
-  for (const path of template.common) candidates.push([path, ALL]);
+export function needsOf(
+  file: string,
+  template: Template,
+  options: PlanOptions = {},
+): Need[] | typeof ALL {
+  const clientLibraries = options.clientLibraries ?? false;
+  const candidates: [path: string, needs: Need[] | typeof ALL][] = Object.entries(RULES).map(
+    ([path, needs]) => {
+      if (!clientLibraries || needs === ALL) return [path, needs];
+      if (path === "mise.lock") return [path, ALL];
+      if (path === "Cargo.lock") return [path, [...needs, ...LIBRARIES]];
+      if (path === "pnpm-lock.yaml") {
+        return [
+          path,
+          [
+            ...needs,
+            ...LIBRARIES.filter((need) => need !== "library-gpui" && need !== "library-swift"),
+          ],
+        ];
+      }
+      return [path, needs];
+    },
+  );
+  for (const path of template.common) {
+    candidates.push([path, clientLibraries ? ALL : [...CORE_JOBS]]);
+  }
   for (const target of template.targets) {
-    for (const path of target.paths) candidates.push([path, TARGETS[target.id] ?? ALL]);
+    const resolved = targetNeeds(target.id, clientLibraries) ?? ALL;
+    for (const path of target.paths) candidates.push([path, resolved]);
   }
   for (const [unit, { paths }] of Object.entries(template.shared)) {
     const requiring = template.targets.filter((target) => target.requires?.includes(unit));
-    const needs: Need[] = requiring.flatMap((target) => TARGETS[target.id] ?? []);
+    const needs: Need[] = requiring.flatMap(
+      (target) => targetNeeds(target.id, clientLibraries) ?? [],
+    );
     // What a JavaScript or Rust package of this repository builds with, beyond the targets.
-    if (unit === "js-workspace") needs.push("js", "docs", ...LIBRARIES);
-    if (unit === "rust-workspace") needs.push("cli", ...LIBRARIES);
+    if (unit === "js-workspace") {
+      needs.push("js", "docs", ...(clientLibraries ? LIBRARIES : []));
+    }
+    if (unit === "rust-workspace") {
+      needs.push("cli", ...(clientLibraries ? LIBRARIES : []));
+    }
     for (const path of paths) {
       candidates.push([path, requiring.some((target) => !TARGETS[target.id]) ? ALL : needs]);
     }
@@ -229,17 +279,22 @@ export function needsOf(file: string, template: Template): Need[] | typeof ALL {
 }
 
 /** The jobs the changed files need. */
-export function plan(files: string[] | typeof ALL, template: Template): Plan {
+export function plan(
+  files: string[] | typeof ALL,
+  template: Template,
+  options: PlanOptions = {},
+): Plan {
   const why = new Map<Job, string>();
   const web = new Set<Framework>();
   const add = (need: Need, file: string) => {
     const [job, framework] = need.split(":") as [Job, Framework | undefined];
+    if (options.noLibraries && LIBRARY_JOB_SET.has(job)) return;
     if (framework) web.add(framework);
     if (!why.has(job)) why.set(job, file);
   };
   why.set("rust", "every change: the CLI's tests read the whole template");
   for (const file of files === ALL ? [] : files) {
-    const needs = needsOf(file, template);
+    const needs = needsOf(file, template, options);
     const all = needs === ALL;
     for (const need of all
       ? [...JOBS.filter((job) => job !== "library-web"), ...LIBRARIES]
@@ -290,6 +345,7 @@ if (import.meta.main) {
       head: { type: "string", default: "HEAD" },
       all: { type: "boolean", default: false },
       quick: { type: "boolean", default: false },
+      "no-libraries": { type: "boolean", default: false },
     },
   });
   const root = join(import.meta.dirname, "../../..");
@@ -301,12 +357,17 @@ if (import.meta.main) {
     if (changed) files = changed;
     else console.log(`git cannot compare ${values.base} with ${values.head}: every job runs.`);
   }
-  const result = plan(files, template);
+  const result = plan(files, template, { noLibraries: values["no-libraries"] });
   const outputs = [
     `jobs=${JSON.stringify(result.jobs)}`,
     `web=${JSON.stringify(result.web)}`,
     `quick=${values.quick ? "--quick" : ""}`,
   ].join("\n");
+  const modeNote = values["no-libraries"]
+    ? "External library consumer checks are skipped on main (`--no-libraries`)."
+    : values.quick
+      ? "Packaging library consumer checks run with `--quick` (docs/library.md)."
+      : "Packaging library consumer checks run in smoke mode.";
   const summary = [
     `### Jobs for ${files === ALL ? "every file" : `${files.length} changed files`}`,
     "",
@@ -317,9 +378,7 @@ if (import.meta.main) {
         `| ${job === "library-web" ? `library-web (${result.web.join(", ")})` : job} | ${result.why.get(job)} |`,
     ),
     "",
-    values.quick
-      ? "The libraries' consumer checks run with `--quick` (docs/library.md)."
-      : "The libraries' consumer checks run whole.",
+    modeNote,
     "",
   ].join("\n");
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${outputs}\n`);

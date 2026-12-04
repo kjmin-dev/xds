@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { JOBS, needsOf, plan, RULES } from "./affected.ts";
+import { CORE_JOBS, JOBS, needsOf, plan, RULES } from "./affected.ts";
 
 const root = join(import.meta.dirname, "../../..");
 const template = JSON.parse(readFileSync(join(root, "template.json"), "utf8")) as Parameters<
@@ -29,8 +29,7 @@ test("every file of the repository is mapped, so that none runs every job by acc
   const unmapped = files.filter(
     (file) =>
       needsOf(file, template) === "all" &&
-      !template.common.some((path) => file === path || file.startsWith(`${path}/`)) &&
-      !["template.json", "mise.lock"].includes(file) &&
+      !["template.json", ".github/workflows/ci.yml"].includes(file) &&
       !file.startsWith("tools/ci/"),
   );
   assert.deepEqual(unmapped, []);
@@ -44,46 +43,54 @@ test("a change to scoped agent rules runs only the template check", () => {
   assert.deepEqual(jobsFor(".claude/rules/web.md", "AGENTS.md"), ["rust"]);
 });
 
-test("a change to the shared web core checks every web library and what draws them", () => {
-  const result = plan(["packages/ui-core/src/styles/components/button.css"], template);
-  assert.deepEqual(result.web, ["react", "solid", "vue", "svelte"]);
-  for (const job of ["js", "library-web", "a2ui-react", "desktop-electron", "build", "docs"]) {
-    assert.ok(result.jobs.includes(job as never), job);
-  }
-  for (const job of ["desktop", "kotlin", "flutter", "library-gpui", "cli"]) {
-    assert.ok(!result.jobs.includes(job as never), job);
-  }
-});
+test("client and token changes run only in-repo jobs on PRs, without external library E2Es", () => {
+  const coreResult = plan(["packages/ui-core/src/styles/components/button.css"], template);
+  assert.deepEqual(coreResult.web, []);
+  assert.deepEqual(coreResult.jobs, ["js", "rust", "desktop-electron", "desktop-tauri", "docs"]);
 
-test("one framework's library checks that framework's package alone", () => {
-  const result = plan(["packages/ui-vue/src/Button.vue"], template);
-  assert.deepEqual(result.web, ["vue"]);
-  assert.deepEqual(result.jobs, ["js", "rust", "build", "library-web"]);
-});
-
-test("Compose and Flutter run their own jobs, with the CLI from the build job", () => {
+  assert.deepEqual(jobsFor("packages/ui-vue/src/Button.vue"), ["js", "rust"]);
   assert.deepEqual(jobsFor("kotlin/ui/src/commonMain/kotlin/acme/ui/Button.kt"), [
     "rust",
     "kotlin",
-    "build",
-    "library-compose",
   ]);
-  assert.deepEqual(jobsFor("flutter/ui/lib/src/button.dart"), [
-    "rust",
-    "flutter",
-    "build",
-    "library-flutter",
-  ]);
+  assert.deepEqual(jobsFor("flutter/ui/lib/src/button.dart"), ["rust", "flutter"]);
+  assert.deepEqual(jobsFor("crates/acme-ui/src/button.rs"), ["rust", "desktop"]);
+  assert.deepEqual(jobsFor("swift/ui/Sources/AcmeUI/Components/Button.swift"), ["rust", "swift"]);
+
+  for (const file of ["design/tokens/color.light.json", "design/components.json", "mise.toml"]) {
+    assert.deepEqual(jobsFor(file), [...CORE_JOBS], file);
+  }
 });
 
-test("the GPUI and SwiftUI libraries build their own CLI on macOS", () => {
-  assert.deepEqual(jobsFor("crates/acme-ui/src/button.rs"), ["rust", "desktop", "library-gpui"]);
-  assert.deepEqual(jobsFor("swift/ui/Sources/AcmeUI/Components/Button.swift"), [
-    "rust",
-    "swift",
-    "library-swift",
-  ]);
+test("clientLibraries maps client changes to their scoped library consumer checks", () => {
+  const vue = plan(["packages/ui-vue/src/Button.vue"], template, { clientLibraries: true });
+  assert.deepEqual(vue.web, ["vue"]);
+  assert.deepEqual(vue.jobs, ["js", "rust", "build", "library-web"]);
+
+  assert.deepEqual(
+    plan(["swift/ui/Sources/AcmeUI/Components/Button.swift"], template, { clientLibraries: true })
+      .jobs,
+    ["rust", "swift", "library-swift"],
+  );
+});
+
+test("packaging, CLI, and design-build changes run their library consumer checks", () => {
   assert.deepEqual(jobsFor("swift-pm/build.ts"), ["js", "rust", "library-swift"]);
+  assert.deepEqual(jobsFor("crates-io/build.ts"), ["js", "rust", "library-gpui"]);
+  assert.deepEqual(jobsFor("pub-dev/build.ts"), ["js", "rust", "build", "library-flutter"]);
+  const webPkg = plan(["npm/web/build.ts"], template);
+  assert.deepEqual(webPkg.web, ["react", "solid", "vue", "svelte"]);
+  assert.deepEqual(webPkg.jobs, ["js", "rust", "build", "library-web", "a2ui-react"]);
+  assert.ok(jobsFor("cli/src/main.rs").includes("library-compose"));
+  assert.ok(jobsFor("tools/design-build/src/emit.ts").includes("library-swift"));
+});
+
+test("noLibraries strips external consumer checks for main branch cache-warming runs", () => {
+  const mainRun = plan(["cli/src/main.rs", "npm/web/build.ts", "template.json"], template, {
+    noLibraries: true,
+  });
+  assert.deepEqual(mainRun.web, []);
+  assert.deepEqual(mainRun.jobs, [...CORE_JOBS]);
 });
 
 test("a change to the release workflow runs the test that holds it to the channels", () => {
@@ -106,8 +113,8 @@ test("the longest path decides", () => {
   assert.deepEqual(jobsFor("npm/cli/build.ts"), ["js", "rust", "cli"]);
 });
 
-test("the tokens, the toolchains and the planner itself run every job", () => {
-  for (const file of ["design/tokens/color.light.json", "mise.toml", "template.json"]) {
+test("template.json, ci.yml, and the planner itself run every job", () => {
+  for (const file of ["template.json", ".github/workflows/ci.yml", "tools/ci/src/affected.ts"]) {
     assert.deepEqual(jobsFor(file), [...JOBS], file);
   }
   assert.deepEqual(plan(["tools/ci/src/affected.ts"], template).web, [

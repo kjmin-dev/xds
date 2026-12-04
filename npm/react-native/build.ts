@@ -19,12 +19,32 @@ import { emitTypeScriptTheme } from "../../tools/design-build/src/emit.ts";
 import { loadModel } from "../../tools/design-build/src/model.ts";
 import { listThemes } from "../../tools/design-build/src/themes.ts";
 import { compileLibrary } from "../../tools/react-compiler/src/library.ts";
-import { PACKAGE_METADATA } from "../package-metadata.ts";
+import { DOCS_SITE, PACKAGE_METADATA, REPOSITORY_URL, SOCIAL_IMAGE } from "../package-metadata.ts";
 import { releaseVersion } from "../release-version.ts";
 
 export const root = resolve(import.meta.dirname, "../..");
 export const NAME = "@xds/react-native";
-const HOMEPAGE = "https://github.com/kjmin-dev/xds/blob/main/docs/react-native-library.md";
+export const HOMEPAGE = `${DOCS_SITE}/libraries/react-native/`;
+export const DESCRIPTION =
+  "Accessible React Native and Expo UI components for the xds cross-platform design system: 47 touch components with DTCG tokens, WCAG themes, and adaptive glass.";
+export const KEYWORDS = [
+  "design-system",
+  "design-tokens",
+  "components",
+  "ui",
+  "ui-library",
+  "component-library",
+  "react-native",
+  "expo",
+  "ios",
+  "android",
+  "mobile",
+  "accessible",
+  "wcag",
+  "dtcg",
+  "cross-platform",
+  "xds",
+];
 
 /**
  * What an app must already have, at a version in these ranges: the support window of the
@@ -108,22 +128,47 @@ async function presets(lib: string) {
   await writeFile(join(lib, "themes.d.ts"), dts.join("\n"));
 }
 
-function readme(): string {
-  const docs = "https://github.com/kjmin-dev/xds/blob/main/docs/react-native-library.md";
+export function readme(): string {
+  const componentsDocs = `${DOCS_SITE}/components/`;
+  const overviewDocs = `${DOCS_SITE}/libraries/overview/`;
   return [
     `# ${NAME}`,
     "",
-    "The xds design system's components for React Native and Expo apps.",
+    `![xds — One design system across different stacks](${SOCIAL_IMAGE})`,
+    "",
+    `[Documentation](${HOMEPAGE}) · [Components](${componentsDocs}) · [All libraries](${overviewDocs}) · [GitHub](${REPOSITORY_URL})`,
+    "",
+    `47 accessible touch components for React Native and Expo apps from the [xds](${DOCS_SITE}) cross-platform design system — sharing DTCG design tokens, WCAG contrast checks, and one component contract across Web, React Native, Compose Multiplatform, Flutter, SwiftUI, and GPUI.`,
+    "",
+    "## Highlights",
+    "",
+    "- **Expo & bare React Native** — supports React Native 0.86–0.88; Expo modules (`expo-blur`, `expo-glass-effect`, `expo-linear-gradient`) are optional peers for adaptive glass surfaces.",
+    "- **Pre-compiled with React Compiler** — shipped ready to run without configuring React Compiler over `node_modules`.",
+    "- **5 WCAG contrast-checked themes** — import presets from `@xds/react-native/themes` or generate custom brand themes with `npx @xds/cli export-theme --format react-native`.",
+    "- **Customizable `Defaults` & `Labels`** — override component option defaults and localized accessibility strings per subtree.",
+    "",
+    "## Install",
+    "",
+    "```sh",
+    "npm install @xds/react-native react-native-gesture-handler react-native-safe-area-context react-native-svg",
+    "```",
+    "",
+    "## Quick start",
     "",
     "```tsx",
     'import { Button, XdsTheme } from "@xds/react-native";',
+    'import { oceanTheme } from "@xds/react-native/themes";',
     "",
-    "<XdsTheme>",
-    '  <Button variant="primary" label="Save" onPress={save} />',
-    "</XdsTheme>;",
+    "export default function App() {",
+    "  return (",
+    "    <XdsTheme theme={oceanTheme}>",
+    '      <Button variant="primary" label="Save" onPress={save} />',
+    "    </XdsTheme>",
+    "  );",
+    "}",
     "```",
     "",
-    `See [the React Native library](${docs}).`,
+    `See [React Native (npm)](${HOMEPAGE}) for Expo glass setup, light/dark and more-contrast modes, custom themes, and bare React Native instructions.`,
     "",
   ].join("\n");
 }
@@ -228,8 +273,8 @@ export async function buildPackage(out: string): Promise<string> {
   const manifest = {
     name: NAME,
     version,
-    description: "The xds design system's components for React Native and Expo apps.",
-    keywords: ["design-system", "design-tokens", "components", "react-native", "expo"],
+    description: DESCRIPTION,
+    keywords: KEYWORDS,
     license: PACKAGE_METADATA.license,
     homepage: HOMEPAGE,
     bugs: PACKAGE_METADATA.bugs,

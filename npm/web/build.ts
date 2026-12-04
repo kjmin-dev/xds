@@ -27,6 +27,17 @@ import { compileLibrary } from "../../tools/react-compiler/src/library.ts";
 import { PACKAGE_METADATA } from "../package-metadata.ts";
 import { releaseVersion } from "../release-version.ts";
 import { LIBRARIES, PREFIX, planEject, verifyEject, writeEject } from "./eject.ts";
+import {
+  DESCRIPTIONS,
+  type Framework,
+  homepageOf,
+  KEYWORDS,
+  type PackageKey,
+  PACKAGES,
+  webPackageReadme,
+} from "./metadata.ts";
+
+export type { Framework };
 
 const root = resolve(import.meta.dirname, "../..");
 const here = import.meta.dirname;
@@ -36,31 +47,7 @@ const { values: options } = parseArgs({
 const out = resolve(options.out);
 const work = join(out, ".work");
 
-export type Framework = "react" | "solid" | "vue" | "svelte";
-
-/** Each package: where its sources are, the name it has in the template and when published. */
-const PACKAGES = {
-  tokens: { dir: "packages/tokens", from: "@acme/tokens", name: "@xds/tokens" },
-  core: { dir: "packages/ui-core", from: "@acme/ui-core", name: "@xds/core" },
-  react: { dir: "packages/ui", from: "@acme/ui", name: "@xds/react" },
-  solid: { dir: "packages/ui-solid", from: "@acme/ui-solid", name: "@xds/solid" },
-  vue: { dir: "packages/ui-vue", from: "@acme/ui-vue", name: "@xds/vue" },
-  svelte: { dir: "packages/ui-svelte", from: "@acme/ui-svelte", name: "@xds/svelte" },
-  a2ui: { dir: "packages/a2ui-react", from: "@acme/a2ui-react", name: "@xds/a2ui-react" },
-} as const;
-type PackageKey = keyof typeof PACKAGES;
 const FRAMEWORKS: Framework[] = ["react", "solid", "vue", "svelte"];
-
-const DESCRIPTIONS: Record<PackageKey, string> = {
-  tokens:
-    "The design tokens of xds as CSS custom properties and TypeScript constants, with its preset themes.",
-  core: "What the xds web component libraries share: prop types, class recipes and DOM helpers. Install a framework's package instead.",
-  react: "The xds design system's components for React.",
-  solid: "The xds design system's components for Solid.",
-  vue: "The xds design system's components for Vue.",
-  svelte: "The xds design system's components for Svelte.",
-  a2ui: "The xds design system as an A2UI catalog: an agent's surfaces drawn with @xds/react.",
-};
 
 // ----------------------------------------------------------------------------- helpers
 
@@ -575,15 +562,9 @@ async function manifest(
     name: PACKAGES[key].name,
     version: release,
     description: DESCRIPTIONS[key],
-    keywords: [
-      "design-system",
-      "design-tokens",
-      "components",
-      ...(key in { react: 1, solid: 1, vue: 1, svelte: 1 } ? [key] : []),
-      ...(key === "a2ui" ? ["a2ui", "react", "agent"] : []),
-    ],
+    keywords: KEYWORDS[key],
     license: PACKAGE_METADATA.license,
-    homepage: `https://github.com/kjmin-dev/xds/blob/main/docs/${key === "a2ui" ? "a2ui-react" : "library"}.md`,
+    homepage: homepageOf(key),
     bugs: PACKAGE_METADATA.bugs,
     repository: { ...PACKAGE_METADATA.repository, directory: PACKAGES[key].dir },
     type: "module",
@@ -675,82 +656,6 @@ const STYLESHEETS = {
   "./page.css": "./page.css",
 };
 
-function readme(key: PackageKey): string {
-  const name = PACKAGES[key].name;
-  const docs = "https://github.com/kjmin-dev/xds/blob/main/docs/library.md";
-  if (key === "core") {
-    return `# ${name}\n\nWhat the xds web component libraries share. Install the package for your framework instead: \`@xds/react\`, \`@xds/solid\`, \`@xds/vue\` or \`@xds/svelte\`.\n\nSee [xds as a library](${docs}).\n`;
-  }
-  if (key === "a2ui") {
-    return [
-      `# ${name}`,
-      "",
-      "The xds design system as an [A2UI](https://a2ui.org) catalog: the surfaces an agent sends are drawn with the components of `@xds/react`, in the app's theme.",
-      "",
-      "```sh",
-      `npm install ${name} @xds/react @a2ui/react @a2ui/web_core zod`,
-      "```",
-      "",
-      "```js",
-      `import "@xds/react/styles.css";`,
-      `import "${name}/styles.css";`,
-      `import { xdsBasicCatalog, xdsCatalog, xdsPointerCatalog } from "${name}";`,
-      "```",
-      "",
-      "Register the catalogs with A2UI's `MessageProcessor`, beside its basic catalog, and draw each surface with `A2uiSurface`. The stylesheet gives the basic catalog's components the app's colors, type and spacing. `xdsBasicCatalog`, registered in place of `basicCatalog`, draws the basic catalog's components with the xds components, for an agent that knows only the basic catalog.",
-      "",
-      "This package is a preview, as A2UI's renderers are. See [the guide](https://github.com/kjmin-dev/xds/blob/main/docs/a2ui-react.md).",
-      "",
-    ].join("\n");
-  }
-  if (key === "tokens") {
-    return [
-      `# ${name}`,
-      "",
-      "The design tokens of xds: CSS custom properties, the same values as TypeScript constants, and the preset themes.",
-      "",
-      "The framework packages already include the default theme. Install this package to apply another preset to the page or to part of it:",
-      "",
-      "```css",
-      '@import "@xds/tokens/themes/ocean.css";',
-      "```",
-      "",
-      "```html",
-      '<html data-xds-theme="ocean">',
-      "```",
-      "",
-      `See [xds as a library](${docs}).`,
-      "",
-    ].join("\n");
-  }
-  const component = { react: "<Button>", solid: "<Button>", vue: "<Button>", svelte: "<Button>" }[
-    key
-  ];
-  return [
-    `# ${name}`,
-    "",
-    `The components of the xds design system for ${key[0]?.toUpperCase()}${key.slice(1)}, with the look of an app made with \`xds create\`.`,
-    "",
-    "```sh",
-    `npm install ${name}`,
-    "```",
-    "",
-    "Import the stylesheet once, then use the components:",
-    "",
-    "```js",
-    `import "${name}/styles.css";`,
-    `import { Button } from "${name}";`,
-    "```",
-    "",
-    `\`${component}\` and every other component take the app's class and style on their root element, which also carries a stable class such as \`xds-button\`. The \`Defaults\` component sets what the components inside it take when the app passes no variant, size or tone.`,
-    "",
-    `The stylesheet keeps to the \`xds\` cascade layer and to the library's own elements, so the app's styles win. \`${name}/page.css\` gives the page the library's background, text color and font. An app with Tailwind CSS 4.1 or later can import \`${name}/tailwind.css\` before Tailwind instead of \`styles.css\`.`,
-    "",
-    `This channel is a preview while its behavior library, Zag.js 2, is a prerelease. See [xds as a library](${docs}) for modes, themes and the rest of the customization.`,
-    "",
-  ].join("\n");
-}
-
 // ----------------------------------------------------------------------------- main
 
 async function exists(path: string) {
@@ -839,7 +744,7 @@ for (const key of Object.keys(PACKAGES) as PackageKey[]) {
     join(target, "package.json"),
     await manifest(key, release, versions, exportsOf(key), ["dist", ...extra]),
   );
-  await writeFile(join(target, "README.md"), readme(key));
+  await writeFile(join(target, "README.md"), webPackageReadme(key));
   await copyFile(join(root, "LICENSE"), join(target, "LICENSE"));
   built.push(key);
 }

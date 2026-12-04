@@ -5,5 +5,11 @@
     "types": ["node"]
   },
   // Shared release-train modules belong to no package of their own.
-  "include": ["*.ts", "../channels.ts", "../publish.ts", "../release-train.test.ts"]
+  "include": [
+    "*.ts",
+    "../channels.ts",
+    "../publish.ts",
+    "../registry-metadata.test.ts",
+    "../release-train.test.ts"
+  ]
 }

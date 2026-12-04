@@ -26,6 +26,7 @@ import { COMPONENTS } from "./components.ts";
 import { demoFrame } from "./plain-markdown.ts";
 import { list, loadPlatforms, optionPill, platformsSection, reach } from "./platforms.ts";
 import { previewAnchor, previewLink } from "./preview.ts";
+import { componentDescription } from "./seo.ts";
 
 const root = join(import.meta.dirname, "../../..");
 const content = join(import.meta.dirname, "../src/content/docs");
@@ -349,7 +350,8 @@ async function tokens() {
     "tokens/themes.mdx",
     {
       title: "Themes",
-      description: "The five built-in color themes.",
+      description:
+        "The five WCAG contrast-checked built-in color themes in xds: indigo, ocean, forest, plum, and sunset, in light and dark modes.",
       order: 5,
     },
     parts.join("\n\n"),
@@ -478,7 +480,11 @@ async function components() {
       `components/${component.slug}.mdx`,
       {
         title: component.name,
-        description: component.summary,
+        description: componentDescription(
+          component.name,
+          component.summary,
+          platforms.clients.filter((client) => has(client.id)).map((client) => client.name),
+        ),
         order: index + 1,
         badge: reach(platforms, contract).badge,
       },
@@ -490,7 +496,8 @@ async function components() {
     "components/index.mdx",
     {
       title: "All components",
-      description: "Complete list of components and platform availability.",
+      description:
+        "Complete list of all 49 xds design system components and their availability across React, Solid, Vue, Svelte, React Native, Compose Multiplatform, Flutter, SwiftUI, and GPUI.",
       order: 0,
     },
     [
@@ -604,45 +611,49 @@ for (const [index, entry] of [
     path: "web",
     title: "Web (npm)",
     description:
-      "Install and customize @xds/react, @xds/solid, @xds/vue, @xds/svelte, and @xds/tokens.",
+      "Install and customize @xds/react, @xds/solid, @xds/vue, @xds/svelte, and @xds/tokens from npm, with Tailwind CSS v4, Zag.js accessibility, and xds eject.",
   },
   {
     source: "docs/react-native-library.md",
     path: "react-native",
     title: "React Native (npm)",
-    description: "Install and customize @xds/react-native in Expo and bare React Native apps.",
+    description:
+      "Install and customize @xds/react-native from npm in Expo and bare React Native apps: 47 touch components, DTCG tokens, WCAG themes, and adaptive glass.",
   },
   {
     source: "docs/compose-library.md",
     path: "compose",
     title: "Compose Multiplatform (Maven Central)",
     description:
-      "Install and customize io.github.kjmin-dev:xds-ui on Android, iOS, and desktop JVM.",
+      "Install and customize io.github.kjmin-dev:xds-ui from Maven Central on Android, iOS, and desktop JVM with shared DTCG design tokens and themes.",
   },
   {
     source: "docs/gpui-library.md",
     path: "gpui",
     title: "GPUI (crates.io)",
-    description: "Install and customize xds-ui and xds-tokens in Rust GPUI desktop apps.",
+    description:
+      "Install and customize xds-ui and xds-tokens from crates.io in Rust GPUI desktop apps: 46 accessible components styled with DTCG tokens and WCAG themes.",
   },
   {
     source: "docs/flutter-library.md",
     path: "flutter",
     title: "Flutter (pub.dev)",
-    description: "Install and customize xds_ui in Flutter apps.",
+    description:
+      "Install and customize xds_ui from pub.dev in Flutter apps: 47 accessible components on the widgets layer with DTCG tokens and WCAG themes.",
   },
   {
     source: "docs/swift-library.md",
     path: "swift",
     title: "SwiftUI / UIKit (Swift Package Manager)",
-    description: "Install and customize XdsUI in native iOS apps via Swift Package Manager.",
+    description:
+      "Install and customize XdsUI and XdsThemes in native iOS SwiftUI and UIKit apps via Swift Package Manager with zero third-party dependencies.",
   },
   {
     source: "docs/a2ui-react.md",
     path: "a2ui-react",
     title: "A2UI for React (npm)",
     description:
-      "Draw an agent's A2UI surfaces with the xds components: the catalogs, @xds/a2ui-react, and its recorded cases.",
+      "Render AI agent A2UI v1 surfaces with @xds/a2ui-react and @xds/react: published A2UI catalogs, themeable React components, and recorded test cases.",
   },
 ].entries()) {
   await docPage(

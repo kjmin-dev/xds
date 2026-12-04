@@ -24,12 +24,17 @@ export const GET: APIRoute = ({ props }) => {
     captures: captures as CapturePages,
     platforms: data as Platforms,
   });
-  // A component page already opens with its summary.
-  const description =
-    frontmatter.description && !text.startsWith(frontmatter.description)
-      ? `> ${frontmatter.description}\n\n`
-      : "";
-  return new Response(`# ${frontmatter.title}\n\n${description}${text}\n`, {
+  // A component page's generated description embeds its opening summary sentence; drop that
+  // duplicate opening line when emitting the blockquote so the plain-Markdown copy does not repeat it.
+  const opening = text.split("\n\n", 1)[0] ?? "";
+  const repeatsOpening =
+    Boolean(frontmatter.description) &&
+    opening.length > 0 &&
+    !opening.startsWith("#") &&
+    Boolean(frontmatter.description?.includes(opening));
+  const bodyText = repeatsOpening ? text.slice(opening.length).trimStart() : text;
+  const description = frontmatter.description ? `> ${frontmatter.description}\n\n` : "";
+  return new Response(`# ${frontmatter.title}\n\n${description}${bodyText}\n`, {
     headers: { "Content-Type": "text/markdown; charset=utf-8" },
   });
 };

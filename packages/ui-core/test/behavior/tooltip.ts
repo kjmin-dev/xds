@@ -1,0 +1,33 @@
+import { describe, expect, test } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import type { Mount } from "../behavior.ts";
+
+export function describeTooltip(mount: Mount) {
+  describe("Tooltip", () => {
+    test("keyboard focus shows it at once, it describes the control, and Escape hides it", async () => {
+      await mount("tooltip");
+      const search = page.getByRole("button", { name: "Search" });
+      await userEvent.tab();
+      await expect.element(search).toHaveFocus();
+      const tooltip = page.getByRole("tooltip");
+      await expect.element(tooltip).toBeVisible();
+      await expect.element(tooltip).toMatchTextContent(/^Search\s*⌘K$/);
+      await expect.element(search).toHaveAccessibleDescription(/Search/);
+      await userEvent.keyboard("{Escape}");
+      await expect.element(tooltip).not.toBeInTheDocument();
+      await expect.element(search).toHaveFocus();
+    });
+
+    test("the pointer resting on the control shows it, and leaving hides it", async () => {
+      await mount("tooltip");
+      // A person's pointer crosses the page before it reaches a control, and a tooltip may
+      // wait for the pointer to move before it shows for a hover.
+      await page.getByRole("button", { name: "Search" }).hover();
+      await page.getByRole("button", { name: "Export" }).hover();
+      const tooltip = page.getByRole("tooltip", { name: "Export as a spreadsheet" });
+      await expect.element(tooltip, { timeout: 3000 }).toBeVisible();
+      await userEvent.unhover(page.getByRole("button", { name: "Export" }));
+      await expect.element(tooltip).not.toBeInTheDocument();
+    });
+  });
+}

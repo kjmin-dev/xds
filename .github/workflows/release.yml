@@ -570,8 +570,10 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('kotlin/**') }}
-          restore-keys: gradle-${{ runner.os }}-
+          key: gradle-deps-${{ runner.os }}-${{ hashFiles('kotlin/gradle/**', 'kotlin/**/build.gradle.kts', 'kotlin/settings.gradle.kts', 'kotlin/gradle.properties') }}
+          restore-keys: |
+            gradle-deps-${{ runner.os }}-
+            gradle-${{ runner.os }}-
 
       - name: Use the Google Maven Central mirror
         run: mkdir -p ~/.gradle/init.d && cp maven/mirror.init.gradle ~/.gradle/init.d/
@@ -725,6 +727,7 @@ jobs:
           key: gradle-flutter-${{ runner.os }}-${{ hashFiles('flutter/app/android/**') }}
           restore-keys: |
             gradle-flutter-${{ runner.os }}-
+            gradle-deps-${{ runner.os }}-
             gradle-${{ runner.os }}-
 
       - name: Use the Google Maven Central mirror

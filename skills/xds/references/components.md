@@ -21,7 +21,7 @@ These commands read the component contract in `design/components.json`.
 | `web-svelte` | `packages/ui-svelte/src/<Name>.svelte`, re-exported from `index.ts`; its prop types, classes, and CSS in `packages/ui-core/src` | `packages/ui-core/src/preview/sections.ts`, shared by every web app; drawn by `packages/ui-svelte/src/preview/` |
 | `mobile-react-native` | `packages/ui-native/src/<Name>.tsx`, re-exported from `index.ts` | `apps/mobile/app/design.tsx` |
 | `desktop-gpui` | `crates/acme-ui/src/components.rs` or `controls.rs`, re-exported from `lib.rs` | `crates/acme-ui/src/preview.rs` |
-| `kotlin-compose` | `kotlin/ui/src/commonMain/kotlin/acme/ui/<Name>.kt` | `DesignPreview.kt` in the same directory |
+| `kotlin-compose` | `kotlin/ui/src/commonMain/kotlin/acme/ui/<Name>.kt` | The section's `DesignPreview<Section>.kt` in the same directory (`DesignPreviewControls.kt`); a new section is also added to the list in `DesignPreview.kt` |
 
 ## Steps
 

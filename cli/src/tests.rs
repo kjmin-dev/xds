@@ -461,7 +461,9 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
             .keys()
             .map(String::as_str)
             .collect();
-        let mut expected_tools = BTreeSet::from(["node", "actionlint"]);
+        // Every project lints its workflows and keeps its marked lists sorted.
+        let mut expected_tools =
+            BTreeSet::from(["node", "actionlint", "github:google/keep-sorted"]);
         if js {
             expected_tools.insert("pnpm");
         }

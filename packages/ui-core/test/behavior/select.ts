@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
 import { COUNTRY_PLACEHOLDER } from "../scenarios/select.ts";
-import { isFocused, selectField } from "./helpers.ts";
+import { changesBehind, isFocused, selectField, wait } from "./helpers.ts";
 
 export function describeSelect(mount: Mount) {
   describe("Select", () => {
@@ -81,6 +81,43 @@ export function describeSelect(mount: Mount) {
       await expect.element(page.getByRole("listbox")).toBeVisible();
       await userEvent.keyboard("{Enter}");
       await expect.element(page.getByText("Days: mon thu")).toBeVisible();
+    });
+
+    test("moving the highlight changes nothing on the page behind the list", async () => {
+      await mount("select");
+      const country = selectField("Country");
+      await country.click();
+      const list = page.getByRole("listbox");
+      await expect.element(list).toBeVisible();
+      // Once the page behind the list is hidden, a frame after it opens.
+      await wait(100);
+      const changes = await changesBehind(list.element(), async () => {
+        for (const name of ["Canada", "France", "Germany"]) {
+          await userEvent.keyboard("{ArrowDown}");
+          await expect.poll(() => isFocused(list.getByRole("option", { name }))).toBe(true);
+        }
+      });
+      expect(changes).toEqual([]);
+    });
+
+    test("the pointer moves the highlight from option to option, and a press chooses", async () => {
+      await mount("select");
+      const country = selectField("Country");
+      await country.click();
+      const list = page.getByRole("listbox");
+      const option = (name: string) => list.getByRole("option", { name });
+      // Each option is drawn again only when it changes, so each handler here comes from an
+      // earlier draw than the last: it must still do what a new one would.
+      for (const name of ["Canada", "France", "Canada", "Korea"]) {
+        await option(name).hover();
+        await expect.element(option(name)).toHaveAttribute("data-highlighted");
+      }
+      await expect.element(option("Canada")).not.toHaveAttribute("data-highlighted");
+      await userEvent.keyboard("{ArrowUp}");
+      await expect.poll(() => isFocused(option("Japan"))).toBe(true);
+      await option("France").click();
+      await expect.element(list).not.toBeInTheDocument();
+      await expect.element(country).toHaveTextContent("France");
     });
 
     test("Escape closes the list without choosing", async () => {

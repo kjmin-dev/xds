@@ -19,6 +19,7 @@ import { modalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
 import { type RootProps, rootAttributes } from "./root.ts";
+import { createItemProps } from "./rows.ts";
 import { provideTrigger, TriggerContext, type TriggerProps } from "./trigger.ts";
 
 export type { MenuItem } from "@acme/ui-core";
@@ -148,14 +149,14 @@ export function Menu(props: MenuProps) {
               class={classes("acme-menu", props.class)}
             >
               <For each={props.items}>
-                {(item, index) =>
-                  item === "separator" ? (
-                    <div {...api().getSeparatorProps()} class="acme-menu__separator" />
-                  ) : (
-                    <div
-                      {...api().getItemProps({ value: String(index()), disabled: item.disabled })}
-                      class={menuItemClass(item.danger)}
-                    >
+                {(item, index) => {
+                  if (item === "separator")
+                    return <div {...api().getSeparatorProps()} class="acme-menu__separator" />;
+                  const itemProps = createItemProps(() =>
+                    api().getItemProps({ value: String(index()), disabled: item.disabled }),
+                  );
+                  return (
+                    <div {...itemProps()} class={menuItemClass(item.danger)}>
                       <Show when={item.icon}>
                         {(name) => <Icon name={name()} size="sm" class="acme-menu__item-icon" />}
                       </Show>
@@ -165,8 +166,8 @@ export function Menu(props: MenuProps) {
                         <Icon name="check" size="sm" label="Selected" />
                       </Show>
                     </div>
-                  )
-                }
+                  );
+                }}
               </For>
             </div>
           </div>

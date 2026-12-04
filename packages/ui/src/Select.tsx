@@ -9,12 +9,13 @@ import {
   type SelectBaseProps,
   type SelectOption,
   selectedLabels,
+  sameRowProps,
   selectOptionIds,
   underlayLayerStyle,
 } from "@acme/ui-core";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
 import * as select from "@zag-js/select";
-import { type KeyboardEvent, useId, useMemo, useRef } from "react";
+import { type HTMLAttributes, type KeyboardEvent, memo, useId, useMemo, useRef } from "react";
 import { useControllable } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
 import { useModalPopover } from "./modal-popover.ts";
@@ -230,31 +231,15 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
               {collection.items.map((option, index) => {
                 const ids = selectOptionIds(id, index);
                 return (
-                  // Named by its label alone, as the field shows it; the help line describes it.
-                  <div
+                  <SelectRow
                     key={option.value}
-                    {...api.getItemProps({ item: option })}
-                    aria-labelledby={ids.label}
-                    aria-describedby={option.description ? ids.description : undefined}
-                    className="acme-select__item"
-                  >
-                    <span className="acme-select__item-words">
-                      <span
-                        {...api.getItemTextProps({ item: option })}
-                        id={ids.label}
-                        className="acme-select__item-label"
-                      >
-                        {option.label}
-                      </span>
-                      {option.description && (
-                        <span id={ids.description} className="acme-select__item-description">
-                          {option.description}
-                        </span>
-                      )}
-                    </span>
-                    {/* Unnamed, unlike a Menu's: the option itself reports that it is selected. */}
-                    {api.getItemState({ item: option }).selected && <Icon name="check" size="sm" />}
-                  </div>
+                    option={option}
+                    labelId={ids.label}
+                    descriptionId={ids.description}
+                    itemProps={api.getItemProps({ item: option })}
+                    textProps={api.getItemTextProps({ item: option })}
+                    selected={api.getItemState({ item: option }).selected}
+                  />
                 );
               })}
             </div>
@@ -264,3 +249,39 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
     </div>
   );
 }
+
+type SelectRowProps = {
+  option: SelectOption<string>;
+  labelId: string;
+  descriptionId: string;
+  itemProps: HTMLAttributes<HTMLElement>;
+  textProps: HTMLAttributes<HTMLElement>;
+  selected: boolean;
+};
+
+/** One option of the list, drawn again only when what it shows changes (`sameRowProps`). */
+const SelectRow = memo((props: SelectRowProps) => {
+  const { option, labelId, descriptionId, itemProps, textProps, selected } = props;
+  return (
+    // Named by its label alone, as the field shows it; the help line describes it.
+    <div
+      {...itemProps}
+      aria-labelledby={labelId}
+      aria-describedby={option.description ? descriptionId : undefined}
+      className="acme-select__item"
+    >
+      <span className="acme-select__item-words">
+        <span {...textProps} id={labelId} className="acme-select__item-label">
+          {option.label}
+        </span>
+        {option.description && (
+          <span id={descriptionId} className="acme-select__item-description">
+            {option.description}
+          </span>
+        )}
+      </span>
+      {/* Unnamed, unlike a Menu's: the option itself reports that it is selected. */}
+      {selected && <Icon name="check" size="sm" />}
+    </div>
+  );
+}, sameRowProps);

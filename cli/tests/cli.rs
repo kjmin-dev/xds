@@ -360,6 +360,40 @@ fn json_output_is_one_document_and_nothing_else() {
     let difference = &parse(&stdout)["component"]["differences"][0];
     assert_eq!(difference["input"], "touch");
     assert_eq!(difference["kind"], "adapts");
+    let (output, stdout, _) = run(xds()
+        .args(["components", "--json"])
+        .current_dir(temp.path()));
+    assert!(output.status.success());
+    let summary_bytes = stdout.len();
+    let summary = parse(&stdout);
+    let summary_list = summary["components"].as_array().expect("components");
+    let top_bar = summary_list
+        .iter()
+        .find(|component| component["name"] == "TopBar")
+        .expect("TopBar");
+    assert_eq!(top_bar["reach"], "touch only");
+    assert!(top_bar["clients"].is_array());
+    assert!(top_bar.get("options").is_none());
+
+    let (output, stdout, _) = run(xds()
+        .args(["components", "--full", "--json"])
+        .current_dir(temp.path()));
+    assert!(output.status.success());
+    assert!(
+        summary_bytes * 4 < stdout.len(),
+        "default --json list should stay much smaller than --full ({summary_bytes} vs {})",
+        stdout.len()
+    );
+    let full = parse(&stdout);
+    let full_button = full["components"]
+        .as_array()
+        .expect("components")
+        .iter()
+        .find(|component| component["name"] == "Button")
+        .expect("Button");
+    assert!(full_button["options"].is_object());
+    assert!(full_button["clients"].is_object());
+
     let (output, stdout, _) = run(xds().args(["components"]).current_dir(temp.path()));
     assert!(output.status.success());
     let line_after = |name: &str| {
@@ -629,6 +663,27 @@ fn mcp_serves_the_tools_over_stdio() {
     let tokens = result(&answer(3));
     assert_eq!(tokens["source"], "template");
     assert_eq!(tokens["tokens"][0]["values"]["light"], "#ffffff");
+
+    send(call(31, "components", serde_json::json!({})));
+    let summary_list = result(&answer(31));
+    let summary_button = summary_list["components"]
+        .as_array()
+        .expect("components")
+        .iter()
+        .find(|component| component["name"] == "Button")
+        .expect("Button");
+    assert!(summary_button["clients"].is_array());
+    assert!(summary_button.get("options").is_none());
+
+    send(call(32, "components", serde_json::json!({ "full": true })));
+    let full_list = result(&answer(32));
+    let full_button = full_list["components"]
+        .as_array()
+        .expect("components")
+        .iter()
+        .find(|component| component["name"] == "Button")
+        .expect("Button");
+    assert!(full_button["options"].is_object());
 
     send(call(
         4,

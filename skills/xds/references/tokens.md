@@ -9,7 +9,7 @@
 | `design/tokens/base.json` | Spacing, border radius, border widths, focus ring, font families, typographic roles, motion, and shadows |
 | `design/tokens/size.pointer.json`, `size.touch.json` | Control dimensions for pointer (mouse/trackpad) and touch input. Both files must define the exact same set of token paths |
 
-Token files use the DTCG format: each token is a JSON object with a `$value` field and an optional `$description` field. Braces denote an alias to another token (`"$value": "{color.accent.default}"`). Direct color values are sRGB objects containing `colorSpace`, `components`, and `hex`. Inspect an existing token with `xds tokens <query>` and follow the same structure.
+Token files use the DTCG format: each token is a JSON object with a `$value` field and an optional `$description` field. Braces denote an alias to another token (`"$value": "{color.accent.default}"`). Direct color values are sRGB objects containing `colorSpace`, `components`, and `hex`. Inspect existing tokens with a filtered query (`xds tokens <query> --json` or `xds tokens --tier semantic --json`) rather than dumping all tokens or reading generated token files directly, and follow the same structure.
 
 ## Steps
 

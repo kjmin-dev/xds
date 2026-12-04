@@ -422,6 +422,9 @@ pub struct ComponentsArgs {
     /// Include the source of the component on each client
     #[arg(long)]
     pub code: bool,
+    /// Include every component's full contract in `--json` list output
+    #[arg(long)]
+    pub full: bool,
     /// Show only this client (see `xds list`)
     #[arg(long, value_name = "TARGET")]
     pub client: Option<String>,
@@ -843,7 +846,37 @@ pub fn components(args: &ComponentsArgs, out: Out) -> Result<Value> {
                 location.describe()
             ))
         );
-        return Ok(json!({ "source": location.label(), "components": all }));
+        if args.full {
+            return Ok(json!({ "source": location.label(), "components": all }));
+        }
+        // Summary entries keep `--json` list output compact for agents (~10x smaller than the
+        // full contract); pass `--full` when every option and client mapping is needed at once.
+        let summaries: Vec<Value> = all
+            .iter()
+            .map(|component| {
+                let name = component["name"].as_str().unwrap_or_default();
+                let mut entry = Map::new();
+                entry.insert("name".to_owned(), Value::String(name.to_owned()));
+                if let Some(purpose) = component["purpose"].as_str() {
+                    entry.insert("purpose".to_owned(), Value::String(purpose.to_owned()));
+                }
+                entry.insert(
+                    "clients".to_owned(),
+                    Value::Array(
+                        clients(component)
+                            .into_iter()
+                            .cloned()
+                            .map(Value::String)
+                            .collect(),
+                    ),
+                );
+                if let Some(reach) = reaches.get(name) {
+                    entry.insert("reach".to_owned(), Value::String(reach.clone()));
+                }
+                Value::Object(entry)
+            })
+            .collect();
+        return Ok(json!({ "source": location.label(), "components": summaries }));
     };
 
     let mut component = all

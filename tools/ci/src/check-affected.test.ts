@@ -66,6 +66,19 @@ test("localTasks skips macOS-only GPUI tasks off macOS", () => {
   assert.ok(macos.includes("check:desktop") && macos.includes("check:library-gpui"));
 });
 
+test("localTasks skips macOS-only SwiftUI tasks off macOS", () => {
+  const files = ["swift/ui/Sources/AcmeUI/Components/Button.swift"];
+  const planned = plan(files, template);
+  const linux = localTasks(planned, files, { libraries: true, platform: "linux" }).map(
+    (item) => item.task,
+  );
+  const macos = localTasks(planned, files, { libraries: true, platform: "darwin" }).map(
+    (item) => item.task,
+  );
+  assert.ok(!linux.includes("check:swift") && !linux.includes("check:library-swift"));
+  assert.ok(macos.includes("check:swift") && macos.includes("check:library-swift"));
+});
+
 test("affectedJsPackages resolves owning packages and falls back to all on workspace configs", () => {
   const packages = [
     { name: "@acme/ui-core", path: "packages/ui-core" },

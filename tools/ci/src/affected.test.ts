@@ -76,8 +76,14 @@ test("Compose and Flutter run their own jobs, with the CLI from the build job", 
   ]);
 });
 
-test("the GPUI library builds its own CLI on macOS", () => {
+test("the GPUI and SwiftUI libraries build their own CLI on macOS", () => {
   assert.deepEqual(jobsFor("crates/acme-ui/src/button.rs"), ["rust", "desktop", "library-gpui"]);
+  assert.deepEqual(jobsFor("swift/ui/Sources/AcmeUI/Components/Button.swift"), [
+    "rust",
+    "swift",
+    "library-swift",
+  ]);
+  assert.deepEqual(jobsFor("swift-pm/build.ts"), ["js", "rust", "library-swift"]);
 });
 
 test("a change to the release workflow runs the test that holds it to the channels", () => {

@@ -34,6 +34,7 @@ const DESKTOP: &str = "desktop-gpui";
 const MOBILE: &str = "mobile-react-native";
 const FLUTTER: &str = "dart-flutter";
 const KOTLIN: &str = "kotlin-compose";
+const SWIFT: &str = "ios-swiftui";
 
 /// Paths that must never reach a project, whatever is selected.
 const TEMPLATE_ONLY_PATHS: &[&str] = &[
@@ -494,6 +495,9 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
         if has(FLUTTER) {
             expected_roots.push("flutter");
         }
+        if has(SWIFT) {
+            expected_roots.push("swift");
+        }
         assert_eq!(roots, expected_roots, "{selected:?}");
         // Each app has an alias, for `mise run //web:dev`.
         let aliases: BTreeSet<&str> = mise["monorepo"]
@@ -533,6 +537,9 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
         }
         if has(FLUTTER) {
             expected_checks.push("//flutter:check");
+        }
+        if has(SWIFT) {
+            expected_checks.push("check:swift");
         }
         expected_checks.extend(["check:workflows", "check:sorted"]);
         assert_eq!(checks, expected_checks, "{selected:?}");
@@ -843,6 +850,7 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
             ("  desktop:\n", has(DESKTOP)),
             ("  kotlin:\n", has(KOTLIN)),
             ("  flutter:\n", has(FLUTTER)),
+            ("  swift:\n", has(SWIFT)),
             ("  cli:\n", false),
         ] {
             assert_eq!(ci.contains(job), expected, "{selected:?}: job {job:?}");
@@ -890,6 +898,7 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
             ("`packages/ui-native`", has(MOBILE)),
             ("`kotlin/ui`", has(KOTLIN)),
             ("`flutter/ui`", has(FLUTTER)),
+            ("`swift/ui`", has(SWIFT)),
             ("`packages/tokens`", requires("js-tokens")),
             ("mise run fmt", formatted),
         ] {
@@ -2046,6 +2055,7 @@ fn removing_a_target_gives_the_project_that_create_would_have() {
         (SOLID, VUE),
         (SVELTE, WEB),
         (WEB, FLUTTER),
+        (WEB, SWIFT),
     ] {
         let (_temp, shrunk) = project(&[kept, removed]);
         commands::remove(&remove_args(&shrunk, &[removed], false), Out::plain())

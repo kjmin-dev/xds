@@ -33,6 +33,7 @@ packages:
   - maven
   - crates-io
   - pub-dev
+  - swift-pm
   # @endif
 
 # One version of each of these across the workspace.

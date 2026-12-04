@@ -1224,6 +1224,15 @@ importers:
         specifier: 'catalog:'
         version: 0.25.0-ts7.1.0-beta
 
+  swift-pm:
+    devDependencies:
+      '@types/node':
+        specifier: ^26.0.0
+        version: 26.6.6
+      tsrs:
+        specifier: 'catalog:'
+        version: 0.25.0-ts7.1.0-beta
+
   tools/ci:
     devDependencies:
       '@types/node':

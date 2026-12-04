@@ -38,6 +38,9 @@ A single set of design tokens drives a component library for each client, paired
 <!-- @if kotlin-compose -->
 | Android, iOS, desktop | Kotlin, Compose Multiplatform | `kotlin/ui` | `kotlin/androidApp`, `kotlin/iosApp`, `kotlin/desktopApp` |
 <!-- @endif -->
+<!-- @if ios-swiftui -->
+| iOS | Swift, SwiftUI, UIKit | `swift/ui` | `swift/app` |
+<!-- @endif -->
 
 See the [design system documentation](docs/design-system.md) for details on how the tokens and components are structured.
 
@@ -93,6 +96,10 @@ The first run resolves dependencies and generates the lockfiles. Commit them to 
 | Start the Compose desktop app | `mise run //kotlin:desktop` |
 | Open the Compose design preview | `mise run //kotlin:design` |
 | Install the Android app on a device or emulator | `mise run //kotlin:android` |
+<!-- @endif -->
+<!-- @if ios-swiftui -->
+| Start the SwiftUI iOS app | `mise run //swift:ios` |
+| Verify SwiftUI or render its preview (macOS) | `mise run check:swift`, `mise run //swift:render` |
 <!-- @endif -->
 | Regenerate token files | `mise run tokens` |
 | Switch the color theme | `mise run theme <name>` (`mise run theme` lists available themes) |
@@ -175,6 +182,9 @@ apps/desktop/           GPUI app
 <!-- @endif -->
 <!-- @if kotlin-compose -->
 kotlin/                 Compose Multiplatform: generated Kotlin, components, and the apps
+<!-- @endif -->
+<!-- @if ios-swiftui -->
+swift/                  SwiftUI/UIKit: generated Swift tokens, AcmeUI package, and iOS app
 <!-- @endif -->
 ```
 

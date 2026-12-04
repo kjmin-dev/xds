@@ -23,6 +23,7 @@ const PLACES: Record<string, RegExp[]> = {
   "docs/compose-library.md": [/"io\.github\.kjmin-dev:xds-ui:([^"]+)"/g],
   "docs/flutter-library.md": [/^ {2}xds_ui: \^(\S+)$/gm],
   "docs/gpui-library.md": [/^xds-ui = "([^"]+)"$/gm, /dist\/unpacked\/xds-(?:ui|tokens)-([^"]+)"/g],
+  "docs/swift-library.md": [/xds-swift\.git", from: "([^"]+)"/g],
   "npm/web/consumer/brand.json": [/^ {2}"version": "([^"]+)"/m],
 };
 

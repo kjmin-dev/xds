@@ -30,6 +30,7 @@ export const JOBS = [
   "desktop-tauri",
   "kotlin",
   "flutter",
+  "swift",
   "docs",
   "cli",
   "build",
@@ -39,6 +40,7 @@ export const JOBS = [
   "library-compose",
   "library-gpui",
   "library-flutter",
+  "library-swift",
 ] as const;
 export type Job = (typeof JOBS)[number];
 
@@ -71,6 +73,7 @@ const TARGETS: Record<string, Need[]> = {
   "mobile-react-native": ["js", "library-react-native", "docs"],
   "dart-flutter": ["flutter", "library-flutter"],
   "kotlin-compose": ["kotlin", "library-compose"],
+  "ios-swiftui": ["swift", "library-swift"],
 };
 
 /** Every library's consumer check, each of which scaffolds with the CLI and its embedded template. */
@@ -81,6 +84,7 @@ const LIBRARIES: Need[] = [
   "library-compose",
   "library-gpui",
   "library-flutter",
+  "library-swift",
 ];
 
 /**
@@ -104,7 +108,7 @@ export const RULES: Record<string, Need[] | typeof ALL> = {
     "docs",
     "desktop-electron",
     "desktop-tauri",
-    ...LIBRARIES.filter((need) => need !== "library-gpui"),
+    ...LIBRARIES.filter((need) => need !== "library-gpui" && need !== "library-swift"),
   ],
   // The libraries' release tooling: workspace packages of their own, which the js job checks,
   // and the scripts of their consumer checks, which import each other.
@@ -121,7 +125,14 @@ export const RULES: Record<string, Need[] | typeof ALL> = {
   // Read only by the token build, to write the release's version into the guides and the theme
   // file above: those paths run their own jobs when it changes them.
   "npm/release-docs.ts": ["js"],
-  maven: ["js", "library-compose", "library-gpui", "library-flutter", "library-react-native"],
+  maven: [
+    "js",
+    "library-compose",
+    "library-gpui",
+    "library-flutter",
+    "library-react-native",
+    "library-swift",
+  ],
   "maven/mirror.init.gradle": [
     "js",
     "kotlin",
@@ -132,6 +143,7 @@ export const RULES: Record<string, Need[] | typeof ALL> = {
   ],
   "crates-io": ["js", "library-gpui"],
   "pub-dev": ["js", "library-flutter"],
+  "swift-pm": ["js", "library-swift"],
   a2ui: ["js", "a2ui-react", "docs"],
   "packages/a2ui-react": ["js", "a2ui-react", "docs"],
   "apps/docs": ["js", "docs"],

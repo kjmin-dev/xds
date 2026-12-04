@@ -55,6 +55,7 @@ const NAMES: Record<string, string> = {
   "mobile-react-native": "React Native",
   "kotlin-compose": "Compose",
   "dart-flutter": "Flutter",
+  "ios-swiftui": "SwiftUI",
 };
 
 const KINDS = ["only", "system", "adapts"];

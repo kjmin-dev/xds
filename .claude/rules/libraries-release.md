@@ -4,6 +4,7 @@ paths:
   - "maven/**"
   - "crates-io/**"
   - "pub-dev/**"
+  - "swift-pm/**"
   - "tools/ci/**"
   - ".github/workflows/**"
 ---
@@ -18,6 +19,7 @@ paths:
 - The GPUI library is the `xds-tokens` and `xds-ui` crates of a project that `xds create` makes under the name `xds`, packaged by `crates-io/build.ts`, which fails if `acme` is left in them, or if `xds-ui` does not ask for exactly the GPUI Kit that `Cargo.toml` pins and `docs/gpui-library.md` names: GPUI keeps no compatibility between releases, so a GPUI upgrade changes all three together. `mise run check:library-gpui` consumes the crates from a new crate outside the repository and compares its design preview with a scaffolded project's pixel by pixel, drawn off screen on macOS by `crates/acme-ui/examples/render_preview.rs`; CI runs it for every change that can reach the crates, and the release publishes the crates only when it passes. See `docs/gpui-library.md`.
 - The Compose library is the `ui` module of a project that `xds create` makes under the name `xds`, built by `maven/build.ts`, which fails if `acme` is left in it. Its public API may expose Compose's types and kotlinx-datetime's, which are `api` dependencies, and no other library's. `mise run check:library-compose` consumes it from new desktop and Android apps outside the repository and compares their design previews with a scaffolded project's pixel by pixel; CI runs it for every change that can reach it, on the desktop, and the release publishes it only when it passes on the desktop, on Android and for iOS. See `docs/compose-library.md`.
 - The Flutter library is the `ui` package of a project that `xds create` makes under the name `xds`, built by `pub-dev/build.ts`, which fails if `acme` is left in it or if pub's own validation warns. The tokens are part of it (`package:xds_ui/tokens.dart`). `mise run check:library-flutter` consumes it from a new app outside the repository and compares its design preview, drawn off screen by `flutter test`, with a scaffolded project's pixel by pixel, then builds the app for Android and, on macOS, for the iOS simulator; CI runs it for every change that can reach it, up to the Android build, and the release publishes it by automated publishing only when it passes whole. See `docs/flutter-library.md`.
+- The Swift library (`XdsUI`, `XdsThemes`, `XdsUIPreview`) is built from a scaffolded `xds` project by `swift-pm/build.ts`, which fails if `acme` is left in it or if `swift package dump-package` fails. `mise run check:library-swift` consumes it from a new Swift package outside the repository, renders the design preview in the iOS Simulator for both the default and custom themes, compares every PNG pixel by pixel with a scaffolded project, and builds for `generic/platform=iOS Simulator`. See `docs/swift-library.md`.
 
 ## CI and release workflows
 

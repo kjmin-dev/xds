@@ -1580,3 +1580,459 @@ export function emitDartTheme(
     "",
   ].join("\n");
 }
+
+// ---------------------------------------------------------------- Swift
+
+const SWIFT_KEYWORDS = new Set([
+  "Any",
+  "Self",
+  "as",
+  "associatedtype",
+  "break",
+  "case",
+  "catch",
+  "class",
+  "continue",
+  "default",
+  "defer",
+  "deinit",
+  "do",
+  "else",
+  "enum",
+  "extension",
+  "fallthrough",
+  "false",
+  "fileprivate",
+  "for",
+  "func",
+  "guard",
+  "if",
+  "import",
+  "in",
+  "init",
+  "inout",
+  "internal",
+  "is",
+  "let",
+  "nil",
+  "open",
+  "operator",
+  "private",
+  "protocol",
+  "public",
+  "repeat",
+  "rethrows",
+  "return",
+  "self",
+  "static",
+  "struct",
+  "subscript",
+  "super",
+  "switch",
+  "throw",
+  "throws",
+  "true",
+  "try",
+  "typealias",
+  "var",
+  "where",
+  "while",
+]);
+
+function swiftIdentifier(name: string): string {
+  return SWIFT_KEYWORDS.has(name) ? `\`${name}\`` : name;
+}
+
+function swiftString(value: string): string {
+  return JSON.stringify(value);
+}
+
+function swiftColor(color: Rgba): string {
+  const rgb = [color.r, color.g, color.b]
+    .map((channel) => channel.toString(16).padStart(2, "0"))
+    .join("");
+  return color.a === 1 ? `srgb(0x${rgb})` : `srgb(0x${rgb}, ${color.a})`;
+}
+
+function swiftFontWeight(weight: number): string {
+  switch (weight) {
+    case 100:
+      return ".ultraLight";
+    case 200:
+      return ".thin";
+    case 300:
+      return ".light";
+    case 400:
+      return ".regular";
+    case 500:
+      return ".medium";
+    case 600:
+      return ".semibold";
+    case 700:
+      return ".bold";
+    case 800:
+      return ".heavy";
+    case 900:
+      return ".black";
+    default:
+      return ".regular";
+  }
+}
+
+function swiftTextStyle(role: string): string {
+  switch (role) {
+    case "display":
+      return ".largeTitle";
+    case "title":
+      return ".title2";
+    case "heading":
+      return ".title3";
+    case "body":
+    case "body-strong":
+      return ".body";
+    case "label":
+    case "detail":
+      return ".subheadline";
+    case "footnote":
+      return ".caption";
+    default:
+      return ".body";
+  }
+}
+
+function swiftDeprecated(token: { deprecated?: true | string }, indent: string): string[] {
+  const note = deprecationNote(token);
+  return note === undefined
+    ? []
+    : [`${indent}@available(*, deprecated, message: ${swiftString(note)})`];
+}
+
+function swiftValue(token: ValueToken): [type: string, value: string] {
+  const { value } = token;
+  switch (value.kind) {
+    case "dimension":
+      return ["CGFloat", String(value.px)];
+    case "duration":
+      return ["TimeInterval", String(value.ms / 1000)];
+    case "number":
+      return ["Double", String(value.value)];
+    case "fontWeight":
+      return ["Font.Weight", swiftFontWeight(value.value)];
+    case "fontFamily":
+      return ["[String]", `[${value.families.map(swiftString).join(", ")}]`];
+    case "cubicBezier":
+      return [
+        "CubicBezierToken",
+        `CubicBezierToken(x1: ${value.points[0]}, y1: ${value.points[1]}, x2: ${value.points[2]}, y2: ${value.points[3]})`,
+      ];
+    case "shadow": {
+      const { color, offsetX, offsetY, blur, spread } = value.shadow;
+      return [
+        "ShadowToken",
+        `ShadowToken(color: ${swiftColor(color)}, offsetX: ${offsetX}, offsetY: ${offsetY}, blur: ${blur}, spread: ${spread})`,
+      ];
+    }
+    case "typography": {
+      const { sizePx, weight, lineHeight, letterSpacingPx } = value.typography;
+      // The same whole-pixel line height as React Native, Compose, and Flutter.
+      const line = Math.round(sizePx * lineHeight);
+      const role = kebab(token.path.slice(1));
+      return [
+        "TypographyToken",
+        `TypographyToken(fontSize: ${sizePx}, weight: ${swiftFontWeight(weight)}, lineHeight: ${line}, letterSpacing: ${letterSpacingPx}, textStyle: ${swiftTextStyle(role)})`,
+      ];
+    }
+  }
+}
+
+/** A token's name inside its group's struct, as in Kotlin and Dart: `space.0-5` is `s0_5`. */
+function swiftMember(group: string, token: ValueToken): string {
+  return swiftIdentifier(kotlinMember(group, token));
+}
+
+/** The struct that holds one group of shared values: `space` is `SpaceTokens`. */
+const swiftGroupStruct = kotlinGroupClass;
+
+/**
+ * Splits a theme's color tables into separate private declarations so Swift's expression type
+ * checker does not stall on one giant nested initializer, then assembles `public let <name>`.
+ */
+function swiftThemeValue(model: Model, name: string, doc: string[]): string[] {
+  const property = (path: string[]) => swiftIdentifier(camel(kebab(path)));
+  const lines: string[] = [];
+  const more = model.colors.some((token) => token.more);
+  const modes = more ? [...MODES, ...MODES.map((mode) => [mode, "more"] as const)] : MODES;
+  for (const entry of modes) {
+    const [mode, contrast] = typeof entry === "string" ? [entry, undefined] : entry;
+    const suffix = `${pascal(mode)}${contrast ? "More" : ""}`;
+    lines.push(`private let ${name}${suffix}Colors = ColorTokens(`);
+    model.colors.forEach((token, index) => {
+      const color = contrast && token.more ? token.more[mode] : token[mode];
+      const comma = index === model.colors.length - 1 ? "" : ",";
+      lines.push(`    ${property(token.path)}: ${swiftColor(color)}${comma}`);
+    });
+    lines.push(")", "");
+  }
+  for (const line of doc) lines.push(line ? `/// ${line}` : "///");
+  lines.push(`public let ${name} = ThemeTokens(`);
+  const args: string[] = [];
+  args.push(`    light: ${name}LightColors`, `    dark: ${name}DarkColors`);
+  if (model.sizes.length > 0) {
+    for (const mode of INPUT_MODES) {
+      const sizeLines = [`    ${mode}: SizeTokens(`];
+      model.sizes.forEach((token, index) => {
+        const comma = index === model.sizes.length - 1 ? "" : ",";
+        sizeLines.push(`        ${property(token.path)}: ${token[mode]}${comma}`);
+      });
+      sizeLines.push("    )");
+      args.push(sizeLines.join("\n"));
+    }
+  }
+  for (const [group, tokens] of valueGroups(model)) {
+    const groupLines = [`    ${swiftIdentifier(camel(group))}: ${swiftGroupStruct(group)}(`];
+    tokens.forEach((token, index) => {
+      const comma = index === tokens.length - 1 ? "" : ",";
+      groupLines.push(`        ${swiftMember(group, token)}: ${swiftValue(token)[1]}${comma}`);
+    });
+    groupLines.push("    )");
+    args.push(groupLines.join("\n"));
+  }
+  if (more) {
+    args.push(`    lightMore: ${name}LightMoreColors`, `    darkMore: ${name}DarkMoreColors`);
+  }
+  args.forEach((arg, index) => {
+    const comma = index === args.length - 1 ? "" : ",";
+    lines.push(`${arg}${comma}`);
+  });
+  lines.push(")");
+  return lines;
+}
+
+/**
+ * SwiftUI token definitions: `ColorTokens`, `SizeTokens`, one struct per shared token group,
+ * `ThemeTokens`, `defaultTheme`, and `IconName`. Every type is `Sendable` and `Equatable`.
+ */
+export function emitSwift(model: Model): string {
+  const property = (path: string[]) => swiftIdentifier(camel(kebab(path)));
+  const groups = valueGroups(model);
+  const lines = [
+    `// ${HEADER}`,
+    "// swift-format-ignore-file",
+    "",
+    "import SwiftUI",
+    "",
+    "/// Every color token, for one mode.",
+    "public struct ColorTokens: Sendable, Equatable {",
+  ];
+  for (const token of model.colors) {
+    if (token.description) lines.push(`    /// ${token.description}`);
+    lines.push(...swiftDeprecated(token, "    "));
+    lines.push(`    public let ${property(token.path)}: Color`);
+  }
+  lines.push("", "    public init(");
+  model.colors.forEach((token, index) => {
+    const comma = index === model.colors.length - 1 ? "" : ",";
+    lines.push(`        ${property(token.path)}: Color${comma}`);
+  });
+  lines.push("    ) {");
+  for (const token of model.colors) {
+    const prop = property(token.path);
+    lines.push(`        self.${prop} = ${prop}`);
+  }
+  lines.push(
+    "    }",
+    "",
+    "    /// Every color with its token name, in token order. For screens that list the colors.",
+    "    public var entries: [(name: String, color: Color)] {",
+    "        [",
+  );
+  model.colors.forEach((token, index) => {
+    const comma = index === model.colors.length - 1 ? "" : ",";
+    lines.push(`            (${swiftString(kebab(token.path))}, ${property(token.path)})${comma}`);
+  });
+  lines.push("        ]", "    }", "}");
+
+  if (model.sizes.length > 0) {
+    lines.push(
+      "",
+      "/// Control sizes, for one input device.",
+      "public struct SizeTokens: Sendable, Equatable {",
+    );
+    for (const token of model.sizes) {
+      if (token.description) lines.push(`    /// ${token.description}`);
+      lines.push(...swiftDeprecated(token, "    "));
+      lines.push(`    public let ${property(token.path)}: CGFloat`);
+    }
+    lines.push("", "    public init(");
+    model.sizes.forEach((token, index) => {
+      const comma = index === model.sizes.length - 1 ? "" : ",";
+      lines.push(`        ${property(token.path)}: CGFloat${comma}`);
+    });
+    lines.push("    ) {");
+    for (const token of model.sizes) {
+      const prop = property(token.path);
+      lines.push(`        self.${prop} = ${prop}`);
+    }
+    lines.push("    }", "}");
+  }
+
+  for (const [group, tokens] of groups) {
+    lines.push(
+      "",
+      `/// The \`${group}\` tokens.`,
+      `public struct ${swiftGroupStruct(group)}: Sendable, Equatable {`,
+    );
+    for (const token of tokens) {
+      if (token.description) lines.push(`    /// ${token.description}`);
+      lines.push(...swiftDeprecated(token, "    "));
+      lines.push(`    public let ${swiftMember(group, token)}: ${swiftValue(token)[0]}`);
+    }
+    lines.push("", "    public init(");
+    tokens.forEach((token, index) => {
+      const comma = index === tokens.length - 1 ? "" : ",";
+      lines.push(`        ${swiftMember(group, token)}: ${swiftValue(token)[0]}${comma}`);
+    });
+    lines.push("    ) {");
+    for (const token of tokens) {
+      const prop = swiftMember(group, token);
+      lines.push(`        self.${prop} = ${prop}`);
+    }
+    lines.push("    }", "}");
+  }
+
+  const fields: [type: string, name: string, doc: string][] = [
+    ["ColorTokens", "light", "The colors of light mode."],
+    ["ColorTokens", "dark", "The colors of dark mode."],
+  ];
+  if (model.sizes.length > 0) {
+    fields.push(
+      ["SizeTokens", "pointer", "The sizes for a mouse or a trackpad."],
+      ["SizeTokens", "touch", "The sizes for fingers."],
+    );
+  }
+  for (const group of groups.keys()) {
+    fields.push([
+      swiftGroupStruct(group),
+      swiftIdentifier(camel(group)),
+      `The \`${group}\` tokens.`,
+    ]);
+  }
+  lines.push(
+    "",
+    "/// A full set of token values: the colors of both modes, the sizes of both input devices and",
+    "/// the shared values. `lightMore` and `darkMore` are the colors at more contrast, which the",
+    "/// components draw when Increase Contrast is enabled; a theme without them keeps its colors.",
+    "public struct ThemeTokens: Sendable, Equatable {",
+  );
+  for (const [type, name, doc] of fields) {
+    lines.push(`    /// ${doc}`, `    public let ${name}: ${type}`);
+  }
+  lines.push(
+    "    /// The colors of light mode at more contrast.",
+    "    public let lightMore: ColorTokens?",
+    "    /// The colors of dark mode at more contrast.",
+    "    public let darkMore: ColorTokens?",
+    "",
+    "    public init(",
+    ...fields.map(([type, name]) => `        ${name}: ${type},`),
+    "        lightMore: ColorTokens? = nil,",
+    "        darkMore: ColorTokens? = nil",
+    "    ) {",
+    ...fields.map(([, name]) => `        self.${name} = ${name}`),
+    "        self.lightMore = lightMore",
+    "        self.darkMore = darkMore",
+    "    }",
+    "",
+    "    /// The colors of a color scheme, at more contrast when `more` is true.",
+    "    public func colors(for colorScheme: ColorScheme, more: Bool = false) -> ColorTokens {",
+    "        switch colorScheme {",
+    "        case .dark:",
+    "            more ? (darkMore ?? dark) : dark",
+    "        default:",
+    "            more ? (lightMore ?? light) : light",
+    "        }",
+    "    }",
+  );
+  if (model.sizes.length > 0) {
+    lines.push(
+      "",
+      "    /// The sizes for an input device.",
+      "    public func sizes(for input: Input) -> SizeTokens {",
+      "        switch input {",
+      "        case .pointer: pointer",
+      "        case .touch: touch",
+      "        }",
+      "    }",
+    );
+  }
+  lines.push("}", "");
+  lines.push(
+    ...swiftThemeValue(model, "defaultTheme", [
+      "The theme the token files describe, which the components draw with unless they are given",
+      "another.",
+    ]),
+  );
+
+  const icons = model.icons ?? [];
+  if (icons.length > 0) {
+    lines.push(
+      "",
+      `/// Icons as SVG path data on a ${ICON_GRID} by ${ICON_GRID} grid, stroked ${ICON_STROKE} wide with round caps and joins.`,
+      "public enum IconName: String, CaseIterable, Sendable, Hashable {",
+    );
+    for (const icon of icons) {
+      lines.push(`    case ${swiftIdentifier(camel(icon.name))} = ${swiftString(icon.name)}`);
+    }
+    lines.push("", "    public var paths: [String] {", "        switch self {");
+    for (const icon of icons) {
+      const paths = icon.paths.map(swiftString).join(", ");
+      lines.push(`        case .${swiftIdentifier(camel(icon.name))}: [${paths}]`);
+    }
+    lines.push("        }", "    }", "}");
+  }
+  lines.push("");
+  return lines.join("\n");
+}
+
+/** The constant a theme of this name is written as in Swift: `ocean` is `oceanTheme`. */
+export function swiftThemeConstant(name: string): string {
+  return `${camel(name)}Theme`;
+}
+
+/**
+ * A theme as a Swift file of its own, for the SwiftUI components: `public let <name>Theme` plus
+ * `ThemeTokens.<name>`, which an app passes to `XdsTheme(theme: .<name>)`. Every token is
+ * written, so it takes nothing from the theme around it.
+ */
+export function emitSwiftTheme(
+  model: Model,
+  options: { name: string; source: string; tokensModule: string },
+): string {
+  if (!/^[a-z][a-z0-9-]*$/.test(options.name)) {
+    throw new TokenError(
+      `a theme name is lowercase letters, digits and hyphens: "${options.name}"`,
+    );
+  }
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(options.tokensModule)) {
+    throw new TokenError(`not a Swift module name: "${options.tokensModule}"`);
+  }
+  const constant = swiftThemeConstant(options.name);
+  const member = swiftIdentifier(camel(options.name));
+  return [
+    `// Generated by xds from ${options.source}. Do not edit.`,
+    "// swift-format-ignore-file",
+    "",
+    "import SwiftUI",
+    `import ${options.tokensModule}`,
+    "",
+    ...swiftThemeValue(model, constant, [
+      `The ${options.name} theme, from ${options.source}. Give it to the theme wrapper, around the`,
+      "whole app or any part of it.",
+    ]),
+    "",
+    "public extension ThemeTokens {",
+    `    static let ${member} = ${constant}`,
+    "}",
+    "",
+  ].join("\n");
+}

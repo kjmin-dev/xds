@@ -25,3 +25,6 @@ flutter/ui/lib/src/tokens/tokens.g.dart   linguist-generated
 flutter/ui/test/goldens/**                linguist-generated
 flutter/pubspec.lock                      linguist-generated
 # @endif
+# @if ios-swiftui
+swift/ui/Sources/AcmeUI/Tokens/Tokens.swift linguist-generated
+# @endif

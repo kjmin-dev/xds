@@ -518,6 +518,7 @@ const libraryLinks: [RegExp, string][] = [
   [/\]\(compose-library\.md(#[^)]+)?\)/g, "](/libraries/compose/$1)"],
   [/\]\(gpui-library\.md(#[^)]+)?\)/g, "](/libraries/gpui/$1)"],
   [/\]\(flutter-library\.md(#[^)]+)?\)/g, "](/libraries/flutter/$1)"],
+  [/\]\(swift-library\.md(#[^)]+)?\)/g, "](/libraries/swift/$1)"],
   [/\]\(a2ui-react\.md(#[^)]+)?\)/g, "](/libraries/a2ui-react/$1)"],
   // A design that is not built is read in the repository, not on the site.
   [/\]\(a2ui\.md(#[^)]+)?\)/g, `](${REPO}/docs/a2ui.md$1)`],
@@ -629,6 +630,12 @@ for (const [index, entry] of [
     path: "flutter",
     title: "Flutter (pub.dev)",
     description: "Install and customize xds_ui in Flutter apps.",
+  },
+  {
+    source: "docs/swift-library.md",
+    path: "swift",
+    title: "SwiftUI / UIKit (Swift Package Manager)",
+    description: "Install and customize XdsUI in native iOS apps via Swift Package Manager.",
   },
   {
     source: "docs/a2ui-react.md",

@@ -34,6 +34,9 @@ config_roots = [
   # @if dart-flutter
   "flutter",
   # @endif
+  # @if ios-swiftui
+  "swift",
+  # @endif
 ]
 lockfile = true
 
@@ -328,6 +331,14 @@ run = "node crates-io/consumer.ts"
 description = "Build the Flutter package, consume it from a new app and compare its design preview with a scaffolded project"
 run = "node pub-dev/consumer.ts"
 
+# The Swift package, built for Swift Package Manager and consumed from a new iOS app outside the
+# repository, which draws the design preview off screen in the iOS Simulator and compares each
+# picture pixel by pixel with a scaffolded project. Xcode runs on macOS only.
+# docs/swift-library.md says what it compares.
+[tasks."check:library-swift"]
+description = "Build the Swift package, consume it from a new iOS app and compare its design preview with a scaffolded project (macOS)"
+run = "node swift-pm/consumer.ts"
+
 # What CI runs of them on Linux: everything but the Android emulator and iOS. CI runs them in
 # jobs of their own, the web check in one for each framework, and check:library-gpui in one on
 # macOS.
@@ -397,6 +408,12 @@ description = "Set up this clone: have git remember how a conflict was resolved,
 run = "git config rerere.enabled true"
 
 # @endif
+# @if ios-swiftui
+[tasks."check:swift"]
+description = "Run SwiftUI unit/contract tests, sample app build, and preview render (macOS)"
+run = { task = "//swift:check" }
+
+# @endif
 [tasks."check:sorted"]
 description = "Fail on a list marked keep-sorted that is out of order"
 run = "node tools/keep-sorted.ts"
@@ -432,6 +449,9 @@ run = [
     # @endif
     # @if dart-flutter
     "//flutter:check",
+    # @endif
+    # @if ios-swiftui
+    "check:swift",
     # @endif
     # @if template
     "check:docs",

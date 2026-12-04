@@ -79,6 +79,7 @@ fn lists_targets_and_themes_without_color_when_piped() {
         "mobile-react-native",
         "dart-flutter",
         "kotlin-compose",
+        "ios-swiftui",
         "indigo",
         "ocean",
         "(default)",
@@ -1169,6 +1170,66 @@ fn exports_a_checked_theme_as_a_dart_constant_for_the_library_or_a_project() {
             .as_str()
             .unwrap()
             .contains("const brandTheme = ThemeTokens("),
+        "{report}"
+    );
+}
+
+#[test]
+fn exports_a_theme_as_a_swift_file_for_the_library_or_a_project() {
+    let temp = TempDir::new().unwrap();
+    let theme = temp.path().join("brand.json");
+    let project = temp.path().join("my-project");
+    let (created, _, stderr) = run(xds().arg("create").arg(&project).args([
+        "--name",
+        "orbit",
+        "--targets",
+        "ios-swiftui",
+        "--yes",
+    ]));
+    assert!(created.status.success(), "{stderr}");
+    let version = env!("CARGO_PKG_VERSION");
+    let file = serde_json::json!({ "version": version, "preset": "ocean" });
+    fs::write(&theme, file.to_string()).unwrap();
+
+    // Outside a project the constant is typed by the published library.
+    let (output, stdout, stderr) = run(xds()
+        .current_dir(temp.path())
+        .args(["export-theme", "--format", "swift"])
+        .arg(&theme));
+    assert!(output.status.success(), "{stderr}");
+    assert!(stdout.contains("\nimport XdsUI\n"), "{stdout}");
+    assert!(
+        stdout.contains("\npublic let brandTheme = ThemeTokens(\n"),
+        "{stdout}"
+    );
+    assert!(stdout.contains("static let brand = brandTheme"), "{stdout}");
+    assert!(!stdout.contains("acme"), "{stdout}");
+
+    // In a project it is typed by the project's own module.
+    let swift = temp.path().join("BrandTheme.swift");
+    let (output, stdout, stderr) = run(xds()
+        .current_dir(&project)
+        .args(["--json", "export-theme", "--format", "swift", "--out"])
+        .arg(&swift)
+        .arg(&theme));
+    assert!(output.status.success(), "{stderr}");
+    let report: Value = serde_json::from_str(&stdout).unwrap();
+    assert_eq!(report["source"], "project");
+    let written = fs::read_to_string(&swift).unwrap();
+    assert!(written.contains("\nimport OrbitUI\n"), "{written}");
+
+    // Without --out and with --json, the file is in the result.
+    let (output, stdout, stderr) = run(xds()
+        .current_dir(&project)
+        .args(["--json", "export-theme", "--format", "swift"])
+        .arg(&theme));
+    assert!(output.status.success(), "{stderr}");
+    let report: Value = serde_json::from_str(&stdout).unwrap();
+    assert!(
+        report["swift"]
+            .as_str()
+            .unwrap()
+            .contains("public let brandTheme = ThemeTokens("),
         "{report}"
     );
 }

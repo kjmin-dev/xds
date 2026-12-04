@@ -8,8 +8,8 @@
 import { CLI_NPM_PACKAGES, CLI_PACKAGE } from "./cli/platforms.ts";
 
 export type Stability = "stable" | "preview";
-export type Registry = "npm" | "maven-central" | "crates.io" | "pub.dev";
-export type ChannelId = "web" | "react-native" | "compose" | "gpui" | "flutter";
+export type Registry = "npm" | "maven-central" | "crates.io" | "pub.dev" | "swift-package-manager";
+export type ChannelId = "web" | "react-native" | "compose" | "gpui" | "flutter" | "swift";
 
 export type ChannelSpec = {
   id: ChannelId;
@@ -68,6 +68,14 @@ export const CHANNELS: Record<ChannelId, ChannelSpec> = {
     packages: ["xds_ui"],
     doc: "docs/flutter-library.md",
     releaseJob: "flutter-publish",
+  },
+  swift: {
+    id: "swift",
+    registry: "swift-package-manager",
+    stability: "stable",
+    packages: ["XdsUI"],
+    doc: "docs/swift-library.md",
+    releaseJob: "swift",
   },
 };
 

@@ -6,7 +6,15 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { checkContrast } from "./contrast.ts";
-import { emitCss, emitDart, emitKotlin, emitRust, emitTailwind, emitTypeScript } from "./emit.ts";
+import {
+  emitCss,
+  emitDart,
+  emitKotlin,
+  emitRust,
+  emitSwift,
+  emitTailwind,
+  emitTypeScript,
+} from "./emit.ts";
 import { loadIcons } from "./icons.ts";
 import { loadModel, type Model, TokenError } from "./model.ts";
 import { themeContract } from "./theme-contract.ts";
@@ -21,6 +29,7 @@ const EMITTERS: Record<string, (model: Model, path: string) => string> = {
   tailwind: emitTailwind,
   typescript: emitTypeScript,
   rust: emitRust,
+  swift: emitSwift,
   // The package is the path below the Kotlin source root: .../kotlin/acme/tokens/Tokens.kt.
   kotlin: (model, path) =>
     emitKotlin(model, dirname(path).split("/kotlin/").at(-1)?.replaceAll("/", ".") ?? "tokens"),

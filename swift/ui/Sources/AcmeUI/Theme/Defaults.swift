@@ -1,0 +1,207 @@
+// Layer 6 of the library's customization (docs/library.md): the variant, size, tone, shape,
+// ratio or layout a component takes when the app passes none. The web libraries', React Native's,
+// Compose's, GPUI's and Flutter's `Defaults` cover the same components and options.
+
+import SwiftUI
+
+/// The defaults of an `AcmeAvatar`.
+public struct AvatarDefaults: Sendable, Equatable {
+    public var size: AvatarSize?
+    public init(size: AvatarSize? = nil) {
+        self.size = size
+    }
+}
+
+/// The defaults of an `AcmeAvatarStack`.
+public struct AvatarStackDefaults: Sendable, Equatable {
+    public var size: AvatarSize?
+    public init(size: AvatarSize? = nil) {
+        self.size = size
+    }
+}
+
+/// The defaults of an `AcmeBadge`.
+public struct BadgeDefaults: Sendable, Equatable {
+    public var tone: BadgeTone?
+    public init(tone: BadgeTone? = nil) {
+        self.tone = tone
+    }
+}
+
+/// The defaults of an `AcmeBanner`.
+public struct BannerDefaults: Sendable, Equatable {
+    public var tone: BannerTone?
+    public init(tone: BannerTone? = nil) {
+        self.tone = tone
+    }
+}
+
+/// The defaults of an `AcmeButton`.
+public struct ButtonDefaults: Sendable, Equatable {
+    public var variant: ButtonVariant?
+    public var size: ControlSize?
+    public init(variant: ButtonVariant? = nil, size: ControlSize? = nil) {
+        self.variant = variant
+        self.size = size
+    }
+}
+
+/// The defaults of an `AcmeIcon`.
+public struct IconDefaults: Sendable, Equatable {
+    public var size: IconSize?
+    public init(size: IconSize? = nil) {
+        self.size = size
+    }
+}
+
+/// The defaults of an `AcmeIconButton`.
+public struct IconButtonDefaults: Sendable, Equatable {
+    public var variant: ButtonVariant?
+    public var size: ControlSize?
+    public init(variant: ButtonVariant? = nil, size: ControlSize? = nil) {
+        self.variant = variant
+        self.size = size
+    }
+}
+
+/// The defaults of an `AcmeMediaCard`.
+public struct MediaCardDefaults: Sendable, Equatable {
+    public var layout: MediaLayout?
+    public init(layout: MediaLayout? = nil) {
+        self.layout = layout
+    }
+}
+
+/// The defaults of an `AcmeSkeleton`.
+public struct SkeletonDefaults: Sendable, Equatable {
+    public var shape: SkeletonShape?
+    public init(shape: SkeletonShape? = nil) {
+        self.shape = shape
+    }
+}
+
+/// The defaults of an `AcmeSpinner`.
+public struct SpinnerDefaults: Sendable, Equatable {
+    public var size: ControlSize?
+    public init(size: ControlSize? = nil) {
+        self.size = size
+    }
+}
+
+/// The defaults of an `AcmeText`.
+public struct TextDefaults: Sendable, Equatable {
+    public var variant: TextVariant?
+    public var tone: TextTone?
+    public init(variant: TextVariant? = nil, tone: TextTone? = nil) {
+        self.variant = variant
+        self.tone = tone
+    }
+}
+
+/// The defaults of an `AcmeThumbnail`.
+public struct ThumbnailDefaults: Sendable, Equatable {
+    public var ratio: ThumbnailRatio?
+    public init(ratio: ThumbnailRatio? = nil) {
+        self.ratio = ratio
+    }
+}
+
+/// What the components inside `AcmeDefaults` take for an option they are given no value for.
+/// Any field left `nil` keeps the value of the enclosing `AcmeDefaults`, or the component's own default.
+public struct ComponentDefaults: Sendable, Equatable {
+    // keep-sorted start
+    public var avatar: AvatarDefaults
+    public var avatarStack: AvatarStackDefaults
+    public var badge: BadgeDefaults
+    public var banner: BannerDefaults
+    public var button: ButtonDefaults
+    public var icon: IconDefaults
+    public var iconButton: IconButtonDefaults
+    public var mediaCard: MediaCardDefaults
+    public var skeleton: SkeletonDefaults
+    public var spinner: SpinnerDefaults
+    public var text: TextDefaults
+    public var thumbnail: ThumbnailDefaults
+    // keep-sorted end
+
+    public init(
+        // keep-sorted start
+        avatar: AvatarDefaults = AvatarDefaults(),
+        avatarStack: AvatarStackDefaults = AvatarStackDefaults(),
+        badge: BadgeDefaults = BadgeDefaults(),
+        banner: BannerDefaults = BannerDefaults(),
+        button: ButtonDefaults = ButtonDefaults(),
+        icon: IconDefaults = IconDefaults(),
+        iconButton: IconButtonDefaults = IconButtonDefaults(),
+        mediaCard: MediaCardDefaults = MediaCardDefaults(),
+        skeleton: SkeletonDefaults = SkeletonDefaults(),
+        spinner: SpinnerDefaults = SpinnerDefaults(),
+        text: TextDefaults = TextDefaults(),
+        thumbnail: ThumbnailDefaults = ThumbnailDefaults()
+        // keep-sorted end
+    ) {
+        self.avatar = avatar
+        self.avatarStack = avatarStack
+        self.badge = badge
+        self.banner = banner
+        self.button = button
+        self.icon = icon
+        self.iconButton = iconButton
+        self.mediaCard = mediaCard
+        self.skeleton = skeleton
+        self.spinner = spinner
+        self.text = text
+        self.thumbnail = thumbnail
+    }
+
+    /// Returns these defaults with every non-nil option from `inner` overriding this one's.
+    public func merging(_ inner: ComponentDefaults) -> ComponentDefaults {
+        ComponentDefaults(
+            avatar: AvatarDefaults(size: inner.avatar.size ?? avatar.size),
+            avatarStack: AvatarStackDefaults(size: inner.avatarStack.size ?? avatarStack.size),
+            badge: BadgeDefaults(tone: inner.badge.tone ?? badge.tone),
+            banner: BannerDefaults(tone: inner.banner.tone ?? banner.tone),
+            button: ButtonDefaults(
+                variant: inner.button.variant ?? button.variant,
+                size: inner.button.size ?? button.size
+            ),
+            icon: IconDefaults(size: inner.icon.size ?? icon.size),
+            iconButton: IconButtonDefaults(
+                variant: inner.iconButton.variant ?? iconButton.variant,
+                size: inner.iconButton.size ?? iconButton.size
+            ),
+            mediaCard: MediaCardDefaults(layout: inner.mediaCard.layout ?? mediaCard.layout),
+            skeleton: SkeletonDefaults(shape: inner.skeleton.shape ?? skeleton.shape),
+            spinner: SpinnerDefaults(size: inner.spinner.size ?? spinner.size),
+            text: TextDefaults(
+                variant: inner.text.variant ?? text.variant,
+                tone: inner.text.tone ?? text.tone
+            ),
+            thumbnail: ThumbnailDefaults(ratio: inner.thumbnail.ratio ?? thumbnail.ratio)
+        )
+    }
+}
+
+/// Provides component option defaults to its subtree, merging with any outer `AcmeDefaults`.
+public struct AcmeDefaults<Content: View>: View {
+    private let value: ComponentDefaults
+    private let content: Content
+
+    @Environment(\.acmeDefaults) private var outer
+
+    public init(_ value: ComponentDefaults, @ViewBuilder content: () -> Content) {
+        self.value = value
+        self.content = content()
+    }
+
+    public var body: some View {
+        content.environment(\.acmeDefaults, outer.merging(value))
+    }
+}
+
+public extension View {
+    /// Applies component defaults to this view subtree, merging with any outer defaults.
+    func acmeDefaults(_ defaults: ComponentDefaults) -> some View {
+        AcmeDefaults(defaults) { self }
+    }
+}

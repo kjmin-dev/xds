@@ -1,5 +1,6 @@
 package acme.ui
 
+import acme.tokens.Contrast
 import acme.tokens.Input
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -26,6 +27,11 @@ actual val platformInput: Input = Input.Pointer
 // The JVM has no API for the desktop's reduce-motion setting.
 @Composable
 internal actual fun systemReducedMotion(): Boolean = false
+
+// The JVM reads no accessibility setting of the desktop: an app that does passes its contrast to
+// AcmeTheme.
+@Composable
+internal actual fun systemContrast(): Contrast = Contrast.Standard
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -72,6 +78,10 @@ private class JavaCalendarLocale(private val locale: Locale) : CalendarLocale {
 
     // The JVM has no formatter for an interval, so both days are written out in full.
     override fun formatRange(start: LocalDate, end: LocalDate): String = "${mediumDate(start)} \u2013 ${mediumDate(end)}"
+
+    private val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
+
+    override fun shortTime(hour: Int, minute: Int): String = time.format(java.time.LocalTime.of(hour, minute))
 }
 
 /**
@@ -93,3 +103,6 @@ internal fun monthPattern(longDate: String): String {
 }
 
 private fun Char.isAsciiLetter(): Boolean = this in 'A'..'Z' || this in 'a'..'z'
+
+internal actual fun decomposeText(text: String): String =
+    java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)

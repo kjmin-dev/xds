@@ -5,464 +5,57 @@
   "title": "xds",
   "description": "The components of the xds design system that every client has, drawn in the app's own theme.",
   "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
-  "instructions": "These are the components of the xds design system that every client has. The app draws them in its own theme, in light and dark mode, so a component takes no colors, fonts or sizes: choose among its variants, sizes and tones instead.\n\nLay them out with Row, Column and List from A2UI's basic catalog, which has no xds counterpart. A surface mixes catalogs: create it with this catalog as its default, give Row, Column and List `\"@catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`, and give a function call, such as `required` in a check or `formatString`, `\"catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`. Leave out a component's options to take the app's defaults.\n\nA component that a person changes (a field, a switch, a select) reads its value from a path in the data model and writes it back there: bind `value`, or `checked`, `selected`, `open` or `expanded`, with `{\"@path\": ...}`. An action, such as a Button's `onPress`, sends an event to the agent; put the paths it needs in the event's `context`. A field shows the message of a failing check in `@checks` as its error, and a Button with checks is disabled while one fails.\n\n## Accessibility\n\n- Button: The label is the accessible name. A loading button keeps its label and ignores presses. A button given `selected` reports whether it is pressed.\n- TextField: The label is always visible and tied to the input. An error replaces the description and is announced; clear it when the value changes.\n- Text: Pick the element or heading flag for the document outline, and the variant for the look.\n- Badge: Never relies on color alone: it always has a text label.\n- CountBadge: `label` says what is counted, such as \"3 unread notifications\". Without it assistive technology reads the number.\n- Banner: Each tone has its own mark. `warning` and `danger` interrupt a screen reader; `info` and `success` wait their turn. The dismiss control has a name of its own.\n- Card: The title is a heading. A pressable card is one button: put no other control inside it. A selected card is outlined, not only tinted.\n- Divider: Decorative.\n- Spinner: Announced only when it has a label. With reduced motion on the web it pulses instead of spinning.\n- Switch: Has the switch role. Without a visible label it needs an accessible label.\n- Checkbox: Without a visible label it needs an accessible label.\n- SegmentedControl: A radio group: it needs a label that says what is being chosen. The selected segment is outlined as well as filled.\n- Avatar: Assistive technology gets the full name, with or without a picture.\n- AvatarStack: One image whose name is every person's name, or `label`. The avatars inside are hidden from assistive technology.\n- ProgressBar: The label says what is progressing; it is read with the percentage.\n- Icon: Decoration unless it has a label, which names it for assistive technology. An arrow or a chevron can mirror in a right-to-left layout.\n- ListRow: With an action the whole row is a button, so do not put another control in `trailing`.\n- IconButton: `label` is required: it is the accessible name, since there is no visible text. The pressable area is at least the minimum target even when the square is smaller.\n- Chip: A toggle button that reports whether it is selected.\n- Link: A link, named by its text. An external one opens outside the app (a new tab on the web, the browser elsewhere) and shows the external-link icon after its text.\n- Pagination: A navigation landmark named by `label` (`pagination` from Labels). Every page is a button named by its number, and the page shown is the current page (`aria-current=\"page\"` on the web, selected elsewhere). The steps are buttons named by `previousLabel` and `nextLabel` (`previousPage` and `nextPage` from Labels); a step with no page to go to is unavailable but stays focusable, so the focus is not lost at either end. The ellipsis and the chevrons are decoration, and the chevrons mirror in a right-to-left layout.\n- Popover: A dialog named by its title, and not modal: the page behind it stays as it was. The trigger says that it opens a dialog and whether it is open. As it opens the focus moves to it, so its title is read first; Escape, a press outside or its close button (named by `closeLabel`, `close` from Labels) closes it, and the focus goes back to the trigger.\n- ChipBar: A group named by `label`. It holds no state: the app decides which chips are selected.\n- Tabs: A tab list with a selected tab. The component is only the row: the app shows the matching view.\n- Menu: A menu with menu items. The trigger says that it opens a menu and whether it is open; Escape or Back closes it and focus returns to the trigger.\n- Dialog: A modal dialog named by its title. Focus moves into it, stays inside it, and returns on close. Escape, Back and the scrim close it unless `dismissible` is off.\n- SearchField: `label` is required and not shown: it names the field. The clear control has a name of its own.\n- RadioGroup: A radio group named by its visible legend. The whole row of an option is pressable, and the chosen one has a dot, not only a color.\n- Select: The field says that it opens a list and whether it is open. The list is a listbox, and the chosen option is marked with a check. With `multiple`, the list box says that several can be chosen, each chosen option is selected and checked, and choosing one leaves the list open.\n- DatePicker: The field is a button named by the chosen day and the label; it says that it opens a dialog and whether it is open, and the error describes it. The calendar is a grid of days, each named in full; the chosen day is selected and today is the current date. The arrow keys move a day or a week, Page Up and Page Down a month (with Shift a year), Home and End to the first and last day of the month, never past min or max. Enter or Space chooses and closes; Escape or Back closes without choosing. Focus returns to the field.\n- DateRangePicker: The field is a button named by the chosen range and the label; it says that it opens a dialog and whether it is open, and the error describes it. The calendar is a grid of days for each month shown, named by its month and allowing more than one selected day; each day is named in full, the two ends after startLabel and endLabel, and every day of the range is selected. The keys are DatePicker's. Enter or Space on a day sets the start and moves to the next day, and the moves after it preview the range; Enter or Space again sets the end. A day before the start starts again from there. Days the length does not allow as the end cannot be chosen. Escape or Back closes and drops an unfinished range. Focus returns to the field.\n- Slider: A slider named by its label, with its value, minimum and maximum. Each key press moves it one step.\n- Thumbnail: `alt` describes the picture; an empty `alt` makes it decoration.\n- MediaCard: A pressable card is one button named by its title and details. Its action is a control of its own.\n- SectionHeader: The title is a heading, at the level given for the document outline.\n- EmptyState: The icon is decoration; the title says what is missing.\n- Accordion: Each title row is a button that says whether its body is expanded.",
+  "instructions": "These are the components of the xds design system that every client has. The app draws them in its own theme, in light and dark mode, so a component takes no colors, fonts or sizes: choose among its variants, sizes and tones instead.\n\nLay them out with Row, Column and List from A2UI's basic catalog, which has no xds counterpart. A surface mixes catalogs: create it with this catalog as its default, give Row, Column and List `\"@catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`, and give a function call, such as `required` in a check or `formatString`, `\"catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`. Leave out a component's options to take the app's defaults.\n\nA component that a person changes (a field, a switch, a select) reads its value from a path in the data model and writes it back there: bind `value`, or `checked`, `selected`, `open` or `expanded`, with `{\"@path\": ...}`. An action, such as a Button's `onPress`, sends an event to the agent; put the paths it needs in the event's `context`. A field shows the message of a failing check in `@checks` as its error, and a Button with checks is disabled while one fails.\n\n## Accessibility\n\n- Accordion: Each title row is a button that says whether its body is expanded.\n- Avatar: Assistive technology gets the full name, with or without a picture.\n- AvatarStack: One image whose name is every person's name, or `label`. The avatars inside are hidden from assistive technology.\n- Badge: Never relies on color alone: it always has a text label.\n- Banner: Each tone has its own mark. `warning` and `danger` interrupt a screen reader; `info` and `success` wait their turn. The dismiss control has a name of its own.\n- Button: The label is the accessible name. A loading button keeps its label and ignores presses. A button given `selected` reports whether it is pressed.\n- Card: The title is a heading. A pressable card is one button: put no other control inside it. A selected card is outlined, not only tinted.\n- Checkbox: Without a visible label it needs an accessible label. An indeterminate checkbox is reported as mixed.\n- Chip: A toggle button that reports whether it is selected.\n- ChipBar: A group named by `label`. It holds no state: the app decides which chips are selected.\n- Combobox: The field is a combo box that says it controls a list box, whether the list is open and which option is highlighted. The focus stays in the field while the arrow keys move the highlight, and Enter chooses the highlighted option, the first match as the person types. The chosen option is selected and checked. When nothing matches, the list says so (`noMatches` from the labels, or `emptyLabel`) as a polite status.\n- CountBadge: `label` says what is counted, such as \"3 unread notifications\". Without it assistive technology reads the number.\n- DatePicker: The field is a button named by the chosen day and the label; it says that it opens a dialog and whether it is open, and the error describes it. The calendar is a grid of days, each named in full; the chosen day is selected and today is the current date. The arrow keys move a day or a week, Page Up and Page Down a month (with Shift a year), Home and End to the first and last day of the month, never past min or max. Enter or Space chooses and closes; Escape or Back closes without choosing. Focus returns to the field.\n- DateRangePicker: The field is a button named by the chosen range and the label; it says that it opens a dialog and whether it is open, and the error describes it. The calendar is a grid of days for each month shown, named by its month and allowing more than one selected day; each day is named in full, the two ends after startLabel and endLabel, and every day of the range is selected. The keys are DatePicker's. Enter or Space on a day sets the start and moves to the next day, and the moves after it preview the range; Enter or Space again sets the end. A day before the start starts again from there. Days the length does not allow as the end cannot be chosen. Escape or Back closes and drops an unfinished range. Focus returns to the field.\n- Dialog: A modal dialog named by its title. Focus moves into it, stays inside it, and returns on close. Escape, Back and the scrim close it unless `dismissible` is off.\n- Divider: Decorative.\n- EmptyState: The icon is decoration; the title says what is missing.\n- Icon: Decoration unless it has a label, which names it for assistive technology. An arrow or a chevron can mirror in a right-to-left layout.\n- IconButton: `label` is required: it is the accessible name, since there is no visible text. The pressable area is at least the minimum target even when the square is smaller.\n- Link: A link, named by its text. An external one opens outside the app (a new tab on the web, the browser elsewhere) and shows the external-link icon after its text.\n- ListRow: With an action the whole row is a button, so do not put another control in `trailing`.\n- MediaCard: A pressable card is one button named by its title and details. Its action is a control of its own.\n- Menu: A menu with menu items. The trigger says that it opens a menu and whether it is open; Escape or Back closes it and focus returns to the trigger.\n- Pagination: A navigation landmark named by `label` (`pagination` from Labels). Every page is a button named by its number, and the page shown is the current page (`aria-current=\"page\"` on the web, selected elsewhere). The steps are buttons named by `previousLabel` and `nextLabel` (`previousPage` and `nextPage` from Labels); a step with no page to go to is unavailable but stays focusable, so the focus is not lost at either end. The ellipsis and the chevrons are decoration, and the chevrons mirror in a right-to-left layout.\n- Popover: A dialog named by its title, and not modal: the page behind it stays as it was. The trigger says that it opens a dialog and whether it is open. As it opens the focus moves to it, so its title is read first; Escape, a press outside or its close button (named by `closeLabel`, `close` from Labels) closes it, and the focus goes back to the trigger.\n- ProgressBar: The label says what is progressing; it is read with the percentage.\n- RadioGroup: A radio group named by its visible legend. The whole row of an option is pressable, and the chosen one has a dot, not only a color.\n- SearchField: `label` is required and not shown: it names the field. The clear control has a name of its own.\n- SectionHeader: The title is a heading, at the level given for the document outline.\n- SegmentedControl: A radio group: it needs a label that says what is being chosen. The selected segment is outlined as well as filled.\n- Select: The field says that it opens a list and whether it is open. The list is a listbox, and the chosen option is marked with a check. With `multiple`, the list box says that several can be chosen, each chosen option is selected and checked, and choosing one leaves the list open.\n- Slider: A slider named by its label, with its value, minimum and maximum. Each key press moves it one step.\n- Spinner: Announced only when it has a label. With reduced motion on the web it pulses instead of spinning.\n- Switch: Has the switch role. Without a visible label it needs an accessible label.\n- Table: A table named by `label`, with a header cell for each column and a cell for each value. The header of a sortable column holds a button named by the column's label; the header the rows are sorted by says the order: `aria-sort` on the web, AccessKit's sort direction in GPUI, and `ascendingLabel` or `descendingLabel` after the column's name where the platform has no such property. A column aligned to the end, for numbers, is aligned so to assistive technology too. With no rows, the table says `empty` in a single cell across the columns.\n- Tabs: A tab list with a selected tab. The component is only the row: the app shows the matching view.\n- Text: Pick the element or heading flag for the document outline, and the variant for the look.\n- TextField: The label is always visible and tied to the input. An error replaces the description and is announced; clear it when the value changes.\n- Thumbnail: `alt` describes the picture; an empty `alt` makes it decoration.\n- TimePicker: The field is a button named by the chosen time and the label; it says that it opens a list box and whether it is open, and the error describes it. The times are options, the chosen one selected and checked and in view when the list opens. The arrow keys move, typing the hour jumps to the first time that starts with it, Enter or Space chooses and closes, and Escape or Back closes without choosing. Focus returns to the field.",
   "components": {
-    "Button": {
-      "type": "object",
-      "description": "An action. Use `primary` once per view, `secondary` for other actions, `ghost` for actions that stay out of the way, and `danger` for ones that destroy. With `selected` it is a toggle that stays pressed.",
-      "allOf": [
-        {
-          "$ref": "common_types.json#/$defs/Checkable"
-        },
-        {
-          "type": "object",
-          "properties": {
-            "component": {
-              "const": "Button"
-            },
-            "label": {
-              "$ref": "common_types.json#/$defs/DynamicString",
-              "description": "The text on the button. Say what pressing it does."
-            },
-            "iconStart": {
-              "$ref": "#/$defs/IconName"
-            },
-            "iconEnd": {
-              "$ref": "#/$defs/IconName"
-            },
-            "onPress": {
-              "$ref": "common_types.json#/$defs/Action",
-              "description": "Sent when the button is pressed. Leave it out of the trigger of a Menu, whose press opens the menu instead."
-            },
-            "variant": {
-              "type": "string",
-              "enum": [
-                "primary",
-                "secondary",
-                "ghost",
-                "danger"
-              ]
-            },
-            "size": {
-              "type": "string",
-              "enum": [
-                "sm",
-                "md",
-                "lg"
-              ]
-            },
-            "disabled": {
-              "$ref": "common_types.json#/$defs/DynamicBoolean"
-            },
-            "loading": {
-              "$ref": "common_types.json#/$defs/DynamicBoolean"
-            },
-            "fullWidth": {
-              "$ref": "common_types.json#/$defs/DynamicBoolean"
-            },
-            "selected": {
-              "$ref": "common_types.json#/$defs/DynamicBoolean",
-              "description": "Bind it to a path, which the component writes."
-            }
-          },
-          "required": [
-            "component",
-            "label"
-          ]
-        }
-      ]
-    },
-    "TextField": {
-      "type": "object",
-      "description": "A labelled text field with an optional description and error message. One line, or several with `multiline`.",
-      "allOf": [
-        {
-          "$ref": "common_types.json#/$defs/Checkable"
-        },
-        {
-          "type": "object",
-          "properties": {
-            "component": {
-              "const": "TextField"
-            },
-            "label": {
-              "$ref": "common_types.json#/$defs/DynamicString"
-            },
-            "value": {
-              "$ref": "common_types.json#/$defs/DynamicString",
-              "description": "The text in the field. Bind it to a path, which the field writes as the person types."
-            },
-            "description": {
-              "$ref": "common_types.json#/$defs/DynamicString",
-              "description": "A line under the label that says what to enter."
-            },
-            "error": {
-              "$ref": "common_types.json#/$defs/DynamicString",
-              "description": "Says what is wrong with the value. A failing check shows its message here instead."
-            },
-            "placeholder": {
-              "$ref": "common_types.json#/$defs/DynamicString"
-            },
-            "leading": {
-              "$ref": "common_types.json#/$defs/Child",
-              "description": "Inside the box, in front of the text: an icon or a unit."
-            },
-            "trailing": {
-              "$ref": "common_types.json#/$defs/Child",
-              "description": "Inside the box, after the text: an icon, a unit or a small button."
-            },
-            "rows": {
-              "$ref": "common_types.json#/$defs/DynamicNumber",
-              "description": "The height of a multiline field, in lines."
-            },
-            "maxLength": {
-              "$ref": "common_types.json#/$defs/DynamicNumber"
-            },
-            "disabled": {
-              "$ref": "common_types.json#/$defs/DynamicBoolean"
-            },
-            "multiline": {
-              "$ref": "common_types.json#/$defs/DynamicBoolean"
-            },
-            "readOnly": {
-              "$ref": "common_types.json#/$defs/DynamicBoolean"
-            }
-          },
-          "required": [
-            "component",
-            "label",
-            "value"
-          ]
-        }
-      ]
-    },
-    "Text": {
+    "Accordion": {
       "type": "object",
       "properties": {
         "component": {
-          "const": "Text"
+          "const": "Accordion"
         },
-        "text": {
-          "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "The text to show."
-        },
-        "variant": {
-          "type": "string",
-          "enum": [
-            "display",
-            "title",
-            "heading",
-            "body",
-            "body-strong",
-            "label",
-            "detail",
-            "footnote"
-          ]
-        },
-        "tone": {
-          "type": "string",
-          "enum": [
-            "primary",
-            "secondary",
-            "accent",
-            "danger",
-            "success",
-            "warning",
-            "inherit"
-          ]
-        }
-      },
-      "required": [
-        "component",
-        "text"
-      ],
-      "description": "Text in one of the type roles."
-    },
-    "Badge": {
-      "type": "object",
-      "properties": {
-        "component": {
-          "const": "Badge"
-        },
-        "label": {
-          "$ref": "common_types.json#/$defs/DynamicString"
-        },
-        "icon": {
-          "$ref": "#/$defs/IconName"
-        },
-        "tone": {
-          "type": "string",
-          "enum": [
-            "neutral",
-            "accent",
-            "success",
-            "warning",
-            "danger",
-            "overlay"
-          ]
-        },
-        "dot": {
-          "$ref": "common_types.json#/$defs/DynamicBoolean"
-        }
-      },
-      "required": [
-        "component",
-        "label"
-      ],
-      "description": "A short status or category. The words carry the meaning; the color reinforces it."
-    },
-    "CountBadge": {
-      "type": "object",
-      "properties": {
-        "component": {
-          "const": "CountBadge"
-        },
-        "count": {
-          "$ref": "common_types.json#/$defs/DynamicNumber"
-        },
-        "max": {
-          "$ref": "common_types.json#/$defs/DynamicNumber",
-          "description": "Above it the badge shows the maximum and a plus sign."
-        },
-        "label": {
-          "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Says what is counted, for assistive technology, such as \"unread messages\"."
-        },
-        "children": {
-          "$ref": "common_types.json#/$defs/Child",
-          "description": "The component the count belongs to, such as an IconButton. Without it the badge stands alone."
-        }
-      },
-      "required": [
-        "component",
-        "count"
-      ],
-      "description": "A count on an icon, an avatar or a button: unread messages, items in a cart. A count of zero draws nothing."
-    },
-    "Banner": {
-      "type": "object",
-      "properties": {
-        "component": {
-          "const": "Banner"
-        },
-        "message": {
-          "$ref": "common_types.json#/$defs/DynamicString"
-        },
-        "title": {
-          "$ref": "common_types.json#/$defs/DynamicString"
-        },
-        "action": {
-          "type": "object",
-          "properties": {
-            "label": {
-              "$ref": "common_types.json#/$defs/DynamicString",
-              "description": "The text of the button."
-            },
-            "onPress": {
-              "$ref": "common_types.json#/$defs/Action",
-              "description": "Sent when the button is pressed."
-            }
-          },
-          "required": [
-            "label",
-            "onPress"
-          ],
-          "additionalProperties": false,
-          "description": "A button in the banner."
-        },
-        "onDismiss": {
-          "$ref": "common_types.json#/$defs/Action",
-          "description": "Sent when the banner's dismiss button is pressed. Without it there is no dismiss button."
-        },
-        "dismissLabel": {
-          "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Names the dismiss button for assistive technology."
-        },
-        "tone": {
-          "type": "string",
-          "enum": [
-            "info",
-            "success",
-            "warning",
-            "danger"
-          ]
-        }
-      },
-      "required": [
-        "component",
-        "message"
-      ],
-      "description": "A message about the whole view or a section of it."
-    },
-    "Card": {
-      "type": "object",
-      "properties": {
-        "component": {
-          "const": "Card"
-        },
-        "title": {
-          "$ref": "common_types.json#/$defs/DynamicString"
-        },
-        "description": {
-          "$ref": "common_types.json#/$defs/DynamicString"
-        },
-        "actions": {
-          "$ref": "common_types.json#/$defs/ChildList",
-          "description": "Buttons in the card's header. Left out of a card that has onPress."
-        },
-        "media": {
-          "$ref": "common_types.json#/$defs/Child",
-          "description": "A picture at the top of the card, such as a Thumbnail."
-        },
-        "onPress": {
-          "$ref": "common_types.json#/$defs/Action",
-          "description": "Makes the whole card a button."
-        },
-        "children": {
-          "$ref": "common_types.json#/$defs/ChildList",
-          "description": "What the card holds, under its header."
-        },
-        "flush": {
-          "$ref": "common_types.json#/$defs/DynamicBoolean"
-        },
-        "selected": {
-          "$ref": "common_types.json#/$defs/DynamicBoolean"
-        }
-      },
-      "required": [
-        "component"
-      ],
-      "description": "A surface that groups related content, with an optional picture, title, description and actions. With `onPress` the whole card is one button."
-    },
-    "Divider": {
-      "type": "object",
-      "properties": {
-        "component": {
-          "const": "Divider"
-        }
-      },
-      "required": [
-        "component"
-      ],
-      "description": "A hairline between rows or sections."
-    },
-    "Spinner": {
-      "type": "object",
-      "properties": {
-        "component": {
-          "const": "Spinner"
-        },
-        "label": {
-          "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Says what is loading, for assistive technology."
-        },
-        "size": {
-          "type": "string",
-          "enum": [
-            "sm",
-            "md",
-            "lg"
-          ]
-        }
-      },
-      "required": [
-        "component"
-      ],
-      "description": "Says that something is in progress and how long is unknown."
-    },
-    "Switch": {
-      "type": "object",
-      "properties": {
-        "component": {
-          "const": "Switch"
-        },
-        "label": {
-          "$ref": "common_types.json#/$defs/DynamicString"
-        },
-        "checked": {
-          "$ref": "common_types.json#/$defs/DynamicBoolean",
-          "description": "Bind it to a path, which the component writes."
-        },
-        "disabled": {
-          "$ref": "common_types.json#/$defs/DynamicBoolean"
-        }
-      },
-      "required": [
-        "component",
-        "label"
-      ],
-      "description": "Turns a setting on or off, taking effect at once."
-    },
-    "Checkbox": {
-      "type": "object",
-      "properties": {
-        "component": {
-          "const": "Checkbox"
-        },
-        "label": {
-          "$ref": "common_types.json#/$defs/DynamicString"
-        },
-        "checked": {
-          "$ref": "common_types.json#/$defs/DynamicBoolean",
-          "description": "Bind it to a path, which the component writes."
-        },
-        "disabled": {
-          "$ref": "common_types.json#/$defs/DynamicBoolean"
-        }
-      },
-      "required": [
-        "component",
-        "label"
-      ],
-      "description": "A choice that is applied later, with the form it belongs to."
-    },
-    "SegmentedControl": {
-      "type": "object",
-      "properties": {
-        "component": {
-          "const": "SegmentedControl"
-        },
-        "options": {
+        "items": {
           "type": "array",
-          "description": "Two to five choices.",
           "items": {
             "type": "object",
             "properties": {
               "value": {
                 "type": "string",
-                "description": "What the option stands for: the value that is bound when it is chosen."
+                "description": "Names the item in `expanded`."
               },
-              "label": {
+              "title": {
+                "$ref": "common_types.json#/$defs/DynamicString"
+              },
+              "description": {
                 "$ref": "common_types.json#/$defs/DynamicString",
-                "description": "The text of the option."
+                "description": "A line under the title, shown whether the item is open or not."
+              },
+              "content": {
+                "$ref": "common_types.json#/$defs/Child",
+                "description": "What the item shows while it is open."
               }
             },
             "required": [
               "value",
-              "label"
+              "title",
+              "content"
             ],
             "additionalProperties": false
           }
         },
-        "value": {
-          "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "The value of the chosen option."
+        "expanded": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "The values of the open items. Bind it to a path, which the accordion writes."
         },
-        "label": {
-          "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Names the control for assistive technology."
-        },
-        "fullWidth": {
+        "multiple": {
           "$ref": "common_types.json#/$defs/DynamicBoolean"
         }
       },
       "required": [
         "component",
-        "options",
-        "value",
-        "label"
+        "items",
+        "expanded"
       ],
-      "description": "A choice between a few views or modes, all visible at once."
+      "description": "Items whose bodies open and close under their titles. One at a time, or several with `multiple`."
     },
     "Avatar": {
       "type": "object",
@@ -543,107 +136,97 @@
       ],
       "description": "Several people in the room of one: overlapping avatars, and a count of those that did not fit."
     },
-    "ProgressBar": {
+    "Badge": {
       "type": "object",
       "properties": {
         "component": {
-          "const": "ProgressBar"
-        },
-        "value": {
-          "$ref": "common_types.json#/$defs/DynamicNumber",
-          "description": "From 0 to 1."
+          "const": "Badge"
         },
         "label": {
-          "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Says what is progressing."
-        }
-      },
-      "required": [
-        "component",
-        "value",
-        "label"
-      ],
-      "description": "How far along something is, from 0 to 1."
-    },
-    "Icon": {
-      "type": "object",
-      "properties": {
-        "component": {
-          "const": "Icon"
+          "$ref": "common_types.json#/$defs/DynamicString"
         },
-        "name": {
+        "icon": {
           "$ref": "#/$defs/IconName"
         },
-        "label": {
-          "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Names the icon for assistive technology. Leave it out of an icon that only decorates."
-        },
-        "size": {
+        "tone": {
           "type": "string",
           "enum": [
-            "xs",
-            "sm",
-            "md",
-            "lg",
-            "xl"
+            "neutral",
+            "accent",
+            "success",
+            "warning",
+            "danger",
+            "overlay"
           ]
         },
-        "filled": {
+        "dot": {
           "$ref": "common_types.json#/$defs/DynamicBoolean"
         }
       },
       "required": [
         "component",
-        "name"
+        "label"
       ],
-      "description": "A drawing from design/icons, in the color of the text around it. `filled` marks a selected state on an icon made of closed shapes."
+      "description": "A short status or category. The words carry the meaning; the color reinforces it."
     },
-    "ListRow": {
+    "Banner": {
       "type": "object",
       "properties": {
         "component": {
-          "const": "ListRow"
+          "const": "Banner"
+        },
+        "message": {
+          "$ref": "common_types.json#/$defs/DynamicString"
         },
         "title": {
           "$ref": "common_types.json#/$defs/DynamicString"
         },
-        "description": {
-          "$ref": "common_types.json#/$defs/DynamicString"
+        "action": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "The text of the button."
+            },
+            "onPress": {
+              "$ref": "common_types.json#/$defs/Action",
+              "description": "Sent when the button is pressed."
+            }
+          },
+          "required": [
+            "label",
+            "onPress"
+          ],
+          "additionalProperties": false,
+          "description": "A button in the banner."
         },
-        "leading": {
-          "$ref": "common_types.json#/$defs/Child",
-          "description": "In front of the text, such as an Avatar or an Icon."
-        },
-        "trailing": {
-          "$ref": "common_types.json#/$defs/Child",
-          "description": "After the text, such as a Badge or a Switch."
-        },
-        "onPress": {
+        "onDismiss": {
           "$ref": "common_types.json#/$defs/Action",
-          "description": "Makes the row a button."
+          "description": "Sent when the banner's dismiss button is pressed. Without it there is no dismiss button."
         },
-        "chevron": {
-          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        "dismissLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Names the dismiss button for assistive technology."
         },
-        "disabled": {
-          "$ref": "common_types.json#/$defs/DynamicBoolean"
-        },
-        "selected": {
-          "$ref": "common_types.json#/$defs/DynamicBoolean"
-        },
-        "compact": {
-          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        "tone": {
+          "type": "string",
+          "enum": [
+            "info",
+            "success",
+            "warning",
+            "danger"
+          ]
         }
       },
       "required": [
         "component",
-        "title"
+        "message"
       ],
-      "description": "One line of a list or a settings screen."
+      "description": "A message about the whole view or a section of it."
     },
-    "IconButton": {
+    "Button": {
       "type": "object",
-      "description": "A button that holds only an icon, in Button's variants, sizes and states. Use it where the icon is familiar and room is short.",
+      "description": "An action. Use `primary` once per view, `secondary` for other actions, `ghost` for actions that stay out of the way, and `danger` for ones that destroy. With `selected` it is a toggle that stays pressed.",
       "allOf": [
         {
           "$ref": "common_types.json#/$defs/Checkable"
@@ -652,14 +235,17 @@
           "type": "object",
           "properties": {
             "component": {
-              "const": "IconButton"
-            },
-            "icon": {
-              "$ref": "#/$defs/IconName"
+              "const": "Button"
             },
             "label": {
               "$ref": "common_types.json#/$defs/DynamicString",
-              "description": "Names the button: it has no visible text. Say what pressing it does."
+              "description": "The text on the button. Say what pressing it does."
+            },
+            "iconStart": {
+              "$ref": "#/$defs/IconName"
+            },
+            "iconEnd": {
+              "$ref": "#/$defs/IconName"
             },
             "onPress": {
               "$ref": "common_types.json#/$defs/Action",
@@ -682,24 +268,92 @@
                 "lg"
               ]
             },
-            "selected": {
-              "$ref": "common_types.json#/$defs/DynamicBoolean",
-              "description": "Bind it to a path, which the component writes."
-            },
             "disabled": {
               "$ref": "common_types.json#/$defs/DynamicBoolean"
             },
             "loading": {
               "$ref": "common_types.json#/$defs/DynamicBoolean"
+            },
+            "fullWidth": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean"
+            },
+            "selected": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean",
+              "description": "Bind it to a path, which the component writes."
             }
           },
           "required": [
             "component",
-            "icon",
             "label"
           ]
         }
       ]
+    },
+    "Card": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Card"
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "description": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "actions": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "Buttons in the card's header. Left out of a card that has onPress."
+        },
+        "media": {
+          "$ref": "common_types.json#/$defs/Child",
+          "description": "A picture at the top of the card, such as a Thumbnail."
+        },
+        "onPress": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Makes the whole card a button."
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "What the card holds, under its header."
+        },
+        "flush": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        },
+        "selected": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "description": "A surface that groups related content, with an optional picture, title, description and actions. With `onPress` the whole card is one button."
+    },
+    "Checkbox": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Checkbox"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "checked": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Bind it to a path, which the component writes."
+        },
+        "indeterminate": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        },
+        "disabled": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        }
+      },
+      "required": [
+        "component",
+        "label"
+      ],
+      "description": "A choice that is applied later, with the form it belongs to."
     },
     "Chip": {
       "type": "object",
@@ -731,112 +385,6 @@
       ],
       "description": "A choice that filters what is shown. Unlike a Badge it is pressed; a selected chip is tinted, outlined and marked with a check."
     },
-    "Link": {
-      "type": "object",
-      "properties": {
-        "component": {
-          "const": "Link"
-        },
-        "label": {
-          "$ref": "common_types.json#/$defs/DynamicString"
-        },
-        "href": {
-          "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "The address the link opens. Leave it out for a link that only sends `onPress`. Only some clients use it: The link opens `href` itself: the browser follows it, and the other clients hand it to the system (`cx.open_url`, `Linking.openURL`, `LocalUriHandler`). Flutter has no way to open an address without a plugin, so a Flutter link only calls `onPress`, where the app opens it."
-        },
-        "onPress": {
-          "$ref": "common_types.json#/$defs/Action",
-          "description": "Sent when the link is pressed."
-        },
-        "external": {
-          "$ref": "common_types.json#/$defs/DynamicBoolean"
-        },
-        "disabled": {
-          "$ref": "common_types.json#/$defs/DynamicBoolean"
-        }
-      },
-      "required": [
-        "component",
-        "label"
-      ],
-      "description": "Text that takes the person somewhere: another view of the app, a page or a site. In a sentence or on its own; underlined in the accent color, so it does not depend on color alone."
-    },
-    "Pagination": {
-      "type": "object",
-      "properties": {
-        "component": {
-          "const": "Pagination"
-        },
-        "count": {
-          "$ref": "common_types.json#/$defs/DynamicNumber",
-          "description": "How many pages there are."
-        },
-        "value": {
-          "$ref": "common_types.json#/$defs/DynamicNumber",
-          "description": "The page shown, from 1. Bind it to a path, which the pagination writes."
-        },
-        "label": {
-          "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Names the landmark for assistive technology. \"Pagination\" unless given."
-        },
-        "previousLabel": {
-          "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Names the step back a page."
-        },
-        "nextLabel": {
-          "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Names the step on a page."
-        }
-      },
-      "required": [
-        "component",
-        "count",
-        "value"
-      ],
-      "description": "Moves through a list split into pages: a step back, the first and the last pages, the page shown, and a step on. For results or records that come a page at a time; a list that grows as it scrolls needs none."
-    },
-    "Popover": {
-      "type": "object",
-      "properties": {
-        "component": {
-          "const": "Popover"
-        },
-        "title": {
-          "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Names the popover, and stands at its top."
-        },
-        "trigger": {
-          "$ref": "common_types.json#/$defs/Child",
-          "description": "The Button or IconButton that opens the popover, with no onPress of its own."
-        },
-        "children": {
-          "$ref": "common_types.json#/$defs/ChildList",
-          "description": "What the popover holds, under its title."
-        },
-        "placement": {
-          "type": "string",
-          "enum": [
-            "bottom",
-            "top"
-          ],
-          "description": "The side of the trigger it opens on, where there is room. Where fingers are used it is a sheet across the bottom of the screen instead."
-        },
-        "closeLabel": {
-          "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Names the close button. \"Close\" unless given."
-        },
-        "open": {
-          "$ref": "common_types.json#/$defs/DynamicBoolean",
-          "description": "Bind it to a path, which the component writes."
-        }
-      },
-      "required": [
-        "component",
-        "title",
-        "trigger"
-      ],
-      "description": "A surface that opens beside the control that opens it, for details or a short task that do not need the whole screen: a few lines of text, a short form, an action or two. A list of actions is a Menu, and what must be answered before anything else is a Dialog."
-    },
     "ChipBar": {
       "type": "object",
       "properties": {
@@ -859,204 +407,9 @@
       ],
       "description": "A row of chips that scrolls sideways when it does not fit, and never wraps."
     },
-    "Tabs": {
+    "Combobox": {
       "type": "object",
-      "properties": {
-        "component": {
-          "const": "Tabs"
-        },
-        "items": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "value": {
-                "type": "string",
-                "description": "What the option stands for: the value that is bound when it is chosen."
-              },
-              "label": {
-                "$ref": "common_types.json#/$defs/DynamicString",
-                "description": "The text of the option."
-              },
-              "icon": {
-                "$ref": "#/$defs/IconName"
-              }
-            },
-            "required": [
-              "value",
-              "label"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "value": {
-          "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "The value of the selected tab."
-        },
-        "label": {
-          "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Names the tab list for assistive technology."
-        },
-        "fullWidth": {
-          "$ref": "common_types.json#/$defs/DynamicBoolean"
-        }
-      },
-      "required": [
-        "component",
-        "items",
-        "value",
-        "label"
-      ],
-      "description": "Switches between views inside one screen. For two to four short modes a SegmentedControl is lighter; Tabs is for more items, longer labels, or a row that may scroll."
-    },
-    "Menu": {
-      "type": "object",
-      "properties": {
-        "component": {
-          "const": "Menu"
-        },
-        "trigger": {
-          "$ref": "common_types.json#/$defs/Child",
-          "description": "The Button or IconButton that opens the menu, with no onPress of its own."
-        },
-        "items": {
-          "type": "array",
-          "description": "The items in order. An item is either an action, with a label and onSelect, or `{\"separator\": true}`, a line between groups.",
-          "items": {
-            "type": "object",
-            "properties": {
-              "separator": {
-                "type": "boolean",
-                "enum": [
-                  true
-                ],
-                "description": "Makes the item a line between groups. It then takes nothing else."
-              },
-              "label": {
-                "$ref": "common_types.json#/$defs/DynamicString"
-              },
-              "icon": {
-                "$ref": "#/$defs/IconName"
-              },
-              "onSelect": {
-                "$ref": "common_types.json#/$defs/Action",
-                "description": "Sent when the item is chosen."
-              },
-              "danger": {
-                "$ref": "common_types.json#/$defs/DynamicBoolean",
-                "description": "For an action that destroys."
-              },
-              "disabled": {
-                "$ref": "common_types.json#/$defs/DynamicBoolean"
-              },
-              "selected": {
-                "$ref": "common_types.json#/$defs/DynamicBoolean",
-                "description": "Shows a check mark beside the item."
-              }
-            },
-            "additionalProperties": false
-          }
-        },
-        "label": {
-          "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Names the menu for assistive technology."
-        },
-        "align": {
-          "type": "string",
-          "enum": [
-            "start",
-            "end"
-          ],
-          "description": "Which edge of the trigger the menu lines up with."
-        }
-      },
-      "required": [
-        "component",
-        "trigger",
-        "items",
-        "label"
-      ],
-      "description": "A list of actions that opens from a control: a popup where a pointer is used, a bottom sheet where fingers are."
-    },
-    "Dialog": {
-      "type": "object",
-      "properties": {
-        "component": {
-          "const": "Dialog"
-        },
-        "title": {
-          "$ref": "common_types.json#/$defs/DynamicString"
-        },
-        "description": {
-          "$ref": "common_types.json#/$defs/DynamicString"
-        },
-        "children": {
-          "$ref": "common_types.json#/$defs/ChildList",
-          "description": "What the dialog holds, under its description."
-        },
-        "actions": {
-          "$ref": "common_types.json#/$defs/ChildList",
-          "description": "The dialog's buttons, at its foot."
-        },
-        "onClose": {
-          "$ref": "common_types.json#/$defs/Action",
-          "description": "Sent when the dialog closes, after a bound `open` has become false."
-        },
-        "open": {
-          "$ref": "common_types.json#/$defs/DynamicBoolean",
-          "description": "Bind it to a path, which the component writes."
-        },
-        "dismissible": {
-          "$ref": "common_types.json#/$defs/DynamicBoolean"
-        }
-      },
-      "required": [
-        "component",
-        "title"
-      ],
-      "description": "A window that interrupts the screen for a confirmation or a short task."
-    },
-    "SearchField": {
-      "type": "object",
-      "properties": {
-        "component": {
-          "const": "SearchField"
-        },
-        "label": {
-          "$ref": "common_types.json#/$defs/DynamicString"
-        },
-        "value": {
-          "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "The query. Bind it to a path, which the field writes as the person types."
-        },
-        "placeholder": {
-          "$ref": "common_types.json#/$defs/DynamicString"
-        },
-        "onSubmit": {
-          "$ref": "common_types.json#/$defs/Action",
-          "description": "Sent when the person submits the query with Enter."
-        },
-        "clearLabel": {
-          "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Names the clear button for assistive technology."
-        },
-        "disabled": {
-          "$ref": "common_types.json#/$defs/DynamicBoolean"
-        },
-        "readOnly": {
-          "$ref": "common_types.json#/$defs/DynamicBoolean"
-        }
-      },
-      "required": [
-        "component",
-        "label",
-        "value"
-      ],
-      "description": "A text field for a query, with a search mark and a control that clears it."
-    },
-    "RadioGroup": {
-      "type": "object",
-      "description": "One choice among a few, applied later with the form it belongs to. For a choice that takes effect at once, a SegmentedControl is the usual pick.",
+      "description": "A field for choosing one option from a long list by typing part of its name: the options whose label holds what was typed open under it, those that start with it first. Only an option can be chosen; text that names none goes back to the chosen option's label when the field is left.",
       "allOf": [
         {
           "$ref": "common_types.json#/$defs/Checkable"
@@ -1065,7 +418,7 @@
           "type": "object",
           "properties": {
             "component": {
-              "const": "RadioGroup"
+              "const": "Combobox"
             },
             "label": {
               "$ref": "common_types.json#/$defs/DynamicString"
@@ -1096,76 +449,11 @@
             },
             "value": {
               "$ref": "common_types.json#/$defs/DynamicString",
-              "description": "The value of the chosen option. Bind it to a path, which the group writes."
-            },
-            "error": {
-              "$ref": "common_types.json#/$defs/DynamicString",
-              "description": "Says what is wrong with the choice. A failing check shows its message here instead."
-            },
-            "disabled": {
-              "$ref": "common_types.json#/$defs/DynamicBoolean"
-            }
-          },
-          "required": [
-            "component",
-            "label",
-            "options",
-            "value"
-          ]
-        }
-      ]
-    },
-    "Select": {
-      "type": "object",
-      "description": "A field for choosing one option, or with `multiple` any number of them, from a list too long to show at once. The list opens as a popup where a pointer is used and as a bottom sheet where fingers are.",
-      "allOf": [
-        {
-          "$ref": "common_types.json#/$defs/Checkable"
-        },
-        {
-          "type": "object",
-          "properties": {
-            "component": {
-              "const": "Select"
-            },
-            "label": {
-              "$ref": "common_types.json#/$defs/DynamicString"
-            },
-            "options": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "value": {
-                    "type": "string",
-                    "description": "What the option stands for: the value that is bound when it is chosen."
-                  },
-                  "label": {
-                    "$ref": "common_types.json#/$defs/DynamicString",
-                    "description": "The text of the option."
-                  },
-                  "description": {
-                    "$ref": "common_types.json#/$defs/DynamicString"
-                  }
-                },
-                "required": [
-                  "value",
-                  "label"
-                ],
-                "additionalProperties": false
-              }
-            },
-            "value": {
-              "$ref": "common_types.json#/$defs/DynamicString",
-              "description": "The value of the chosen option of a select of one. Bind it to a path, which the select writes."
-            },
-            "values": {
-              "$ref": "common_types.json#/$defs/DynamicStringList",
-              "description": "The values of the chosen options of a select with `multiple`, in the options' order. Bind it to a path, which the select writes."
+              "description": "The value of the chosen option. Bind it to a path, which the combobox writes."
             },
             "placeholder": {
               "$ref": "common_types.json#/$defs/DynamicString",
-              "description": "Shown while nothing is chosen."
+              "description": "Shown while the field is empty."
             },
             "description": {
               "$ref": "common_types.json#/$defs/DynamicString"
@@ -1174,10 +462,11 @@
               "$ref": "common_types.json#/$defs/DynamicString",
               "description": "Says what is wrong with the choice. A failing check shows its message here instead."
             },
-            "disabled": {
-              "$ref": "common_types.json#/$defs/DynamicBoolean"
+            "emptyLabel": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "Said in the list when no option matches what was typed, in place of the labels' `noMatches`."
             },
-            "multiple": {
+            "disabled": {
               "$ref": "common_types.json#/$defs/DynamicBoolean"
             }
           },
@@ -1188,6 +477,34 @@
           ]
         }
       ]
+    },
+    "CountBadge": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "CountBadge"
+        },
+        "count": {
+          "$ref": "common_types.json#/$defs/DynamicNumber"
+        },
+        "max": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "Above it the badge shows the maximum and a plus sign."
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Says what is counted, for assistive technology, such as \"unread messages\"."
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/Child",
+          "description": "The component the count belongs to, such as an IconButton. Without it the badge stands alone."
+        }
+      },
+      "required": [
+        "component",
+        "count"
+      ],
+      "description": "A count on an icon, an avatar or a button: unread messages, items in a cart. A count of zero draws nothing."
     },
     "DatePicker": {
       "type": "object",
@@ -1334,82 +651,248 @@
         }
       ]
     },
-    "Slider": {
+    "Dialog": {
       "type": "object",
       "properties": {
         "component": {
-          "const": "Slider"
+          "const": "Dialog"
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "description": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "What the dialog holds, under its description."
+        },
+        "actions": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "The dialog's buttons, at its foot."
+        },
+        "onClose": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent when the dialog closes, after a bound `open` has become false."
+        },
+        "open": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Bind it to a path, which the component writes."
+        },
+        "dismissible": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        }
+      },
+      "required": [
+        "component",
+        "title"
+      ],
+      "description": "A window that interrupts the screen for a confirmation or a short task."
+    },
+    "Divider": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Divider"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "description": "A hairline between rows or sections."
+    },
+    "EmptyState": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "EmptyState"
+        },
+        "icon": {
+          "$ref": "#/$defs/IconName"
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "description": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Child",
+          "description": "A button that gets the person started."
+        }
+      },
+      "required": [
+        "component",
+        "icon",
+        "title"
+      ],
+      "description": "What a screen says when it has nothing to show, and the one thing to do about it."
+    },
+    "Icon": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Icon"
+        },
+        "name": {
+          "$ref": "#/$defs/IconName"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Names the icon for assistive technology. Leave it out of an icon that only decorates."
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ]
+        },
+        "filled": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        }
+      },
+      "required": [
+        "component",
+        "name"
+      ],
+      "description": "A drawing from design/icons, in the color of the text around it. `filled` marks a selected state on an icon made of closed shapes."
+    },
+    "IconButton": {
+      "type": "object",
+      "description": "A button that holds only an icon, in Button's variants, sizes and states. Use it where the icon is familiar and room is short.",
+      "allOf": [
+        {
+          "$ref": "common_types.json#/$defs/Checkable"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "component": {
+              "const": "IconButton"
+            },
+            "icon": {
+              "$ref": "#/$defs/IconName"
+            },
+            "label": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "Names the button: it has no visible text. Say what pressing it does."
+            },
+            "onPress": {
+              "$ref": "common_types.json#/$defs/Action",
+              "description": "Sent when the button is pressed. Leave it out of the trigger of a Menu, whose press opens the menu instead."
+            },
+            "variant": {
+              "type": "string",
+              "enum": [
+                "primary",
+                "secondary",
+                "ghost",
+                "danger"
+              ]
+            },
+            "size": {
+              "type": "string",
+              "enum": [
+                "sm",
+                "md",
+                "lg"
+              ]
+            },
+            "selected": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean",
+              "description": "Bind it to a path, which the component writes."
+            },
+            "disabled": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean"
+            },
+            "loading": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean"
+            }
+          },
+          "required": [
+            "component",
+            "icon",
+            "label"
+          ]
+        }
+      ]
+    },
+    "Link": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Link"
         },
         "label": {
           "$ref": "common_types.json#/$defs/DynamicString"
         },
-        "value": {
-          "$ref": "common_types.json#/$defs/DynamicNumber",
-          "description": "Bind it to a path, which the slider writes."
+        "href": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The address the link opens. Leave it out for a link that only sends `onPress`. Only some clients use it: The link opens `href` itself: the browser follows it, and the other clients hand it to the system (`cx.open_url`, `Linking.openURL`, `LocalUriHandler`). Flutter has no way to open an address without a plugin, so a Flutter link only calls `onPress`, where the app opens it."
         },
-        "min": {
-          "$ref": "common_types.json#/$defs/DynamicNumber",
-          "description": "0 unless given."
+        "onPress": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent when the link is pressed."
         },
-        "max": {
-          "$ref": "common_types.json#/$defs/DynamicNumber",
-          "description": "100 unless given."
+        "external": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
         },
-        "step": {
-          "$ref": "common_types.json#/$defs/DynamicNumber",
-          "description": "1 unless given."
+        "disabled": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        }
+      },
+      "required": [
+        "component",
+        "label"
+      ],
+      "description": "Text that takes the person somewhere: another view of the app, a page or a site. In a sentence or on its own; underlined in the accent color, so it does not depend on color alone."
+    },
+    "ListRow": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "ListRow"
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "description": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "leading": {
+          "$ref": "common_types.json#/$defs/Child",
+          "description": "In front of the text, such as an Avatar or an Icon."
+        },
+        "trailing": {
+          "$ref": "common_types.json#/$defs/Child",
+          "description": "After the text, such as a Badge or a Switch."
+        },
+        "onPress": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Makes the row a button."
+        },
+        "chevron": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
         },
         "disabled": {
           "$ref": "common_types.json#/$defs/DynamicBoolean"
         },
-        "showValue": {
+        "selected": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        },
+        "compact": {
           "$ref": "common_types.json#/$defs/DynamicBoolean"
         }
       },
       "required": [
         "component",
-        "label",
-        "value"
+        "title"
       ],
-      "description": "Picks a number in a range by dragging, or with the arrow keys."
-    },
-    "Thumbnail": {
-      "type": "object",
-      "properties": {
-        "component": {
-          "const": "Thumbnail"
-        },
-        "src": {
-          "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "The address of the picture."
-        },
-        "alt": {
-          "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Describes the picture for assistive technology."
-        },
-        "badge": {
-          "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "A short text over the corner, such as a duration."
-        },
-        "progress": {
-          "$ref": "common_types.json#/$defs/DynamicNumber",
-          "description": "How much has been watched, from 0 to 1, as a bar along the bottom."
-        },
-        "ratio": {
-          "type": "string",
-          "enum": [
-            "16:9",
-            "1:1",
-            "4:3",
-            "9:16"
-          ]
-        }
-      },
-      "required": [
-        "component",
-        "alt"
-      ],
-      "description": "A picture in a fixed shape, for a video, an article or a product, with an optional badge and a bar for how much was watched."
+      "description": "One line of a list or a settings screen."
     },
     "MediaCard": {
       "type": "object",
@@ -1475,6 +958,272 @@
       ],
       "description": "A thumbnail with its title and details: a video in a feed, an article in a list. Vertical, or horizontal with the picture at the start."
     },
+    "Menu": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Menu"
+        },
+        "trigger": {
+          "$ref": "common_types.json#/$defs/Child",
+          "description": "The Button or IconButton that opens the menu, with no onPress of its own."
+        },
+        "items": {
+          "type": "array",
+          "description": "The items in order. An item is either an action, with a label and onSelect, or `{\"separator\": true}`, a line between groups.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "separator": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ],
+                "description": "Makes the item a line between groups. It then takes nothing else."
+              },
+              "label": {
+                "$ref": "common_types.json#/$defs/DynamicString"
+              },
+              "icon": {
+                "$ref": "#/$defs/IconName"
+              },
+              "onSelect": {
+                "$ref": "common_types.json#/$defs/Action",
+                "description": "Sent when the item is chosen."
+              },
+              "danger": {
+                "$ref": "common_types.json#/$defs/DynamicBoolean",
+                "description": "For an action that destroys."
+              },
+              "disabled": {
+                "$ref": "common_types.json#/$defs/DynamicBoolean"
+              },
+              "selected": {
+                "$ref": "common_types.json#/$defs/DynamicBoolean",
+                "description": "Shows a check mark beside the item."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Names the menu for assistive technology."
+        },
+        "align": {
+          "type": "string",
+          "enum": [
+            "start",
+            "end"
+          ],
+          "description": "Which edge of the trigger the menu lines up with."
+        }
+      },
+      "required": [
+        "component",
+        "trigger",
+        "items",
+        "label"
+      ],
+      "description": "A list of actions that opens from a control: a popup where a pointer is used, a bottom sheet where fingers are."
+    },
+    "Pagination": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Pagination"
+        },
+        "count": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "How many pages there are."
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "The page shown, from 1. Bind it to a path, which the pagination writes."
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Names the landmark for assistive technology. \"Pagination\" unless given."
+        },
+        "previousLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Names the step back a page."
+        },
+        "nextLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Names the step on a page."
+        }
+      },
+      "required": [
+        "component",
+        "count",
+        "value"
+      ],
+      "description": "Moves through a list split into pages: a step back, the first and the last pages, the page shown, and a step on. For results or records that come a page at a time; a list that grows as it scrolls needs none."
+    },
+    "Popover": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Popover"
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Names the popover, and stands at its top."
+        },
+        "trigger": {
+          "$ref": "common_types.json#/$defs/Child",
+          "description": "The Button or IconButton that opens the popover, with no onPress of its own."
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "What the popover holds, under its title."
+        },
+        "placement": {
+          "type": "string",
+          "enum": [
+            "bottom",
+            "top"
+          ],
+          "description": "The side of the trigger it opens on, where there is room. Where fingers are used it is a sheet across the bottom of the screen instead."
+        },
+        "closeLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Names the close button. \"Close\" unless given."
+        },
+        "open": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Bind it to a path, which the component writes."
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "trigger"
+      ],
+      "description": "A surface that opens beside the control that opens it, for details or a short task that do not need the whole screen: a few lines of text, a short form, an action or two. A list of actions is a Menu, and what must be answered before anything else is a Dialog."
+    },
+    "ProgressBar": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "ProgressBar"
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "From 0 to 1."
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Says what is progressing."
+        }
+      },
+      "required": [
+        "component",
+        "value",
+        "label"
+      ],
+      "description": "How far along something is, from 0 to 1."
+    },
+    "RadioGroup": {
+      "type": "object",
+      "description": "One choice among a few, applied later with the form it belongs to. For a choice that takes effect at once, a SegmentedControl is the usual pick.",
+      "allOf": [
+        {
+          "$ref": "common_types.json#/$defs/Checkable"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "component": {
+              "const": "RadioGroup"
+            },
+            "label": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "string",
+                    "description": "What the option stands for: the value that is bound when it is chosen."
+                  },
+                  "label": {
+                    "$ref": "common_types.json#/$defs/DynamicString",
+                    "description": "The text of the option."
+                  },
+                  "description": {
+                    "$ref": "common_types.json#/$defs/DynamicString"
+                  }
+                },
+                "required": [
+                  "value",
+                  "label"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "value": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "The value of the chosen option. Bind it to a path, which the group writes."
+            },
+            "error": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "Says what is wrong with the choice. A failing check shows its message here instead."
+            },
+            "disabled": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean"
+            }
+          },
+          "required": [
+            "component",
+            "label",
+            "options",
+            "value"
+          ]
+        }
+      ]
+    },
+    "SearchField": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "SearchField"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The query. Bind it to a path, which the field writes as the person types."
+        },
+        "placeholder": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "onSubmit": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent when the person submits the query with Enter."
+        },
+        "clearLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Names the clear button for assistive technology."
+        },
+        "disabled": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        },
+        "readOnly": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "value"
+      ],
+      "description": "A text field for a query, with a search mark and a control that clears it."
+    },
     "SectionHeader": {
       "type": "object",
       "properties": {
@@ -1528,38 +1277,322 @@
       ],
       "description": "The title row of a group of content, with an optional description and an action such as \"See all\"."
     },
-    "EmptyState": {
+    "SegmentedControl": {
       "type": "object",
       "properties": {
         "component": {
-          "const": "EmptyState"
+          "const": "SegmentedControl"
         },
-        "icon": {
-          "$ref": "#/$defs/IconName"
+        "options": {
+          "type": "array",
+          "description": "Two to five choices.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string",
+                "description": "What the option stands for: the value that is bound when it is chosen."
+              },
+              "label": {
+                "$ref": "common_types.json#/$defs/DynamicString",
+                "description": "The text of the option."
+              }
+            },
+            "required": [
+              "value",
+              "label"
+            ],
+            "additionalProperties": false
+          }
         },
-        "title": {
-          "$ref": "common_types.json#/$defs/DynamicString"
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The value of the chosen option."
         },
-        "description": {
-          "$ref": "common_types.json#/$defs/DynamicString"
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Names the control for assistive technology."
         },
-        "action": {
-          "$ref": "common_types.json#/$defs/Child",
-          "description": "A button that gets the person started."
+        "fullWidth": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
         }
       },
       "required": [
         "component",
-        "icon",
-        "title"
+        "options",
+        "value",
+        "label"
       ],
-      "description": "What a screen says when it has nothing to show, and the one thing to do about it."
+      "description": "A choice between a few views or modes, all visible at once."
     },
-    "Accordion": {
+    "Select": {
+      "type": "object",
+      "description": "A field for choosing one option, or with `multiple` any number of them, from a list too long to show at once. The list opens as a popup where a pointer is used and as a bottom sheet where fingers are.",
+      "allOf": [
+        {
+          "$ref": "common_types.json#/$defs/Checkable"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "component": {
+              "const": "Select"
+            },
+            "label": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "string",
+                    "description": "What the option stands for: the value that is bound when it is chosen."
+                  },
+                  "label": {
+                    "$ref": "common_types.json#/$defs/DynamicString",
+                    "description": "The text of the option."
+                  },
+                  "description": {
+                    "$ref": "common_types.json#/$defs/DynamicString"
+                  }
+                },
+                "required": [
+                  "value",
+                  "label"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "value": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "The value of the chosen option of a select of one. Bind it to a path, which the select writes."
+            },
+            "values": {
+              "$ref": "common_types.json#/$defs/DynamicStringList",
+              "description": "The values of the chosen options of a select with `multiple`, in the options' order. Bind it to a path, which the select writes."
+            },
+            "placeholder": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "Shown while nothing is chosen."
+            },
+            "description": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "error": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "Says what is wrong with the choice. A failing check shows its message here instead."
+            },
+            "disabled": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean"
+            },
+            "multiple": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean"
+            }
+          },
+          "required": [
+            "component",
+            "label",
+            "options"
+          ]
+        }
+      ]
+    },
+    "Slider": {
       "type": "object",
       "properties": {
         "component": {
-          "const": "Accordion"
+          "const": "Slider"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "Bind it to a path, which the slider writes."
+        },
+        "min": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "0 unless given."
+        },
+        "max": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "100 unless given."
+        },
+        "step": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "1 unless given."
+        },
+        "disabled": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        },
+        "showValue": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "value"
+      ],
+      "description": "Picks a number in a range by dragging, or with the arrow keys."
+    },
+    "Spinner": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Spinner"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Says what is loading, for assistive technology."
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "sm",
+            "md",
+            "lg"
+          ]
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "description": "Says that something is in progress and how long is unknown."
+    },
+    "Switch": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Switch"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "checked": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Bind it to a path, which the component writes."
+        },
+        "disabled": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        }
+      },
+      "required": [
+        "component",
+        "label"
+      ],
+      "description": "Turns a setting on or off, taking effect at once."
+    },
+    "Table": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Table"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Names the table for assistive technology."
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "Names the column, for `sort`."
+              },
+              "label": {
+                "$ref": "common_types.json#/$defs/DynamicString",
+                "description": "The column's header."
+              },
+              "align": {
+                "type": "string",
+                "enum": [
+                  "start",
+                  "end"
+                ],
+                "description": "`end` for numbers, so that their digits line up. `start` unless set."
+              }
+            },
+            "required": [
+              "key",
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Tells the row from the others."
+              },
+              "cells": {
+                "$ref": "common_types.json#/$defs/DynamicStringList",
+                "description": "The row's values, one for each column, in the columns' order."
+              }
+            },
+            "required": [
+              "id",
+              "cells"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "sort": {
+          "type": "object",
+          "properties": {
+            "column": {
+              "type": "string",
+              "description": "The `key` of the column the rows are sorted by."
+            },
+            "direction": {
+              "type": "string",
+              "enum": [
+                "ascending",
+                "descending"
+              ]
+            }
+          },
+          "required": [
+            "column",
+            "direction"
+          ],
+          "additionalProperties": false,
+          "description": "The column the agent sorted the rows by, which the table shows. The agent sorts them."
+        },
+        "empty": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Said in the table while it has no rows."
+        },
+        "ascendingLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Said after the name of a column sorted ascending, where the platform has no property for it. Only some clients use it: With `descendingLabel`: the words said after the name of the column the rows are sorted by, where the platform's accessibility has no property for a column's order. The browser says the order of a header cell with `aria-sort`, and GPUI with AccessKit's sort direction, each in the system's own words, so they take neither."
+        },
+        "descendingLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Said after the name of a column sorted descending."
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "columns",
+        "rows"
+      ],
+      "description": "Rows of data under a row of column headers, to read and compare across. A column can be sortable: its header is then a button that asks the app to sort the rows by it, ascending first and then the other way, and shows which column the rows are sorted by and in which order. The table shows the rows in the order the app gives them."
+    },
+    "Tabs": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Tabs"
         },
         "items": {
           "type": "array",
@@ -1568,82 +1601,248 @@
             "properties": {
               "value": {
                 "type": "string",
-                "description": "Names the item in `expanded`."
+                "description": "What the option stands for: the value that is bound when it is chosen."
               },
-              "title": {
-                "$ref": "common_types.json#/$defs/DynamicString"
-              },
-              "description": {
+              "label": {
                 "$ref": "common_types.json#/$defs/DynamicString",
-                "description": "A line under the title, shown whether the item is open or not."
+                "description": "The text of the option."
               },
-              "content": {
-                "$ref": "common_types.json#/$defs/Child",
-                "description": "What the item shows while it is open."
+              "icon": {
+                "$ref": "#/$defs/IconName"
               }
             },
             "required": [
               "value",
-              "title",
-              "content"
+              "label"
             ],
             "additionalProperties": false
           }
         },
-        "expanded": {
-          "$ref": "common_types.json#/$defs/DynamicStringList",
-          "description": "The values of the open items. Bind it to a path, which the accordion writes."
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The value of the selected tab."
         },
-        "multiple": {
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Names the tab list for assistive technology."
+        },
+        "fullWidth": {
           "$ref": "common_types.json#/$defs/DynamicBoolean"
         }
       },
       "required": [
         "component",
         "items",
-        "expanded"
+        "value",
+        "label"
       ],
-      "description": "Items whose bodies open and close under their titles. One at a time, or several with `multiple`."
+      "description": "Switches between views inside one screen. For two to four short modes a SegmentedControl is lighter; Tabs is for more items, longer labels, or a row that may scroll."
+    },
+    "Text": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Text"
+        },
+        "text": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The text to show."
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "display",
+            "title",
+            "heading",
+            "body",
+            "body-strong",
+            "label",
+            "detail",
+            "footnote"
+          ]
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "primary",
+            "secondary",
+            "accent",
+            "danger",
+            "success",
+            "warning",
+            "inherit"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "text"
+      ],
+      "description": "Text in one of the type roles."
+    },
+    "TextField": {
+      "type": "object",
+      "description": "A labelled text field with an optional description and error message. One line, or several with `multiline`.",
+      "allOf": [
+        {
+          "$ref": "common_types.json#/$defs/Checkable"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "component": {
+              "const": "TextField"
+            },
+            "label": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "value": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "The text in the field. Bind it to a path, which the field writes as the person types."
+            },
+            "description": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "A line under the label that says what to enter."
+            },
+            "error": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "Says what is wrong with the value. A failing check shows its message here instead."
+            },
+            "placeholder": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "leading": {
+              "$ref": "common_types.json#/$defs/Child",
+              "description": "Inside the box, in front of the text: an icon or a unit."
+            },
+            "trailing": {
+              "$ref": "common_types.json#/$defs/Child",
+              "description": "Inside the box, after the text: an icon, a unit or a small button."
+            },
+            "rows": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "The height of a multiline field, in lines."
+            },
+            "maxLength": {
+              "$ref": "common_types.json#/$defs/DynamicNumber"
+            },
+            "disabled": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean"
+            },
+            "multiline": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean"
+            },
+            "readOnly": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean"
+            }
+          },
+          "required": [
+            "component",
+            "label",
+            "value"
+          ]
+        }
+      ]
+    },
+    "Thumbnail": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Thumbnail"
+        },
+        "src": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The address of the picture."
+        },
+        "alt": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Describes the picture for assistive technology."
+        },
+        "badge": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "A short text over the corner, such as a duration."
+        },
+        "progress": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "How much has been watched, from 0 to 1, as a bar along the bottom."
+        },
+        "ratio": {
+          "type": "string",
+          "enum": [
+            "16:9",
+            "1:1",
+            "4:3",
+            "9:16"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "alt"
+      ],
+      "description": "A picture in a fixed shape, for a video, an article or a product, with an optional badge and a bar for how much was watched."
+    },
+    "TimePicker": {
+      "type": "object",
+      "description": "A field for choosing a time of day. Closed, it looks like a Select with a clock, the chosen time on the locale's own clock. Pressed, it opens the times from `min` to `max`, `step` minutes apart: a list under the field where a pointer is used, a bottom sheet where fingers are.",
+      "allOf": [
+        {
+          "$ref": "common_types.json#/$defs/Checkable"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "component": {
+              "const": "TimePicker"
+            },
+            "label": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "value": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "A time of day, written HH:MM on a 24-hour clock. The chosen time. Bind it to a path, which the picker writes."
+            },
+            "min": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "A time of day, written HH:MM on a 24-hour clock. The first time offered."
+            },
+            "max": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "A time of day, written HH:MM on a 24-hour clock. The last time that may be offered."
+            },
+            "step": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "Minutes from one time offered to the next. 30 unless set."
+            },
+            "placeholder": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "Shown while no time is chosen."
+            },
+            "description": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "error": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "Says what is wrong with the time. A failing check shows its message here instead."
+            },
+            "disabled": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean"
+            }
+          },
+          "required": [
+            "component",
+            "label",
+            "value"
+          ]
+        }
+      ]
     }
   },
   "$defs": {
     "anyComponent": {
       "oneOf": [
         {
-          "$ref": "#/components/Button"
-        },
-        {
-          "$ref": "#/components/TextField"
-        },
-        {
-          "$ref": "#/components/Text"
-        },
-        {
-          "$ref": "#/components/Badge"
-        },
-        {
-          "$ref": "#/components/CountBadge"
-        },
-        {
-          "$ref": "#/components/Banner"
-        },
-        {
-          "$ref": "#/components/Card"
-        },
-        {
-          "$ref": "#/components/Divider"
-        },
-        {
-          "$ref": "#/components/Spinner"
-        },
-        {
-          "$ref": "#/components/Switch"
-        },
-        {
-          "$ref": "#/components/Checkbox"
-        },
-        {
-          "$ref": "#/components/SegmentedControl"
+          "$ref": "#/components/Accordion"
         },
         {
           "$ref": "#/components/Avatar"
@@ -1652,49 +1851,31 @@
           "$ref": "#/components/AvatarStack"
         },
         {
-          "$ref": "#/components/ProgressBar"
+          "$ref": "#/components/Badge"
         },
         {
-          "$ref": "#/components/Icon"
+          "$ref": "#/components/Banner"
         },
         {
-          "$ref": "#/components/ListRow"
+          "$ref": "#/components/Button"
         },
         {
-          "$ref": "#/components/IconButton"
+          "$ref": "#/components/Card"
+        },
+        {
+          "$ref": "#/components/Checkbox"
         },
         {
           "$ref": "#/components/Chip"
         },
         {
-          "$ref": "#/components/Link"
-        },
-        {
-          "$ref": "#/components/Pagination"
-        },
-        {
-          "$ref": "#/components/Popover"
-        },
-        {
           "$ref": "#/components/ChipBar"
         },
         {
-          "$ref": "#/components/Tabs"
+          "$ref": "#/components/Combobox"
         },
         {
-          "$ref": "#/components/Menu"
-        },
-        {
-          "$ref": "#/components/Dialog"
-        },
-        {
-          "$ref": "#/components/SearchField"
-        },
-        {
-          "$ref": "#/components/RadioGroup"
-        },
-        {
-          "$ref": "#/components/Select"
+          "$ref": "#/components/CountBadge"
         },
         {
           "$ref": "#/components/DatePicker"
@@ -1703,22 +1884,82 @@
           "$ref": "#/components/DateRangePicker"
         },
         {
-          "$ref": "#/components/Slider"
+          "$ref": "#/components/Dialog"
         },
         {
-          "$ref": "#/components/Thumbnail"
-        },
-        {
-          "$ref": "#/components/MediaCard"
-        },
-        {
-          "$ref": "#/components/SectionHeader"
+          "$ref": "#/components/Divider"
         },
         {
           "$ref": "#/components/EmptyState"
         },
         {
-          "$ref": "#/components/Accordion"
+          "$ref": "#/components/Icon"
+        },
+        {
+          "$ref": "#/components/IconButton"
+        },
+        {
+          "$ref": "#/components/Link"
+        },
+        {
+          "$ref": "#/components/ListRow"
+        },
+        {
+          "$ref": "#/components/MediaCard"
+        },
+        {
+          "$ref": "#/components/Menu"
+        },
+        {
+          "$ref": "#/components/Pagination"
+        },
+        {
+          "$ref": "#/components/Popover"
+        },
+        {
+          "$ref": "#/components/ProgressBar"
+        },
+        {
+          "$ref": "#/components/RadioGroup"
+        },
+        {
+          "$ref": "#/components/SearchField"
+        },
+        {
+          "$ref": "#/components/SectionHeader"
+        },
+        {
+          "$ref": "#/components/SegmentedControl"
+        },
+        {
+          "$ref": "#/components/Select"
+        },
+        {
+          "$ref": "#/components/Slider"
+        },
+        {
+          "$ref": "#/components/Spinner"
+        },
+        {
+          "$ref": "#/components/Switch"
+        },
+        {
+          "$ref": "#/components/Table"
+        },
+        {
+          "$ref": "#/components/Tabs"
+        },
+        {
+          "$ref": "#/components/Text"
+        },
+        {
+          "$ref": "#/components/TextField"
+        },
+        {
+          "$ref": "#/components/Thumbnail"
+        },
+        {
+          "$ref": "#/components/TimePicker"
         }
       ],
       "discriminator": {

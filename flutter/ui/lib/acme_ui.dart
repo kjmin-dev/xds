@@ -1,4 +1,5 @@
-export 'package:flutter/widgets.dart' hide Banner, Icon, RadioGroup, Text;
+export 'package:flutter/widgets.dart'
+    hide Banner, Icon, RadioGroup, Table, TableRow, Text;
 
 export 'src/components.dart';
 export 'src/defaults.dart';

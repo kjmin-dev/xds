@@ -7,6 +7,7 @@
 // its own slots and callbacks, and gets its classes from the recipe, so every framework draws
 // the component from one copy of its classes.
 
+// keep-sorted start block=yes by_regex=['from "([^"]+)"']
 export {
   ACCORDION_PARTS,
   type AccordionBaseProps,
@@ -16,6 +17,13 @@ export {
 } from "./accordion.ts";
 export { afterAnimations } from "./animation.ts";
 export {
+  type AvatarStackBaseProps,
+  avatarStack,
+  avatarStackClass,
+  avatarStackItemClass,
+  avatarStackRestClass,
+} from "./avatar-stack.ts";
+export {
   AVATAR_SIZE,
   type AvatarBaseProps,
   type AvatarSize,
@@ -23,14 +31,6 @@ export {
   avatarInitials,
   pictureClass,
 } from "./avatar.ts";
-export {
-  type AvatarStackBaseProps,
-  avatarStack,
-  avatarStackClass,
-  avatarStackItemClass,
-  avatarStackRestClass,
-} from "./avatar-stack.ts";
-export { isControlled, onFormReset, type RootAttributes, rootAttributes } from "./root.ts";
 export { type BadgeBaseProps, type BadgeTone, badgeClass, badgeDotClass } from "./badge.ts";
 export {
   BANNER_PARTS,
@@ -42,6 +42,12 @@ export {
   bannerRole,
 } from "./banner.ts";
 export {
+  BREADCRUMB_PARTS,
+  BREADCRUMB_SEPARATOR,
+  type BreadcrumbBaseProps,
+  type BreadcrumbItem,
+} from "./breadcrumb.ts";
+export {
   BUTTON_ICON,
   type ButtonBaseProps,
   type ButtonVariant,
@@ -51,39 +57,20 @@ export {
   type IconButtonBaseProps,
   isHeld,
 } from "./button.ts";
-export {
-  BREADCRUMB_PARTS,
-  BREADCRUMB_SEPARATOR,
-  type BreadcrumbBaseProps,
-  type BreadcrumbItem,
-} from "./breadcrumb.ts";
-export {
-  clampPage,
-  PAGINATION_PARTS,
-  PAGINATION_STEPS,
-  type PaginationBaseProps,
-  type PaginationEntry,
-  paginationEntries,
-} from "./pagination.ts";
-export { POPOVER_PARTS, type PopoverBaseProps } from "./popover.ts";
-export {
-  type QueuedToast,
-  queueToast,
-  TOAST_QUEUE_WAITING,
-  type ToastQueueBaseProps,
-  toastQueueStep,
-} from "./toast-queue.ts";
 export { CARD_PARTS, type CardBaseProps, cardClass, cardMediaClass } from "./card.ts";
 export {
+  CHECKBOX_DASH,
   CHECKBOX_MARK,
   type CheckboxBaseProps,
   checkboxBoxClass,
   checkboxClass,
   checkboxLabelClass,
+  checkboxMark,
   checkboxMarkClass,
 } from "./checkbox.ts";
-export { type ChipBaseProps, chipClass, chipIcon } from "./chip.ts";
 export { type ChipBarBaseProps, chipBarClass } from "./chip-bar.ts";
+export { type ChipBaseProps, chipClass, chipIcon } from "./chip.ts";
+export { COMBOBOX_PARTS, type ComboboxBaseProps, foldText, matchOptions } from "./combobox.ts";
 export {
   type CountBadgeBaseProps,
   countBadgeAnchorClass,
@@ -176,12 +163,23 @@ export {
 } from "./menu.ts";
 export { keepListKeys, pageTarget } from "./page-keys.ts";
 export {
+  clampPage,
+  PAGINATION_PARTS,
+  PAGINATION_STEPS,
+  type PaginationBaseProps,
+  type PaginationEntry,
+  paginationEntries,
+} from "./pagination.ts";
+export { classes, rootPart } from "./parts.ts";
+export { POPOVER_PARTS, type PopoverBaseProps } from "./popover.ts";
+export {
   type ProgressBarBaseProps,
   progressBarClass,
   progressBarFillClass,
   progressPercent,
 } from "./progress-bar.ts";
 export type { RadioGroupBaseProps, RadioOption } from "./radio-group.ts";
+export { isControlled, onFormReset, type RootAttributes, rootAttributes } from "./root.ts";
 export { SECTION_HEADER_PARTS, type SectionHeaderBaseProps } from "./section-header.ts";
 export {
   type SegmentedControlBaseProps,
@@ -230,9 +228,20 @@ export {
   switchThumbClass,
   switchTrackClass,
 } from "./switch.ts";
+export {
+  columnSort,
+  nextSort,
+  type SortDirection,
+  sortIcon,
+  TABLE_PARTS,
+  type TableBaseProps,
+  type TableColumn,
+  type TableRow,
+  type TableSort,
+} from "./table.ts";
 export { type TabsBaseProps, tabStopIndex, tabsClass } from "./tabs.ts";
-export { type TextBaseProps, type TextTone, type TextVariant, textClass } from "./text.ts";
 export type { SearchFieldBaseProps, TextFieldBaseProps, TextFieldType } from "./text-field.ts";
+export { type TextBaseProps, type TextTone, type TextVariant, textClass } from "./text.ts";
 export {
   readCssMs,
   readCssPx,
@@ -249,6 +258,24 @@ export {
   thumbnailClass,
   thumbnailWatched,
 } from "./thumbnail.ts";
-export { classes, rootPart } from "./parts.ts";
+export {
+  formatTime,
+  type IsoTime,
+  isoTime,
+  parseIsoTime,
+  TIME_PICKER_DEFAULT_STEP,
+  type TimePickerBaseProps,
+  timeOptions,
+  timePickerIds,
+  timePickerLocale,
+} from "./time-picker.ts";
+export {
+  type QueuedToast,
+  queueToast,
+  TOAST_QUEUE_WAITING,
+  type ToastQueueBaseProps,
+  toastQueueStep,
+} from "./toast-queue.ts";
 export { TOAST_PARTS, type ToastAction, type ToastBaseProps } from "./toast.ts";
 export { type TooltipBaseProps, tooltipEndSide } from "./tooltip.ts";
+// keep-sorted end

@@ -34,6 +34,18 @@ class LabelsContractTest {
     }
 
     @Test
+    fun theContractListsTheLabelsInAlphabeticalOrder() {
+        val contract = Json.parseToJsonElement(File("../../design/components.json").readText()).jsonObject
+        val keys = contract.getValue("labels").jsonObject.keys.filterNot { it.startsWith('$') }
+        // Sorted, two changes that each add a label add it in different places, not both at the end.
+        assertEquals(
+            keys.sorted(),
+            keys,
+            "keep the keys of `labels` in design/components.json in alphabetical order",
+        )
+    }
+
+    @Test
     fun anInnerProviderReplacesOnlyTheLabelsItNames() {
         val outer = ResolvedLabels.English.with(ComponentLabels(close = "닫기", back = "뒤로"))
         val inner = outer.with(ComponentLabels(back = "이전"))

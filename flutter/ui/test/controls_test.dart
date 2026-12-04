@@ -198,6 +198,38 @@ void main() {
     expect(seen, [2, true, false]);
   });
   testWidgets(
+    'an indeterminate checkbox is mixed, shows a dash and reports a press',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final seen = <bool>[];
+      await tester.pumpWidget(
+        screen(
+          ui.Checkbox(
+            label: 'All',
+            checked: false,
+            indeterminate: true,
+            onChanged: seen.add,
+          ),
+        ),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('All')),
+        isSemantics(
+          label: 'All',
+          hasCheckedState: true,
+          isChecked: false,
+          isCheckStateMixed: true,
+        ),
+      );
+      final mark = tester.widget<ui.Icon>(find.byType(ui.Icon));
+      expect(mark.name, IconName.minus);
+      expect(mark.color, defaultTheme.light.checkboxMark);
+      await tester.tap(find.text('All'));
+      expect(seen, [true]);
+      semantics.dispose();
+    },
+  );
+  testWidgets(
     'radio arrows skip disabled options and select the next enabled one',
     (tester) async {
       int selected = 1;

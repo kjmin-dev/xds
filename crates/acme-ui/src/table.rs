@@ -1,0 +1,407 @@
+//! The table: rows of data under a row of column headers.
+
+use std::rc::Rc;
+use std::sync::Arc;
+
+use acme_tokens as tokens;
+use gpui_kit::component::ThemeStyled as _;
+use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::{
+    AnyElement, App, Div, ElementId, FontFeatures, InteractiveElement as _, IntoElement,
+    MouseButton, ParentElement as _, Refineable as _, RenderOnce, Role, SharedString,
+    StatefulInteractiveElement as _, StyleRefinement, Styled, Window, accesskit, div, px,
+};
+
+use crate::controls::{IconSize, focus_handle, icon};
+use crate::date_picker::{NodeFlags, a11y_flags};
+use crate::direction::{Direction, DirectionalExt as _, direction};
+use crate::theme::{TypographyExt as _, color, palette, theme};
+
+/// Which way the rows of a table are sorted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SortDirection {
+    Ascending,
+    Descending,
+}
+
+/// The column the rows are sorted by, by its key, and in which order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TableSort {
+    pub column: SharedString,
+    pub direction: SortDirection,
+}
+
+impl TableSort {
+    pub fn new(column: impl Into<SharedString>, direction: SortDirection) -> Self {
+        Self {
+            column: column.into(),
+            direction,
+        }
+    }
+
+    /// The sort a press on a column's header asks for: ascending, or the other way for the
+    /// column the rows are sorted by already. The same as the web libraries' `nextSort`.
+    pub(crate) fn next(current: Option<&Self>, column: &SharedString) -> Self {
+        let direction = match current {
+            Some(sort) if &sort.column == column && sort.direction == SortDirection::Ascending => {
+                SortDirection::Descending
+            }
+            _ => SortDirection::Ascending,
+        };
+        Self::new(column.clone(), direction)
+    }
+}
+
+/// A column of a [`Table`].
+#[derive(Debug, Clone)]
+pub struct TableColumn {
+    key: SharedString,
+    label: SharedString,
+    end: bool,
+    sortable: bool,
+}
+
+impl TableColumn {
+    /// A column named `key`, for the sort, with `label` as its header.
+    pub fn new(key: impl Into<SharedString>, label: impl Into<SharedString>) -> Self {
+        Self {
+            key: key.into(),
+            label: label.into(),
+            end: false,
+            sortable: false,
+        }
+    }
+
+    /// Aligns the column to the end, for numbers, so that their digits line up.
+    pub const fn align_end(mut self) -> Self {
+        self.end = true;
+        self
+    }
+
+    /// Makes its header a button that asks for the rows sorted by it, through `on_sort_change`.
+    pub const fn sortable(mut self) -> Self {
+        self.sortable = true;
+        self
+    }
+}
+
+/// A row of a [`Table`]: its values, one for each column, in the columns' order.
+#[derive(Debug, Clone)]
+pub struct TableRow {
+    id: SharedString,
+    cells: Vec<SharedString>,
+}
+
+impl TableRow {
+    pub fn new(
+        id: impl Into<SharedString>,
+        cells: impl IntoIterator<Item = impl Into<SharedString>>,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            cells: cells.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+type SortHandler = Rc<dyn Fn(&TableSort, &mut Window, &mut App)>;
+
+/// Rows of data under a row of column headers, to read and compare across. The columns share
+/// the width by their longest text, and a cell's text wraps. The header of a sortable column is a button that asks for
+/// the rows sorted by it, ascending first and then the other way; the header they are sorted by
+/// shows an arrow and tells assistive technology the order. The rows are shown in the order
+/// given: the app sorts them.
+#[derive(IntoElement)]
+pub struct Table {
+    id: ElementId,
+    style: StyleRefinement,
+    label: SharedString,
+    columns: Vec<TableColumn>,
+    rows: Vec<TableRow>,
+    sort: Option<TableSort>,
+    empty: Option<SharedString>,
+    on_sort_change: Option<SortHandler>,
+}
+
+impl Table {
+    /// A table named `label` for assistive technology.
+    pub fn new(
+        id: impl Into<ElementId>,
+        label: impl Into<SharedString>,
+        columns: impl IntoIterator<Item = TableColumn>,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            style: StyleRefinement::default(),
+            label: label.into(),
+            columns: columns.into_iter().collect(),
+            rows: Vec::new(),
+            sort: None,
+            empty: None,
+            on_sort_change: None,
+        }
+    }
+
+    /// The rows, shown in the order given.
+    pub fn rows(mut self, rows: impl IntoIterator<Item = TableRow>) -> Self {
+        self.rows = rows.into_iter().collect();
+        self
+    }
+
+    /// The column the app sorted the rows by, which its header shows.
+    pub fn sort(mut self, sort: TableSort) -> Self {
+        self.sort = Some(sort);
+        self
+    }
+
+    /// Said in the table while it has no rows.
+    pub fn empty(mut self, empty: impl Into<SharedString>) -> Self {
+        self.empty = Some(empty.into());
+        self
+    }
+
+    /// Called with the sort a press on a sortable column's header asks for. The table does not
+    /// sort by itself: the app sorts the rows and gives the new sort. Takes a reference, so
+    /// `cx.listener` fits.
+    pub fn on_sort_change(
+        mut self,
+        handler: impl Fn(&TableSort, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_sort_change = Some(Rc::new(handler));
+        self
+    }
+}
+
+impl Styled for Table {
+    fn style(&mut self) -> &mut StyleRefinement {
+        &mut self.style
+    }
+}
+
+/// How much of the width each column takes: as many characters as its longest word, in a cell
+/// or in its header with a sortable header's arrow, and four more for its padding. A column is
+/// never narrower than its longest word, as the browser lays out a table, so no word breaks;
+/// what does not fit on the line wraps between words.
+fn column_weights(columns: &[TableColumn], rows: &[TableRow]) -> Vec<f32> {
+    columns
+        .iter()
+        .enumerate()
+        .map(|(index, column)| {
+            let header = column.label.chars().count() + if column.sortable { 2 } else { 0 };
+            let longest = rows
+                .iter()
+                .filter_map(|row| row.cells.get(index))
+                .flat_map(|text| text.split(' '))
+                .map(|word| word.chars().count())
+                .chain([header])
+                .max()
+                .unwrap_or_default();
+            #[expect(
+                clippy::cast_precision_loss,
+                reason = "a count of characters, far below where f32 loses whole numbers"
+            )]
+            let weight = (longest + 4) as f32;
+            weight
+        })
+        .collect()
+}
+
+/// A cell's room: its column's share of the width, whatever its text. Laid out from the start of
+/// `dir`, so a cell aligned to the end puts its text on the left right to left.
+fn cell(t: &tokens::Theme, dir: Direction, end: bool, weight: f32) -> Div {
+    div()
+        .flex()
+        .flex_row_in(dir)
+        .items_center()
+        .when(end, |cell| {
+            cell.justify_end()
+                .font_features(FontFeatures(Arc::new(vec![("tnum".into(), 1)])))
+        })
+        .flex_grow(weight)
+        .flex_shrink(1.0)
+        .flex_basis(px(0.0))
+        .min_w_0()
+        .px(px(t.space.s3))
+        .py(px(t.space.s2))
+}
+
+impl RenderOnce for Table {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let t = theme(cx);
+        let dir = direction(cx);
+        let c = palette(cx);
+        let sort = self.sort.as_ref();
+        let weights = column_weights(&self.columns, &self.rows);
+        let headers = self
+            .columns
+            .iter()
+            .zip(&weights)
+            .map(|(column, &weight)| {
+                let direction = sort
+                    .filter(|sort| sort.column == column.key)
+                    .map(|sort| sort.direction);
+                let text = if direction.is_some() {
+                    c.table_header_text_hover
+                } else {
+                    c.table_header_text
+                };
+                let mut header = cell(t, dir, column.end, weight).text_color(color(text));
+                header = if column.sortable {
+                    let id: ElementId = (self.id.clone(), column.key.clone()).into();
+                    let focus = focus_handle(&id, window, cx);
+                    let focused = focus.is_focused(window);
+                    let next = TableSort::next(sort, &column.key);
+                    let arrow = match direction {
+                        Some(SortDirection::Ascending) => tokens::Icon::ArrowUp,
+                        Some(SortDirection::Descending) => tokens::Icon::ArrowDown,
+                        None => tokens::Icon::ArrowUpDown,
+                    };
+                    header.child(
+                        div()
+                            .id(id)
+                            .role(Role::Button)
+                            .aria_label(column.label.clone())
+                            .track_focus(&focus.tab_index(0).tab_stop(true))
+                            .flex()
+                            .items_center()
+                            .gap(px(t.space.s1))
+                            // The arrow before the text in a column aligned to the end, so the
+                            // text lines up with the numbers under it.
+                            .flex_row_in(match (column.end, dir) {
+                                (false, dir) => dir,
+                                (true, Direction::Ltr) => Direction::Rtl,
+                                (true, Direction::Rtl) => Direction::Ltr,
+                            })
+                            .rounded(px(t.radius.sm))
+                            .cursor_pointer()
+                            .hover(|button| button.text_color(color(c.table_header_text_hover)))
+                            .on_mouse_down(MouseButton::Left, |_, window, _| {
+                                window.prevent_default();
+                            })
+                            .when_some(self.on_sort_change.clone(), |button, on_sort_change| {
+                                button.on_click(move |_, window, cx| {
+                                    on_sort_change(&next, window, cx);
+                                })
+                            })
+                            .when(focused, |button| button.focus_ring_style(window, cx))
+                            .child(div().truncate().child(column.label.clone()))
+                            .child(icon(arrow).icon_size(IconSize::Xs)),
+                    )
+                } else {
+                    header.child(div().truncate().child(column.label.clone()))
+                };
+                a11y_flags(
+                    header
+                        .id((self.id.clone(), format!("header-{}", column.key)))
+                        .role(Role::ColumnHeader),
+                    NodeFlags {
+                        sort: direction.map(|direction| match direction {
+                            SortDirection::Ascending => accesskit::SortDirection::Ascending,
+                            SortDirection::Descending => accesskit::SortDirection::Descending,
+                        }),
+                        ..NodeFlags::default()
+                    },
+                )
+                .into_any_element()
+            })
+            .collect::<Vec<_>>();
+        let divided = || {
+            div()
+                .flex()
+                // Right to left the first column is on the right.
+                .flex_row_in(dir)
+                .border_t(px(t.border.width_thin))
+                .border_color(color(c.table_border))
+        };
+        let body: Vec<AnyElement> = match &self.empty {
+            Some(empty) if self.rows.is_empty() => vec![
+                divided()
+                    .id((self.id.clone(), "empty"))
+                    .role(Role::Row)
+                    .child(
+                        cell(t, dir, false, 1.0)
+                            .id((self.id.clone(), "empty-cell"))
+                            .role(Role::Cell)
+                            .justify_center()
+                            .text_color(color(c.text_secondary))
+                            .child(empty.clone()),
+                    )
+                    .into_any_element(),
+            ],
+            _ => self
+                .rows
+                .iter()
+                .map(|row| {
+                    divided()
+                        .id((self.id.clone(), row.id.clone()))
+                        .role(Role::Row)
+                        .children(self.columns.iter().zip(&weights).zip(&row.cells).map(
+                            |((column, &weight), text)| {
+                                cell(t, dir, column.end, weight)
+                                    .id((self.id.clone(), format!("{}-{}", row.id, column.key)))
+                                    .role(Role::Cell)
+                                    .child(text.clone())
+                            },
+                        ))
+                        .into_any_element()
+                })
+                .collect(),
+        };
+        let mut table = div()
+            .id(self.id.clone())
+            .role(Role::Table)
+            .aria_label(self.label)
+            .flex()
+            .flex_col()
+            .w_full()
+            .overflow_hidden()
+            .border(px(t.border.width_thin))
+            .border_color(color(c.table_border))
+            // A card's corners: a table is a card of rows.
+            .rounded(px(t.radius.lg))
+            .bg(color(c.table_background))
+            .text_color(color(c.table_text))
+            .typography(t.typography.body)
+            .child(
+                div()
+                    .id((self.id.clone(), "headers"))
+                    .flex()
+                    .flex_row_in(dir)
+                    .role(Role::Row)
+                    .bg(color(c.table_header_background))
+                    .typography(t.typography.label)
+                    .children(headers),
+            )
+            .children(body);
+        // The app's style, after the table's own.
+        table.style().refine(&self.style);
+        table
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_press_asks_for_the_rows_ascending_then_the_other_way() {
+        let name: SharedString = "name".into();
+        let ascending = TableSort::new("name", SortDirection::Ascending);
+        assert_eq!(TableSort::next(None, &name), ascending);
+        assert_eq!(
+            TableSort::next(Some(&ascending), &name),
+            TableSort::new("name", SortDirection::Descending)
+        );
+        assert_eq!(
+            TableSort::next(
+                Some(&TableSort::new("name", SortDirection::Descending)),
+                &name
+            ),
+            ascending
+        );
+        assert_eq!(
+            TableSort::next(Some(&ascending), &"size".into()),
+            TableSort::new("size", SortDirection::Ascending)
+        );
+    }
+}

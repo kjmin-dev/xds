@@ -1,6 +1,8 @@
 package acme.ui
 
+import platform.UIKit.UIAccessibilityDarkerSystemColorsEnabled
 import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
+import acme.tokens.Contrast
 import androidx.compose.runtime.remember
 import acme.tokens.Input
 import androidx.compose.runtime.Composable
@@ -25,6 +27,9 @@ import platform.Foundation.NSDateIntervalFormatter
 import platform.Foundation.NSDateIntervalFormatterMediumStyle
 import platform.Foundation.NSDateIntervalFormatterNoStyle
 import platform.Foundation.NSLocale
+import platform.Foundation.NSString
+import platform.Foundation.create
+import platform.Foundation.decomposedStringWithCanonicalMapping
 import platform.Foundation.currentLocale
 
 /** A phone or tablet is used with fingers. */
@@ -32,6 +37,12 @@ actual val platformInput: Input = Input.Touch
 
 @Composable
 internal actual fun systemReducedMotion(): Boolean = remember { UIAccessibilityIsReduceMotionEnabled() }
+
+// Increase Contrast, in Settings > Accessibility > Display & Text Size, which UIKit names darker
+// system colors.
+@Composable
+internal actual fun systemContrast(): Contrast =
+    remember { if (UIAccessibilityDarkerSystemColorsEnabled()) Contrast.More else Contrast.Standard }
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -95,6 +106,25 @@ private class AppleCalendarLocale : CalendarLocale {
     override fun formatRange(start: LocalDate, end: LocalDate): String =
         interval.stringFromDate(at(start), toDate = at(end))
 
+    // "j": the hour on the clock the person's settings choose, of 12 or 24 hours.
+    private val time = NSDateFormatter().apply {
+        locale = NSLocale.currentLocale
+        calendar = gregorian
+        setLocalizedDateFormatFromTemplate("jmm")
+    }
+
+    override fun shortTime(hour: Int, minute: Int): String = time.stringFromDate(
+        gregorian.dateFromComponents(
+            NSDateComponents().apply {
+                year = 2000
+                month = 1
+                day = 1
+                this.hour = hour.toLong()
+                this.minute = minute.toLong()
+            },
+        )!!,
+    )
+
     private fun formatter(setUp: NSDateFormatter.() -> Unit) = NSDateFormatter().apply {
         locale = NSLocale.currentLocale
         calendar = gregorian
@@ -114,3 +144,6 @@ private class AppleCalendarLocale : CalendarLocale {
         },
     )!!
 }
+
+internal actual fun decomposeText(text: String): String =
+    NSString.create(string = text).decomposedStringWithCanonicalMapping

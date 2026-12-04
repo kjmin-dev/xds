@@ -1,6 +1,6 @@
 // WCAG 2 contrast checks, run on every token build so an unreadable pairing cannot be committed.
 
-import { MODES, type Mode, type Model, type Rgba } from "./model.ts";
+import { colorAt, MODES, type Mode, type Model, type Rgba } from "./model.ts";
 
 type Pair = {
   foreground: string;
@@ -29,7 +29,8 @@ const STATUSES = ["danger", "success", "warning", "info"];
 const on = (foreground: string, backgrounds: string[], minimum: number): Pair[] =>
   backgrounds.map((background) => ({ foreground, background, minimum }));
 
-const PAIRS: Pair[] = [
+/** The pairings of the foundation colors, which every component draws on. */
+const FOUNDATION_PAIRS: Pair[] = [
   ...["text.primary", "text.secondary", "text.accent"].flatMap((text) => on(text, SURFACES, TEXT)),
   ...on(
     "text.on-accent",
@@ -86,82 +87,218 @@ const PAIRS: Pair[] = [
   ...["border.strong", "text.secondary"].flatMap((thumb) =>
     on(thumb, [...SURFACES, "sidebar.background", "menu.background", "dialog.background"], PART),
   ),
+];
 
-  // Components: the pairings a component actually draws, whatever they alias today.
-  ...["primary", "secondary", "danger"].flatMap((variant) =>
-    on(
-      `button.${variant}.text`,
+/**
+ * The pairings a component actually draws, whatever they alias today, under the color group of
+ * the component that draws them. Each component adds its own entry, and the entries stay in
+ * alphabetical order, so that two pull requests that each add a component add them in
+ * different places.
+ */
+const COMPONENT_PAIRS: Record<string, Pair[]> = {
+  // keep-sorted start block=yes by_regex=['^\s*"?([\w-]+)"?:']
+  accordion: [
+    ...["text.primary", "text.secondary"].flatMap((text) =>
+      on(text, ["accordion.header-background-hover", "accordion.header-background-pressed"], TEXT),
+    ),
+    ...on(
+      "accordion.icon",
+      [...SURFACES, "accordion.header-background-hover", "accordion.header-background-pressed"],
+      PART,
+    ),
+  ],
+  avatar: [
+    ...on("avatar.text", ["avatar.background"], TEXT),
+    ...on("avatar.overflow-text", ["avatar.overflow-background"], TEXT),
+  ],
+  badge: [
+    ...["neutral", "accent", "success", "warning", "danger"].flatMap((tone) =>
+      on(`badge.${tone}.text`, [`badge.${tone}.background`], TEXT),
+    ),
+    {
+      foreground: "badge.overlay.text",
+      background: "badge.overlay.background",
+      minimum: TEXT,
+      over: [WHITE, BLACK],
+    },
+    ...on("badge.count.text", ["badge.count.background"], TEXT),
+  ],
+  banner: [
+    ...STATUSES.flatMap((tone) => [
+      ...on("banner.text", [`banner.${tone}.background`], TEXT),
+      ...on(`banner.${tone}.accent`, [`banner.${tone}.background`], PART),
+    ]),
+    // A banner's dismiss control is a ghost button, and its action a secondary one, on the tint.
+    ...on(
+      "button.ghost.text",
+      STATUSES.map((tone) => `banner.${tone}.background`),
+      TEXT,
+    ),
+  ],
+  breadcrumb: [
+    ...on("breadcrumb.current", SURFACES, TEXT),
+    ...on("breadcrumb.separator", SURFACES, PART),
+  ],
+  button: [
+    ...["primary", "secondary", "danger"].flatMap((variant) =>
+      on(
+        `button.${variant}.text`,
+        ["background", "background-hover", "background-pressed"].map(
+          (state) => `button.${variant}.${state}`,
+        ),
+        TEXT,
+      ),
+    ),
+    ...on(
+      "button.ghost.text",
+      [...SURFACES, "button.ghost.background-hover", "button.ghost.background-pressed"],
+      TEXT,
+    ),
+    ...on(
+      "button.selected.text",
       ["background", "background-hover", "background-pressed"].map(
-        (state) => `button.${variant}.${state}`,
+        (state) => `button.selected.${state}`,
       ),
       TEXT,
     ),
-  ),
-  ...on(
-    "button.ghost.text",
-    [...SURFACES, "button.ghost.background-hover", "button.ghost.background-pressed"],
-    TEXT,
-  ),
-  ...on(
-    "button.selected.text",
-    ["background", "background-hover", "background-pressed"].map(
-      (state) => `button.selected.${state}`,
+    // The outline is what tells a selected button from a tinted one without relying on hue.
+    ...on("button.selected.border", ["button.selected.background", ...SURFACES], PART),
+  ],
+  card: [
+    ...["text.primary", "text.secondary"].flatMap((text) =>
+      on(text, ["card.background-hover", "card.background-pressed"], TEXT),
     ),
-    TEXT,
-  ),
-  // The outline is what tells a selected button from a tinted one without relying on hue.
-  ...on("button.selected.border", ["button.selected.background", ...SURFACES], PART),
-  ...on("field.text", ["field.background"], TEXT),
-  ...on("field.placeholder", ["field.background"], TEXT),
-  ...["border", "border-focus", "border-invalid"].flatMap((border) =>
-    on(`field.${border}`, ["field.background"], PART),
-  ),
-  ...["neutral", "accent", "success", "warning", "danger"].flatMap((tone) =>
-    on(`badge.${tone}.text`, [`badge.${tone}.background`], TEXT),
-  ),
-  {
-    foreground: "badge.overlay.text",
-    background: "badge.overlay.background",
-    minimum: TEXT,
-    over: [WHITE, BLACK],
-  },
-  ...on("badge.count.text", ["badge.count.background"], TEXT),
-  ...STATUSES.flatMap((tone) => [
-    ...on("banner.text", [`banner.${tone}.background`], TEXT),
-    ...on(`banner.${tone}.accent`, [`banner.${tone}.background`], PART),
-  ]),
-
+    ...on("card.border-selected", SURFACES, PART),
+    // A media card keeps its own action, usually a ghost icon button, on the card's hover fills.
+    ...on("button.ghost.text", ["card.background-hover", "card.background-pressed"], TEXT),
+  ],
   // A switch and a checkbox have to be visible when off, and their state has to be readable.
-  ...on("switch.track", SURFACES, PART),
-  ...on("switch.track-on", SURFACES, PART),
-  ...on("switch.thumb", ["switch.track", "switch.track-on"], PART),
-  ...on("checkbox.border", SURFACES, PART),
-  ...on("checkbox.background-checked", SURFACES, PART),
-  ...on("checkbox.mark", ["checkbox.background-checked"], PART),
-  ...on("radio.border", SURFACES, PART),
-  ...on("radio.border-checked", SURFACES, PART),
-  ...on("radio.dot", SURFACES, PART),
-  // A slider's value shows in the fill against the track, and its thumb by its outline.
-  ...on("slider.fill", ["slider.track", ...SURFACES], PART),
-  ...on("slider.thumb-border", ["slider.track", "slider.thumb", ...SURFACES], PART),
-  ...on("thumbnail.icon", ["thumbnail.background"], PART),
-  ...on("sidebar.section-title", ["sidebar.background"], TEXT),
-  ...["text.primary", "text.secondary"].flatMap((text) => on(text, ["sidebar.background"], TEXT)),
-  ...on("empty-state.icon", SURFACES, PART),
-  ...["text.primary", "text.secondary"].flatMap((text) =>
-    on(text, ["accordion.header-background-hover", "accordion.header-background-pressed"], TEXT),
+  checkbox: [
+    ...on("checkbox.border", SURFACES, PART),
+    ...on("checkbox.background-checked", SURFACES, PART),
+    ...on("checkbox.mark", ["checkbox.background-checked"], PART),
+  ],
+  chip: [
+    ...on(
+      "chip.text",
+      ["chip.background", "chip.background-hover", "chip.background-pressed"],
+      TEXT,
+    ),
+    ...on(
+      "chip.selected-text",
+      [
+        "chip.selected-background",
+        "chip.selected-background-hover",
+        "chip.selected-background-pressed",
+      ],
+      TEXT,
+    ),
+    ...on("chip.selected-border", ["chip.selected-background", ...SURFACES], PART),
+  ],
+  "date-picker": [
+    // DatePicker: the days on the calendar's surface, on the sheet on touch, and under a pointer.
+    ...on(
+      "date-picker.day-text",
+      [
+        "date-picker.background",
+        "sheet.background",
+        "date-picker.day-background-hover",
+        "date-picker.day-background-pressed",
+      ],
+      TEXT,
+    ),
+    ...on(
+      "date-picker.today-text",
+      ["date-picker.background", "sheet.background", "date-picker.day-background-hover"],
+      TEXT,
+    ),
+    ...on("date-picker.today-border", ["date-picker.background", "sheet.background"], PART),
+    ...on(
+      "date-picker.selected-text",
+      [
+        "date-picker.selected-background",
+        "date-picker.selected-background-hover",
+        "date-picker.selected-background-pressed",
+      ],
+      TEXT,
+    ),
+    ...on("date-picker.selected-background", ["date-picker.background", "sheet.background"], PART),
+    ...on("date-picker.heading", ["date-picker.background", "sheet.background"], TEXT),
+    ...on("date-picker.weekday", ["date-picker.background", "sheet.background"], TEXT),
+    // DateRangePicker: what is drawn on the band between the ends. The band is not checked
+    // against the calendar's surface: it is a fill that shows the span, as a selected Chip's is,
+    // and in dark mode it differs from the surface by hue more than by lightness. The ends, drawn
+    // as the chosen day, carry the choice, so their circle must stand off the band.
+    ...on(
+      "date-picker.range-text",
+      [
+        "date-picker.range-background",
+        "date-picker.range-background-hover",
+        "date-picker.range-background-pressed",
+      ],
+      TEXT,
+    ),
+    ...on(
+      "date-picker.today-text",
+      ["date-picker.range-background", "date-picker.range-background-hover"],
+      TEXT,
+    ),
+    ...on("date-picker.today-border", ["date-picker.range-background"], PART),
+    ...on("date-picker.selected-background", ["date-picker.range-background"], PART),
+    ...on("border.focus", ["date-picker.range-background"], PART),
+  ],
+  dialog: [
+    ...on("dialog.title", ["dialog.background"], TEXT),
+    ...on("dialog.text", ["dialog.background"], TEXT),
+    // A dialog's actions are buttons on its surface; the ghost one has no fill of its own.
+    ...on("button.ghost.text", ["dialog.background"], TEXT),
+    ...on("field.border", ["dialog.background"], PART),
+  ],
+  "empty-state": [...on("empty-state.icon", SURFACES, PART)],
+  field: [
+    ...on("field.text", ["field.background"], TEXT),
+    ...on("field.placeholder", ["field.background"], TEXT),
+    ...["border", "border-focus", "border-invalid"].flatMap((border) =>
+      on(`field.${border}`, ["field.background"], PART),
+    ),
+    // The clear control of a search field is a ghost button inside the field.
+    ...on("button.ghost.text", ["field.background"], TEXT),
+  ],
+  // Glass may cover any content. Check both ends of the luminance range before the decorative
+  // edge highlight, including the opaque surface used with reduced transparency.
+  glass: [
+    ...on("glass.foreground", ["glass.fallback"], TEXT),
+    {
+      foreground: "glass.foreground",
+      background: "glass.tint",
+      minimum: TEXT,
+      over: [WHITE, BLACK],
+    },
+    {
+      foreground: "glass.foreground",
+      background: ["glass.tint", "glass.highlight"],
+      minimum: TEXT,
+      over: [WHITE, BLACK],
+    },
+    ...["text.primary", "text.secondary", "text.accent", "sheet.handle"].flatMap((foreground) => {
+      const minimum = foreground === "sheet.handle" ? PART : TEXT;
+      return [
+        ...on(foreground, ["glass.fallback"], minimum),
+        { foreground, background: "glass.tint-strong", minimum, over: [WHITE, BLACK] },
+        // The handle sits just below the strongest part of the edge highlight.
+        {
+          foreground,
+          background: ["scrim", "glass.tint-strong", "glass.highlight"],
+          minimum,
+          over: [WHITE, BLACK],
+        },
+      ];
+    }),
+  ],
+  link: ["link.text", "link.text-hover", "link.text-pressed"].flatMap((text) =>
+    on(text, SURFACES, TEXT),
   ),
-  ...on(
-    "accordion.icon",
-    [...SURFACES, "accordion.header-background-hover", "accordion.header-background-pressed"],
-    PART,
-  ),
-  ...on("segmented.text", ["segmented.track"], TEXT),
-  ...on("segmented.selected-text", ["segmented.selected-background"], TEXT),
-  ...on("avatar.text", ["avatar.background"], TEXT),
-  ...on("avatar.overflow-text", ["avatar.overflow-background"], TEXT),
-  ...on("progress.fill", ["progress.track"], PART),
-  ...["text.primary", "text.secondary"].flatMap((text) =>
+  "list-row": ["text.primary", "text.secondary"].flatMap((text) =>
     on(
       text,
       [
@@ -169,162 +306,105 @@ const PAIRS: Pair[] = [
         "list-row.background-pressed",
         "list-row.background-selected",
         "list-row.background-selected-hover",
-        "card.background-hover",
-        "card.background-pressed",
       ],
       TEXT,
     ),
   ),
-  ...on("card.border-selected", SURFACES, PART),
-  // A media card keeps its own action, usually a ghost icon button, on the card's hover fills.
-  ...on("button.ghost.text", ["card.background-hover", "card.background-pressed"], TEXT),
-  ...on("chip.text", ["chip.background", "chip.background-hover", "chip.background-pressed"], TEXT),
-  ...on(
-    "chip.selected-text",
-    [
-      "chip.selected-background",
-      "chip.selected-background-hover",
-      "chip.selected-background-pressed",
-    ],
-    TEXT,
-  ),
-  ...on("chip.selected-border", ["chip.selected-background", ...SURFACES], PART),
-  ...["link.text", "link.text-hover", "link.text-pressed"].flatMap((text) =>
-    on(text, SURFACES, TEXT),
-  ),
-  ...on("breadcrumb.current", SURFACES, TEXT),
-  ...on("breadcrumb.separator", SURFACES, PART),
-  ...on(
-    "pagination.text",
-    [...SURFACES, "pagination.background-hover", "pagination.background-pressed"],
-    TEXT,
-  ),
-  ...on("pagination.text-current", ["pagination.background-current"], TEXT),
-  ...on("pagination.border-current", ["pagination.background-current", ...SURFACES], PART),
-  ...on("pagination.gap", SURFACES, TEXT),
-  ...on("popover.title", ["popover.background"], TEXT),
-  ...on("popover.text", ["popover.background"], TEXT),
-  ...["tabs.text", "tabs.text-hover", "tabs.text-selected"].flatMap((text) =>
-    on(text, SURFACES, TEXT),
-  ),
-  ...on("tabs.indicator", SURFACES, PART),
-  // A select option can carry a description in secondary text.
-  ...["menu.text", "text.secondary"].flatMap((text) =>
-    on(
-      text,
+  menu: [
+    // A select option can carry a description in secondary text.
+    ...["menu.text", "text.secondary"].flatMap((text) =>
+      on(
+        text,
+        ["menu.background", "menu.item-background-hover", "menu.item-background-pressed"],
+        TEXT,
+      ),
+    ),
+    ...on(
+      "menu.icon",
       ["menu.background", "menu.item-background-hover", "menu.item-background-pressed"],
+      PART,
+    ),
+    ...on("menu.danger-text", ["menu.background", "menu.danger-background-hover"], TEXT),
+    // On touch a menu is a bottom sheet, so its rows sit on the sheet's surface.
+    ...on("menu.text", ["sheet.background"], TEXT),
+    ...on("menu.danger-text", ["sheet.background"], TEXT),
+    ...on("menu.icon", ["sheet.background"], PART),
+  ],
+  pagination: [
+    ...on(
+      "pagination.text",
+      [...SURFACES, "pagination.background-hover", "pagination.background-pressed"],
       TEXT,
     ),
-  ),
-  ...on(
-    "menu.icon",
-    ["menu.background", "menu.item-background-hover", "menu.item-background-pressed"],
-    PART,
-  ),
-  ...on("menu.danger-text", ["menu.background", "menu.danger-background-hover"], TEXT),
-  // On touch a menu is a bottom sheet, so its rows sit on the sheet's surface.
-  ...on("menu.text", ["sheet.background"], TEXT),
-  ...on("menu.danger-text", ["sheet.background"], TEXT),
-  ...on("menu.icon", ["sheet.background"], PART),
-  // The clear control of a search field is a ghost button inside the field.
-  ...on("button.ghost.text", ["field.background"], TEXT),
-  ...on("dialog.title", ["dialog.background"], TEXT),
-  ...on("dialog.text", ["dialog.background"], TEXT),
-  // A dialog's actions are buttons on its surface; the ghost one has no fill of its own.
-  ...on("button.ghost.text", ["dialog.background"], TEXT),
-  ...on("field.border", ["dialog.background"], PART),
-  ...on("toast.text", ["toast.background"], TEXT),
-  ...on("toast.action", ["toast.background"], TEXT),
-  ...on("tooltip.text", ["tooltip.background"], TEXT),
-  // A banner's dismiss control is a ghost button, and its action a secondary one, on the tint.
-  ...on(
-    "button.ghost.text",
-    STATUSES.map((tone) => `banner.${tone}.background`),
-    TEXT,
-  ),
-  ...on("top-bar.text", ["top-bar.background"], TEXT),
-  ...on("top-bar.action", ["top-bar.background"], TEXT),
-  ...on("top-bar.action", ["top-bar.action-background"], PART),
-  ...on("tab-bar.text-selected", ["tab-bar.selected-background"], TEXT),
-  ...on("tab-bar.text", ["tab-bar.background"], TEXT),
-  ...on("tab-bar.text-selected", ["tab-bar.background"], TEXT),
-  ...on("sheet.handle", ["sheet.background"], PART),
-  ...["text.primary", "text.secondary"].flatMap((text) => on(text, ["sheet.background"], TEXT)),
-  // Glass may cover any content. Check both ends of the luminance range before the
-  // decorative edge highlight, including the opaque surface used with reduced transparency.
-  ...on("glass.foreground", ["glass.fallback"], TEXT),
-  { foreground: "glass.foreground", background: "glass.tint", minimum: TEXT, over: [WHITE, BLACK] },
-  {
-    foreground: "glass.foreground",
-    background: ["glass.tint", "glass.highlight"],
-    minimum: TEXT,
-    over: [WHITE, BLACK],
-  },
-  ...["text.primary", "text.secondary", "text.accent", "sheet.handle"].flatMap((foreground) => {
-    const minimum = foreground === "sheet.handle" ? PART : TEXT;
-    return [
-      ...on(foreground, ["glass.fallback"], minimum),
-      { foreground, background: "glass.tint-strong", minimum, over: [WHITE, BLACK] },
-      // The handle sits just below the strongest part of the edge highlight.
-      {
-        foreground,
-        background: ["scrim", "glass.tint-strong", "glass.highlight"],
-        minimum,
-        over: [WHITE, BLACK],
-      },
-    ];
-  }),
-  // DatePicker: the days on the calendar's surface, on the sheet on touch, and under a pointer.
-  ...on(
-    "date-picker.day-text",
-    [
-      "date-picker.background",
-      "sheet.background",
-      "date-picker.day-background-hover",
-      "date-picker.day-background-pressed",
-    ],
-    TEXT,
-  ),
-  ...on(
-    "date-picker.today-text",
-    ["date-picker.background", "sheet.background", "date-picker.day-background-hover"],
-    TEXT,
-  ),
-  ...on("date-picker.today-border", ["date-picker.background", "sheet.background"], PART),
-  ...on(
-    "date-picker.selected-text",
-    [
-      "date-picker.selected-background",
-      "date-picker.selected-background-hover",
-      "date-picker.selected-background-pressed",
-    ],
-    TEXT,
-  ),
-  ...on("date-picker.selected-background", ["date-picker.background", "sheet.background"], PART),
-  ...on("date-picker.heading", ["date-picker.background", "sheet.background"], TEXT),
-  ...on("date-picker.weekday", ["date-picker.background", "sheet.background"], TEXT),
-  // DateRangePicker: what is drawn on the band between the ends. The band is not checked against
-  // the calendar's surface: it is a fill that shows the span, as a selected Chip's is, and in dark
-  // mode it differs from the surface by hue more than by lightness. The ends, drawn as the chosen
-  // day, carry the choice, so their circle must stand off the band.
-  ...on(
-    "date-picker.range-text",
-    [
-      "date-picker.range-background",
-      "date-picker.range-background-hover",
-      "date-picker.range-background-pressed",
-    ],
-    TEXT,
-  ),
-  ...on(
-    "date-picker.today-text",
-    ["date-picker.range-background", "date-picker.range-background-hover"],
-    TEXT,
-  ),
-  ...on("date-picker.today-border", ["date-picker.range-background"], PART),
-  ...on("date-picker.selected-background", ["date-picker.range-background"], PART),
-  ...on("border.focus", ["date-picker.range-background"], PART),
-];
+    ...on("pagination.text-current", ["pagination.background-current"], TEXT),
+    ...on("pagination.border-current", ["pagination.background-current", ...SURFACES], PART),
+    ...on("pagination.gap", SURFACES, TEXT),
+  ],
+  popover: [
+    ...on("popover.title", ["popover.background"], TEXT),
+    ...on("popover.text", ["popover.background"], TEXT),
+  ],
+  progress: [...on("progress.fill", ["progress.track"], PART)],
+  radio: [
+    ...on("radio.border", SURFACES, PART),
+    ...on("radio.border-checked", SURFACES, PART),
+    ...on("radio.dot", SURFACES, PART),
+  ],
+  segmented: [
+    ...on("segmented.text", ["segmented.track"], TEXT),
+    ...on("segmented.selected-text", ["segmented.selected-background"], TEXT),
+  ],
+  sheet: [
+    ...on("sheet.handle", ["sheet.background"], PART),
+    ...["text.primary", "text.secondary"].flatMap((text) => on(text, ["sheet.background"], TEXT)),
+  ],
+  sidebar: [
+    ...on("sidebar.section-title", ["sidebar.background"], TEXT),
+    ...["text.primary", "text.secondary"].flatMap((text) => on(text, ["sidebar.background"], TEXT)),
+  ],
+  // A slider's value shows in the fill against the track, and its thumb by its outline.
+  slider: [
+    ...on("slider.fill", ["slider.track", ...SURFACES], PART),
+    ...on("slider.thumb-border", ["slider.track", "slider.thumb", ...SURFACES], PART),
+  ],
+  switch: [
+    ...on("switch.track", SURFACES, PART),
+    ...on("switch.track-on", SURFACES, PART),
+    ...on("switch.thumb", ["switch.track", "switch.track-on"], PART),
+  ],
+  "tab-bar": [
+    ...on("tab-bar.text-selected", ["tab-bar.selected-background"], TEXT),
+    ...on("tab-bar.text", ["tab-bar.background"], TEXT),
+    ...on("tab-bar.text-selected", ["tab-bar.background"], TEXT),
+  ],
+  table: [
+    ...on("table.text", ["table.background"], TEXT),
+    // The cell of an empty table.
+    ...on("text.secondary", ["table.background"], TEXT),
+    ...on("table.header-text", ["table.header-background"], TEXT),
+    ...on("table.header-text-hover", ["table.header-background"], TEXT),
+  ],
+  tabs: [
+    ...["tabs.text", "tabs.text-hover", "tabs.text-selected"].flatMap((text) =>
+      on(text, SURFACES, TEXT),
+    ),
+    ...on("tabs.indicator", SURFACES, PART),
+  ],
+  thumbnail: [...on("thumbnail.icon", ["thumbnail.background"], PART)],
+  toast: [
+    ...on("toast.text", ["toast.background"], TEXT),
+    ...on("toast.action", ["toast.background"], TEXT),
+  ],
+  tooltip: [...on("tooltip.text", ["tooltip.background"], TEXT)],
+  "top-bar": [
+    ...on("top-bar.text", ["top-bar.background"], TEXT),
+    ...on("top-bar.action", ["top-bar.background"], TEXT),
+    ...on("top-bar.action", ["top-bar.action-background"], PART),
+  ],
+  // keep-sorted end
+};
+
+const PAIRS: Pair[] = [...FOUNDATION_PAIRS, ...Object.values(COMPONENT_PAIRS).flat()];
 
 function composite(top: Rgba, bottom: Rgba): Rgba {
   const mix = (a: number, b: number) => a * top.a + b * (1 - top.a);
@@ -354,13 +434,17 @@ export function floor2(ratio: number): string {
   return (Math.floor(ratio * 100) / 100).toFixed(2);
 }
 
-/** Returns one message per failing pair. An empty list means every pair passes. */
+/**
+ * Returns one message per failing pair. An empty list means every pair passes, in each mode and
+ * at both contrasts: at more contrast a pair needs its minimum too, and no less contrast than it
+ * has at the standard one, since that is what the person asked for.
+ */
 export function checkContrast(model: Model): string[] {
   const byPath = new Map(model.colors.map((token) => [token.path.join("."), token]));
-  const color = (path: string, mode: Mode): Rgba => {
+  const color = (path: string, mode: Mode, more: boolean): Rgba => {
     const token = byPath.get(path);
     if (!token) throw new Error(`contrast check refers to the unknown color "${path}"`);
-    return token[mode];
+    return colorAt(token, mode, more);
   };
 
   const failures: string[] = [];
@@ -368,17 +452,30 @@ export function checkContrast(model: Model): string[] {
     const layers = typeof pair.background === "string" ? [pair.background] : pair.background;
     for (const mode of MODES) {
       for (const backdrop of pair.over ?? [WHITE]) {
-        const background = layers.reduce(
-          (under, layer) => composite(color(layer, mode), under),
-          backdrop,
-        );
-        const foreground = composite(color(pair.foreground, mode), background);
-        const ratio = contrastRatio(foreground, background);
-        if (ratio < pair.minimum) {
-          const where = pair.over ? ` over rgb(${backdrop.r} ${backdrop.g} ${backdrop.b})` : "";
+        const ratio = (more: boolean) => {
+          const background = layers.reduce(
+            (under, layer) => composite(color(layer, mode, more), under),
+            backdrop,
+          );
+          return contrastRatio(
+            composite(color(pair.foreground, mode, more), background),
+            background,
+          );
+        };
+        const [standard, more] = [ratio(false), ratio(true)];
+        const where = pair.over ? ` over rgb(${backdrop.r} ${backdrop.g} ${backdrop.b})` : "";
+        const name = `${pair.foreground} on ${layers.toReversed().join(" over ")}${where}`;
+        if (standard < pair.minimum) {
+          failures.push(`${name} (${mode}): ${floor2(standard)}:1, needs ${pair.minimum}:1`);
+        }
+        if (more < pair.minimum) {
           failures.push(
-            `${pair.foreground} on ${layers.toReversed().join(" over ")}${where} (${mode}): ` +
-              `${floor2(ratio)}:1, needs ${pair.minimum}:1`,
+            `${name} (${mode}, more contrast): ${floor2(more)}:1, needs ${pair.minimum}:1`,
+          );
+        } else if (more < standard - 0.005) {
+          failures.push(
+            `${name} (${mode}, more contrast): ${floor2(more)}:1, less than the ` +
+              `${floor2(standard)}:1 of the standard contrast`,
           );
         }
       }

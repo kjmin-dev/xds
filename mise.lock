@@ -42,6 +42,29 @@ url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/maco
 checksum = "sha256:35fb843409c80a1c69b64bbae1756bba437222f909622d83540e266e1759aab8"
 url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.50.0-stable.zip"
 
+[[tools."github:google/keep-sorted"]]
+version = "0.11.0"
+backend = "github:google/keep-sorted"
+specifiers = ["0.11.0"]
+
+[tools."github:google/keep-sorted"."platforms.linux-x64"]
+checksum = "sha256:52b9e740287770ced338de09473b8e80dabc4617f220789f01997a5f8c1dfd7e"
+checksum_source = "mise-versions"
+url = "https://github.com/google/keep-sorted/releases/download/v0.11.0/keep-sorted_linux_amd64"
+url_api = "https://api.github.com/repos/google/keep-sorted/releases/assets/746128605"
+
+[tools."github:google/keep-sorted"."platforms.macos-arm64"]
+checksum = "sha256:a66ff077c6e021f907484c5571a36bc8f50e60f7b5bdf3ba94e024a3bd00f3a6"
+checksum_source = "mise-versions"
+url = "https://github.com/google/keep-sorted/releases/download/v0.11.0/keep-sorted_darwin_arm64"
+url_api = "https://api.github.com/repos/google/keep-sorted/releases/assets/746129108"
+
+[tools."github:google/keep-sorted"."platforms.windows-x64"]
+checksum = "sha256:cfef285b6e25002780ec835d1c555c5fe3059c2489730d070fb89c7ef076910d"
+checksum_source = "mise-versions"
+url = "https://github.com/google/keep-sorted/releases/download/v0.11.0/keep-sorted_windows_amd64.exe"
+url_api = "https://api.github.com/repos/google/keep-sorted/releases/assets/746130368"
+
 [[tools."github:mobile-dev-inc/maestro"]]
 version = "2.12.1"
 backend = "github:mobile-dev-inc/maestro"

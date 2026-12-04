@@ -19,19 +19,24 @@ use gpui_kit::{App, Global, SharedString};
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Labels {
-    pub close: SharedString,
+    // keep-sorted start
     pub back: SharedString,
-    pub dismiss: SharedString,
-    pub clear: SharedString,
-    pub previous_month: SharedString,
-    pub next_month: SharedString,
-    pub start: SharedString,
-    pub end: SharedString,
-    pub done: SharedString,
     pub breadcrumb: SharedString,
-    pub pagination: SharedString,
-    pub previous_page: SharedString,
+    pub clear: SharedString,
+    pub close: SharedString,
+    pub dismiss: SharedString,
+    pub done: SharedString,
+    pub end: SharedString,
+    pub next_month: SharedString,
     pub next_page: SharedString,
+    pub no_matches: SharedString,
+    pub pagination: SharedString,
+    pub previous_month: SharedString,
+    pub previous_page: SharedString,
+    pub sorted_ascending: SharedString,
+    pub sorted_descending: SharedString,
+    pub start: SharedString,
+    // keep-sorted end
 }
 
 /// The English labels. `labels` in design/components.json lists the same keys and defaults; the
@@ -39,19 +44,24 @@ pub struct Labels {
 impl Default for Labels {
     fn default() -> Self {
         Self {
-            close: "Close".into(),
+            // keep-sorted start
             back: "Back".into(),
-            dismiss: "Dismiss".into(),
-            clear: "Clear".into(),
-            previous_month: "Previous month".into(),
-            next_month: "Next month".into(),
-            start: "Start".into(),
-            end: "End".into(),
-            done: "Done".into(),
             breadcrumb: "Breadcrumb".into(),
-            pagination: "Pagination".into(),
-            previous_page: "Previous page".into(),
+            clear: "Clear".into(),
+            close: "Close".into(),
+            dismiss: "Dismiss".into(),
+            done: "Done".into(),
+            end: "End".into(),
+            next_month: "Next month".into(),
             next_page: "Next page".into(),
+            no_matches: "No matches".into(),
+            pagination: "Pagination".into(),
+            previous_month: "Previous month".into(),
+            previous_page: "Previous page".into(),
+            sorted_ascending: "Sorted ascending".into(),
+            sorted_descending: "Sorted descending".into(),
+            start: "Start".into(),
+            // keep-sorted end
         }
     }
 }
@@ -93,38 +103,69 @@ mod tests {
         // The pattern names every field, so a label added to `Labels` does not compile until it
         // is listed here, by the contract's name.
         let Labels {
-            close,
+            // keep-sorted start
             back,
-            dismiss,
-            clear,
-            previous_month,
-            next_month,
-            start,
-            end,
-            done,
             breadcrumb,
-            pagination,
-            previous_page,
+            clear,
+            close,
+            dismiss,
+            done,
+            end,
+            next_month,
             next_page,
+            no_matches,
+            pagination,
+            previous_month,
+            previous_page,
+            sorted_ascending,
+            sorted_descending,
+            start,
+            // keep-sorted end
         } = Labels::default();
         let actual: BTreeMap<String, String> = [
-            ("close", close),
+            // keep-sorted start
             ("back", back),
-            ("dismiss", dismiss),
-            ("clear", clear),
-            ("previousMonth", previous_month),
-            ("nextMonth", next_month),
-            ("start", start),
-            ("end", end),
-            ("done", done),
             ("breadcrumb", breadcrumb),
-            ("pagination", pagination),
-            ("previousPage", previous_page),
+            ("clear", clear),
+            ("close", close),
+            ("dismiss", dismiss),
+            ("done", done),
+            ("end", end),
+            ("nextMonth", next_month),
             ("nextPage", next_page),
+            ("noMatches", no_matches),
+            ("pagination", pagination),
+            ("previousMonth", previous_month),
+            ("previousPage", previous_page),
+            ("sortedAscending", sorted_ascending),
+            ("sortedDescending", sorted_descending),
+            ("start", start),
+            // keep-sorted end
         ]
         .into_iter()
         .map(|(key, label)| (key.to_owned(), label.to_string()))
         .collect();
         assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn the_contract_lists_the_labels_in_alphabetical_order() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../design/components.json");
+        let contract: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(path).expect("the contract is readable"))
+                .expect("the contract is JSON");
+        let keys: Vec<&str> = contract["labels"]
+            .as_object()
+            .expect("the contract lists the labels")
+            .keys()
+            .map(String::as_str)
+            .filter(|key| !key.starts_with('$'))
+            .collect();
+        // Sorted, two changes that each add a label add it in different places, not both at the
+        // end.
+        assert!(
+            keys.is_sorted(),
+            "keep the keys of `labels` in design/components.json in alphabetical order: {keys:?}"
+        );
     }
 }

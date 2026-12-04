@@ -1,6 +1,12 @@
 import { defaultTheme, type Theme } from "@acme/tokens";
-import { createContext, createElement, type ReactNode, useContext } from "react";
-import { useColorScheme } from "react-native";
+import {
+  createContext,
+  createElement,
+  type ReactNode,
+  useContext,
+  useSyncExternalStore,
+} from "react";
+import { AccessibilityInfo, Platform, useColorScheme } from "react-native";
 import { type Fonts, themeWithFonts } from "./fonts.ts";
 import { ColorSchemeOverride } from "./scheme.ts";
 
@@ -9,6 +15,11 @@ export type { Theme };
 
 const ThemeContext = createContext<Theme>(defaultTheme);
 const FontsContext = createContext<Fonts | undefined>(undefined);
+
+/** Standard contrast, or the more contrast a person asks for in the system's settings. */
+export type Contrast = "standard" | "more";
+
+const ContrastContext = createContext<Contrast | undefined>(undefined);
 
 /** The tokens in effect: the theme of the closest AcmeTheme, or the default one without one. */
 export function useTheme(): Theme {
@@ -24,6 +35,7 @@ export function useTheme(): Theme {
 export function AcmeTheme({
   theme,
   scheme,
+  contrast,
   fonts,
   children,
 }: {
@@ -31,6 +43,8 @@ export function AcmeTheme({
   theme?: Theme;
   /** Light or dark, whatever the system's setting. */
   scheme?: "light" | "dark";
+  /** Standard or more contrast, whatever the system's setting. */
+  contrast?: Contrast;
   /**
    * The families the app has loaded to draw the components' text in. Without them, text is in
    * the platform's font: a theme's `font.family` names fonts for the web, and React Native
@@ -49,7 +63,8 @@ export function AcmeTheme({
   const tree: ReactNode = fonts
     ? createElement(FontsContext, { value: fonts }, themedTree)
     : themedTree;
-  return scheme ? createElement(ColorSchemeOverride, { value: scheme }, tree) : tree;
+  const schemed = scheme ? createElement(ColorSchemeOverride, { value: scheme }, tree) : tree;
+  return contrast ? createElement(ContrastContext, { value: contrast }, schemed) : schemed;
 }
 
 /**
@@ -76,9 +91,90 @@ export function useScheme(): "light" | "dark" {
   return (forced ?? system) === "dark" ? "dark" : "light";
 }
 
-/** The color tokens of the theme in effect, for the color scheme in effect. */
+/**
+ * Whether the person asked the system for more contrast: Increase Contrast on iOS, which apps
+ * read as darker system colors, High contrast text on Android, and `prefers-contrast: more` in a
+ * browser. The setting is asked once and then followed, for every component of the app.
+ */
+const systemContrast = (() => {
+  let more = false;
+  let started = false;
+  const listeners = new Set<() => void>();
+  const set = (value: boolean) => {
+    if (value === more) return;
+    more = value;
+    for (const listener of listeners) listener();
+  };
+  const start = () => {
+    started = true;
+    if (Platform.OS === "web") {
+      // The library is typed for React Native, which has no DOM: this is the part of it used.
+      const { matchMedia } = globalThis as {
+        matchMedia?: (query: string) => {
+          matches: boolean;
+          addEventListener(type: "change", listener: (event: { matches: boolean }) => void): void;
+        };
+      };
+      const query = matchMedia?.("(prefers-contrast: more)");
+      if (!query) return;
+      set(query.matches);
+      query.addEventListener("change", (event) => set(event.matches));
+      return;
+    }
+    // Each is in React Native's API only from a release, and the library supports older ones.
+    if (
+      Platform.OS === "ios" &&
+      typeof AccessibilityInfo.isDarkerSystemColorsEnabled === "function"
+    ) {
+      AccessibilityInfo.isDarkerSystemColorsEnabled().then(set, () => {});
+      AccessibilityInfo.addEventListener("darkerSystemColorsChanged", set);
+    }
+    if (
+      Platform.OS === "android" &&
+      typeof AccessibilityInfo.isHighTextContrastEnabled === "function"
+    ) {
+      AccessibilityInfo.isHighTextContrastEnabled().then(set, () => {});
+      AccessibilityInfo.addEventListener("highTextContrastChanged", set);
+    }
+  };
+  return {
+    subscribe: (listener: () => void) => {
+      if (!started) start();
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    more: () => more,
+  };
+})();
+
+/** The contrast in effect: the one an AcmeTheme sets, or the system's. */
+export function useContrast(): Contrast {
+  const forced = useContext(ContrastContext);
+  const more = useSyncExternalStore(systemContrast.subscribe, systemContrast.more, () => false);
+  return forced ?? (more ? "more" : "standard");
+}
+
+/** Each theme's colors at more contrast, in both modes, made once per theme. */
+const moreColors = new WeakMap<Theme, Record<"light" | "dark", Colors>>();
+
+/** The colors of a theme at more contrast: the tokens it changes, and the mode's for the others. */
+function colorsAtMore(theme: Theme, scheme: "light" | "dark"): Colors {
+  let both = moreColors.get(theme);
+  if (both === undefined) {
+    const { light, dark, more } = theme.colors;
+    both = { light: { ...light, ...more?.light }, dark: { ...dark, ...more?.dark } };
+    moreColors.set(theme, both);
+  }
+  return both[scheme];
+}
+
+/** The color tokens of the theme in effect, for the color scheme and the contrast in effect. */
 export function useColors(): Colors {
-  return useTheme().colors[useScheme()];
+  const theme = useTheme();
+  const scheme = useScheme();
+  return useContrast() === "more" ? colorsAtMore(theme, scheme) : theme.colors[scheme];
 }
 
 export type Colors = Theme["colors"]["light"];

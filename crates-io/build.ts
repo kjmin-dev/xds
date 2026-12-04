@@ -22,7 +22,11 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { root, run, xdsBinary } from "../maven/build.ts";
 import { releaseVersion } from "../npm/release-version.ts";
-import { emitRustTheme, rustThemeConstant } from "../tools/design-build/src/emit.ts";
+import {
+  emitRustTheme,
+  rustMoreContrastConstant,
+  rustThemeConstant,
+} from "../tools/design-build/src/emit.ts";
 import { loadModel } from "../tools/design-build/src/model.ts";
 import { listThemes } from "../tools/design-build/src/themes.ts";
 
@@ -157,11 +161,15 @@ async function addPresets(project: string) {
     join(directory, "mod.rs"),
     [
       "//! The preset themes: what `xds export-theme --format gpui` writes for each theme file the",
-      "//! library ships. Register one with the components: `set_theme(&OCEAN_THEME, cx)`.",
+      "//! library ships. Register one with the components, with its colors at more contrast:",
+      "//! `set_theme(&OCEAN_THEME, cx)`, then `set_more_contrast(&OCEAN_MORE_CONTRAST, cx)`.",
       "",
       ...names.map((name) => `mod ${name.replaceAll("-", "_")};`),
       "",
-      ...names.map((name) => `pub use ${name.replaceAll("-", "_")}::${rustThemeConstant(name)};`),
+      ...names.map(
+        (name) =>
+          `pub use ${name.replaceAll("-", "_")}::{${rustMoreContrastConstant(name)}, ${rustThemeConstant(name)}};`,
+      ),
       "",
     ].join("\n"),
   );

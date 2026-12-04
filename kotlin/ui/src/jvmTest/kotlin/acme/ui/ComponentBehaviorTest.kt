@@ -1,5 +1,7 @@
 package acme.ui
 
+import acme.tokens.Colors
+import acme.tokens.Contrast
 import acme.tokens.DefaultTheme
 import acme.tokens.IconName
 import acme.tokens.Input
@@ -41,6 +43,26 @@ class ComponentBehaviorTest {
         val scene = ImageComposeScene(width, height, density, content = content)
         scene.render().close()
         return scene
+    }
+
+    @Test
+    fun moreContrastDrawsTheThemeSColorsAtMoreContrastAndNestedThemesKeepIt() {
+        var standard: Colors? = null
+        var more: Colors? = null
+        var nested: Colors? = null
+        render {
+            AcmeTheme(Mode.Light, Input.Pointer) { standard = LocalColors.current }
+            AcmeTheme(Mode.Dark, Input.Pointer, contrast = Contrast.More) {
+                more = LocalColors.current
+                AcmeTheme(mode = Mode.Light) { nested = LocalColors.current }
+            }
+        }.close()
+        assertTrue(standard === DefaultTheme.light)
+        assertTrue(more === DefaultTheme.darkMore)
+        assertTrue(nested === DefaultTheme.lightMore)
+        assertTrue(DefaultTheme.lightMore.textSecondary != DefaultTheme.light.textSecondary)
+        // What more contrast does not change is the mode's own.
+        assertEquals(DefaultTheme.light.backgroundBase, DefaultTheme.lightMore.backgroundBase)
     }
 
     @Test
@@ -467,6 +489,77 @@ class ComponentBehaviorTest {
         try {
             advance(1500, 0)
             assertEquals(listOf<Any>(1, 2), closed, "The toasts did not each show and close, in order")
+        } finally {
+            scene.close()
+        }
+    }
+
+    // Compose Multiplatform makes a key event from a key only through an internal constructor.
+    @OptIn(androidx.compose.ui.InternalComposeUiApi::class)
+    @Test
+    fun aComboboxNarrowsItsOptionsToWhatWasTypedAndEnterChoosesTheHighlightedOne() {
+        val cities = listOf("Busan", "Lisbon", "Osaka", "São Paulo").map { SelectOption(it.lowercase(), it) }
+        var city by mutableStateOf<String?>("lisbon")
+        var size = IntSize.Zero
+        // Drawn twice, with "sa" typed: São Paulo starts with it, without its accent; Busan and
+        // Osaka only hold it, and come after.
+        var take by mutableStateOf(0)
+        val scene = render {
+            AcmeTheme(Mode.Light, Input.Pointer) {
+                Box(Modifier.onSizeChanged { size = it }) {
+                    androidx.compose.runtime.key(take) {
+                        Combobox(
+                            "City", cities, city, { city = it }, Modifier, null, null, null, true, "No matches",
+                            initialQuery = "sa",
+                        )
+                    }
+                }
+            }
+        }
+        fun press(key: androidx.compose.ui.input.key.Key) {
+            scene.sendKeyEvent(androidx.compose.ui.input.key.KeyEvent(key, androidx.compose.ui.input.key.KeyEventType.KeyDown))
+            scene.sendKeyEvent(androidx.compose.ui.input.key.KeyEvent(key, androidx.compose.ui.input.key.KeyEventType.KeyUp))
+            scene.render().close()
+        }
+        fun focusField() {
+            // Into the box, under the label.
+            val field = Offset(size.width / 2f, size.height * 0.7f)
+            scene.sendPointerEvent(PointerEventType.Press, field)
+            scene.sendPointerEvent(PointerEventType.Release, field)
+            scene.render().close()
+        }
+        try {
+            focusField()
+            press(androidx.compose.ui.input.key.Key.Enter)
+            assertEquals("são paulo", city)
+            take++
+            scene.render().close()
+            focusField()
+            press(androidx.compose.ui.input.key.Key.DirectionDown)
+            press(androidx.compose.ui.input.key.Key.Enter)
+            assertEquals("busan", city)
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
+    fun anIndeterminateCheckboxReportsAPressAsChecked() {
+        val changes = mutableListOf<Boolean>()
+        var size = IntSize.Zero
+        val scene = render {
+            AcmeTheme(Mode.Light, Input.Pointer) {
+                Box(Modifier.onSizeChanged { size = it }) {
+                    Checkbox(false, { changes += it }, label = "All", indeterminate = true)
+                }
+            }
+        }
+        try {
+            val center = Offset(size.width / 2f, size.height / 2f)
+            scene.sendPointerEvent(PointerEventType.Press, center)
+            scene.sendPointerEvent(PointerEventType.Release, center)
+            scene.render().close()
+            assertEquals(listOf(true), changes)
         } finally {
             scene.close()
         }

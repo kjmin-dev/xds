@@ -345,4 +345,27 @@
     border-start-end-radius: var(--acme-radius-full);
     border-end-end-radius: var(--acme-radius-full);
   }
+
+  /* Forced colors draw every fill in the page's color: a chosen day, and the band of a range,
+     take the system's highlight, as a chosen row of a list does. The browser draws a backplate in the page's color behind text in forced colors,
+     which would hide the highlight's text, so these keep their colors, which are the system's. */
+  @media (forced-colors: active) {
+    .acme-date-picker__day[data-selected],
+    .acme-date-picker__day[data-in-range]:not([data-outside-range]) {
+      forced-color-adjust: none;
+      color: HighlightText;
+    }
+
+    .acme-date-picker__day[data-selected] {
+      background-color: Highlight;
+    }
+
+    .acme-date-picker__day[data-in-range]:not([data-selected], [data-outside-range]) {
+      background-color: transparent;
+    }
+
+    .acme-date-picker__cell:has(> [data-in-range]:not([data-outside-range]))::before {
+      background: Highlight;
+    }
+  }
 }

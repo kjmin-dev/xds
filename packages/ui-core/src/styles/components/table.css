@@ -1,0 +1,103 @@
+/*
+ * Table: a native `<table>` in a frame that scrolls sideways when its columns do not fit.
+ *
+ * Parts: `.acme-table` (the root, the frame), `__table`, `__header` (a `<th>`, with `aria-sort`
+ * on the one the rows are sorted by), `__sort` (the button of a sortable header), `__row`,
+ * `__cell`, `__cell--end` (a cell of a column aligned to the end) and `__empty`.
+ */
+@layer components {
+  .acme-table {
+    overflow-x: auto;
+    border: var(--acme-border-width-thin) solid var(--acme-color-table-border);
+    /* A card's corners: a table is a card of rows. */
+    border-radius: var(--acme-radius-lg);
+    background-color: var(--acme-color-table-background);
+  }
+
+  .acme-table__table {
+    width: 100%;
+    border-collapse: collapse;
+    color: var(--acme-color-table-text);
+    font-size: var(--acme-typography-body-size);
+    font-weight: var(--acme-typography-body-weight);
+    line-height: var(--acme-typography-body-line-height);
+  }
+
+  .acme-table__header,
+  .acme-table__cell,
+  .acme-table__empty {
+    padding: var(--acme-space-2) var(--acme-space-3);
+    text-align: start;
+    vertical-align: middle;
+  }
+
+  .acme-table__header {
+    background-color: var(--acme-color-table-header-background);
+    color: var(--acme-color-table-header-text);
+    font-size: var(--acme-typography-label-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-label-line-height);
+    white-space: nowrap;
+  }
+
+  .acme-table__header[aria-sort] {
+    color: var(--acme-color-table-header-text-hover);
+  }
+
+  /* Rows apart by a line between them, which the frame's outline closes at the ends. */
+  .acme-table__row + .acme-table__row > *,
+  thead + tbody > .acme-table__row:first-child > * {
+    border-top: var(--acme-border-width-thin) solid var(--acme-color-table-border);
+  }
+
+  .acme-table__cell--end {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* As wide as the header's text, with the arrow after it, and the header's own type. */
+  .acme-table__sort {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--acme-space-1);
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: var(--acme-radius-sm);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+    outline: none;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* A header aligned to the end has its arrow before its text, so the text lines up with the numbers. */
+  .acme-table__cell--end > .acme-table__sort {
+    flex-direction: row-reverse;
+  }
+
+  .acme-table__sort svg {
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+
+  @media (hover: hover) {
+    .acme-table__sort:hover {
+      color: var(--acme-color-table-header-text-hover);
+    }
+  }
+
+  .acme-table__sort:focus-visible {
+    box-shadow:
+      0 0 0 var(--acme-focus-offset) var(--acme-color-table-header-background),
+      0 0 0 calc(var(--acme-focus-width) + var(--acme-focus-offset)) var(--acme-color-border-focus);
+  }
+
+  .acme-table__empty {
+    color: var(--acme-color-text-secondary);
+    text-align: center;
+  }
+}

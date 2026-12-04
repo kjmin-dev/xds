@@ -16,6 +16,7 @@ import type { CardBaseProps } from "../card.ts";
 import type { CheckboxBaseProps } from "../checkbox.ts";
 import type { ChipBarBaseProps } from "../chip-bar.ts";
 import type { ChipBaseProps } from "../chip.ts";
+import type { ComboboxBaseProps } from "../combobox.ts";
 import type { CountBadgeBaseProps } from "../count-badge.ts";
 import type { DatePickerBaseProps, IsoDate } from "../date-picker.ts";
 import type { DateRange, DateRangePickerBaseProps } from "../date-range-picker.ts";
@@ -41,10 +42,12 @@ import type { SkeletonBaseProps } from "../skeleton.ts";
 import type { SliderBaseProps } from "../slider.ts";
 import type { SpinnerBaseProps } from "../spinner.ts";
 import type { SwitchBaseProps } from "../switch.ts";
+import type { TableBaseProps, TableSort } from "../table.ts";
 import type { TabsBaseProps } from "../tabs.ts";
 import type { SearchFieldBaseProps, TextFieldBaseProps } from "../text-field.ts";
 import type { TextBaseProps } from "../text.ts";
 import type { ThumbnailBaseProps } from "../thumbnail.ts";
+import type { IsoTime, TimePickerBaseProps } from "../time-picker.ts";
 import type { QueuedToast, ToastQueueBaseProps } from "../toast-queue.ts";
 import type { ToastBaseProps } from "../toast.ts";
 import type { TooltipBaseProps } from "../tooltip.ts";
@@ -60,6 +63,7 @@ type Action = { label: string; onPress: () => void };
 export type Controlled = "value" | "checked" | "expanded";
 
 interface Own<N> {
+  // keep-sorted start block=yes
   Accordion: AccordionBaseProps & {
     items: readonly (AccordionItemBase & { content: string })[];
     onChange: (expanded: string[]) => void;
@@ -80,6 +84,7 @@ interface Own<N> {
   Checkbox: CheckboxBaseProps & Focus & { onChange?: (checked: boolean) => void };
   Chip: ChipBaseProps & { onPress?: () => void };
   ChipBar: ChipBarBaseProps & { children: N };
+  Combobox: ComboboxBaseProps & { onChange?: (value: string) => void };
   CountBadge: CountBadgeBaseProps & { children?: N };
   DatePicker: DatePickerBaseProps & { onChange: (value: IsoDate) => void };
   DateRangePicker: DateRangePickerBaseProps & { onChange: (value: DateRange) => void };
@@ -112,6 +117,7 @@ interface Own<N> {
   Slider: SliderBaseProps & { onChange?: (value: number) => void };
   Spinner: SpinnerBaseProps;
   Switch: SwitchBaseProps & Focus & { onChange?: (checked: boolean) => void };
+  Table: TableBaseProps & { onSortChange?: (sort: TableSort) => void };
   Tabs: TabsBaseProps<string> & { onChange?: (value: string) => void };
   Text: TextBaseProps & { as?: keyof HTMLElementTagNameMap; class?: string; children: N };
   TextField: TextFieldBaseProps &
@@ -121,6 +127,7 @@ interface Own<N> {
       trailing?: N;
     };
   Thumbnail: ThumbnailBaseProps;
+  TimePicker: TimePickerBaseProps & { onChange?: (value: IsoTime) => void };
   Toast: ToastBaseProps & { onClose: () => void };
   // The data's toasts have no action: an action's handler would be a function in the state.
   ToastQueue: Omit<ToastQueueBaseProps, "toasts"> & {
@@ -128,6 +135,7 @@ interface Own<N> {
     onClose: (id: QueuedToast["id"]) => void;
   };
   Tooltip: TooltipBaseProps & { children: N };
+  // keep-sorted end
 }
 
 /**
@@ -171,6 +179,7 @@ export type NodeProp<N extends ComponentName> = {
  * text that follows the state, as well as a node.
  */
 export const NODE_PROPS = {
+  // keep-sorted start
   Card: ["actions", "media"],
   Dialog: ["actions"],
   EmptyState: ["action"],
@@ -180,6 +189,7 @@ export const NODE_PROPS = {
   Popover: ["trigger"],
   Sidebar: ["header", "footer"],
   TextField: ["leading", "trailing"],
+  // keep-sorted end
 } as const satisfies {
   readonly [
     N in ComponentName as [NodeProp<N>] extends [never] ? never : N

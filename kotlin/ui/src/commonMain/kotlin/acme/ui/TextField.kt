@@ -133,6 +133,8 @@ internal fun FieldFrame(
     maxLength: Int?,
     inputModifier: Modifier = Modifier,
     endPadding: Dp = Space.s3,
+    // Drawn in the box, so that a popup in it is placed against the box: a Combobox's list.
+    anchored: (@Composable () -> Unit)? = null,
 ) {
     val colors = LocalColors.current
     val sizes = LocalSizes.current
@@ -200,6 +202,7 @@ internal fun FieldFrame(
                         input()
                     }
                     if (trailing != null) Slot(line, multiline, trailing)
+                    anchored?.invoke()
                 }
             },
         )

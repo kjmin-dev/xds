@@ -67,6 +67,13 @@
     border-radius: calc(var(--acme-radius-sm) - var(--acme-space-0-5));
     font: inherit;
   }
+
+  /* Forced colors draw no shadow and fill the tooltip in the page's color, so its edge is drawn. */
+  @media (forced-colors: active) {
+    .acme-tooltip {
+      outline: var(--acme-border-width-thin) solid CanvasText;
+    }
+  }
 }
 
 /* Literal offsets and scales: a custom property inside a keyframe keeps WebKit from running the

@@ -1,0 +1,203 @@
+<script setup lang="ts">
+// A field for choosing a time of day. Closed, it looks like a Select with a clock: the chosen
+// time on the locale's own clock ("9:30 AM", "09:30"). Pressed, it opens the times from `min` to
+// `max`, `step` minutes apart, under itself, with the chosen one in view; choosing one sets the
+// value as `HH:MM` on a 24-hour clock and closes the list.
+//
+// The field is a button that says it opens a list box, as a Select's does: the arrow keys move,
+// typing the hour jumps to it, and Enter chooses. Without `value` it keeps its own choice, from
+// `defaultValue`.
+import { space } from "@acme/tokens";
+import {
+  type IsoTime,
+  keepListKeys,
+  readCssPx,
+  type SelectOption,
+  type TimePickerBaseProps,
+  timeOptions,
+  timePickerIds,
+  timePickerLocale,
+  underlayLayerStyle,
+} from "@acme/ui-core";
+import * as select from "@zag-js/select";
+import { normalizeProps, useMachine } from "@zag-js/vue";
+import { computed, useId, useTemplateRef } from "vue";
+import { useControllable, useFormReset } from "./controlled.ts";
+import Icon from "./Icon.vue";
+import { useModalPopover } from "./modal-popover.ts";
+import Portal from "./Portal.vue";
+import { usePresence } from "./presence.ts";
+
+export type { IsoTime } from "@acme/ui-core";
+
+export type TimePickerProps = TimePickerBaseProps;
+
+type KeyHandler = (event: KeyboardEvent) => void;
+
+const {
+  value: given,
+  defaultValue,
+  label,
+  min,
+  max,
+  step,
+  placeholder,
+  description,
+  error,
+  name,
+  disabled = false,
+  locale,
+} = defineProps<TimePickerProps>();
+// `v-model:value`: the chosen time, as `HH:MM` on a 24-hour clock.
+const emit = defineEmits<{ "update:value": [value: IsoTime] }>();
+const { value, set, controlled, reset } = useControllable<IsoTime | undefined>(
+  "value",
+  () => given,
+  () => defaultValue,
+  (next) => {
+    if (next !== undefined) emit("update:value", next);
+  },
+);
+const root = useTemplateRef<HTMLDivElement>("root");
+useFormReset(() => root.value, controlled, reset);
+
+const id = useId();
+const ids = timePickerIds(id);
+const invalid = computed(() => error !== undefined);
+const options = computed(() =>
+  timeOptions({ min, max, step, value: value.value }, timePickerLocale(locale)),
+);
+const collection = computed(() =>
+  select.collection<SelectOption<IsoTime>>({
+    items: options.value,
+    itemToValue: (option) => option.value,
+    itemToString: (option) => option.label,
+  }),
+);
+const service = useMachine(
+  select.machine,
+  computed(() => ({
+    id,
+    collection: collection.value,
+    value: value.value === undefined ? [] : [value.value],
+    onValueChange: (details: select.ValueChangeDetails<SelectOption<IsoTime>>) => {
+      const next = details.value[0];
+      if (next !== undefined) set(next);
+    },
+    disabled,
+    invalid: invalid.value,
+    positioning: {
+      placement: "bottom-start" as const,
+      gutter: readCssPx(null, "--acme-space-1", space[1]),
+      sameWidth: true,
+      overflowPadding: readCssPx(null, "--acme-space-3", space[3]),
+    },
+  })),
+);
+const api = computed(() => select.connect(service, normalizeProps));
+// As in Select: a handler taken from the machine when the key comes reads whether a search by
+// typing is still under way.
+const current = () => select.connect(service, normalizeProps);
+// A span: the field is a button, which a <label> cannot point at.
+const labelProps = computed(() => {
+  const { for: _, ...rest } = api.value.getLabelProps();
+  return rest;
+});
+const triggerProps = computed(() => {
+  const {
+    role: _role,
+    "aria-invalid": _invalid,
+    "aria-required": _required,
+    onKeydown: _onKeydown,
+    ...rest
+  } = api.value.getTriggerProps();
+  return {
+    ...rest,
+    onKeydown: (event: KeyboardEvent) => {
+      if (!api.value.open && (event.key === "Home" || event.key === "End")) return;
+      (current().getTriggerProps().onKeydown as KeyHandler | undefined)?.(event);
+    },
+  };
+});
+const positioner = useTemplateRef<HTMLDivElement>("positioner");
+const surface = useTemplateRef<HTMLDivElement>("surface");
+useModalPopover(
+  () => api.value.open,
+  () => positioner.value,
+);
+const present = usePresence(
+  () => api.value.open,
+  () => [surface.value],
+);
+const content = computed(() => {
+  const { onKeydown: _onKeydown, ...rest } = api.value.getContentProps();
+  return {
+    ...rest,
+    onKeydown: (event: KeyboardEvent) => {
+      keepListKeys(event, surface.value, ".acme-time-picker__item:not([data-disabled])", (next) =>
+        api.value.setHighlightedValue(next),
+      );
+      (current().getContentProps().onKeydown as KeyHandler | undefined)?.(event);
+    },
+  };
+});
+</script>
+
+<template>
+  <div ref="root" v-bind="api.getRootProps()" class="acme-time-picker">
+    <span v-bind="labelProps" class="acme-time-picker__label">{{ label }}</span>
+    <button
+      v-bind="triggerProps"
+      :aria-labelledby="`${ids.value} ${labelProps.id}`"
+      :aria-describedby="invalid ? ids.error : description ? ids.description : undefined"
+      class="acme-time-picker__trigger"
+    >
+      <span v-bind="api.getValueTextProps()" :id="ids.value" class="acme-time-picker__value">
+        {{ api.valueAsString || placeholder }}
+      </span>
+      <Icon name="clock" size="sm" class="text-acme-field-placeholder" />
+    </button>
+    <div class="acme-time-picker__footer">
+      <span
+        v-if="!invalid && description"
+        :id="ids.description"
+        class="acme-time-picker__description"
+      >
+        {{ description }}
+      </span>
+      <span :id="ids.error" class="acme-time-picker__error" aria-live="polite">{{ error }}</span>
+    </div>
+    <!-- What a form submits: the time as HH:MM, where the field shows it on the locale's clock. -->
+    <input v-if="name !== undefined" type="hidden" :name="name" :value="value ?? ''" />
+    <Portal>
+      <div
+        v-if="api.open"
+        class="acme-time-picker__underlay"
+        :style="underlayLayerStyle(api.getPositionerProps().style)"
+        @mousedown.prevent
+      />
+      <div ref="positioner" v-bind="api.getPositionerProps()" class="acme-time-picker__positioner">
+        <div v-bind="content" ref="surface" :hidden="!present" class="acme-time-picker__content">
+          <div v-bind="api.getListProps()" class="acme-time-picker__list">
+            <div
+              v-for="option in collection.items"
+              :key="option.value"
+              v-bind="api.getItemProps({ item: option })"
+              class="acme-time-picker__item"
+            >
+              <span class="acme-time-picker__item-words">
+                <span
+                  v-bind="api.getItemTextProps({ item: option })"
+                  class="acme-time-picker__item-label"
+                >
+                  {{ option.label }}
+                </span>
+              </span>
+              <Icon v-if="api.getItemState({ item: option }).selected" name="check" size="sm" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </Portal>
+  </div>
+</template>

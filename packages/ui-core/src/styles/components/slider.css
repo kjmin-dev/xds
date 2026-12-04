@@ -129,4 +129,28 @@
   .acme-slider[data-disabled] .acme-slider__control {
     cursor: default;
   }
+
+  /* Forced colors draw every fill in the page's color: the line and the thumb's edge take the
+     text's, and the part before the thumb the system's highlight. */
+  @media (forced-colors: active) {
+    .acme-slider__track::before {
+      background: CanvasText;
+    }
+
+    .acme-slider__range {
+      background: Highlight;
+    }
+
+    .acme-slider__thumb {
+      border-color: CanvasText;
+      background: Canvas;
+    }
+
+    .acme-slider[data-disabled] .acme-slider__track::before,
+    .acme-slider[data-disabled] .acme-slider__range,
+    .acme-slider[data-disabled] .acme-slider__thumb {
+      border-color: GrayText;
+      background: GrayText;
+    }
+  }
 }

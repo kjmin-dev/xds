@@ -12,6 +12,7 @@ use gpui_kit::{
 };
 
 use crate::components::{ButtonVariant, ControlSize, icon_button, shadow};
+use crate::direction::{Direction, DirectionalExt as _, direction};
 use crate::labels::labels;
 use crate::theme::{TypographyExt as _, color, palette, theme};
 
@@ -144,6 +145,7 @@ impl RenderOnce for PopoverTrigger {
 impl RenderOnce for Popover {
     fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let id = self.id;
         let on_open_change = self.on_open_change;
@@ -166,14 +168,16 @@ impl RenderOnce for Popover {
             .shadow(shadow(t.shadow.raised))
             .typography(t.typography.body)
             .text_color(color(c.popover_text))
+            .text_start_in(dir)
             .child(
                 div()
                     .flex()
+                    .flex_row_in(dir)
                     .items_center()
                     .gap(px(t.space.s2))
                     // The close button's own room around its icon reaches into the padding, so
                     // its icon lines up with the edge and the title with the body, as on the web.
-                    .mr(px(-t.space.s2))
+                    .me_in(dir, px(-t.space.s2))
                     .my(px(-t.space.s1))
                     .child(
                         div()
@@ -210,9 +214,11 @@ impl RenderOnce for Popover {
             .appearance(false)
             // The corner of the surface that meets the trigger: under it or above it, at its
             // start.
-            .anchor(match self.placement {
-                PopoverPlacement::Bottom => Anchor::TopLeft,
-                PopoverPlacement::Top => Anchor::BottomLeft,
+            .anchor(match (self.placement, dir) {
+                (PopoverPlacement::Bottom, Direction::Ltr) => Anchor::TopLeft,
+                (PopoverPlacement::Bottom, Direction::Rtl) => Anchor::TopRight,
+                (PopoverPlacement::Top, Direction::Ltr) => Anchor::BottomLeft,
+                (PopoverPlacement::Top, Direction::Rtl) => Anchor::BottomRight,
             })
             .offset(px(t.space.s1))
             .open(self.open)

@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
@@ -236,6 +237,7 @@ internal fun ButtonFrame(
 
     Row(
         modifier = modifier
+            .then(if (menu != null) Modifier.focusRequester(menu.focusRequester) else Modifier)
             .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
             .then(if (name != null) Modifier.size(height) else Modifier.defaultMinSize(minWidth = least, minHeight = height))
             .graphicsLayer {

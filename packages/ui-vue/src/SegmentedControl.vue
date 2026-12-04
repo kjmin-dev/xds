@@ -55,6 +55,7 @@ function choose(option: Value) {
   <div
     ref="group"
     :aria-label="ariaLabel"
+    aria-orientation="horizontal"
     role="radiogroup"
     :class="classes(rootPart('SegmentedControl'), segmentedControlClass(fullWidth))"
   >

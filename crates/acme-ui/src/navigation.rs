@@ -173,16 +173,23 @@ impl Sidebar {
                             .mb(inset)
                             .h(hairline)
                             .bg(color(c.sidebar_border))
+                            .into_any_element()
                     })
                 } else {
                     section.title.map(|title| {
                         div()
+                            .id((self.id.clone(), format!("section-{index}")))
+                            .role(Role::Heading)
+                            .aria_level(3)
+                            .aria_label(title.clone())
+                            .aria_value(title.clone())
                             .px(inset)
                             .pb(px(t.space.s1))
                             .typography(t.typography.footnote)
                             .text_color(color(c.sidebar_section_title))
                             .truncate()
                             .child(title)
+                            .into_any_element()
                     })
                 };
                 let rows = section.items.into_iter().map(|item| {
@@ -204,6 +211,7 @@ impl Sidebar {
                         ListRow::new((self.id.clone(), item.value.clone()), item.label.clone())
                             .compact()
                             .selected(current)
+                            .current_page(current)
                             .leading(glyph)
                             .rounded(px(t.radius.md))
                             .on_click(move |_, window, cx| {
@@ -219,14 +227,19 @@ impl Sidebar {
                         )
                         .into_any_element()
                     } else if item.count > 0 {
+                        let count: SharedString = count_text(item.count, 99).into();
                         row.trailing(
                             div()
+                                .id((self.id.clone(), format!("count-{}", item.value)))
+                                .role(Role::Label)
+                                .aria_label(count.clone())
+                                .aria_value(count.clone())
                                 .flex_none()
                                 .typography(t.typography.detail)
                                 .text_color(color(c.text_secondary))
                                 // Figures of one width, so the counts line up.
                                 .font_features(FontFeatures(Arc::new(vec![("tnum".into(), 1)])))
-                                .child(count_text(item.count, 99)),
+                                .child(count),
                         )
                         .into_any_element()
                     } else {

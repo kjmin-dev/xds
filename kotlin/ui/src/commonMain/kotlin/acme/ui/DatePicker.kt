@@ -488,15 +488,15 @@ internal fun Calendar(
     }
 }
 
-/** A month's name over its days, said by a screen reader when it changes. */
+/** A month's name over its days, optionally announced by a screen reader when paged. */
 @Composable
-internal fun MonthHeading(title: String, modifier: Modifier = Modifier) {
+internal fun MonthHeading(title: String, modifier: Modifier = Modifier, live: Boolean = true) {
     BasicText(
         title,
         modifier = modifier.semantics {
             heading()
             // Said when it changes, so a screen reader hears which month is shown.
-            liveRegion = LiveRegionMode.Polite
+            if (live) liveRegion = LiveRegionMode.Polite
         },
         style = Typography.bodyStrong
             .resolved(LocalColors.current.datePickerHeading)

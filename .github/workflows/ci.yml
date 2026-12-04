@@ -306,6 +306,9 @@ jobs:
     if: contains(fromJSON(needs.plan.outputs.jobs), 'desktop-tauri')
     # @endif
     runs-on: ubuntu-latest
+    env:
+      # Match the other Rust jobs so clippy builds stay fast and compact under the cache cap.
+      CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -322,6 +325,25 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev
       - run: mise run //desktop-tauri:check
+      # Key the WebKit browser cache on Playwright's resolved version rather than pnpm-lock.yaml so
+      # unrelated JS dependency updates never churn ~300 MB cache uploads under GitHub's 10 GB cap.
+      - id: playwright-version
+        run: node -p "'version=' + require('./packages/ui-core/node_modules/playwright/package.json').version" >> "$GITHUB_OUTPUT"
+      - id: playwright-webkit
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-webkit-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+          restore-keys: playwright-webkit-${{ runner.os }}-
+      # Exercises the shared web behavior tests in Playwright WebKit (matching Tauri's WebKit
+      # focus and ARIA engine on macOS WKWebView and Linux WebKitGTK).
+      - run: pnpm --filter @acme/ui-core exec playwright install --with-deps webkit
+      - run: mise run check:webkit
+      - if: github.ref == 'refs/heads/main' && steps.playwright-webkit.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.playwright-webkit.outputs.cache-primary-key }}
 
   # @endif
   # @if kotlin-compose

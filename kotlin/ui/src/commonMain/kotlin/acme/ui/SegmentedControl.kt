@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
@@ -37,7 +38,11 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,6 +75,7 @@ fun <T> SegmentedControl(
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val requesters = remember(options.size) { List(options.size) { FocusRequester() } }
     var focusedIndex by remember(options.size) { mutableStateOf<Int?>(null) }
+    val selectedIndex = options.indexOfFirst { it.first == selected }.takeIf { it >= 0 }
     // The segments sit inside the track's corners, so their radius is smaller by the inset.
     val segment = RoundedCornerShape(Radius.md - Inset)
     Row(
@@ -83,7 +89,10 @@ fun <T> SegmentedControl(
             .height(IntrinsicSize.Min)
             .background(colors.segmentedTrack, RoundedCornerShape(Radius.md))
             .padding(Inset)
-            .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)
+            .semantics {
+                if (label != null) contentDescription = label
+                collectionInfo = CollectionInfo(rowCount = 1, columnCount = options.size)
+            }
             .selectableGroup()
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown || options.isEmpty()) return@onPreviewKeyEvent false
@@ -94,7 +103,7 @@ fun <T> SegmentedControl(
                     Key.MoveEnd -> FocusStep.Last
                     else -> return@onPreviewKeyEvent false
                 }
-                val current = focusedIndex ?: options.indexOfFirst { it.first == selected }.takeIf { it >= 0 }
+                val current = focusedIndex ?: selectedIndex
                 val next = moveIndex(current, options.size, step) ?: return@onPreviewKeyEvent false
                 focusedIndex = next
                 onSelect(options[next].first)
@@ -122,13 +131,20 @@ fun <T> SegmentedControl(
                         },
                     )
                     .focusRequester(requesters[index])
+                    .focusProperties { canFocus = index == (focusedIndex ?: selectedIndex ?: 0) }
                     .onFocusChanged { if (it.isFocused) focusedIndex = index }
+                    .semantics {
+                        collectionItemInfo = CollectionItemInfo(rowIndex = 0, rowSpan = 1, columnIndex = index, columnSpan = 1)
+                    }
                     .selectable(
                         selected = isSelected,
                         interactionSource = null,
                         indication = null,
                         role = Role.RadioButton,
-                        onClick = { onSelect(value) },
+                        onClick = {
+                            focusedIndex = index
+                            onSelect(value)
+                        },
                     )
                     .padding(horizontal = Space.s3),
                 contentAlignment = Alignment.Center,

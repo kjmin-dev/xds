@@ -44,6 +44,12 @@ fn main() {
             )
             .title("Acme")
             .inner_size(1200.0, 800.0)
+            // Allow standard zoom shortcuts (Cmd/Ctrl +/-/0) so low-vision users can resize text.
+            .zoom_hotkeys_enabled(true)
+            // Keep the native window title aligned with the page so screen readers announce it.
+            .on_document_title_changed(|window, title| {
+                let _ = window.set_title(&title);
+            })
             // Only the app's own pages: a link to a website must not replace the app, and no
             // new windows. A website goes to the browser instead.
             .on_navigation(|url| {

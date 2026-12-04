@@ -164,7 +164,11 @@ export function DatePicker(props: DatePickerProps) {
               >
                 <Icon name="chevron-left" size="sm" />
               </button>
-              <span {...api().getRangeTextProps()} class="acme-date-picker__heading">
+              <span
+                {...api().getRangeTextProps()}
+                aria-live="polite"
+                class="acme-date-picker__heading"
+              >
                 {api().visibleRangeText.start}
               </span>
               <button {...api().getNextTriggerProps()} type="button" class={DATE_PICKER_NAV_CLASS}>
@@ -176,7 +180,12 @@ export function DatePicker(props: DatePickerProps) {
                 <tr {...api().getTableRowProps({ view: "day" })}>
                   <For each={api().weekDays} keyed={false}>
                     {(weekDay) => (
-                      <th scope="col" class="acme-date-picker__weekday">
+                      <th
+                        scope="col"
+                        abbr={weekDay().long}
+                        aria-label={weekDay().long}
+                        class="acme-date-picker__weekday"
+                      >
                         {weekDay().narrow}
                       </th>
                     )}

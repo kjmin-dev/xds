@@ -256,17 +256,27 @@ async function prepareManifests(project: string, version: string) {
         ].join("\n"),
       ],
     ]);
-    if (existsSync(join(directory, "examples"))) {
+    const excluded: string[] = [];
+    if (existsSync(join(directory, "examples"))) excluded.push("examples");
+    if (existsSync(join(directory, "tests"))) excluded.push("tests");
+    if (excluded.length > 0) {
+      const extras = [
+        `exclude = [${excluded.map((dir) => JSON.stringify(dir)).join(", ")}]`,
+        ...(excluded.includes("examples") ? ["autoexamples = false"] : []),
+        ...(excluded.includes("tests") ? ["autotests = false"] : []),
+      ].join("\n");
       await replaceIn(join(directory, "Cargo.toml"), [
-        [
-          'readme = "README.md"\n',
-          'readme = "README.md"\nexclude = ["examples"]\nautoexamples = false\n',
-        ],
+        ['readme = "README.md"\n', `readme = "README.md"\n${extras}\n`],
       ]);
     }
     const manifest = join(directory, "Cargo.toml");
     const text = await readFile(manifest, "utf8");
-    await writeFile(manifest, text.replace(/\[dev-dependencies\]\n[\s\S]*?\n\n(?=\[)/, ""));
+    await writeFile(
+      manifest,
+      text
+        .replace(/\[dev-dependencies\]\n[\s\S]*?\n\n(?=\[)/, "")
+        .replace(/(?:#[^\n]*\n)*\[\[test\]\]\n[\s\S]*?\n\n(?=\[)/g, ""),
+    );
   }
 }
 

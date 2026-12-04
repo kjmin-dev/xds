@@ -8,6 +8,7 @@ import {
   hiddenFromAssistiveTechnology,
   holdsFocus,
   onDay,
+  tab,
 } from "./helpers.ts";
 
 // A day of the open range calendar by its long English name, in whichever month's grid holds
@@ -61,7 +62,23 @@ export function describeDateRangePicker(mount: Mount) {
       const grid = page.getByRole("grid");
       await expect.element(grid).toHaveAccessibleName("March 2026");
       await expect.element(grid).toHaveAttribute("aria-multiselectable", "true");
-      await expect.element(page.getByRole("dialog", { name: "Stay" })).toBeVisible();
+      const dialog = page.getByRole("dialog", { name: "Stay" });
+      await expect.element(dialog).toBeVisible();
+      await expect.element(dialog).toHaveAttribute("aria-modal", "true");
+      // Grid IDs are scoped to the picker instance, weekday headers carry full names, and month
+      // headings are polite live regions.
+      expect(grid.element().id).not.toBe("month-0");
+      const headers = [
+        ...dialog.element().querySelectorAll<HTMLTableCellElement>('th[scope="col"]'),
+      ];
+      expect(headers.length).toBeGreaterThanOrEqual(7);
+      for (const header of headers) {
+        expect(header.getAttribute("abbr")?.length ?? 0).toBeGreaterThan(2);
+        expect(header.getAttribute("aria-label")).toBe(header.getAttribute("abbr"));
+      }
+      expect(
+        dialog.element().querySelector(".acme-date-picker__heading")?.getAttribute("aria-live"),
+      ).toBe("polite");
       expect(selectedDays()).toEqual([10, 11, 12, 13, 14]);
       await expect.element(rangeCell("Check-in, Tuesday, March 10, 2026")).toBeVisible();
       await expect.element(rangeCell("Check-out, Saturday, March 14, 2026")).toBeVisible();
@@ -163,7 +180,7 @@ export function describeDateRangePicker(mount: Mount) {
     test("Enter sets the start, the keys preview the end, and Enter ends the range", async () => {
       await mount("date-range-picker");
       const stay = dateField("Stay");
-      await userEvent.tab();
+      await tab();
       await expect.element(stay).toHaveFocus();
       await userEvent.keyboard("{Enter}");
       await expect.poll(focusedDay).toMatch(/March 10, 2026/);
@@ -249,7 +266,7 @@ export function describeDateRangePicker(mount: Mount) {
       const calendar = page.getByRole("dialog");
       await expect.poll(() => holdsFocus(calendar)).toBe(true);
       for (let step = 0; step < 4; step++) {
-        await userEvent.tab();
+        await tab();
         expect(holdsFocus(calendar)).toBe(true);
       }
       expect(hiddenFromAssistiveTechnology(behind)).toBe(true);

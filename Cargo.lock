@@ -108,12 +108,15 @@ version = "0.1.0"
 name = "acme-ui"
 version = "0.1.0"
 dependencies = [
+ "accesskit_consumer",
  "acme-tokens",
  "chrono",
+ "futures-channel",
  "gpui-kit",
  "image",
  "objc2-app-kit 0.3.2",
  "pure-rust-locales",
+ "raw-window-handle",
  "serde_json",
  "syn 2.0.119",
  "sys-locale",

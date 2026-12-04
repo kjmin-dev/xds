@@ -50,10 +50,13 @@ export function describeUncontrolled(mount: Mount) {
       await page.getByRole("option", { name: "Business", exact: true }).click();
       await expect.element(plan).toHaveTextContent("Business");
       await changed("Plan: business");
+      // Wait for Select's close focus restoration to finish before moving focus to the slider.
+      await expect.element(plan).toHaveFocus();
 
       const volume = page.getByRole("slider", { name: "Volume" });
       expect(sliderValue(volume)).toBe("30");
       volume.element().focus();
+      await expect.element(volume).toHaveFocus();
       await userEvent.keyboard("{ArrowRight}");
       await expect.poll(() => sliderValue(volume)).toBe("31");
     });

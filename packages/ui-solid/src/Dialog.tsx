@@ -1,7 +1,13 @@
-import { classes, type DialogBaseProps, leaveEscapeToFields } from "@acme/ui-core";
+import {
+  captureFocusOrigin,
+  classes,
+  type DialogBaseProps,
+  leaveEscapeToFields,
+  trackPointerFocus,
+} from "@acme/ui-core";
 import * as dialog from "@zag-js/dialog";
 import { normalizeProps, useMachine } from "@zag-js/solid";
-import { createMemo, createUniqueId, type Element, Show } from "solid-js";
+import { createEffect, createMemo, createUniqueId, type Element, onSettled, Show } from "solid-js";
 import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
 import { type RootProps, rootAttributes, withStyle } from "./root.ts";
@@ -31,6 +37,18 @@ export function Dialog(props: DialogProps) {
   let backdrop: HTMLDivElement | undefined;
   let positioner: HTMLDivElement | undefined;
   let content: HTMLElement | undefined;
+  let opener: HTMLElement | null = null;
+  let wasOpen = false;
+  onSettled(() => {
+    trackPointerFocus();
+  });
+  createEffect(
+    () => props.open,
+    (isOpen) => {
+      if (isOpen && !wasOpen) opener = captureFocusOrigin(content);
+      wasOpen = isOpen;
+    },
+  );
   const service = useMachine(dialog.machine, () => ({
     id,
     // The app's id goes on the surface, where Zag looks for it by this one.
@@ -45,6 +63,9 @@ export function Dialog(props: DialogProps) {
     // The dialog itself rather than its first field or button: a screen reader then reads the
     // title and the description first.
     initialFocusEl: () => content ?? null,
+    // In WebKit a pointer click on a button leaves focus on document.body, so Zag would have
+    // nothing to return to on close unless we supply the control that opened the dialog.
+    finalFocusEl: () => (opener?.isConnected ? opener : null),
   }));
   const api = createMemo(() => dialog.connect(service, normalizeProps));
   const contentProps = withStyle(

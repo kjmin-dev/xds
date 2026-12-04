@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
-import { changesBehind, isFocused, wait } from "./helpers.ts";
+import { changesBehind, isFocused, tab, wait } from "./helpers.ts";
 
 export function describeMenu(mount: Mount) {
   describe("Menu", () => {
@@ -59,7 +59,7 @@ export function describeMenu(mount: Mount) {
       await mount("menu");
       const trigger = page.getByRole("button", { name: "Actions" });
       const item = (name: string) => page.getByRole("menuitem", { name });
-      await userEvent.tab();
+      await tab();
       await expect.element(trigger).toHaveFocus();
       await userEvent.keyboard("{Enter}");
       await expect.poll(() => isFocused(item("Rename"))).toBe(true);

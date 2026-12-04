@@ -16,8 +16,8 @@ use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::{
     App, AppContext as _, Bounds, Context, Div, InteractiveElement as _, IntoElement,
     ParentElement as _, Pixels, Render, ScrollHandle, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Window, WindowBounds, WindowOptions, div, point,
-    px, size,
+    StatefulInteractiveElement as _, Styled as _, TitlebarOptions, Window, WindowBounds,
+    WindowOptions, div, point, px, size,
 };
 
 use crate::ButtonVariant;
@@ -210,6 +210,10 @@ impl DesignPreview {
                 size(px(960.0), px(820.0)),
                 cx,
             ))),
+            titlebar: Some(TitlebarOptions {
+                title: Some("Acme — Design preview".into()),
+                ..Default::default()
+            }),
             ..Default::default()
         };
         gpui_kit::open_window(options, cx, |window, cx| {
@@ -299,7 +303,7 @@ fn section(title: &'static str, t: &tokens::Theme) -> Div {
         .flex()
         .flex_col()
         .gap(px(t.space.s4))
-        .child(text(title).variant(TextVariant::Title))
+        .child(text(title).variant(TextVariant::Title).heading_level(2))
 }
 
 /// A row with its name at the start, as in a specification sheet.
@@ -361,7 +365,11 @@ impl Render for DesignPreview {
 
         let header = row(t, dir)
             .justify_between()
-            .child(text("Acme design system").variant(TextVariant::Display))
+            .child(
+                text("Acme design system")
+                    .variant(TextVariant::Display)
+                    .heading_level(1),
+            )
             .child(
                 button("toggle-mode", if dark { "Light mode" } else { "Dark mode" })
                     .variant(ButtonVariant::Ghost)

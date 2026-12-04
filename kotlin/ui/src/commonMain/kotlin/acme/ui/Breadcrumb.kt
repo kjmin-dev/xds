@@ -13,6 +13,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 
 /**
@@ -48,13 +50,20 @@ fun Breadcrumb(
     // The links take the type of the text around them.
     CompositionLocalProvider(LocalTextStyle provides style) {
         FlowRow(
-            modifier = modifier.semantics { contentDescription = label },
+            modifier = modifier.semantics {
+                contentDescription = label
+                isTraversalGroup = true
+            },
             horizontalArrangement = Arrangement.spacedBy(Space.s1),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             items.forEachIndexed { index, item ->
                 if (index == items.lastIndex) {
-                    BasicText(item.label, style = style.resolved(colors.breadcrumbCurrent))
+                    BasicText(
+                        item.label,
+                        modifier = Modifier.semantics { selected = true },
+                        style = style.resolved(colors.breadcrumbCurrent),
+                    )
                 } else {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(Space.s1),

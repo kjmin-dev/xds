@@ -173,7 +173,7 @@ export function DateRangePicker({ onChange, className, style, ...props }: DateRa
               <span>{summary.end}</span>
             </div>
             <div className="acme-date-range-picker__months">
-              {rangeMonthViews(api, months).map((view) => {
+              {rangeMonthViews(api, months, id).map((view) => {
                 const table = api.getTableProps({ view: "day", id: view.table.id });
                 return (
                   <div key={view.index} className="acme-date-range-picker__month">
@@ -189,7 +189,11 @@ export function DateRangePicker({ onChange, className, style, ...props }: DateRa
                       ) : (
                         <span className="acme-date-range-picker__nav-space" />
                       )}
-                      <span {...api.getRangeTextProps()} className="acme-date-picker__heading">
+                      <span
+                        {...api.getRangeTextProps()}
+                        aria-live="polite"
+                        className="acme-date-picker__heading"
+                      >
                         {view.name}
                       </span>
                       {view.index === months - 1 ? (
@@ -219,6 +223,8 @@ export function DateRangePicker({ onChange, className, style, ...props }: DateRa
                             <th
                               key={weekDay.long}
                               scope="col"
+                              abbr={weekDay.long}
+                              aria-label={weekDay.long}
                               className="acme-date-picker__weekday"
                             >
                               {weekDay.narrow}

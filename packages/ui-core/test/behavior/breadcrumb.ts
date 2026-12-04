@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { DEFAULT_LABELS } from "../../src/labels.ts";
 import type { Mount } from "../behavior.ts";
+import { tab } from "./helpers.ts";
 
 export function describeBreadcrumb(mount: Mount) {
   describe("Breadcrumb", () => {
@@ -29,8 +30,8 @@ export function describeBreadcrumb(mount: Mount) {
     test("a place without an address calls its onPress, from the pointer and the keyboard", async () => {
       await mount("breadcrumb");
       const projects = page.getByRole("link", { name: "Projects" });
-      await userEvent.tab();
-      await userEvent.tab();
+      await tab();
+      await tab();
       await expect.element(projects).toHaveFocus();
       await userEvent.keyboard("{Enter}");
       await expect.element(page.getByText("Moved: 1")).toBeVisible();

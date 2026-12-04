@@ -70,7 +70,13 @@ export {
 } from "./checkbox.ts";
 export { type ChipBarBaseProps, chipBarClass } from "./chip-bar.ts";
 export { type ChipBaseProps, chipClass, chipIcon } from "./chip.ts";
-export { COMBOBOX_PARTS, type ComboboxBaseProps, foldText, matchOptions } from "./combobox.ts";
+export {
+  COMBOBOX_PARTS,
+  type ComboboxBaseProps,
+  foldText,
+  keepMatchedHighlight,
+  matchOptions,
+} from "./combobox.ts";
 export {
   type CountBadgeBaseProps,
   countBadgeAnchorClass,
@@ -126,7 +132,7 @@ export type { DialogBaseProps } from "./dialog.ts";
 export { dividerClass } from "./divider.ts";
 export { EMPTY_STATE_PARTS, type EmptyStateBaseProps } from "./empty-state.ts";
 export { leaveEscapeToFields } from "./escape.ts";
-export { focusWithoutRing } from "./focus.ts";
+export { captureFocusOrigin, focusWithoutRing, trackPointerFocus } from "./focus.ts";
 export { type IconBaseProps, type IconName, type IconSize, iconClass } from "./icon.ts";
 export { initials } from "./initials.ts";
 export { type ComponentLabels, DEFAULT_LABELS, mergeLabels } from "./labels.ts";

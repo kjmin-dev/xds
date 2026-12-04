@@ -111,7 +111,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
   createEffect(open, (isOpen) => endRangeChoiceOnClose(service, isOpen));
   createEffect(focused, () => keepRangePreview(service, shown(), open()));
   const summary = createMemo(() => rangeSummary(shown(), props, locale(), labels()));
-  const views = createMemo(() => rangeMonthViews(api(), months()));
+  const views = createMemo(() => rangeMonthViews(api(), months(), id));
   const invalid = () => props.error !== undefined;
   return (
     <div {...root} class={classes("acme-date-picker acme-date-range-picker", props.class)}>
@@ -205,7 +205,11 @@ export function DateRangePicker(props: DateRangePickerProps) {
                           <Icon name="chevron-left" size="sm" />
                         </button>
                       </Show>
-                      <span {...api().getRangeTextProps()} class="acme-date-picker__heading">
+                      <span
+                        {...api().getRangeTextProps()}
+                        aria-live="polite"
+                        class="acme-date-picker__heading"
+                      >
                         {view().name}
                       </span>
                       <Show
@@ -242,7 +246,12 @@ export function DateRangePicker(props: DateRangePickerProps) {
                         <tr {...api().getTableRowProps({ view: "day" })}>
                           <For each={api().weekDays} keyed={false}>
                             {(weekDay) => (
-                              <th scope="col" class="acme-date-picker__weekday">
+                              <th
+                                scope="col"
+                                abbr={weekDay().long}
+                                aria-label={weekDay().long}
+                                class="acme-date-picker__weekday"
+                              >
                                 {weekDay().narrow}
                               </th>
                             )}

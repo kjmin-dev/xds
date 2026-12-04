@@ -10,6 +10,7 @@ import acme.tokens.Typography
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -55,7 +56,12 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
+import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -134,8 +140,15 @@ internal fun Menu(
     trigger: @Composable (open: () -> Unit) -> Unit,
 ) {
     var open by remember { mutableStateOf(initiallyOpen) }
+    var wasOpen by remember { mutableStateOf(initiallyOpen) }
+    val triggerFocus = remember { FocusRequester() }
+    LaunchedEffect(open) {
+        if (wasOpen && !open) runCatching { triggerFocus.requestFocus() }
+        wasOpen = open
+    }
     val close = { open = false }
     val enabledItems = remember(items) { items.map { it is MenuItem.Action && it.enabled } }
+    val actionCount = remember(items) { items.count { it is MenuItem.Action } }
     val initialFocus = remember(items) {
         initialFocusedIndex(
             enabled = enabledItems,
@@ -143,7 +156,7 @@ internal fun Menu(
         )
     }
     Box(modifier) {
-        CompositionLocalProvider(LocalMenuTrigger provides MenuTrigger(open) { open = it }) {
+        CompositionLocalProvider(LocalMenuTrigger provides MenuTrigger(open, { open = it }, triggerFocus)) {
             trigger { open = true }
         }
         MenuList(
@@ -151,11 +164,23 @@ internal fun Menu(
             open = open,
             onClose = close,
             align = align,
+            listModifier = Modifier.semantics {
+                collectionInfo = CollectionInfo(rowCount = actionCount, columnCount = 1)
+            },
             enabledItems = enabledItems,
             initialFocus = initialFocus,
         ) { compact, rowModifier ->
+            var actionIndex = 0
             items.forEachIndexed { index, item ->
-                MenuEntry(item, compact, onChosen = close, modifier = rowModifier(index))
+                val itemModifier = if (item is MenuItem.Action) {
+                    val rowIndex = actionIndex++
+                    rowModifier(index).semantics {
+                        collectionItemInfo = CollectionItemInfo(rowIndex = rowIndex, rowSpan = 1, columnIndex = 0, columnSpan = 1)
+                    }
+                } else {
+                    rowModifier(index)
+                }
+                MenuEntry(item, compact, onChosen = close, modifier = itemModifier)
             }
         }
     }
@@ -222,17 +247,23 @@ private fun MenuPopup(
     rows: @Composable (rowModifier: (index: Int) -> Modifier) -> Unit,
 ) {
     val colors = LocalColors.current
+    val closeLabel = LocalLabels.current.close
     val gap = with(LocalDensity.current) { Space.s1.roundToPx() }
     val position = remember(align, gap) { MenuPosition(align, gap) }
     val shape = RoundedCornerShape(Radius.md)
+    val popupFocus = remember { FocusRequester() }
     val requesters = remember(enabledItems.size) { List(enabledItems.size) { FocusRequester() } }
     var focusedIndex by remember(enabledItems.size) { mutableStateOf(initialFocus) }
-    LaunchedEffect(initialFocus, enabledItems.size) {
+    // Run once on open so toggling checkboxes in a multi-select does not jump focus back to the
+    // first selected item.
+    LaunchedEffect(Unit) {
+        // A frame later: a popup takes the focus for itself as it appears, which would undo
+        // a request made before.
+        withFrameNanos {}
         if (initialFocus != null && initialFocus in requesters.indices) {
-            // A frame later: a popup takes the focus for itself as it appears, which would undo
-            // a request made before.
-            withFrameNanos {}
             requesters[initialFocus].requestFocus()
+        } else {
+            popupFocus.requestFocus()
         }
     }
     Popup(
@@ -255,9 +286,20 @@ private fun MenuPopup(
                 .shadow(Shadow.raised, shape)
                 .background(colors.menuBackground, shape)
                 .border(Border.widthThin, colors.menuBorder, shape)
-                .semantics { paneTitle = label }
+                .semantics {
+                    paneTitle = label
+                    dismiss(label = closeLabel) { onClose(); true }
+                }
+                .focusRequester(popupFocus)
+                .focusable()
                 .onPreviewKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    if (event.key == Key.Escape) {
+                        onClose()
+                        return@onPreviewKeyEvent true
+                    }
+                    // Keep keyboard focus confined to the open menu/listbox until closed.
+                    if (event.key == Key.Tab) return@onPreviewKeyEvent true
                     val step = when (event.key) {
                         Key.DirectionDown -> FocusStep.Next
                         Key.DirectionUp -> FocusStep.Previous
@@ -465,8 +507,12 @@ private fun Modifier.reach(by: Dp): Modifier = layout { measurable, constraints 
     layout(placeable.width - 2 * reach, placeable.height) { placeable.place(-reach, 0) }
 }
 
-/** What a [Menu] tells the button that opens it: whether it is open, and how to change that. */
-internal class MenuTrigger(val open: Boolean, val setOpen: (Boolean) -> Unit)
+/** What a [Menu] or [Popover] tells the button that opens it: open state, toggle, and focus restore handle. */
+internal class MenuTrigger(
+    val open: Boolean,
+    val setOpen: (Boolean) -> Unit,
+    val focusRequester: FocusRequester = FocusRequester(),
+)
 
 /** Set around a menu's trigger only, so the buttons inside the menu do not take it up. */
 internal val LocalMenuTrigger = compositionLocalOf<MenuTrigger?> { null }

@@ -57,6 +57,19 @@ Generated files are committed to the repository. CI runs `mise run check:generat
 
 The three-tier token structure follows the same model used in Material Design 3 (reference, system, component) and GitHub Primer (base, functional, component).
 
+### Desktop accessibility
+
+Each desktop client is verified automatically in CI against its accessibility tree or browser engine:
+
+| Client | Automated verification | Known upstream platform limits |
+| --- | --- | --- |
+| GPUI (`acme-ui`) | Off-screen `DesignPreview`, overlay, and keyboard flows validated against `accesskit_consumer::Tree` (`crates/acme-ui/tests/accesskit.rs`) | `gpui-base` inputs omit `disabled`, `read_only`, `invalid`, and `description`; deferred overlays sit under the root node (no `Combobox` active-descendant link); `Dialog` omits `modal`; `Popover` adds an unnamed `Dialog` wrapper; `Slider` omits `SetValue` |
+| Compose desktop (`kotlin/ui`) | Semantics, focus, keyboard, and overlay checks via `runComposeUiTest` (`AccessibilitySemanticsTest.kt`) | Compose Multiplatform 1.12's JVM AWT bridge does not yet forward `LiveRegion`, `Error`, `Heading`, `StateDescription`, `CollectionInfo`/`CollectionItemInfo`, `PaneTitle`, `IsDialog`, `IsPopup`, or `Role.Image` to OS screen readers (they remain in the semantics tree for Android/iOS); non-focusable `Toast` popups cannot take Tab focus |
+| Electron (`apps/desktop-electron`) | Shared web behavior suite in Chromium plus live Electron `BrowserWindow` keyboard, focus, modal, and live-region checks (`apps/desktop-electron/test/smoke.test.ts`) | Forced-colors focus outlines rely on `@media (forced-colors: active)` |
+| Tauri (`apps/desktop-tauri`) | Shared web behavior suite in Playwright WebKit (`mise run check:webkit`) plus native zoom hotkeys and document title sync | macOS WebKit requires Full Keyboard Access or Option+Tab to tab to buttons, links, checkboxes, and radios |
+
+Automated checks verify accessibility trees, focus management, keyboard flows, and live-region semantics on every pull request; live human listening passes with VoiceOver (macOS), NVDA (Windows), and Orca (Linux) remain open.
+
 ## Tokens
 
 ### Source files
@@ -376,7 +389,7 @@ Platform differences:
 
 | | Difference |
 | --- | --- |
-| Disabled controls | Web, mobile, and Compose recolor disabled controls with dedicated tokens; on the GPUI desktop client, GPUI Component dims buttons, switches, and checkboxes with opacity |
+| Disabled controls | Web, mobile, Compose, and GPUI buttons recolor disabled controls with dedicated tokens; on the GPUI desktop client, GPUI Component dims switches and checkboxes with opacity |
 | An invalid field | Web and mobile thicken the field border; desktop draws a second outline around the field |
 | The banner's mark | Web renders a shape icon; desktop and mobile render a letter inside a circle |
 | Scrollbars | The browser draws them on the web, in its own colors except on a select's list, which tints them with the text color; the GPUI desktop client draws GPUI Component's, with a thumb of `border.strong` |
@@ -437,7 +450,7 @@ Two intentional departures from those systems:
 | Zag.js | The web libraries run on a 2.0 prerelease, and its stylesheet selects on Zag's state attributes, which can change before 2.0 is stable | Every `@zag-js` package is pinned to the same exact version. Run the behavior tests and check the design previews when moving to another |
 | GPUI Component | Still on 0.x with weekly releases | Pinned to an exact version and wrapped behind `acme-ui` |
 | Mobile | Checked on the iOS simulator and Android emulator in both light and dark modes, but physical devices have not been checked | |
-| Desktop accessibility | Has not been tested with a screen reader | |
+| Desktop accessibility | Automated AccessKit (GPUI), Compose semantics (JVM), Chromium/Electron, and Playwright WebKit (Tauri) checks run in CI, but live listening passes with VoiceOver, NVDA, and Orca have not been completed yet | See [Desktop accessibility](#desktop-accessibility) for verified automated coverage and upstream GPUI/Compose AWT bridge limits |
 | Korean line breaking on Android | React Native does not expose a word-boundary line-break option on Android | |
 | Localization | No localization framework is included | |
 | More contrast | Android before 14 offers apps no contrast setting, and the JVM cannot read the desktop's | High contrast text is read on React Native; elsewhere the app passes `contrast` itself |

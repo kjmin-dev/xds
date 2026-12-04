@@ -218,16 +218,18 @@ export type RangeMonth = {
 export function rangeMonthViews(
   api: Pick<datePicker.Api, "getOffset">,
   months: number,
+  id?: string,
 ): RangeMonth[] {
   return Array.from({ length: months }, (_, index) => {
     const offset = api.getOffset({ months: index });
     const start = offset.visibleRange.start;
+    const prefix = id ? `${id}-` : "";
     return {
       index,
       name: offset.visibleRangeText.start,
       weeks: offset.weeks,
       visibleRange: { start, end: start.add({ months: 1 }).subtract({ days: 1 }) },
-      table: { id: `month-${index}`, "aria-label": offset.visibleRangeText.start },
+      table: { id: `${prefix}month-${index}`, "aria-label": offset.visibleRangeText.start },
     };
   });
 }

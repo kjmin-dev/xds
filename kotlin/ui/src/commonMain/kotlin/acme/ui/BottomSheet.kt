@@ -36,9 +36,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
@@ -233,8 +235,9 @@ internal fun BottomSheet(
                             if (title != null) paneTitle = title
                             dismiss(label = closeLabel) { requestDismiss(); true }
                         }
+                        .focusProperties { canFocus = open }
                         .focusRequester(focus)
-                        .focusable(),
+                        .focusable(enabled = open),
                 ) {
                     Box(
                         Modifier
@@ -253,6 +256,9 @@ internal fun BottomSheet(
                 }
             }
         }
-        LaunchedEffect(Unit) { focus.requestFocus() }
+        LaunchedEffect(Unit) {
+            withFrameNanos {}
+            if (open) focus.requestFocus()
+        }
     }
 }

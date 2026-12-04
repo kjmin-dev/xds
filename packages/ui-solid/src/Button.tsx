@@ -51,6 +51,7 @@ export function Button(props: ButtonProps) {
       disabled: props.disabled,
       // Loading keeps the button focusable, so focus is not lost while it waits.
       "aria-disabled": props.loading ? "true" : undefined,
+      "aria-busy": props.loading ? "true" : undefined,
       "data-pending": props.loading ? "" : undefined,
       "aria-pressed": props.selected === undefined ? undefined : props.selected ? "true" : "false",
       "aria-label": props["aria-label"],

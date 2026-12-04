@@ -36,12 +36,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -90,6 +93,7 @@ fun Dialog(
 
     val requestClose by rememberUpdatedState(onClose)
     val mayClose by rememberUpdatedState(dismissible)
+    val closeLabel = LocalLabels.current.close
     val dismiss = { if (mayClose) requestClose() }
     WindowLayer(onDismiss = dismiss) {
         val colors = LocalColors.current
@@ -130,9 +134,13 @@ fun Dialog(
                         // Focus moves to the dialog itself, as on the web: the keyboard goes on
                         // from there to the actions, and a screen reader reads the title and
                         // the description together.
-                        .semantics { paneTitle = title }
+                        .semantics {
+                            paneTitle = title
+                            if (mayClose) dismiss(label = closeLabel) { dismiss(); true }
+                        }
+                        .focusProperties { canFocus = open }
                         .focusRequester(focus)
-                        .focusable()
+                        .focusable(enabled = open)
                         .padding(Space.s6),
                     verticalArrangement = Arrangement.spacedBy(Space.s4),
                 ) {
@@ -168,6 +176,9 @@ fun Dialog(
                 }
             }
         }
-        LaunchedEffect(Unit) { focus.requestFocus() }
+        LaunchedEffect(Unit) {
+            withFrameNanos {}
+            if (open) focus.requestFocus()
+        }
     }
 }

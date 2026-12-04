@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
 import { LINKS } from "../scenarios/link.ts";
+import { tab } from "./helpers.ts";
 
 export function describeLink(mount: Mount) {
   describe("Link", () => {
@@ -22,9 +23,9 @@ export function describeLink(mount: Mount) {
     test("a link without an address calls onPress, from the pointer and the keyboard", async () => {
       await mount("link");
       const action = page.getByRole("link", { name: LINKS.action, exact: true });
-      await userEvent.tab();
-      await userEvent.tab();
-      await userEvent.tab();
+      await tab();
+      await tab();
+      await tab();
       await expect.element(action).toHaveFocus();
       await userEvent.keyboard("{Enter}");
       await expect.element(page.getByText("Presses: 1")).toBeVisible();
@@ -37,7 +38,7 @@ export function describeLink(mount: Mount) {
       const disabled = page.getByRole("link", { name: LINKS.disabled, exact: true });
       await expect.element(disabled).toHaveAttribute("aria-disabled", "true");
       await expect.element(disabled).not.toHaveAttribute("href");
-      for (let step = 0; step < 4; step += 1) await userEvent.tab();
+      for (let step = 0; step < 4; step += 1) await tab();
       await expect.element(page.getByRole("button", { name: "After" })).toHaveFocus();
       // Forced: without it, the click waits for the link to become enabled.
       await disabled.click({ force: true });

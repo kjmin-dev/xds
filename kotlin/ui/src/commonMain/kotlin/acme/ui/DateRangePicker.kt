@@ -334,7 +334,7 @@ private fun MonthList(
             LazyColumn(Modifier.weight(1f), state = list) {
                 items(months, key = { it.toString() }) { month ->
                     Column(Modifier.padding(bottom = Space.s4), verticalArrangement = Arrangement.spacedBy(Space.s2)) {
-                        MonthHeading(locale.monthTitle(month), Modifier.fillMaxWidth().padding(top = Space.s2))
+                        MonthHeading(locale.monthTitle(month), Modifier.fillMaxWidth().padding(top = Space.s2), live = false)
                         MonthDays(
                             month = month,
                             cell = cell,

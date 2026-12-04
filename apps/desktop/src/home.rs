@@ -6,7 +6,7 @@ use acme_ui::{
 };
 use gpui_kit::{
     App, AppContext as _, Bounds, Context, IntoElement, ParentElement as _, Render, Styled as _,
-    Window, WindowBounds, WindowOptions, div, px, size,
+    TitlebarOptions, Window, WindowBounds, WindowOptions, div, px, size,
 };
 
 pub struct Home;
@@ -19,6 +19,10 @@ impl Home {
                 size(px(560.0), px(360.0)),
                 cx,
             ))),
+            titlebar: Some(TitlebarOptions {
+                title: Some("Acme".into()),
+                ..Default::default()
+            }),
             ..Default::default()
         };
         gpui_kit::open_window(options, cx, |_, cx| cx.new(|_| Self))

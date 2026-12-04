@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
@@ -37,7 +38,11 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,6 +85,7 @@ fun <T> Tabs(
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val requesters = remember(items.size) { List(items.size) { FocusRequester() } }
     var focusedIndex by remember(items.size) { mutableStateOf<Int?>(null) }
+    val selectedIndex = items.indexOfFirst { it.value == value }.takeIf { it >= 0 }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -90,7 +96,10 @@ fun <T> Tabs(
                 val thickness = hairlineWidth.toPx()
                 drawRect(hairline, Offset(0f, size.height - thickness), Size(size.width, thickness))
             }
-            .semantics { contentDescription = label }
+            .semantics {
+                contentDescription = label
+                collectionInfo = CollectionInfo(rowCount = 1, columnCount = items.size)
+            }
             // Compose draws no scroll bar of its own, so there is none to hide.
             .then(if (fullWidth) Modifier else Modifier.sidewaysScroll(rememberScrollState()))
             .selectableGroup()
@@ -103,7 +112,7 @@ fun <T> Tabs(
                     Key.MoveEnd -> FocusStep.Last
                     else -> return@onPreviewKeyEvent false
                 }
-                val current = focusedIndex ?: items.indexOfFirst { it.value == value }.takeIf { it >= 0 }
+                val current = focusedIndex ?: selectedIndex
                 val next = moveIndex(current, items.size, step) ?: return@onPreviewKeyEvent false
                 focusedIndex = next
                 onValueChange(items[next].value)
@@ -115,10 +124,17 @@ fun <T> Tabs(
             Tab(
                 item = item,
                 selected = item.value == value,
-                onClick = { onValueChange(item.value) },
+                onClick = {
+                    focusedIndex = index
+                    onValueChange(item.value)
+                },
                 modifier = (if (fullWidth) Modifier.weight(1f) else Modifier)
                     .focusRequester(requesters[index])
-                    .onFocusChanged { if (it.isFocused) focusedIndex = index },
+                    .focusProperties { canFocus = index == (focusedIndex ?: selectedIndex ?: 0) }
+                    .onFocusChanged { if (it.isFocused) focusedIndex = index }
+                    .semantics {
+                        collectionItemInfo = CollectionItemInfo(rowIndex = 0, rowSpan = 1, columnIndex = index, columnSpan = 1)
+                    },
             )
         }
     }

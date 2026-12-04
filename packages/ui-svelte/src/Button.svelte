@@ -74,6 +74,7 @@
       disabled,
       // Loading keeps the button focusable, so focus is not lost while it waits.
       "aria-disabled": loading ? "true" : undefined,
+      "aria-busy": loading ? "true" : undefined,
       "data-pending": loading ? "" : undefined,
       "aria-pressed": selected === undefined ? undefined : selected ? "true" : "false",
       "aria-label": ariaLabel,

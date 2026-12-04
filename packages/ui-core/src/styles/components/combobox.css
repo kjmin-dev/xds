@@ -237,6 +237,11 @@
      forced colors, which would hide the highlight's text, so these keep their colors, which are the
      system's. */
   @media (forced-colors: active) {
+    .acme-combobox__control:has(> .acme-combobox__input:focus) {
+      outline: var(--acme-focus-width) solid Highlight;
+      outline-offset: var(--acme-focus-offset);
+    }
+
     .acme-combobox__item[data-highlighted] {
       forced-color-adjust: none;
       background-color: Highlight;

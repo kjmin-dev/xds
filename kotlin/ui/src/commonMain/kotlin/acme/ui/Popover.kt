@@ -9,6 +9,7 @@ import acme.tokens.Space
 import acme.tokens.Typography
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,11 +25,24 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -71,8 +85,14 @@ fun Popover(
 ) {
     val close = { onOpenChange(false) }
     val outer = LocalLabels.current
+    val triggerFocus = remember { FocusRequester() }
+    var wasOpen by remember { mutableStateOf(open) }
+    LaunchedEffect(open) {
+        if (wasOpen && !open) runCatching { triggerFocus.requestFocus() }
+        wasOpen = open
+    }
     Box {
-        CompositionLocalProvider(LocalMenuTrigger provides MenuTrigger(open, onOpenChange)) {
+        CompositionLocalProvider(LocalMenuTrigger provides MenuTrigger(open, onOpenChange, triggerFocus)) {
             trigger { onOpenChange(true) }
         }
         // The form goes with the sizes, as a Menu's does.
@@ -106,6 +126,11 @@ private fun PopoverSurface(
     val gap = with(LocalDensity.current) { Space.s1.roundToPx() }
     val position = remember(placement, gap) { PopoverPosition(placement, gap) }
     val shape = RoundedCornerShape(Radius.lg)
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        withFrameNanos {}
+        focus.requestFocus()
+    }
     Popup(
         popupPositionProvider = position,
         onDismissRequest = onClose,
@@ -120,7 +145,20 @@ private fun PopoverSurface(
                 .shadow(Shadow.raised, shape)
                 .background(colors.popoverBackground, shape)
                 .border(Border.widthThin, colors.popoverBorder, shape)
-                .semantics { paneTitle = title }
+                .semantics {
+                    paneTitle = title
+                    dismiss(label = closeLabel) { onClose(); true }
+                }
+                .focusRequester(focus)
+                .focusable()
+                .onPreviewKeyEvent { event ->
+                    if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
+                        onClose()
+                        true
+                    } else {
+                        false
+                    }
+                }
                 .verticalScroll(rememberScrollState())
                 .padding(Space.s4),
             verticalArrangement = Arrangement.spacedBy(Space.s2),

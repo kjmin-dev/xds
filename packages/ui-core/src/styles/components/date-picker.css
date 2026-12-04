@@ -264,6 +264,14 @@
     background-color: var(--acme-color-date-picker-selected-background);
     cursor: default;
   }
+
+  /* Forced colors drop box-shadow, so the focused day keeps a system outline. */
+  @media (forced-colors: active) {
+    .acme-date-picker__day:focus-visible {
+      outline: var(--acme-focus-width) solid Highlight;
+      outline-offset: var(--acme-focus-offset);
+    }
+  }
 }
 
 /*

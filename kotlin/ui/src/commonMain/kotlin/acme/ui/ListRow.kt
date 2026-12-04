@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -83,8 +84,11 @@ fun ListRow(
             .background(fill)
             .then(
                 when {
-                    // A static row is read as one item, so there is something to call selected.
-                    selected && onClick == null -> Modifier.semantics(mergeDescendants = true) { this.selected = true }
+                    // A static row is read as one item so selected and disabled states attach to it.
+                    onClick == null && (selected || !enabled) -> Modifier.semantics(mergeDescendants = true) {
+                        if (selected) this.selected = true
+                        if (!enabled) disabled()
+                    }
                     selected -> Modifier.semantics { this.selected = true }
                     else -> Modifier
                 },

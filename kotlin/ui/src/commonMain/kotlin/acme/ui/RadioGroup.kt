@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -35,8 +36,12 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
@@ -76,6 +81,7 @@ fun <T> RadioGroup(
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val requesters = remember(options.size) { List(options.size) { FocusRequester() } }
     var focusedIndex by remember(options.size) { mutableStateOf<Int?>(null) }
+    val selectedIndex = options.indexOfFirst { it.value == value }.takeIf { it >= 0 }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.s1)) {
         // The group carries the legend for a screen reader, which would otherwise hear it twice.
         FieldLabel(label, enabled, Modifier.clearAndSetSemantics {})
@@ -84,6 +90,7 @@ fun <T> RadioGroup(
                 .semantics {
                     contentDescription = label
                     if (error != null) error(error)
+                    collectionInfo = CollectionInfo(rowCount = options.size, columnCount = 1)
                 }
                 .selectableGroup()
                 .onPreviewKeyEvent { event ->
@@ -99,7 +106,7 @@ fun <T> RadioGroup(
                         Key.MoveEnd -> FocusStep.Last
                         else -> return@onPreviewKeyEvent false
                     }
-                    val current = focusedIndex ?: options.indexOfFirst { it.value == value }.takeIf { it >= 0 }
+                    val current = focusedIndex ?: selectedIndex
                     val next = moveIndex(current, options.size, step) ?: return@onPreviewKeyEvent false
                     focusedIndex = next
                     onValueChange(options[next].value)
@@ -113,10 +120,20 @@ fun <T> RadioGroup(
                     option = option,
                     selected = option.value == value,
                     enabled = enabled,
+                    error = error,
                     modifier = Modifier
                         .focusRequester(requesters[index])
-                        .onFocusChanged { if (it.isFocused) focusedIndex = index },
-                    onClick = { onValueChange(option.value) },
+                        // Roving tabindex: Tab enters the group at a single stop (the selected
+                        // or first radio) and leaves the group in one press.
+                        .focusProperties { canFocus = enabled && index == (focusedIndex ?: selectedIndex ?: 0) }
+                        .onFocusChanged { if (it.isFocused) focusedIndex = index }
+                        .semantics {
+                            collectionItemInfo = CollectionItemInfo(rowIndex = index, rowSpan = 1, columnIndex = 0, columnSpan = 1)
+                        },
+                    onClick = {
+                        focusedIndex = index
+                        onValueChange(option.value)
+                    },
                 )
             }
         }
@@ -129,6 +146,7 @@ private fun <T> Radio(
     option: RadioOption<T>,
     selected: Boolean,
     enabled: Boolean,
+    error: String?,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
@@ -143,6 +161,7 @@ private fun <T> Radio(
             // than `targetMin`.
             .defaultMinSize(minHeight = sizes.targetMin)
             .focusRing(RoundedCornerShape(Radius.sm))
+            .then(if (error != null) Modifier.semantics { error(error) } else Modifier)
             .selectable(
                 selected = selected,
                 interactionSource = null,

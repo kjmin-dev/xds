@@ -4,6 +4,7 @@
 // follow the design preview of the web apps.
 
 import type { Screen } from "../src/preview/model.ts";
+import { accessibility } from "./scenarios/accessibility.ts";
 import { accordion } from "./scenarios/accordion.ts";
 import { breadcrumb } from "./scenarios/breadcrumb.ts";
 import { comboboxScreen } from "./scenarios/combobox.ts";
@@ -38,6 +39,7 @@ import { uncontrolled } from "./scenarios/uncontrolled.ts";
  */
 export const SCREENS = {
   // keep-sorted start by_regex=['^\s*"?([\w-]+)']
+  accessibility: accessibility(),
   accordion: accordion(),
   breadcrumb: breadcrumb(),
   combobox: comboboxScreen(),

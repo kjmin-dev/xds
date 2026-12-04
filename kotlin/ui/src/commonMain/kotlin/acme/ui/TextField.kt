@@ -2,6 +2,7 @@ package acme.ui
 
 import acme.tokens.Border
 import acme.tokens.Colors
+import acme.tokens.Focus
 import acme.tokens.Radius
 import acme.tokens.Space
 import acme.tokens.Typography
@@ -30,13 +31,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.maxTextLength
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -148,7 +156,8 @@ internal fun FieldFrame(
     val inset = ((sizes.controlMd - line) / 2).coerceAtLeast(0.dp)
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s1)) {
-        if (labelShown) FieldLabel(label, enabled)
+        // The input carries the label for a screen reader, which would otherwise hear it twice.
+        if (labelShown) FieldLabel(label, enabled, Modifier.clearAndSetSemantics {})
         BasicTextField(
             value = value,
             onValueChange = { next ->
@@ -163,6 +172,7 @@ internal fun FieldFrame(
             modifier = inputModifier.fillMaxWidth().semantics {
                 contentDescription = label
                 if (error != null) error(error)
+                if (maxLength != null) maxTextLength = maxLength
             },
             enabled = enabled,
             singleLine = !multiline,
@@ -259,9 +269,29 @@ internal fun Modifier.fieldBox(colors: Colors, shape: Shape, enabled: Boolean, f
         focused -> colors.fieldBorderFocus
         else -> colors.fieldBorder
     }
+    val focus = Focus
     return this
         .background(if (enabled) colors.fieldBackground else colors.backgroundDisabled, shape)
         .border(if (focused || invalid) Border.widthThick else Border.widthThin, outline, shape)
+        // An invalid field already has a thick danger border, so draw the outer focus ring when
+        // it is also focused so keyboard focus remains distinguishable (WCAG 2.4.7).
+        .then(
+            if (focused && invalid) {
+                Modifier.drawWithContent {
+                    drawContent()
+                    val width = focus.width.toPx()
+                    val outset = focus.offset.toPx() + width / 2
+                    val ring = shape.createOutline(
+                        Size(size.width + outset * 2, size.height + outset * 2),
+                        layoutDirection,
+                        this,
+                    )
+                    translate(-outset, -outset) { drawOutline(ring, colors.borderFocus, style = Stroke(width)) }
+                }
+            } else {
+                Modifier
+            },
+        )
 }
 
 /**

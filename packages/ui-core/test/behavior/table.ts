@@ -43,6 +43,8 @@ export function describeTable(mount: Mount) {
       await button.click();
       await expect.element(page.getByText("Sorted: moons ascending")).toBeVisible();
       await expect.element(header).toHaveAttribute("aria-sort", "ascending");
+      // WebKit does not focus a button on pointer click, so focus it explicitly before testing Enter.
+      (button.element() as HTMLElement).focus();
       await userEvent.keyboard("{Enter}");
       await expect.element(page.getByText("Sorted: moons descending")).toBeVisible();
       await expect.element(header).toHaveAttribute("aria-sort", "descending");

@@ -12,8 +12,8 @@ use gpui_kit::{
     StatefulInteractiveElement as _, StyleRefinement, Styled, Window, accesskit, div, px,
 };
 
+use crate::a11y::{NodeFlags, a11y_flags};
 use crate::controls::{IconSize, focus_handle, icon};
-use crate::date_picker::{NodeFlags, a11y_flags};
 use crate::direction::{Direction, DirectionalExt as _, direction};
 use crate::theme::{TypographyExt as _, color, palette, theme};
 
@@ -236,7 +236,8 @@ impl RenderOnce for Table {
             .columns
             .iter()
             .zip(&weights)
-            .map(|(column, &weight)| {
+            .enumerate()
+            .map(|(column_index, (column, &weight))| {
                 let direction = sort
                     .filter(|sort| sort.column == column.key)
                     .map(|sort| sort.direction);
@@ -293,7 +294,13 @@ impl RenderOnce for Table {
                 a11y_flags(
                     header
                         .id((self.id.clone(), format!("header-{}", column.key)))
-                        .role(Role::ColumnHeader),
+                        .role(Role::ColumnHeader)
+                        .aria_label(column.label.clone())
+                        .when(!column.sortable, |header| {
+                            header.aria_value(column.label.clone())
+                        })
+                        .aria_row_index(1)
+                        .aria_column_index(column_index + 1),
                     NodeFlags {
                         sort: direction.map(|direction| match direction {
                             SortDirection::Ascending => accesskit::SortDirection::Ascending,
@@ -313,44 +320,66 @@ impl RenderOnce for Table {
                 .border_t(px(t.border.width_thin))
                 .border_color(color(c.table_border))
         };
+        let column_count = self.columns.len();
         let body: Vec<AnyElement> = match &self.empty {
             Some(empty) if self.rows.is_empty() => vec![
                 divided()
                     .id((self.id.clone(), "empty"))
                     .role(Role::Row)
-                    .child(
+                    .child(a11y_flags(
                         cell(t, dir, false, 1.0)
                             .id((self.id.clone(), "empty-cell"))
                             .role(Role::Cell)
+                            .aria_label(empty.clone())
+                            .aria_value(empty.clone())
+                            .aria_row_index(2)
+                            .aria_column_index(1)
                             .justify_center()
                             .text_color(color(c.text_secondary))
                             .child(empty.clone()),
-                    )
+                        NodeFlags {
+                            column_span: (column_count > 0).then_some(column_count),
+                            ..NodeFlags::default()
+                        },
+                    ))
                     .into_any_element(),
             ],
             _ => self
                 .rows
                 .iter()
-                .map(|row| {
+                .enumerate()
+                .map(|(row_index, row)| {
                     divided()
                         .id((self.id.clone(), row.id.clone()))
                         .role(Role::Row)
-                        .children(self.columns.iter().zip(&weights).zip(&row.cells).map(
-                            |((column, &weight), text)| {
-                                cell(t, dir, column.end, weight)
-                                    .id((self.id.clone(), format!("{}-{}", row.id, column.key)))
-                                    .role(Role::Cell)
-                                    .child(text.clone())
-                            },
-                        ))
+                        .children(
+                            self.columns
+                                .iter()
+                                .zip(&weights)
+                                .zip(&row.cells)
+                                .enumerate()
+                                .map(|(column_index, ((column, &weight), text))| {
+                                    cell(t, dir, column.end, weight)
+                                        .id((self.id.clone(), format!("{}-{}", row.id, column.key)))
+                                        .role(Role::Cell)
+                                        .aria_label(text.clone())
+                                        .aria_value(text.clone())
+                                        .aria_row_index(row_index + 2)
+                                        .aria_column_index(column_index + 1)
+                                        .child(text.clone())
+                                }),
+                        )
                         .into_any_element()
                 })
                 .collect(),
         };
+        let row_count = 1 + body.len();
         let mut table = div()
             .id(self.id.clone())
             .role(Role::Table)
             .aria_label(self.label)
+            .aria_row_count(row_count)
+            .aria_column_count(column_count)
             .flex()
             .flex_col()
             .w_full()

@@ -12,9 +12,10 @@ use gpui_kit::{
     App, AppContext as _, Bounds, Context, ElementId, Entity, InteractiveElement as _, IntoElement,
     MouseButton, ParentElement as _, Pixels, Point, Refineable as _, RenderOnce, Role,
     ScrollHandle, SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled,
-    Subscription, Window, anchored, deferred, div, px,
+    Subscription, Window, accesskit, anchored, deferred, div, px,
 };
 
+use crate::a11y::a11y_live;
 use crate::components::{TextField, shadow};
 use crate::controls::{IconSize, Step, ValueHandler, icon, move_index};
 use crate::direction::{DirectionalExt as _, direction};
@@ -328,17 +329,19 @@ impl RenderOnce for Combobox {
                     }
                 })
                 .when(shown.is_empty(), |surface| {
-                    surface.child(
+                    surface.child(a11y_live(
                         div()
                             .id((self.id.clone(), "empty"))
                             .role(Role::Status)
                             .aria_label(empty_label.clone())
+                            .aria_value(empty_label.clone())
                             .px(px(t.space.s2))
                             .py(px(t.space.s2))
                             .typography(t.typography.detail)
                             .text_color(color(c.text_secondary))
                             .child(empty_label),
-                    )
+                        accesskit::Live::Polite,
+                    ))
                 })
                 .children(shown.iter().enumerate().map(|(row, index)| {
                     let option = &options[*index];
@@ -346,7 +349,7 @@ impl RenderOnce for Combobox {
                     let highlighted = active == Some(row);
                     let choose = choose.clone();
                     div()
-                        .id((self.id.clone(), row.to_string()))
+                        .id((self.id.clone(), format!("option-{}", option.value)))
                         .role(Role::ListBoxOption)
                         .aria_label(option.label.clone())
                         .when_some(option.description.clone(), |row, description| {
@@ -412,6 +415,7 @@ impl RenderOnce for Combobox {
         });
 
         let field_element = TextField::new(self.label.clone(), &input)
+            .role(Role::ComboBox)
             .when_some(self.description, TextField::description)
             .error(self.error)
             .disabled(self.disabled)

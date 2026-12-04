@@ -93,6 +93,8 @@ fun Card(
                             role = Role.Button,
                             onClick = onClick,
                         )
+                } else if (selected) {
+                    Modifier.semantics(mergeDescendants = true) { this.selected = true }
                 } else {
                     Modifier
                 },
@@ -116,7 +118,7 @@ fun Card(
             if (title != null || description != null || shownActions != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.s3)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.s0_5)) {
-                        if (title != null) Text(title, style = Typography.heading, tone = TextTone.Primary, heading = true)
+                        if (title != null) Text(title, style = Typography.heading, tone = TextTone.Primary, heading = onClick == null)
                         if (description != null) Text(description, style = Typography.detail, tone = TextTone.Secondary)
                     }
                     shownActions?.invoke()

@@ -28,15 +28,32 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 
 // The gap between the capsule's edge and the items.
 private val Inset: Dp
@@ -72,6 +89,10 @@ fun <T> TabBar(
 ) {
     val colors = LocalColors.current
     val sizes = LocalSizes.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val requesters = remember(items.size) { List(items.size) { FocusRequester() } }
+    var focusedIndex by remember(items.size) { mutableStateOf<Int?>(null) }
+    val selectedIndex = items.indexOfFirst { it.key == selected }.takeIf { it >= 0 }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -86,15 +107,44 @@ fun <T> TabBar(
                     .border(Border.widthThin, colors.tabBarBorder, CircleShape),
             )
             .padding(Inset)
-            .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)
-            .selectableGroup(),
+            .semantics {
+                if (label != null) contentDescription = label
+                collectionInfo = CollectionInfo(rowCount = 1, columnCount = items.size)
+            }
+            .selectableGroup()
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown || items.isEmpty()) return@onPreviewKeyEvent false
+                val step = when (event.key) {
+                    Key.DirectionRight -> if (rtl) FocusStep.Previous else FocusStep.Next
+                    Key.DirectionLeft -> if (rtl) FocusStep.Next else FocusStep.Previous
+                    Key.MoveHome -> FocusStep.First
+                    Key.MoveEnd -> FocusStep.Last
+                    else -> return@onPreviewKeyEvent false
+                }
+                val current = focusedIndex ?: selectedIndex
+                val next = moveIndex(current, items.size, step) ?: return@onPreviewKeyEvent false
+                focusedIndex = next
+                onSelect(items[next].key)
+                requesters[next].requestFocus()
+                true
+            },
     ) {
-        for (item in items) {
+        items.forEachIndexed { index, item ->
             TabBarItem(
                 item = item,
                 selected = item.key == selected,
                 surface = surface,
-                onClick = { onSelect(item.key) },
+                modifier = Modifier
+                    .focusRequester(requesters[index])
+                    .focusProperties { canFocus = index == (focusedIndex ?: selectedIndex ?: 0) }
+                    .onFocusChanged { if (it.isFocused) focusedIndex = index }
+                    .semantics {
+                        collectionItemInfo = CollectionItemInfo(rowIndex = 0, rowSpan = 1, columnIndex = index, columnSpan = 1)
+                    },
+                onClick = {
+                    focusedIndex = index
+                    onSelect(item.key)
+                },
             )
         }
     }
@@ -105,6 +155,7 @@ private fun <T> RowScope.TabBarItem(
     item: TabItem<T>,
     selected: Boolean,
     surface: Surface,
+    modifier: Modifier,
     onClick: () -> Unit,
 ) {
     val colors = LocalColors.current
@@ -126,7 +177,7 @@ private fun <T> RowScope.TabBarItem(
         else -> colors.tabBarText
     }
     Box(
-        modifier = Modifier
+        modifier = modifier
             .weight(1f)
             .fillMaxHeight()
             .focusRing(CircleShape)

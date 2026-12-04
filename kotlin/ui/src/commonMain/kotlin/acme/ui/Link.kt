@@ -134,15 +134,16 @@ fun Link(
     Box(
         modifier
             // The link inside the text is what takes focus: the ring is drawn around the whole
-            // of it, the icon too, as the focus ring of any control is.
-            .focusRing(RoundedCornerShape(Radius.sm))
+            // of it, the icon too, as the focus ring of any control is. `includeChildren` follows
+            // the child focus box Compose creates for the LinkAnnotation.
+            .focusRing(RoundedCornerShape(Radius.sm), includeChildren = true)
             .then(
                 if (enabled) {
                     // The link the text holds reports no hover or press of its own, and the icon
                     // must change color with the words, so both are noted here, on the way to it.
                     Modifier.hoverable(interactions).notePresses(interactions)
                 } else {
-                    Modifier.semantics { disabled() }
+                    Modifier.semantics(mergeDescendants = true) { disabled() }
                 },
             ),
     ) {

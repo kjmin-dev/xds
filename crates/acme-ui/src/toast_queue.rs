@@ -190,8 +190,12 @@ impl RenderOnce for ToastQueue {
             None
         };
         let on_close = self.on_close;
+        let toast_id: ElementId = match shown.as_ref() {
+            Some(toast) => (self.id, format!("toast-{}", toast.id)).into(),
+            None => (self.id, "toast").into(),
+        };
         let mut toast = Toast::new(
-            (self.id, "toast"),
+            toast_id,
             shown.as_ref().map_or_default(|toast| toast.message.clone()),
         )
         .open(open)

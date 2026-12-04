@@ -64,7 +64,14 @@
   });
 </script>
 
-<div {@attach showRegion} role="status" popover="manual" class={TOAST_PARTS.region}>
+<div
+  {@attach showRegion}
+  role="status"
+  aria-live="polite"
+  aria-atomic="true"
+  popover="manual"
+  class={TOAST_PARTS.region}
+>
   {#if open}
     <!-- Hover and focus only pause the timer; the action inside is a real button. -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->

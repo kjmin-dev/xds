@@ -59,6 +59,8 @@ export function Toast(props: ToastProps) {
     <div
       ref={(element) => (region = element)}
       role="status"
+      aria-live="polite"
+      aria-atomic="true"
       popover="manual"
       class={TOAST_PARTS.region}
     >

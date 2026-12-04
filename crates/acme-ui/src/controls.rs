@@ -29,11 +29,11 @@ use gpui_kit::{
     IntoElement, KeyDownEvent, Length, MouseButton, ObjectFit, ParentElement, Radians,
     Refineable as _, RenderOnce, Rgba, Role, SharedString, Stateful,
     StatefulInteractiveElement as _, StyleRefinement, Styled, StyledImage as _, Subscription,
-    Toggled, Window, div, img, percentage, point, px, relative,
+    Toggled, Window, accesskit, div, img, percentage, point, px, relative,
 };
 
+use crate::a11y::{NodeFlags, a11y_disabled, a11y_flags, a11y_live, caller_id};
 use crate::components::{ControlSize, field_label, shadow};
-use crate::date_picker::a11y_disabled;
 use crate::defaults::defaults;
 use crate::direction::{DirectionalExt as _, LineScroll, along_line, along_line_key, direction};
 use crate::overlays::described;
@@ -284,8 +284,12 @@ impl RadioGroup {
             .collect::<Vec<_>>();
 
         let on_change = self.on_change;
+        let invalid = self.error.is_some();
         let group = BaseRadioGroup::new(self.id.clone())
             .aria_label(self.label.clone())
+            .when_some(self.error.clone(), |group, error| {
+                group.aria_description(error)
+            })
             .flex()
             .flex_col()
             .items_start_in(dir)
@@ -299,6 +303,8 @@ impl RadioGroup {
                     let step = match along_line_key(&event.keystroke.key, dir) {
                         "up" | "left" => Step::Previous,
                         "down" | "right" => Step::Next,
+                        "home" => Step::First,
+                        "end" => Step::Last,
                         _ => return,
                     };
                     let current = handles.iter().position(|handle| handle.is_focused(window));
@@ -312,15 +318,27 @@ impl RadioGroup {
                     }
                 })
             });
+        let group = a11y_flags(
+            group.render(window, cx).into_element(),
+            NodeFlags {
+                disabled,
+                invalid,
+                ..NodeFlags::default()
+            },
+        );
         let error = self.error.map(|error| {
-            div()
-                .id((self.id.clone(), "error"))
-                // Read out when it appears.
-                .role(Role::Alert)
-                .aria_label(error.clone())
-                .typography(t.typography.detail)
-                .text_color(color(c.status_danger))
-                .child(error)
+            a11y_live(
+                div()
+                    .id((self.id.clone(), "error"))
+                    // Read out when it appears.
+                    .role(Role::Alert)
+                    .aria_label(error.clone())
+                    .aria_value(error.clone())
+                    .typography(t.typography.detail)
+                    .text_color(color(c.status_danger))
+                    .child(error),
+                accesskit::Live::Assertive,
+            )
         });
         div()
             .flex()
@@ -1285,7 +1303,7 @@ impl Avatar {
 }
 
 impl Avatar {
-    fn draw(self, _window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
+    fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
         let c = palette(cx);
         let size = self
@@ -1294,7 +1312,7 @@ impl Avatar {
             .unwrap_or_default();
         // GPUI reports an element to assistive technology only when it has an id.
         avatar_circle(size, self.ring, t, c)
-            .id((ElementId::CodeLocation(*self.caller), self.name.clone()))
+            .id(caller_id(self.caller, window, cx))
             .when(self.announced, |circle| {
                 circle.role(Role::Image).aria_label(self.name.clone())
             })
@@ -1558,22 +1576,22 @@ impl Spinner {
 }
 
 impl Spinner {
-    fn draw(self, _window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
+    fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
         let size = self
             .size
             .or_else(|| defaults(cx).spinner.size)
             .unwrap_or_default();
+        let live = self.label.is_some().then_some(accesskit::Live::Polite);
         let label = self.label;
         // GPUI Component's spinner takes no style, so the app's goes on a box around it. GPUI
         // reports an element to assistive technology only when it has an id and a role.
-        div()
-            .id((
-                ElementId::CodeLocation(*self.caller),
-                label.clone().unwrap_or_default(),
-            ))
+        let root = div()
+            .id(caller_id(self.caller, window, cx))
             .when_some(label, |root, label| {
-                root.role(Role::Status).aria_label(label)
+                root.role(Role::Status)
+                    .aria_label(label.clone())
+                    .aria_value(label)
             })
             .flex_none()
             .child(
@@ -1584,7 +1602,14 @@ impl Spinner {
                         SpinnerSize::Lg => t.pointer.spinner_lg,
                     }))
                     .when_some(self.color, |spinner, color| spinner.color(color)),
-            )
+            );
+        a11y_flags(
+            root,
+            NodeFlags {
+                live,
+                ..NodeFlags::default()
+            },
+        )
     }
 }
 
@@ -1642,17 +1667,14 @@ const fn progress(value: f32) -> f32 {
 }
 
 impl ProgressBar {
-    fn draw(self, _window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
+    fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
         let c = palette(cx);
         let value = progress(self.value);
         let label = self.label;
         // GPUI reports an element to assistive technology only when it has an id.
         div()
-            .id((
-                ElementId::CodeLocation(*self.caller),
-                label.clone().unwrap_or_default(),
-            ))
+            .id(caller_id(self.caller, window, cx))
             .role(Role::ProgressIndicator)
             .when_some(label, |bar, label| bar.aria_label(label))
             .aria_min_numeric_value(0.0)
@@ -2032,6 +2054,7 @@ pub struct ListRow {
     selected: bool,
     compact: bool,
     title_hidden: bool,
+    current_page: bool,
     on_click: Option<ClickHandler>,
 }
 
@@ -2049,6 +2072,7 @@ impl ListRow {
             selected: false,
             compact: false,
             title_hidden: false,
+            current_page: false,
             on_click: None,
         }
     }
@@ -2057,6 +2081,12 @@ impl ListRow {
     /// technology: a row of a collapsed sidebar.
     pub(crate) const fn title_hidden(mut self) -> Self {
         self.title_hidden = true;
+        self
+    }
+
+    /// Marks the row as the current page in a navigation landmark (for [`Sidebar`](crate::Sidebar)).
+    pub(crate) const fn current_page(mut self, current: bool) -> Self {
+        self.current_page = current;
         self
     }
 
@@ -2129,6 +2159,7 @@ impl RenderOnce for ListRow {
         } else {
             c.text_primary
         };
+        let interactive = self.on_click.is_some();
         let on_click = self.on_click.filter(|_| !self.disabled);
         let (min_height, padding, title_style, description_style) = if self.compact {
             let title = if self.selected {
@@ -2166,9 +2197,16 @@ impl RenderOnce for ListRow {
         let focused = focus.as_ref().is_some_and(|focus| focus.is_focused(window));
         let mut row = div()
             .id(self.id)
-            // With a role GPUI reports the row, and with it whether it is the selected one.
-            .role(Role::ListItem)
+            // Interactive rows are buttons per the component contract; static rows stay list items.
+            .role(if interactive {
+                Role::Button
+            } else {
+                Role::ListItem
+            })
             .aria_label(self.title.clone())
+            .when_some(self.description.clone(), |row, description| {
+                row.aria_description(description)
+            })
             .when(self.selected, |row| {
                 row.aria_selected(true)
                     .bg(color(c.list_row_background_selected))
@@ -2229,7 +2267,17 @@ impl RenderOnce for ListRow {
                     .on_click(move |event, window, cx| on_click(event, window, cx))
             })
             .when(focused, |row| row.focus_ring_style(window, cx));
-        described(a11y_disabled(row, self.disabled), cx)
+        described(
+            a11y_flags(
+                row,
+                NodeFlags {
+                    disabled: self.disabled,
+                    current: self.current_page.then_some(accesskit::AriaCurrent::Page),
+                    ..NodeFlags::default()
+                },
+            ),
+            cx,
+        )
     }
 }
 
@@ -2380,6 +2428,9 @@ impl Accordion {
                     .open(open)
                     .track_focus(&focus.tab_index(0).tab_stop(true))
                     .aria_label(item.title.clone())
+                    .when_some(item.description.clone(), |trigger, description| {
+                        trigger.aria_description(description)
+                    })
                     .flex()
                     .flex_row_in(dir)
                     .text_start_in(dir)
@@ -2581,7 +2632,7 @@ impl Styled for IconElement {
 }
 
 impl RenderOnce for IconElement {
-    fn render(mut self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let size = self
             .size
             .or_else(|| defaults(cx).icon.size)
@@ -2618,7 +2669,7 @@ impl RenderOnce for IconElement {
         // GPUI Component's icon takes no role, so a named one is held by an element that does,
         // which is then the root and takes the app's style.
         let mut root = div()
-            .id((ElementId::CodeLocation(*self.caller), label.clone()))
+            .id(caller_id(self.caller, window, cx))
             .role(Role::Image)
             .aria_label(label)
             .flex()

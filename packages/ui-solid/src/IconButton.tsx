@@ -43,6 +43,7 @@ export function IconButton(props: IconButtonProps) {
       style: props.style,
       disabled: props.disabled,
       "aria-disabled": props.loading ? "true" : undefined,
+      "aria-busy": props.loading ? "true" : undefined,
       "data-pending": props.loading ? "" : undefined,
       "aria-pressed": props.selected === undefined ? undefined : props.selected ? "true" : "false",
       "aria-label": props.label,

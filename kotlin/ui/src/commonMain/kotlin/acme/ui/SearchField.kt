@@ -10,6 +10,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.input.ImeAction
 
 /**
@@ -73,7 +78,16 @@ fun SearchField(
         multiline = false,
         rows = 1,
         maxLength = null,
-        inputModifier = Modifier.focusRequester(focus),
+        inputModifier = Modifier
+            .focusRequester(focus)
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown && event.key == Key.Escape && clearable) {
+                    onValueChange("")
+                    true
+                } else {
+                    false
+                }
+            },
         // The clear control sits as far from the end of the pill as from its top and bottom.
         endPadding = if (clearable) (sizes.controlMd - sizes.controlSm) / 2 else Space.s3,
     )

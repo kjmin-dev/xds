@@ -6,6 +6,7 @@
 
 #![forbid(unsafe_code)]
 
+mod a11y;
 #[cfg(test)]
 mod api_contract;
 mod breadcrumb;

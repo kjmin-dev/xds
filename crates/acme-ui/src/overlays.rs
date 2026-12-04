@@ -14,15 +14,15 @@
 //! a window opened with `gpui_kit::open_window` and `acme_ui::init`, which binds the keys of
 //! GPUI Base's dialog and popover.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use acme_tokens as tokens;
 use gpui_kit::base::animation::cubic_bezier;
 use gpui_kit::base::{
     Dialog as DialogHost, DialogBackdrop, DialogDescription, DialogPopup, DialogTitle,
-    ElementExt as _, Placement, Positioner, Tooltip as TooltipPopup,
+    ElementExt as _, FocusTrapElement as _, Placement, Positioner, Tooltip as TooltipPopup,
 };
 use gpui_kit::component::{
     Selectable, ThemeStyled as _,
@@ -39,9 +39,9 @@ use gpui_kit::{
     accesskit, anchored, canvas, deferred, div, point, px,
 };
 
+use crate::a11y::{NodeFlags, a11y_disabled, a11y_flags, a11y_live};
 use crate::components::{ControlSize, field_frame, field_label, field_note, field_outline, shadow};
 use crate::controls::{ClickHandler, IconSize, Step, ValueHandler, focus_handle, icon, move_index};
-use crate::date_picker::{NodeFlags, a11y_disabled, a11y_flags};
 use crate::direction::{Direction, DirectionalExt as _, direction};
 use crate::theme::{TypographyExt as _, color, palette, theme};
 
@@ -237,14 +237,20 @@ impl Selectable for MenuTrigger {
 
 impl RenderOnce for MenuTrigger {
     fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
-        div()
-            .id(self.id)
-            .role(Role::Group)
-            .aria_label(self.label)
-            .aria_expanded(self.open)
-            .flex()
-            .flex_none()
-            .children(self.element)
+        a11y_flags(
+            div()
+                .id(self.id)
+                .role(Role::Group)
+                .aria_label(self.label)
+                .aria_expanded(self.open)
+                .flex()
+                .flex_none()
+                .children(self.element),
+            NodeFlags {
+                has_popup: Some(accesskit::HasPopup::Menu),
+                ..NodeFlags::default()
+            },
+        )
     }
 }
 
@@ -297,7 +303,9 @@ fn menu_row(
         .when_some(item.description.clone(), |row, description| {
             row.aria_description(description)
         })
-        .when(item.selected, |row| row.aria_selected(true))
+        .when(role == Role::ListBoxOption || item.selected, |row| {
+            row.aria_selected(item.selected)
+        })
         .flex()
         .flex_row_in(dir)
         .text_start_in(dir)
@@ -362,13 +370,39 @@ fn menu_row(
 }
 
 impl Menu {
-    fn draw(self, _window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
+    fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
         let dir = direction(cx);
         let id = self.id.clone();
         let label = self.label.clone();
+        // Pre-create focus handles for enabled items so Popover can focus the first item on open,
+        // allowing arrow keys and typeahead to work immediately without an extra Tab press.
+        let handles: Vec<Option<(ElementId, FocusHandle)>> = self
+            .entries
+            .iter()
+            .enumerate()
+            .map(|(index, entry)| match entry {
+                MenuEntry::Item(_) => {
+                    let row_id: ElementId = (id.clone(), index.to_string()).into();
+                    let focus = focus_handle(&row_id, window, cx);
+                    Some((row_id, focus))
+                }
+                MenuEntry::Separator => None,
+            })
+            .collect();
+        let opening =
+            self.entries
+                .iter()
+                .zip(&handles)
+                .find_map(|(entry, slot)| match (entry, slot) {
+                    (MenuEntry::Item(item), Some((_, focus))) if !item.disabled => {
+                        Some(focus.clone())
+                    }
+                    _ => None,
+                });
         // The popover builds its content whenever it draws, so the entries are shared with it.
         let entries = Rc::new(self.entries);
+        let handles = Rc::new(handles);
         Popover::new(self.id)
             // The surface is drawn below, from the menu's own tokens.
             .appearance(false)
@@ -384,6 +418,7 @@ impl Menu {
             })
             .offset(px(t.space.s1))
             .default_open(self.default_open)
+            .when_some(opening, |popover, focus| popover.track_focus(&focus))
             .trigger(MenuTrigger {
                 id: (id.clone(), "trigger").into(),
                 label: self.label,
@@ -396,25 +431,24 @@ impl Menu {
                 let mut stops = Vec::new();
                 let rows = entries
                     .iter()
+                    .zip(handles.iter())
                     .enumerate()
-                    .map(|(index, entry)| match entry {
-                        MenuEntry::Item(item) => {
-                            let row_id: ElementId = (id.clone(), index.to_string()).into();
-                            let focus = focus_handle(&row_id, window, cx);
+                    .map(|(index, (entry, slot))| match (entry, slot) {
+                        (MenuEntry::Item(item), Some((row_id, focus))) => {
                             if !item.disabled {
-                                stops.push((index, focus.clone()));
+                                stops.push((index, focus.clone(), item.label.clone()));
                             }
                             menu_row(
-                                row_id,
+                                row_id.clone(),
                                 item,
                                 Role::MenuItem,
-                                focus,
+                                focus.clone(),
                                 Some(popover.clone()),
                                 window,
                                 cx,
                             )
                         }
-                        MenuEntry::Separator => div()
+                        _ => div()
                             .flex_none()
                             .my(px(t.space.s1))
                             .h(px(t.border.width_thin))
@@ -422,6 +456,7 @@ impl Menu {
                             .into_any_element(),
                     })
                     .collect::<Vec<_>>();
+                let trap = focus_handle(&(id.clone(), "trap").into(), window, cx);
                 menu_surface(
                     (id.clone(), "surface").into(),
                     Role::Menu,
@@ -429,8 +464,10 @@ impl Menu {
                     rows,
                     stops,
                     None,
+                    window,
                     cx,
                 )
+                .focus_trap((id.clone(), "trap"), &trap)
             })
     }
 }
@@ -450,20 +487,57 @@ impl RenderOnce for Menu {
     }
 }
 
+/// Rolling typeahead buffer for menus, selects, and time pickers.
+#[derive(Default)]
+struct Typeahead {
+    buffer: String,
+    at: Option<Instant>,
+}
+
+const TYPEAHEAD_TIMEOUT: Duration = Duration::from_millis(500);
+
+/// Finds the next stop matching `typed` (case-insensitive prefix) in `labels`, starting after
+/// `current` for single-character cycling or from `0` for multi-character prefixes.
+fn typeahead_match(labels: &[&str], current: Option<usize>, typed: &str) -> Option<usize> {
+    if labels.is_empty() || typed.is_empty() {
+        return None;
+    }
+    let prefix = typed.to_lowercase();
+    let start = if prefix.chars().count() == 1 {
+        current.map_or(0, |index| (index + 1) % labels.len())
+    } else {
+        0
+    };
+    (0..labels.len())
+        .map(|offset| (start + offset) % labels.len())
+        .find(|&index| labels[index].to_lowercase().starts_with(&prefix))
+}
+
 /// The surface of a menu and of a select's list. The arrow keys move between the rows that
-/// can be chosen, and Home and End go to the first and the last. `stops` are those rows, each
-/// with its place among the children, which is where `scroll` scrolls to bring it into view.
+/// can be chosen, Home and End go to the first and the last, and typing jumps to the matching
+/// row. `stops` are those rows, each with its place among the children and its label.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "shared by Menu and Select; a config struct would only repeat these parameters"
+)]
 fn menu_surface(
     id: ElementId,
     role: Role,
     label: SharedString,
     rows: Vec<AnyElement>,
-    stops: Vec<(usize, FocusHandle)>,
+    stops: Vec<(usize, FocusHandle, SharedString)>,
     scroll: Option<ScrollHandle>,
-    cx: &App,
+    window: &mut Window,
+    cx: &mut App,
 ) -> Stateful<Div> {
     let t = theme(cx);
     let c = palette(cx);
+    let typeahead = window
+        .use_keyed_state((id.clone(), "typeahead"), cx, |_, _| {
+            Rc::new(RefCell::new(Typeahead::default()))
+        })
+        .read(cx)
+        .clone();
     let surface = div()
         .id(id)
         .role(role)
@@ -485,26 +559,80 @@ fn menu_surface(
         None => surface,
     };
     surface.on_key_down(move |event: &KeyDownEvent, window, cx| {
-        if event.keystroke.modifiers.modified() {
+        let modifiers = &event.keystroke.modifiers;
+        if modifiers.control || modifiers.alt || modifiers.platform || modifiers.function {
             return;
         }
-        let step = match event.keystroke.key.as_str() {
-            "down" => Step::Next,
-            "up" => Step::Previous,
-            "home" => Step::First,
-            "end" => Step::Last,
-            _ => return,
-        };
-        let current = stops.iter().position(|(_, focus)| focus.is_focused(window));
-        let Some(next) = move_index(current, stops.len(), step) else {
+        let current = stops
+            .iter()
+            .position(|(_, focus, _)| focus.is_focused(window));
+        if !modifiers.shift {
+            let step = match event.keystroke.key.as_str() {
+                "down" => Some(Step::Next),
+                "up" => Some(Step::Previous),
+                "home" => Some(Step::First),
+                "end" => Some(Step::Last),
+                _ => None,
+            };
+            if let Some(step) = step {
+                let Some(next) = move_index(current, stops.len(), step) else {
+                    return;
+                };
+                cx.stop_propagation();
+                let (child, focus, _) = &stops[next];
+                if let Some(scroll) = &scroll {
+                    scroll.scroll_to_item(*child);
+                }
+                focus.focus(window, cx);
+                return;
+            }
+        }
+        // Single printable character typeahead (for example, typing the hour in TimePicker).
+        let typed = event
+            .keystroke
+            .key_char
+            .as_deref()
+            .unwrap_or(event.keystroke.key.as_str());
+        let mut chars = typed.chars();
+        let Some(ch) = chars.next() else {
             return;
         };
-        cx.stop_propagation();
-        let (child, focus) = &stops[next];
-        if let Some(scroll) = &scroll {
-            scroll.scroll_to_item(*child);
+        if chars.next().is_some() || ch.is_control() {
+            return;
         }
-        focus.focus(window, cx);
+        let now = Instant::now();
+        let mut state = typeahead.borrow_mut();
+        if state
+            .at
+            .is_none_or(|at| now.saturating_duration_since(at) > TYPEAHEAD_TIMEOUT)
+        {
+            state.buffer.clear();
+        }
+        // Leave leading Space to activate the focused option rather than starting typeahead.
+        if ch == ' ' && state.buffer.is_empty() {
+            return;
+        }
+        state.buffer.push(ch);
+        state.at = Some(now);
+        let labels: Vec<&str> = stops.iter().map(|(_, _, label)| label.as_ref()).collect();
+        let matched = typeahead_match(&labels, current, &state.buffer).or_else(|| {
+            // If extending the prefix found nothing, restart from this character alone.
+            if state.buffer.chars().count() > 1 {
+                state.buffer.clear();
+                state.buffer.push(ch);
+                typeahead_match(&labels, current, &state.buffer)
+            } else {
+                None
+            }
+        });
+        if let Some(next) = matched {
+            cx.stop_propagation();
+            let (child, focus, _) = &stops[next];
+            if let Some(scroll) = &scroll {
+                scroll.scroll_to_item(*child);
+            }
+            focus.focus(window, cx);
+        }
     })
 }
 
@@ -703,6 +831,7 @@ struct SelectField {
     label: SharedString,
     shown: Option<SharedString>,
     placeholder: Option<SharedString>,
+    note: Option<SharedString>,
     invalid: bool,
     disabled: bool,
     open: bool,
@@ -729,9 +858,10 @@ impl RenderOnce for SelectField {
         let radius = px(t.radius.md);
         let focus = focus_handle(&self.id, window, cx);
         let focused = !self.disabled && focus.is_focused(window);
+        let placeholder = self.placeholder;
         let (text, text_color) = match self.shown.clone() {
             Some(shown) => (shown, c.field_text),
-            None => (self.placeholder.unwrap_or_default(), c.field_placeholder),
+            None => (placeholder.clone().unwrap_or_default(), c.field_placeholder),
         };
         let frame = field_frame(self.invalid, self.disabled, focused, radius, window, cx)
             .id(self.id)
@@ -740,12 +870,14 @@ impl RenderOnce for SelectField {
             .aria_label(self.label)
             .aria_expanded(self.open)
             .when_some(self.shown, |frame, shown| frame.aria_value(shown))
+            .when_some(placeholder, |frame, placeholder| {
+                frame.aria_placeholder(placeholder)
+            })
+            .when_some(self.note, |frame, note| frame.aria_description(note))
             .when(!self.disabled, |frame| {
-                frame
-                    .track_focus(&focus.tab_index(0).tab_stop(true))
-                    // A click opens the list, which takes the focus, so the box does not take
-                    // it first and show a ring when the list closes.
-                    .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
+                // Take focus on mouse press before the list opens so Popover restores focus back
+                // to the field when the list closes, matching DateField and web Select.
+                frame.track_focus(&focus.tab_index(0).tab_stop(true))
             })
             .items_center()
             .gap(px(t.space.s2))
@@ -772,7 +904,15 @@ impl RenderOnce for SelectField {
             radius,
             t,
             c,
-            a11y_disabled(frame, self.disabled),
+            a11y_flags(
+                frame,
+                NodeFlags {
+                    disabled: self.disabled,
+                    invalid: self.invalid,
+                    has_popup: Some(accesskit::HasPopup::Listbox),
+                    ..NodeFlags::default()
+                },
+            ),
         )
         .w_full()
         .on_prepaint(move |bounds, window, _| {
@@ -829,11 +969,13 @@ impl Select {
             })
             .read(cx)
             .clone();
+        let note_id: ElementId = (self.id.clone(), "note").into();
         let field = SelectField {
             id: (self.id.clone(), "field").into(),
             label: self.label.clone(),
             shown,
             placeholder: self.placeholder,
+            note: self.error.clone().or_else(|| self.description.clone()),
             invalid: self.error.is_some(),
             disabled: self.disabled,
             open: false,
@@ -917,7 +1059,7 @@ impl Select {
                         .zip(&rows)
                         .enumerate()
                         .map(|(index, (item, (row_id, focus)))| {
-                            stops.push((index, focus.clone()));
+                            stops.push((index, focus.clone(), item.label.clone()));
                             menu_row(
                                 row_id.clone(),
                                 &item,
@@ -932,6 +1074,7 @@ impl Select {
                         .collect::<Vec<_>>();
                     let inset = t.space.s1 + t.border.width_thin;
                     let width = width.get();
+                    let trap = focus_handle(&(id.clone(), "trap").into(), window, cx);
                     let list = menu_surface(
                         (id.clone(), "list").into(),
                         Role::ListBox,
@@ -939,11 +1082,13 @@ impl Select {
                         list,
                         stops,
                         Some(scroll.clone()),
+                        window,
                         cx,
                     )
                     .max_h(px(t.pointer.list_row_compact * SELECT_ROWS + inset * 2.0))
                     // As wide as the field, once the field has been laid out.
-                    .when(width > Pixels::ZERO, |list| list.min_w(width).w(width));
+                    .when(width > Pixels::ZERO, |list| list.min_w(width).w(width))
+                    .focus_trap((id.clone(), "trap"), &trap);
                     // The list shows only so many rows, and a row cut off at its edge is the one
                     // hint that there are more. The scrollbar says how many and where it is.
                     div()
@@ -966,7 +1111,7 @@ impl Select {
             .w_full()
             .child(field_label(self.label, self.disabled, t, c))
             .child(control)
-            .children(field_note(self.error, self.description, t, c))
+            .children(field_note(note_id, self.error, self.description, t, c))
     }
 }
 
@@ -1133,10 +1278,16 @@ impl Dialog {
                         .pr(gutter)
                         .overflow_y_scroll()
                         .track_scroll(&scroll)
-                        .children(
-                            self.description
-                                .map(|description| DialogDescription::new().child(description)),
-                        )
+                        .children(self.description.map(|description| {
+                            DialogDescription::new().child(
+                                div()
+                                    .id((self.id.clone(), "description"))
+                                    .role(Role::Label)
+                                    .aria_label(description.clone())
+                                    .aria_value(description.clone())
+                                    .child(description),
+                            )
+                        }))
                         .children(self.body),
                 )
                 .vertical_scrollbar(&scroll)
@@ -1162,7 +1313,15 @@ impl Dialog {
                     .flex_none()
                     .typography(t.typography.title)
                     .text_color(color(c.dialog_title))
-                    .child(self.title.clone()),
+                    .child(
+                        div()
+                            .id((self.id.clone(), "title"))
+                            .role(Role::Heading)
+                            .aria_level(2)
+                            .aria_label(self.title.clone())
+                            .aria_value(self.title.clone())
+                            .child(self.title.clone()),
+                    ),
             )
             .children(body)
             .when(!self.actions.is_empty(), |popup| {
@@ -1365,6 +1524,7 @@ impl Toast {
             // A status: read out when it appears, without taking the focus.
             .role(Role::Status)
             .aria_label(self.message.clone())
+            .aria_value(self.message.clone())
             // What the toast covers is the toast's; the rest of the window stays in reach.
             .occlude()
             .flex()
@@ -1389,13 +1549,17 @@ impl Toast {
         // An overlay takes the app's style on its surface.
         let mut surface = surface;
         surface.style().refine(&self.style);
-        let surface = surface.with_animation(entrance_id, entrance(t), |surface, fade| {
-            surface
-                // Up into place by `space.2`.
-                .top(px(t.space.s2 * (1.0 - fade)))
-                .opacity(fade)
-                .shadow(fading_shadow(t.shadow.raised, fade))
-        });
+        let surface = a11y_live(surface, accesskit::Live::Polite).with_animation(
+            entrance_id,
+            entrance(t),
+            |surface, fade| {
+                surface
+                    // Up into place by `space.2`.
+                    .top(px(t.space.s2 * (1.0 - fade)))
+                    .opacity(fade)
+                    .shadow(fading_shadow(t.shadow.raised, fade))
+            },
+        );
         let viewport = window.viewport_size();
         deferred(
             anchored().position(point(px(0.0), px(0.0))).child(
@@ -1557,6 +1721,11 @@ impl<E: Element> Element for Described<E> {
 
     fn write_a11y_info(&self, node: &mut accesskit::Node) {
         self.inner.write_a11y_info(node);
+        // Skip duplicating a tooltip that merely repeats the control's own label (as in a
+        // collapsed sidebar rail).
+        if node.label() == Some(self.description.as_ref()) {
+            return;
+        }
         // After a description of the control's own, as the web joins the elements
         // `aria-describedby` names.
         let description = match node.description() {
@@ -1720,6 +1889,10 @@ impl Tooltip {
         let visible = visible || self.pinned;
 
         let popup_id: ElementId = (self.id.clone(), "popup").into();
+        let tip_text: SharedString = match &self.shortcut {
+            Some(shortcut) => format!("{} {shortcut}", self.label).into(),
+            None => self.label.clone(),
+        };
         let wrapper = div()
             .id(self.id)
             .track_focus(&focus)
@@ -1759,10 +1932,7 @@ impl Tooltip {
                 }
             })
             .child(Describing {
-                description: match &self.shortcut {
-                    Some(shortcut) => format!("{} {shortcut}", self.label).into(),
-                    None => self.label.clone(),
-                },
+                description: tip_text.clone(),
                 child: self.child,
             })
             .on_prepaint({
@@ -1812,13 +1982,21 @@ impl Tooltip {
             })
             .offset(gap)
             .margin(gap)
-            .child(popup);
+            .child(a11y_flags(
+                popup.render(window, cx).into_element(),
+                NodeFlags {
+                    label: Some(tip_text.clone()),
+                    value: Some(tip_text),
+                    ..NodeFlags::default()
+                },
+            ));
         // Escape hides the tooltip wherever the focus is, so it is heard at the window.
         let escape = canvas(|_, _, _| {}, {
             let state = state.downgrade();
             move |_, (), window, _| {
                 window.on_key_event(move |event: &KeyDownEvent, phase, _, cx| {
                     if phase == DispatchPhase::Capture && event.keystroke.key == "escape" {
+                        cx.stop_propagation();
                         let _ = state.update(cx, |state, cx| {
                             state.dismissed = true;
                             cx.notify();

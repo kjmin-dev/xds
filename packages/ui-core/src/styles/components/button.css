@@ -234,4 +234,12 @@
       0 0 0 var(--acme-focus-offset) var(--acme-color-background-base),
       0 0 0 calc(var(--acme-focus-width) + var(--acme-focus-offset)) var(--acme-color-border-focus);
   }
+
+  /* Forced colors drop box-shadow, so keyboard focus falls back to a system outline. */
+  @media (forced-colors: active) {
+    .acme-button:focus-visible {
+      outline: var(--acme-focus-width) solid Highlight;
+      outline-offset: var(--acme-focus-offset);
+    }
+  }
 }

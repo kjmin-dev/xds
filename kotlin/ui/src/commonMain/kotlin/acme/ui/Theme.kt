@@ -241,7 +241,7 @@ internal fun TextStyle.resolved(color: Color): TextStyle = copy(color = color, l
  * the modifier that makes the control pressable.
  */
 @Composable
-internal fun Modifier.focusRing(shape: Shape): Modifier {
+internal fun Modifier.focusRing(shape: Shape, includeChildren: Boolean = false): Modifier {
     val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     val color = LocalColors.current.borderFocus
     val focus = Focus
@@ -257,7 +257,7 @@ internal fun Modifier.focusRing(shape: Shape): Modifier {
                 }
             }
         }
-        .onFocusChanged { visible = it.isFocused && !press.underWay }
+        .onFocusChanged { visible = (if (includeChildren) it.hasFocus else it.isFocused) && !press.underWay }
         .drawWithContent {
             drawContent()
             if (!visible || !keyboard) return@drawWithContent

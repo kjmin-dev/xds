@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
 import { COUNTRY_PLACEHOLDER } from "../scenarios/select.ts";
-import { changesBehind, isFocused, selectField, wait } from "./helpers.ts";
+import { changesBehind, holdsFocus, isFocused, selectField, tab, wait } from "./helpers.ts";
 
 export function describeSelect(mount: Mount) {
   describe("Select", () => {
@@ -30,11 +30,13 @@ export function describeSelect(mount: Mount) {
       await mount("select");
       const country = selectField("Country");
       await expect.element(country).toHaveTextContent(COUNTRY_PLACEHOLDER);
-      await userEvent.tab();
-      await userEvent.tab();
+      await tab();
+      await tab();
       await expect.element(country).toHaveFocus();
       await userEvent.keyboard("{ArrowDown}");
-      await expect.element(page.getByRole("listbox")).toBeVisible();
+      const list = page.getByRole("listbox");
+      await expect.element(list).toBeVisible();
+      await expect.poll(() => holdsFocus(list)).toBe(true);
       await userEvent.keyboard("j");
       await expect.poll(() => isFocused(page.getByRole("option", { name: "Japan" }))).toBe(true);
       await userEvent.keyboard("{Enter}");
@@ -71,7 +73,9 @@ export function describeSelect(mount: Mount) {
       await mount("select");
       const days = selectField("Reminder days");
       await days.click();
-      await expect.element(page.getByRole("listbox")).toBeVisible();
+      const list = page.getByRole("listbox");
+      await expect.element(list).toBeVisible();
+      await expect.poll(() => holdsFocus(list)).toBe(true);
       await userEvent.keyboard("w");
       await expect
         .poll(() => isFocused(page.getByRole("option", { name: "Wednesday" })))

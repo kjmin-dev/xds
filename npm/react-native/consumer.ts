@@ -275,6 +275,7 @@ async function bareConsumer(
   manifest.dependencies = {
     ...manifest.dependencies,
     [NAME]: `file:${tarball}`,
+    "react-native-gesture-handler": PEERS["react-native-gesture-handler"].slice(1),
     "react-native-safe-area-context": PEERS["react-native-safe-area-context"].slice(1),
     "react-native-svg": PEERS["react-native-svg"].slice(1),
   };

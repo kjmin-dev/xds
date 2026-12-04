@@ -7,7 +7,7 @@ import { colors } from "@acme/tokens";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, test } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { commands, page, userEvent } from "vitest/browser";
 import type { NativeDemoName } from "../src/demos/native-names.ts";
 import { NativeDemo } from "../src/demos/native.tsx";
 
@@ -149,31 +149,16 @@ describe("BottomSheet", () => {
   });
 });
 
-/**
- * A mouse drag straight down from the middle of `element`, slowly enough not to be a flick.
- * react-native-web reads mouse events on the document to build the touches React Native's
- * responders get.
- */
+/** A mouse drag straight down from the middle of `element` (`dragDown` in vitest.config.ts). */
 async function drag(element: Element, distance: number) {
   const box = element.getBoundingClientRect();
-  const x = box.left + box.width / 2;
-  const y = box.top + box.height / 2;
-  const mouse = (type: string, target: EventTarget, dy: number) =>
-    target.dispatchEvent(
-      new MouseEvent(type, {
-        bubbles: true,
-        cancelable: true,
-        clientX: x,
-        clientY: y + dy,
-        buttons: 1,
-      }),
-    );
-  mouse("mousedown", element, 0);
-  for (let step = 1; step <= 10; step++) {
-    await new Promise((resolve) => setTimeout(resolve, 30));
-    mouse("mousemove", document, (distance * step) / 10);
+  await commands.dragDown(box.left + box.width / 2, box.top + box.height / 2, distance);
+}
+
+declare module "vitest/browser" {
+  interface BrowserCommands {
+    dragDown: (x: number, y: number, distance: number) => Promise<void>;
   }
-  mouse("mouseup", document, distance);
 }
 
 /** `#rrggbb` as getComputedStyle writes it. */

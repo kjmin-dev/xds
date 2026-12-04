@@ -9,16 +9,15 @@ import {
   useState,
 } from "react";
 import {
-  FlatList,
   Pressable,
-  ScrollView,
   type StyleProp,
   StyleSheet,
   useWindowDimensions,
   View,
   type ViewStyle,
 } from "react-native";
-import { BottomSheet, useListDrags } from "./BottomSheet.tsx";
+import { FlatList, ScrollView } from "react-native-gesture-handler";
+import { BottomSheet, useSheetList } from "./BottomSheet.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
 import { useLatest } from "./motion.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
@@ -156,14 +155,15 @@ export function MenuList<Row>({
   const styles = useStyles();
   const { height } = useWindowDimensions();
   const rowHeight = useControl().listRow;
-  const list = useRef({ viewport: 0, content: 0 });
   const listRef = useRef<FlatList<Row>>(null);
   // No row is lower than a list row, so more rows than fill the screen scroll for certain, in a
   // list exactly half the screen tall. That is known before any row is measured, so the sheet
   // has its height from its first frame.
   const long = rows.length * rowHeight > height;
-  const keep = useListDrags(() => long || list.current.content > list.current.viewport + 1);
   const first = startAt === undefined ? 0 : Math.max(0, Math.min(startAt - 2, rows.length - 1));
+  // A drag down on the list at its top moves the sheet; anywhere else it scrolls the list. A list
+  // that opens on a row further down is not at its top.
+  const sheetList = useSheetList(first > 0);
   if (long) {
     return (
       <FlatList
@@ -171,7 +171,7 @@ export function MenuList<Row>({
         accessibilityLabel={label}
         data={rows}
         keyExtractor={rowKey}
-        renderItem={({ item, index }) => <View {...keep}>{renderRow(item, index)}</View>}
+        renderItem={({ item, index }) => renderRow(item, index)}
         // Enough rows to fill the list as it opens, and a few screens of them around those in
         // sight from then on.
         initialNumToRender={Math.ceil(height / 2 / rowHeight) + 2}
@@ -186,6 +186,7 @@ export function MenuList<Row>({
         ref={listRef}
         windowSize={5}
         style={[styles.items, { height: height / 2 }]}
+        {...sheetList}
       />
     );
   }
@@ -199,18 +200,11 @@ export function MenuList<Row>({
       alwaysBounceVertical={false}
       contentOffset={{ x: 0, y: first * rowHeight }}
       style={[styles.items, { maxHeight: height / 2 }]}
-      onLayout={(event) => {
-        list.current.viewport = event.nativeEvent.layout.height;
-      }}
-      onContentSizeChange={(_, contentHeight) => {
-        list.current.content = contentHeight;
-      }}
+      {...sheetList}
     >
-      <View {...keep}>
-        {rows.map((row, index) => (
-          <Fragment key={rowKey(row, index)}>{renderRow(row, index)}</Fragment>
-        ))}
-      </View>
+      {rows.map((row, index) => (
+        <Fragment key={rowKey(row, index)}>{renderRow(row, index)}</Fragment>
+      ))}
     </ScrollView>
   );
 }

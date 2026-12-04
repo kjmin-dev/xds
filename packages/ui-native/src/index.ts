@@ -7,7 +7,12 @@ export { Avatar, type AvatarSize } from "./Avatar.tsx";
 export { AvatarStack, type AvatarStackPerson, type AvatarStackProps } from "./AvatarStack.tsx";
 export { Badge, type BadgeTone } from "./Badge.tsx";
 export { Banner, type BannerTone } from "./Banner.tsx";
-export { BottomSheet, type BottomSheetProps } from "./BottomSheet.tsx";
+export {
+  BottomSheet,
+  type BottomSheetProps,
+  type SheetListProps,
+  useSheetList,
+} from "./BottomSheet.tsx";
 export { Breadcrumb, type BreadcrumbItem, type BreadcrumbProps } from "./Breadcrumb.tsx";
 export { Pagination, type PaginationProps } from "./Pagination.tsx";
 export { Popover, type PopoverProps } from "./Popover.tsx";

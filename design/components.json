@@ -4376,6 +4376,13 @@
           ],
           "kind": "system",
           "note": "On iOS 26 and later, the content sits inside a system Liquid Glass view when transparency is allowed. Earlier iOS and Android 33 or later can blur the marked backdrop. Power saving, accessibility settings, low-memory Android devices and an unmarked backdrop use the opaque fallback."
+        },
+        {
+          "clients": [
+            "mobile-react-native"
+          ],
+          "kind": "adapts",
+          "note": "A list that scrolls in the sheet is joined to the sheet's drag when the app draws it with Gesture Handler's `ScrollView` or `FlatList` and spreads `useSheetList()` on it, as the sheets of Select, Menu and DateRangePicker do: a drag down from its top moves the sheet, and any other drag on it scrolls it. React Native's own `ScrollView` is not joined: on Android a drag down that starts on it moves the sheet even while it is scrolled. Compose and Flutter hand the sheet what any scrolling list leaves of a drag."
         }
       ],
       "a2ui": {

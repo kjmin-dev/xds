@@ -99,3 +99,24 @@ test("every .claude/rules/ reference in AGENTS.md resolves to an existing rule f
     );
   }
 });
+
+test(".claude/settings.json hooks point to existing repository scripts", async () => {
+  const raw = await readFile(join(root, ".claude/settings.json"), "utf8");
+  const settings = JSON.parse(raw) as {
+    hooks?: Record<string, { hooks?: { type?: string; command?: string }[] }[]>;
+  };
+  const preToolUse = settings.hooks?.PreToolUse ?? [];
+  assert.ok(preToolUse.length > 0, ".claude/settings.json should declare PreToolUse hooks");
+
+  for (const group of preToolUse) {
+    for (const hook of group.hooks ?? []) {
+      assert.equal(hook.type, "command");
+      const match = /tools\/repo\/src\/[a-z0-9._-]+\.ts/.exec(hook.command ?? "");
+      assert.ok(match?.[0], `hook command must reference a tools/repo/src script: ${hook.command}`);
+      await assert.doesNotReject(
+        access(join(root, match[0])),
+        `hook script does not exist: ${match[0]}`,
+      );
+    }
+  }
+});

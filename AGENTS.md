@@ -61,18 +61,19 @@ When a PR also updates rules, batch edits to `AGENTS.md` or `.claude/rules/` at 
 
 ## Commands
 
-Prefer the fast scoped checks (`check:affected`, `check:js:changed`) during inner-loop iteration to stay fast and avoid LLM prompt-cache TTL expiry; run broader or consumer checks once implementation settles.
+Prefer the fast scoped checks (`check:affected`, `check:js:changed`) during inner-loop iteration to stay fast and avoid LLM prompt-cache TTL expiry; both automatically switch to compact one-line `PASS` output under coding agents (`-- --verbose` restores streaming, `-- --budget 240` stops before a 5-minute TTL boundary). Avoid blocking shell polling loops (`until`/`while ... sleep`) and unpaginated full reads of large files—`.claude/settings.json` enforces these guardrails in Claude Code.
 
 | Task | Command |
 | --- | --- |
-| Run only checks affected by local changes (fast inner loop; `-- --libraries` adds consumer checks, `-- --dry-run` previews) | `mise run check:affected` |
+| Run only checks affected by local changes (`-- --libraries`, `-- --fast-js`, `-- --quiet\|--verbose`, `-- --budget <sec>`, `-- --dry-run`) | `mise run check:affected` |
 | Fast JS loop for changed packages only (format, type-aware lint, typecheck, tests) | `mise run check:js:changed` |
+| Audit local agent logs for prompt-cache hit rates and miss causes (`-- --days <n>`, `-- --json`) | `mise run audit:cache` |
 | Run all CI checks | `mise run check` |
 | See which CI jobs a change runs, and why | `node tools/ci/src/affected.ts --base main` |
 | Run only the libraries' consumer checks as CI does, without an emulator or iOS | `mise run check:libraries` |
 | Rehearse a release on GitHub without publishing | `gh workflow run release.yml --ref <branch>` |
 | Regenerate or verify generated token/catalog/README files | `mise run tokens`, `mise run check:generated` |
-| Verify `AGENTS.md` size cap and `.claude/rules/` index | `mise run check:agents` |
+| Verify `AGENTS.md` size cap, `.claude/rules/` index, and `.claude/settings.json` hooks | `mise run check:agents` |
 | Regenerate & stage generated files after conflict resolution | `mise run resolve` (`-- --no-goldens` skips Docker goldens) |
 | Enable `git rerere` in this clone (once) | `mise run setup` |
 | Check or sort keep-sorted lists, or format everything | `mise run check:sorted`, `mise run fmt` |

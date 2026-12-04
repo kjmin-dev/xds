@@ -237,13 +237,17 @@ run = [
 # @endif
 # @if template
 [tasks."check:affected"]
-description = "Run only the local checks reachable from the current branch and working tree (-- --libraries adds consumer checks, -- --fast-js narrows JS checks, -- --dry-run previews)"
+description = "Run only the local checks reachable from the current branch and working tree (-- --libraries adds consumer checks, -- --fast-js narrows JS checks, -- --quiet|--verbose controls output, -- --budget <sec> stops before TTL expiry, -- --dry-run previews)"
 run = "node tools/ci/src/check-affected.ts"
 
 [tasks."check:js:changed"]
 description = "Fast JS loop: format-check, type-aware lint, typecheck, and test only changed packages and their dependents"
 depends = ["install"]
 run = "node tools/ci/src/check-affected.ts --js-changed"
+
+[tasks."audit:cache"]
+description = "Audit local Claude Code, Antigravity, and Codex logs for prompt-cache hit rate and miss root causes (-- --days <n>, -- --json)"
+run = "node tools/repo/src/cache-audit.ts"
 
 [tasks."check:cli"]
 description = "Lint and test the xds CLI on its own (check:rust covers it too; CI runs this on macOS and Windows)"

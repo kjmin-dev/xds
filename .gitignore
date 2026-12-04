@@ -29,6 +29,10 @@ mise.*.local.toml
 # Wrangler's local state, which names the Cloudflare account, and its file of local secrets
 .wrangler/
 .dev.vars*
+
+# Local coding-agent overrides that stay machine-specific
+.claude/settings.local.json
+.codex/
 # @endif
 
 # @if desktop-electron

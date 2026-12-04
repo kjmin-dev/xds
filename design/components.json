@@ -103,6 +103,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/sections.dart",
           "symbol": "Accordion"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Accordion.swift",
+          "symbol": "AcmeAccordion"
         }
       },
       "differences": [
@@ -110,10 +114,11 @@
           "clients": [
             "mobile-react-native",
             "dart-flutter",
-            "kotlin-compose"
+            "kotlin-compose",
+            "ios-swiftui"
           ],
           "kind": "adapts",
-          "note": "The body of a closed item is not drawn until the item opens. React Native keeps it drawn once it has, so what is in it keeps its state from the first opening on, and an accordion of many items costs only those that were opened. Compose draws it only while the item is open or moving, and Flutter only while it is open, so what is in it starts again each time. The web clients draw every body from the start and hide it, which lets the browser's find in page open it."
+          "note": "The body of a closed item is not drawn until the item opens. React Native keeps it drawn once it has, so what is in it keeps its state from the first opening on, and an accordion of many items costs only those that were opened. Compose draws it only while the item is open or moving, and Flutter and SwiftUI only while it is open, so what is in it starts again each time. The web clients draw every body from the start and hide it, which lets the browser's find in page open it."
         }
       ],
       "a2ui": {
@@ -222,6 +227,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/avatars.dart",
           "symbol": "Avatar"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Avatar.swift",
+          "symbol": "AcmeAvatar"
         }
       },
       "a2ui": {
@@ -313,6 +322,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/avatars.dart",
           "symbol": "AvatarStack"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/AvatarStack.swift",
+          "symbol": "AcmeAvatarStack"
         }
       },
       "a2ui": {
@@ -370,7 +383,8 @@
               "mobile-react-native": "label",
               "kotlin-compose": "label",
               "dart-flutter": "label",
-              "desktop-gpui": "label"
+              "desktop-gpui": "label",
+              "ios-swiftui": "label"
             }
           },
           "tone": {
@@ -422,6 +436,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/badges.dart",
           "symbol": "Badge"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Badge.swift",
+          "symbol": "AcmeBadge"
         }
       },
       "a2ui": {
@@ -461,7 +479,8 @@
             "names": {
               "kotlin-compose": "message",
               "dart-flutter": "message",
-              "desktop-gpui": "message"
+              "desktop-gpui": "message",
+              "ios-swiftui": "message"
             }
           },
           "tone": {
@@ -520,6 +539,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/badges.dart",
           "symbol": "Banner"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Banner.swift",
+          "symbol": "AcmeBanner"
         }
       },
       "differences": [
@@ -645,6 +668,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/modals.dart",
           "symbol": "BottomSheet"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/BottomSheet.swift",
+          "symbol": "AcmeBottomSheet"
         }
       },
       "differences": [
@@ -668,7 +695,8 @@
           "option": "closeLabel",
           "clients": [
             "mobile-react-native",
-            "dart-flutter"
+            "dart-flutter",
+            "ios-swiftui"
           ],
           "kind": "only",
           "note": "Overrides the sheet's close action label per instance. Compose takes its close label from `LocalLabels`."
@@ -680,6 +708,15 @@
           ],
           "kind": "only",
           "note": "Allows the sheet to grow taller for multi-month calendars such as DateRangePicker."
+        },
+        {
+          "option": "surface",
+          "value": "glass",
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "system",
+          "note": "Uses UIKit UIBlurEffect with the glass tint, highlight, border, and shadow tokens rather than a custom blur sigma and saturation filter, and falls back to glass.fallback when Reduce Transparency, Increase Contrast, or Low Power Mode is enabled."
         }
       ],
       "a2ui": {
@@ -755,6 +792,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/breadcrumb.dart",
           "symbol": "Breadcrumb"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Breadcrumb.swift",
+          "symbol": "AcmeBreadcrumb"
         }
       },
       "differences": [
@@ -812,7 +853,8 @@
               "mobile-react-native": "label",
               "kotlin-compose": "label",
               "dart-flutter": "label",
-              "desktop-gpui": "label"
+              "desktop-gpui": "label",
+              "ios-swiftui": "label"
             }
           },
           "variant": {
@@ -857,7 +899,10 @@
         },
         "events": {
           "onPress": {
-            "type": "() => void"
+            "type": "() => void",
+            "names": {
+              "ios-swiftui": "action"
+            }
           }
         }
       },
@@ -909,6 +954,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/button.dart",
           "symbol": "Button"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Button.swift",
+          "symbol": "AcmeButton"
         }
       },
       "differences": [
@@ -933,7 +982,8 @@
             "web-svelte",
             "mobile-react-native",
             "kotlin-compose",
-            "dart-flutter"
+            "dart-flutter",
+            "ios-swiftui"
           ],
           "kind": "only",
           "note": "Stretches the button across its container. In GPUI, call `.w_full()` from `Styled` on the button."
@@ -1078,6 +1128,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/cards.dart",
           "symbol": "Card"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Card.swift",
+          "symbol": "AcmeCard"
         }
       },
       "a2ui": {
@@ -1116,7 +1170,8 @@
             "web-svelte",
             "mobile-react-native",
             "kotlin-compose",
-            "dart-flutter"
+            "dart-flutter",
+            "ios-swiftui"
           ],
           "kind": "only",
           "note": "Header title slot inside the card. In GPUI, add title elements directly as children of `card(cx)`."
@@ -1130,7 +1185,8 @@
             "web-svelte",
             "mobile-react-native",
             "kotlin-compose",
-            "dart-flutter"
+            "dart-flutter",
+            "ios-swiftui"
           ],
           "kind": "only",
           "note": "Header description slot inside the card. In GPUI, add description elements directly as children of `card(cx)`."
@@ -1144,7 +1200,8 @@
             "web-svelte",
             "mobile-react-native",
             "kotlin-compose",
-            "dart-flutter"
+            "dart-flutter",
+            "ios-swiftui"
           ],
           "kind": "only",
           "note": "Header actions slot inside the card. In GPUI, add action buttons directly as children of `card(cx)`."
@@ -1158,7 +1215,8 @@
             "web-svelte",
             "mobile-react-native",
             "kotlin-compose",
-            "dart-flutter"
+            "dart-flutter",
+            "ios-swiftui"
           ],
           "kind": "only",
           "note": "Removes internal card padding for edge-to-edge lists. In GPUI, chain `.p(px(0.0)).gap(px(0.0)).overflow_hidden()` on `card(cx)`."
@@ -1258,6 +1316,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/choices.dart",
           "symbol": "Checkbox"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Checkbox.swift",
+          "symbol": "AcmeCheckbox"
         }
       },
       "differences": [
@@ -1284,7 +1346,8 @@
             "web-svelte",
             "mobile-react-native",
             "kotlin-compose",
-            "dart-flutter"
+            "dart-flutter",
+            "ios-swiftui"
           ],
           "kind": "only",
           "note": "Shows a dash in place of the check and is reported as mixed, whatever `checked` is; a press still reports the opposite of `checked`, and the app clears it. GPUI's `checkbox` is GPUI Component's checkbox, which has no mixed state to draw or report."
@@ -1366,7 +1429,10 @@
         },
         "events": {
           "onPress": {
-            "type": "() => void"
+            "type": "() => void",
+            "names": {
+              "ios-swiftui": "action"
+            }
           }
         }
       },
@@ -1414,6 +1480,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/choices.dart",
           "symbol": "Chip"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Chip.swift",
+          "symbol": "AcmeChip"
         }
       },
       "a2ui": {
@@ -1495,6 +1565,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/choices.dart",
           "symbol": "ChipBar"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/ChipBar.swift",
+          "symbol": "AcmeChipBar"
         }
       },
       "a2ui": {
@@ -1616,6 +1690,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/menus.dart",
           "symbol": "Combobox"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Combobox.swift",
+          "symbol": "AcmeCombobox"
         }
       },
       "differences": [
@@ -1781,6 +1859,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/badges.dart",
           "symbol": "CountBadge"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/CountBadge.swift",
+          "symbol": "AcmeCountBadge"
         }
       },
       "a2ui": {
@@ -1864,6 +1946,9 @@
           },
           "defaultOpen": {
             "type": "boolean"
+          },
+          "today": {
+            "type": "date"
           }
         },
         "events": {
@@ -1916,6 +2001,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/calendars.dart",
           "symbol": "DatePicker"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/DatePicker.swift",
+          "symbol": "AcmeDatePicker"
         }
       },
       "differences": [
@@ -1958,6 +2047,14 @@
           ],
           "kind": "only",
           "note": "Starts with the calendar sheet open for previews and screenshot captures."
+        },
+        {
+          "option": "today",
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "only",
+          "note": "Overrides the current date highlighted in the calendar grid for deterministic previews and tests."
         }
       ],
       "a2ui": {
@@ -2086,6 +2183,9 @@
           },
           "defaultOpen": {
             "type": "boolean"
+          },
+          "today": {
+            "type": "date"
           }
         },
         "events": {
@@ -2138,6 +2238,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/calendars.dart",
           "symbol": "DateRangePicker"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/DateRangePicker.swift",
+          "symbol": "AcmeDateRangePicker"
         }
       },
       "differences": [
@@ -2156,7 +2260,8 @@
           "clients": [
             "mobile-react-native",
             "dart-flutter",
-            "kotlin-compose"
+            "kotlin-compose",
+            "ios-swiftui"
           ],
           "kind": "only",
           "note": "Names the button at the bottom of the touch sheet that closes it; `Done` unless it is given. The popup has no such button."
@@ -2212,6 +2317,14 @@
           ],
           "kind": "only",
           "note": "Starts with the range-calendar sheet open for previews and screenshot captures."
+        },
+        {
+          "option": "today",
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "only",
+          "note": "Overrides the current date highlighted in the calendar grid for deterministic previews and tests."
         }
       ],
       "a2ui": {
@@ -2368,6 +2481,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/modals.dart",
           "symbol": "Dialog"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Dialog.swift",
+          "symbol": "AcmeDialog"
         }
       },
       "differences": [
@@ -2460,6 +2577,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/indicators.dart",
           "symbol": "Divider"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Divider.swift",
+          "symbol": "AcmeDivider"
         }
       },
       "a2ui": {
@@ -2534,6 +2655,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/sections.dart",
           "symbol": "EmptyState"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/EmptyState.swift",
+          "symbol": "AcmeEmptyState"
         }
       },
       "a2ui": {
@@ -2642,6 +2767,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/icon.dart",
           "symbol": "Icon"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Icon.swift",
+          "symbol": "AcmeIcon"
         }
       },
       "a2ui": {
@@ -2662,7 +2791,8 @@
           "clients": [
             "mobile-react-native",
             "kotlin-compose",
-            "dart-flutter"
+            "dart-flutter",
+            "ios-swiftui"
           ],
           "kind": "only",
           "note": "Explicit stroke/fill color override on native clients. On the web and GPUI, `Icon` inherits the surrounding text color."
@@ -2673,7 +2803,8 @@
             "mobile-react-native",
             "kotlin-compose",
             "dart-flutter",
-            "desktop-gpui"
+            "desktop-gpui",
+            "ios-swiftui"
           ],
           "kind": "only",
           "note": "Mirrors directional arrows and chevrons in right-to-left layouts on native clients."
@@ -2744,7 +2875,10 @@
         },
         "events": {
           "onPress": {
-            "type": "() => void"
+            "type": "() => void",
+            "names": {
+              "ios-swiftui": "action"
+            }
           }
         }
       },
@@ -2795,6 +2929,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/button.dart",
           "symbol": "IconButton"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/IconButton.swift",
+          "symbol": "AcmeIconButton"
         }
       },
       "differences": [
@@ -2861,7 +2999,10 @@
         },
         "events": {
           "onPress": {
-            "type": "() => void"
+            "type": "() => void",
+            "names": {
+              "ios-swiftui": "action"
+            }
           }
         }
       },
@@ -2907,6 +3048,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/link.dart",
           "symbol": "Link"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Link.swift",
+          "symbol": "AcmeLink"
         }
       },
       "differences": [
@@ -2919,7 +3064,8 @@
             "web-svelte",
             "desktop-gpui",
             "mobile-react-native",
-            "kotlin-compose"
+            "kotlin-compose",
+            "ios-swiftui"
           ],
           "kind": "only",
           "note": "The link opens `href` itself: the browser follows it, and the other clients hand it to the system (`cx.open_url`, `Linking.openURL`, `LocalUriHandler`). Flutter has no way to open an address without a plugin, so a Flutter link only calls `onPress`, where the app opens it."
@@ -3045,6 +3191,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/cards.dart",
           "symbol": "ListRow"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/ListRow.swift",
+          "symbol": "AcmeListRow"
         }
       },
       "a2ui": {
@@ -3178,6 +3328,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/cards.dart",
           "symbol": "MediaCard"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/MediaCard.swift",
+          "symbol": "AcmeMediaCard"
         }
       },
       "a2ui": {
@@ -3315,6 +3469,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/menus.dart",
           "symbol": "Menu"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Menu.swift",
+          "symbol": "AcmeMenu"
         }
       },
       "differences": [
@@ -3484,6 +3642,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/pagination.dart",
           "symbol": "Pagination"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Pagination.swift",
+          "symbol": "AcmePagination"
         }
       },
       "a2ui": {
@@ -3613,6 +3775,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/popover.dart",
           "symbol": "Popover"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Popover.swift",
+          "symbol": "AcmePopover"
         }
       },
       "differences": [
@@ -3725,6 +3891,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/indicators.dart",
           "symbol": "ProgressBar"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/ProgressBar.swift",
+          "symbol": "AcmeProgressBar"
         }
       },
       "a2ui": {
@@ -3830,6 +4000,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/choices.dart",
           "symbol": "RadioGroup"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/RadioGroup.swift",
+          "symbol": "AcmeRadioGroup"
         }
       },
       "a2ui": {
@@ -3937,6 +4111,9 @@
           },
           "state": {
             "type": "Entity<InputState>"
+          },
+          "autoFocus": {
+            "type": "boolean"
           }
         },
         "events": {
@@ -3989,6 +4166,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/fields.dart",
           "symbol": "SearchField"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/SearchField.swift",
+          "symbol": "AcmeSearchField"
         }
       },
       "a2ui": {
@@ -4023,7 +4204,8 @@
             "web-react",
             "web-solid",
             "web-vue",
-            "web-svelte"
+            "web-svelte",
+            "ios-swiftui"
           ],
           "kind": "only",
           "note": "The native `readonly` attribute: the query can be selected and copied but not changed, and the clear control is not shown."
@@ -4037,7 +4219,8 @@
             "web-svelte",
             "mobile-react-native",
             "kotlin-compose",
-            "dart-flutter"
+            "dart-flutter",
+            "ios-swiftui"
           ],
           "kind": "only",
           "note": "Current query string. GPUI binds the field to a GPUI Component `Entity<InputState>` via `state` instead."
@@ -4051,7 +4234,8 @@
             "web-svelte",
             "mobile-react-native",
             "kotlin-compose",
-            "dart-flutter"
+            "dart-flutter",
+            "ios-swiftui"
           ],
           "kind": "only",
           "note": "Called as the query changes. GPUI observes changes on the `Entity<InputState>` passed to `state`."
@@ -4065,7 +4249,8 @@
             "web-svelte",
             "mobile-react-native",
             "kotlin-compose",
-            "dart-flutter"
+            "dart-flutter",
+            "ios-swiftui"
           ],
           "kind": "only",
           "note": "Placeholder text shown while empty. GPUI configures placeholder text on its `InputState`."
@@ -4088,6 +4273,14 @@
           ],
           "kind": "only",
           "note": "Initial query for an uncontrolled web search field, restored on form reset."
+        },
+        {
+          "option": "autoFocus",
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "only",
+          "note": "Focuses the underlying UITextField when the search field mounts."
         }
       ]
     },
@@ -4162,6 +4355,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/sections.dart",
           "symbol": "SectionHeader"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/SectionHeader.swift",
+          "symbol": "AcmeSectionHeader"
         }
       },
       "a2ui": {
@@ -4301,6 +4498,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/choices.dart",
           "symbol": "SegmentedControl"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/SegmentedControl.swift",
+          "symbol": "AcmeSegmentedControl"
         }
       },
       "a2ui": {
@@ -4463,6 +4664,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/menus.dart",
           "symbol": "Select"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Select.swift",
+          "symbol": "AcmeSelect"
         }
       },
       "differences": [
@@ -4761,6 +4966,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/indicators.dart",
           "symbol": "Skeleton"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Skeleton.swift",
+          "symbol": "AcmeSkeleton"
         }
       },
       "a2ui": {
@@ -4865,6 +5074,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/slider.dart",
           "symbol": "Slider"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Slider.swift",
+          "symbol": "AcmeSlider"
         }
       },
       "differences": [
@@ -5001,6 +5214,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/indicators.dart",
           "symbol": "Spinner"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Spinner.swift",
+          "symbol": "AcmeSpinner"
         }
       },
       "differences": [
@@ -5017,7 +5234,8 @@
           "option": "color",
           "clients": [
             "dart-flutter",
-            "desktop-gpui"
+            "desktop-gpui",
+            "ios-swiftui"
           ],
           "kind": "only",
           "note": "Overrides the spinner color (used when drawing a spinner inside a colored surface such as a primary button)."
@@ -5118,6 +5336,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/choices.dart",
           "symbol": "Switch"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Switch.swift",
+          "symbol": "AcmeSwitch"
         }
       },
       "differences": [
@@ -5235,6 +5457,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/navigation.dart",
           "symbol": "TabBar"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/TabBar.swift",
+          "symbol": "AcmeTabBar"
         }
       },
       "differences": [
@@ -5255,6 +5481,15 @@
           ],
           "kind": "only",
           "note": "Accessible landmark name for the tab bar in Compose and Flutter."
+        },
+        {
+          "option": "surface",
+          "value": "glass",
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "system",
+          "note": "Uses UIKit UIBlurEffect with the glass tint, highlight, border, and shadow tokens rather than a custom blur sigma and saturation filter, and falls back to glass.fallback when Reduce Transparency, Increase Contrast, or Low Power Mode is enabled."
         }
       ],
       "a2ui": {
@@ -5349,6 +5584,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/table.dart",
           "symbol": "Table"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Table.swift",
+          "symbol": "AcmeTable"
         }
       },
       "differences": [
@@ -5357,7 +5596,8 @@
           "clients": [
             "mobile-react-native",
             "kotlin-compose",
-            "dart-flutter"
+            "dart-flutter",
+            "ios-swiftui"
           ],
           "kind": "only",
           "note": "With `descendingLabel`: the words said after the name of the column the rows are sorted by, where the platform's accessibility has no property for a column's order. The browser says the order of a header cell with `aria-sort`, and GPUI with AccessKit's sort direction, each in the system's own words, so they take neither."
@@ -5377,7 +5617,8 @@
           "clients": [
             "mobile-react-native",
             "kotlin-compose",
-            "dart-flutter"
+            "dart-flutter",
+            "ios-swiftui"
           ],
           "kind": "only",
           "note": "Announces descending sort order on touch platforms where accessibility has no `aria-sort` property (paired with `ascendingLabel`)."
@@ -5545,6 +5786,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/choices.dart",
           "symbol": "Tabs"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Tabs.swift",
+          "symbol": "AcmeTabs"
         }
       },
       "a2ui": {
@@ -5627,7 +5872,8 @@
             "names": {
               "kotlin-compose": "text",
               "dart-flutter": "text",
-              "desktop-gpui": "content"
+              "desktop-gpui": "content",
+              "ios-swiftui": "text"
             }
           },
           "variant": {
@@ -5648,14 +5894,18 @@
           "maxLines": {
             "type": "number",
             "names": {
-              "mobile-react-native": "numberOfLines"
+              "mobile-react-native": "numberOfLines",
+              "ios-swiftui": "lineLimit"
             }
           },
           "level": {
             "type": "number"
           },
           "align": {
-            "type": "TextAlign"
+            "type": "TextAlign",
+            "names": {
+              "ios-swiftui": "alignment"
+            }
           }
         },
         "events": {}
@@ -5699,6 +5949,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/text.dart",
           "symbol": "Text"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Text.swift",
+          "symbol": "AcmeText"
         }
       },
       "differences": [
@@ -5736,7 +5990,8 @@
           "clients": [
             "mobile-react-native",
             "kotlin-compose",
-            "dart-flutter"
+            "dart-flutter",
+            "ios-swiftui"
           ],
           "kind": "only",
           "note": "Truncates text with an ellipsis after this many lines (`numberOfLines` in React Native)."
@@ -5752,7 +6007,8 @@
         {
           "option": "align",
           "clients": [
-            "dart-flutter"
+            "dart-flutter",
+            "ios-swiftui"
           ],
           "kind": "only",
           "note": "Text alignment override in Flutter."
@@ -5871,6 +6127,9 @@
           },
           "keyboardOptions": {
             "type": "KeyboardOptions"
+          },
+          "traits": {
+            "type": "TextInputTraits"
           }
         },
         "events": {
@@ -5924,6 +6183,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/fields.dart",
           "symbol": "TextField"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/TextField.swift",
+          "symbol": "AcmeTextField"
         }
       },
       "differences": [
@@ -5940,7 +6203,8 @@
             "web-react",
             "web-solid",
             "web-vue",
-            "web-svelte"
+            "web-svelte",
+            "ios-swiftui"
           ],
           "kind": "only",
           "note": "The native `readonly` attribute: the text can be selected and copied but not changed, takes the focus, and is submitted with a form."
@@ -5961,7 +6225,8 @@
             "web-svelte",
             "mobile-react-native",
             "kotlin-compose",
-            "dart-flutter"
+            "dart-flutter",
+            "ios-swiftui"
           ],
           "kind": "only",
           "note": "Current text value. GPUI binds the field to a GPUI Component `Entity<InputState>` or `Entity<TextareaState>` via `state` instead."
@@ -5975,7 +6240,8 @@
             "web-svelte",
             "mobile-react-native",
             "kotlin-compose",
-            "dart-flutter"
+            "dart-flutter",
+            "ios-swiftui"
           ],
           "kind": "only",
           "note": "Called when the text changes. GPUI observes changes on the `Entity` passed to `state`."
@@ -5989,7 +6255,8 @@
             "web-svelte",
             "mobile-react-native",
             "kotlin-compose",
-            "dart-flutter"
+            "dart-flutter",
+            "ios-swiftui"
           ],
           "kind": "only",
           "note": "Placeholder text shown while empty. GPUI configures placeholder text on its `InputState`."
@@ -6142,10 +6409,19 @@
           "clients": [
             "mobile-react-native",
             "kotlin-compose",
-            "dart-flutter"
+            "dart-flutter",
+            "ios-swiftui"
           ],
           "kind": "only",
           "note": "Called when the user triggers the keyboard's submit/done action on touch clients."
+        },
+        {
+          "option": "traits",
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "only",
+          "note": "UIKit keyboard, autocapitalization, autocorrection, content type, return key, and secure-entry configuration."
         }
       ],
       "a2ui": {
@@ -6267,6 +6543,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/cards.dart",
           "symbol": "Thumbnail"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Thumbnail.swift",
+          "symbol": "AcmeThumbnail"
         }
       },
       "a2ui": {
@@ -6401,6 +6681,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/menus.dart",
           "symbol": "TimePicker"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/TimePicker.swift",
+          "symbol": "AcmeTimePicker"
         }
       },
       "differences": [
@@ -6588,6 +6872,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/modals.dart",
           "symbol": "Toast"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Toast.swift",
+          "symbol": "AcmeToast"
         }
       },
       "a2ui": {
@@ -6657,6 +6945,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/toast_queue.dart",
           "symbol": "ToastQueue"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/ToastQueue.swift",
+          "symbol": "AcmeToastQueue"
         }
       },
       "differences": [
@@ -6816,6 +7108,10 @@
         "dart-flutter": {
           "source": "flutter/ui/lib/src/navigation.dart",
           "symbol": "TopBar"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/TopBar.swift",
+          "symbol": "AcmeTopBar"
         }
       },
       "differences": [
@@ -6827,6 +7123,15 @@
           ],
           "kind": "system",
           "note": "On iOS 26 and later, the content sits inside a system Liquid Glass view when transparency is allowed. Earlier iOS and Android 33 or later can blur the marked backdrop. Power saving, accessibility settings, low-memory Android devices and an unmarked backdrop use the opaque fallback."
+        },
+        {
+          "option": "surface",
+          "value": "glass",
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "system",
+          "note": "Uses UIKit UIBlurEffect with the glass tint, highlight, border, and shadow tokens rather than a custom blur sigma and saturation filter, and falls back to glass.fallback when Reduce Transparency, Increase Contrast, or Low Power Mode is enabled."
         }
       ],
       "a2ui": {

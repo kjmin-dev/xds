@@ -1,0 +1,93 @@
+import SwiftUI
+
+/// Time-of-day picker opening selectable step intervals as full list rows in a bottom sheet.
+public struct AcmeTimePicker: View {
+    private let label: String?
+    @Binding private var value: TimeOfDay?
+    private let minTime: TimeOfDay
+    private let maxTime: TimeOfDay
+    private let step: Int
+    private let placeholder: String
+    private let description: String?
+    private let error: String?
+    private let disabled: Bool
+
+    @State private var isOpen = false
+    @Environment(\.acmeTheme) private var theme
+
+    public init(
+        label: String? = nil,
+        value: Binding<TimeOfDay?>,
+        min: TimeOfDay = TimeOfDay(hour: 0, minute: 0),
+        max: TimeOfDay = TimeOfDay(hour: 23, minute: 59),
+        step: Int = 30,
+        placeholder: String = "Choose a time",
+        description: String? = nil,
+        error: String? = nil,
+        disabled: Bool = false
+    ) {
+        self.label = label
+        self._value = value
+        self.minTime = min
+        self.maxTime = max
+        self.step = Swift.max(1, step)
+        self.placeholder = placeholder
+        self.description = description
+        self.error = error
+        self.disabled = disabled
+    }
+
+    private var times: [TimeOfDay] {
+        TimeOfDay.steps(min: minTime, max: maxTime, step: step)
+    }
+
+    public var body: some View {
+        PickerTriggerField(
+            label: label,
+            displayText: value?.formatted12,
+            placeholder: placeholder,
+            description: description,
+            error: error,
+            disabled: disabled,
+            trailingIcon: .clock
+        ) {
+            isOpen = true
+        }
+        .background(
+            AcmeBottomSheet(open: $isOpen, title: label ?? placeholder) {
+                ScrollViewReader { proxy in
+                    ScrollView(.vertical) {
+                        LazyVStack(spacing: 0) {
+                            ForEach(times) { time in
+                                let selected = time == value
+                                AcmeListRow(
+                                    title: time.formatted12,
+                                    selected: selected,
+                                    onPress: {
+                                        value = time
+                                        isOpen = false
+                                    }
+                                ) {
+                                    if selected {
+                                        AcmeIcon(
+                                            .check,
+                                            size: .sm,
+                                            color: theme.colors.accentDefault
+                                        )
+                                    }
+                                }
+                                .id(time.id)
+                            }
+                        }
+                    }
+                    .frame(maxHeight: 340)
+                    .onAppear {
+                        if let current = value {
+                            proxy.scrollTo(current.id, anchor: .center)
+                        }
+                    }
+                }
+            }
+        )
+    }
+}

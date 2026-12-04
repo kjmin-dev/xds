@@ -1,0 +1,86 @@
+import AcmeUI
+import SwiftUI
+
+public struct FieldsSection: View {
+    @Environment(\.acmeTheme) private var theme
+    @State private var name = "Kyoungjun"
+    @State private var invalid = "bad@"
+    @State private var notes = "Multiline note with token chrome."
+    @State private var search = "SwiftUI"
+    @State private var selectedCountry: String? = "kr"
+    @State private var selectedTags: Set<String> = ["ios", "swift"]
+    @State private var comboValue: String? = "seoul"
+    @State private var pickedDate: CalendarDate? = previewReferenceDate
+    @State private var pickedRange: CalendarDateRange? = CalendarDateRange(
+        start: previewReferenceDate,
+        end: CalendarDate(year: 2026, month: 12, day: 19)
+    )
+    @State private var pickedTime: TimeOfDay? = TimeOfDay(hour: 10, minute: 30)
+
+    public init() {}
+
+    public var body: some View {
+        PreviewSection("Fields & Pickers", description: "Text inputs and touch sheet pickers.") {
+            VStack(alignment: .leading, spacing: theme.space.s3) {
+                AcmeTextField(
+                    label: "Display name",
+                    value: $name,
+                    placeholder: "Enter name",
+                    description: "Shown on your profile.",
+                    maxLength: 32
+                )
+                AcmeTextField(
+                    label: "Email",
+                    value: $invalid,
+                    placeholder: "you@example.com",
+                    error: "Enter a valid email address."
+                )
+                AcmeTextField(
+                    label: "Read only",
+                    value: .constant("xds-1.3.0"),
+                    readOnly: true
+                )
+                AcmeTextField(
+                    label: "Notes",
+                    value: $notes,
+                    placeholder: "Add notes",
+                    multiline: true,
+                    rows: 3
+                )
+                AcmeSearchField(label: "Search", value: $search, placeholder: "Search components")
+
+                AcmeSelect(
+                    label: "Country",
+                    options: [
+                        SelectOption(value: "kr", label: "South Korea"),
+                        SelectOption(value: "jp", label: "Japan"),
+                        SelectOption(value: "us", label: "United States"),
+                    ],
+                    value: $selectedCountry
+                )
+                AcmeSelect(
+                    label: "Platforms",
+                    options: [
+                        SelectOption(value: "ios", label: "iOS"),
+                        SelectOption(value: "swift", label: "SwiftUI"),
+                        SelectOption(value: "uikit", label: "UIKit"),
+                    ],
+                    values: $selectedTags
+                )
+                AcmeCombobox(
+                    label: "City",
+                    options: [
+                        SelectOption(value: "seoul", label: "Seoul"),
+                        SelectOption(value: "busan", label: "Busan"),
+                        SelectOption(value: "tokyo", label: "Tokyo"),
+                        SelectOption(value: "sanfrancisco", label: "San Francisco"),
+                    ],
+                    value: $comboValue
+                )
+                AcmeDatePicker(label: "Release date", value: $pickedDate, today: previewReferenceDate)
+                AcmeDateRangePicker(label: "Sprint window", value: $pickedRange, today: previewReferenceDate)
+                AcmeTimePicker(label: "Standup time", value: $pickedTime)
+            }
+        }
+    }
+}

@@ -43,7 +43,7 @@ pub struct ExportArgs {
     pub(crate) name: Option<String>,
     /// What to write: a stylesheet for the web, a Kotlin file for the Compose components, a
     /// TypeScript module for the React Native components, a Rust file for the GPUI components,
-    /// or a Dart file for the Flutter components
+    /// a Dart file for the Flutter components, or a Swift file for the `SwiftUI` components
     #[arg(long, value_enum, default_value_t = Format::Css)]
     pub(crate) format: Format,
     /// The Kotlin file's package, with `--format compose` [default: `<prefix>.themes`]
@@ -70,6 +70,8 @@ pub enum Format {
     Gpui,
     /// A Dart file with the theme as a constant for the Flutter theme widget
     Flutter,
+    /// A Swift file with the theme as a constant for the `SwiftUI` theme wrapper
+    Swift,
 }
 
 impl Format {
@@ -81,6 +83,7 @@ impl Format {
             Self::ReactNative => "react-native",
             Self::Gpui => "gpui",
             Self::Flutter => "flutter",
+            Self::Swift => "swift",
         }
     }
 
@@ -92,6 +95,7 @@ impl Format {
             Self::ReactNative => "typescript",
             Self::Gpui => "rust",
             Self::Flutter => "dart",
+            Self::Swift => "swift",
         }
     }
 }
@@ -290,12 +294,15 @@ pub fn export(args: &ExportArgs, out: Out) -> Result<Value> {
     // The Flutter library's token types, which its package also exports: the published one's,
     // or the project's.
     let dart_tokens = format!("package:{prefix}_ui/tokens.dart");
+    // The Swift library's module, which exports the token types: `XdsUI` or `<Title>UI`.
+    let swift_module = format!("{title}UI");
     let (first, second) = match args.format {
         Format::Css => (prefix.as_str(), layer.as_str()),
         Format::Compose => (package.as_str(), tokens.as_str()),
         Format::ReactNative => (module.as_str(), ""),
         Format::Gpui => (rust_tokens.as_str(), ""),
         Format::Flutter => (dart_tokens.as_str(), ""),
+        Format::Swift => (swift_module.as_str(), ""),
     };
     let version = env!("CARGO_PKG_VERSION");
     let output = checker.run(
@@ -357,7 +364,7 @@ pub fn export(args: &ExportArgs, out: Out) -> Result<Value> {
                     path.display(),
                     value = rust_value(&name),
                 ),
-                Format::Flutter => say!(
+                Format::Flutter | Format::Swift => say!(
                     out,
                     "Wrote {}: pass {value} to {title}Theme(theme: {value}) to apply it.",
                     path.display(),

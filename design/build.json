@@ -5,6 +5,7 @@
     "typescript": "packages/tokens/src/generated/tokens.ts",
     "rust": "crates/acme-tokens/src/generated.rs",
     "kotlin": "kotlin/ui/src/commonMain/kotlin/acme/tokens/Tokens.kt",
-    "dart": "flutter/ui/lib/src/tokens/tokens.g.dart"
+    "dart": "flutter/ui/lib/src/tokens/tokens.g.dart",
+    "swift": "swift/ui/Sources/AcmeUI/Tokens/Tokens.swift"
   }
 }

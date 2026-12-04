@@ -20,6 +20,7 @@
 | `mobile-react-native` | iOS, Android | React Native, Expo | `packages/ui-native` | `apps/mobile` |
 | `kotlin-compose` | Android, iOS, 데스크톱 | Kotlin Multiplatform, Compose Multiplatform | `kotlin/ui` | `kotlin/androidApp`, `kotlin/iosApp`, `kotlin/desktopApp` |
 | `dart-flutter` | Android, iOS | Dart, Flutter widgets | `flutter/ui` | `flutter/app` |
+| `ios-swiftui` | iOS | Swift, SwiftUI, UIKit | `swift/ui` | `swift/app` |
 
 웹 클라이언트들은 한 프로젝트에 함께 넣을 수 있습니다. 각각 디렉터리, 포트, `mise` 별칭이 따로 있습니다. `packages/ui-core`에는 웹 라이브러리들이 함께 쓰는 것(prop 타입, 클래스 레시피, 스타일시트)이 있어서, 프레임워크별 라이브러리는 컴포넌트만 더하고 웹 클라이언트들은 같은 모습과 동작을 가집니다.
 
@@ -104,7 +105,7 @@ JSON 출력 형식과 종료 코드에 대한 자세한 내용은 [CLI 문서](d
 
 - `design/tokens`에는 DTCG 형식의 디자인 토큰이 들어 있습니다. 컬러 팔레트, 라이트·다크 모드 시맨틱 컬러, 컴포넌트 전용 컬러, 타이포그래피 역할, 여백, 모서리 반경, 모션, 그림자, 포인터 및 터치 입력 환경별 컨트롤 크기를 정의합니다.
 - `design/themes`에는 `indigo`(기본값), `ocean`, `forest`, `sunset`, `plum` 다섯 가지 컬러 테마가 있습니다. 각 테마는 강조색(accent) 단계와 무채색(neutral) 단계로 구성되며, 모든 테마가 전체 명암비 검사를 통과합니다.
-- `tools/design-build`는 토큰을 CSS 커스텀 프로퍼티, Tailwind 테마, TypeScript 상수, Rust 상수, Compose 값, Dart 상수로 컴파일합니다. 외부 의존성 없이 Node만으로 실행되며, 색상 조합의 명암비가 WCAG 기준에 미달하면 빌드가 실패합니다.
+- `tools/design-build`는 토큰을 CSS 커스텀 프로퍼티, Tailwind 테마, TypeScript 상수, Rust 상수, Compose 값, Dart 상수, Swift 상수로 컴파일합니다. 외부 의존성 없이 Node만으로 실행되며, 색상 조합의 명암비가 WCAG 기준에 미달하면 빌드가 실패합니다.
 - 모든 클라이언트는 동일한 이름과 옵션을 가진 컴포넌트를 구현합니다: <!-- components: written by `mise run tokens` from design/components.json -->
   Accordion,
   Avatar,

@@ -6,6 +6,7 @@
 //   node src/export-theme.ts <project> <file> <cli version> <name> react-native <module>
 //   node src/export-theme.ts <project> <file> <cli version> <name> gpui <tokens path>
 //   node src/export-theme.ts <project> <file> <cli version> <name> flutter <tokens library>
+//   node src/export-theme.ts <project> <file> <cli version> <name> swift <tokens module>
 //
 // `css` writes a stylesheet for the web; `compose` a Kotlin file with the theme as a value for
 // the Compose components; `react-native` a TypeScript module with the theme as a value for the
@@ -21,6 +22,7 @@ import {
   emitDartTheme,
   emitKotlinTheme,
   emitRustTheme,
+  emitSwiftTheme,
   emitThemeCss,
   emitTypeScriptTheme,
 } from "./emit.ts";
@@ -65,6 +67,9 @@ function emit(model: Model, source: string, input: unknown): string {
     case "flutter":
       if (!first) throw new Error("expected the library of the token types");
       return emitDartTheme(model, { name: name ?? "", source, tokensLibrary: first });
+    case "swift":
+      if (!first) throw new Error("expected the module of the token types");
+      return emitSwiftTheme(model, { name: name ?? "", source, tokensModule: first });
     default:
       throw new Error(`no such format: "${format}"`);
   }

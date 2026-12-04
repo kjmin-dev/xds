@@ -1,0 +1,23 @@
+[tasks.test]
+description = "Run AcmeUI unit and contract tests in the iOS Simulator (macOS)"
+run = "node scripts/run.ts test"
+
+[tasks.build]
+description = "Build the iOS sample app for the iOS Simulator without signing (macOS)"
+run = "node scripts/run.ts build"
+
+[tasks.render]
+description = "Render the SwiftUI design preview, overlays, contrasts, and glass tiers (macOS)"
+run = "node scripts/run.ts render"
+
+[tasks.ios]
+description = "Build and launch the sample app in the iOS Simulator (macOS)"
+run = "node scripts/run.ts ios"
+
+[tasks.check]
+description = "Run SwiftUI unit/contract tests, sample app build, and preview render (macOS)"
+run = [
+  { task = "//swift:test" },
+  { task = "//swift:build" },
+  { task = "//swift:render" },
+]

@@ -384,6 +384,23 @@ jobs:
       # @endif
 
   # @endif
+  # @if ios-swiftui
+  swift:
+    name: SwiftUI (macOS)
+    # @if template
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'swift')
+    # @endif
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: node
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run check:swift
+
+  # @endif
   # @if template
   docs:
     name: Documentation site
@@ -644,6 +661,30 @@ jobs:
       - run: mkdir -p ~/.gradle/init.d && cp maven/mirror.init.gradle ~/.gradle/init.d/
       - run: mise run check:library-flutter -- --platforms render,android --xds target/debug/xds
 
+  # SwiftUI renders the design preview in the iOS Simulator on macOS and builds its own CLI.
+  library-swift:
+    name: Swift library (macOS)
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'library-swift')
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: rust node
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run check:library-swift -- ${{ needs.plan.outputs.quick }}
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: swift-library-differences
+          path: /tmp/xds-swift-pm-consumer-compare
+          if-no-files-found: ignore
+          retention-days: 7
+
   # The one check the main branch requires. It passes when every job the plan chose passed, and
   # fails otherwise. It asks each of them for success, rather than looking for a failure: a job
   # no runner picked up (macOS runners run short) reports neither failure nor cancellation to
@@ -661,6 +702,7 @@ jobs:
       - desktop-tauri
       - kotlin
       - flutter
+      - swift
       - docs
       - cli
       - library-web
@@ -669,6 +711,7 @@ jobs:
       - library-compose
       - library-gpui
       - library-flutter
+      - library-swift
     if: always()
     runs-on: ubuntu-latest
     steps:

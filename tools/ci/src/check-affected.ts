@@ -81,6 +81,9 @@ export function localTasks(
   if (jobs.has("flutter")) {
     tasks.push({ task: "//flutter:check", label: "//flutter:check" });
   }
+  if (jobs.has("swift") && platform === "darwin") {
+    tasks.push({ task: "check:swift", label: "check:swift" });
+  }
   if (jobs.has("docs")) {
     tasks.push({ task: "check:docs", label: "check:docs" });
   }
@@ -124,6 +127,14 @@ export function localTasks(
         task: "check:library-flutter",
         args: ["--platforms", "render,android"],
         label: "check:library-flutter (--platforms render,android)",
+      });
+    }
+    if (jobs.has("library-swift") && platform === "darwin") {
+      const args = quick ? ["--quick"] : [];
+      tasks.push({
+        task: "check:library-swift",
+        ...(args.length > 0 ? { args } : {}),
+        label: quick ? "check:library-swift (--quick)" : "check:library-swift",
       });
     }
   }

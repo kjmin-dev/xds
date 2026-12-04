@@ -16,6 +16,7 @@
     "maven",
     "crates-io",
     "pub-dev",
+    "swift-pm",
     "install.sh",
     "install.ps1",
     "template.json",
@@ -43,6 +44,7 @@
     "docs/react-native-library.md",
     "docs/gpui-library.md",
     "docs/flutter-library.md",
+    "docs/swift-library.md",
     ".github/workflows/release.yml",
     ".github/workflows/docs.yml",
     ".github/workflows/preview.yml",
@@ -258,6 +260,22 @@
         {
           "command": "mise run //kotlin:android",
           "description": "Run the Compose app on Android"
+        }
+      ]
+    },
+    {
+      "id": "ios-swiftui",
+      "title": "iOS",
+      "stack": "Swift, SwiftUI, UIKit",
+      "platforms": ["iOS"],
+      "input": "touch",
+      "paths": ["swift"],
+      "requires": [],
+      "outputs": ["swift"],
+      "run": [
+        {
+          "command": "mise run //swift:ios",
+          "description": "Run the SwiftUI app in the iOS Simulator"
         }
       ]
     }

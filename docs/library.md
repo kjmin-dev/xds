@@ -1,6 +1,6 @@
 # xds as a library
 
-The CLI ships the theme contract and can check a custom theme file. The web, Compose and React Native channels are built: [the web library](web-library.md), [the Compose library](compose-library.md) and [the React Native library](react-native-library.md) describe their packages and how an app uses them. The GPUI channel's crates are built, checked and published to crates.io by the release: [the GPUI library](gpui-library.md) describes them. The Flutter channel's package is built, checked and published to pub.dev by the release: [the Flutter library](flutter-library.md) describes it. The [CLI guide](cli.md#xds-check-theme-file) describes the theme file format and the [changelog](../CHANGELOG.md) tracks changes across channels.
+The CLI ships the theme contract and can check a custom theme file. The web, Compose and React Native channels are built: [the web library](web-library.md), [the Compose library](compose-library.md) and [the React Native library](react-native-library.md) describe their packages and how an app uses them. The GPUI channel's crates are built, checked and published to crates.io by the release: [the GPUI library](gpui-library.md) describes them. The Flutter channel's package is built, checked and published to pub.dev by the release: [the Flutter library](flutter-library.md) describes it. The Swift channel's package is built, checked and published for Swift Package Manager by the release: [the Swift library](swift-library.md) describes it. The [CLI guide](cli.md#xds-check-theme-file) describes the theme file format and the [changelog](../CHANGELOG.md) tracks changes across channels.
 
 ## Two ways to take xds
 
@@ -48,6 +48,7 @@ The two are the same components at the same version. A team that needs more than
 | crates.io | GPUI desktop apps | Components, tokens | Adds the dependency and registers the theme at startup | The GPUI component kit, at one exact version per release |
 | Maven Central | Compose Multiplatform apps (Android, iOS, desktop JVM) | One multiplatform library | Adds the dependency and wraps content in the theme | Compose Multiplatform, Kotlin |
 | pub.dev | Flutter apps | One | Adds the dependency and wraps the app in the theme | Flutter |
+| Swift Package Manager | Native iOS apps (SwiftUI and UIKit) | One Swift package (`XdsUI`, `XdsThemes`, `XdsUIPreview`) | Adds the package URL and wraps content in `XdsTheme` | iOS 17+ (`SwiftUI`, `UIKit`, `Foundation`) |
 | CLI | New projects, themes, eject, and MCP | The `xds` binary (GitHub Releases and `@xds/cli` on npm) | `xds create` / `npx @xds/cli` | None |
 
 Decisions that hold for every channel:
@@ -79,6 +80,7 @@ The maintainer owns every name below. Each release publishes every channel at it
 | crates.io | `xds-ui`, `xds-tokens` | Registered: first published at 0.1.0 by the release of 2026-11-25 | The unsuffixed `xds` belongs to another crate |
 | Maven Central | group `io.github.kjmin-dev`, artifact `xds-ui` | Verified in Central Portal: the group corresponds to the maintainer’s GitHub account. First published at 0.2.0 by the release of 2026-12-02 | Central has no 1.0.0, [whose check failed](compose-library.md): 1.0.1 carries its changes. A [rehearsal of the release](cli.md#rehearsing-a-release) has Central validate the signed artifacts. [Namespace verification](https://central.sonatype.org/register/namespace/) |
 | pub.dev | `xds_ui` | Registered: first published at 0.2.0, by hand, on 2026-12-02, and by the release workflow since | The tokens are part of `xds_ui`, so `xds_tokens` is not claimed. A verified publisher needs a domain |
+| Swift Package Manager | `XdsUI` (`kjmin-dev/xds-swift`) | Published from the release workflow as a Swift package repository | Root `Package.swift` exporting `XdsUI`, `XdsThemes`, and `XdsUIPreview` |
 | GitHub | `kjmin-dev/xds` | Owned | The source of truth for every channel |
 
 pub.dev prohibits publication solely to reserve a name, so `xds_ui` was first published when the package was usable. [Cargo publishing guide](https://doc.rust-lang.org/cargo/reference/publishing.html), [pub.dev naming policy](https://pub.dev/policy#name-squatting).
@@ -135,6 +137,7 @@ A channel gets eject when apps ask for it, and only with a consumer check of its
 | GPUI | A theme value registered with the app | None: the theme applies to the app. GPUI has no context that reaches a subtree together with the overlays opened from it |
 | Compose | The theme composable | Any subtree |
 | Flutter | The theme widget | Any subtree |
+| SwiftUI | The `XdsTheme` view / modifier (`@Environment(\.xdsTheme)`) | Any subtree |
 
 The L0 CLI checks a theme file against the versioned contract and all contrast pairs. Each channel adds its runtime carrier in its own phase. `xds export-theme` checks the file the same way and writes it for a channel: on the web, as a stylesheet that applies to the elements carrying `data-xds-theme="<name>"`; for Compose (`--format compose`), as a Kotlin `Theme` value that the theme composable takes; for React Native (`--format react-native`), as a TypeScript `Theme` value that the theme provider takes; for GPUI (`--format gpui`), as a Rust `Theme` constant that the app registers with the components; for Flutter (`--format flutter`), as a Dart `ThemeTokens` constant that the theme widget takes. Scaffolded projects can already generate color ramps from a hue.
 
@@ -239,6 +242,5 @@ CI runs a channel's check for every change that can reach it. `tools/ci/src/affe
 ## Not in this design
 
 - Publishing the sample apps, or a hosted component playground beyond the documentation site.
-- A Swift package. A SwiftUI app can host the Compose library, and that is revisited if someone asks for it.
 - Private registries and mirrors. The packages are ordinary and can be mirrored like any other.
 - Paid or closed components.

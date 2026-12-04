@@ -51,6 +51,9 @@ Acme is built around a shared design system: a single set of design tokens and a
 <!-- @if kotlin-compose -->
 | `kotlin/ui`, `kotlin/shared` | Compose component library (including generated `acme.tokens`) and shared app screens |
 <!-- @endif -->
+<!-- @if ios-swiftui -->
+| `swift/ui`, `swift/app` | SwiftUI/UIKit Swift package (`AcmeUI`, including generated `Tokens.swift`) and iOS sample app |
+<!-- @endif -->
 
 ## Rules
 
@@ -93,6 +96,9 @@ Acme is built around a shared design system: a single set of design tokens and a
 <!-- @endif -->
 <!-- @if dart-flutter -->
 - In Flutter, a component takes every token from the theme in effect, never from a constant: `AcmeTheme.of(context)` gives the colors of the mode and the sizes of the input device in effect (`theme.colors`, `theme.sizes`) and the shared values (`theme.space.s4`, `theme.typography.body`), read where the component builds and handed to what it draws. A component with a variant, size, tone, shape, ratio or layout takes its default from `Defaults.of(context)` (`defaults.dart`) when the app gives none, and a component drawn inside another passes every such option explicitly. An overlay pushed as a route takes the theme and the defaults of the place it opened from. The test in `flutter/ui/test/theme_test.dart` holds the options to `design/components.json`.
+<!-- @endif -->
+<!-- @if ios-swiftui -->
+- In SwiftUI, a component takes every token from `@Environment(\.acmeTheme)`, never from a constant: `theme.colors`, `theme.sizes`, `theme.space.s4`, `theme.typography.body`. A component with a variant, size, tone, shape, ratio or layout takes its default from `@Environment(\.acmeDefaults)` when the caller passes `nil`, and a component drawn inside another passes every such option explicitly. Built-in part labels come from `@Environment(\.acmeLabels)`. Components use the `Acme<Name>` prefix so importing `AcmeUI` beside `SwiftUI` never collides with `SwiftUI.Button` or `SwiftUI.Text`. `swift/ui/Tests/AcmeUITests/ContractTests.swift` holds `Defaults` and `Labels` to `design/components.json`.
 <!-- @endif -->
 <!-- @if rust-workspace -->
 - Rust code follows the lints in `[workspace.lints]` of `Cargo.toml`, which the project's checks deny. They are how the pinned toolchain's idioms reach the code, whoever writes it: Clippy proposes an API once `rust-version` reaches the release that stabilized it (`map_or_default`, `is_none_or`), so the workspace's `rust-version` stays at the release `mise.toml` pins. Fix what Clippy reports, with `cargo clippy --fix` where it offers one, and by hand where its fix does not compile. Where a lint is wrong for one deliberate item, write `#[expect(clippy::<lint>, reason = "<why>")]` there, never `#[allow]`; a lint that is wrong for all of this code is allowed in `Cargo.toml`, with the reason above it.
@@ -144,6 +150,10 @@ Acme is built around a shared design system: a single set of design tokens and a
 <!-- @if kotlin-compose -->
 | Start the Compose desktop app | `mise run //kotlin:desktop` |
 <!-- @endif -->
+<!-- @if ios-swiftui -->
+| Start the SwiftUI iOS app | `mise run //swift:ios` |
+| Verify SwiftUI or render its preview (macOS) | `mise run check:swift`, `mise run //swift:render` |
+<!-- @endif -->
 <!-- @if web-react -->
 | Test how the React web components behave, in headless Google Chrome | `pnpm --filter @acme/ui test` |
 <!-- @endif -->
@@ -192,6 +202,9 @@ Inspect the design preview in both light and dark modes after making visual chan
 <!-- @endif -->
 <!-- @if kotlin-compose -->
 | Compose | Run `mise run //kotlin:render` to render PNG screenshots into `kotlin/build/preview` (the whole preview, and each overlay open: `menu-*`, `popover-*`, `select-*`, `datepicker-*`, `daterange-*`, `sheet-*`, `dialog-*`, `toast-*`), or `mise run //kotlin:design` to open the interactive preview window |
+<!-- @endif -->
+<!-- @if ios-swiftui -->
+| SwiftUI | Run `mise run //swift:render` to render PNG screenshots into `swift/build/preview` (every section, open overlay, more contrast, and glass tier in light and dark modes), or `mise run //swift:ios` to inspect the interactive preview in the iOS Simulator |
 <!-- @endif -->
 <!-- @if ui-core -->
 

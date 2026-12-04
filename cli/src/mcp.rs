@@ -55,7 +55,7 @@ struct TokensRequest {
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 struct ComponentsRequest {
     /// Only this client: web-react, web-solid, web-vue, web-svelte, desktop-gpui,
-    /// mobile-react-native, dart-flutter or kotlin-compose.
+    /// mobile-react-native, dart-flutter, kotlin-compose or ios-swiftui.
     client: Option<String>,
     /// Return every component's full contract instead of the compact summary list.
     #[serde(default)]
@@ -196,7 +196,7 @@ struct CheckThemeRequest {
 struct ExportThemeRequest {
     /// A theme file: a full theme, overrides on a preset, or an accent and neutral palette.
     file: PathBuf,
-    /// What to write: css (the default), compose, react-native, gpui or flutter.
+    /// What to write: css (the default), compose, react-native, gpui, flutter or swift.
     format: Option<String>,
     /// The theme's name: lowercase letters, digits and hyphens. Defaults to the file's name.
     name: Option<String>,
@@ -314,13 +314,13 @@ impl Server {
 
     #[tool(
         description = "Check a theme file and write it for a client: a stylesheet, a Kotlin, \
-                       TypeScript, Rust or Dart file. Returns it, and writes it to `out` only \
-                       when `write` is true."
+                       TypeScript, Rust, Dart or Swift file. Returns it, and writes it to `out` \
+                       only when `write` is true."
     )]
     fn export_theme(&self, Parameters(request): Parameters<ExportThemeRequest>) -> CallToolResult {
         let format = match request.format.as_deref().map(|name| {
             <Format as clap::ValueEnum>::from_str(name, true).map_err(|_| {
-                format!("no theme format \"{name}\": css, compose, react-native, gpui or flutter")
+                format!("no theme format \"{name}\": css, compose, react-native, gpui, flutter or swift")
             })
         }) {
             None => Format::Css,

@@ -1,0 +1,178 @@
+import SwiftUI
+
+/// Centered modal dialog with title, optional description, body content, and action buttons.
+public struct AcmeDialog<Content: View, Actions: View>: View {
+    @Binding private var open: Bool
+    private let title: String
+    private let description: String?
+    private let dismissible: Bool
+    private let onClose: (() -> Void)?
+    private let content: () -> Content
+    private let actions: () -> Actions
+
+    @Environment(\.acmeTheme) private var theme
+    @Environment(\.acmeDefaults) private var defaults
+    @Environment(\.acmeLabels) private var labels
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.acmeGlassBlurOverride) private var glassBlurOverride
+    @Environment(\.acmeGlassSheetCoordinator) private var sheetCoordinator
+    @Environment(\.acmeInlineOverlays) private var inlineOverlays
+
+    public init(
+        open: Binding<Bool>,
+        title: String,
+        description: String? = nil,
+        dismissible: Bool = true,
+        onClose: (() -> Void)? = nil,
+        @ViewBuilder content: @escaping () -> Content,
+        @ViewBuilder actions: @escaping () -> Actions
+    ) {
+        self._open = open
+        self.title = title
+        self.description = description
+        self.dismissible = dismissible
+        self.onClose = onClose
+        self.content = content
+        self.actions = actions
+    }
+
+    private func close() {
+        open = false
+        onClose?()
+    }
+
+    public var body: some View {
+        Color.clear
+            .frame(width: 0, height: 0)
+            .acmeOverlayPresentation(
+                isPresented: open,
+                inline: inlineOverlays,
+                theme: theme,
+                defaults: defaults,
+                labels: labels,
+                colorScheme: colorScheme,
+                layoutDirection: layoutDirection,
+                glassBlurOverride: glassBlurOverride,
+                sheetCoordinator: sheetCoordinator
+            ) {
+                AcmeDialogOverlay(
+                    title: title,
+                    description: description,
+                    dismissible: dismissible,
+                    closeLabel: labels.close,
+                    onClose: close,
+                    content: content,
+                    actions: actions
+                )
+            }
+    }
+}
+
+public struct AcmeDialogOverlay<Content: View, Actions: View>: View {
+    private let title: String
+    private let description: String?
+    private let dismissible: Bool
+    private let closeLabel: String
+    private let onClose: () -> Void
+    private let content: () -> Content
+    private let actions: () -> Actions
+
+    @Environment(\.acmeTheme) private var theme
+
+    public init(
+        title: String,
+        description: String? = nil,
+        dismissible: Bool = true,
+        closeLabel: String = "Close",
+        onClose: @escaping () -> Void,
+        @ViewBuilder content: @escaping () -> Content,
+        @ViewBuilder actions: @escaping () -> Actions
+    ) {
+        self.title = title
+        self.description = description
+        self.dismissible = dismissible
+        self.closeLabel = closeLabel
+        self.onClose = onClose
+        self.content = content
+        self.actions = actions
+    }
+
+    public var body: some View {
+        let c = theme.colors
+        let shape = RoundedRectangle(cornerRadius: theme.radius.lg, style: .continuous)
+
+        ZStack {
+            c.scrim
+                .ignoresSafeArea()
+                .onTapGesture {
+                    if dismissible { onClose() }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(dismissible ? closeLabel : "")
+                .accessibilityHidden(!dismissible)
+
+            VStack(alignment: .leading, spacing: theme.space.s3) {
+                HStack(alignment: .top, spacing: theme.space.s2) {
+                    AcmeText(title, variant: .title, tone: .inherit, color: c.dialogTitle)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityAddTraits(.isHeader)
+                    if dismissible {
+                        AcmeIconButton(
+                            icon: .x,
+                            label: closeLabel,
+                            variant: .ghost,
+                            size: .sm,
+                            action: onClose
+                        )
+                    }
+                }
+
+                if let description {
+                    AcmeText(description, variant: .body, tone: .inherit, color: c.dialogText)
+                }
+
+                if !(Content.self == EmptyView.self) {
+                    content()
+                }
+
+                if !(Actions.self == EmptyView.self) {
+                    HStack(spacing: theme.space.s2) {
+                        Spacer(minLength: 0)
+                        actions()
+                    }
+                    .padding(.top, theme.space.s2)
+                }
+            }
+            .padding(theme.space.s5)
+            .frame(maxWidth: theme.sizes.dialog)
+            .background(shape.fill(c.dialogBackground))
+            .overlay(shape.strokeBorder(c.dialogBorder, lineWidth: theme.border.widthThin))
+            .acmeShadow(theme.shadow.overlay)
+            .padding(.horizontal, theme.space.s4)
+            .accessibilityAddTraits(.isModal)
+            .accessibilityAction(.escape) {
+                if dismissible { onClose() }
+            }
+        }
+    }
+}
+
+public extension AcmeDialog where Content == EmptyView {
+    init(
+        open: Binding<Bool>,
+        title: String,
+        description: String? = nil,
+        dismissible: Bool = true,
+        onClose: (() -> Void)? = nil,
+        @ViewBuilder actions: @escaping () -> Actions
+    ) {
+        self._open = open
+        self.title = title
+        self.description = description
+        self.dismissible = dismissible
+        self.onClose = onClose
+        self.content = { EmptyView() }
+        self.actions = actions
+    }
+}

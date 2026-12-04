@@ -334,9 +334,9 @@ jobs:
       # show what they find.
       fail-fast: false
       matrix:
-        # `expo` compares the Expo app with the scaffolded app, `bare` the app on the oldest
-        # React Native the package supports with the one on the newest.
-        app: [expo, bare]
+        # Each app compares the package with the scaffold's sources on the same React Native:
+        # native text decoration can draw differently between supported versions.
+        app: [expo, oldest, newest]
         theme: [default, brand]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -1947,6 +1947,13 @@
           ],
           "kind": "only",
           "note": "The link opens `href` itself: the browser follows it, and the other clients hand it to the system (`cx.open_url`, `Linking.openURL`, `LocalUriHandler`). Flutter has no way to open an address without a plugin, so a Flutter link only calls `onPress`, where the app opens it."
+        },
+        {
+          "clients": [
+            "mobile-react-native"
+          ],
+          "kind": "system",
+          "note": "Native Text draws the underline, including inside a Breadcrumb. Its position and thickness follow the platform and React Native version; Android underlines differ between React Native 0.86 and 0.88."
         }
       ],
       "a2ui": {

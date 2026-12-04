@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
 import { useTheme } from "./theme.ts";
+import { type QueuedToast, type ToastQueueBaseProps, toastQueueStep } from "./toast-queue.ts";
 import { Toast } from "./Toast.tsx";
-import { type QueuedToast, type ToastQueueBaseProps, toastQueueStep } from "./toastQueue.ts";
 
 export type ToastQueueProps = ToastQueueBaseProps & {
   /**

@@ -77,5 +77,5 @@ export {
   useScheme,
   useTheme,
 } from "./theme.ts";
-export { type QueuedToast, queueToast } from "./toastQueue.ts";
+export { type QueuedToast, queueToast } from "./toast-queue.ts";
 // keep-sorted end

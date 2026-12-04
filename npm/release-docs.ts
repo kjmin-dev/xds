@@ -17,6 +17,7 @@ const PLACES: Record<string, RegExp[]> = {
     /\$env:XDS_VERSION = '([^']+)'/,
     /save this as `brand\.json`[\s\S]*?"version": "([^"]+)"/,
     /Ejected from @xds\/react (\S+) into/,
+    /^Upgraded Shop from xds \S+ to (\S+)$/m,
   ],
   "docs/compose-library.md": [/"io\.github\.kjmin-dev:xds-ui:([^"]+)"/g],
   "docs/flutter-library.md": [/^ {2}xds_ui: \^(\S+)$/gm],

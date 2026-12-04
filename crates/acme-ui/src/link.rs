@@ -13,6 +13,7 @@ use gpui_kit::{
 
 use crate::controls::{ClickHandler, IconSize, focus_handle, icon};
 use crate::date_picker::a11y_disabled;
+use crate::direction::{DirectionalExt as _, direction};
 use crate::theme::{color, palette, theme};
 
 /// Text that takes the person somewhere: another view of the app, a page or a site. It is
@@ -91,6 +92,7 @@ fn icon_size_for(font_size: f32, t: &tokens::Theme) -> IconSize {
 impl RenderOnce for Link {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         // The component is drawn while the elements around it are laid out, so the window's
         // text style is the one the link takes from them, and the app's own goes over it.
@@ -109,6 +111,8 @@ impl RenderOnce for Link {
             .role(Role::Link)
             .aria_label(self.label.clone())
             .flex()
+            // The external-link icon follows the words, on their left right to left.
+            .flex_row_in(dir)
             .items_center()
             .gap(px(t.space.s1))
             // The ring is drawn on the link's edge; the corners keep it off the letters.

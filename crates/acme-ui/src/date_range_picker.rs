@@ -18,6 +18,7 @@ use gpui_kit::{
 };
 
 use crate::date_picker::{CalendarField, CalendarLocale, Choosing, NodeFlags, a11y_flags};
+use crate::direction::{Direction, DirectionalExt as _};
 use crate::labels::labels;
 use crate::theme::{TypographyExt as _, color};
 
@@ -260,6 +261,7 @@ impl RangeChoosing {
         id: &ElementId,
         draft: &[NaiveDate],
         locale: CalendarLocale,
+        dir: Direction,
         t: &tokens::Theme,
         c: &tokens::Colors,
     ) -> AnyElement {
@@ -273,6 +275,7 @@ impl RangeChoosing {
             .role(Role::Status)
             .aria_label(format!("{start}, {end}"))
             .flex()
+            .flex_row_in(dir)
             .justify_between()
             .gap(px(t.space.s3))
             .typography(t.typography.footnote)

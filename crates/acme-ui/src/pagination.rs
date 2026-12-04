@@ -14,6 +14,7 @@ use gpui_kit::{
 
 use crate::controls::{IconSize, focus_handle, icon};
 use crate::date_picker::{NodeFlags, a11y_flags};
+use crate::direction::{DirectionalExt as _, along_line, direction};
 use crate::labels::labels;
 use crate::theme::{TypographyExt as _, color, palette, theme};
 
@@ -212,6 +213,7 @@ impl Cell {
 impl RenderOnce for Pagination {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let names = labels(cx);
         let last = self.count.max(1);
@@ -241,13 +243,13 @@ impl RenderOnce for Pagination {
             self.previous_label
                 .unwrap_or_else(|| names.previous_page.clone()),
             (page > 1).then(|| page - 1),
-            tokens::Icon::ChevronLeft,
+            along_line(tokens::Icon::ChevronLeft, dir),
         );
         let next = step(
             "next",
             self.next_label.unwrap_or_else(|| names.next_page.clone()),
             (page < last).then(|| page + 1),
-            tokens::Icon::ChevronRight,
+            along_line(tokens::Icon::ChevronRight, dir),
         );
         let pages = entries(page, self.count)
             .into_iter()
@@ -290,6 +292,8 @@ impl RenderOnce for Pagination {
             .role(Role::Navigation)
             .aria_label(self.label.unwrap_or_else(|| names.pagination.clone()))
             .flex()
+            // Right to left the first page and the step back are on the right.
+            .flex_row_in(dir)
             .items_center()
             .gap(px(t.space.s1))
             .typography(t.typography.label)

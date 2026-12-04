@@ -17,6 +17,7 @@ use gpui_kit::{
 
 use crate::components::{TextField, shadow};
 use crate::controls::{IconSize, Step, ValueHandler, icon, move_index};
+use crate::direction::{DirectionalExt as _, direction};
 use crate::labels::labels;
 use crate::overlays::SelectOption;
 use crate::theme::{TypographyExt as _, color, palette, theme};
@@ -215,6 +216,7 @@ impl RenderOnce for Combobox {
     )]
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let chosen: SharedString = self
             .value
@@ -314,6 +316,7 @@ impl RenderOnce for Combobox {
                 .border_color(color(c.menu_border))
                 .bg(color(c.menu_background))
                 .shadow(shadow(t.shadow.raised))
+                .text_start_in(dir)
                 // A press anywhere but on the list or the field closes it and puts the chosen
                 // label back.
                 .on_mouse_down_out({
@@ -351,6 +354,8 @@ impl RenderOnce for Combobox {
                         })
                         .aria_selected(selected)
                         .flex()
+                        // The check mark is at the row's end, on its left right to left.
+                        .flex_row_in(dir)
                         .flex_none()
                         .items_center()
                         .gap(px(t.space.s2))

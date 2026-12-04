@@ -12,6 +12,7 @@ use gpui_kit::{
 
 use crate::controls::{ClickHandler, IconSize, icon};
 use crate::date_picker::{NodeFlags, a11y_flags};
+use crate::direction::{DirectionalExt as _, along_line, direction};
 use crate::labels::labels;
 use crate::link::Link;
 use crate::theme::{TypographyExt as _, color, palette, theme};
@@ -88,12 +89,17 @@ impl Styled for Breadcrumb {
 impl RenderOnce for Breadcrumb {
     fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let label = self.label.unwrap_or_else(|| labels(cx).breadcrumb);
         let last = self.items.len().saturating_sub(1);
         let id = self.id;
         let places = self.items.into_iter().enumerate().map(|(index, item)| {
-            let place = div().flex().items_center().gap(px(t.space.s1));
+            let place = div()
+                .flex()
+                .flex_row_in(dir)
+                .items_center()
+                .gap(px(t.space.s1));
             if index == last {
                 return place
                     .child(a11y_flags(
@@ -123,7 +129,7 @@ impl RenderOnce for Breadcrumb {
             place
                 .child(link)
                 .child(
-                    icon(tokens::Icon::ChevronRight)
+                    icon(along_line(tokens::Icon::ChevronRight, dir))
                         .icon_size(IconSize::Xs)
                         .text_color(color(c.breadcrumb_separator)),
                 )
@@ -134,6 +140,8 @@ impl RenderOnce for Breadcrumb {
             .role(Role::Navigation)
             .aria_label(label)
             .flex()
+            // Right to left the trail starts at the right and wraps onto the next line there.
+            .flex_row_in(dir)
             .flex_wrap()
             .items_center()
             .gap_x(px(t.space.s1))

@@ -40,6 +40,7 @@ use crate::date_range_picker::{
     BandEdge, DateRange, DayMarks, RangeChoice, RangeChoosing, day_marks, months_for_width,
     range_day_choice,
 };
+use crate::direction::{Direction, DirectionalExt as _, along_line, along_line_key, direction};
 use crate::labels::labels;
 use crate::theme::{TypographyExt as _, color, palette, theme};
 
@@ -988,6 +989,7 @@ impl Calendar {
         cx: &mut App,
     ) -> AnyElement {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let months = self.months(window);
         let count = months.len() as u32;
@@ -1017,7 +1019,8 @@ impl Calendar {
         };
         let previous = icon_button(
             (self.id.clone(), "previous"),
-            tokens::Icon::ChevronLeft,
+            // It points back, which right to left is to the right.
+            along_line(tokens::Icon::ChevronLeft, dir),
             self.previous_label.clone(),
         )
         .variant(ButtonVariant::Ghost)
@@ -1027,7 +1030,7 @@ impl Calendar {
         .into_any_element();
         let next = icon_button(
             (self.id.clone(), "next"),
-            tokens::Icon::ChevronRight,
+            along_line(tokens::Icon::ChevronRight, dir),
             self.next_label.clone(),
         )
         .variant(ButtonVariant::Ghost)
@@ -1071,7 +1074,7 @@ impl Calendar {
             .when_some(
                 match &self.choosing {
                     Choosing::Range(range) => {
-                        Some(range.summary(&self.id, &draft, self.locale, t, c))
+                        Some(range.summary(&self.id, &draft, self.locale, dir, t, c))
                     }
                     Choosing::Day { .. } => None,
                 },
@@ -1080,6 +1083,7 @@ impl Calendar {
             .child(
                 div()
                     .flex()
+                    .flex_row_in(dir)
                     .items_start()
                     .gap(px(t.space.s4))
                     .children(columns),
@@ -1108,6 +1112,7 @@ impl Calendar {
         cx: &mut App,
     ) -> AnyElement {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let heading = self.locale.month_year(month);
         let key: SharedString = format!("{}-{}", month.year(), month.month()).into();
@@ -1124,6 +1129,7 @@ impl Calendar {
         // month between them, as the web libraries lay it out.
         let header = div()
             .flex()
+            .flex_row_in(dir)
             .items_center()
             .justify_between()
             .px(px((t.pointer.calendar_day - t.pointer.control_sm) / 2.0))
@@ -1144,6 +1150,7 @@ impl Calendar {
             .id((self.id.clone(), format!("weekdays-{key}")))
             .role(Role::Row)
             .flex()
+            .flex_row_in(dir)
             .children(self.locale.weekdays().into_iter().enumerate().map(
                 |(column, (initial, name))| {
                     div()
@@ -1165,6 +1172,7 @@ impl Calendar {
                 .id((self.id.clone(), format!("week-{key}-{row}")))
                 .role(Role::Row)
                 .flex()
+                .flex_row_in(dir)
                 .children(week.iter().enumerate().map(|(column, day)| match day {
                     Some(day) => self.day(*day, draft, active, row, column, popover, window, cx),
                     None => div().flex_none().size(side).into_any_element(),
@@ -1186,8 +1194,8 @@ impl Calendar {
                 if modifiers.control || modifiers.alt || modifiers.platform || modifiers.function {
                     return;
                 }
-                // GPUI lays out left to right only, so Left is always the day before.
-                let key = match (event.keystroke.key.as_str(), modifiers.shift) {
+                // Left is the day before left to right, and the day after right to left.
+                let key = match (along_line_key(&event.keystroke.key, dir), modifiers.shift) {
                     ("left", false) => CalendarKey::Left,
                     ("right", false) => CalendarKey::Right,
                     ("up", false) => CalendarKey::Up,
@@ -1233,6 +1241,7 @@ impl Calendar {
         cx: &mut App,
     ) -> AnyElement {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         // Outside `min`..`max` a day is out of reach. Inside, a range's start alone makes the
         // days the length forbids look disabled, while the keys still move over them.
@@ -1318,25 +1327,34 @@ impl Calendar {
         let band = marks.band.map(|band| {
             let half = px(side / 2.0);
             let round = px(t.radius.full);
+            let inset = |edge: BandEdge| {
+                if edge == BandEdge::Middle {
+                    half
+                } else {
+                    px(0.0)
+                }
+            };
+            // The band's leading edge is on the side of the days before, the start of the line.
+            let rtl = dir.is_rtl();
             div()
                 .absolute()
                 .top_0()
                 .bottom_0()
-                .left(if band.leading == BandEdge::Middle {
-                    half
-                } else {
-                    px(0.0)
-                })
-                .right(if band.trailing == BandEdge::Middle {
-                    half
-                } else {
-                    px(0.0)
-                })
+                .start_in(dir, inset(band.leading))
+                .end_in(dir, inset(band.trailing))
                 .when(band.leading == BandEdge::Round, |band| {
-                    band.rounded_l(round)
+                    if rtl {
+                        band.rounded_r(round)
+                    } else {
+                        band.rounded_l(round)
+                    }
                 })
                 .when(band.trailing == BandEdge::Round, |band| {
-                    band.rounded_r(round)
+                    if rtl {
+                        band.rounded_l(round)
+                    } else {
+                        band.rounded_r(round)
+                    }
                 })
                 .bg(color(c.date_picker_range_background))
         });
@@ -1416,6 +1434,7 @@ pub(crate) struct CalendarField {
 impl CalendarField {
     pub(crate) fn render(self, window: &mut Window, cx: &mut App) -> Div {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let locale = CalendarLocale::system();
         let today = Local::now().date_naive();
@@ -1457,7 +1476,10 @@ impl CalendarField {
             Popover::new(self.id.clone())
                 // The surface is drawn by the calendar, from its own tokens.
                 .appearance(false)
-                .anchor(Anchor::TopLeft)
+                .anchor(match dir {
+                    Direction::Ltr => Anchor::TopLeft,
+                    Direction::Rtl => Anchor::TopRight,
+                })
                 .offset(px(t.space.s1))
                 .default_open(self.default_open)
                 .trigger_style(StyleRefinement::default().w_full())

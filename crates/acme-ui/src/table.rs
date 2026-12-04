@@ -14,6 +14,7 @@ use gpui_kit::{
 
 use crate::controls::{IconSize, focus_handle, icon};
 use crate::date_picker::{NodeFlags, a11y_flags};
+use crate::direction::{Direction, DirectionalExt as _, direction};
 use crate::theme::{TypographyExt as _, color, palette, theme};
 
 /// Which way the rows of a table are sorted.
@@ -205,10 +206,12 @@ fn column_weights(columns: &[TableColumn], rows: &[TableRow]) -> Vec<f32> {
         .collect()
 }
 
-/// A cell's room: its column's share of the width, whatever its text.
-fn cell(t: &tokens::Theme, end: bool, weight: f32) -> Div {
+/// A cell's room: its column's share of the width, whatever its text. Laid out from the start of
+/// `dir`, so a cell aligned to the end puts its text on the left right to left.
+fn cell(t: &tokens::Theme, dir: Direction, end: bool, weight: f32) -> Div {
     div()
         .flex()
+        .flex_row_in(dir)
         .items_center()
         .when(end, |cell| {
             cell.justify_end()
@@ -225,6 +228,7 @@ fn cell(t: &tokens::Theme, end: bool, weight: f32) -> Div {
 impl RenderOnce for Table {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let sort = self.sort.as_ref();
         let weights = column_weights(&self.columns, &self.rows);
@@ -241,7 +245,7 @@ impl RenderOnce for Table {
                 } else {
                     c.table_header_text
                 };
-                let mut header = cell(t, column.end, weight).text_color(color(text));
+                let mut header = cell(t, dir, column.end, weight).text_color(color(text));
                 header = if column.sortable {
                     let id: ElementId = (self.id.clone(), column.key.clone()).into();
                     let focus = focus_handle(&id, window, cx);
@@ -263,7 +267,11 @@ impl RenderOnce for Table {
                             .gap(px(t.space.s1))
                             // The arrow before the text in a column aligned to the end, so the
                             // text lines up with the numbers under it.
-                            .when(column.end, |button| button.flex_row_reverse())
+                            .flex_row_in(match (column.end, dir) {
+                                (false, dir) => dir,
+                                (true, Direction::Ltr) => Direction::Rtl,
+                                (true, Direction::Rtl) => Direction::Ltr,
+                            })
                             .rounded(px(t.radius.sm))
                             .cursor_pointer()
                             .hover(|button| button.text_color(color(c.table_header_text_hover)))
@@ -300,6 +308,8 @@ impl RenderOnce for Table {
         let divided = || {
             div()
                 .flex()
+                // Right to left the first column is on the right.
+                .flex_row_in(dir)
                 .border_t(px(t.border.width_thin))
                 .border_color(color(c.table_border))
         };
@@ -309,7 +319,7 @@ impl RenderOnce for Table {
                     .id((self.id.clone(), "empty"))
                     .role(Role::Row)
                     .child(
-                        cell(t, false, 1.0)
+                        cell(t, dir, false, 1.0)
                             .id((self.id.clone(), "empty-cell"))
                             .role(Role::Cell)
                             .justify_center()
@@ -327,7 +337,7 @@ impl RenderOnce for Table {
                         .role(Role::Row)
                         .children(self.columns.iter().zip(&weights).zip(&row.cells).map(
                             |((column, &weight), text)| {
-                                cell(t, column.end, weight)
+                                cell(t, dir, column.end, weight)
                                     .id((self.id.clone(), format!("{}-{}", row.id, column.key)))
                                     .role(Role::Cell)
                                     .child(text.clone())
@@ -356,6 +366,7 @@ impl RenderOnce for Table {
                 div()
                     .id((self.id.clone(), "headers"))
                     .flex()
+                    .flex_row_in(dir)
                     .role(Role::Row)
                     .bg(color(c.table_header_background))
                     .typography(t.typography.label)

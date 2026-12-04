@@ -29,6 +29,7 @@ use crate::controls::{
     ClickHandler, IconSize, SpinnerSize, focus_handle, icon, icon_filled, spinner,
 };
 use crate::defaults::defaults;
+use crate::direction::{Direction, DirectionalExt as _, along_line, direction};
 use crate::labels::labels;
 use crate::overlays::described;
 use crate::theme::{TypographyExt as _, color, palette, theme};
@@ -201,6 +202,7 @@ impl Styled for Button {
 impl RenderOnce for Button {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let (variant, size) = if self.icon_only {
             let given = defaults(cx).icon_button;
@@ -320,9 +322,12 @@ impl RenderOnce for Button {
             .when_some(self.selected, |button, selected| button.toggled(selected))
             .disabled(self.disabled)
             .loading(self.loading)
-            .children(start)
-            .children(label)
-            .children(end);
+            // GPUI Component lays its button out from the left, so right to left the start icon
+            // goes last.
+            .map(|button| match dir {
+                Direction::Ltr => button.children(start).children(label).children(end),
+                Direction::Rtl => button.children(end).children(label).children(start),
+            });
         // Built here rather than by GPUI, so that the node it makes can take a tooltip's text.
         // GPUI Component describes a button only by a tooltip of its own.
         described(button.render(window, cx).into_element(), cx)
@@ -358,9 +363,12 @@ pub(crate) fn field_frame(
     cx: &App,
 ) -> Div {
     let t = theme(cx);
+    let dir = direction(cx);
     let c = palette(cx);
     div()
         .flex()
+        .flex_row_in(dir)
+        .text_start_in(dir)
         .w_full()
         .rounded(radius)
         .border(px(t.border.width_thin))
@@ -592,6 +600,7 @@ impl TextField {
 impl TextField {
     fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
+        let dir = direction(cx);
         let colors = palette(cx);
         let invalid = self.error.is_some();
         let multiline = matches!(self.state, FieldState::Area(_));
@@ -715,7 +724,10 @@ impl TextField {
         };
         let control = match &self.state {
             FieldState::Line(state) => {
+                // GPUI Component takes the alignment of one line's text from the input's style,
+                // and leaves a text area's on the left.
                 let input = Input::new(state)
+                    .text_start_in(dir)
                     .appearance(false)
                     .aria_label(self.label.clone())
                     .disabled(self.disabled)
@@ -770,11 +782,14 @@ impl TextField {
                 // The whole box takes the caret, not only the text inside it.
                 frame.on_mouse_down(MouseButton::Left, focus_text)
             })
-            .children(self.leading.map(|element| slot(element).ml(px(t.space.s2))))
+            .children(
+                self.leading
+                    .map(|element| slot(element).ms_in(dir, px(t.space.s2))),
+            )
             .child(control)
             .children(
                 self.trailing
-                    .map(|element| slot(element).mr(px(t.space.s2))),
+                    .map(|element| slot(element).me_in(dir, px(t.space.s2))),
             );
 
         let note = field_note(self.error, self.description, t, colors);
@@ -788,6 +803,7 @@ impl TextField {
         let footer = (note.is_some() || counter.is_some()).then(|| {
             div()
                 .flex()
+                .flex_row_in(dir)
                 .items_start()
                 // Keeps the counter at the end edge when there is no note beside it.
                 .justify_end()
@@ -1033,6 +1049,7 @@ impl Badge {
 impl Badge {
     fn draw(self, _window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let tone = self
             .tone
@@ -1048,6 +1065,7 @@ impl Badge {
         };
         div()
             .flex()
+            .flex_row_in(dir)
             .flex_none()
             .items_center()
             .gap(px(t.space.s1_5))
@@ -1144,6 +1162,7 @@ pub(crate) fn count_text(count: i64, max: i64) -> String {
 impl CountBadge {
     fn draw(self, _window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let side = t.pointer.count_badge;
         let pill = (self.count > 0).then(|| {
@@ -1179,7 +1198,7 @@ impl CountBadge {
                 .flex()
                 .flex_none()
                 .child(child)
-                .children(pill.map(|pill| pill.absolute().top(offset).right(offset))),
+                .children(pill.map(|pill| pill.absolute().top(offset).end_in(dir, offset))),
         )
     }
 }
@@ -1290,6 +1309,7 @@ impl Banner {
 impl Banner {
     fn draw(self, _window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let tone = self
             .tone
@@ -1334,7 +1354,7 @@ impl Banner {
         });
         let action = self.action.map(|(label, handler)| {
             // In a row of its own, so the button keeps the width of its label.
-            div().flex().pt(px(t.space.s2)).child(
+            div().flex().flex_row_in(dir).pt(px(t.space.s2)).child(
                 button((id.clone(), "action"), label)
                     .variant(ButtonVariant::Secondary)
                     .control_size(ControlSize::Sm)
@@ -1353,6 +1373,8 @@ impl Banner {
             .role(role)
             .aria_label(accessible_name)
             .flex()
+            .flex_row_in(dir)
+            .text_start_in(dir)
             .items_start()
             .gap(px(t.space.s3))
             .p(px(t.space.s3))
@@ -1476,12 +1498,15 @@ impl ParentElement for Card {
 impl RenderOnce for Card {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let hairline = px(t.border.width_thin);
         let mut surface = div()
             .relative()
             .flex()
             .flex_col()
+            // What the card holds inherits it, so its text starts at the start of the line.
+            .text_start_in(dir)
             .rounded(px(t.radius.lg))
             .border(hairline)
             .border_color(color(c.border_default))
@@ -1652,6 +1677,7 @@ impl Thumbnail {
 impl Thumbnail {
     fn draw(self, _window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let radius = px(t.radius.md);
         let watched = watched(self.progress);
@@ -1674,7 +1700,13 @@ impl Thumbnail {
                     window.with_content_mask(Some(ContentMask { bounds: slit }), |window| {
                         window.paint_quad(shape(track));
                     });
-                    let done = Bounds::new(slit.origin, size(slit.size.width * watched, bar));
+                    let width = slit.size.width * watched;
+                    // From the start of the line: right to left, from the right.
+                    let from = match dir {
+                        Direction::Ltr => slit.origin,
+                        Direction::Rtl => point(slit.right() - width, slit.top()),
+                    };
+                    let done = Bounds::new(from, size(width, bar));
                     window.with_content_mask(Some(ContentMask { bounds: done }), |window| {
                         window.paint_quad(shape(accent));
                     });
@@ -1688,7 +1720,7 @@ impl Thumbnail {
         let badge = self.badge.map(|label| {
             div()
                 .absolute()
-                .right(inset)
+                .end_in(dir, inset)
                 // Above the bar when there is one.
                 .bottom(if watched.is_some() {
                     inset + bar
@@ -1868,6 +1900,7 @@ impl MediaCard {
     /// or not.
     fn draw(self, window: &mut Window, cx: &mut App) -> AnyElement {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let gap = px(t.space.s3);
         let name = media_name(&self.title, &self.meta);
@@ -1914,6 +1947,7 @@ impl MediaCard {
                 .child(
                     div()
                         .flex()
+                        .flex_row_in(dir)
                         .items_start()
                         .gap(gap)
                         .children(self.leading)
@@ -1922,6 +1956,7 @@ impl MediaCard {
                 ),
             MediaCardLayout::Horizontal => div()
                 .flex()
+                .flex_row_in(dir)
                 .items_start()
                 .gap(gap)
                 .child(div().flex_none().w(relative(0.4)).child(self.thumbnail))
@@ -2028,27 +2063,31 @@ impl SectionHeader {
 impl SectionHeader {
     fn draw(self, _window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         // The icon and the action are centered on the title's line, not on the title and the
         // description together.
         let line = px(t.typography.heading.line_height_px());
         let on_title_line = || div().flex().flex_none().items_center().h(line);
         let action = self.action.map(|(label, handler)| {
-            on_title_line().ml(px(t.space.s4)).child(
+            on_title_line().ms_in(dir, px(t.space.s4)).child(
                 button((self.id.clone(), "action"), label)
                     .variant(ButtonVariant::Ghost)
                     .control_size(ControlSize::Sm)
-                    .icon_end(tokens::Icon::ChevronRight)
+                    // Button's own end icon does not mirror; this one points onward.
+                    .icon_end(along_line(tokens::Icon::ChevronRight, dir))
                     .on_click(move |event, window, cx| handler(event, window, cx)),
             )
         });
         div()
             .flex()
+            .flex_row_in(dir)
+            .text_start_in(dir)
             .items_start()
             .w_full()
             .children(self.icon.map(|name| {
                 on_title_line()
-                    .mr(px(t.space.s2))
+                    .me_in(dir, px(t.space.s2))
                     .text_color(color(c.text_secondary))
                     .child(icon(name).icon_size(IconSize::Md))
             }))

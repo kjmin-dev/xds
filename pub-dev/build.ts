@@ -19,6 +19,7 @@ import { copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/p
 import { join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { root, run, xdsBinary } from "../maven/build.ts";
+import { DOCS_SITE, REPOSITORY_URL, SOCIAL_IMAGE } from "../npm/package-metadata.ts";
 import { releaseVersion } from "../npm/release-version.ts";
 import { dartThemeConstant, emitDartTheme } from "../tools/design-build/src/emit.ts";
 import { loadModel } from "../tools/design-build/src/model.ts";
@@ -26,19 +27,35 @@ import { listThemes } from "../tools/design-build/src/themes.ts";
 
 export const PACKAGE = "xds_ui";
 
-const REPOSITORY = "https://github.com/kjmin-dev/xds";
-const DOCS = `${REPOSITORY}/blob/main/docs/flutter-library.md`;
+export const DOCS = `${DOCS_SITE}/libraries/flutter/`;
+export const TOPICS = ["design-system", "design-tokens", "ui", "widgets", "theme"] as const;
 
 /** What pub.dev shows: its description must be 60 to 180 characters long. */
-const DESCRIPTION =
-  "The components of the xds design system for Flutter, on the widgets layer: drawn from a theme the app gives them, with the same tokens as xds's other clients.";
+export const DESCRIPTION =
+  "Cross-platform design system for Flutter on the widgets layer: 47 accessible components, DTCG design tokens, and WCAG contrast-checked themes without Material or Cupertino.";
 
-const README = `# xds_ui
+export const README = `# xds_ui
 
-The components of [xds](${REPOSITORY}) for Flutter apps on Android and iOS: the same
-components, variants and tokens as its web, React Native, Compose and GPUI libraries, drawn on
-Flutter's widgets layer with no Material or Cupertino library. An app gives them a theme, and
-may give them defaults for their options.
+![xds — One design system across different stacks](${SOCIAL_IMAGE})
+
+[Documentation](${DOCS}) · [Components](${DOCS_SITE}/components/) · [All libraries](${DOCS_SITE}/libraries/overview/) · [GitHub](${REPOSITORY_URL})
+
+47 accessible Flutter components for Android and iOS from the [xds](${DOCS_SITE}) cross-platform design system — built directly on Flutter's \`widgets\` layer with no Material or Cupertino dependency, sharing DTCG design tokens, WCAG contrast checks, and one component contract across Web, React Native, Compose Multiplatform, Flutter, SwiftUI, and GPUI.
+
+## Highlights
+
+- **Pure \`widgets\` layer** — zero Material or Cupertino runtime dependency, so your brand stays consistent across Android and iOS.
+- **47 touch components** — buttons, text fields, selects, comboboxes, date/time pickers, bottom sheets, top/tab bars, dialogs, menus, tables, and toast queues.
+- **WCAG contrast-checked themes** — 5 built-in presets (\`package:xds_ui/themes.dart\`) across light, dark, and more-contrast modes, plus custom brand themes via \`npx @xds/cli export-theme --format flutter\`.
+- **Customizable \`Defaults\` & \`Labels\`** — override default component variants/sizes and localized accessibility strings per subtree, plus adaptive native glass surfaces.
+
+## Install
+
+\`\`\`sh
+flutter pub add xds_ui
+\`\`\`
+
+## Quick start
 
 \`\`\`dart
 import 'package:xds_ui/xds_ui.dart';
@@ -57,12 +74,17 @@ void main() => runApp(
 );
 \`\`\`
 
-\`package:xds_ui/tokens.dart\` holds the token types and the default theme,
-\`package:xds_ui/themes.dart\` the preset themes, and \`package:xds_ui/preview.dart\` the design
-preview, which shows every token and component. See [the Flutter library](${DOCS}).
+## Entry points
+
+- \`package:xds_ui/xds_ui.dart\` — all 47 components, \`XdsTheme\`, \`Defaults\`, and \`Labels\`.
+- \`package:xds_ui/tokens.dart\` — typed DTCG token models and \`defaultTheme\`.
+- \`package:xds_ui/themes.dart\` — preset themes (\`indigoTheme\`, \`oceanTheme\`, \`forestTheme\`, \`plumTheme\`, \`sunsetTheme\`).
+- \`package:xds_ui/preview.dart\` — full design preview screen showing every token and component.
+
+See [Flutter (pub.dev)](${DOCS}) for light/dark and more-contrast modes, custom themes, and native glass setup.
 `;
 
-const EXAMPLE = `# Example
+export const EXAMPLE = `# Example
 
 Put \`XdsTheme\` above the screens, then use the components:
 
@@ -84,7 +106,7 @@ class Home extends StatelessWidget {
 }
 \`\`\`
 
-[The Flutter library](${DOCS}) shows how an app picks a mode, a preset or a theme of its own,
+[Flutter (pub.dev)](${DOCS}) shows how an app picks a mode, a preset or a theme of its own,
 and gives the components defaults.
 `;
 
@@ -172,9 +194,9 @@ async function prepareManifests(directory: string, version: string) {
       [
         `version: ${version}`,
         `homepage: ${DOCS}`,
-        `repository: ${REPOSITORY}`,
-        `issue_tracker: ${REPOSITORY}/issues`,
-        "topics: [design-system, design-tokens, widgets, ui, theme]",
+        `repository: ${REPOSITORY_URL}`,
+        `issue_tracker: ${REPOSITORY_URL}/issues`,
+        `topics: [${TOPICS.join(", ")}]`,
         "",
       ].join("\n"),
     ],
@@ -190,7 +212,7 @@ async function prepareManifests(directory: string, version: string) {
       /^ {2}s\.summary = '.*'$/m,
       "  s.summary = 'The adaptive glass surfaces of the xds components.'",
     ],
-    [/^ {2}s\.homepage = '.*'$/m, `  s.homepage = '${REPOSITORY}'`],
+    [/^ {2}s\.homepage = '.*'$/m, `  s.homepage = '${DOCS}'`],
     [/^ {2}s\.author = '.*'$/m, "  s.author = 'kjmin-dev'"],
   ]);
 }
@@ -205,7 +227,7 @@ async function addDocuments(directory: string, version: string) {
       "",
       `## ${version}`,
       "",
-      `Every package of xds carries the same version, and [one changelog](${REPOSITORY}/blob/main/CHANGELOG.md) records the changes of all of them.`,
+      `Every package of xds carries the same version, and [one changelog](${REPOSITORY_URL}/blob/main/CHANGELOG.md) records the changes of all of them.`,
       "",
     ].join("\n"),
   );

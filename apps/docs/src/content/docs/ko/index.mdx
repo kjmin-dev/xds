@@ -1,6 +1,6 @@
 ---
 title: xds
-description: 서로 다른 스택에, 하나의 디자인 시스템. 웹은 React·Solid·Vue·Svelte, 모바일은 React Native·Compose·Flutter, 데스크톱은 Rust(GPUI)를 사용해도 같은 디자인 토큰, 컴포넌트 계약, 명암비 검증을 공유합니다.
+description: 서로 다른 스택에, 하나의 디자인 시스템. 웹은 React·Solid·Vue·Svelte, 모바일은 React Native·Compose·Flutter·SwiftUI, 데스크톱은 Rust(GPUI)를 사용해도 같은 DTCG 디자인 토큰, 49개 컴포넌트 계약, WCAG 명암비 검증을 공유합니다.
 template: splash
 hero:
   title: 서로 다른 스택에, 하나의 디자인 시스템.
@@ -24,7 +24,7 @@ import { Card, CardGrid } from "@astrojs/starlight/components";
 import Demo from "../../../components/Demo.astro";
 import PreviewTabs from "../../../components/PreviewTabs.astro";
 
-제품군은 종종 여러 기술 스택에 걸쳐 운영됩니다. 예를 들어 웹 관리 화면은 React, 모바일 앱은 Flutter나 Compose, 데스크톱 도구는 Rust(GPUI)로 만들 수 있습니다. xds는 각 앱이 자신의 프레임워크·언어·화면·비즈니스 로직을 그대로 유지하면서, 하나의 디자인 토큰과 WCAG 명암비 검증, 선언된 컴포넌트 계약을 8개 구현체에 걸쳐 공유하도록 합니다. 기존 앱에는 npm, Maven Central, crates.io, pub.dev 패키지를 설치해 쓰고, 새 프로젝트는 `xds create`로 필요한 클라이언트만 스캐폴딩할 수 있습니다. 공유 범위와 검증 경계는 [왜 xds인가](/ko/why-xds/)(영문)에서 자세히 다룹니다.
+제품군은 종종 여러 기술 스택에 걸쳐 운영됩니다. 예를 들어 웹 관리 화면은 React, 모바일 앱은 SwiftUI·Flutter·Compose, 데스크톱 도구는 Rust(GPUI)로 만들 수 있습니다. xds는 각 앱이 자신의 프레임워크·언어·화면·비즈니스 로직을 그대로 유지하면서, 하나의 디자인 토큰과 WCAG 명암비 검증, 선언된 컴포넌트 계약을 9개 구현체에 걸쳐 공유하도록 합니다. 기존 앱에는 npm, Maven Central, crates.io, pub.dev, Swift Package Manager 패키지를 설치해 쓰고, 새 프로젝트는 `xds create`로 필요한 클라이언트만 스캐폴딩할 수 있습니다. 공유 범위와 검증 경계는 [왜 xds인가](/ko/why-xds/)(영문)에서 자세히 다룹니다.
 
 <PreviewTabs name="DatePicker">
   <Demo name="date-picker" title="DatePicker 예시" />
@@ -33,16 +33,16 @@ import PreviewTabs from "../../../components/PreviewTabs.astro";
 하나의 테마와 하나의 `DatePicker` 계약이 각 스택에 맞게 구현됩니다. 웹에서는 포인터용 팝업 캘린더로(위 라이브 예시), iOS·Android(React Native), Compose Multiplatform, Flutter에서는 터치용 바텀 시트 캘린더로 그려지며 모두 같은 토큰과 명암비 기준을 따릅니다.
 
 <CardGrid>
-  <Card title="8개 구현체, 하나의 컴포넌트 계약" icon="laptop">
+  <Card title="9개 구현체, 하나의 컴포넌트 계약" icon="laptop">
     웹(React, Solid, Vue, Svelte), 데스크톱(GPUI), 모바일·멀티플랫폼(React Native, Compose
-    Multiplatform, Flutter)을 지원하며 Electron과 Tauri는 선택한 웹 클라이언트를 재사용합니다.
-    클라이언트별 테스트가 열거형 옵션(`variant`, `size`, `tone`)과 `Labels` 키를
+    Multiplatform, Flutter, SwiftUI/UIKit)을 지원하며 Electron과 Tauri는 선택한 웹 클라이언트를
+    재사용합니다. 클라이언트별 테스트가 열거형 옵션(`variant`, `size`, `tone`)과 `Labels` 키를
     `design/components.json`에 맞춰 검증하고, 플랫폼 차이는 `differences`에 기록합니다.
   </Card>
   <Card title="명암비 검증을 포함한 토큰과 테마" icon="approve-check">
-    DTCG 토큰을 CSS, Tailwind, TypeScript, Rust, Kotlin, Dart로 컴파일합니다. 토큰 빌드와 `xds
-    check-theme`는 기본 5종 테마와 커스텀 브랜드 테마 모두에서 라이트·다크·고대비 모드의 249개 색상
-    조합을 WCAG 기준으로 검사합니다.
+    DTCG 토큰을 CSS, Tailwind, TypeScript, Rust, Kotlin, Dart, Swift로 컴파일합니다. 토큰 빌드와
+    `xds check-theme`는 기본 5종 테마와 커스텀 브랜드 테마 모두에서 라이트·다크·고대비 모드의 249개
+    색상 조합을 WCAG 기준으로 검사합니다.
   </Card>
   <Card title="검증된 웹·패키지 일관성" icon="document">
     네 웹 라이브러리는 `@acme/ui-core`, 하나의 타입 프리뷰, 동일한 헤드리스 Chrome
@@ -50,8 +50,8 @@ import PreviewTabs from "../../../components/PreviewTabs.astro";
     설치해 스캐폴딩 앱과 프리뷰를 픽셀 단위로 비교합니다.
   </Card>
   <Card title="라이브러리 설치와 스캐폴딩 모두 지원" icon="rocket">
-    기존 앱에서는 npm, Maven Central, crates.io, pub.dev 패키지를 설치해 쓰고 웹 네 라이브러리에서는
-    필요할 때 `xds eject`로 개별 컴포넌트 소스를 꺼낼 수 있으며, 새 프로젝트는 `xds create`로 선택한
-    타깃만 담은 독립 저장소로 시작할 수 있습니다.
+    기존 앱에서는 npm, Maven Central, crates.io, pub.dev, Swift Package Manager 패키지를 설치해 쓰고
+    웹 네 라이브러리에서는 필요할 때 `xds eject`로 개별 컴포넌트 소스를 꺼낼 수 있으며, 새
+    프로젝트는 `xds create`로 선택한 타깃만 담은 독립 저장소로 시작할 수 있습니다.
   </Card>
 </CardGrid>

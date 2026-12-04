@@ -21,6 +21,7 @@ import { copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promi
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { root, run, xdsBinary } from "../maven/build.ts";
+import { DOCS_SITE, REPOSITORY_URL, SOCIAL_IMAGE } from "../npm/package-metadata.ts";
 import { releaseVersion } from "../npm/release-version.ts";
 import {
   emitRustTheme,
@@ -34,47 +35,81 @@ import { listThemes } from "../tools/design-build/src/themes.ts";
 export const CRATES = ["xds-tokens", "xds-ui"] as const;
 export type Crate = (typeof CRATES)[number];
 
-const REPOSITORY = "https://github.com/kjmin-dev/xds";
-const DOCS = `${REPOSITORY}/blob/main/docs/gpui-library.md`;
+export const DOCS = `${DOCS_SITE}/libraries/gpui/`;
+export const CRATE_CATEGORIES = ["gui", "accessibility"] as const;
+
+const COMPONENTS_DOCS = `${DOCS_SITE}/components/`;
+const OVERVIEW_DOCS = `${DOCS_SITE}/libraries/overview/`;
+const BANNER = `![xds — One design system across different stacks](${SOCIAL_IMAGE})`;
 
 /** What crates.io shows for each crate. */
-const ABOUT: Record<Crate, { description: string; keywords: string[]; readme: string }> = {
+export const ABOUT: Record<Crate, { description: string; keywords: string[]; readme: string }> = {
   "xds-tokens": {
     description:
-      "The design tokens of the xds design system as a Rust value: a Theme, the default theme and the presets.",
-    keywords: ["design-system", "design-tokens", "theme", "xds"],
+      "DTCG design tokens, WCAG contrast-checked themes, and control sizes for the xds cross-platform design system as zero-dependency Rust types.",
+    keywords: ["design-system", "design-tokens", "theme", "gpui", "dtcg"],
     readme: `# xds-tokens
 
-The design tokens of [xds](${REPOSITORY}) as plain Rust types: a \`Theme\` holds the colors of
-both modes, the control sizes and the shared values, \`DEFAULT_THEME\` is the one the token files
-describe, and \`themes\` holds the presets. The crate has no dependencies.
+${BANNER}
 
-The GPUI components in [\`xds-ui\`](https://crates.io/crates/xds-ui) draw with a \`Theme\`, and
-re-export this crate as \`xds_ui::tokens\`. See [the GPUI library](${DOCS}).
+[Documentation](${DOCS}) · [Tokens reference](${DOCS_SITE}/tokens/colors/) · [All libraries](${OVERVIEW_DOCS}) · [GitHub](${REPOSITORY_URL})
+
+The DTCG design tokens of [xds](${DOCS_SITE}) as plain, zero-dependency Rust types (MSRV 1.85):
+
+- **\`Theme\` & \`DEFAULT_THEME\`** — light, dark, and more-contrast semantic/component color tokens, typography roles, spacing, radii, motion, shadows, and pointer/touch control sizes.
+- **5 WCAG contrast-checked presets** — \`xds_tokens::themes\` ships \`INDIGO_THEME\`, \`OCEAN_THEME\`, \`FOREST_THEME\`, \`PLUM_THEME\`, and \`SUNSET_THEME\`, plus custom themes via \`npx @xds/cli export-theme --format gpui\`.
+- **Zero dependencies** — convert plain sRGB \`Color\` and token structs into GPUI or any other Rust UI layer.
+
+The GPUI components in [\`xds-ui\`](https://crates.io/crates/xds-ui) draw with a \`Theme\` and re-export this crate as \`xds_ui::tokens\`. See [GPUI (crates.io)](${DOCS}).
 `,
   },
   "xds-ui": {
     description:
-      "The components of the xds design system for GPUI desktop apps, drawn from a theme the app registers.",
-    keywords: ["gpui", "design-system", "ui", "components", "xds"],
+      "46 accessible GPUI desktop components for the xds cross-platform design system, styled with DTCG tokens and WCAG contrast-checked themes.",
+    keywords: ["gpui", "design-system", "ui", "components", "desktop"],
     readme: `# xds-ui
 
-The components of [xds](${REPOSITORY}) for GPUI desktop apps: the same components, variants and
-tokens as its web, React Native, Compose and Flutter libraries, drawn on GPUI and GPUI Component.
-An app registers a theme with them, and may register defaults for their options.
+${BANNER}
+
+[Documentation](${DOCS}) · [Components](${COMPONENTS_DOCS}) · [All libraries](${OVERVIEW_DOCS}) · [GitHub](${REPOSITORY_URL})
+
+46 accessible desktop components for [xds](${DOCS_SITE}) built on GPUI and GPUI Component — sharing DTCG design tokens, WCAG contrast checks, and the same component contract as xds's web (React, Solid, Vue, Svelte), React Native, Compose Multiplatform, Flutter, and SwiftUI libraries.
+
+## Highlights
+
+- **46 components on one contract** — buttons, fields, selects, comboboxes, date/time pickers, dialogs, menus, popovers, tables, sidebars, tooltips, and toast queues.
+- **WCAG contrast-checked themes** — 5 built-in presets (\`xds_ui::tokens::themes\`) across light, dark, and more-contrast modes, plus custom themes via \`npx @xds/cli export-theme --format gpui\`.
+- **Runtime customization** — configure default component options (\`set_defaults\`), localized UI strings (\`set_labels\`), and RTL layout at runtime.
+- **Re-exports included** — exposes \`xds_ui::tokens\` and the exact \`xds_ui::gpui_kit\` it was built against.
+
+## Quick start
 
 \`\`\`rust
-gpui_kit::application()
-    .with_assets(gpui_kit::assets::Assets)
-    .run(|cx| {
-        xds_ui::init(cx);
-        xds_ui::set_theme(&xds_ui::tokens::themes::OCEAN_THEME, cx);
-        // Open a window, and build it from xds_ui::button, xds_ui::text, ...
-    });
+use xds_ui::gpui_kit::{self, AppContext as _, Context, IntoElement, ParentElement as _, Render, Window};
+use xds_ui::{ButtonVariant, TextVariant, button, text};
+
+struct Home;
+
+impl Render for Home {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        gpui_kit::div()
+            .child(text("Welcome").variant(TextVariant::Title))
+            .child(button("save", "Save").variant(ButtonVariant::Primary))
+    }
+}
+
+fn main() {
+    gpui_kit::application()
+        .with_assets(gpui_kit::assets::Assets)
+        .run(|cx| {
+            xds_ui::init(cx);
+            xds_ui::set_theme(&xds_ui::tokens::themes::OCEAN_THEME, cx);
+            // Open a window rendering Home...
+        });
+}
 \`\`\`
 
-GPUI keeps no compatibility between its releases, so each release of this crate is built for
-exactly one GPUI Kit. See [the GPUI library](${DOCS}).
+GPUI keeps no compatibility between releases, so each release of \`xds-ui\` pins an exact \`gpui-kit\` version. See [GPUI (crates.io)](${DOCS}) for the pinned \`gpui-kit\` version, Cargo.toml setup, custom themes, and the off-screen design preview.
 `,
   },
 };
@@ -189,7 +224,10 @@ async function addPresets(project: string) {
 async function prepareManifests(project: string, version: string) {
   await replaceIn(join(project, "Cargo.toml"), [
     [/^version = "[^"]+"$/m, `version = "${version}"`],
-    ["publish = false\n", `license = "MIT"\nrepository = "${REPOSITORY}"\nhomepage = "${DOCS}"\n`],
+    [
+      "publish = false\n",
+      `license = "MIT"\nrepository = "${REPOSITORY_URL}"\nhomepage = "${DOCS}"\n`,
+    ],
     [
       'xds-tokens = { path = "crates/xds-tokens" }',
       `xds-tokens = { path = "crates/xds-tokens", version = "=${version}" }`,
@@ -213,7 +251,7 @@ async function prepareManifests(project: string, version: string) {
           "homepage.workspace = true",
           'readme = "README.md"',
           `keywords = [${about.keywords.map((keyword) => JSON.stringify(keyword)).join(", ")}]`,
-          'categories = ["gui"]',
+          `categories = [${CRATE_CATEGORIES.map((category) => JSON.stringify(category)).join(", ")}]`,
           "",
         ].join("\n"),
       ],

@@ -17,13 +17,31 @@
 import { chmod, copyFile, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { PACKAGE_METADATA } from "../package-metadata.ts";
+import { DOCS_SITE, PACKAGE_METADATA } from "../package-metadata.ts";
 import { releaseVersion } from "../release-version.ts";
 import { CLI_PACKAGE, CLI_PLATFORMS, type CliPlatform, hostPlatform } from "./platforms.ts";
 
 const root = resolve(import.meta.dirname, "../..");
 const launcherDir = join(import.meta.dirname, "launcher");
-const HOMEPAGE = "https://xds.studiocyf.app/cli/install/";
+export const HOMEPAGE = `${DOCS_SITE}/cli/install/`;
+export const CLI_DESCRIPTION =
+  "Cross-platform design system CLI and stdio MCP server: scaffold projects, validate DTCG themes, check WCAG contrast, inspect components, and eject web UI.";
+export const CLI_KEYWORDS = [
+  "design-system",
+  "design-tokens",
+  "dtcg",
+  "wcag",
+  "scaffold",
+  "template",
+  "cli",
+  "mcp",
+  "model-context-protocol",
+  "coding-agent",
+  "eject",
+  "cross-platform",
+  "a2ui",
+  "xds",
+];
 
 export type BuildOptions = {
   binaries?: string;
@@ -134,17 +152,8 @@ async function writeLauncherPackage(version: string, out: string): Promise<void>
   const manifest = {
     name: CLI_PACKAGE,
     version,
-    description:
-      "Cross-platform design system CLI and stdio MCP server: scaffold projects, inspect tokens and components, check and export themes, and eject web components.",
-    keywords: [
-      "design-system",
-      "design-tokens",
-      "scaffold",
-      "template",
-      "cli",
-      "mcp",
-      "model-context-protocol",
-    ],
+    description: CLI_DESCRIPTION,
+    keywords: CLI_KEYWORDS,
     ...PACKAGE_METADATA,
     homepage: HOMEPAGE,
     repository: { ...PACKAGE_METADATA.repository, directory: "npm/cli" },

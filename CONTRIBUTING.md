@@ -6,8 +6,11 @@ Install [mise](https://mise.jdx.dev) to set up the toolchain and run the test su
 
 ```sh
 mise install
+mise run setup
 mise run check
 ```
+
+`mise run setup` has git remember how you resolved a conflict and resolve it the same way when it comes back, as it does in each step of a rebase (`git rerere`).
 
 `mise run check` runs the same checks as CI, so make sure it passes locally before opening a pull request. The GPUI desktop checks require macOS, the Kotlin checks download Gradle and the required Android SDK components on their first run, and the web components' behavior tests run in the installed Google Chrome. The libraries' consumer checks run last (`mise run check:libraries`): they install the built packages in new apps, which take the rest of their dependencies from the npm registry and Maven repositories, so they need the network and take several minutes.
 
@@ -25,6 +28,10 @@ mise run check
 - The documentation site's component pages open with a live example of the real components: the web ones from `packages/ui`, and the touch-only ones from `packages/ui-native`, drawn in the browser by react-native-web in a phone-shaped frame. When you change a touch-only component, check its page with `mise run //docs:dev` in both color modes; `pnpm --filter @acme/docs test` checks the keyboard, roles and focus of those examples in headless Chrome. [Hosting this site](apps/docs/src/content/docs/hosting.md) describes how they are built.
 - Upgrade TypeScript and tsrs together. Type checking on the command line (`mise run check:js` and each package's `typecheck` script) and oxlint's type-aware rules run on tsrs, an experimental Rust port of TypeScript 7.1 built from one TypeScript commit. Editors keep TypeScript's own language server; the root `typescript` package is the version to point them at. Both are exact pins in the catalog in `pnpm-workspace.yaml`: when you move `typescript`, move `tsrs` to the release that ports the same version (`pnpm view tsrs@<release> tsrs.typescriptVersion` shows the version a release ports). `mise run check:js` fails while the two differ. The Vue packages are the exception: vue-tsc checks their `.vue` files, on the TypeScript 6 API that typescript-native-bridge keeps over the TypeScript 7 checker, which those packages take from the `vue` catalog.
 - Keep the Expo app on its SDK's versions. Add a native package with `pnpm exec expo install <package>` in `apps/mobile`, not `pnpm add`, so that it gets the version the Expo SDK expects. `mise run check:js` fails when one differs from that version, and bundles the app for iOS and Android with Metro. To move to a newer patch or to the next SDK, follow "Moving to the next Expo SDK" in [AGENTS.md](AGENTS.md).
+
+- Add the changelog entry of a change that a library user, a CLI user or a release would notice as a new file in `changes/`, never in `CHANGELOG.md`: [changes/README.md](changes/README.md) says how. Two pull requests open at once then never edit the same lines for it.
+- Keep a list that every new component extends in alphabetical order, one entry a line, between `keep-sorted start` and `keep-sorted end` comments, unless its order is what it draws: `mise run check:sorted` fails on one out of order, and `mise run fmt` sorts it. Additions from two pull requests then land on different lines, and git merges them.
+- When a rebase or a merge stops on conflicts, resolve the ones in the sources by hand and run `mise run resolve`, which writes the generated files again from the merged sources (the tokens, the A2UI catalogs, the READMEs' lists of components, and with Docker Flutter's reference images), stages them, and lists what is left.
 
 ## Style
 

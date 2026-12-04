@@ -34,9 +34,9 @@ use crate::{
     PopoverPlacement, ProgressBar, QueuedToast, RadioGroup, RadioOption, SearchField,
     SectionHeader, SegmentedControl, Select, SelectOption, Sidebar, SidebarItem, SidebarSection,
     Skeleton, SkeletonShape, Slider, SpinnerSize, TabItem, Tabs, TextField, TextVariant, Thumbnail,
-    ThumbnailRatio, Toast, ToastQueue, TooltipPlacement, TypographyExt as _, button, card,
-    checkbox, color, divider, icon, icon_button, icon_filled, mode, palette, queue_toast, set_mode,
-    spinner, switch, text, theme, tooltip,
+    ThumbnailRatio, TimePicker, Toast, ToastQueue, TooltipPlacement, TypographyExt as _, button,
+    card, checkbox, color, divider, icon, icon_button, icon_filled, mode, palette, queue_toast,
+    set_mode, spinner, switch, text, theme, tooltip,
 };
 
 /// Component colors are shown by the components that use them, not as swatches.
@@ -457,6 +457,8 @@ pub struct DesignPreview {
     start_date: Option<NaiveDate>,
     stay: DateRange,
     leave: Option<DateRange>,
+    reminder_time: SharedString,
+    meeting_time: Option<SharedString>,
     volume: f32,
     speed: f32,
     faq: Vec<SharedString>,
@@ -565,6 +567,8 @@ impl DesignPreview {
             start_date: None,
             stay: DateRange::new(day(2026, 3, 10), day(2026, 3, 14)),
             leave: None,
+            reminder_time: "09:30".into(),
+            meeting_time: None,
             volume: 60.0,
             speed: 1.25,
             faq: vec!["cancel".into()],
@@ -1405,6 +1409,54 @@ impl Render for DesignPreview {
                         ),
                 ),
         );
+        // The times of the working day, half an hour apart; any quarter of an hour; and a locked
+        // one.
+        let time_pickers = labelled("time picker", secondary, t).items_start().child(
+            div()
+                .flex_1()
+                .flex()
+                .flex_wrap()
+                .gap(px(t.space.s4))
+                .child(
+                    div().w(px(300.0)).child(
+                        TimePicker::new("reminder-time", "Reminder time")
+                            .value(self.reminder_time.clone())
+                            .min("08:00")
+                            .max("20:00")
+                            .description("Every half hour, through the working day.")
+                            .on_change(cx.listener(|this, value: &SharedString, _, cx| {
+                                this.reminder_time = value.clone();
+                                cx.notify();
+                            })),
+                    ),
+                )
+                .child(
+                    div().w(px(300.0)).child(
+                        TimePicker::new("meeting-time", "Meeting time")
+                            .when_some(self.meeting_time.clone(), |picker, value| {
+                                picker.value(value)
+                            })
+                            .step(15)
+                            .placeholder("Choose a time")
+                            .error(
+                                self.meeting_time
+                                    .is_none()
+                                    .then_some("Choose when the meeting starts."),
+                            )
+                            .on_change(cx.listener(|this, value: &SharedString, _, cx| {
+                                this.meeting_time = Some(value.clone());
+                                cx.notify();
+                            })),
+                    ),
+                )
+                .child(
+                    div().w(px(300.0)).child(
+                        TimePicker::new("locked-time", "Locked time")
+                            .value("09:00")
+                            .disabled(true),
+                    ),
+                ),
+        );
         let sliders = labelled("slider", secondary, t)
             .items_start()
             .child(
@@ -1990,6 +2042,7 @@ impl Render for DesignPreview {
                     .child(selects)
                     .child(date_pickers)
                     .child(date_range_pickers)
+                    .child(time_pickers)
                     .child(sliders),
             )
             .child(

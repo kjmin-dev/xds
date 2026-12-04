@@ -1,0 +1,215 @@
+<!--
+  @component
+  A field for choosing a time of day. Closed, it looks like a Select with a clock: the chosen time
+  on the locale's own clock ("9:30 AM", "09:30"). Pressed, it opens the times from `min` to `max`,
+  `step` minutes apart, under itself, with the chosen one in view; choosing one calls `onChange`
+  with it as `HH:MM` and closes the list.
+
+  The field is a button that says it opens a list box, as a Select's does: the arrow keys move,
+  typing the hour jumps to it, and Enter chooses. Without `value` it keeps its own choice, from
+  `defaultValue`.
+-->
+<script module lang="ts">
+  import type { IsoTime, TimePickerBaseProps } from "@acme/ui-core";
+  import type { RootProps } from "./root.ts";
+
+  export type { IsoTime } from "@acme/ui-core";
+
+  export type TimePickerProps = TimePickerBaseProps &
+    RootProps & {
+      /** Called with the chosen time, as `HH:MM` on a 24-hour clock. */
+      onChange?: (value: IsoTime) => void;
+    };
+</script>
+
+<script lang="ts">
+  import { space } from "@acme/tokens";
+  import {
+    classes,
+    keepListKeys,
+    readCssPx,
+    rootAttributes,
+    type SelectOption,
+    timeOptions,
+    timePickerIds,
+    timePickerLocale,
+    underlayLayerStyle,
+  } from "@acme/ui-core";
+  import * as select from "@zag-js/select";
+  import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
+  import type { HTMLAttributes, HTMLLabelAttributes } from "svelte/elements";
+  import { controllable, followFormReset } from "./controllable.svelte.ts";
+  import Icon from "./Icon.svelte";
+  import { modalPopover } from "./modal-popover.svelte.ts";
+  import Portal from "./Portal.svelte";
+  import { createPresence } from "./presence.svelte.ts";
+
+  type KeyHandler = (event: KeyboardEvent) => void;
+
+  // `value` stays in the rest, where whether it is given at all can be asked.
+  let {
+    label,
+    defaultValue,
+    min,
+    max,
+    step,
+    placeholder,
+    description,
+    error,
+    name,
+    disabled,
+    locale,
+    onChange,
+    class: className,
+    style,
+    ...rest
+  }: TimePickerProps = $props();
+
+  const control = controllable<IsoTime | undefined, IsoTime>(
+    () => rest,
+    "value",
+    () => rest.value,
+    () => defaultValue,
+    () => onChange,
+  );
+  const value = $derived(control.current);
+  let root = $state<HTMLDivElement>();
+  followFormReset(() => root, control);
+
+  const id = $props.id();
+  const ids = timePickerIds(id);
+  const invalid = $derived(error !== undefined);
+  const options = $derived(timeOptions({ min, max, step, value }, timePickerLocale(locale)));
+  const collection = $derived(
+    select.collection<SelectOption<IsoTime>>({
+      items: options,
+      itemToValue: (option) => option.value,
+      itemToString: (option) => option.label,
+    }),
+  );
+  const service = useMachine(select.machine, () => ({
+    id,
+    collection,
+    value: value === undefined ? [] : [value],
+    onValueChange: (details: select.ValueChangeDetails<SelectOption<IsoTime>>) => {
+      const next = details.value[0];
+      if (next !== undefined) control.set(next);
+    },
+    disabled,
+    invalid,
+    positioning: {
+      placement: "bottom-start" as const,
+      gutter: readCssPx(null, "--acme-space-1", space[1]),
+      sameWidth: true,
+      overflowPadding: readCssPx(null, "--acme-space-3", space[3]),
+    },
+  }));
+  const api = $derived(select.connect(service, normalizeProps));
+  // As in Select: a handler taken from the machine when the key comes reads whether a search by
+  // typing is still under way.
+  const current = () => select.connect(service, normalizeProps);
+  // A span: the field is a button, which a <label> cannot point at.
+  const labelProps = $derived.by(() => {
+    const { for: _, ...rest } = api.getLabelProps() as HTMLLabelAttributes;
+    return rest as HTMLAttributes<HTMLSpanElement>;
+  });
+  const triggerProps = $derived.by(() => {
+    const {
+      role: _role,
+      "aria-invalid": _invalid,
+      "aria-required": _required,
+      onkeydown: _onKeyDown,
+      ...rest
+    } = api.getTriggerProps();
+    return {
+      ...rest,
+      onkeydown: (event: KeyboardEvent) => {
+        if (!api.open && (event.key === "Home" || event.key === "End")) return;
+        (current().getTriggerProps().onkeydown as KeyHandler | undefined)?.(event);
+      },
+    };
+  });
+  let positioner = $state<HTMLDivElement>();
+  let surface = $state<HTMLDivElement>();
+  modalPopover(
+    () => api.open,
+    () => positioner,
+  );
+  const present = createPresence(
+    () => api.open,
+    () => [surface],
+  );
+  const content = $derived.by(() => {
+    const { onkeydown: _onKeyDown, ...rest } = api.getContentProps();
+    return mergeProps(rest, {
+      onkeydown: (event: KeyboardEvent) => {
+        keepListKeys(event, surface, ".acme-time-picker__item:not([data-disabled])", (value) =>
+          api.setHighlightedValue(value),
+        );
+        (current().getContentProps().onkeydown as KeyHandler | undefined)?.(event);
+      },
+    });
+  });
+</script>
+
+<!-- Merged, so that the app's style joins any the machine writes on the root. -->
+<div
+  bind:this={root}
+  {...mergeProps(api.getRootProps(), {
+    ...rootAttributes(rest),
+    class: classes("acme-time-picker", className),
+    style,
+  })}
+>
+  <span {...labelProps} class="acme-time-picker__label">{label}</span>
+  <button
+    {...triggerProps}
+    aria-labelledby={`${ids.value} ${labelProps.id}`}
+    aria-describedby={invalid ? ids.error : description ? ids.description : undefined}
+    class="acme-time-picker__trigger"
+  >
+    <span {...api.getValueTextProps()} id={ids.value} class="acme-time-picker__value"
+      >{api.valueAsString || placeholder}</span
+    >
+    <Icon name="clock" size="sm" class="text-acme-field-placeholder" />
+  </button>
+  <div class="acme-time-picker__footer">
+    {#if !invalid && description}
+      <span id={ids.description} class="acme-time-picker__description">{description}</span>
+    {/if}
+    <span id={ids.error} class="acme-time-picker__error" aria-live="polite">{error}</span>
+  </div>
+  <!-- What a form submits: the time as HH:MM, where the field shows it on the locale's clock. -->
+  {#if name !== undefined}
+    <input type="hidden" {name} value={value ?? ""} />
+  {/if}
+  <Portal>
+    {#if api.open}
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div
+        class="acme-time-picker__underlay"
+        style:--layer-index={underlayLayerStyle(api.getPositionerProps().style)?.["--layer-index"]}
+        onmousedown={(event) => event.preventDefault()}
+      ></div>
+    {/if}
+    <div {...api.getPositionerProps()} bind:this={positioner} class="acme-time-picker__positioner">
+      <div {...content} bind:this={surface} hidden={!present()} class="acme-time-picker__content">
+        <div {...api.getListProps()} class="acme-time-picker__list">
+          {#each collection.items as option (option.value)}
+            <div {...api.getItemProps({ item: option })} class="acme-time-picker__item">
+              <span class="acme-time-picker__item-words">
+                <span
+                  {...api.getItemTextProps({ item: option })}
+                  class="acme-time-picker__item-label">{option.label}</span
+                >
+              </span>
+              {#if api.getItemState({ item: option }).selected}
+                <Icon name="check" size="sm" />
+              {/if}
+            </div>
+          {/each}
+        </div>
+      </div>
+    </div>
+  </Portal>
+</div>

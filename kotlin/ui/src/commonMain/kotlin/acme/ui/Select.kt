@@ -107,7 +107,10 @@ fun <T> Select(
     Select(label, options, values, onValuesChange, modifier, placeholder, description, error, enabled, initiallyOpen = false)
 }
 
-/** @param initiallyOpen Starts with the list open, for drawing it into an image. */
+/**
+ * @param initiallyOpen Starts with the list open, for drawing it into an image.
+ * @param fieldIcon The icon at the end of the field: a [TimePicker]'s is a clock.
+ */
 @Composable
 internal fun <T> Select(
     label: String,
@@ -120,10 +123,11 @@ internal fun <T> Select(
     error: String?,
     enabled: Boolean,
     initiallyOpen: Boolean,
+    fieldIcon: IconName = IconName.ChevronsUpDown,
 ) {
     SelectField(
         label, options, chosen = { it == value }, multiple = false, onChoose = onValueChange,
-        modifier, placeholder, description, error, enabled, initiallyOpen,
+        modifier, placeholder, description, error, enabled, initiallyOpen, fieldIcon,
     )
 }
 
@@ -144,7 +148,7 @@ internal fun <T> Select(
     SelectField(
         label, options, chosen = { it in values }, multiple = true,
         onChoose = { option -> onValuesChange(toggledValues(options, values, option)) },
-        modifier, placeholder, description, error, enabled, initiallyOpen,
+        modifier, placeholder, description, error, enabled, initiallyOpen, IconName.ChevronsUpDown,
     )
 }
 
@@ -177,6 +181,7 @@ private fun <T> SelectField(
     error: String?,
     enabled: Boolean,
     initiallyOpen: Boolean,
+    fieldIcon: IconName,
 ) {
     val colors = LocalColors.current
     val sizes = LocalSizes.current
@@ -244,7 +249,7 @@ private fun <T> SelectField(
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 1,
                 )
-                Icon(IconName.ChevronsUpDown, size = IconSize.Sm, color = colors.fieldPlaceholder)
+                Icon(fieldIcon, size = IconSize.Sm, color = colors.fieldPlaceholder)
             }
             val enabledItems = remember(options) { options.map { it.enabled } }
             val selected = options.map { chosen(it.value) }

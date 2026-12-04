@@ -388,6 +388,26 @@ export const controls = () => [
     }),
     ui.DatePicker({ label: "Locked", value: "2026-03-10", onChange: keep, disabled: true }),
   ),
+  el(
+    "div",
+    { class: "grid gap-4 sm:grid-cols-2" },
+    ui.TimePicker({
+      label: "Reminder time",
+      ...bind("reminderTime"),
+      min: "08:00",
+      max: "20:00",
+      description: "Every half hour, through the working day.",
+    }),
+    ui.TimePicker({
+      label: "Meeting time",
+      placeholder: "Choose a time",
+      step: 15,
+      ...bind("meetingTime"),
+      error: (state) =>
+        state.meetingTime === undefined ? "Choose when the meeting starts." : undefined,
+    }),
+    ui.TimePicker({ label: "Locked time", value: "09:00", onChange: keep, disabled: true }),
+  ),
   // The same days for the ranges. Leave has no bounds and no minimum length, so the same day
   // pressed twice is a range of one day.
   el(

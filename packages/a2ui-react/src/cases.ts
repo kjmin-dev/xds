@@ -803,15 +803,20 @@ export const CASES: readonly Case[] = [
   },
   {
     name: "dates",
-    title: "Dates and a select",
+    title: "Dates, a time and a select",
     description:
-      "A date picker, a date range picker and a select, each writing what the person picks to the data model.",
+      "A date picker, a date range picker, a time picker and a select, each writing what the person picks to the data model.",
     messages: [
       surface("dates", {
-        trip: { arrival: "2026-03-10", stay: { start: "2026-03-10", end: "2026-03-13" }, city: "" },
+        trip: {
+          arrival: "2026-03-10",
+          stay: { start: "2026-03-10", end: "2026-03-13" },
+          checkIn: "14:00",
+          city: "",
+        },
       }),
       components("dates", [
-        column("root", ["arrival", "stay", "city", "go"]),
+        column("root", ["arrival", "stay", "checkIn", "city", "go"]),
         {
           id: "arrival",
           component: "DatePicker",
@@ -821,6 +826,15 @@ export const CASES: readonly Case[] = [
           max: "2026-03-31",
         },
         { id: "stay", component: "DateRangePicker", label: "Stay", value: path("/trip/stay") },
+        // From noon, so that one time alone reads "3:00".
+        {
+          id: "checkIn",
+          component: "TimePicker",
+          label: "Check-in",
+          value: path("/trip/checkIn"),
+          min: "12:00",
+          max: "18:00",
+        },
         {
           id: "city",
           component: "Select",
@@ -838,23 +852,32 @@ export const CASES: readonly Case[] = [
           component: "Button",
           label: "Continue",
           variant: "primary",
-          onPress: event("continue", { arrival: path("/trip/arrival"), city: path("/trip/city") }),
+          onPress: event("continue", {
+            arrival: path("/trip/arrival"),
+            checkIn: path("/trip/checkIn"),
+            city: path("/trip/city"),
+          }),
         },
       ]),
     ],
     screen: [
       { role: "button", name: "Arrival", exact: false },
       { role: "button", name: "Stay", exact: false },
+      { role: "button", name: "Check-in", exact: false },
     ],
     steps: [
       { click: { role: "button", name: "Arrival", exact: false } },
       { click: { role: "button", name: "March 12, 2026", exact: false } },
+      { click: { role: "button", name: "Check-in", exact: false } },
+      { click: { role: "option", name: "3:00", exact: false } },
       { click: { role: "button", name: "City", exact: false } },
       { click: { role: "option", name: "Porto", exact: false } },
       { click: { role: "button", name: "Continue" } },
     ],
-    actions: [{ name: "continue", context: { arrival: "2026-03-12", city: "porto" } }],
-    data: { "/trip/arrival": "2026-03-12", "/trip/city": "porto" },
+    actions: [
+      { name: "continue", context: { arrival: "2026-03-12", checkIn: "15:00", city: "porto" } },
+    ],
+    data: { "/trip/arrival": "2026-03-12", "/trip/checkIn": "15:00", "/trip/city": "porto" },
   },
   {
     name: "basic",

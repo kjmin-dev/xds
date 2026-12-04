@@ -72,6 +72,10 @@ private class JavaCalendarLocale(private val locale: Locale) : CalendarLocale {
 
     // The JVM has no formatter for an interval, so both days are written out in full.
     override fun formatRange(start: LocalDate, end: LocalDate): String = "${mediumDate(start)} \u2013 ${mediumDate(end)}"
+
+    private val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
+
+    override fun shortTime(hour: Int, minute: Int): String = time.format(java.time.LocalTime.of(hour, minute))
 }
 
 /**

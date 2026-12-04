@@ -44,7 +44,7 @@ test("only the components that share a source are ejected together", () => {
   assert.deepEqual(shared, [
     "Button + IconButton",
     "TextField + SearchField",
-    "Select + DatePicker + DateRangePicker",
+    "Select + DatePicker + DateRangePicker + TimePicker",
   ]);
 });
 

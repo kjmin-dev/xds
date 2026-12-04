@@ -38,6 +38,8 @@ export type DesignState = {
   fontSize: number;
   dueDate: string;
   startDate: string | undefined;
+  reminderTime: string | undefined;
+  meetingTime: string | undefined;
   stay: DateRange;
   leave: DateRange | undefined;
   // Chips, Tabs, Navigation, Banners, Card, Media, Sidebar, Accordion

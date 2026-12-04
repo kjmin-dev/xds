@@ -3269,6 +3269,134 @@
       }
     },
     {
+      "name": "TimePicker",
+      "purpose": "A field for choosing a time of day. Closed, it looks like a Select with a clock, the chosen time on the locale's own clock. Pressed, it opens the times from `min` to `max`, `step` minutes apart: a list under the field where a pointer is used, a bottom sheet where fingers are.",
+      "options": {
+        "fields": [
+          "label",
+          "value",
+          "min",
+          "max",
+          "step",
+          "placeholder",
+          "description",
+          "error"
+        ],
+        "flags": [
+          "disabled"
+        ]
+      },
+      "states": [
+        "focus",
+        "disabled",
+        "invalid"
+      ],
+      "accessibility": "The field is a button named by the chosen time and the label; it says that it opens a list box and whether it is open, and the error describes it. The times are options, the chosen one selected and checked and in view when the list opens. The arrow keys move, typing the hour jumps to the first time that starts with it, Enter or Space chooses and closes, and Escape or Back closes without choosing. Focus returns to the field.",
+      "tokens": [
+        "color.field",
+        "color.menu",
+        "size.control"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/TimePicker.tsx",
+          "symbol": "TimePicker"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/TimePicker.tsx",
+          "symbol": "TimePicker"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/TimePicker.vue",
+          "symbol": "TimePicker"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/TimePicker.svelte",
+          "symbol": "TimePicker"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/time_picker.rs",
+          "symbol": "TimePicker"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/TimePicker.tsx",
+          "symbol": "TimePicker"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/TimePicker.kt",
+          "symbol": "TimePicker"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/menus.dart",
+          "symbol": "TimePicker"
+        }
+      },
+      "differences": [
+        {
+          "input": "touch",
+          "kind": "adapts",
+          "note": "The times open as full list rows of a BottomSheet titled with `label`, with the chosen one in view, instead of a list under the field, as Select's options do. A tap outside, a drag down or Back closes it without choosing. Compose on the desktop and Flutter with a pointer open the list under the field, as the pointer clients do."
+        },
+        {
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native",
+            "desktop-gpui"
+          ],
+          "kind": "adapts",
+          "note": "These take `locale` beside the contract's options, a fixed locale to show the times in (on the web, so that a page drawn on a server shows what the browser will). Compose and Flutter show them in the locale in effect: the platform's, or Flutter's `Localizations`."
+        },
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "system",
+          "note": "The times are on the clock of the system locale's glibc table, which chrono formats with: 12 hours where the table writes times with `%I` or `%r`, 24 elsewhere, so a locale whose table differs from the platforms' CLDR data (Korean, which glibc writes on 24 hours) shows the other clock. The other clients take the clock from the platform's own locale data."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "time",
+            "description": "The chosen time. Bind it to a path, which the picker writes.",
+            "required": true
+          },
+          "min": {
+            "type": "time",
+            "description": "The first time offered."
+          },
+          "max": {
+            "type": "time",
+            "description": "The last time that may be offered."
+          },
+          "step": {
+            "type": "number",
+            "description": "Minutes from one time offered to the next. 30 unless set."
+          },
+          "placeholder": {
+            "type": "string",
+            "description": "Shown while no time is chosen."
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string",
+            "description": "Says what is wrong with the time. A failing check shows its message here instead."
+          }
+        },
+        "value": "value",
+        "checks": "error"
+      }
+    },
+    {
       "name": "Slider",
       "purpose": "Picks a number in a range by dragging, or with the arrow keys.",
       "options": {

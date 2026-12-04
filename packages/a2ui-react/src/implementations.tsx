@@ -49,6 +49,7 @@ import {
   Text,
   TextField,
   Thumbnail,
+  TimePicker,
   Tooltip,
 } from "@acme/ui";
 import { Fragment, type ReactNode } from "react";
@@ -110,6 +111,10 @@ const linkHref = (value: string | undefined) => {
 };
 
 /** A valid calendar day: rejects malformed strings and impossible dates like 2026-02-30. */
+/** A time an agent wrote as HH:MM, or none for anything else. */
+const time = (value: string | undefined) =>
+  value !== undefined && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : undefined;
+
 const day = (value: string | undefined) => {
   if (value === undefined) return undefined;
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -468,6 +473,20 @@ export const CORE_VIEWS: Views<CoreComponent> = {
       error={fieldError(props)}
       previousLabel={props.previousLabel}
       nextLabel={props.nextLabel}
+      disabled={props.disabled}
+    />
+  ),
+  TimePicker: ({ props }) => (
+    <TimePicker
+      label={props.label ?? ""}
+      value={time(props.value)}
+      onChange={props.setValue}
+      min={time(props.min)}
+      max={time(props.max)}
+      step={props.step}
+      placeholder={props.placeholder}
+      description={props.description}
+      error={fieldError(props)}
       disabled={props.disabled}
     />
   ),

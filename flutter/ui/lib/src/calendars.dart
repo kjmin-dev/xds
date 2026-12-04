@@ -86,6 +86,7 @@ class _DateNames {
   }
 
   late final medium = DateFormat.yMMMd(locale);
+  late final time = DateFormat.jm(locale);
   late final full = DateFormat.yMMMMEEEEd(locale);
   late final month = DateFormat.yMMMM(locale);
   late final number = DateFormat.d(locale);
@@ -95,6 +96,13 @@ class _DateNames {
     (i) => medium.dateSymbols.NARROWWEEKDAYS[(firstWeekday + i) % 7],
   );
 }
+
+/// A time of day, [minutes] after midnight, as a TimePicker shows it: in hours and minutes on
+/// the clock of the locale in effect ("9:30 AM", "09:30"). Formatted in UTC, so no time zone
+/// moves it.
+String shortTime(BuildContext context, int minutes) =>
+    _DateNames.of(context).time
+        .format(DateTime.utc(2000, 1, 1, minutes ~/ 60, minutes % 60));
 
 class DatePicker extends StatefulWidget {
   const DatePicker({

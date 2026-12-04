@@ -765,6 +765,28 @@ private fun ControlsSection(selectOpen: Boolean, datePickerOpen: Boolean, dateRa
             enabled = false,
         )
 
+        // The times of the working day, half an hour apart; any quarter of an hour, empty with
+        // an error; and a locked one.
+        var reminderTime by remember { mutableStateOf<String?>("09:30") }
+        TimePicker(
+            label = "Reminder time",
+            value = reminderTime,
+            onValueChange = { reminderTime = it },
+            min = "08:00",
+            max = "20:00",
+            description = "Every half hour, through the working day.",
+        )
+        var meetingTime by remember { mutableStateOf<String?>(null) }
+        TimePicker(
+            label = "Meeting time",
+            value = meetingTime,
+            onValueChange = { meetingTime = it },
+            step = 15,
+            placeholder = "Choose a time",
+            error = if (meetingTime == null) "Choose when the meeting starts." else null,
+        )
+        TimePicker(label = "Locked time", value = "09:00", onValueChange = {}, enabled = false)
+
         var volume by remember { mutableStateOf(40f) }
         Slider(label = "Volume", value = volume, onValueChange = { volume = it }, showValue = true)
         var opacity by remember { mutableStateOf(0.75f) }

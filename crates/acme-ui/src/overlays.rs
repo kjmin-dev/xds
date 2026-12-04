@@ -556,6 +556,8 @@ pub struct Select {
     values: Vec<SharedString>,
     on_values_change: Option<ValuesHandler>,
     default_open: bool,
+    /// The icon at the end of the field: a time picker's is a clock.
+    field_icon: tokens::Icon,
 }
 
 type ValuesHandler = Rc<dyn Fn(&Vec<SharedString>, &mut Window, &mut App)>;
@@ -604,6 +606,7 @@ impl Select {
             values: Vec::new(),
             on_values_change: None,
             default_open: false,
+            field_icon: tokens::Icon::ChevronsUpDown,
         }
     }
 
@@ -675,6 +678,12 @@ impl Select {
         self.default_open = open;
         self
     }
+
+    /// The icon at the end of the field, for a field built on this one.
+    pub(crate) const fn field_icon(mut self, icon: tokens::Icon) -> Self {
+        self.field_icon = icon;
+        self
+    }
 }
 
 /// The box of a select, which opens its list. The popover tells it through `Selectable` whether
@@ -690,6 +699,7 @@ struct SelectField {
     open: bool,
     /// Where the box was last drawn as wide, which is how wide the list is.
     width: Rc<Cell<Pixels>>,
+    icon: tokens::Icon,
 }
 
 impl Selectable for SelectField {
@@ -743,7 +753,7 @@ impl RenderOnce for SelectField {
                     .child(text),
             )
             .child(
-                icon(tokens::Icon::ChevronsUpDown)
+                icon(self.icon)
                     .icon_size(IconSize::Sm)
                     .text_color(color(c.field_placeholder)),
             );
@@ -818,6 +828,7 @@ impl Select {
             disabled: self.disabled,
             open: false,
             width: width.clone(),
+            icon: self.field_icon,
         };
         let control = if self.disabled {
             field.into_any_element()

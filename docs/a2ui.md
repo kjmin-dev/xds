@@ -100,7 +100,7 @@ An agent that knows only A2UI's basic catalog draws A2UI's own components, which
 | `CheckBox` | Checkbox, with the message of a failing check under it | |
 | `ChoicePicker` | RadioGroup for one choice, a group of Checkbox for several, a ChipBar of Chip for `chips`; `filterable` puts a SearchField over the options | |
 | `Slider` | Slider, with its value shown; `steps` divides the range | |
-| `DateTimeInput` | DatePicker for a date. A time, or a date and a time, is the field's native input, as A2UI's own is | A time picker: the contract has none |
+| `DateTimeInput` | DatePicker for a date. A time, or a date and a time, is the field's native input, as A2UI's own is, which takes any minute: TimePicker offers times a step apart, which the basic catalog does not say | |
 | `Card`, `Divider`, `Tabs` | The component of the same name. A vertical Divider stands between the children of a row. Tabs shows the selected tab's child | |
 | `Modal` | Dialog, opened by a press inside the trigger and titled by the agent's accessible name or, without one, by the trigger's label | |
 | `Icon` | Icon, through a table from the catalog's 59 names to xds's icons. Twelve of those icons were added to `design/icons` for it, from Lucide like the others | `svgPath` |

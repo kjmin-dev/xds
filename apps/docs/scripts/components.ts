@@ -1654,6 +1654,69 @@ const archive = (report: Report) =>
     preview: "Controls",
   },
   {
+    slug: "time-picker",
+    name: "TimePicker",
+    summary: "Field for choosing a time of day from times a step apart.",
+    guidance: [
+      "When closed, it matches `Select`, with a clock at its end and the chosen time on the locale's own clock: “9:30 AM” in the United States, “09:30” in most of Europe.",
+      "Pressing it opens the times from `min` to `max`, `step` minutes apart (30 unless set), with the chosen one checked and in view. The arrow keys move, typing the hour jumps to it, and Enter chooses.",
+      "The value is always `HH:MM` on a 24-hour clock, whatever the field shows, and a form submits it so under `name`. A chosen time that is not on a step is offered in its place.",
+      "On touch (React Native, Compose on a phone, Flutter on touch) the times open in a bottom sheet titled with the label, as `Select`'s options do.",
+      "For a day, use `DatePicker`; for a duration or a time to the second, a `TextField`.",
+    ],
+    example: `import { TimePicker } from "@acme/ui";
+
+<TimePicker
+  label="Reminder time"
+  min="08:00"
+  max="20:00"
+  value={time}
+  onChange={setTime}
+/>`,
+    exampleLanguage: "tsx",
+    props: [
+      { name: "label", type: "string", description: "Always visible, like a TextField's." },
+      {
+        name: "value",
+        type: "IsoTime | undefined",
+        description:
+          "The chosen time, as `HH:MM`. Leave it out for a picker that keeps its own, from `defaultValue`.",
+      },
+      { name: "onChange", type: "(value: IsoTime) => void", description: "" },
+      { name: "min", type: "IsoTime", description: "The first time offered. Midnight unless set." },
+      {
+        name: "max",
+        type: "IsoTime",
+        description: "The last time that may be offered. A minute to midnight unless set.",
+      },
+      {
+        name: "step",
+        type: "number",
+        description: "Minutes from one time offered to the next, from `min`. 30 unless set.",
+      },
+      { name: "placeholder", type: "string", description: "Shown while no time is chosen." },
+      {
+        name: "description",
+        type: "string",
+        description: "Help under the field, replaced by `error` while there is one.",
+      },
+      { name: "error", type: "string | undefined", description: "" },
+      {
+        name: "name",
+        type: "string",
+        description: "The name the time is submitted under, as `HH:MM`.",
+      },
+      { name: "disabled", type: "boolean", description: "" },
+      {
+        name: "locale",
+        type: "string",
+        description: "Shows the times in a fixed locale rather than the browser's.",
+      },
+    ],
+    demo: "web",
+    preview: "Controls",
+  },
+  {
     slug: "slider",
     name: "Slider",
     summary: "Range control for picking a numeric value along a track.",

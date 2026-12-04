@@ -83,7 +83,34 @@ fun <T> Select(
     Select(label, options, value, onValueChange, modifier, placeholder, description, error, enabled, initiallyOpen = false)
 }
 
-/** @param initiallyOpen Starts with the list open, for drawing it into an image. */
+/**
+ * A [Select] of several: any number of its options can be chosen. Each option is a check box,
+ * and checking one or not calls `onValuesChange` with every chosen value and leaves the list
+ * open, until a press outside, Escape or Back closes it. The field shows the chosen options'
+ * labels in the options' order, joined by commas.
+ *
+ * @param values The `value`s of the chosen options.
+ * @param onValuesChange Called with the chosen values, in the options' order.
+ */
+@Composable
+fun <T> Select(
+    label: String,
+    options: List<SelectOption<T>>,
+    values: Set<T>,
+    onValuesChange: (Set<T>) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String? = null,
+    description: String? = null,
+    error: String? = null,
+    enabled: Boolean = true,
+) {
+    Select(label, options, values, onValuesChange, modifier, placeholder, description, error, enabled, initiallyOpen = false)
+}
+
+/**
+ * @param initiallyOpen Starts with the list open, for drawing it into an image.
+ * @param fieldIcon The icon at the end of the field: a [TimePicker]'s is a clock.
+ */
 @Composable
 internal fun <T> Select(
     label: String,
@@ -96,6 +123,65 @@ internal fun <T> Select(
     error: String?,
     enabled: Boolean,
     initiallyOpen: Boolean,
+    fieldIcon: IconName = IconName.ChevronsUpDown,
+) {
+    SelectField(
+        label, options, chosen = { it == value }, multiple = false, onChoose = onValueChange,
+        modifier, placeholder, description, error, enabled, initiallyOpen, fieldIcon,
+    )
+}
+
+/** @param initiallyOpen Starts with the list open, for drawing it into an image. */
+@Composable
+internal fun <T> Select(
+    label: String,
+    options: List<SelectOption<T>>,
+    values: Set<T>,
+    onValuesChange: (Set<T>) -> Unit,
+    modifier: Modifier,
+    placeholder: String?,
+    description: String?,
+    error: String?,
+    enabled: Boolean,
+    initiallyOpen: Boolean,
+) {
+    SelectField(
+        label, options, chosen = { it in values }, multiple = true,
+        onChoose = { option -> onValuesChange(toggledValues(options, values, option)) },
+        modifier, placeholder, description, error, enabled, initiallyOpen, IconName.ChevronsUpDown,
+    )
+}
+
+/**
+ * `values` with `option` added, or taken away if it is there, in the options' order: the order
+ * a select of several reports, whatever order they were chosen in.
+ */
+internal fun <T> toggledValues(options: List<SelectOption<T>>, values: Set<T>, option: T): Set<T> {
+    val next = if (option in values) values - option else values + option
+    return options.map { it.value }.filter { it in next }.toCollection(LinkedHashSet())
+}
+
+/**
+ * What both kinds of select draw.
+ *
+ * @param chosen Whether an option's value is chosen.
+ * @param multiple Each option is a check box, and choosing one leaves the list open.
+ * @param onChoose Called with the value of the option pressed.
+ */
+@Composable
+private fun <T> SelectField(
+    label: String,
+    options: List<SelectOption<T>>,
+    chosen: (T) -> Boolean,
+    multiple: Boolean,
+    onChoose: (T) -> Unit,
+    modifier: Modifier,
+    placeholder: String?,
+    description: String?,
+    error: String?,
+    enabled: Boolean,
+    initiallyOpen: Boolean,
+    fieldIcon: IconName,
 ) {
     val colors = LocalColors.current
     val sizes = LocalSizes.current
@@ -109,10 +195,12 @@ internal fun <T> Select(
     var width by remember { mutableStateOf(0.dp) }
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
-    val chosen = options.firstOrNull { it.value == value }
-    val shown = chosen?.label ?: placeholder.orEmpty()
+    val picked = options.filter { chosen(it.value) }
+    // In the options' order, as the web's field shows them.
+    val chosenLabels = picked.takeIf { it.isNotEmpty() }?.joinToString(", ") { it.label }
+    val shown = chosenLabels ?: placeholder.orEmpty()
     val textColor = when {
-        chosen == null -> colors.fieldPlaceholder
+        chosenLabels == null -> colors.fieldPlaceholder
         enabled -> colors.fieldText
         else -> colors.textDisabled
     }
@@ -141,7 +229,7 @@ internal fun <T> Select(
                     // field draws: the chosen option is said as the field's state, after its name.
                     .clearAndSetSemantics {
                         contentDescription = label
-                        if (chosen != null) stateDescription = chosen.label
+                        if (chosenLabels != null) stateDescription = chosenLabels
                         // A screen reader calls the field collapsed or expanded.
                         if (open) {
                             collapse { open = false; true }
@@ -161,23 +249,22 @@ internal fun <T> Select(
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 1,
                 )
-                Icon(IconName.ChevronsUpDown, size = IconSize.Sm, color = colors.fieldPlaceholder)
+                Icon(fieldIcon, size = IconSize.Sm, color = colors.fieldPlaceholder)
             }
             val enabledItems = remember(options) { options.map { it.enabled } }
-            val initialFocus = remember(options, value) {
-                initialFocusedIndex(
-                    enabled = enabledItems,
-                    selected = options.map { it.value == value },
-                )
+            val selected = options.map { chosen(it.value) }
+            val initialFocus = remember(options, selected) {
+                initialFocusedIndex(enabled = enabledItems, selected = selected)
             }
             MenuList(
                 label = label,
                 open = open,
                 onClose = close,
                 width = width,
-                // A list of options, each selected or not, rather than a menu of buttons.
+                // A list of options, each selected or not, rather than a menu of buttons. One of
+                // several check boxes is not one of a group of which a single one is selected.
                 listModifier = Modifier
-                    .selectableGroup()
+                    .then(if (multiple) Modifier else Modifier.selectableGroup())
                     .semantics { collectionInfo = CollectionInfo(rowCount = options.size, columnCount = 1) },
                 enabledItems = enabledItems,
                 initialFocus = initialFocus,
@@ -186,8 +273,9 @@ internal fun <T> Select(
                     MenuRow(
                         label = option.label,
                         onClick = {
-                            onValueChange(option.value)
-                            close()
+                            onChoose(option.value)
+                            // Several are chosen one after another, so the list stays open.
+                            if (!multiple) close()
                         },
                         compact = compact,
                         modifier = rowModifier(index).semantics {
@@ -195,8 +283,9 @@ internal fun <T> Select(
                         },
                         description = option.description,
                         enabled = option.enabled,
-                        selected = option.value == value,
+                        selected = selected[index],
                         option = true,
+                        checkbox = multiple,
                     )
                 }
             }

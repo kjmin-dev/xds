@@ -22,8 +22,16 @@ export const PEER_FOCUS =
 export const switchClass =
   "relative inline-flex min-h-acme-target-min w-fit cursor-pointer items-center gap-2 has-disabled:cursor-not-allowed";
 
+/**
+ * Forced colors draw every fill in the page's color, which would leave a switch blank: the
+ * track takes an edge in the text's color, the system's highlight when on, and the thumb the
+ * text's color, or the highlight's when on. A disabled one is gray.
+ */
+const FORCED_COLORS =
+  "forced-colors:border forced-colors:border-[CanvasText] forced-colors:p-px forced-colors:*:bg-[CanvasText] forced-colors:peer-checked:border-[Highlight] forced-colors:peer-checked:bg-[Highlight] forced-colors:peer-checked:*:bg-[HighlightText] forced-colors:peer-disabled:border-[GrayText] forced-colors:peer-disabled:*:bg-[GrayText]";
+
 /** The track, drawn beside the hidden input. */
-export const switchTrackClass = `flex h-acme-switch-height w-acme-switch-width shrink-0 rounded-full bg-acme-switch-track p-0.5 transition-colors duration-(--acme-motion-duration-fast) peer-checked:bg-acme-switch-track-on peer-disabled:bg-acme-switch-disabled-track peer-checked:*:translate-x-[calc(var(--acme-size-switch-width)-var(--acme-size-switch-height))] peer-disabled:*:bg-acme-switch-disabled-thumb ${PEER_FOCUS}`;
+export const switchTrackClass = `flex h-acme-switch-height w-acme-switch-width shrink-0 rounded-full bg-acme-switch-track p-0.5 transition-colors duration-(--acme-motion-duration-fast) peer-checked:bg-acme-switch-track-on peer-disabled:bg-acme-switch-disabled-track peer-checked:*:translate-x-[calc(var(--acme-size-switch-width)-var(--acme-size-switch-height))] peer-disabled:*:bg-acme-switch-disabled-thumb ${FORCED_COLORS} ${PEER_FOCUS}`;
 
 /** The thumb inside the track. */
 export const switchThumbClass =

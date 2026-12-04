@@ -33,6 +33,9 @@ gpui-kit = "=0.9.1"
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "unstable-locales"] }
 pure-rust-locales = "0.8.2"
 sys-locale = "0.3.2"
+# Whether macOS is set to increase contrast, which GPUI does not say. GPUI Kit already depends on
+# this version.
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSAccessibility", "NSWorkspace"] }
 
 # @endif
 

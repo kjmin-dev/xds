@@ -52,6 +52,7 @@ Generated files are committed to the repository. CI runs `mise run check:generat
 | A pressable area is at least 24px (2.5.8); touch follows iOS 44pt and Android 48dp | Size tokens are separated by input device. Touch uses 48, satisfying both platform guidelines |
 | A focus indicator is at least 2px thick (2.4.13) | Focus ring width and offset are defined as tokens |
 | People can enlarge text (1.4.4) | Mobile respects the system text size setting, and controls set a minimum height rather than a fixed height |
+| A person's request for more contrast is respected | Each client switches to the more-contrast colors on the platform's setting, and the token build checks every pairing at both contrasts. The web also draws with the system's own colors in forced-colors mode. See [More contrast](#more-contrast) |
 | Reduced-motion settings are respected | When reduced motion is active, the spinner pulses slowly instead of rotating, and presses, switches, and sheets change state without animating. The Compose desktop app is the exception, since the JVM cannot read the OS setting |
 
 The three-tier token structure follows the same model used in Material Design 3 (reference, system, component) and GitHub Primer (base, functional, component).
@@ -64,6 +65,7 @@ The three-tier token structure follows the same model used in Material Design 3 
 | --- | --- |
 | `palette.json` | Six raw color ramps referenced by other tokens. Excluded from generated platform code. The accent and neutral ramps come from the active theme |
 | `color.light.json`, `color.dark.json` | Semantic colors and component colors. Every token name must exist in both modes |
+| `color.light.contrast.json`, `color.dark.contrast.json` | The colors that more contrast changes, laid over the mode's file. See [More contrast](#more-contrast) |
 | `base.json` | Space, radius, border, focus, type, motion, and shadow tokens, plus the scrim color |
 | `size.pointer.json`, `size.touch.json` | Control sizes per input device |
 
@@ -126,6 +128,28 @@ node tools/design-build/src/make-theme.ts coral --hue 25 --chroma 0.9 --descript
 ```
 
 The status ramps (red, green, amber, blue) remain fixed across themes so that warnings and errors look consistent regardless of the active accent color.
+
+### More contrast
+
+A person who finds the standard colors hard to tell apart can ask the system for more contrast. Every client then draws a second set of colors: secondary and tertiary text as dark as body text allows, borders that stand out, and in light mode a deeper accent. `color.light.contrast.json` and `color.dark.contrast.json` hold only the tokens that change. The build lays each one over its mode's file and resolves the aliases again, so a component color that refers to one of them (a field's border, a switch's track) changes with it.
+
+| Client | The system's setting | The app's own choice |
+| --- | --- | --- |
+| Web | `prefers-contrast: more`: Increase Contrast on macOS and iOS, a contrast theme on Windows | `data-contrast="more"` or `"standard"` on any element, as `data-theme` is for the mode |
+| React Native | Increase Contrast on iOS, High contrast text on Android, `prefers-contrast` on the web | `<AcmeTheme contrast="more">`; `useContrast()` reads the one in effect |
+| Compose | The contrast level on Android 14 and later, Increase Contrast on iOS | `AcmeTheme(contrast = Contrast.More)`; `LocalContrast` reads it |
+| Flutter | Increase Contrast on iOS (`MediaQuery.highContrastOf`) | `AcmeTheme(contrast: Contrast.more)` |
+| GPUI | Increase Contrast on macOS, read again whenever a window of the app becomes active | `acme_ui::set_contrast(Contrast::More, cx)` |
+
+The design previews show it on request: `?contrast=more` on the web and in the Expo app, `--more-contrast` in the desktop app and in `render_preview`.
+
+The token build checks every pairing in `contrast.ts` at both contrasts, and a pairing at more contrast may not have less contrast than it has at the standard one: a darker accent that would help light mode loses contrast against dark surfaces, which is why dark mode keeps its accent. These choices follow from how themes work:
+
+- The contrast files refer to the palette by step (`neutral.700`, `accent.700`), never to colors. A theme swaps the ramps, so its more-contrast colors come from its own ramps, and since every theme matches `indigo`'s luminance step by step, every theme passes at more contrast too.
+- A theme file's color applies at both contrasts. It names one value for a token, and the checker holds that value to both contrasts' pairings, so a theme cannot pass at the standard contrast and fail at more.
+- Themes exported with `xds export-theme` carry the more-contrast colors beside the standard ones: `colors.more` for React Native, `lightMore` and `darkMore` for Compose and Flutter, `<NAME>_MORE_CONTRAST` for GPUI, which the app registers with `set_more_contrast`, and the `prefers-contrast` and `data-contrast` rules in CSS. A theme exported before them has none, and keeps its colors at more contrast.
+
+Windows' contrast themes go further: in forced-colors mode the browser replaces every color with a few of the system's. Shadows disappear, and fills take the page's color. The web components keep their meaning there: a checked box, a switch that is on, a selected segment, the selected days of a date picker and the row under the keyboard take the system's highlight, tracks and thumbs take the text's color, and a tooltip and a toast are outlined, since their shadow was their edge. The rules are `forced-colors` variants and media queries in `packages/ui-core`.
 
 ### Typography
 
@@ -248,27 +272,35 @@ Every platform exposes the same component names, variants, sizes, and tones.
 | Card | title, description, actions, media, onPress, selected, flush | Separated from the page by a hairline border and subtle shadow. `flush` removes internal padding when the card wraps a list. `media` runs edge to edge at the top. With `onPress` the whole card is one button and takes no other control. A selected card has a thick accent outline |
 | Divider, Spinner | | A spinner is announced to assistive technologies only when given a label |
 | Switch | checked, label, disabled | Used for settings that take effect immediately. Remains clearly visible when off, with a track that holds 3:1 contrast against the page |
-| Checkbox | checked, label, disabled | Used for selections that are applied later when submitting a form |
+| Checkbox | checked, indeterminate, label, disabled | Used for selections that are applied later when submitting a form. `indeterminate` shows a dash and reports the box as mixed, for a checkbox over a group of which some are checked; the app clears it when the box is pressed. GPUI has no indeterminate checkbox |
 | SegmentedControl | options, value, full width | The active segment is raised: a hairline border, a faint shadow, and a darker label set it apart from the track |
 | Avatar | name, src. size: sm, md, lg, xl | Displays a picture, or initials while it loads, when it fails, and when there is none. Assistive technologies get the full name either way |
 | AvatarStack | people, max, size, label | Overlapping avatars, each ringed in the surface color, and a `+N` for those beyond `max`. One image for assistive technologies, named with every person's name |
 | ProgressBar | value from 0 to 1, label | Used for operations with known progress; use a Spinner for indeterminate work |
 | Icon | name, size: xs, sm, md, lg, xl. filled, label | Inherits the surrounding text color. Treated as decorative unless given a label. `filled` marks a selected state on an icon made of closed shapes. Arrows and chevrons can mirror in right-to-left layouts |
 | ListRow | title, description, leading, trailing, chevron, selected, compact, disabled | Interactive when given an action. Separate adjacent rows with a Divider. A selected row is tinted and its title is heavier. `compact` is for menus and sidebars, where many rows share little room |
+| Table | label, columns (key, label, align, sortable), rows (id, cells), sort, empty, ascendingLabel, descendingLabel | Rows of data under column headers. A sortable column's header asks for the rows sorted by it, ascending first and then the other way; the app sorts them, and the header they are sorted by shows an arrow and says the order. Align numbers to the end. Where the columns do not fit, the web table scrolls sideways and the other clients wrap between words |
 
 | IconButton | icon, label. variant and size as Button. selected, disabled, loading | A square with Button's corner, colors, and states. `label` is required, since there is no visible text. Pair it with a Tooltip where a pointer is used |
 | Chip | label, iconStart, selected, disabled | A pill that filters what is shown. A selected chip is tinted, outlined, and marked with a check |
+| Breadcrumb | items (label, href, onPress), label | Where the current view sits: the places above it, each a Link, then the view itself, which is not a link. A navigation landmark named by `label` (`breadcrumb` from Labels). Wraps between places on a narrow screen |
+| Pagination | count, value, onChange, label, previousLabel, nextLabel | Moves through a list split into pages: a step back, the first and last pages, the page shown with an ellipsis for those left out (five pages at most), and a step on. The page shown is outlined and tinted; a step at either end is unavailable but keeps the focus |
+| Link | label, href, onPress, external, disabled | Text that takes the person somewhere, in a sentence or on its own. Always underlined in the accent color, so it does not depend on color alone. An external link opens outside the app and shows the external-link icon. Use a Button for an action that changes something |
 | ChipBar | label, chips | One row of chips that scrolls sideways and never wraps. It holds no state |
 | Tabs | items (value, label, icon), value, label, fullWidth | Switches between views inside one screen. The selected tab has a bar under it. Use SegmentedControl for two to four short modes |
 | Menu | trigger, items (label, icon, danger, disabled, selected, or a separator), label, align | A popup under the trigger for pointer input, and a bottom sheet of rows for touch. Choosing an item closes it |
+| Popover | trigger, title, children, placement, closeLabel, open | Details or a short task beside the control that opens it, for pointer input, and a bottom sheet titled with `title` for touch. A dialog that is not modal: a press outside, Escape or its close button closes it, and the focus goes back to the trigger |
 | Dialog | open, title, description, body, actions, dismissible | Centered over a scrim, at most `size.dialog` wide. Escape, Back, and the scrim close it unless `dismissible` is off. It does not close itself: `open` decides |
 | Toast | open, message, action, duration | An inverse surface at the bottom center that leaves after `motion.duration.toast`. Announced politely, without taking focus |
+| ToastQueue | toasts, onClose | The app's toasts one at a time, in order: the first of `toasts`, then the next `motion.duration.normal` after it has gone, each a Toast announced on its own. `queueToast` adds one, keeping at most three waiting and replacing a repeat of the last to wait |
 | Skeleton | shape: text, rect, circle. width, height | Pulses between two neutral fills, and stands still with reduced motion. Hidden from assistive technologies |
 | SearchField | label, value, placeholder, onSubmit, clearLabel, disabled | A pill-shaped field with a search mark and a clear control. `label` is required and not shown |
 | RadioGroup | label, options (value, label, description), value, error, disabled | One choice among a few, applied later with a form. The whole row of an option is pressable, and the chosen one has a dot |
-| Select | label, options, value, placeholder, description, error, disabled | Looks like a TextField. Its list opens with Menu's surfaces: a popup for pointer input, a bottom sheet for touch. The chosen option has a check |
+| Select | label, options, value, values, placeholder, description, error, disabled, multiple | Looks like a TextField. Its list opens with Menu's surfaces: a popup for pointer input, a bottom sheet for touch. The chosen option has a check. With `multiple`, each choice adds or takes away an option and the list stays open; the field shows the chosen labels in the options' order |
+| Combobox | label, options, value, placeholder, description, error, emptyLabel, disabled | A field that finds an option of a long list by part of its name. As the person types, the options whose label holds it open under the field, those that start with it first, and the first is highlighted, so Enter chooses it; accents and case do not matter. Only an option can be chosen: leaving the field puts back the chosen label. On touch, a bottom sheet with a search field over the options. Use Select for a list short enough to read |
 | DatePicker | label, value, min, max, placeholder, description, error, previousLabel, nextLabel, disabled | Looks like a Select, with the chosen day in the language's medium form. Opens a calendar of one month on the chosen day, or on today held between `min` and `max`: a popup for pointer input, a bottom sheet for touch. Days outside them are dimmed and cannot be chosen; today has a ring and the chosen day a filled circle. One day only, without typing |
 | DateRangePicker | label, value (start, end), min, max, minLength, maxLength, placeholder, description, error, startLabel, endLabel, previousLabel, nextLabel, disabled | Looks like a DatePicker, with both days in the language's medium form, said once where they share a month or a year. Opens a calendar of two months side by side, or one where the window is narrow, under a summary of the two ends. The first day pressed starts the range and the second ends it, with a band between them that previews the range under the pointer or the keyboard; a day before the start starts again from there, and the days `minLength` and `maxLength` rule out cannot be the end. The change is reported once, with both days. On a touch screen (Compose on a phone, and React Native) the calendar opens in a tall bottom sheet of months scrolling down, with a Done button |
+| TimePicker | label, value, min, max, step, placeholder, description, error, disabled | Looks like a Select with a clock, the chosen time on the locale's own clock ("9:30 AM", "09:30"). Opens the times from `min` to `max`, `step` minutes apart, 30 unless set, with the chosen one checked and in view; typing the hour jumps to it. The value is `HH:MM` on a 24-hour clock whatever the field shows. On touch, the times open in a bottom sheet, as a Select's options do |
 | Slider | label, value, min, max, step, showValue, disabled | A track with an accent fill and an outlined thumb. Values snap to `step`, and each arrow key moves one step |
 | Thumbnail | src, alt, ratio: 16:9, 1:1, 4:3, 9:16. badge, progress | A picture in a fixed shape. While it loads or when it fails, an empty place with a picture mark. `progress` draws a bar across the bottom |
 | MediaCard | layout: vertical, horizontal. thumbnail options, title, meta, leading, action, onPress | A thumbnail with its title (two lines at most) and details. Pressable as a whole without a surface at rest; its action stays a control of its own |
@@ -366,7 +398,7 @@ The web apps share a single design preview defined as typed data in `packages/ui
 | Kotlin | `mise run //kotlin:design` on desktop; the home screen button elsewhere | The button on the home screen | Follows the system. Includes an in-app mode switch |
 | Flutter | `mise run //flutter:ios` or `mise run //flutter:android` (`mise run //flutter:render` renders the screens off screen) | The button on the home screen, or `/design` | Follows the system. Includes an in-app mode switch, or `?theme=light` and `?theme=dark` |
 
-To support automated screenshot scripts that cannot scroll or tap interactively: web sections expose URL hash anchors (`/design#buttons`) and `?open=<overlay>`, the desktop binary accepts `--scroll <pixels>` and `--open <overlay>`, and the mobile preview accepts `?section=<key>` (such as `navigation`), `?from=<section number>`, `?sheet=1`, `?menu=1`, `?select=1`, `?datepicker=1`, `?daterange=1`, `?dialog=1`, and `?toast=1`. The overlays are `menu`, `select`, `dialog`, `toast`, and, on the pointer clients, `tooltip`; the web previews and the desktop binary also open `datepicker` and `daterange` (the first date range picker with its calendar).
+To support automated screenshot scripts that cannot scroll or tap interactively: web sections expose URL hash anchors (`/design#buttons`) and `?open=<overlay>`, the desktop binary accepts `--scroll <pixels>` and `--open <overlay>`, and the mobile preview accepts `?section=<key>` (such as `navigation`), `?from=<section number>`, `?sheet=1`, `?menu=1`, `?popover=1`, `?select=1`, `?datepicker=1`, `?daterange=1`, `?dialog=1`, and `?toast=1`. The overlays are `menu`, `popover`, `select`, `dialog`, `toast`, and, on the pointer clients, `tooltip`; the web previews and the desktop binary also open `datepicker` and `daterange` (the first date range picker with its calendar).
 
 On the web, the preview code is lazy-loaded only when navigating to `/design`. Static file hosts must be configured to serve `index.html` for `/design`.
 
@@ -408,3 +440,4 @@ Two intentional departures from those systems:
 | Desktop accessibility | Has not been tested with a screen reader | |
 | Korean line breaking on Android | React Native does not expose a word-boundary line-break option on Android | |
 | Localization | No localization framework is included | |
+| More contrast | Android before 14 offers apps no contrast setting, and the JVM cannot read the desktop's | High contrast text is read on React Native; elsewhere the app passes `contrast` itself |

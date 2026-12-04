@@ -10,6 +10,9 @@
       document.documentElement.dataset.theme =
         new URLSearchParams(location.search).get("theme") ??
         (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      // `?contrast=more` or `?contrast=standard` does the same for the system's contrast setting.
+      const contrast = new URLSearchParams(location.search).get("contrast");
+      if (contrast) document.documentElement.dataset.contrast = contrast;
     </script>
   </head>
   <body>

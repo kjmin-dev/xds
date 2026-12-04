@@ -42,6 +42,7 @@ import { emitKotlin } from "../tools/design-build/src/emit.ts";
 import { loadIcons } from "../tools/design-build/src/icons.ts";
 import { readContract, themeModel } from "../tools/design-build/src/theme-contract.ts";
 import { ARTIFACT, buildLibrary, GROUP, gradlew, root, run, scaffold, xdsBinary } from "./build.ts";
+import { runGradle } from "./downloads.ts";
 import { type Emulator, startEmulator, type Takes, takeSame } from "./emulator.ts";
 import { decodePng, describeDifference, difference, isBlank } from "./png.ts";
 
@@ -647,7 +648,7 @@ for (const theme of themes) {
   if (platforms.includes("desktop")) tasks.push(":ui:renderPreview");
   if (platforms.includes("android")) tasks.push(":androidApp:assembleDebug");
   if (tasks.length > 0)
-    run(gradlew(reference), [...tasks, ...daemon, "--console=plain", "--quiet"], reference);
+    runGradle(gradlew(reference), [...tasks, ...daemon, "--console=plain", "--quiet"], reference);
   if (platforms.includes("desktop")) {
     scaffolded.desktop.set(theme, await pictures(join(reference, "build/preview")));
   }
@@ -664,7 +665,7 @@ if (platforms.includes("desktop")) {
   const render = async (theme: Theme) => {
     const pictureDir = join(work, "desktop-pictures", theme);
     await mkdir(pictureDir, { recursive: true });
-    run(
+    runGradle(
       gradlew(dir),
       [
         "renderPreview",
@@ -695,7 +696,7 @@ if (platforms.includes("desktop")) {
 
 if (platforms.includes("android")) {
   const dir = await androidConsumer(xds, reference, repository, version);
-  run(gradlew(dir), [":app:assembleDebug", ...daemon, "--console=plain", "--quiet"], dir);
+  runGradle(gradlew(dir), [":app:assembleDebug", ...daemon, "--console=plain", "--quiet"], dir);
   const apk = join(dir, "app/build/outputs/apk/debug/app-debug.apk");
   const screens = await androidScreens(reference);
   const log = join(work, "emulator.log");
@@ -722,7 +723,7 @@ if (platforms.includes("android")) {
 
 if (platforms.includes("ios")) {
   const dir = await iosConsumer(xds, reference, repository, version);
-  run(
+  runGradle(
     gradlew(dir),
     [
       "linkDebugFrameworkIosSimulatorArm64",

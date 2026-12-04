@@ -1,0 +1,53 @@
+import { describe, expect, test } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import type { Mount } from "../behavior.ts";
+import { isFocused } from "./helpers.ts";
+
+export function describeMenu(mount: Mount) {
+  describe("Menu", () => {
+    test("the trigger opens the menu and reports that it is open", async () => {
+      await mount("menu");
+      const trigger = page.getByRole("button", { name: "Actions" });
+      await expect.element(trigger).toBeVisible();
+      // `true` and `menu` both say that the control opens a menu.
+      expect(trigger.element().getAttribute("aria-haspopup")).toMatch(/^(true|menu)$/);
+      await expect.element(trigger).toHaveAttribute("aria-expanded", "false");
+      const button = trigger.element();
+      await trigger.click();
+      // Named by the Menu's `label`, not by its trigger.
+      const menu = page.getByRole("menu", { name: "Report actions" });
+      await expect.element(menu).toBeVisible();
+      await expect.element(button).toHaveAttribute("aria-expanded", "true");
+      await expect
+        .element(menu.getByRole("menuitem", { name: "Share" }))
+        .toHaveAttribute("aria-disabled", "true");
+    });
+
+    test("the arrow keys pass over a disabled item, and Escape returns focus", async () => {
+      await mount("menu");
+      const trigger = page.getByRole("button", { name: "Actions" });
+      const item = (name: string) => page.getByRole("menuitem", { name });
+      await userEvent.tab();
+      await expect.element(trigger).toHaveFocus();
+      await userEvent.keyboard("{Enter}");
+      await expect.poll(() => isFocused(item("Rename"))).toBe(true);
+      await userEvent.keyboard("{ArrowDown}");
+      await expect.poll(() => isFocused(item("Duplicate"))).toBe(true);
+      await userEvent.keyboard("{ArrowDown}");
+      await expect.poll(() => isFocused(item("Delete"))).toBe(true);
+      await userEvent.keyboard("{Escape}");
+      await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+      await expect.element(trigger).toHaveFocus();
+    });
+
+    test("choosing an item runs it, closes the menu and returns focus", async () => {
+      await mount("menu");
+      const trigger = page.getByRole("button", { name: "Actions" });
+      await trigger.click();
+      await page.getByRole("menuitem", { name: "Duplicate" }).click();
+      await expect.element(page.getByText("Chose Duplicate.")).toBeVisible();
+      await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+      await expect.element(trigger).toHaveFocus();
+    });
+  });
+}

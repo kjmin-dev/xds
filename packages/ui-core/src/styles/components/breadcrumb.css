@@ -1,0 +1,47 @@
+/*
+ * Breadcrumb: a `<nav>` holding an ordered list of the places above the current one, each a
+ * Link, and the current place, which is not a link.
+ *
+ * Parts: `.acme-breadcrumb` (the root), `__list`, `__item`, `__separator` (the chevron after
+ * every place but the last) and `__current` (the last place, with `aria-current="page"`).
+ */
+@layer components {
+  .acme-breadcrumb {
+    font-size: var(--acme-typography-detail-size);
+    line-height: var(--acme-typography-detail-line-height);
+    font-weight: var(--acme-typography-detail-weight);
+    letter-spacing: var(--acme-typography-detail-letter-spacing);
+  }
+
+  /* A long trail wraps between places, never inside a chevron and the place before it. */
+  .acme-breadcrumb__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--acme-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .acme-breadcrumb__item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--acme-space-1);
+    min-width: 0;
+  }
+
+  .acme-breadcrumb__separator {
+    color: var(--acme-color-breadcrumb-separator);
+  }
+
+  /* It points onward, so it turns with the reading direction. */
+  .acme-breadcrumb__separator:dir(rtl) {
+    transform: scaleX(-1);
+  }
+
+  /* Told from the places above it by not being a link: no underline, not in the link color. */
+  .acme-breadcrumb__current {
+    color: var(--acme-color-breadcrumb-current);
+  }
+}

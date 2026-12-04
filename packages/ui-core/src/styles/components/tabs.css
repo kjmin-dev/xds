@@ -105,4 +105,12 @@
       transition: none;
     }
   }
+
+  /* Forced colors draw every fill in the page's color, which would hide the bar under the
+     selected tab: it takes the system's highlight. */
+  @media (forced-colors: active) {
+    .acme-tabs__indicator {
+      background: Highlight;
+    }
+  }
 }

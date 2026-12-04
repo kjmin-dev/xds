@@ -16,15 +16,24 @@ import androidx.compose.runtime.staticCompositionLocalOf
  */
 @Immutable
 class ComponentLabels(
-    val close: String? = null,
+    // keep-sorted start
     val back: String? = null,
-    val dismiss: String? = null,
+    val breadcrumb: String? = null,
     val clear: String? = null,
-    val previousMonth: String? = null,
-    val nextMonth: String? = null,
-    val start: String? = null,
-    val end: String? = null,
+    val close: String? = null,
+    val dismiss: String? = null,
     val done: String? = null,
+    val end: String? = null,
+    val nextMonth: String? = null,
+    val nextPage: String? = null,
+    val noMatches: String? = null,
+    val pagination: String? = null,
+    val previousMonth: String? = null,
+    val previousPage: String? = null,
+    val sortedAscending: String? = null,
+    val sortedDescending: String? = null,
+    val start: String? = null,
+    // keep-sorted end
 )
 
 /**
@@ -33,40 +42,67 @@ class ComponentLabels(
  */
 @Immutable
 internal class ResolvedLabels(
-    val close: String,
+    // keep-sorted start
     val back: String,
-    val dismiss: String,
+    val breadcrumb: String,
     val clear: String,
-    val previousMonth: String,
-    val nextMonth: String,
-    val start: String,
-    val end: String,
+    val close: String,
+    val dismiss: String,
     val done: String,
+    val end: String,
+    val nextMonth: String,
+    val nextPage: String,
+    val noMatches: String,
+    val pagination: String,
+    val previousMonth: String,
+    val previousPage: String,
+    val sortedAscending: String,
+    val sortedDescending: String,
+    val start: String,
+    // keep-sorted end
 ) {
     /** These labels with every one [inner] gives in place of this one's. */
     fun with(inner: ComponentLabels) = ResolvedLabels(
-        close = inner.close ?: close,
+        // keep-sorted start
         back = inner.back ?: back,
-        dismiss = inner.dismiss ?: dismiss,
+        breadcrumb = inner.breadcrumb ?: breadcrumb,
         clear = inner.clear ?: clear,
-        previousMonth = inner.previousMonth ?: previousMonth,
-        nextMonth = inner.nextMonth ?: nextMonth,
-        start = inner.start ?: start,
-        end = inner.end ?: end,
+        close = inner.close ?: close,
+        dismiss = inner.dismiss ?: dismiss,
         done = inner.done ?: done,
+        end = inner.end ?: end,
+        nextMonth = inner.nextMonth ?: nextMonth,
+        nextPage = inner.nextPage ?: nextPage,
+        noMatches = inner.noMatches ?: noMatches,
+        pagination = inner.pagination ?: pagination,
+        previousMonth = inner.previousMonth ?: previousMonth,
+        previousPage = inner.previousPage ?: previousPage,
+        sortedAscending = inner.sortedAscending ?: sortedAscending,
+        sortedDescending = inner.sortedDescending ?: sortedDescending,
+        start = inner.start ?: start,
+        // keep-sorted end
     )
 
     companion object {
         val English = ResolvedLabels(
-            close = "Close",
+            // keep-sorted start
             back = "Back",
-            dismiss = "Dismiss",
+            breadcrumb = "Breadcrumb",
             clear = "Clear",
-            previousMonth = "Previous month",
-            nextMonth = "Next month",
-            start = "Start",
-            end = "End",
+            close = "Close",
+            dismiss = "Dismiss",
             done = "Done",
+            end = "End",
+            nextMonth = "Next month",
+            nextPage = "Next page",
+            noMatches = "No matches",
+            pagination = "Pagination",
+            previousMonth = "Previous month",
+            previousPage = "Previous page",
+            sortedAscending = "Sorted ascending",
+            sortedDescending = "Sorted descending",
+            start = "Start",
+            // keep-sorted end
         )
     }
 }

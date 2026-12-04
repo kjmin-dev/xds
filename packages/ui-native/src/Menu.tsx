@@ -9,16 +9,15 @@ import {
   useState,
 } from "react";
 import {
-  FlatList,
   Pressable,
-  ScrollView,
   type StyleProp,
   StyleSheet,
   useWindowDimensions,
   View,
   type ViewStyle,
 } from "react-native";
-import { BottomSheet, useListDrags } from "./BottomSheet.tsx";
+import { FlatList, ScrollView } from "react-native-gesture-handler";
+import { BottomSheet, useSheetList } from "./BottomSheet.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
 import { useLatest } from "./motion.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
@@ -138,6 +137,7 @@ export function MenuList<Row>({
   rows,
   rowKey = byIndex,
   renderRow,
+  startAt,
 }: {
   /** `menu` for a Menu; `list` for Select's options, where native platforms have no listbox. */
   role: "menu" | "list";
@@ -146,16 +146,24 @@ export function MenuList<Row>({
   /** What tells a row from the others. Its place in the list, unless the rows have a name. */
   rowKey?: (row: Row, index: number) => string;
   renderRow: (row: Row, index: number) => ReactNode;
+  /**
+   * A row to have in sight as the list opens, such as the chosen one of many, with two rows
+   * above it. The rows are taken to be a list row tall, as rows of one line are.
+   */
+  startAt?: number | undefined;
 }) {
   const styles = useStyles();
   const { height } = useWindowDimensions();
   const rowHeight = useControl().listRow;
-  const list = useRef({ viewport: 0, content: 0 });
+  const listRef = useRef<FlatList<Row>>(null);
   // No row is lower than a list row, so more rows than fill the screen scroll for certain, in a
   // list exactly half the screen tall. That is known before any row is measured, so the sheet
   // has its height from its first frame.
   const long = rows.length * rowHeight > height;
-  const keep = useListDrags(() => long || list.current.content > list.current.viewport + 1);
+  const first = startAt === undefined ? 0 : Math.max(0, Math.min(startAt - 2, rows.length - 1));
+  // A drag down on the list at its top moves the sheet; anywhere else it scrolls the list. A list
+  // that opens on a row further down is not at its top.
+  const sheetList = useSheetList(first > 0);
   if (long) {
     return (
       <FlatList
@@ -163,12 +171,22 @@ export function MenuList<Row>({
         accessibilityLabel={label}
         data={rows}
         keyExtractor={rowKey}
-        renderItem={({ item, index }) => <View {...keep}>{renderRow(item, index)}</View>}
+        renderItem={({ item, index }) => renderRow(item, index)}
         // Enough rows to fill the list as it opens, and a few screens of them around those in
         // sight from then on.
         initialNumToRender={Math.ceil(height / 2 / rowHeight) + 2}
+        {...(first > 0 && {
+          initialScrollIndex: first,
+          // A row taller than a list row puts the one asked for a little lower; the list then
+          // scrolls to it where it is measured.
+          onScrollToIndexFailed: ({ index }: { index: number }) => {
+            listRef.current?.scrollToOffset({ offset: index * rowHeight, animated: false });
+          },
+        })}
+        ref={listRef}
         windowSize={5}
         style={[styles.items, { height: height / 2 }]}
+        {...sheetList}
       />
     );
   }
@@ -180,19 +198,13 @@ export function MenuList<Row>({
       accessibilityLabel={label}
       // A list shorter than its room stays put rather than rubber-banding under a finger.
       alwaysBounceVertical={false}
+      contentOffset={{ x: 0, y: first * rowHeight }}
       style={[styles.items, { maxHeight: height / 2 }]}
-      onLayout={(event) => {
-        list.current.viewport = event.nativeEvent.layout.height;
-      }}
-      onContentSizeChange={(_, contentHeight) => {
-        list.current.content = contentHeight;
-      }}
+      {...sheetList}
     >
-      <View {...keep}>
-        {rows.map((row, index) => (
-          <Fragment key={rowKey(row, index)}>{renderRow(row, index)}</Fragment>
-        ))}
-      </View>
+      {rows.map((row, index) => (
+        <Fragment key={rowKey(row, index)}>{renderRow(row, index)}</Fragment>
+      ))}
     </ScrollView>
   );
 }
@@ -210,8 +222,11 @@ export type MenuRowProps = {
   disabled?: boolean;
   /** The current choice: a check mark is drawn at its end. */
   selected?: boolean;
-  /** `menuitem` in a Menu. Select's options are buttons that say whether they are selected. */
-  role: "menuitem" | "button";
+  /**
+   * `menuitem` in a Menu. Select's options are buttons that say whether they are selected, or,
+   * in a select of several, check boxes that say whether they are checked.
+   */
+  role: "menuitem" | "button" | "checkbox";
   /** The row's place in the list, which `onPress` is called with. */
   index: number;
   /** The same function for every row, so that a row whose props are the same is not drawn again. */
@@ -243,7 +258,7 @@ export const MenuRow = memo(
       <Pressable
         role={role}
         aria-disabled={disabled}
-        aria-selected={selected}
+        {...(role === "checkbox" ? { "aria-checked": selected } : { "aria-selected": selected })}
         disabled={disabled}
         onPress={() => onPress(index)}
         style={({ pressed }) => [

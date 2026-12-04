@@ -2,7 +2,14 @@ package acme.ui
 
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
+import android.app.UiModeManager
+import android.os.Build
 import android.provider.Settings
+import acme.tokens.Contrast
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import acme.tokens.Input
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -35,6 +42,23 @@ internal actual fun systemReducedMotion(): Boolean {
     return remember(resolver) {
         Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
+}
+
+// Android 14 has a contrast level, from -1 to 1, in Settings > Accessibility > Color and motion:
+// standard is 0, and medium and high are more. Before it there is only High contrast text,
+// which outlines text and is not offered to apps.
+@Composable
+internal actual fun systemContrast(): Contrast {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return Contrast.Standard
+    val context = LocalContext.current
+    val modes = remember(context) { context.getSystemService(UiModeManager::class.java) }
+    var level by remember(modes) { mutableStateOf(modes.contrast) }
+    DisposableEffect(modes) {
+        val listener = UiModeManager.ContrastChangeListener { level = it }
+        modes.addContrastChangeListener(context.mainExecutor, listener)
+        onDispose { modes.removeContrastChangeListener(listener) }
+    }
+    return if (level > 0f) Contrast.More else Contrast.Standard
 }
 
 @Composable
@@ -88,6 +112,12 @@ private class IcuCalendarLocale(private val locale: Locale) : CalendarLocale {
     override fun formatRange(start: LocalDate, end: LocalDate): String =
         interval.format(DateInterval(at(start).time, at(end).time))
 
+    // "j": the hour on the locale's own clock, of 12 or 24 hours.
+    private val time = DateFormat.getInstanceForSkeleton("jmm", locale)
+
+    override fun shortTime(hour: Int, minute: Int): String =
+        time.format(GregorianCalendar(2000, 0, 1, hour, minute).time)
+
     private fun at(date: LocalDate): Date = at(date.year, date.month.number, date.day)
 
     // At noon, so that no change of the clock moves the moment into another day.
@@ -96,3 +126,6 @@ private class IcuCalendarLocale(private val locale: Locale) : CalendarLocale {
 
 /** The ISO weekday of a [Calendar] weekday, which counts from Sunday at 1. */
 private fun isoDay(day: Int): DayOfWeek = DayOfWeek(if (day == Calendar.SUNDAY) 7 else day - 1)
+
+internal actual fun decomposeText(text: String): String =
+    java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)

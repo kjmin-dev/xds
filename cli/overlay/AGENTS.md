@@ -74,7 +74,7 @@ Acme is built around a shared design system: a single set of design tokens and a
 <!-- @endif -->
 - When adding a variant, size, or tone to a component, implement it under the same name across every client in this project, add it to each client's design preview, and record it in `design/components.json`. A difference between clients that is not in the contract's names (an option only some clients have, a part the platform draws, a different presentation for touch) is listed in that component's `differences`.
 <!-- @if ui-core -->
-- The web design preview is written once, as typed data in `packages/ui-core/src/preview`, and each web library's renderer (its `src/preview` module) draws it at `/design`. Show a web component there, not in an app: its props go in `components.ts`, its examples in `sections.ts`, and the component into the `COMPONENTS` of each renderer, which fails to typecheck until it is there and takes every prop the data passes. The `README.md` there explains the data.
+- The web design preview is written once, as typed data in `packages/ui-core/src/preview`, and each web library's renderer (its `src/preview` module) draws it at `/design`. Show a web component there, not in an app: its props go in `components.ts`, its examples in its section's file under `sections/`, and the component into the `COMPONENTS` of each renderer, which fails to typecheck until it is there and takes every prop the data passes. The `README.md` there explains the data.
 <!-- @endif -->
 - Switch color themes with `mise run theme <name>`. Do not edit the accent or neutral color ramps in `design/tokens/palette.json` by hand.
 <!-- @if js-workspace -->
@@ -166,16 +166,16 @@ Inspect the design preview in both light and dark modes after making visual chan
 | Client | How to open the preview |
 | --- | --- |
 <!-- @if web-react -->
-| Web | Open `http://localhost:5173/design#buttons` while the web dev server is running. Each section has an anchor, `?theme=light` or `?theme=dark` pins the color mode, and `?open=menu`, `select`, `datepicker`, `daterange`, `dialog`, `toast`, or `tooltip` opens that overlay |
+| Web | Open `http://localhost:5173/design#buttons` while the web dev server is running. Each section has an anchor, `?theme=light` or `?theme=dark` pins the color mode, and `?open=menu`, `popover`, `select`, `datepicker`, `daterange`, `dialog`, `toast`, or `tooltip` opens that overlay |
 <!-- @endif -->
 <!-- @if web-solid -->
-| Web (Solid) | Open `http://localhost:5174/design#buttons` while the Solid dev server is running. Each section has an anchor, `?theme=light` or `?theme=dark` pins the color mode, and `?open=menu`, `select`, `datepicker`, `daterange`, `dialog`, `toast`, or `tooltip` opens that overlay |
+| Web (Solid) | Open `http://localhost:5174/design#buttons` while the Solid dev server is running. Each section has an anchor, `?theme=light` or `?theme=dark` pins the color mode, and `?open=menu`, `popover`, `select`, `datepicker`, `daterange`, `dialog`, `toast`, or `tooltip` opens that overlay |
 <!-- @endif -->
 <!-- @if web-vue -->
-| Web (Vue) | Open `http://localhost:5175/design#buttons` while the Vue dev server is running. Each section has an anchor, `?theme=light` or `?theme=dark` pins the color mode, and `?open=menu`, `select`, `datepicker`, `daterange`, `dialog`, `toast`, or `tooltip` opens that overlay |
+| Web (Vue) | Open `http://localhost:5175/design#buttons` while the Vue dev server is running. Each section has an anchor, `?theme=light` or `?theme=dark` pins the color mode, and `?open=menu`, `popover`, `select`, `datepicker`, `daterange`, `dialog`, `toast`, or `tooltip` opens that overlay |
 <!-- @endif -->
 <!-- @if web-svelte -->
-| Web (Svelte) | Open `http://localhost:5176/design#buttons` while the Svelte dev server is running. Each section has an anchor, `?theme=light` or `?theme=dark` pins the color mode, and `?open=menu`, `select`, `datepicker`, `daterange`, `dialog`, `toast`, or `tooltip` opens that overlay |
+| Web (Svelte) | Open `http://localhost:5176/design#buttons` while the Svelte dev server is running. Each section has an anchor, `?theme=light` or `?theme=dark` pins the color mode, and `?open=menu`, `popover`, `select`, `datepicker`, `daterange`, `dialog`, `toast`, or `tooltip` opens that overlay |
 <!-- @endif -->
 <!-- @if desktop-electron -->
 | Electron | `mise run //desktop-electron:dev -- --path '/design?theme=dark'` |
@@ -184,17 +184,17 @@ Inspect the design preview in both light and dark modes after making visual chan
 | Tauri | `mise run //desktop-tauri:dev -- --path '/design?theme=light'` |
 <!-- @endif -->
 <!-- @if desktop-gpui -->
-| Desktop | Run `mise run //desktop:design`. Pass `--light` or `--dark` to pin the mode, `--scroll <pixels>` to open at a vertical offset, and `--open menu`, `select`, `datepicker`, `daterange`, `dialog`, `toast`, or `tooltip` to open with that overlay showing. `mise run //desktop:render` draws every page of the preview and each overlay off screen into PNG files in `target/preview`, in both modes |
+| Desktop | Run `mise run //desktop:design`. Pass `--light` or `--dark` to pin the mode, `--scroll <pixels>` to open at a vertical offset, and `--open menu`, `popover`, `select`, `datepicker`, `daterange`, `dialog`, `toast`, or `tooltip` to open with that overlay showing. `mise run //desktop:render` draws every page of the preview and each overlay off screen into PNG files in `target/preview`, in both modes |
 <!-- @endif -->
 <!-- @if mobile-react-native -->
-| Mobile | Tap the preview button on the home screen, or navigate to the design route with `?section=<key>` (`navigation`), `?from=<section number>`, `?sheet=1`, `?menu=1`, `?select=1`, `?datepicker=1`, `?daterange=1`, `?dialog=1`, or `?toast=1` |
+| Mobile | Tap the preview button on the home screen, or navigate to the design route with `?section=<key>` (`navigation`), `?from=<section number>`, `?sheet=1`, `?menu=1`, `?popover=1`, `?select=1`, `?datepicker=1`, `?daterange=1`, `?dialog=1`, or `?toast=1` |
 <!-- @endif -->
 <!-- @if kotlin-compose -->
-| Compose | Run `mise run //kotlin:render` to render PNG screenshots into `kotlin/build/preview` (the whole preview, and each overlay open: `menu-*`, `select-*`, `datepicker-*`, `daterange-*`, `sheet-*`, `dialog-*`, `toast-*`), or `mise run //kotlin:design` to open the interactive preview window |
+| Compose | Run `mise run //kotlin:render` to render PNG screenshots into `kotlin/build/preview` (the whole preview, and each overlay open: `menu-*`, `popover-*`, `select-*`, `datepicker-*`, `daterange-*`, `sheet-*`, `dialog-*`, `toast-*`), or `mise run //kotlin:design` to open the interactive preview window |
 <!-- @endif -->
 <!-- @if ui-core -->
 
-`mise run check:js` also tests how the interactive web components behave (keyboard, focus, and ARIA state) in the Google Chrome installed on the machine. The checks are in `packages/ui-core/test/behavior.ts`, and the screens they run against are written as data in `scenarios.ts`, the way the design preview is. Every web library runs them: its `test/behavior.test` file draws each screen with the library's preview renderer. When you add or change an interactive web component, add its scenario and its checks to `packages/ui-core/test`.
+`mise run check:js` also tests how the interactive web components behave (keyboard, focus, and ARIA state) in the Google Chrome installed on the machine. The checks are in `packages/ui-core/test/behavior/`, a file for each component, and the screens they run against are written as data in `scenarios/`, a file for each, the way the design preview is; `behavior.ts` and `scenarios.ts` list them, one sorted line each. Every web library runs them: its `test/behavior.test` file draws each screen with the library's preview renderer. When you add or change an interactive web component, add its scenario and its checks to `packages/ui-core/test`.
 
 `mise run compare:previews` starts every web app in the project and compares their design previews pixel by pixel: every section and every `?open=` overlay, at 1280 and 390 px, in both modes. They draw the same data, so a difference is one library drawing a component differently. With one web app there is nothing to compare.
 <!-- @endif -->

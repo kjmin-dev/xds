@@ -31,9 +31,12 @@ export {
   readCssMs,
   readCssPx,
   rootAttributes,
+  type SelectOption,
+  selectOptionIds,
   switchClass,
   switchLabelClass,
   type ThumbnailRatio,
+  type ToastAction,
   underlayLayerStyle,
 } from "@acme/ui-core";
 export { composeRefs, useControllable, useFormReset } from "./controllable.ts";

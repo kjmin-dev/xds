@@ -6,17 +6,28 @@
 
 #![forbid(unsafe_code)]
 
+mod breadcrumb;
+mod combobox;
 mod components;
 mod controls;
 mod date_picker;
 mod date_range_picker;
 mod defaults;
+mod direction;
 mod labels;
+mod link;
 mod navigation;
 mod overlays;
+mod pagination;
+mod popover;
 mod preview;
+mod table;
 mod theme;
+mod time_picker;
+mod toast_queue;
 
+pub use breadcrumb::{Breadcrumb, BreadcrumbItem};
+pub use combobox::Combobox;
 pub use components::{
     Badge, BadgeTone, Banner, BannerTone, Button, ButtonVariant, Card, ControlSize, CountBadge,
     EmptyState, MediaCard, MediaCardLayout, SearchField, SectionHeader, Text, TextField, TextTone,
@@ -35,14 +46,24 @@ pub use defaults::{
     IconButtonDefaults, IconDefaults, MediaCardDefaults, SkeletonDefaults, SpinnerDefaults,
     TextDefaults, ThumbnailDefaults, defaults, set_defaults,
 };
+pub use direction::{Direction, DirectionalExt, direction, set_direction};
 pub use labels::{Labels, labels, set_labels};
+pub use link::Link;
 pub use navigation::{Sidebar, SidebarItem, SidebarSection};
 pub use overlays::{
     Dialog, Menu, MenuAlign, MenuItem, Select, SelectOption, Toast, Tooltip, TooltipPlacement,
-    tooltip,
+    take_tooltip_description, tooltip,
 };
+pub use pagination::Pagination;
+pub use popover::{Popover, PopoverPlacement};
 pub use preview::{DesignPreview, PreviewOverlay};
-pub use theme::{TypographyExt, color, font, init, mode, palette, set_mode, set_theme, theme};
+pub use table::{SortDirection, Table, TableColumn, TableRow, TableSort};
+pub use theme::{
+    TypographyExt, color, contrast, font, init, mode, palette, set_contrast, set_mode,
+    set_more_contrast, set_theme, theme,
+};
+pub use time_picker::TimePicker;
+pub use toast_queue::{QueuedToast, TOAST_QUEUE_WAITING, ToastQueue, queue_toast};
 
 /// The date a [`DatePicker`] and a [`DateRangePicker`] take and give, so an app needs no chrono of its own.
 pub use chrono::NaiveDate;

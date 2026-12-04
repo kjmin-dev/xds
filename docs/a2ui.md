@@ -1,6 +1,6 @@
 # The A2UI extension
 
-This is the design of the first [extension](library.md#extensions) of the library, the component contract as a catalog that an agent can draw from over [A2UI](https://a2ui.org/), and the record of its work. Phases A0 to A4 are built: the catalogs, `xds a2ui catalog`, `@xds/a2ui-react` with its cases and its consumer check, its job on the release train, and A2UI's basic catalog drawn with the xds components. The next release publishes the package. How an app uses it is in [A2UI for React](a2ui-react.md).
+This is the design of the first [extension](library.md#extensions) of the library, the component contract as a catalog that an agent can draw from over [A2UI](https://a2ui.org/), and the record of its work. Phases A0 to A4 are built: the catalogs, `xds a2ui catalog`, `@xds/a2ui-react` with its cases and its consumer check, its job on the release train, and A2UI's basic catalog drawn with the xds components. Every release since 0.2.0, of 2026-12-02, has published the package. How an app uses it is in [A2UI for React](a2ui-react.md).
 
 An agent that answers with a form instead of a paragraph sends the app a description of the form, and the app draws it with its own components. A2UI is the format of that description. What an agent may name in it is a catalog: the components an app can draw, with their options. A renderer applies the agent's messages and draws each named component with the implementation the app registered for it.
 
@@ -72,7 +72,7 @@ The catalog is generated from `design/components.json`, and `mise run check:gene
 
 - **Descriptions.** A component's `purpose` and `accessibility` become its description and the catalog's `instructions`, so the rule that `primary` is used once per view reaches an agent as it reaches a person.
 - **Options.** Variants, sizes and tones become enumerations, and flags become booleans.
-- **What the contract lacks.** It does not say what type a field has, which props take a child, or which callback is an action. Each component gains an `a2ui` entry that types its props (a string, a list of items, a child, an action), names the value a person changes, which the renderer binds both ways, and says what the component does while a check fails: show the message as its error, as a field does, or be disabled, as a Button is. The React implementations, which pass the resolved props to the components, check the entries against the React library's types. A component either has an entry or says why it stays out: a Toast or a Skeleton is the app's, not an agent's, and a Sidebar, a TopBar or a TabBar is the app's own navigation.
+- **What the contract lacks.** It does not say what type a field has, which props take a child, or which callback is an action. Each component gains an `a2ui` entry that types its props (a string, a list of items, a child, an action), names the value a person changes, which the renderer binds both ways (or the two a component may change, as a Select changes `value` or, with `multiple`, `values`), and says what the component does while a check fails: show the message as its error, as a field does, or be disabled, as a Button is. The React implementations, which pass the resolved props to the components, check the entries against the React library's types. A component either has an entry or says why it stays out: a Toast or a Skeleton is the app's, not an agent's, and a Sidebar, a TopBar or a TabBar is the app's own navigation.
 - **Layout and functions.** The catalog has no rows or columns and no functions of its own. A surface mixes catalogs: `Row`, `Column`, `List` and the functions come from the basic catalog, and the components from this one.
 - **Clients' differences.** The components every client has are one catalog: 34 of the 36, without Toast and Skeleton. The touch-only and the pointer-only components are two small catalogs, which a client registers when it has them: BottomSheet, and Tooltip. An option only some clients have, such as the DateRangePicker's `doneLabel`, stays in the catalog, and its description says so.
 - **Versions.** The catalog's ID is a URI served by the documentation site, and its path carries the version, as A2UI's guide asks. Removing or renaming a component, an option or a value changes what an agent was prompted with, so it is breaking exactly as [the version policy](library.md#what-counts-as-breaking) says for the contract.
@@ -100,7 +100,7 @@ An agent that knows only A2UI's basic catalog draws A2UI's own components, which
 | `CheckBox` | Checkbox, with the message of a failing check under it | |
 | `ChoicePicker` | RadioGroup for one choice, a group of Checkbox for several, a ChipBar of Chip for `chips`; `filterable` puts a SearchField over the options | |
 | `Slider` | Slider, with its value shown; `steps` divides the range | |
-| `DateTimeInput` | DatePicker for a date. A time, or a date and a time, is the field's native input, as A2UI's own is | A time picker: the contract has none |
+| `DateTimeInput` | DatePicker for a date. A time, or a date and a time, is the field's native input, as A2UI's own is, which takes any minute: TimePicker offers times a step apart, which the basic catalog does not say | |
 | `Card`, `Divider`, `Tabs` | The component of the same name. A vertical Divider stands between the children of a row. Tabs shows the selected tab's child | |
 | `Modal` | Dialog, opened by a press inside the trigger and titled by the agent's accessible name or, without one, by the trigger's label | |
 | `Icon` | Icon, through a table from the catalog's 59 names to xds's icons. Twelve of those icons were added to `design/icons` for it, from Lucide like the others | `svgPath` |
@@ -125,7 +125,7 @@ The extension has a page on the documentation site, [A2UI for React](a2ui-react.
 | A0. Experiments | One xds component registered with `@a2ui/react` and drawn from a stream. Whether the basic catalog's ID takes an app's implementations. Which `--a2ui-*` variables exist. What the renderer adds to an app's bundle | Each has an answer | Done: [What A0 found](#what-a0-found) |
 | A1. The catalog | The `a2ui` entries, the generator, the catalog documents, `xds a2ui catalog` and its MCP tool | The documents pass the core's validation and `check:generated` | Done |
 | A2. React | `@xds/a2ui-react`, the stylesheet, the cases, the consumer check, the page on the site | The cases and the consumer check pass | Done |
-| A3. First release | On the release train as `preview`. A row proposed for the ecosystem page's table of catalogs | The package is published | Built: the release job `a2ui-react` publishes the package after the web packages, and a release run by hand rehearses it. The next tag publishes it, and then [the listing](#the-listing) is proposed |
+| A3. First release | On the release train as `preview`. A row proposed for the ecosystem page's table of catalogs | The package is published | Published: the release job `a2ui-react` publishes the package after the web packages, first at 0.2.0 on 2026-12-02. [The listing](#the-listing) is yet to be proposed |
 | A4. The basic catalog | Its components drawn with xds's, if A0 allows | The cases pass with the basic catalog | Done: [`xdsBasicCatalog`](#the-basic-catalog-with-xds-components) |
 
 Another client is added when its condition in [Which clients](#which-clients) holds and someone asks for it.
@@ -144,7 +144,7 @@ And the pull request's description:
 
 ## When to stop
 
-Three months after the release that first publishes the package, the extension either has a sign from outside (an issue or a pull request from someone else, the listing accepted, downloads rising) or it does not. Without one, no further client starts, and the work left is keeping the catalogs and the basic catalog's views at the current specification. A4 did not wait for that sign: it was built with A3, on 2026-12-02, at the maintainer's request.
+Three months after the release that first published the package, 0.2.0, that is by 2027-03-02, the extension either has a sign from outside (an issue or a pull request from someone else, the listing accepted, downloads rising) or it does not. Without one, no further client starts, and the work left is keeping the catalogs and the basic catalog's views at the current specification. A4 did not wait for that sign: it was built with A3, on 2026-12-02, at the maintainer's request.
 
 ## Risks
 

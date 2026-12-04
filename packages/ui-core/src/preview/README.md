@@ -6,14 +6,18 @@
 | --- | --- |
 | `model.ts` | The nodes, `builder()` to write a screen with, and `resolve` and `isStatic`, which every renderer uses |
 | `components.ts` | The props of every web component, with `N` standing for the framework's node: what a screen may pass, and what each renderer checks its library against. `NODE_PROPS` names the props, children aside, that take a node |
-| `design.ts` | The page: the header, the section links, the state, and `SECTIONS`, the sections in order |
-| `sections.ts`, `specimens.ts` | The sections' content. The token sections are built from `@acme/tokens` |
-| `fixtures.ts` | Options, people, and pictures |
+| `design.ts` | The page: the header, the section links, the first value of each slot of the state, and `SECTIONS`, the sections in order |
+| `kit.ts` | `DesignState`, the slots of the state, and the functions the sections are written with |
+| `sections/` | The sections that show the components, one file each, with the options and helpers only that section uses |
+| `specimens.ts` | The token sections, built from `@acme/tokens` |
+| `fixtures.ts` | The pictures that more than one section shows |
 | `page.ts` | `?open=`, the anchors, and scrolling to `#section` once the page is drawn |
 
 ## Changing the preview
 
 Change the sections here, and every web app shows the change. `ui.Button({ variant: "primary" }, "Save")` is a component, `el("div", { class: "flex gap-2" }, …)` an element, `show(when, children, fallback)` a branch. A prop that follows the state is a function of the state, `(state) => state.liked`; a callback (`onPress`, `onChange`) takes the state and its arguments and returns the slots to change, `(state) => ({ liked: !state.liked })`; `bind("email")` gives a controlled `value` and its `onChange`, and `bind("agreed", "checked")` or `bind("question", "expanded")` the other props an `onChange` controls. The state's type is given to `builder()` once, so a wrong component, prop, value, or slot name is a type error, and so is a node written for another screen's state. A callback that returns a slot the state does not have throws when it runs.
+
+A section is a file of `sections/`, which `design.ts` puts in `SECTIONS`; a component's examples go in the file of the section that shows them. A slot of the state is one line in `DesignState` (`kit.ts`) and one in the state `designPreview` starts from (`design.ts`). Both lists keep one slot to a line, in alphabetical order between `keep-sorted` comments, which [keep-sorted](https://github.com/google/keep-sorted) checks, so that two changes that add slots do not touch the same lines.
 
 A node goes only where a component takes one, as a prop of its own (`leading`, `actions`, `trigger`) or as a child, never inside a list item or an object such as a menu item or an accordion item: the types refuse it, since Svelte can hand a component a node only as a snippet prop.
 

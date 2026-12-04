@@ -1,7 +1,6 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   AccessibilityInfo,
-  FlatList,
   Platform,
   type StyleProp,
   StyleSheet,
@@ -9,7 +8,8 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
-import { TallSheet, useListDrags } from "./BottomSheet.tsx";
+import { FlatList } from "react-native-gesture-handler";
+import { TallSheet, useSheetList } from "./BottomSheet.tsx";
 import { Button } from "./Button.tsx";
 import {
   cellSize,
@@ -230,8 +230,10 @@ function RangeCalendar({
     }
     return layouts;
   }, [day, heading, months, names.firstDay, sectionSpace]);
-  const list = useRef({ viewport: 0, content: 0 });
-  const keep = useListDrags(() => list.current.content > list.current.viewport + 1);
+  const openingIndex = Math.max(0, months.indexOf(opening));
+  // The list opens on the start's month: a drag down there scrolls back to earlier months, and
+  // moves the sheet only once the list is at its top.
+  const sheetList = useSheetList((layouts[openingIndex]?.offset ?? 0) > 0);
 
   return (
     <View style={styles.calendar} onLayout={(event) => measure(event.nativeEvent.layout.width)}>
@@ -267,21 +269,14 @@ function RangeCalendar({
           // The days drawn depend on what is chosen, which the months themselves do not show.
           extraData={shown.join()}
           // Guard against min > max producing an empty month list, where index 0 throws.
-          {...(months.length > 0
-            ? { initialScrollIndex: Math.max(0, months.indexOf(opening)) }
-            : {})}
+          {...(months.length > 0 ? { initialScrollIndex: openingIndex } : {})}
           getItemLayout={(_, index) => layouts[index] ?? { index, length: 0, offset: 0 }}
           initialNumToRender={2}
           windowSize={5}
           style={styles.list}
-          onLayout={(event) => {
-            list.current.viewport = event.nativeEvent.layout.height;
-          }}
-          onContentSizeChange={(_, height) => {
-            list.current.content = height;
-          }}
+          {...sheetList}
           renderItem={({ item: month }) => (
-            <View {...keep} style={styles.section}>
+            <View style={styles.section}>
               <MonthHeading title={names.month(month)} />
               <MonthGrid
                 month={month}

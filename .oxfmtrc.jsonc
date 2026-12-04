@@ -14,7 +14,7 @@
     "**/*.toml",
     // Written by tools: the token generator, and JSON.stringify for the files under design/.
     "**/generated",
-    "design",
+    "/design",
     // @if dart-flutter
     "flutter",
     // @endif

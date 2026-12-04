@@ -2,30 +2,39 @@
 // components in @acme/ui and the GPUI ones in the acme-ui crate, and draw them from the same
 // design tokens. TopBar, TabBar and BottomSheet exist only where screens are navigated by touch.
 
+// keep-sorted start block=yes by_regex=['from "([^"]+)"']
 export { Accordion, type AccordionItem, type AccordionProps } from "./Accordion.tsx";
 export { Avatar, type AvatarSize } from "./Avatar.tsx";
 export { AvatarStack, type AvatarStackPerson, type AvatarStackProps } from "./AvatarStack.tsx";
 export { Badge, type BadgeTone } from "./Badge.tsx";
 export { Banner, type BannerTone } from "./Banner.tsx";
-export { BottomSheet, type BottomSheetProps } from "./BottomSheet.tsx";
+export {
+  BottomSheet,
+  type BottomSheetProps,
+  type SheetListProps,
+  useSheetList,
+} from "./BottomSheet.tsx";
+export { Breadcrumb, type BreadcrumbItem, type BreadcrumbProps } from "./Breadcrumb.tsx";
 export { Button, type ButtonProps, type ButtonVariant } from "./Button.tsx";
 export { Card, type CardProps, Divider } from "./Card.tsx";
 export { Checkbox, type CheckboxProps } from "./Checkbox.tsx";
 export { Chip, type ChipProps } from "./Chip.tsx";
 export { ChipBar, type ChipBarProps } from "./ChipBar.tsx";
+export { Combobox, type ComboboxProps } from "./Combobox.tsx";
 export { CountBadge, type CountBadgeProps } from "./CountBadge.tsx";
 export { DatePicker, type DatePickerProps, type IsoDate } from "./DatePicker.tsx";
-export { type ComponentDefaults, Defaults } from "./defaults.ts";
 export { type DateRange, DateRangePicker, type DateRangePickerProps } from "./DateRangePicker.tsx";
 export { Dialog, type DialogProps } from "./Dialog.tsx";
 export { EmptyState, type EmptyStateProps } from "./EmptyState.tsx";
 export type { Surface } from "./Glass";
 export { Icon, type IconName, type IconProps, type IconSize } from "./Icon.tsx";
 export { IconButton, type IconButtonProps } from "./IconButton.tsx";
-export { type ComponentLabels, Labels } from "./labels.ts";
+export { Link, type LinkProps } from "./Link.tsx";
 export { ListRow, type ListRowProps } from "./ListRow.tsx";
 export { MediaCard, type MediaCardProps } from "./MediaCard.tsx";
 export { Menu, type MenuItem, type MenuProps } from "./Menu.tsx";
+export { Pagination, type PaginationProps } from "./Pagination.tsx";
+export { Popover, type PopoverProps } from "./Popover.tsx";
 export { ProgressBar } from "./ProgressBar.tsx";
 export { RadioGroup, type RadioGroupProps, type RadioOption } from "./RadioGroup.tsx";
 export { SearchField, type SearchFieldProps } from "./SearchField.tsx";
@@ -37,20 +46,36 @@ export { Slider, type SliderProps } from "./Slider.tsx";
 export { Spinner, type SpinnerSize } from "./Spinner.tsx";
 export { Switch, type SwitchProps } from "./Switch.tsx";
 export { TabBar, type TabBarItem, type TabBarProps } from "./TabBar.tsx";
+export {
+  type SortDirection,
+  Table,
+  type TableColumn,
+  type TableProps,
+  type TableRow,
+  type TableSort,
+} from "./Table.tsx";
 export { Tabs, type TabsItem, type TabsProps } from "./Tabs.tsx";
 export { Text, type TextProps, type TextTone, type TextVariant } from "./Text.tsx";
 export { TextField, type TextFieldProps } from "./TextField.tsx";
 export { Thumbnail, type ThumbnailProps, type ThumbnailRatio } from "./Thumbnail.tsx";
+export { type IsoTime, TimePicker, type TimePickerProps } from "./TimePicker.tsx";
 export { Toast, type ToastProps } from "./Toast.tsx";
+export { ToastQueue, type ToastQueueProps } from "./ToastQueue.tsx";
 export { TopBar, type TopBarProps } from "./TopBar.tsx";
+export { type ComponentDefaults, Defaults } from "./defaults.ts";
+export { type ComponentLabels, Labels } from "./labels.ts";
 export {
   AcmeTheme,
   type Colors,
+  type Contrast,
   type ControlSize,
   type Fonts,
   type Theme,
   themed,
   useColors,
+  useContrast,
   useScheme,
   useTheme,
 } from "./theme.ts";
+export { type QueuedToast, queueToast } from "./toastQueue.ts";
+// keep-sorted end

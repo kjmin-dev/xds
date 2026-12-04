@@ -252,111 +252,40 @@
         "$value": "{color.text.primary}"
       }
     },
-    "button": {
-      "primary": {
-        "background": {
-          "$value": "{color.accent.default}"
-        },
-        "background-hover": {
-          "$value": "{color.accent.hover}"
-        },
-        "background-pressed": {
-          "$value": "{color.accent.pressed}"
-        },
-        "text": {
-          "$value": "{color.text.on-accent}"
-        }
+    "accordion": {
+      "border": {
+        "$value": "{color.border.default}",
+        "$description": "The hairlines between the items."
       },
-      "secondary": {
-        "background": {
-          "$value": "{color.background.raised}",
-          "$description": "A secondary button is outlined: a white fill with a border, so it sits quietly next to a primary one."
-        },
-        "background-hover": {
-          "$value": "{color.control.default}"
-        },
-        "background-pressed": {
-          "$value": "{color.control.hover}"
-        },
-        "border": {
-          "$value": "{color.border.control}"
-        },
-        "text": {
-          "$value": "{color.text.primary}"
-        }
+      "header-background-hover": {
+        "$value": "{color.control.default}",
+        "$description": "The title row of an item under a pointer."
       },
-      "ghost": {
-        "background-hover": {
-          "$value": "{color.control.default}",
-          "$description": "A ghost button has no fill until it is hovered."
-        },
-        "background-pressed": {
-          "$value": "{color.control.hover}"
-        },
-        "text": {
-          "$value": "{color.text.primary}"
-        }
+      "header-background-pressed": {
+        "$value": "{color.control.hover}"
       },
-      "danger": {
-        "background": {
-          "$value": "{color.danger.default}"
-        },
-        "background-hover": {
-          "$value": "{color.danger.hover}"
-        },
-        "background-pressed": {
-          "$value": "{color.danger.pressed}"
-        },
-        "text": {
-          "$value": "{color.text.on-danger}"
-        }
-      },
-      "selected": {
-        "background": {
-          "$value": "{color.accent.subtle}",
-          "$description": "A button that stays pressed, such as a like or a filter that is on. The tinted fill and the accent outline mark it, so it takes the place of the secondary and ghost looks."
-        },
-        "background-hover": {
-          "$value": "{color.accent.subtle-hover}"
-        },
-        "background-pressed": {
-          "$value": "{color.accent.subtle-pressed}"
-        },
-        "border": {
-          "$value": "{color.accent.default}"
-        },
-        "text": {
-          "$value": "{color.text.primary}"
-        }
-      },
-      "disabled": {
-        "background": {
-          "$value": "{color.background.disabled}"
-        },
-        "text": {
-          "$value": "{color.text.disabled}"
-        }
+      "icon": {
+        "$value": "{color.text.secondary}",
+        "$description": "The chevron that turns when an item opens."
       }
     },
-    "field": {
+    "avatar": {
       "background": {
-        "$value": "{color.background.surface}"
-      },
-      "border": {
-        "$value": "{color.border.strong}"
-      },
-      "border-focus": {
-        "$value": "{color.border.focus}"
-      },
-      "border-invalid": {
-        "$value": "{color.status.danger}"
+        "$value": "{color.accent.subtle}"
       },
       "text": {
-        "$value": "{color.text.primary}"
+        "$value": "{color.text.accent}"
       },
-      "placeholder": {
-        "$value": "{color.text.tertiary}",
-        "$description": "Placeholder text is text, so it meets 4.5:1, but it is lighter than a value so the two are not confused."
+      "ring": {
+        "$value": "{color.background.surface}",
+        "$description": "The gap between the avatars of a stack. The color of the surface the stack sits on."
+      },
+      "overflow-background": {
+        "$value": "{color.control.default}",
+        "$description": "The last place of a stack, which counts the avatars that did not fit."
+      },
+      "overflow-text": {
+        "$value": "{color.text.secondary}"
       }
     },
     "badge": {
@@ -456,6 +385,102 @@
         "$value": "{color.text.primary}"
       }
     },
+    "breadcrumb": {
+      "separator": {
+        "$value": "{color.text.secondary}",
+        "$description": "The chevron between two places of the trail."
+      },
+      "current": {
+        "$value": "{color.text.primary}",
+        "$description": "The place the person is at, the last of the trail. Not a link, so not in the link color."
+      }
+    },
+    "button": {
+      "primary": {
+        "background": {
+          "$value": "{color.accent.default}"
+        },
+        "background-hover": {
+          "$value": "{color.accent.hover}"
+        },
+        "background-pressed": {
+          "$value": "{color.accent.pressed}"
+        },
+        "text": {
+          "$value": "{color.text.on-accent}"
+        }
+      },
+      "secondary": {
+        "background": {
+          "$value": "{color.background.raised}",
+          "$description": "A secondary button is outlined: a white fill with a border, so it sits quietly next to a primary one."
+        },
+        "background-hover": {
+          "$value": "{color.control.default}"
+        },
+        "background-pressed": {
+          "$value": "{color.control.hover}"
+        },
+        "border": {
+          "$value": "{color.border.control}"
+        },
+        "text": {
+          "$value": "{color.text.primary}"
+        }
+      },
+      "ghost": {
+        "background-hover": {
+          "$value": "{color.control.default}",
+          "$description": "A ghost button has no fill until it is hovered."
+        },
+        "background-pressed": {
+          "$value": "{color.control.hover}"
+        },
+        "text": {
+          "$value": "{color.text.primary}"
+        }
+      },
+      "danger": {
+        "background": {
+          "$value": "{color.danger.default}"
+        },
+        "background-hover": {
+          "$value": "{color.danger.hover}"
+        },
+        "background-pressed": {
+          "$value": "{color.danger.pressed}"
+        },
+        "text": {
+          "$value": "{color.text.on-danger}"
+        }
+      },
+      "selected": {
+        "background": {
+          "$value": "{color.accent.subtle}",
+          "$description": "A button that stays pressed, such as a like or a filter that is on. The tinted fill and the accent outline mark it, so it takes the place of the secondary and ghost looks."
+        },
+        "background-hover": {
+          "$value": "{color.accent.subtle-hover}"
+        },
+        "background-pressed": {
+          "$value": "{color.accent.subtle-pressed}"
+        },
+        "border": {
+          "$value": "{color.accent.default}"
+        },
+        "text": {
+          "$value": "{color.text.primary}"
+        }
+      },
+      "disabled": {
+        "background": {
+          "$value": "{color.background.disabled}"
+        },
+        "text": {
+          "$value": "{color.text.disabled}"
+        }
+      }
+    },
     "card": {
       "background-hover": {
         "$value": "{color.control.default}",
@@ -468,25 +493,6 @@
       "border-selected": {
         "$value": "{color.accent.default}",
         "$description": "Drawn thick around a selected card, so the selection shows in the form and not in the color alone."
-      }
-    },
-    "switch": {
-      "track": {
-        "$value": "{color.border.strong}",
-        "$description": "Off. It holds 3:1 against the page, so the control is visible before it is on."
-      },
-      "track-on": {
-        "$value": "{color.accent.default}"
-      },
-      "thumb": {
-        "$value": "{color.text.on-accent}",
-        "$description": "White in both modes: it sits on the accent fill when on."
-      },
-      "disabled-track": {
-        "$value": "{color.background.disabled}"
-      },
-      "disabled-thumb": {
-        "$value": "{color.text.disabled}"
       }
     },
     "checkbox": {
@@ -504,43 +510,6 @@
       },
       "disabled-mark": {
         "$value": "{color.text.disabled}"
-      }
-    },
-    "radio": {
-      "border": {
-        "$value": "{color.border.strong}",
-        "$description": "Off. It holds 3:1 against the page, so the choice is visible before it is made."
-      },
-      "border-checked": {
-        "$value": "{color.accent.default}"
-      },
-      "dot": {
-        "$value": "{color.accent.default}",
-        "$description": "The dot inside the chosen one: its shape marks the choice, so color is not the only signal."
-      },
-      "disabled-background": {
-        "$value": "{color.background.disabled}"
-      },
-      "disabled-dot": {
-        "$value": "{color.text.disabled}"
-      }
-    },
-    "segmented": {
-      "track": {
-        "$value": "{color.control.default}"
-      },
-      "text": {
-        "$value": "{color.text.secondary}"
-      },
-      "selected-background": {
-        "$value": "{color.background.raised}"
-      },
-      "selected-border": {
-        "$value": "{color.border.control}",
-        "$description": "A hairline around the selected segment. Together with a faint shadow and the darker label it sets the segment apart from the track."
-      },
-      "selected-text": {
-        "$value": "{color.text.primary}"
       }
     },
     "chip": {
@@ -578,58 +547,6 @@
       },
       "disabled-text": {
         "$value": "{color.text.disabled}"
-      }
-    },
-    "tabs": {
-      "border": {
-        "$value": "{color.border.default}",
-        "$description": "The hairline the tabs stand on."
-      },
-      "text": {
-        "$value": "{color.text.secondary}"
-      },
-      "text-hover": {
-        "$value": "{color.text.primary}"
-      },
-      "text-selected": {
-        "$value": "{color.text.primary}"
-      },
-      "indicator": {
-        "$value": "{color.accent.default}",
-        "$description": "The bar under the selected tab. Its shape marks the selection, so color is not the only signal."
-      }
-    },
-    "menu": {
-      "background": {
-        "$value": "{color.background.raised}"
-      },
-      "border": {
-        "$value": "{color.border.default}"
-      },
-      "text": {
-        "$value": "{color.text.primary}"
-      },
-      "icon": {
-        "$value": "{color.text.secondary}"
-      },
-      "text-disabled": {
-        "$value": "{color.text.disabled}"
-      },
-      "item-background-hover": {
-        "$value": "{color.control.default}",
-        "$description": "Under the pointer, and under the keyboard's highlight."
-      },
-      "item-background-pressed": {
-        "$value": "{color.control.hover}",
-        "$description": "In dark mode the same as the hover fill: the next step up would not carry the secondary text of a row with a description."
-      },
-      "danger-text": {
-        "$value": "{color.status.danger}",
-        "$description": "An item that destroys something."
-      },
-      "danger-background-hover": {
-        "$value": "{color.status.danger-subtle}",
-        "$description": "Also while pressed. A neutral fill would not carry the danger text in dark mode."
       }
     },
     "date-picker": {
@@ -716,43 +633,195 @@
         "$value": "{color.text.secondary}"
       }
     },
-    "toast": {
-      "background": {
-        "$value": "{color.background.inverse}"
-      },
-      "text": {
-        "$value": "{color.text.on-inverse}"
-      },
-      "action": {
-        "$value": "{color.text.accent-on-inverse}"
+    "empty-state": {
+      "icon": {
+        "$value": "{color.text.tertiary}"
       }
     },
-    "tooltip": {
+    "field": {
       "background": {
-        "$value": "{color.background.inverse}"
+        "$value": "{color.background.surface}"
+      },
+      "border": {
+        "$value": "{color.border.strong}"
+      },
+      "border-focus": {
+        "$value": "{color.border.focus}"
+      },
+      "border-invalid": {
+        "$value": "{color.status.danger}"
       },
       "text": {
-        "$value": "{color.text.on-inverse}"
+        "$value": "{color.text.primary}"
+      },
+      "placeholder": {
+        "$value": "{color.text.tertiary}",
+        "$description": "Placeholder text is text, so it meets 4.5:1, but it is lighter than a value so the two are not confused."
       }
     },
-    "skeleton": {
-      "background": {
-        "$value": "{color.control.default}",
-        "$description": "The place of content that is still loading."
+    "link": {
+      "text": {
+        "$value": "{color.text.accent}",
+        "$description": "An inline link: accent-colored and underlined, so it does not depend on color alone."
       },
-      "highlight": {
+      "text-hover": {
+        "$value": "{palette.accent.700}"
+      },
+      "text-pressed": {
+        "$value": "{palette.accent.800}"
+      },
+      "disabled-text": {
+        "$value": "{color.text.disabled}"
+      }
+    },
+    "list-row": {
+      "background-hover": {
+        "$value": "{color.control.default}"
+      },
+      "background-pressed": {
         "$value": "{color.control.hover}",
-        "$description": "What the placeholder pulses toward."
+        "$description": "Secondary text still has to read on it."
+      },
+      "background-selected": {
+        "$value": "{color.accent.subtle}",
+        "$description": "The row that is the current choice: the open page of a sidebar, the picked item of a menu."
+      },
+      "background-selected-hover": {
+        "$value": "{color.accent.subtle-hover}",
+        "$description": "Also while pressed: secondary text does not read on the pressed step."
       }
     },
-    "thumbnail": {
+    "menu": {
       "background": {
-        "$value": "{color.control.default}",
-        "$description": "Where a picture goes, while it loads or when there is none."
+        "$value": "{color.background.raised}"
+      },
+      "border": {
+        "$value": "{color.border.default}"
+      },
+      "text": {
+        "$value": "{color.text.primary}"
       },
       "icon": {
-        "$value": "{color.text.tertiary}",
-        "$description": "The picture mark on the empty place."
+        "$value": "{color.text.secondary}"
+      },
+      "text-disabled": {
+        "$value": "{color.text.disabled}"
+      },
+      "item-background-hover": {
+        "$value": "{color.control.default}",
+        "$description": "Under the pointer, and under the keyboard's highlight."
+      },
+      "item-background-pressed": {
+        "$value": "{color.control.hover}",
+        "$description": "In dark mode the same as the hover fill: the next step up would not carry the secondary text of a row with a description."
+      },
+      "danger-text": {
+        "$value": "{color.status.danger}",
+        "$description": "An item that destroys something."
+      },
+      "danger-background-hover": {
+        "$value": "{color.status.danger-subtle}",
+        "$description": "Also while pressed. A neutral fill would not carry the danger text in dark mode."
+      }
+    },
+    "pagination": {
+      "text": {
+        "$value": "{color.text.primary}",
+        "$description": "A page number, and the chevron of a step."
+      },
+      "background-hover": {
+        "$value": "{color.control.default}",
+        "$description": "A page or a step has no fill until it is hovered, as a ghost button."
+      },
+      "background-pressed": {
+        "$value": "{color.control.hover}"
+      },
+      "background-current": {
+        "$value": "{color.accent.subtle}",
+        "$description": "The page shown. The accent outline marks it too, so it does not depend on the fill alone."
+      },
+      "border-current": {
+        "$value": "{color.accent.default}"
+      },
+      "text-current": {
+        "$value": "{color.text.primary}"
+      },
+      "text-disabled": {
+        "$value": "{color.text.disabled}",
+        "$description": "A step with no page to go to: back on the first page, on on the last."
+      },
+      "gap": {
+        "$value": "{color.text.secondary}",
+        "$description": "The ellipsis that stands for the pages left out."
+      }
+    },
+    "popover": {
+      "background": {
+        "$value": "{color.background.raised}"
+      },
+      "border": {
+        "$value": "{color.border.default}"
+      },
+      "title": {
+        "$value": "{color.text.primary}"
+      },
+      "text": {
+        "$value": "{color.text.primary}",
+        "$description": "What the app puts in the popover, when it is text: primary, not secondary as in a dialog, since it is often the whole of the popover."
+      }
+    },
+    "progress": {
+      "track": {
+        "$value": "{color.control.default}"
+      },
+      "fill": {
+        "$value": "{color.text.accent}",
+        "$description": "A mark on a neutral track, so it takes the accent text color, which holds 3:1 against the track in both modes."
+      }
+    },
+    "radio": {
+      "border": {
+        "$value": "{color.border.strong}",
+        "$description": "Off. It holds 3:1 against the page, so the choice is visible before it is made."
+      },
+      "border-checked": {
+        "$value": "{color.accent.default}"
+      },
+      "dot": {
+        "$value": "{color.accent.default}",
+        "$description": "The dot inside the chosen one: its shape marks the choice, so color is not the only signal."
+      },
+      "disabled-background": {
+        "$value": "{color.background.disabled}"
+      },
+      "disabled-dot": {
+        "$value": "{color.text.disabled}"
+      }
+    },
+    "segmented": {
+      "track": {
+        "$value": "{color.control.default}"
+      },
+      "text": {
+        "$value": "{color.text.secondary}"
+      },
+      "selected-background": {
+        "$value": "{color.background.raised}"
+      },
+      "selected-border": {
+        "$value": "{color.border.control}",
+        "$description": "A hairline around the selected segment. Together with a faint shadow and the darker label it sets the segment apart from the track."
+      },
+      "selected-text": {
+        "$value": "{color.text.primary}"
+      }
+    },
+    "sheet": {
+      "background": {
+        "$value": "{color.background.raised}"
+      },
+      "handle": {
+        "$value": "{color.border.strong}"
       }
     },
     "sidebar": {
@@ -767,54 +836,14 @@
         "$value": "{color.text.tertiary}"
       }
     },
-    "empty-state": {
-      "icon": {
-        "$value": "{color.text.tertiary}"
-      }
-    },
-    "accordion": {
-      "border": {
-        "$value": "{color.border.default}",
-        "$description": "The hairlines between the items."
-      },
-      "header-background-hover": {
-        "$value": "{color.control.default}",
-        "$description": "The title row of an item under a pointer."
-      },
-      "header-background-pressed": {
-        "$value": "{color.control.hover}"
-      },
-      "icon": {
-        "$value": "{color.text.secondary}",
-        "$description": "The chevron that turns when an item opens."
-      }
-    },
-    "avatar": {
+    "skeleton": {
       "background": {
-        "$value": "{color.accent.subtle}"
-      },
-      "text": {
-        "$value": "{color.text.accent}"
-      },
-      "ring": {
-        "$value": "{color.background.surface}",
-        "$description": "The gap between the avatars of a stack. The color of the surface the stack sits on."
-      },
-      "overflow-background": {
         "$value": "{color.control.default}",
-        "$description": "The last place of a stack, which counts the avatars that did not fit."
+        "$description": "The place of content that is still loading."
       },
-      "overflow-text": {
-        "$value": "{color.text.secondary}"
-      }
-    },
-    "progress": {
-      "track": {
-        "$value": "{color.control.default}"
-      },
-      "fill": {
-        "$value": "{color.text.accent}",
-        "$description": "A mark on a neutral track, so it takes the accent text color, which holds 3:1 against the track in both modes."
+      "highlight": {
+        "$value": "{color.control.hover}",
+        "$description": "What the placeholder pulses toward."
       }
     },
     "slider": {
@@ -837,37 +866,23 @@
         "$value": "{color.text.disabled}"
       }
     },
-    "list-row": {
-      "background-hover": {
-        "$value": "{color.control.default}"
+    "switch": {
+      "track": {
+        "$value": "{color.border.strong}",
+        "$description": "Off. It holds 3:1 against the page, so the control is visible before it is on."
       },
-      "background-pressed": {
-        "$value": "{color.control.hover}",
-        "$description": "Secondary text still has to read on it."
+      "track-on": {
+        "$value": "{color.accent.default}"
       },
-      "background-selected": {
-        "$value": "{color.accent.subtle}",
-        "$description": "The row that is the current choice: the open page of a sidebar, the picked item of a menu."
+      "thumb": {
+        "$value": "{color.text.on-accent}",
+        "$description": "White in both modes: it sits on the accent fill when on."
       },
-      "background-selected-hover": {
-        "$value": "{color.accent.subtle-hover}",
-        "$description": "Also while pressed: secondary text does not read on the pressed step."
-      }
-    },
-    "top-bar": {
-      "background": {
-        "$value": "{color.background.base}",
-        "$description": "The same as the page: the bar has no edge of its own."
+      "disabled-track": {
+        "$value": "{color.background.disabled}"
       },
-      "text": {
-        "$value": "{color.text.primary}"
-      },
-      "action": {
-        "$value": "{color.text.accent}"
-      },
-      "action-background": {
-        "$value": "{color.control.default}",
-        "$description": "The round fill behind the back button."
+      "disabled-thumb": {
+        "$value": "{color.text.disabled}"
       }
     },
     "tab-bar": {
@@ -888,12 +903,93 @@
         "$description": "The pill behind the selected tab. Its shape marks the selection, so color is not the only signal."
       }
     },
-    "sheet": {
+    "table": {
       "background": {
-        "$value": "{color.background.raised}"
+        "$value": "{color.background.surface}",
+        "$description": "Behind the rows."
       },
-      "handle": {
-        "$value": "{color.border.strong}"
+      "header-background": {
+        "$value": "{color.background.base}",
+        "$description": "Behind the column headers, set apart from the rows."
+      },
+      "header-text": {
+        "$value": "{color.text.secondary}",
+        "$description": "The column headers, and the arrows of a sortable one."
+      },
+      "header-text-hover": {
+        "$value": "{color.text.primary}",
+        "$description": "The header of a sortable column under the pointer, and of the column the rows are sorted by."
+      },
+      "text": {
+        "$value": "{color.text.primary}"
+      },
+      "border": {
+        "$value": "{color.border.default}",
+        "$description": "Around the table and between its rows. Decorative: the cells' text keeps them apart."
+      }
+    },
+    "tabs": {
+      "border": {
+        "$value": "{color.border.default}",
+        "$description": "The hairline the tabs stand on."
+      },
+      "text": {
+        "$value": "{color.text.secondary}"
+      },
+      "text-hover": {
+        "$value": "{color.text.primary}"
+      },
+      "text-selected": {
+        "$value": "{color.text.primary}"
+      },
+      "indicator": {
+        "$value": "{color.accent.default}",
+        "$description": "The bar under the selected tab. Its shape marks the selection, so color is not the only signal."
+      }
+    },
+    "thumbnail": {
+      "background": {
+        "$value": "{color.control.default}",
+        "$description": "Where a picture goes, while it loads or when there is none."
+      },
+      "icon": {
+        "$value": "{color.text.tertiary}",
+        "$description": "The picture mark on the empty place."
+      }
+    },
+    "toast": {
+      "background": {
+        "$value": "{color.background.inverse}"
+      },
+      "text": {
+        "$value": "{color.text.on-inverse}"
+      },
+      "action": {
+        "$value": "{color.text.accent-on-inverse}"
+      }
+    },
+    "tooltip": {
+      "background": {
+        "$value": "{color.background.inverse}"
+      },
+      "text": {
+        "$value": "{color.text.on-inverse}"
+      }
+    },
+    "top-bar": {
+      "background": {
+        "$value": "{color.background.base}",
+        "$description": "The same as the page: the bar has no edge of its own."
+      },
+      "text": {
+        "$value": "{color.text.primary}"
+      },
+      "action": {
+        "$value": "{color.text.accent}"
+      },
+      "action-background": {
+        "$value": "{color.control.default}",
+        "$description": "The round fill behind the back button."
       }
     }
   }

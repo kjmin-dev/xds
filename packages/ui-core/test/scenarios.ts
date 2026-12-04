@@ -3,602 +3,70 @@
 // options with the renderer of its design preview, and runs behavior.ts against them. They
 // follow the design preview of the web apps.
 
-import type { DateRange } from "../src/date-range-picker.ts";
-import { builder, type Screen } from "../src/preview/model.ts";
-
-/** The screens behavior.ts checks; SCREENS, at the end, says what each one draws. */
-export type Scenario =
-  | "controlled"
-  | "selection"
-  | "radio-group"
-  | "tabs"
-  | "menu"
-  | "select"
-  | "date-picker"
-  | "date-range-picker"
-  | "dialog"
-  | "slider"
-  | "accordion"
-  | "tooltip"
-  | "toast"
-  | "defaults"
-  | "labels"
-  | "parts"
-  | "uncontrolled"
-  | "focus";
-
-export const DELIVERY = [
-  { value: "standard", label: "Standard", description: "Three to five working days. Free." },
-  { value: "express", label: "Express", description: "The next working day. 9 euros." },
-  { value: "pickup", label: "Pick up in a store" },
-] as const;
-
-export const SIZES = [
-  { value: "s", label: "Small" },
-  { value: "m", label: "Medium" },
-  { value: "l", label: "Large" },
-] as const;
-
-export const SIZE_ERROR = "Choose a size to continue.";
-
-export const PAGES = [
-  { value: "overview", label: "Overview" },
-  { value: "activity", label: "Activity" },
-  { value: "members", label: "Members" },
-  { value: "billing", label: "Billing" },
-] as const;
-
-export const PLANS = [
-  { value: "free", label: "Free", description: "Up to 3 projects" },
-  { value: "team", label: "Team", description: "Up to 20 people" },
-  { value: "business", label: "Business", description: "Single sign-on and audit logs" },
-] as const;
-
-export const COUNTRIES = ["Canada", "France", "Germany", "Japan", "Korea"].map((label) => ({
-  value: label.toLowerCase(),
-  label,
-}));
-
-export const COUNTRY_PLACEHOLDER = "Choose a country";
-
-// Far from any day the tests run on, so that no cell is today; a Tuesday, with a minimum five
-// days earlier, in a month of 31 days.
-export const DUE = { value: "2026-03-10", min: "2026-03-05", max: "2026-04-20" } as const;
-
-export const START_PLACEHOLDER = "Choose a day";
-
-export const START_ERROR = "Choose when the project starts.";
-
-// A stay of four nights in DUE's month, of two nights at least and fourteen at most, between
-// DUE's min and max.
-export const STAY = { start: "2026-03-10", end: "2026-03-14" } as const;
-
-export const STAY_BOUNDS = { min: DUE.min, max: DUE.max } as const;
-
-export const STAY_LENGTH = { min: 2, max: 14 } as const;
-
-export const LEAVE_PLACEHOLDER = "Choose the days";
-
-export const LEAVE_ERROR = "Choose the days of your leave.";
-
-export const CONFIRM = {
-  title: "Delete the weekly report?",
-  description: "The report and its 12 comments are removed for everyone.",
-} as const;
-
-export const QUESTION = {
-  title: "Keep the changes?",
-  description: "You edited the report in another window.",
-} as const;
-
-export const QUESTIONS = [
-  { value: "cancel", title: "Can I cancel at any time?", content: "Yes, until the period ends." },
-  { value: "seats", title: "How are seats counted?", content: "Each person takes a seat." },
-] as const;
-
-export const PREFERENCES = [
-  { value: "notifications", title: "Notifications", content: "Choose what you hear about." },
-  { value: "privacy", title: "Privacy", content: "Choose who can see your profile." },
-] as const;
-
-// Long enough that the test can rest the pointer on the toast before it is gone, short enough
-// that waiting it out does not slow the suite down much.
-export const TOAST = { message: "The draft was deleted.", duration: 1000 } as const;
-
-const keep = () => undefined;
-
-/** The value of a field whose owner keeps it, whatever is typed. */
-export const KEPT = "Weekly report";
-
-/** The value of a text area whose owner keeps it. */
-export const KEPT_NOTES = "Ship the report.\nBook the room.";
-
-// In a form with a reset button, which puts every field of the form back to its default value.
-function controlled(): Screen {
-  const { ui, el, bind, screen } = builder<{ email: string }>();
-  return screen(
-    { email: "" },
-    el(
-      "form",
-      {},
-      ui.TextField({ label: "Email", ...bind("email") }),
-      ui.TextField({ label: "Project name", value: KEPT, onChange: keep }),
-      ui.TextField({ label: "Notes", multiline: true, value: KEPT_NOTES, onChange: keep }),
-      ui.Switch({ checked: false, onChange: keep, label: "Off" }),
-      ui.Checkbox({ checked: true, onChange: keep, label: "On" }),
-      ui.RadioGroup({ label: "Delivery", options: DELIVERY, value: "express", onChange: keep }),
-      ui.Button({ type: "reset" }, "Reset"),
-    ),
-  );
-}
-
-function selection(): Screen {
-  const { ui, bind, screen } = builder<{ notifications: boolean; remember: boolean }>();
-  return screen({ notifications: true, remember: true }, [
-    ui.Switch({ label: "Notifications", ...bind("notifications", "checked") }),
-    ui.Switch({ checked: true, onChange: keep, label: "Locked", disabled: true }),
-    ui.Checkbox({ label: "Remember me", ...bind("remember", "checked") }),
-    ui.Checkbox({ checked: false, onChange: keep, label: "Unchecked", disabled: true }),
-  ]);
-}
-
-function radioGroup(): Screen {
-  const { ui, bind, screen } = builder<{ delivery: string; size: string | undefined }>();
-  return screen({ delivery: "standard", size: undefined }, [
-    ui.RadioGroup({ label: "Delivery", options: DELIVERY, ...bind("delivery") }),
-    ui.RadioGroup({
-      label: "Size",
-      options: SIZES,
-      ...bind("size"),
-      error: (state) => (state.size === undefined ? SIZE_ERROR : undefined),
-    }),
-  ]);
-}
-
-function tabs(): Screen {
-  const { ui, bind, screen } = builder<{ page: string }>();
-  return screen(
-    { page: "overview" },
-    ui.Tabs({ items: PAGES, label: "Workspace pages", ...bind("page") }),
-  );
-}
-
-function menu(): Screen {
-  const { ui, el, show, screen } = builder<{ chosen: string | undefined }>();
-  const choose = (chosen: string) => () => ({ chosen });
-  return screen({ chosen: undefined }, [
-    ui.Menu({
-      label: "Report actions",
-      trigger: ui.Button({ iconEnd: "chevron-down" }, "Actions"),
-      items: [
-        { label: "Rename", onSelect: choose("Rename") },
-        { label: "Duplicate", onSelect: choose("Duplicate") },
-        { label: "Share", onSelect: choose("Share"), disabled: true },
-        "separator",
-        { label: "Delete", danger: true, onSelect: choose("Delete") },
-      ],
-    }),
-    show(
-      (state) => state.chosen !== undefined,
-      el("p", {}, "Chose ", (state) => state.chosen ?? "", "."),
-    ),
-  ]);
-}
-
-function select(): Screen {
-  const { ui, bind, screen } = builder<{ plan: string; country: string | undefined }>();
-  return screen({ plan: "team", country: undefined }, [
-    ui.Select({ label: "Plan", options: PLANS, ...bind("plan") }),
-    ui.Select({
-      label: "Country",
-      placeholder: COUNTRY_PLACEHOLDER,
-      options: COUNTRIES,
-      ...bind("country"),
-    }),
-  ]);
-}
-
-// The design preview's three date pickers, and one more with nothing chosen between DUE's min
-// and max, for what today does.
-function datePicker(): Screen {
-  const { ui, bind, screen } = builder<{
-    due: string;
-    start: string | undefined;
-    review: string | undefined;
-  }>();
-  return screen({ due: DUE.value, start: undefined, review: undefined }, [
-    ui.DatePicker({ label: "Due date", ...bind("due"), min: DUE.min, max: DUE.max }),
-    ui.DatePicker({
-      label: "Start date",
-      placeholder: START_PLACEHOLDER,
-      ...bind("start"),
-      error: (state) => (state.start === undefined ? START_ERROR : undefined),
-    }),
-    ui.DatePicker({ label: "Locked", value: DUE.value, onChange: keep, disabled: true }),
-    ui.DatePicker({
-      label: "Review date",
-      placeholder: START_PLACEHOLDER,
-      ...bind("review"),
-      min: DUE.min,
-      max: DUE.max,
-    }),
-  ]);
-}
-
-// The design preview's three date range pickers, and a DatePicker that stands for the page
-// behind the calendar.
-function dateRangePicker(): Screen {
-  const { ui, bind, screen } = builder<{
-    stay: DateRange;
-    leave: DateRange | undefined;
-    other: string;
-  }>();
-  return screen({ stay: STAY, leave: undefined, other: DUE.value }, [
-    ui.DateRangePicker({
-      label: "Stay",
-      ...bind("stay"),
-      ...STAY_BOUNDS,
-      minLength: STAY_LENGTH.min,
-      maxLength: STAY_LENGTH.max,
-      startLabel: "Check-in",
-      endLabel: "Check-out",
-    }),
-    ui.DateRangePicker({
-      label: "Leave",
-      placeholder: LEAVE_PLACEHOLDER,
-      ...bind("leave"),
-      error: (state) => (state.leave === undefined ? LEAVE_ERROR : undefined),
-    }),
-    ui.DateRangePicker({ label: "Locked range", value: STAY, onChange: keep, disabled: true }),
-    ui.DatePicker({ label: "Other field", ...bind("other") }),
-  ]);
-}
-
-function dialog(): Screen {
-  const { ui, screen } = builder<{ confirming: boolean; asking: boolean }>();
-  return screen({ confirming: false, asking: false }, [
-    ui.Button({ variant: "danger", onPress: () => ({ confirming: true }) }, "Delete the report"),
-    ui.Button({ onPress: () => ({ asking: true }) }, "Ask"),
-    ui.Dialog({
-      open: (state) => state.confirming,
-      onClose: () => ({ confirming: false }),
-      ...CONFIRM,
-      actions: [
-        ui.Button({ onPress: () => ({ confirming: false }) }, "Cancel"),
-        ui.Button({ variant: "danger", onPress: () => ({ confirming: false }) }, "Delete"),
-      ],
-    }),
-    ui.Dialog({
-      open: (state) => state.asking,
-      onClose: () => ({ asking: false }),
-      dismissible: false,
-      ...QUESTION,
-      actions: ui.Button({ variant: "primary", onPress: () => ({ asking: false }) }, "Keep"),
-    }),
-  ]);
-}
-
-function slider(): Screen {
-  const { ui, bind, screen } = builder<{ volume: number; fontSize: number }>();
-  return screen({ volume: 60, fontSize: 16 }, [
-    ui.Slider({ label: "Volume", ...bind("volume"), showValue: true }),
-    ui.Slider({
-      label: "Font size",
-      min: 12,
-      max: 24,
-      step: 2,
-      ...bind("fontSize"),
-      showValue: true,
-    }),
-    ui.Slider({ label: "Balance", value: 30, onChange: keep, disabled: true }),
-  ]);
-}
-
-function accordion(): Screen {
-  const { ui, bind, screen } = builder<{ question: string[]; preferences: string[] }>();
-  return screen({ question: ["seats"], preferences: ["notifications"] }, [
-    ui.Accordion({ items: QUESTIONS, ...bind("question", "expanded") }),
-    ui.Accordion({ items: PREFERENCES, ...bind("preferences", "expanded"), multiple: true }),
-  ]);
-}
-
-function tooltip(): Screen {
-  const { ui, screen } = builder<object>();
-  return screen({}, [
-    ui.Tooltip(
-      { label: "Search", shortcut: "⌘K" },
-      ui.IconButton({ icon: "search", label: "Search" }),
-    ),
-    ui.Tooltip(
-      { label: "Export as a spreadsheet" },
-      ui.Button({ iconStart: "download" }, "Export"),
-    ),
-  ]);
-}
-
-function toast(): Screen {
-  const { ui, el, screen } = builder<{ open: boolean; deleted: boolean }>();
-  return screen({ open: false, deleted: false }, [
-    ui.Button({ onPress: () => ({ deleted: true, open: true }) }, "Delete a draft"),
-    el("p", {}, (state) => (state.deleted ? "The draft is deleted." : "The draft is there.")),
-    ui.Toast({
-      open: (state) => state.open,
-      onClose: () => ({ open: false }),
-      message: TOAST.message,
-      duration: TOAST.duration,
-      action: { label: "Undo", onPress: () => ({ deleted: false }) },
-    }),
-  ]);
-}
-
-// A component's defaults come from the closest Defaults around it, merged with the outer ones;
-// what the screen gives the component itself wins.
-function defaults(): Screen {
-  const { ui, screen } = builder<object>();
-  return screen({}, [
-    ui.Defaults(
-      {
-        value: {
-          Button: { variant: "primary", size: "lg" },
-          Badge: { tone: "success" },
-          Spinner: { size: "lg" },
-        },
-      },
-      ui.Button({}, "Save"),
-      ui.Button({ variant: "ghost" }, "Skip"),
-      ui.Badge({}, "Live"),
-      ui.Spinner({ label: "Loading" }),
-      ui.Defaults({ value: { Button: { size: "sm" } } }, ui.Button({}, "Nested")),
-      // A component's own parts keep their look: the defaults are for the app's components.
-      ui.Banner({ action: { label: "Retry", onPress: () => undefined } }, "Not saved"),
-    ),
-    ui.Button({}, "Outside"),
-  ]);
-}
-
-// A component names its own parts with the labels of the closest Labels around it, merged with
-// the outer ones; a label the screen gives the component itself wins.
-function labels(): Screen {
-  const { ui, bind, screen } = builder<{ query: string }>();
-  return screen({ query: "shoes" }, [
-    ui.Labels(
-      {
-        value: { dismiss: "닫기", clear: "지우기", previousMonth: "이전 달", nextMonth: "다음 달" },
-      },
-      ui.Banner({ onDismiss: keep }, "Saved"),
-      ui.SearchField({ label: "Search", ...bind("query") }),
-      ui.DatePicker({ label: "Day", value: DUE.value, onChange: keep }),
-      ui.Labels(
-        { value: { dismiss: "숨기기" } },
-        ui.Banner({ onDismiss: keep }, "Nested"),
-        ui.Banner({ onDismiss: keep, dismissLabel: "Own" }, "Own"),
-      ),
-    ),
-    ui.Banner({ onDismiss: keep }, "Outside"),
-  ]);
-}
+import type { Screen } from "../src/preview/model.ts";
+import { accordion } from "./scenarios/accordion.ts";
+import { breadcrumb } from "./scenarios/breadcrumb.ts";
+import { comboboxScreen } from "./scenarios/combobox.ts";
+import { controlled } from "./scenarios/controlled.ts";
+import { datePicker } from "./scenarios/date-picker.ts";
+import { dateRangePicker } from "./scenarios/date-range-picker.ts";
+import { defaults } from "./scenarios/defaults.ts";
+import { dialog } from "./scenarios/dialog.ts";
+import { focus } from "./scenarios/focus.ts";
+import { indeterminate } from "./scenarios/indeterminate.ts";
+import { labels } from "./scenarios/labels.ts";
+import { link } from "./scenarios/link.ts";
+import { menu } from "./scenarios/menu.ts";
+import { pagination } from "./scenarios/pagination.ts";
+import { parts } from "./scenarios/parts.ts";
+import { popover } from "./scenarios/popover.ts";
+import { radioGroup } from "./scenarios/radio-group.ts";
+import { select } from "./scenarios/select.ts";
+import { selection } from "./scenarios/selection.ts";
+import { slider } from "./scenarios/slider.ts";
+import { table } from "./scenarios/table.ts";
+import { tabs } from "./scenarios/tabs.ts";
+import { timePicker } from "./scenarios/time-picker.ts";
+import { toastQueue } from "./scenarios/toast-queue.ts";
+import { toast } from "./scenarios/toast.ts";
+import { tooltip } from "./scenarios/tooltip.ts";
+import { uncontrolled } from "./scenarios/uncontrolled.ts";
 
 /**
- * Every component, each given the class `app-<name>` (React's `className`), the id `app-<name>`
- * and `data-testid="app-<name>"`, which its root element takes beside its root part,
- * `acme-<name>`. The Toast is open; the check opens the
- * Menu, the Tooltip and the Dialog, which is modal, last.
+ * Each scenario's screen, which a library draws with the renderer of its design preview. The
+ * screen of each, and what only it uses, is in its file under scenarios/.
  */
-export const PART_NAMES = [
-  "accordion",
-  "avatar",
-  "avatar-stack",
-  "badge",
-  "banner",
-  "button",
-  "card",
-  "checkbox",
-  "chip",
-  "chip-bar",
-  "count-badge",
-  "date-picker",
-  "date-range-picker",
-  "dialog",
-  "divider",
-  "empty-state",
-  "icon",
-  "icon-button",
-  "list-row",
-  "media-card",
-  "menu",
-  "progress-bar",
-  "radio-group",
-  "search-field",
-  "section-header",
-  "segmented-control",
-  "select",
-  "sidebar",
-  "skeleton",
-  "slider",
-  "spinner",
-  "switch",
-  "tabs",
-  "text",
-  "text-field",
-  "thumbnail",
-  "toast",
-  "tooltip",
-] as const;
-
-function parts(): Screen {
-  const { ui, screen } = builder<{ dialog: boolean }>();
-  // The class, the id and a `data-*` attribute an app gives the root, all by the same name.
-  const app = (name: (typeof PART_NAMES)[number]) => ({
-    class: `app-${name}`,
-    id: `app-${name}`,
-    "data-testid": `app-${name}`,
-  });
-  const change = () => undefined;
-  return screen({ dialog: false }, [
-    ui.Accordion({ ...app("accordion"), items: QUESTIONS, expanded: [], onChange: change }),
-    ui.Avatar({ ...app("avatar"), name: "Ada Lovelace" }),
-    ui.AvatarStack({
-      ...app("avatar-stack"),
-      people: [{ name: "Ada Lovelace" }, { name: "Alan Turing" }],
-    }),
-    ui.Badge({ ...app("badge") }, "New"),
-    ui.Banner({ ...app("banner") }, "Saved"),
-    ui.Button({ ...app("button") }, "Save"),
-    ui.Card({ ...app("card"), title: "Card" }),
-    ui.Checkbox({ ...app("checkbox"), label: "Agree", checked: false, onChange: change }),
-    ui.Chip({ ...app("chip"), label: "Chip" }),
-    ui.ChipBar({ ...app("chip-bar"), label: "Filters" }, ui.Chip({ label: "One" })),
-    ui.CountBadge({ ...app("count-badge"), count: 3 }),
-    ui.DatePicker({ ...app("date-picker"), label: "Due", value: DUE.value, onChange: change }),
-    ui.DateRangePicker({
-      ...app("date-range-picker"),
-      label: "Stay",
-      value: STAY,
-      onChange: change,
-    }),
-    ui.Divider({ ...app("divider") }),
-    ui.EmptyState({ ...app("empty-state"), icon: "search", title: "Nothing here" }),
-    ui.Icon({ ...app("icon"), name: "search" }),
-    ui.IconButton({ ...app("icon-button"), icon: "search", label: "Search" }),
-    ui.ListRow({ ...app("list-row"), title: "Row" }),
-    ui.MediaCard({ ...app("media-card"), title: "Media", src: "" }),
-    ui.Menu({
-      ...app("menu"),
-      label: "Options",
-      // The overlay's own id for its trigger wins over the app's, since its parts refer to it.
-      trigger: ui.Button({ id: "app-trigger", "data-testid": "app-trigger" }, "Options"),
-      items: [{ label: "Rename", onSelect: change }],
-    }),
-    ui.ProgressBar({ ...app("progress-bar"), label: "Upload", value: 40 }),
-    ui.RadioGroup({
-      ...app("radio-group"),
-      label: "Size",
-      options: SIZES,
-      value: "m",
-      onChange: change,
-    }),
-    ui.SearchField({ ...app("search-field"), label: "Search", value: "", onChange: change }),
-    ui.SectionHeader({ ...app("section-header"), title: "Section" }),
-    ui.SegmentedControl({
-      ...app("segmented-control"),
-      "aria-label": "View",
-      options: SIZES,
-      value: "m",
-      onChange: change,
-    }),
-    ui.Select({
-      ...app("select"),
-      label: "Country",
-      options: COUNTRIES,
-      value: "korea",
-      onChange: change,
-    }),
-    ui.Sidebar({
-      ...app("sidebar"),
-      label: "Sections",
-      sections: [{ items: [{ value: "home", label: "Home", icon: "house" }] }],
-      value: "home",
-      onChange: change,
-    }),
-    ui.Skeleton({ ...app("skeleton") }),
-    ui.Slider({ ...app("slider"), label: "Volume", value: 50, onChange: change }),
-    ui.Spinner({ ...app("spinner"), label: "Loading" }),
-    ui.Switch({ ...app("switch"), label: "Wi-Fi", checked: true, onChange: change }),
-    ui.Tabs({
-      ...app("tabs"),
-      label: "Pages",
-      items: PAGES,
-      value: "overview",
-      onChange: change,
-    }),
-    ui.Text({ ...app("text") }, "Words"),
-    ui.TextField({ ...app("text-field"), label: "Name", value: "", onChange: change }),
-    ui.Thumbnail({ ...app("thumbnail"), src: "", alt: "" }),
-    ui.Tooltip({ ...app("tooltip"), label: "Export" }, ui.Button({}, "Export")),
-    ui.Button({ onPress: () => ({ dialog: true }) }, "Open the dialog"),
-    ui.Dialog({
-      ...app("dialog"),
-      open: (state) => state.dialog,
-      onClose: () => ({ dialog: false }),
-      title: "Dialog",
-    }),
-    ui.Toast({ ...app("toast"), open: true, onClose: change, message: "Saved" }),
-  ]);
-}
-
-/**
- * The controls given no value: each keeps its own, from its default, and still reports each
- * change, which the screen shows. A form's reset puts the native ones back to their defaults.
- */
-function uncontrolled(): Screen {
-  const { ui, el, screen } = builder<{ changed: string }>();
-  const report = (name: string) => (_: unknown, value: unknown) => ({
-    changed: `${name}: ${String(value)}`,
-  });
-  return screen({ changed: "" }, [
-    el(
-      "form",
-      {},
-      ui.TextField({ label: "Title", defaultValue: KEPT, onChange: report("Title") }),
-      ui.SearchField({ label: "Find", defaultValue: "maps" }),
-      ui.Checkbox({ label: "Subscribe", defaultChecked: true, onChange: report("Subscribe") }),
-      ui.Switch({ label: "Dark mode" }),
-      ui.RadioGroup({
-        label: "Delivery",
-        options: DELIVERY,
-        defaultValue: "express",
-        onChange: report("Delivery"),
-      }),
-      ui.SegmentedControl({ "aria-label": "Size", options: SIZES, defaultValue: "m" }),
-      ui.Tabs({ label: "Workspace pages", items: PAGES, defaultValue: "activity" }),
-      ui.Select({ label: "Plan", options: PLANS, defaultValue: "team", onChange: report("Plan") }),
-      ui.Slider({ label: "Volume", defaultValue: 30, showValue: true }),
-      // Given, even as `undefined`: controlled, and nothing chosen however it is pressed.
-      ui.RadioGroup({ label: "Fit", options: SIZES, value: undefined, onChange: keep }),
-      ui.Button({ type: "reset" }, "Reset"),
-    ),
-    el("p", {}, (state) => state.changed),
-  ]);
-}
-
-/** A field, a button and a checkbox that say when they take and lose the focus. */
-function focus(): Screen {
-  const { ui, el, screen } = builder<{ events: string }>();
-  const log = (event: string) => (state: { events: string }) => ({
-    events: state.events ? `${state.events}, ${event}` : event,
-  });
-  return screen({ events: "" }, [
-    ui.TextField({
-      label: "Name",
-      defaultValue: "",
-      onFocus: log("name focus"),
-      onBlur: log("name blur"),
-    }),
-    ui.TextField({ label: "Reference", value: "XDS-7", readOnly: true, onChange: keep }),
-    ui.Button({ onFocus: log("button focus"), onBlur: log("button blur") }, "Continue"),
-    ui.Checkbox({ label: "Agree", onFocus: log("checkbox focus") }),
-    el("p", {}, (state) => state.events),
-  ]);
-}
-
-/** Each scenario's screen, which a library draws with the renderer of its design preview. */
-export const SCREENS: Record<Scenario, Screen> = {
+export const SCREENS = {
+  // keep-sorted start by_regex=['^\s*"?([\w-]+)']
+  accordion: accordion(),
+  breadcrumb: breadcrumb(),
+  combobox: comboboxScreen(),
   controlled: controlled(),
-  selection: selection(),
-  "radio-group": radioGroup(),
-  tabs: tabs(),
-  menu: menu(),
-  select: select(),
   "date-picker": datePicker(),
   "date-range-picker": dateRangePicker(),
-  dialog: dialog(),
-  slider: slider(),
-  accordion: accordion(),
-  tooltip: tooltip(),
-  toast: toast(),
   defaults: defaults(),
-  labels: labels(),
-  parts: parts(),
-  uncontrolled: uncontrolled(),
+  dialog: dialog(),
   focus: focus(),
-};
+  indeterminate: indeterminate(),
+  labels: labels(),
+  link: link(),
+  menu: menu(),
+  pagination: pagination(),
+  parts: parts(),
+  popover: popover(),
+  "radio-group": radioGroup(),
+  select: select(),
+  selection: selection(),
+  slider: slider(),
+  table: table(),
+  tabs: tabs(),
+  "time-picker": timePicker(),
+  toast: toast(),
+  "toast-queue": toastQueue(),
+  tooltip: tooltip(),
+  uncontrolled: uncontrolled(),
+  // keep-sorted end
+} satisfies Record<string, Screen>;
+
+/** The screens behavior.ts checks. */
+export type Scenario = keyof typeof SCREENS;

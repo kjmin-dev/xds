@@ -2,13 +2,16 @@
 //!
 //!   acme [--light | --dark]            the app
 //!   acme --design [--light | --dark]   the design preview: every token and component
+//!   acme [--more-contrast | --standard-contrast]
+//!                                      either, at that contrast
 //!   acme --design --scroll <pixels>    the preview, scrolled down, for scripted screenshots
 //!   acme --design --open <overlay>     the preview with `menu`, `select`, `datepicker`,
 //!                                      `daterange`, `dialog`, `toast` or `tooltip` open, for
 //!                                      scripted screenshots of what only opens on a press or
 //!                                      a hover
 //!
-//! Without `--light` or `--dark` the app follows the system appearance.
+//! Without `--light` or `--dark` the app follows the system appearance, and without
+//! `--more-contrast` or `--standard-contrast` the system's Increase Contrast setting.
 
 mod home;
 
@@ -26,6 +29,9 @@ struct Options {
     /// Open the design preview instead of the app.
     design: bool,
     mode: Option<acme_tokens::Mode>,
+    contrast: Option<acme_tokens::Contrast>,
+    /// Right to left or left to right, whatever the system's language.
+    direction: Option<acme_ui::Direction>,
     /// How far down the design preview starts.
     scroll: f32,
     /// An overlay the design preview starts with open.
@@ -56,10 +62,27 @@ impl Options {
         } else {
             None
         };
+        let contrast = if has("--more-contrast") {
+            Some(acme_tokens::Contrast::More)
+        } else if has("--standard-contrast") {
+            Some(acme_tokens::Contrast::Standard)
+        } else {
+            None
+        };
+        // Without either, the components take the direction of the system's language.
+        let direction = if has("--rtl") {
+            Some(acme_ui::Direction::Rtl)
+        } else if has("--ltr") {
+            Some(acme_ui::Direction::Ltr)
+        } else {
+            None
+        };
         Ok(Self {
             // An overlay only opens in the preview, so asking for one asks for the preview.
             design: has("--design") || open.is_some(),
             mode,
+            contrast,
+            direction,
             scroll,
             open,
             exit_after,
@@ -83,6 +106,12 @@ fn main() {
 
         if let Some(mode) = options.mode {
             acme_ui::set_mode(mode, cx);
+        }
+        if let Some(contrast) = options.contrast {
+            acme_ui::set_contrast(contrast, cx);
+        }
+        if let Some(direction) = options.direction {
+            acme_ui::set_direction(direction, cx);
         }
         if options.design {
             acme_ui::DesignPreview::open_scripted(options.scroll, options.open, cx);

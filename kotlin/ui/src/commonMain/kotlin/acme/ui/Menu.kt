@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -324,6 +325,7 @@ private fun MenuEntry(item: MenuItem, compact: Boolean, onChosen: () -> Unit, mo
  *   does not depend on color. A screen reader says it as well.
  * @param option For a choice in a list, such as a [Select]'s: a screen reader hears whether it is
  *   selected, rather than that it is a button.
+ * @param checkbox With `option`, for a choice of a select of several: a check box, checked or not.
  */
 @Composable
 internal fun MenuRow(
@@ -337,6 +339,9 @@ internal fun MenuRow(
     enabled: Boolean = true,
     selected: Boolean = false,
     option: Boolean = false,
+    checkbox: Boolean = false,
+    // Highlighted by the keys of a field that keeps the focus, as a Combobox's rows are.
+    marked: Boolean = false,
 ) {
     val colors = LocalColors.current
     val sizes = LocalSizes.current
@@ -346,7 +351,7 @@ internal fun MenuRow(
     val focused by interactions.collectIsFocusedAsState()
     // The keyboard moves the same highlight as the pointer. It is a fill rather than a ring,
     // which would stick out of the menu.
-    val highlighted = hovered || (focused && LocalInputModeManager.current.inputMode == InputMode.Keyboard)
+    val highlighted = marked || hovered || (focused && LocalInputModeManager.current.inputMode == InputMode.Keyboard)
     val fill = when {
         !enabled -> Color.Transparent
         // One token for both: a neutral fill would not carry the danger text in dark mode.
@@ -371,7 +376,16 @@ internal fun MenuRow(
             .heightIn(min = if (compact) sizes.listRowCompact else sizes.listRow)
             .background(fill, RoundedCornerShape(if (compact) Radius.sm else Radius.md))
             .then(
-                if (option) {
+                if (option && checkbox) {
+                    Modifier.toggleable(
+                        value = selected,
+                        interactionSource = interactions,
+                        indication = null,
+                        enabled = enabled,
+                        role = Role.Checkbox,
+                        onValueChange = { onClick() },
+                    )
+                } else if (option) {
                     Modifier.selectable(
                         selected = selected,
                         interactionSource = interactions,

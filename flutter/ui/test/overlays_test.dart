@@ -7,7 +7,9 @@ import 'package:acme_ui/src/glass.dart';
 import 'package:acme_ui/src/menus.dart';
 import 'package:acme_ui/src/modals.dart';
 import 'package:acme_ui/src/navigation.dart';
+import 'package:acme_ui/src/popover.dart';
 import 'package:acme_ui/src/theme.dart';
+import 'package:acme_ui/src/toast_queue.dart';
 import 'package:acme_ui/tokens.dart';
 
 w.Widget _host(w.Widget child, {Input input = Input.touch}) => w.WidgetsApp(
@@ -363,6 +365,118 @@ void main() {
     expect(find.text('Blue'), findsNothing);
   });
 
+  for (final input in Input.values) {
+    testWidgets('a select of several keeps its list open and reports the '
+        'options in their order (${input.name})', (tester) async {
+      var chosen = {'thu', 'mon'};
+      await tester.pumpWidget(
+        _host(
+          w.StatefulBuilder(
+            builder: (context, refresh) => Select<String>.multiple(
+              label: 'Reminder days',
+              defaultOpen: true,
+              options: const [
+                SelectOption(value: 'mon', label: 'Monday'),
+                SelectOption(value: 'tue', label: 'Tuesday'),
+                SelectOption(value: 'thu', label: 'Thursday'),
+              ],
+              values: chosen,
+              onValuesChanged: (values) => refresh(() => chosen = values),
+            ),
+          ),
+          input: input,
+        ),
+      );
+      await tester.pumpAndSettle();
+      // The field, in the options' order, whatever order the app gave them in.
+      expect(find.text('Monday, Thursday'), findsOneWidget);
+      await tester.tap(find.text('Tuesday'));
+      await tester.pumpAndSettle();
+      expect(chosen.toList(), ['mon', 'tue', 'thu']);
+      expect(
+        find.text('Tuesday'),
+        findsOneWidget,
+        reason: 'the list stays open',
+      );
+      await tester.tap(find.text('Monday').last);
+      await tester.pumpAndSettle();
+      expect(chosen.toList(), ['tue', 'thu']);
+      expect(find.text('Tuesday, Thursday'), findsOneWidget);
+    });
+  }
+
+  test('a combobox offers the options that hold what was typed, those that '
+      'start with it first, without case or accents', () {
+    final cities = [
+      for (final city in ['Seoul', 'São Paulo', 'Busan', 'Lisbon', 'Osaka'])
+        SelectOption(value: city, label: city),
+    ];
+    List<String> labels(String query) => [
+      for (final option in matchOptions(cities, query)) option.label,
+    ];
+    expect(foldText('  São   Paulo '), 'sao paulo');
+    expect(labels(''), labels('   '));
+    expect(labels('').length, 5);
+    expect(labels('sa'), ['São Paulo', 'Busan', 'Osaka']);
+    expect(labels('SAO p'), ['São Paulo']);
+    expect(labels('tokyo'), isEmpty);
+  });
+
+  for (final input in Input.values) {
+    testWidgets('a combobox narrows its options to what was typed and chooses '
+        'the first (${input.name})', (tester) async {
+      String? chosen = 'lisbon';
+      await tester.pumpWidget(
+        _host(
+          w.StatefulBuilder(
+            builder: (context, refresh) => w.SizedBox(
+              width: 320,
+              child: Combobox<String>(
+                label: 'City',
+                options: const [
+                  SelectOption(value: 'busan', label: 'Busan'),
+                  SelectOption(value: 'lisbon', label: 'Lisbon'),
+                  SelectOption(value: 'osaka', label: 'Osaka'),
+                  SelectOption(value: 'sao-paulo', label: 'São Paulo'),
+                ],
+                value: chosen,
+                onChanged: (value) => refresh(() => chosen = value),
+              ),
+            ),
+          ),
+          input: input,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Lisbon'), findsOneWidget);
+      if (input == Input.touch) {
+        // The field opens a sheet with a search field that has the focus.
+        await tester.tap(find.text('Lisbon'));
+        await tester.pumpAndSettle();
+      }
+      await tester.enterText(find.byType(w.EditableText).last, 'sa');
+      await tester.pumpAndSettle();
+      expect(find.text('São Paulo'), findsOneWidget);
+      expect(find.text('Busan'), findsOneWidget);
+      // Only the closed field behind the sheet shows it.
+      expect(
+        find.text('Lisbon'),
+        input == Input.touch ? findsOneWidget : findsNothing,
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(chosen, 'sao-paulo');
+      // Nothing matches, and the list says so.
+      if (input == Input.touch) {
+        await tester.tap(find.text('São Paulo'));
+        await tester.pumpAndSettle();
+      }
+      await tester.enterText(find.byType(w.EditableText).last, 'tokyo');
+      await tester.pumpAndSettle();
+      expect(find.text('No matches'), findsOneWidget);
+    });
+  }
+
   testWidgets('drag and system back dismiss the owning sheet once', (
     tester,
   ) async {
@@ -479,6 +593,81 @@ void main() {
       expect(find.text('Report saved'), findsNothing);
     },
   );
+  group('toast queue', () {
+    List<QueuedToast> add(List<String> messages) => messages.fold(
+      const [],
+      (queue, message) => queueToast(
+        queue,
+        QueuedToast(id: '${queue.length}$message', message: message),
+      ),
+    );
+
+    test('a toast joins the end, and the same message as the last to wait '
+        'takes its place', () {
+      expect(add(['Archived', 'Moved']).map((t) => t.message), [
+        'Archived',
+        'Moved',
+      ]);
+      final saved = add(['Saved', 'Saved', 'Saved', 'Saved']);
+      expect(saved.map((t) => t.id), ['0Saved', '2Saved']);
+    });
+
+    test('no more than a few wait, and the oldest makes way', () {
+      final toasts = add(['One', 'Two', 'Three', 'Four', 'Five']);
+      expect(toasts.length, 1 + toastQueueWaiting);
+      expect(toasts.map((t) => t.message), ['One', 'Three', 'Four', 'Five']);
+    });
+
+    test('a queue closes the toast the app took out, then waits', () {
+      final toasts = add(['Archived', 'Moved']);
+      expect(toastQueueStep(const [], null), ToastQueueStep.idle);
+      expect(toastQueueStep(toasts, null), ToastQueueStep.wait);
+      expect(toastQueueStep(toasts, toasts[0].id), ToastQueueStep.keep);
+      expect(
+        toastQueueStep(toasts.sublist(1), toasts[0].id),
+        ToastQueueStep.close,
+      );
+    });
+
+    testWidgets('it shows the toasts one at a time, in order', (tester) async {
+      var toasts = [
+        const QueuedToast(id: 1, message: 'Archived'),
+        const QueuedToast(id: 2, message: 'Moved'),
+      ];
+      final closed = <Object>[];
+      await tester.pumpWidget(
+        _host(
+          w.StatefulBuilder(
+            builder: (context, refresh) => ToastQueue(
+              toasts: toasts,
+              onClose: (id) => refresh(() {
+                closed.add(id);
+                toasts = [
+                  for (final toast in toasts)
+                    if (toast.id != id) toast,
+                ];
+              }),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pumpAndSettle();
+      expect(find.text('Archived'), findsOneWidget);
+      expect(find.text('Moved'), findsNothing);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(closed, [1]);
+      expect(find.text('Archived'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pumpAndSettle();
+      expect(find.text('Moved'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(closed, [1, 2]);
+      expect(find.text('Moved'), findsNothing);
+    });
+  });
   testWidgets('pointer menu anchors to the trigger and closes on Escape', (
     tester,
   ) async {
@@ -500,6 +689,72 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.text('Rename'), findsNothing);
+  });
+  testWidgets(
+    'a pointer popover opens beside its trigger, and Escape and its close button close it',
+    (tester) async {
+      var open = false;
+      final changes = <bool>[];
+      await tester.pumpWidget(
+        _host(
+          w.StatefulBuilder(
+            builder: (context, setState) => Popover(
+              title: 'Share the report',
+              open: open,
+              onOpenChanged: (next) {
+                changes.add(next);
+                setState(() => open = next);
+              },
+              trigger: (show) =>
+                  w.GestureDetector(onTap: show, child: const w.Text('Share')),
+              child: const w.Text('Anyone with the link can read it.'),
+            ),
+          ),
+          input: Input.pointer,
+        ),
+      );
+      await tester.tap(find.text('Share'));
+      await tester.pumpAndSettle();
+      expect(find.text('Anyone with the link can read it.'), findsOneWidget);
+      // Beside the trigger, not a sheet.
+      expect(
+        tester.getTopLeft(find.text('Share the report')).dy,
+        greaterThan(tester.getBottomLeft(find.text('Share')).dy),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('Anyone with the link can read it.'), findsNothing);
+      await tester.tap(find.text('Share'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Close'));
+      await tester.pumpAndSettle();
+      expect(find.text('Anyone with the link can read it.'), findsNothing);
+      expect(changes, [true, false, true, false]);
+    },
+  );
+  testWidgets('a touch popover is a sheet titled with its title', (
+    tester,
+  ) async {
+    var open = false;
+    await tester.pumpWidget(
+      _host(
+        w.StatefulBuilder(
+          builder: (context, setState) => Popover(
+            title: 'Due dates',
+            open: open,
+            onOpenChanged: (next) => setState(() => open = next),
+            trigger: (show) =>
+                w.GestureDetector(onTap: show, child: const w.Text('About')),
+            child: const w.Text('A report is due on Friday.'),
+          ),
+        ),
+        input: Input.touch,
+      ),
+    );
+    await tester.tap(find.text('About'));
+    await tester.pumpAndSettle();
+    expect(find.text('Due dates'), findsOneWidget);
+    expect(find.text('A report is due on Friday.'), findsOneWidget);
   });
   testWidgets(
     'navigation follows the glass tier; native accessibility wins over the preview',

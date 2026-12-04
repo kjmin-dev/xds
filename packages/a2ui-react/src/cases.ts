@@ -274,6 +274,78 @@ export const CASES: readonly Case[] = [
     ],
   },
   {
+    name: "links",
+    title: "Links",
+    description:
+      "A link that sends an action, an external one that opens its address in a new tab, and a disabled one.",
+    messages: [
+      surface("links"),
+      components("links", [
+        column("root", ["intro", "terms", "courier", "invoice"]),
+        { id: "intro", component: "Text", text: "The parcel is on its way." },
+        {
+          id: "terms",
+          component: "Link",
+          label: "Read the delivery terms",
+          onPress: event("terms"),
+        },
+        {
+          id: "courier",
+          component: "Link",
+          label: "Track it on the courier's site",
+          href: "https://example.com/track",
+          external: true,
+        },
+        {
+          id: "invoice",
+          component: "Link",
+          label: "Download the invoice",
+          disabled: true,
+          onPress: event("invoice"),
+        },
+      ]),
+    ],
+    screen: [
+      { role: "link", name: "Read the delivery terms" },
+      { role: "link", name: "Track it on the courier's site" },
+      { role: "link", name: "Download the invoice" },
+    ],
+    steps: [{ click: { role: "link", name: "Read the delivery terms" } }],
+    actions: [{ name: "terms", context: {} }],
+  },
+  {
+    name: "results",
+    title: "Pages of results",
+    description:
+      "A pagination bound to the data model: the steps and the pages write the page to show, which the agent reads to send the next results.",
+    messages: [
+      surface("results", { results: { page: 1 } }),
+      components("results", [
+        column("root", ["summary", "pages"]),
+        { id: "summary", component: "Text", text: "118 orders, 10 to a page." },
+        { id: "pages", component: "Pagination", count: 12, value: path("/results/page") },
+      ]),
+    ],
+    screen: [
+      { role: "navigation", name: "Pagination" },
+      { role: "button", name: "Previous page" },
+      { role: "button", name: "1", exact: true },
+      { role: "button", name: "12", exact: true },
+      { role: "button", name: "Next page" },
+    ],
+    steps: [
+      { click: { role: "button", name: "Next page" } },
+      { click: { role: "button", name: "Next page" } },
+      { click: { role: "button", name: "12", exact: true } },
+    ],
+    after: [
+      { role: "button", name: "10", exact: true },
+      { role: "button", name: "2", exact: true, absent: true },
+    ],
+    actions: [],
+    data: { "/results/page": 12 },
+  },
+  {
     name: "settings",
     title: "Choices",
     description:
@@ -516,6 +588,173 @@ export const CASES: readonly Case[] = [
     data: { "/dialog/open": false },
   },
   {
+    name: "share",
+    title: "A popover",
+    description:
+      "A popover beside the button that opens it, its open flag bound: the person opens it, sees what it holds, and closes it with Escape, and the flag is written back each time.",
+    messages: [
+      surface("share", { share: { open: false } }),
+      components("share", [
+        {
+          id: "root",
+          component: "Popover",
+          title: "Share the album",
+          open: path("/share/open"),
+          trigger: "share_button",
+          children: ["share_note", "copy"],
+        },
+        { id: "share_button", component: "Button", label: "Share" },
+        {
+          id: "share_note",
+          component: "Text",
+          text: "Everyone with the link can see its 24 photos.",
+        },
+        { id: "copy", component: "Button", label: "Copy the link", onPress: event("copy") },
+      ]),
+    ],
+    screen: [
+      { role: "button", name: "Share", expanded: false },
+      { role: "dialog", name: "Share the album", absent: true },
+    ],
+    steps: [
+      { click: { role: "button", name: "Share" } },
+      { see: { role: "dialog", name: "Share the album" } },
+      { click: { role: "button", name: "Copy the link" } },
+      { press: "Escape" },
+    ],
+    after: [
+      { role: "dialog", name: "Share the album", absent: true },
+      { role: "button", name: "Share", expanded: false },
+    ],
+    actions: [{ name: "copy", context: {} }],
+    data: { "/share/open": false },
+  },
+  {
+    name: "reminders",
+    title: "A select of several",
+    description:
+      "A select with `multiple`, its values bound: the person adds a day and takes one away with the list open, then sends the days with an action, which the agent reads in the options' order.",
+    messages: [
+      surface("reminders", { reminders: { days: ["mon", "thu"] } }),
+      components("reminders", [
+        column("root", ["days", "save"]),
+        {
+          id: "days",
+          component: "Select",
+          label: "Reminder days",
+          multiple: true,
+          values: path("/reminders/days"),
+          options: [
+            { value: "mon", label: "Monday" },
+            { value: "tue", label: "Tuesday" },
+            { value: "wed", label: "Wednesday" },
+            { value: "thu", label: "Thursday" },
+          ],
+        },
+        {
+          id: "save",
+          component: "Button",
+          label: "Save",
+          onPress: event("save", { days: path("/reminders/days") }),
+        },
+      ]),
+    ],
+    screen: [{ role: "button", name: "Monday, Thursday Reminder days", expanded: false }],
+    steps: [
+      { click: { role: "button", name: "Monday, Thursday Reminder days" } },
+      { click: { role: "option", name: "Tuesday" } },
+      { click: { role: "option", name: "Monday" } },
+      { press: "Escape" },
+      { click: { role: "button", name: "Save" } },
+    ],
+    after: [{ role: "button", name: "Tuesday, Thursday Reminder days", expanded: false }],
+    actions: [{ name: "save", context: { days: ["tue", "thu"] } }],
+    data: { "/reminders/days": ["tue", "thu"] },
+  },
+  {
+    name: "destination",
+    title: "A combobox",
+    description:
+      "A combobox with its value bound: the person types part of a city's name, without its accent, and Enter chooses the first match, which an action then sends.",
+    messages: [
+      surface("destination", { trip: { city: "lisbon" } }),
+      components("destination", [
+        column("root", ["city", "book"]),
+        {
+          id: "city",
+          component: "Combobox",
+          label: "City",
+          value: path("/trip/city"),
+          options: [
+            { value: "busan", label: "Busan" },
+            { value: "lisbon", label: "Lisbon" },
+            { value: "osaka", label: "Osaka" },
+            { value: "sao-paulo", label: "São Paulo" },
+          ],
+        },
+        {
+          id: "book",
+          component: "Button",
+          label: "Book",
+          onPress: event("book", { city: path("/trip/city") }),
+        },
+      ]),
+    ],
+    screen: [{ role: "combobox", name: "City", value: "Lisbon", expanded: false }],
+    steps: [
+      { fill: { role: "combobox", name: "City" }, text: "sao" },
+      { see: { role: "option", name: "São Paulo" } },
+      { press: "Enter" },
+      { click: { role: "button", name: "Book" } },
+    ],
+    after: [{ role: "combobox", name: "City", value: "São Paulo", expanded: false }],
+    actions: [{ name: "book", context: { city: "sao-paulo" } }],
+    data: { "/trip/city": "sao-paulo" },
+  },
+  {
+    name: "standings",
+    title: "A table",
+    description:
+      "A table the agent sorted by points, which its header shows, with the points aligned to the end, beside an empty one.",
+    messages: [
+      surface("standings", {}),
+      components("standings", [
+        column("root", ["table", "empty"]),
+        {
+          id: "table",
+          component: "Table",
+          label: "Standings",
+          columns: [
+            { key: "team", label: "Team" },
+            { key: "points", label: "Points", align: "end" },
+          ],
+          rows: [
+            { id: "lions", cells: ["Lions", "24"] },
+            { id: "otters", cells: ["Otters", "19"] },
+            { id: "herons", cells: ["Herons", "7"] },
+          ],
+          sort: { column: "points", direction: "descending" },
+        },
+        {
+          id: "empty",
+          component: "Table",
+          label: "Fixtures",
+          columns: [{ key: "match", label: "Match" }],
+          rows: [],
+          empty: "No matches are planned.",
+        },
+      ]),
+    ],
+    screen: [
+      { role: "table", name: "Standings" },
+      { role: "columnheader", name: "Points" },
+      { role: "cell", name: "Otters" },
+      { role: "cell", name: "No matches are planned." },
+    ],
+    steps: [],
+    actions: [],
+  },
+  {
     name: "library",
     title: "A list from the data model",
     description:
@@ -607,15 +846,20 @@ export const CASES: readonly Case[] = [
   },
   {
     name: "dates",
-    title: "Dates and a select",
+    title: "Dates, a time and a select",
     description:
-      "A date picker, a date range picker and a select, each writing what the person picks to the data model.",
+      "A date picker, a date range picker, a time picker and a select, each writing what the person picks to the data model.",
     messages: [
       surface("dates", {
-        trip: { arrival: "2026-03-10", stay: { start: "2026-03-10", end: "2026-03-13" }, city: "" },
+        trip: {
+          arrival: "2026-03-10",
+          stay: { start: "2026-03-10", end: "2026-03-13" },
+          checkIn: "14:00",
+          city: "",
+        },
       }),
       components("dates", [
-        column("root", ["arrival", "stay", "city", "go"]),
+        column("root", ["arrival", "stay", "checkIn", "city", "go"]),
         {
           id: "arrival",
           component: "DatePicker",
@@ -625,6 +869,15 @@ export const CASES: readonly Case[] = [
           max: "2026-03-31",
         },
         { id: "stay", component: "DateRangePicker", label: "Stay", value: path("/trip/stay") },
+        // From noon, so that one time alone reads "3:00".
+        {
+          id: "checkIn",
+          component: "TimePicker",
+          label: "Check-in",
+          value: path("/trip/checkIn"),
+          min: "12:00",
+          max: "18:00",
+        },
         {
           id: "city",
           component: "Select",
@@ -642,23 +895,32 @@ export const CASES: readonly Case[] = [
           component: "Button",
           label: "Continue",
           variant: "primary",
-          onPress: event("continue", { arrival: path("/trip/arrival"), city: path("/trip/city") }),
+          onPress: event("continue", {
+            arrival: path("/trip/arrival"),
+            checkIn: path("/trip/checkIn"),
+            city: path("/trip/city"),
+          }),
         },
       ]),
     ],
     screen: [
       { role: "button", name: "Arrival", exact: false },
       { role: "button", name: "Stay", exact: false },
+      { role: "button", name: "Check-in", exact: false },
     ],
     steps: [
       { click: { role: "button", name: "Arrival", exact: false } },
       { click: { role: "button", name: "March 12, 2026", exact: false } },
+      { click: { role: "button", name: "Check-in", exact: false } },
+      { click: { role: "option", name: "3:00", exact: false } },
       { click: { role: "button", name: "City", exact: false } },
       { click: { role: "option", name: "Porto", exact: false } },
       { click: { role: "button", name: "Continue" } },
     ],
-    actions: [{ name: "continue", context: { arrival: "2026-03-12", city: "porto" } }],
-    data: { "/trip/arrival": "2026-03-12", "/trip/city": "porto" },
+    actions: [
+      { name: "continue", context: { arrival: "2026-03-12", checkIn: "15:00", city: "porto" } },
+    ],
+    data: { "/trip/arrival": "2026-03-12", "/trip/checkIn": "15:00", "/trip/city": "porto" },
   },
   {
     name: "basic",

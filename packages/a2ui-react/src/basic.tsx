@@ -441,7 +441,8 @@ const dateTimeInput = createComponentImplementation(DateTimeInputApi, ({ props }
       />
     );
   }
-  // The xds components have no time picker: a time is the field's native input, as A2UI's is.
+  // A time is the field's native input, as A2UI's is: it takes any minute, where a TimePicker
+  // offers times a step apart, which the basic catalog does not say.
   return (
     <TextField
       label={label}

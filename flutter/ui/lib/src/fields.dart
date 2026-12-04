@@ -150,7 +150,7 @@ class TextField extends w.StatelessWidget {
     description: description,
     error: error,
     counter: maxLength == null ? null : '${value.characters.length}/$maxLength',
-    child: _Input(
+    child: FieldInput(
       label: label,
       value: value,
       onChanged: onChanged,
@@ -187,7 +187,7 @@ class SearchField extends w.StatelessWidget {
   final w.ValueChanged<String>? onSubmit;
   final bool disabled;
   @override
-  w.Widget build(w.BuildContext context) => _Input(
+  w.Widget build(w.BuildContext context) => FieldInput(
     label: label,
     value: value,
     onChanged: onChanged,
@@ -209,8 +209,11 @@ class SearchField extends w.StatelessWidget {
   );
 }
 
-class _Input extends w.StatefulWidget {
-  const _Input({
+/// The input of a [TextField] and a [SearchField], and of a Combobox, which draws its own field
+/// around it. Not exported.
+class FieldInput extends w.StatefulWidget {
+  const FieldInput({
+    super.key,
     required this.value,
     required this.label,
     required this.onChanged,
@@ -224,20 +227,25 @@ class _Input extends w.StatefulWidget {
     this.leading,
     this.trailing,
     this.maxLength,
+    this.autofocus = false,
+    this.onFocusChanged,
   });
   final String value, label;
   final w.ValueChanged<String> onChanged;
   final w.ValueChanged<String>? onSubmit;
+
+  /// Called with whether the input has the focus, each time that changes.
+  final w.ValueChanged<bool>? onFocusChanged;
   final String? placeholder, error, description;
-  final bool search, disabled;
+  final bool search, disabled, autofocus;
   final w.Widget? leading, trailing;
   final int rows;
   final int? maxLength;
   @override
-  w.State<_Input> createState() => _InputState();
+  w.State<FieldInput> createState() => _InputState();
 }
 
-class _InputState extends w.State<_Input>
+class _InputState extends w.State<FieldInput>
     implements w.TextSelectionGestureDetectorBuilderDelegate {
   late final controller = w.TextEditingController(text: widget.value);
   late final focus = w.FocusNode(canRequestFocus: !widget.disabled)
@@ -249,7 +257,10 @@ class _InputState extends w.State<_Input>
   bool get forcePressEnabled => false;
   @override
   bool get selectionEnabled => !widget.disabled;
-  void _focusChanged() => setState(() {});
+  void _focusChanged() {
+    setState(() {});
+    widget.onFocusChanged?.call(focus.hasFocus);
+  }
 
   void _reconcile() {
     if (controller.text == widget.value) return;
@@ -279,7 +290,7 @@ class _InputState extends w.State<_Input>
   }
 
   @override
-  void didUpdateWidget(_Input old) {
+  void didUpdateWidget(FieldInput old) {
     super.didUpdateWidget(old);
     focus.canRequestFocus = !widget.disabled;
     _reconcile();
@@ -320,6 +331,7 @@ class _InputState extends w.State<_Input>
             key: editableTextKey,
             controller: controller,
             focusNode: focus,
+            autofocus: widget.autofocus,
             style: role,
             cursorColor: c.fieldBorderFocus,
             backgroundCursorColor: c.fieldBorder,

@@ -2,1014 +2,106 @@
   "$description": "The component contract: what each component is for, the options it takes, where it is implemented on each client, and where clients differ in a way its names do not show (`differences`: an option only some clients have, a part the platform draws, a different presentation for touch). Keep it in step with the components.",
   "components": [
     {
-      "name": "Button",
-      "purpose": "An action. Use `primary` once per view, `secondary` for other actions, `ghost` for actions that stay out of the way, and `danger` for ones that destroy. With `selected` it is a toggle that stays pressed.",
+      "name": "Accordion",
+      "purpose": "Items whose bodies open and close under their titles. One at a time, or several with `multiple`.",
       "options": {
-        "variant": [
-          "primary",
-          "secondary",
-          "ghost",
-          "danger"
-        ],
-        "size": [
-          "sm",
-          "md",
-          "lg"
+        "fields": [
+          "items",
+          "expanded"
         ],
         "flags": [
-          "disabled",
-          "loading",
-          "fullWidth",
-          "selected"
-        ],
-        "fields": [
-          "iconStart",
-          "iconEnd"
+          "multiple"
         ]
       },
       "states": [
         "hover",
         "pressed",
         "focus",
-        "disabled",
-        "loading",
-        "selected"
+        "expanded"
       ],
-      "accessibility": "The label is the accessible name. A loading button keeps its label and ignores presses. A button given `selected` reports whether it is pressed.",
+      "accessibility": "Each title row is a button that says whether its body is expanded.",
       "tokens": [
-        "color.button",
-        "size.control",
-        "size.button-radius",
-        "motion.press-scale",
-        "size.icon"
+        "color.accordion",
+        "size.list-row"
       ],
       "clients": {
         "web-react": {
-          "source": "packages/ui/src/Button.tsx",
-          "symbol": "Button"
+          "source": "packages/ui/src/Accordion.tsx",
+          "symbol": "Accordion"
         },
         "web-solid": {
-          "source": "packages/ui-solid/src/Button.tsx",
-          "symbol": "Button"
+          "source": "packages/ui-solid/src/Accordion.tsx",
+          "symbol": "Accordion"
         },
         "web-vue": {
-          "source": "packages/ui-vue/src/Button.vue",
-          "symbol": "Button"
+          "source": "packages/ui-vue/src/Accordion.vue",
+          "symbol": "Accordion"
         },
         "web-svelte": {
-          "source": "packages/ui-svelte/src/Button.svelte",
-          "symbol": "Button"
+          "source": "packages/ui-svelte/src/Accordion.svelte",
+          "symbol": "Accordion"
         },
         "desktop-gpui": {
-          "source": "crates/acme-ui/src/components.rs",
-          "symbol": "button"
+          "source": "crates/acme-ui/src/controls.rs",
+          "symbol": "Accordion"
         },
         "mobile-react-native": {
-          "source": "packages/ui-native/src/Button.tsx",
-          "symbol": "Button"
+          "source": "packages/ui-native/src/Accordion.tsx",
+          "symbol": "Accordion"
         },
         "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Button.kt",
-          "symbol": "Button"
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Accordion.kt",
+          "symbol": "Accordion"
         },
         "dart-flutter": {
-          "source": "flutter/ui/lib/src/button.dart",
-          "symbol": "Button"
-        }
-      },
-      "differences": [
-        {
-          "input": "touch",
-          "kind": "adapts",
-          "note": "A capsule instead of a rounded rectangle, at the touch control heights: `size.button-radius` and `size.control` take their touch values. The web clients switch to them on a touch screen too (`pointer: coarse`); Compose keeps the pointer values on the desktop."
-        },
-        {
-          "clients": [
-            "desktop-gpui"
-          ],
-          "kind": "system",
-          "note": "GPUI Component draws a disabled button by fading its enabled colors to half or less of their opacity, with the label in `color.text.secondary`, instead of with the disabled colors of the `button` group."
-        }
-      ],
-      "a2ui": {
-        "props": {
-          "label": {
-            "type": "string",
-            "description": "The text on the button. Say what pressing it does.",
-            "required": true
-          },
-          "iconStart": {
-            "type": "icon"
-          },
-          "iconEnd": {
-            "type": "icon"
-          },
-          "onPress": {
-            "type": "action",
-            "description": "Sent when the button is pressed. Leave it out of the trigger of a Menu, whose press opens the menu instead."
-          }
-        },
-        "value": "selected",
-        "checks": "disable"
-      }
-    },
-    {
-      "name": "TextField",
-      "purpose": "A labelled text field with an optional description and error message. One line, or several with `multiline`.",
-      "options": {
-        "fields": [
-          "label",
-          "description",
-          "error",
-          "placeholder",
-          "leading",
-          "trailing",
-          "rows",
-          "maxLength"
-        ],
-        "flags": [
-          "disabled",
-          "multiline",
-          "readOnly"
-        ]
-      },
-      "states": [
-        "focus",
-        "disabled",
-        "invalid"
-      ],
-      "accessibility": "The label is always visible and tied to the input. An error replaces the description and is announced; clear it when the value changes.",
-      "tokens": [
-        "color.field",
-        "size.control"
-      ],
-      "clients": {
-        "web-react": {
-          "source": "packages/ui/src/TextField.tsx",
-          "symbol": "TextField"
-        },
-        "web-solid": {
-          "source": "packages/ui-solid/src/TextField.tsx",
-          "symbol": "TextField"
-        },
-        "web-vue": {
-          "source": "packages/ui-vue/src/TextField.vue",
-          "symbol": "TextField"
-        },
-        "web-svelte": {
-          "source": "packages/ui-svelte/src/TextField.svelte",
-          "symbol": "TextField"
-        },
-        "desktop-gpui": {
-          "source": "crates/acme-ui/src/components.rs",
-          "symbol": "TextField"
-        },
-        "mobile-react-native": {
-          "source": "packages/ui-native/src/TextField.tsx",
-          "symbol": "TextField"
-        },
-        "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/TextField.kt",
-          "symbol": "TextField"
-        },
-        "dart-flutter": {
-          "source": "flutter/ui/lib/src/fields.dart",
-          "symbol": "TextField"
+          "source": "flutter/ui/lib/src/sections.dart",
+          "symbol": "Accordion"
         }
       },
       "differences": [
         {
           "clients": [
-            "desktop-gpui"
-          ],
-          "kind": "adapts",
-          "note": "An invalid field keeps its border at `border.width-thin` and draws a second outline of that width around it, in `color.field.border-invalid`, where the other clients thicken the border itself: GPUI has no inset shadow."
-        },
-        {
-          "option": "readOnly",
-          "clients": [
-            "web-react",
-            "web-solid",
-            "web-vue",
-            "web-svelte"
-          ],
-          "kind": "only",
-          "note": "The native `readonly` attribute: the text can be selected and copied but not changed, takes the focus, and is submitted with a form."
-        }
-      ],
-      "a2ui": {
-        "props": {
-          "label": {
-            "type": "string",
-            "required": true
-          },
-          "value": {
-            "type": "string",
-            "description": "The text in the field. Bind it to a path, which the field writes as the person types.",
-            "required": true
-          },
-          "description": {
-            "type": "string",
-            "description": "A line under the label that says what to enter."
-          },
-          "error": {
-            "type": "string",
-            "description": "Says what is wrong with the value. A failing check shows its message here instead."
-          },
-          "placeholder": {
-            "type": "string"
-          },
-          "leading": {
-            "type": "child",
-            "description": "Inside the box, in front of the text: an icon or a unit."
-          },
-          "trailing": {
-            "type": "child",
-            "description": "Inside the box, after the text: an icon, a unit or a small button."
-          },
-          "rows": {
-            "type": "number",
-            "description": "The height of a multiline field, in lines."
-          },
-          "maxLength": {
-            "type": "number"
-          }
-        },
-        "value": "value",
-        "checks": "error"
-      }
-    },
-    {
-      "name": "Text",
-      "purpose": "Text in one of the type roles.",
-      "options": {
-        "variant": [
-          "display",
-          "title",
-          "heading",
-          "body",
-          "body-strong",
-          "label",
-          "detail",
-          "footnote"
-        ],
-        "tone": [
-          "primary",
-          "secondary",
-          "accent",
-          "danger",
-          "success",
-          "warning",
-          "inherit"
-        ]
-      },
-      "states": [],
-      "accessibility": "Pick the element or heading flag for the document outline, and the variant for the look.",
-      "tokens": [
-        "typography",
-        "color.text",
-        "color.status"
-      ],
-      "clients": {
-        "web-react": {
-          "source": "packages/ui/src/Text.tsx",
-          "symbol": "Text"
-        },
-        "web-solid": {
-          "source": "packages/ui-solid/src/Text.tsx",
-          "symbol": "Text"
-        },
-        "web-vue": {
-          "source": "packages/ui-vue/src/Text.vue",
-          "symbol": "Text"
-        },
-        "web-svelte": {
-          "source": "packages/ui-svelte/src/Text.svelte",
-          "symbol": "Text"
-        },
-        "desktop-gpui": {
-          "source": "crates/acme-ui/src/components.rs",
-          "symbol": "text"
-        },
-        "mobile-react-native": {
-          "source": "packages/ui-native/src/Text.tsx",
-          "symbol": "Text"
-        },
-        "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Text.kt",
-          "symbol": "Text"
-        },
-        "dart-flutter": {
-          "source": "flutter/ui/lib/src/text.dart",
-          "symbol": "Text"
-        }
-      },
-      "differences": [
-        {
-          "option": "variant",
-          "clients": [
-            "kotlin-compose"
-          ],
-          "kind": "adapts",
-          "note": "Compose takes the variant as the type role itself, `style = Typography.title`: the `TextStyle` that the `typography` tokens give each variant, rather than its name. A `Defaults` sets it the same way (`TextDefaults(style = …)`), and without one the text takes the type role of the component it is in."
-        }
-      ],
-      "a2ui": {
-        "props": {
-          "text": {
-            "type": "string",
-            "description": "The text to show.",
-            "required": true
-          }
-        }
-      }
-    },
-    {
-      "name": "Badge",
-      "purpose": "A short status or category. The words carry the meaning; the color reinforces it.",
-      "options": {
-        "tone": [
-          "neutral",
-          "accent",
-          "success",
-          "warning",
-          "danger",
-          "overlay"
-        ],
-        "flags": [
-          "dot"
-        ],
-        "fields": [
-          "icon"
-        ]
-      },
-      "states": [],
-      "accessibility": "Never relies on color alone: it always has a text label.",
-      "tokens": [
-        "color.badge"
-      ],
-      "clients": {
-        "web-react": {
-          "source": "packages/ui/src/Badge.tsx",
-          "symbol": "Badge"
-        },
-        "web-solid": {
-          "source": "packages/ui-solid/src/Badge.tsx",
-          "symbol": "Badge"
-        },
-        "web-vue": {
-          "source": "packages/ui-vue/src/Badge.vue",
-          "symbol": "Badge"
-        },
-        "web-svelte": {
-          "source": "packages/ui-svelte/src/Badge.svelte",
-          "symbol": "Badge"
-        },
-        "desktop-gpui": {
-          "source": "crates/acme-ui/src/components.rs",
-          "symbol": "Badge"
-        },
-        "mobile-react-native": {
-          "source": "packages/ui-native/src/Badge.tsx",
-          "symbol": "Badge"
-        },
-        "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Badge.kt",
-          "symbol": "Badge"
-        },
-        "dart-flutter": {
-          "source": "flutter/ui/lib/src/badges.dart",
-          "symbol": "Badge"
-        }
-      },
-      "a2ui": {
-        "props": {
-          "label": {
-            "type": "string",
-            "required": true
-          },
-          "icon": {
-            "type": "icon"
-          }
-        }
-      }
-    },
-    {
-      "name": "CountBadge",
-      "purpose": "A count on an icon, an avatar or a button: unread messages, items in a cart. A count of zero draws nothing.",
-      "options": {
-        "fields": [
-          "count",
-          "max",
-          "label",
-          "children"
-        ]
-      },
-      "states": [],
-      "accessibility": "`label` says what is counted, such as \"3 unread notifications\". Without it assistive technology reads the number.",
-      "tokens": [
-        "color.badge.count",
-        "size.count-badge"
-      ],
-      "clients": {
-        "web-react": {
-          "source": "packages/ui/src/CountBadge.tsx",
-          "symbol": "CountBadge"
-        },
-        "web-solid": {
-          "source": "packages/ui-solid/src/CountBadge.tsx",
-          "symbol": "CountBadge"
-        },
-        "web-vue": {
-          "source": "packages/ui-vue/src/CountBadge.vue",
-          "symbol": "CountBadge"
-        },
-        "web-svelte": {
-          "source": "packages/ui-svelte/src/CountBadge.svelte",
-          "symbol": "CountBadge"
-        },
-        "desktop-gpui": {
-          "source": "crates/acme-ui/src/components.rs",
-          "symbol": "CountBadge"
-        },
-        "mobile-react-native": {
-          "source": "packages/ui-native/src/CountBadge.tsx",
-          "symbol": "CountBadge"
-        },
-        "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/CountBadge.kt",
-          "symbol": "CountBadge"
-        },
-        "dart-flutter": {
-          "source": "flutter/ui/lib/src/badges.dart",
-          "symbol": "CountBadge"
-        }
-      },
-      "a2ui": {
-        "props": {
-          "count": {
-            "type": "number",
-            "required": true
-          },
-          "max": {
-            "type": "number",
-            "description": "Above it the badge shows the maximum and a plus sign."
-          },
-          "label": {
-            "type": "string",
-            "description": "Says what is counted, for assistive technology, such as \"unread messages\"."
-          },
-          "children": {
-            "type": "child",
-            "description": "The component the count belongs to, such as an IconButton. Without it the badge stands alone."
-          }
-        }
-      }
-    },
-    {
-      "name": "Banner",
-      "purpose": "A message about the whole view or a section of it.",
-      "options": {
-        "tone": [
-          "info",
-          "success",
-          "warning",
-          "danger"
-        ],
-        "fields": [
-          "title",
-          "action",
-          "onDismiss",
-          "dismissLabel"
-        ]
-      },
-      "states": [],
-      "accessibility": "Each tone has its own mark. `warning` and `danger` interrupt a screen reader; `info` and `success` wait their turn. The dismiss control has a name of its own.",
-      "tokens": [
-        "color.banner"
-      ],
-      "clients": {
-        "web-react": {
-          "source": "packages/ui/src/Banner.tsx",
-          "symbol": "Banner"
-        },
-        "web-solid": {
-          "source": "packages/ui-solid/src/Banner.tsx",
-          "symbol": "Banner"
-        },
-        "web-vue": {
-          "source": "packages/ui-vue/src/Banner.vue",
-          "symbol": "Banner"
-        },
-        "web-svelte": {
-          "source": "packages/ui-svelte/src/Banner.svelte",
-          "symbol": "Banner"
-        },
-        "desktop-gpui": {
-          "source": "crates/acme-ui/src/components.rs",
-          "symbol": "Banner"
-        },
-        "mobile-react-native": {
-          "source": "packages/ui-native/src/Banner.tsx",
-          "symbol": "Banner"
-        },
-        "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Banner.kt",
-          "symbol": "Banner"
-        },
-        "dart-flutter": {
-          "source": "flutter/ui/lib/src/badges.dart",
-          "symbol": "Banner"
-        }
-      },
-      "differences": [
-        {
-          "clients": [
-            "desktop-gpui",
             "mobile-react-native",
             "dart-flutter",
             "kotlin-compose"
           ],
           "kind": "adapts",
-          "note": "The tone's mark is a sign inside a circle of the tone's accent: i, a check, ! and a cross. The web clients draw an icon of its own shape for each tone instead: a circled i, a circled check, a triangle with !, and a circled !."
+          "note": "The body of a closed item is not drawn until the item opens. React Native keeps it drawn once it has, so what is in it keeps its state from the first opening on, and an accordion of many items costs only those that were opened. Compose draws it only while the item is open or moving, and Flutter only while it is open, so what is in it starts again each time. The web clients draw every body from the start and hide it, which lets the browser's find in page open it."
         }
       ],
       "a2ui": {
         "props": {
-          "message": {
-            "type": "string",
-            "required": true
-          },
-          "title": {
-            "type": "string"
-          },
-          "action": {
-            "type": "object",
-            "description": "A button in the banner.",
-            "props": {
-              "label": {
-                "type": "string",
-                "description": "The text of the button.",
-                "required": true
-              },
-              "onPress": {
-                "type": "action",
-                "description": "Sent when the button is pressed.",
-                "required": true
-              }
-            }
-          },
-          "onDismiss": {
-            "type": "action",
-            "description": "Sent when the banner's dismiss button is pressed. Without it there is no dismiss button."
-          },
-          "dismissLabel": {
-            "type": "string",
-            "description": "Names the dismiss button for assistive technology."
-          }
-        }
-      }
-    },
-    {
-      "name": "Card",
-      "purpose": "A surface that groups related content, with an optional picture, title, description and actions. With `onPress` the whole card is one button.",
-      "options": {
-        "fields": [
-          "title",
-          "description",
-          "actions",
-          "media",
-          "onPress"
-        ],
-        "flags": [
-          "flush",
-          "selected"
-        ]
-      },
-      "states": [
-        "hover",
-        "pressed",
-        "focus",
-        "selected"
-      ],
-      "accessibility": "The title is a heading. A pressable card is one button: put no other control inside it. A selected card is outlined, not only tinted.",
-      "tokens": [
-        "color.card",
-        "color.background",
-        "color.border",
-        "shadow"
-      ],
-      "clients": {
-        "web-react": {
-          "source": "packages/ui/src/Card.tsx",
-          "symbol": "Card"
-        },
-        "web-solid": {
-          "source": "packages/ui-solid/src/Card.tsx",
-          "symbol": "Card"
-        },
-        "web-vue": {
-          "source": "packages/ui-vue/src/Card.vue",
-          "symbol": "Card"
-        },
-        "web-svelte": {
-          "source": "packages/ui-svelte/src/Card.svelte",
-          "symbol": "Card"
-        },
-        "desktop-gpui": {
-          "source": "crates/acme-ui/src/components.rs",
-          "symbol": "card"
-        },
-        "mobile-react-native": {
-          "source": "packages/ui-native/src/Card.tsx",
-          "symbol": "Card"
-        },
-        "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Card.kt",
-          "symbol": "Card"
-        },
-        "dart-flutter": {
-          "source": "flutter/ui/lib/src/cards.dart",
-          "symbol": "Card"
-        }
-      },
-      "a2ui": {
-        "props": {
-          "title": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "actions": {
-            "type": "children",
-            "description": "Buttons in the card's header. Left out of a card that has onPress."
-          },
-          "media": {
-            "type": "child",
-            "description": "A picture at the top of the card, such as a Thumbnail."
-          },
-          "onPress": {
-            "type": "action",
-            "description": "Makes the whole card a button."
-          },
-          "children": {
-            "type": "children",
-            "description": "What the card holds, under its header."
-          }
-        }
-      }
-    },
-    {
-      "name": "Divider",
-      "purpose": "A hairline between rows or sections.",
-      "options": {},
-      "states": [],
-      "accessibility": "Decorative.",
-      "tokens": [
-        "color.border.default"
-      ],
-      "clients": {
-        "web-react": {
-          "source": "packages/ui/src/Divider.tsx",
-          "symbol": "Divider"
-        },
-        "web-solid": {
-          "source": "packages/ui-solid/src/Divider.tsx",
-          "symbol": "Divider"
-        },
-        "web-vue": {
-          "source": "packages/ui-vue/src/Divider.vue",
-          "symbol": "Divider"
-        },
-        "web-svelte": {
-          "source": "packages/ui-svelte/src/Divider.svelte",
-          "symbol": "Divider"
-        },
-        "desktop-gpui": {
-          "source": "crates/acme-ui/src/components.rs",
-          "symbol": "divider"
-        },
-        "mobile-react-native": {
-          "source": "packages/ui-native/src/Card.tsx",
-          "symbol": "Divider"
-        },
-        "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Card.kt",
-          "symbol": "Divider"
-        },
-        "dart-flutter": {
-          "source": "flutter/ui/lib/src/indicators.dart",
-          "symbol": "Divider"
-        }
-      },
-      "a2ui": {
-        "props": {}
-      }
-    },
-    {
-      "name": "Spinner",
-      "purpose": "Says that something is in progress and how long is unknown.",
-      "options": {
-        "size": [
-          "sm",
-          "md",
-          "lg"
-        ],
-        "fields": [
-          "label"
-        ]
-      },
-      "states": [],
-      "accessibility": "Announced only when it has a label. With reduced motion on the web it pulses instead of spinning.",
-      "tokens": [],
-      "clients": {
-        "web-react": {
-          "source": "packages/ui/src/Spinner.tsx",
-          "symbol": "Spinner"
-        },
-        "web-solid": {
-          "source": "packages/ui-solid/src/Spinner.tsx",
-          "symbol": "Spinner"
-        },
-        "web-vue": {
-          "source": "packages/ui-vue/src/Spinner.vue",
-          "symbol": "Spinner"
-        },
-        "web-svelte": {
-          "source": "packages/ui-svelte/src/Spinner.svelte",
-          "symbol": "Spinner"
-        },
-        "desktop-gpui": {
-          "source": "crates/acme-ui/src/controls.rs",
-          "symbol": "spinner"
-        },
-        "mobile-react-native": {
-          "source": "packages/ui-native/src/Spinner.tsx",
-          "symbol": "Spinner"
-        },
-        "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Spinner.kt",
-          "symbol": "Spinner"
-        },
-        "dart-flutter": {
-          "source": "flutter/ui/lib/src/indicators.dart",
-          "symbol": "Spinner"
-        }
-      },
-      "differences": [
-        {
-          "option": "size",
-          "value": "lg",
-          "clients": [
-            "mobile-react-native"
-          ],
-          "kind": "system",
-          "note": "React Native draws the platform's own spinner at the size of the `size.spinner-*` tokens. iOS draws its spinner in two sizes only, so there `lg` is the large one, as `md` is."
-        }
-      ],
-      "a2ui": {
-        "props": {
-          "label": {
-            "type": "string",
-            "description": "Says what is loading, for assistive technology."
-          }
-        }
-      }
-    },
-    {
-      "name": "Switch",
-      "purpose": "Turns a setting on or off, taking effect at once.",
-      "options": {
-        "fields": [
-          "label"
-        ],
-        "flags": [
-          "checked",
-          "disabled"
-        ]
-      },
-      "states": [
-        "focus",
-        "disabled"
-      ],
-      "accessibility": "Has the switch role. Without a visible label it needs an accessible label.",
-      "tokens": [
-        "color.switch",
-        "size.switch"
-      ],
-      "clients": {
-        "web-react": {
-          "source": "packages/ui/src/Switch.tsx",
-          "symbol": "Switch"
-        },
-        "web-solid": {
-          "source": "packages/ui-solid/src/Switch.tsx",
-          "symbol": "Switch"
-        },
-        "web-vue": {
-          "source": "packages/ui-vue/src/Switch.vue",
-          "symbol": "Switch"
-        },
-        "web-svelte": {
-          "source": "packages/ui-svelte/src/Switch.svelte",
-          "symbol": "Switch"
-        },
-        "desktop-gpui": {
-          "source": "crates/acme-ui/src/controls.rs",
-          "symbol": "switch"
-        },
-        "mobile-react-native": {
-          "source": "packages/ui-native/src/Switch.tsx",
-          "symbol": "Switch"
-        },
-        "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Switch.kt",
-          "symbol": "Switch"
-        },
-        "dart-flutter": {
-          "source": "flutter/ui/lib/src/choices.dart",
-          "symbol": "Switch"
-        }
-      },
-      "differences": [
-        {
-          "clients": [
-            "desktop-gpui"
-          ],
-          "kind": "system",
-          "note": "GPUI Component draws a disabled switch by fading its enabled colors to half or less of their opacity, with the label in `color.text.secondary`, instead of with the disabled colors of the `switch` group."
-        }
-      ],
-      "a2ui": {
-        "props": {
-          "label": {
-            "type": "string",
-            "required": true
-          }
-        },
-        "value": "checked"
-      }
-    },
-    {
-      "name": "Checkbox",
-      "purpose": "A choice that is applied later, with the form it belongs to.",
-      "options": {
-        "fields": [
-          "label"
-        ],
-        "flags": [
-          "checked",
-          "disabled"
-        ]
-      },
-      "states": [
-        "focus",
-        "disabled"
-      ],
-      "accessibility": "Without a visible label it needs an accessible label.",
-      "tokens": [
-        "color.checkbox",
-        "size.checkbox"
-      ],
-      "clients": {
-        "web-react": {
-          "source": "packages/ui/src/Checkbox.tsx",
-          "symbol": "Checkbox"
-        },
-        "web-solid": {
-          "source": "packages/ui-solid/src/Checkbox.tsx",
-          "symbol": "Checkbox"
-        },
-        "web-vue": {
-          "source": "packages/ui-vue/src/Checkbox.vue",
-          "symbol": "Checkbox"
-        },
-        "web-svelte": {
-          "source": "packages/ui-svelte/src/Checkbox.svelte",
-          "symbol": "Checkbox"
-        },
-        "desktop-gpui": {
-          "source": "crates/acme-ui/src/controls.rs",
-          "symbol": "checkbox"
-        },
-        "mobile-react-native": {
-          "source": "packages/ui-native/src/Checkbox.tsx",
-          "symbol": "Checkbox"
-        },
-        "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Checkbox.kt",
-          "symbol": "Checkbox"
-        },
-        "dart-flutter": {
-          "source": "flutter/ui/lib/src/choices.dart",
-          "symbol": "Checkbox"
-        }
-      },
-      "differences": [
-        {
-          "clients": [
-            "desktop-gpui"
-          ],
-          "kind": "system",
-          "note": "GPUI Component draws a disabled checkbox by fading its enabled colors to half or less of their opacity, with the label in `color.text.secondary`, instead of with the disabled colors of the `checkbox` group."
-        }
-      ],
-      "a2ui": {
-        "props": {
-          "label": {
-            "type": "string",
-            "required": true
-          }
-        },
-        "value": "checked"
-      }
-    },
-    {
-      "name": "SegmentedControl",
-      "purpose": "A choice between a few views or modes, all visible at once.",
-      "options": {
-        "fields": [
-          "options",
-          "value"
-        ],
-        "flags": [
-          "fullWidth"
-        ]
-      },
-      "states": [
-        "focus"
-      ],
-      "accessibility": "A radio group: it needs a label that says what is being chosen. The selected segment is outlined as well as filled.",
-      "tokens": [
-        "color.segmented",
-        "size.control"
-      ],
-      "clients": {
-        "web-react": {
-          "source": "packages/ui/src/SegmentedControl.tsx",
-          "symbol": "SegmentedControl"
-        },
-        "web-solid": {
-          "source": "packages/ui-solid/src/SegmentedControl.tsx",
-          "symbol": "SegmentedControl"
-        },
-        "web-vue": {
-          "source": "packages/ui-vue/src/SegmentedControl.vue",
-          "symbol": "SegmentedControl"
-        },
-        "web-svelte": {
-          "source": "packages/ui-svelte/src/SegmentedControl.svelte",
-          "symbol": "SegmentedControl"
-        },
-        "desktop-gpui": {
-          "source": "crates/acme-ui/src/controls.rs",
-          "symbol": "SegmentedControl"
-        },
-        "mobile-react-native": {
-          "source": "packages/ui-native/src/SegmentedControl.tsx",
-          "symbol": "SegmentedControl"
-        },
-        "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/SegmentedControl.kt",
-          "symbol": "SegmentedControl"
-        },
-        "dart-flutter": {
-          "source": "flutter/ui/lib/src/choices.dart",
-          "symbol": "SegmentedControl"
-        }
-      },
-      "a2ui": {
-        "props": {
-          "options": {
+          "items": {
             "type": "list",
-            "description": "Two to five choices.",
             "item": {
               "value": {
                 "type": "key",
-                "description": "What the option stands for: the value that is bound when it is chosen.",
+                "description": "Names the item in `expanded`.",
                 "required": true
               },
-              "label": {
+              "title": {
                 "type": "string",
-                "description": "The text of the option.",
+                "required": true
+              },
+              "description": {
+                "type": "string",
+                "description": "A line under the title, shown whether the item is open or not."
+              },
+              "content": {
+                "type": "child",
+                "description": "What the item shows while it is open.",
                 "required": true
               }
             },
             "required": true
           },
-          "value": {
-            "type": "string",
-            "description": "The value of the chosen option.",
-            "required": true
-          },
-          "label": {
-            "type": "string",
-            "description": "Names the control for assistive technology.",
+          "expanded": {
+            "type": "strings",
+            "description": "The values of the open items. Bind it to a path, which the accordion writes.",
             "required": true
           }
         },
-        "value": "value"
+        "value": "expanded"
       }
     },
     {
@@ -1165,230 +257,324 @@
       }
     },
     {
-      "name": "ProgressBar",
-      "purpose": "How far along something is, from 0 to 1.",
+      "name": "Badge",
+      "purpose": "A short status or category. The words carry the meaning; the color reinforces it.",
       "options": {
-        "fields": [
-          "value",
-          "label"
-        ]
-      },
-      "states": [],
-      "accessibility": "The label says what is progressing; it is read with the percentage.",
-      "tokens": [
-        "color.progress"
-      ],
-      "clients": {
-        "web-react": {
-          "source": "packages/ui/src/ProgressBar.tsx",
-          "symbol": "ProgressBar"
-        },
-        "web-solid": {
-          "source": "packages/ui-solid/src/ProgressBar.tsx",
-          "symbol": "ProgressBar"
-        },
-        "web-vue": {
-          "source": "packages/ui-vue/src/ProgressBar.vue",
-          "symbol": "ProgressBar"
-        },
-        "web-svelte": {
-          "source": "packages/ui-svelte/src/ProgressBar.svelte",
-          "symbol": "ProgressBar"
-        },
-        "desktop-gpui": {
-          "source": "crates/acme-ui/src/controls.rs",
-          "symbol": "ProgressBar"
-        },
-        "mobile-react-native": {
-          "source": "packages/ui-native/src/ProgressBar.tsx",
-          "symbol": "ProgressBar"
-        },
-        "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/ProgressBar.kt",
-          "symbol": "ProgressBar"
-        },
-        "dart-flutter": {
-          "source": "flutter/ui/lib/src/indicators.dart",
-          "symbol": "ProgressBar"
-        }
-      },
-      "a2ui": {
-        "props": {
-          "value": {
-            "type": "number",
-            "description": "From 0 to 1.",
-            "required": true
-          },
-          "label": {
-            "type": "string",
-            "description": "Says what is progressing.",
-            "required": true
-          }
-        }
-      }
-    },
-    {
-      "name": "Icon",
-      "purpose": "A drawing from design/icons, in the color of the text around it. `filled` marks a selected state on an icon made of closed shapes.",
-      "options": {
-        "size": [
-          "xs",
-          "sm",
-          "md",
-          "lg",
-          "xl"
-        ],
-        "fields": [
-          "name",
-          "label"
+        "tone": [
+          "neutral",
+          "accent",
+          "success",
+          "warning",
+          "danger",
+          "overlay"
         ],
         "flags": [
-          "filled"
+          "dot"
+        ],
+        "fields": [
+          "icon"
         ]
       },
       "states": [],
-      "accessibility": "Decoration unless it has a label, which names it for assistive technology. An arrow or a chevron can mirror in a right-to-left layout.",
+      "accessibility": "Never relies on color alone: it always has a text label.",
       "tokens": [
-        "size.icon"
+        "color.badge"
       ],
       "clients": {
         "web-react": {
-          "source": "packages/ui/src/Icon.tsx",
-          "symbol": "Icon"
+          "source": "packages/ui/src/Badge.tsx",
+          "symbol": "Badge"
         },
         "web-solid": {
-          "source": "packages/ui-solid/src/Icon.tsx",
-          "symbol": "Icon"
+          "source": "packages/ui-solid/src/Badge.tsx",
+          "symbol": "Badge"
         },
         "web-vue": {
-          "source": "packages/ui-vue/src/Icon.vue",
-          "symbol": "Icon"
+          "source": "packages/ui-vue/src/Badge.vue",
+          "symbol": "Badge"
         },
         "web-svelte": {
-          "source": "packages/ui-svelte/src/Icon.svelte",
-          "symbol": "Icon"
+          "source": "packages/ui-svelte/src/Badge.svelte",
+          "symbol": "Badge"
         },
         "desktop-gpui": {
-          "source": "crates/acme-ui/src/controls.rs",
-          "symbol": "icon"
+          "source": "crates/acme-ui/src/components.rs",
+          "symbol": "Badge"
         },
         "mobile-react-native": {
-          "source": "packages/ui-native/src/Icon.tsx",
-          "symbol": "Icon"
+          "source": "packages/ui-native/src/Badge.tsx",
+          "symbol": "Badge"
         },
         "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Icon.kt",
-          "symbol": "Icon"
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Badge.kt",
+          "symbol": "Badge"
         },
         "dart-flutter": {
-          "source": "flutter/ui/lib/src/icon.dart",
-          "symbol": "Icon"
+          "source": "flutter/ui/lib/src/badges.dart",
+          "symbol": "Badge"
         }
       },
       "a2ui": {
         "props": {
-          "name": {
-            "type": "icon",
-            "required": true
-          },
           "label": {
             "type": "string",
-            "description": "Names the icon for assistive technology. Leave it out of an icon that only decorates."
+            "required": true
+          },
+          "icon": {
+            "type": "icon"
           }
         }
       }
     },
     {
-      "name": "ListRow",
-      "purpose": "One line of a list or a settings screen.",
+      "name": "Banner",
+      "purpose": "A message about the whole view or a section of it.",
+      "options": {
+        "tone": [
+          "info",
+          "success",
+          "warning",
+          "danger"
+        ],
+        "fields": [
+          "title",
+          "action",
+          "onDismiss",
+          "dismissLabel"
+        ]
+      },
+      "states": [],
+      "accessibility": "Each tone has its own mark. `warning` and `danger` interrupt a screen reader; `info` and `success` wait their turn. The dismiss control has a name of its own.",
+      "tokens": [
+        "color.banner"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Banner.tsx",
+          "symbol": "Banner"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Banner.tsx",
+          "symbol": "Banner"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Banner.vue",
+          "symbol": "Banner"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Banner.svelte",
+          "symbol": "Banner"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/components.rs",
+          "symbol": "Banner"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Banner.tsx",
+          "symbol": "Banner"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Banner.kt",
+          "symbol": "Banner"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/badges.dart",
+          "symbol": "Banner"
+        }
+      },
+      "differences": [
+        {
+          "clients": [
+            "desktop-gpui",
+            "mobile-react-native",
+            "dart-flutter",
+            "kotlin-compose"
+          ],
+          "kind": "adapts",
+          "note": "The tone's mark is a sign inside a circle of the tone's accent: i, a check, ! and a cross. The web clients draw an icon of its own shape for each tone instead: a circled i, a circled check, a triangle with !, and a circled !."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "message": {
+            "type": "string",
+            "required": true
+          },
+          "title": {
+            "type": "string"
+          },
+          "action": {
+            "type": "object",
+            "description": "A button in the banner.",
+            "props": {
+              "label": {
+                "type": "string",
+                "description": "The text of the button.",
+                "required": true
+              },
+              "onPress": {
+                "type": "action",
+                "description": "Sent when the button is pressed.",
+                "required": true
+              }
+            }
+          },
+          "onDismiss": {
+            "type": "action",
+            "description": "Sent when the banner's dismiss button is pressed. Without it there is no dismiss button."
+          },
+          "dismissLabel": {
+            "type": "string",
+            "description": "Names the dismiss button for assistive technology."
+          }
+        }
+      }
+    },
+    {
+      "name": "BottomSheet",
+      "purpose": "A panel that slides up over the screen for a short task or a set of choices.",
       "options": {
         "fields": [
           "title",
-          "description",
-          "leading",
-          "trailing"
+          "content"
         ],
         "flags": [
-          "chevron",
-          "disabled",
-          "selected",
-          "compact"
+          "open"
+        ],
+        "surface": [
+          "solid",
+          "glass"
         ]
       },
-      "states": [
-        "hover",
-        "pressed",
-        "focus",
-        "disabled",
-        "selected"
-      ],
-      "accessibility": "With an action the whole row is a button, so do not put another control in `trailing`.",
+      "states": [],
+      "accessibility": "Modal. Closes on a tap outside, a drag down, or the back button.",
       "tokens": [
-        "color.list-row",
-        "size.list-row",
-        "size.list-row-compact"
+        "color.sheet",
+        "color.scrim",
+        "radius.xl",
+        "shadow.overlay",
+        "color.glass",
+        "glass.blur",
+        "glass.saturation"
       ],
       "clients": {
-        "web-react": {
-          "source": "packages/ui/src/ListRow.tsx",
-          "symbol": "ListRow"
-        },
-        "web-solid": {
-          "source": "packages/ui-solid/src/ListRow.tsx",
-          "symbol": "ListRow"
-        },
-        "web-vue": {
-          "source": "packages/ui-vue/src/ListRow.vue",
-          "symbol": "ListRow"
-        },
-        "web-svelte": {
-          "source": "packages/ui-svelte/src/ListRow.svelte",
-          "symbol": "ListRow"
-        },
-        "desktop-gpui": {
-          "source": "crates/acme-ui/src/controls.rs",
-          "symbol": "ListRow"
-        },
         "mobile-react-native": {
-          "source": "packages/ui-native/src/ListRow.tsx",
-          "symbol": "ListRow"
+          "source": "packages/ui-native/src/BottomSheet.tsx",
+          "symbol": "BottomSheet"
         },
         "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/ListRow.kt",
-          "symbol": "ListRow"
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/BottomSheet.kt",
+          "symbol": "BottomSheet"
         },
         "dart-flutter": {
-          "source": "flutter/ui/lib/src/cards.dart",
-          "symbol": "ListRow"
+          "source": "flutter/ui/lib/src/modals.dart",
+          "symbol": "BottomSheet"
         }
       },
+      "differences": [
+        {
+          "option": "surface",
+          "value": "glass",
+          "clients": [
+            "mobile-react-native"
+          ],
+          "kind": "system",
+          "note": "On iOS 26 and later, the content sits inside a system Liquid Glass view when transparency is allowed. Earlier iOS and Android 33 or later can blur the marked backdrop. Power saving, accessibility settings, low-memory Android devices and an unmarked backdrop use the opaque fallback."
+        },
+        {
+          "clients": [
+            "mobile-react-native"
+          ],
+          "kind": "adapts",
+          "note": "A list that scrolls in the sheet is joined to the sheet's drag when the app draws it with Gesture Handler's `ScrollView` or `FlatList` and spreads `useSheetList()` on it, as the sheets of Select, Menu and DateRangePicker do: a drag down from its top moves the sheet, and any other drag on it scrolls it. React Native's own `ScrollView` is not joined: on Android a drag down that starts on it moves the sheet even while it is scrolled. Compose and Flutter hand the sheet what any scrolling list leaves of a drag."
+        }
+      ],
       "a2ui": {
         "props": {
           "title": {
-            "type": "string",
-            "required": true
-          },
-          "description": {
             "type": "string"
           },
-          "leading": {
-            "type": "child",
-            "description": "In front of the text, such as an Avatar or an Icon."
-          },
-          "trailing": {
-            "type": "child",
-            "description": "After the text, such as a Badge or a Switch."
-          },
-          "onPress": {
-            "type": "action",
-            "description": "Makes the row a button."
+          "content": {
+            "type": "children",
+            "description": "What the sheet holds.",
+            "required": true
           }
-        }
+        },
+        "value": "open"
       }
     },
     {
-      "name": "IconButton",
-      "purpose": "A button that holds only an icon, in Button's variants, sizes and states. Use it where the icon is familiar and room is short.",
+      "name": "Breadcrumb",
+      "purpose": "Where the current view sits in the app: the places above it, each a Link, then the view itself. For an app with levels that a person moves up through, beside the app's own navigation, not in place of it.",
+      "options": {
+        "fields": [
+          "items",
+          "label"
+        ]
+      },
+      "states": [],
+      "accessibility": "A navigation landmark named by `label` (`breadcrumb` from Labels), holding a list of the places in order. Every place but the last is a link; the last is the current page (`aria-current=\"page\"` on the web) and is not a link. The chevrons between them are decoration and mirror in a right-to-left layout.",
+      "tokens": [
+        "color.breadcrumb",
+        "color.link"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Breadcrumb.tsx",
+          "symbol": "Breadcrumb"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Breadcrumb.tsx",
+          "symbol": "Breadcrumb"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Breadcrumb.vue",
+          "symbol": "Breadcrumb"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Breadcrumb.svelte",
+          "symbol": "Breadcrumb"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/breadcrumb.rs",
+          "symbol": "Breadcrumb"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Breadcrumb.tsx",
+          "symbol": "Breadcrumb"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Breadcrumb.kt",
+          "symbol": "Breadcrumb"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/breadcrumb.dart",
+          "symbol": "Breadcrumb"
+        }
+      },
+      "differences": [
+        {
+          "option": "items",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "desktop-gpui",
+            "mobile-react-native",
+            "kotlin-compose"
+          ],
+          "kind": "only",
+          "note": "A place's `href`, which its Link opens. Flutter's Link has no address, so a Flutter place has only `onPressed`, where the app opens it."
+        }
+      ],
+      "a2ui": {
+        "omit": "The trail is the app's own navigation, around every surface an agent draws, as the sidebar is."
+      }
+    },
+    {
+      "name": "Button",
+      "purpose": "An action. Use `primary` once per view, `secondary` for other actions, `ghost` for actions that stay out of the way, and `danger` for ones that destroy. With `selected` it is a toggle that stays pressed.",
       "options": {
         "variant": [
           "primary",
@@ -1401,14 +587,15 @@
           "md",
           "lg"
         ],
-        "fields": [
-          "icon",
-          "label"
-        ],
         "flags": [
-          "selected",
           "disabled",
-          "loading"
+          "loading",
+          "fullWidth",
+          "selected"
+        ],
+        "fields": [
+          "iconStart",
+          "iconEnd"
         ]
       },
       "states": [
@@ -1419,64 +606,74 @@
         "loading",
         "selected"
       ],
-      "accessibility": "`label` is required: it is the accessible name, since there is no visible text. The pressable area is at least the minimum target even when the square is smaller.",
+      "accessibility": "The label is the accessible name. A loading button keeps its label and ignores presses. A button given `selected` reports whether it is pressed.",
       "tokens": [
         "color.button",
         "size.control",
         "size.button-radius",
+        "motion.press-scale",
         "size.icon"
       ],
       "clients": {
         "web-react": {
-          "source": "packages/ui/src/IconButton.tsx",
-          "symbol": "IconButton"
+          "source": "packages/ui/src/Button.tsx",
+          "symbol": "Button"
         },
         "web-solid": {
-          "source": "packages/ui-solid/src/IconButton.tsx",
-          "symbol": "IconButton"
+          "source": "packages/ui-solid/src/Button.tsx",
+          "symbol": "Button"
         },
         "web-vue": {
-          "source": "packages/ui-vue/src/IconButton.vue",
-          "symbol": "IconButton"
+          "source": "packages/ui-vue/src/Button.vue",
+          "symbol": "Button"
         },
         "web-svelte": {
-          "source": "packages/ui-svelte/src/IconButton.svelte",
-          "symbol": "IconButton"
+          "source": "packages/ui-svelte/src/Button.svelte",
+          "symbol": "Button"
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/components.rs",
-          "symbol": "icon_button"
+          "symbol": "button"
         },
         "mobile-react-native": {
-          "source": "packages/ui-native/src/IconButton.tsx",
-          "symbol": "IconButton"
+          "source": "packages/ui-native/src/Button.tsx",
+          "symbol": "Button"
         },
         "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/IconButton.kt",
-          "symbol": "IconButton"
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Button.kt",
+          "symbol": "Button"
         },
         "dart-flutter": {
           "source": "flutter/ui/lib/src/button.dart",
-          "symbol": "IconButton"
+          "symbol": "Button"
         }
       },
       "differences": [
         {
           "input": "touch",
           "kind": "adapts",
-          "note": "A circle instead of a rounded square, at the touch control heights: it takes Button's corner, `size.button-radius`, and `size.control` at their touch values. The web clients switch to them on a touch screen too (`pointer: coarse`); Compose keeps the pointer values on the desktop."
+          "note": "A capsule instead of a rounded rectangle, at the touch control heights: `size.button-radius` and `size.control` take their touch values. The web clients switch to them on a touch screen too (`pointer: coarse`); Compose keeps the pointer values on the desktop."
+        },
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "system",
+          "note": "GPUI Component draws a disabled button by fading its enabled colors to half or less of their opacity, with the label in `color.text.secondary`, instead of with the disabled colors of the `button` group."
         }
       ],
       "a2ui": {
         "props": {
-          "icon": {
-            "type": "icon",
-            "required": true
-          },
           "label": {
             "type": "string",
-            "description": "Names the button: it has no visible text. Say what pressing it does.",
+            "description": "The text on the button. Say what pressing it does.",
             "required": true
+          },
+          "iconStart": {
+            "type": "icon"
+          },
+          "iconEnd": {
+            "type": "icon"
           },
           "onPress": {
             "type": "action",
@@ -1485,6 +682,192 @@
         },
         "value": "selected",
         "checks": "disable"
+      }
+    },
+    {
+      "name": "Card",
+      "purpose": "A surface that groups related content, with an optional picture, title, description and actions. With `onPress` the whole card is one button.",
+      "options": {
+        "fields": [
+          "title",
+          "description",
+          "actions",
+          "media",
+          "onPress"
+        ],
+        "flags": [
+          "flush",
+          "selected"
+        ]
+      },
+      "states": [
+        "hover",
+        "pressed",
+        "focus",
+        "selected"
+      ],
+      "accessibility": "The title is a heading. A pressable card is one button: put no other control inside it. A selected card is outlined, not only tinted.",
+      "tokens": [
+        "color.card",
+        "color.background",
+        "color.border",
+        "shadow"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Card.tsx",
+          "symbol": "Card"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Card.tsx",
+          "symbol": "Card"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Card.vue",
+          "symbol": "Card"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Card.svelte",
+          "symbol": "Card"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/components.rs",
+          "symbol": "card"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Card.tsx",
+          "symbol": "Card"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Card.kt",
+          "symbol": "Card"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/cards.dart",
+          "symbol": "Card"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "actions": {
+            "type": "children",
+            "description": "Buttons in the card's header. Left out of a card that has onPress."
+          },
+          "media": {
+            "type": "child",
+            "description": "A picture at the top of the card, such as a Thumbnail."
+          },
+          "onPress": {
+            "type": "action",
+            "description": "Makes the whole card a button."
+          },
+          "children": {
+            "type": "children",
+            "description": "What the card holds, under its header."
+          }
+        }
+      }
+    },
+    {
+      "name": "Checkbox",
+      "purpose": "A choice that is applied later, with the form it belongs to.",
+      "options": {
+        "fields": [
+          "label"
+        ],
+        "flags": [
+          "checked",
+          "indeterminate",
+          "disabled"
+        ]
+      },
+      "states": [
+        "focus",
+        "disabled"
+      ],
+      "accessibility": "Without a visible label it needs an accessible label. An indeterminate checkbox is reported as mixed.",
+      "tokens": [
+        "color.checkbox",
+        "size.checkbox"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Checkbox.tsx",
+          "symbol": "Checkbox"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Checkbox.tsx",
+          "symbol": "Checkbox"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Checkbox.vue",
+          "symbol": "Checkbox"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Checkbox.svelte",
+          "symbol": "Checkbox"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/controls.rs",
+          "symbol": "checkbox"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Checkbox.tsx",
+          "symbol": "Checkbox"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Checkbox.kt",
+          "symbol": "Checkbox"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/choices.dart",
+          "symbol": "Checkbox"
+        }
+      },
+      "differences": [
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "system",
+          "note": "GPUI Component draws a disabled checkbox by fading its enabled colors to half or less of their opacity, with the label in `color.text.secondary`, instead of with the disabled colors of the `checkbox` group."
+        },
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "system",
+          "note": "GPUI Component draws the label to the right of the box in a right-to-left layout too."
+        },
+        {
+          "option": "indeterminate",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "Shows a dash in place of the check and is reported as mixed, whatever `checked` is; a press still reports the opposite of `checked`, and the app clears it. GPUI's `checkbox` is GPUI Component's checkbox, which has no mixed state to draw or report."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          }
+        },
+        "value": "checked"
       }
     },
     {
@@ -1627,65 +1010,89 @@
       }
     },
     {
-      "name": "Tabs",
-      "purpose": "Switches between views inside one screen. For two to four short modes a SegmentedControl is lighter; Tabs is for more items, longer labels, or a row that may scroll.",
+      "name": "Combobox",
+      "purpose": "A field for choosing one option from a long list by typing part of its name: the options whose label holds what was typed open under it, those that start with it first. Only an option can be chosen; text that names none goes back to the chosen option's label when the field is left.",
       "options": {
         "fields": [
-          "items",
+          "label",
+          "options",
           "value",
-          "label"
+          "placeholder",
+          "description",
+          "error",
+          "emptyLabel"
         ],
         "flags": [
-          "fullWidth"
+          "disabled"
         ]
       },
       "states": [
-        "hover",
         "focus",
-        "selected"
+        "disabled",
+        "invalid"
       ],
-      "accessibility": "A tab list with a selected tab. The component is only the row: the app shows the matching view.",
+      "accessibility": "The field is a combo box that says it controls a list box, whether the list is open and which option is highlighted. The focus stays in the field while the arrow keys move the highlight, and Enter chooses the highlighted option, the first match as the person types. The chosen option is selected and checked. When nothing matches, the list says so (`noMatches` from the labels, or `emptyLabel`) as a polite status.",
       "tokens": [
-        "color.tabs",
-        "size.tab"
+        "color.field",
+        "color.menu",
+        "size.control"
       ],
       "clients": {
         "web-react": {
-          "source": "packages/ui/src/Tabs.tsx",
-          "symbol": "Tabs"
+          "source": "packages/ui/src/Combobox.tsx",
+          "symbol": "Combobox"
         },
         "web-solid": {
-          "source": "packages/ui-solid/src/Tabs.tsx",
-          "symbol": "Tabs"
+          "source": "packages/ui-solid/src/Combobox.tsx",
+          "symbol": "Combobox"
         },
         "web-vue": {
-          "source": "packages/ui-vue/src/Tabs.vue",
-          "symbol": "Tabs"
+          "source": "packages/ui-vue/src/Combobox.vue",
+          "symbol": "Combobox"
         },
         "web-svelte": {
-          "source": "packages/ui-svelte/src/Tabs.svelte",
-          "symbol": "Tabs"
+          "source": "packages/ui-svelte/src/Combobox.svelte",
+          "symbol": "Combobox"
         },
         "desktop-gpui": {
-          "source": "crates/acme-ui/src/controls.rs",
-          "symbol": "Tabs"
+          "source": "crates/acme-ui/src/combobox.rs",
+          "symbol": "Combobox"
         },
         "mobile-react-native": {
-          "source": "packages/ui-native/src/Tabs.tsx",
-          "symbol": "Tabs"
+          "source": "packages/ui-native/src/Combobox.tsx",
+          "symbol": "Combobox"
         },
         "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Tabs.kt",
-          "symbol": "Tabs"
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Combobox.kt",
+          "symbol": "Combobox"
         },
         "dart-flutter": {
-          "source": "flutter/ui/lib/src/choices.dart",
-          "symbol": "Tabs"
+          "source": "flutter/ui/lib/src/menus.dart",
+          "symbol": "Combobox"
         }
       },
+      "differences": [
+        {
+          "input": "touch",
+          "kind": "adapts",
+          "note": "Closed, it looks like a Select. A tap opens a BottomSheet titled with `label`, with a search field at its top, which takes the focus and brings up the keyboard, over the options as full list rows: a list under the field would be hidden by the keyboard the field brings up. What is typed narrows the rows as on the pointer clients; the keyboard's search key chooses the first, and a tap outside, a drag down or Back closes the sheet without choosing. Compose on the desktop and Flutter with a pointer open the list under the field, as the pointer clients do."
+        },
+        {
+          "clients": [
+            "desktop-gpui",
+            "dart-flutter"
+          ],
+          "kind": "system",
+          "note": "Rust's standard library and Dart's have no Unicode decomposition, so the letters of Latin-1 and Latin Extended-A lose their accents through a table: \"sao\" finds \"São Paulo\" everywhere, but a letter outside those blocks keeps its accent on these two."
+        }
+      ],
       "a2ui": {
         "props": {
-          "items": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "options": {
             "type": "list",
             "item": {
               "value": {
@@ -1698,742 +1105,106 @@
                 "description": "The text of the option.",
                 "required": true
               },
-              "icon": {
-                "type": "icon"
+              "description": {
+                "type": "string"
               }
             },
             "required": true
           },
           "value": {
             "type": "string",
-            "description": "The value of the selected tab.",
-            "required": true
+            "description": "The value of the chosen option. Bind it to a path, which the combobox writes."
           },
-          "label": {
+          "placeholder": {
             "type": "string",
-            "description": "Names the tab list for assistive technology.",
-            "required": true
-          }
-        },
-        "value": "value"
-      }
-    },
-    {
-      "name": "Menu",
-      "purpose": "A list of actions that opens from a control: a popup where a pointer is used, a bottom sheet where fingers are.",
-      "options": {
-        "fields": [
-          "trigger",
-          "items",
-          "label",
-          "align"
-        ]
-      },
-      "states": [
-        "hover",
-        "pressed",
-        "focus",
-        "disabled",
-        "selected"
-      ],
-      "accessibility": "A menu with menu items. The trigger says that it opens a menu and whether it is open; Escape or Back closes it and focus returns to the trigger.",
-      "tokens": [
-        "color.menu",
-        "size.list-row-compact",
-        "shadow.raised"
-      ],
-      "clients": {
-        "web-react": {
-          "source": "packages/ui/src/Menu.tsx",
-          "symbol": "Menu"
-        },
-        "web-solid": {
-          "source": "packages/ui-solid/src/Menu.tsx",
-          "symbol": "Menu"
-        },
-        "web-vue": {
-          "source": "packages/ui-vue/src/Menu.vue",
-          "symbol": "Menu"
-        },
-        "web-svelte": {
-          "source": "packages/ui-svelte/src/Menu.svelte",
-          "symbol": "Menu"
-        },
-        "desktop-gpui": {
-          "source": "crates/acme-ui/src/overlays.rs",
-          "symbol": "Menu"
-        },
-        "mobile-react-native": {
-          "source": "packages/ui-native/src/Menu.tsx",
-          "symbol": "Menu"
-        },
-        "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Menu.kt",
-          "symbol": "Menu"
-        },
-        "dart-flutter": {
-          "source": "flutter/ui/lib/src/menus.dart",
-          "symbol": "Menu"
-        }
-      },
-      "differences": [
-        {
-          "input": "touch",
-          "kind": "adapts",
-          "note": "Opens as a BottomSheet titled with `label`, its items full list rows, instead of a popup of compact rows lined up with the trigger, so `align` changes nothing. A tap outside, a drag down or Back closes it without choosing. Compose on the desktop opens the popup, as the pointer clients do."
-        }
-      ],
-      "a2ui": {
-        "props": {
-          "trigger": {
-            "type": "child",
-            "description": "The Button or IconButton that opens the menu, with no onPress of its own.",
-            "required": true
-          },
-          "items": {
-            "type": "list",
-            "description": "The items in order. An item is either an action, with a label and onSelect, or `{\"separator\": true}`, a line between groups.",
-            "item": {
-              "separator": {
-                "type": "enum",
-                "description": "Makes the item a line between groups. It then takes nothing else.",
-                "values": [
-                  true
-                ]
-              },
-              "label": {
-                "type": "string"
-              },
-              "icon": {
-                "type": "icon"
-              },
-              "onSelect": {
-                "type": "action",
-                "description": "Sent when the item is chosen."
-              },
-              "danger": {
-                "type": "boolean",
-                "description": "For an action that destroys."
-              },
-              "disabled": {
-                "type": "boolean"
-              },
-              "selected": {
-                "type": "boolean",
-                "description": "Shows a check mark beside the item."
-              }
-            },
-            "required": true
-          },
-          "label": {
-            "type": "string",
-            "description": "Names the menu for assistive technology.",
-            "required": true
-          },
-          "align": {
-            "type": "enum",
-            "description": "Which edge of the trigger the menu lines up with.",
-            "values": [
-              "start",
-              "end"
-            ]
-          }
-        }
-      }
-    },
-    {
-      "name": "Dialog",
-      "purpose": "A window that interrupts the screen for a confirmation or a short task.",
-      "options": {
-        "fields": [
-          "title",
-          "description",
-          "children",
-          "actions",
-          "onClose"
-        ],
-        "flags": [
-          "open",
-          "dismissible"
-        ]
-      },
-      "states": [],
-      "accessibility": "A modal dialog named by its title. Focus moves into it, stays inside it, and returns on close. Escape, Back and the scrim close it unless `dismissible` is off.",
-      "tokens": [
-        "color.dialog",
-        "color.scrim",
-        "size.dialog",
-        "shadow.overlay"
-      ],
-      "clients": {
-        "web-react": {
-          "source": "packages/ui/src/Dialog.tsx",
-          "symbol": "Dialog"
-        },
-        "web-solid": {
-          "source": "packages/ui-solid/src/Dialog.tsx",
-          "symbol": "Dialog"
-        },
-        "web-vue": {
-          "source": "packages/ui-vue/src/Dialog.vue",
-          "symbol": "Dialog"
-        },
-        "web-svelte": {
-          "source": "packages/ui-svelte/src/Dialog.svelte",
-          "symbol": "Dialog"
-        },
-        "desktop-gpui": {
-          "source": "crates/acme-ui/src/overlays.rs",
-          "symbol": "Dialog"
-        },
-        "mobile-react-native": {
-          "source": "packages/ui-native/src/Dialog.tsx",
-          "symbol": "Dialog"
-        },
-        "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Dialog.kt",
-          "symbol": "Dialog"
-        },
-        "dart-flutter": {
-          "source": "flutter/ui/lib/src/modals.dart",
-          "symbol": "Dialog"
-        }
-      },
-      "differences": [
-        {
-          "clients": [
-            "web-react",
-            "web-solid",
-            "web-vue",
-            "web-svelte"
-          ],
-          "kind": "system",
-          "note": "The browser draws the scrollbar of a body that does not fit, in its own colors and by the platform's rule for when one shows. GPUI draws its own in the dialog's padding: no track, and a thumb of `color.border.strong`, which is `color.text.secondary` under the pointer."
-        }
-      ],
-      "a2ui": {
-        "props": {
-          "title": {
-            "type": "string",
-            "required": true
+            "description": "Shown while the field is empty."
           },
           "description": {
             "type": "string"
           },
-          "children": {
-            "type": "children",
-            "description": "What the dialog holds, under its description."
+          "error": {
+            "type": "string",
+            "description": "Says what is wrong with the choice. A failing check shows its message here instead."
           },
-          "actions": {
-            "type": "children",
-            "description": "The dialog's buttons, at its foot."
-          },
-          "onClose": {
-            "type": "action",
-            "description": "Sent when the dialog closes, after a bound `open` has become false."
+          "emptyLabel": {
+            "type": "string",
+            "description": "Said in the list when no option matches what was typed, in place of the labels' `noMatches`."
           }
         },
-        "value": "open"
+        "value": "value",
+        "checks": "error"
       }
     },
     {
-      "name": "Toast",
-      "purpose": "A short message about what just happened, which leaves on its own. It can offer one action, such as Undo.",
+      "name": "CountBadge",
+      "purpose": "A count on an icon, an avatar or a button: unread messages, items in a cart. A count of zero draws nothing.",
       "options": {
         "fields": [
-          "message",
-          "action",
-          "duration",
-          "onClose"
-        ],
-        "flags": [
-          "open"
-        ]
-      },
-      "states": [],
-      "accessibility": "Announced politely, without taking focus. Do not put the only way to an action in a toast.",
-      "tokens": [
-        "color.toast",
-        "size.toast",
-        "motion.duration.toast"
-      ],
-      "clients": {
-        "web-react": {
-          "source": "packages/ui/src/Toast.tsx",
-          "symbol": "Toast"
-        },
-        "web-solid": {
-          "source": "packages/ui-solid/src/Toast.tsx",
-          "symbol": "Toast"
-        },
-        "web-vue": {
-          "source": "packages/ui-vue/src/Toast.vue",
-          "symbol": "Toast"
-        },
-        "web-svelte": {
-          "source": "packages/ui-svelte/src/Toast.svelte",
-          "symbol": "Toast"
-        },
-        "desktop-gpui": {
-          "source": "crates/acme-ui/src/overlays.rs",
-          "symbol": "Toast"
-        },
-        "mobile-react-native": {
-          "source": "packages/ui-native/src/Toast.tsx",
-          "symbol": "Toast"
-        },
-        "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Toast.kt",
-          "symbol": "Toast"
-        },
-        "dart-flutter": {
-          "source": "flutter/ui/lib/src/modals.dart",
-          "symbol": "Toast"
-        }
-      },
-      "a2ui": {
-        "omit": "A toast reports what the app did, and the app decides when one shows. A surface that needs to say something keeps it on screen with a Banner."
-      }
-    },
-    {
-      "name": "Tooltip",
-      "purpose": "Names a control when the pointer rests on it or the keyboard focuses it. Pointer clients only: there is no hover on a touch screen.",
-      "options": {
-        "fields": [
+          "count",
+          "max",
           "label",
-          "shortcut",
-          "placement",
           "children"
         ]
       },
       "states": [],
-      "accessibility": "Describes the control; it is not the control's name, which the control still needs.",
+      "accessibility": "`label` says what is counted, such as \"3 unread notifications\". Without it assistive technology reads the number.",
       "tokens": [
-        "color.tooltip",
-        "motion.duration.tooltip-delay"
+        "color.badge.count",
+        "size.count-badge"
       ],
       "clients": {
         "web-react": {
-          "source": "packages/ui/src/Tooltip.tsx",
-          "symbol": "Tooltip"
+          "source": "packages/ui/src/CountBadge.tsx",
+          "symbol": "CountBadge"
         },
         "web-solid": {
-          "source": "packages/ui-solid/src/Tooltip.tsx",
-          "symbol": "Tooltip"
+          "source": "packages/ui-solid/src/CountBadge.tsx",
+          "symbol": "CountBadge"
         },
         "web-vue": {
-          "source": "packages/ui-vue/src/Tooltip.vue",
-          "symbol": "Tooltip"
+          "source": "packages/ui-vue/src/CountBadge.vue",
+          "symbol": "CountBadge"
         },
         "web-svelte": {
-          "source": "packages/ui-svelte/src/Tooltip.svelte",
-          "symbol": "Tooltip"
-        },
-        "desktop-gpui": {
-          "source": "crates/acme-ui/src/overlays.rs",
-          "symbol": "tooltip"
-        }
-      },
-      "a2ui": {
-        "props": {
-          "label": {
-            "type": "string",
-            "required": true
-          },
-          "shortcut": {
-            "type": "string",
-            "description": "A keyboard shortcut shown after the label, such as \"⌘K\"."
-          },
-          "placement": {
-            "type": "enum",
-            "values": [
-              "top",
-              "bottom"
-            ]
-          },
-          "children": {
-            "type": "child",
-            "description": "The component the tooltip describes, such as an IconButton.",
-            "required": true
-          }
-        }
-      }
-    },
-    {
-      "name": "Skeleton",
-      "purpose": "Holds the place of content that is loading, in the shape of what will come.",
-      "options": {
-        "shape": [
-          "text",
-          "rect",
-          "circle"
-        ],
-        "fields": [
-          "width",
-          "height"
-        ]
-      },
-      "states": [],
-      "accessibility": "Hidden from assistive technology: the screen that shows skeletons says that it is loading.",
-      "tokens": [
-        "color.skeleton",
-        "motion.duration.pulse"
-      ],
-      "clients": {
-        "web-react": {
-          "source": "packages/ui/src/Skeleton.tsx",
-          "symbol": "Skeleton"
-        },
-        "web-solid": {
-          "source": "packages/ui-solid/src/Skeleton.tsx",
-          "symbol": "Skeleton"
-        },
-        "web-vue": {
-          "source": "packages/ui-vue/src/Skeleton.vue",
-          "symbol": "Skeleton"
-        },
-        "web-svelte": {
-          "source": "packages/ui-svelte/src/Skeleton.svelte",
-          "symbol": "Skeleton"
-        },
-        "desktop-gpui": {
-          "source": "crates/acme-ui/src/controls.rs",
-          "symbol": "Skeleton"
-        },
-        "mobile-react-native": {
-          "source": "packages/ui-native/src/Skeleton.tsx",
-          "symbol": "Skeleton"
-        },
-        "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Skeleton.kt",
-          "symbol": "Skeleton"
-        },
-        "dart-flutter": {
-          "source": "flutter/ui/lib/src/indicators.dart",
-          "symbol": "Skeleton"
-        }
-      },
-      "a2ui": {
-        "omit": "A skeleton stands in for content the app is loading. An agent sends its content when it has it, and the surface draws nothing for a component that has not arrived."
-      }
-    },
-    {
-      "name": "SearchField",
-      "purpose": "A text field for a query, with a search mark and a control that clears it.",
-      "options": {
-        "fields": [
-          "label",
-          "value",
-          "placeholder",
-          "onSubmit",
-          "clearLabel"
-        ],
-        "flags": [
-          "disabled",
-          "readOnly"
-        ]
-      },
-      "states": [
-        "focus",
-        "disabled"
-      ],
-      "accessibility": "`label` is required and not shown: it names the field. The clear control has a name of its own.",
-      "tokens": [
-        "color.field",
-        "size.control"
-      ],
-      "clients": {
-        "web-react": {
-          "source": "packages/ui/src/SearchField.tsx",
-          "symbol": "SearchField"
-        },
-        "web-solid": {
-          "source": "packages/ui-solid/src/SearchField.tsx",
-          "symbol": "SearchField"
-        },
-        "web-vue": {
-          "source": "packages/ui-vue/src/SearchField.vue",
-          "symbol": "SearchField"
-        },
-        "web-svelte": {
-          "source": "packages/ui-svelte/src/SearchField.svelte",
-          "symbol": "SearchField"
+          "source": "packages/ui-svelte/src/CountBadge.svelte",
+          "symbol": "CountBadge"
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/components.rs",
-          "symbol": "SearchField"
+          "symbol": "CountBadge"
         },
         "mobile-react-native": {
-          "source": "packages/ui-native/src/SearchField.tsx",
-          "symbol": "SearchField"
+          "source": "packages/ui-native/src/CountBadge.tsx",
+          "symbol": "CountBadge"
         },
         "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/SearchField.kt",
-          "symbol": "SearchField"
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/CountBadge.kt",
+          "symbol": "CountBadge"
         },
         "dart-flutter": {
-          "source": "flutter/ui/lib/src/fields.dart",
-          "symbol": "SearchField"
+          "source": "flutter/ui/lib/src/badges.dart",
+          "symbol": "CountBadge"
         }
       },
       "a2ui": {
         "props": {
+          "count": {
+            "type": "number",
+            "required": true
+          },
+          "max": {
+            "type": "number",
+            "description": "Above it the badge shows the maximum and a plus sign."
+          },
           "label": {
             "type": "string",
-            "required": true
+            "description": "Says what is counted, for assistive technology, such as \"unread messages\"."
           },
-          "value": {
-            "type": "string",
-            "description": "The query. Bind it to a path, which the field writes as the person types.",
-            "required": true
-          },
-          "placeholder": {
-            "type": "string"
-          },
-          "onSubmit": {
-            "type": "action",
-            "description": "Sent when the person submits the query with Enter."
-          },
-          "clearLabel": {
-            "type": "string",
-            "description": "Names the clear button for assistive technology."
+          "children": {
+            "type": "child",
+            "description": "The component the count belongs to, such as an IconButton. Without it the badge stands alone."
           }
-        },
-        "value": "value"
-      },
-      "differences": [
-        {
-          "option": "readOnly",
-          "clients": [
-            "web-react",
-            "web-solid",
-            "web-vue",
-            "web-svelte"
-          ],
-          "kind": "only",
-          "note": "The native `readonly` attribute: the query can be selected and copied but not changed, and the clear control is not shown."
         }
-      ]
-    },
-    {
-      "name": "RadioGroup",
-      "purpose": "One choice among a few, applied later with the form it belongs to. For a choice that takes effect at once, a SegmentedControl is the usual pick.",
-      "options": {
-        "fields": [
-          "label",
-          "options",
-          "value",
-          "error"
-        ],
-        "flags": [
-          "disabled"
-        ]
-      },
-      "states": [
-        "focus",
-        "disabled",
-        "invalid"
-      ],
-      "accessibility": "A radio group named by its visible legend. The whole row of an option is pressable, and the chosen one has a dot, not only a color.",
-      "tokens": [
-        "color.radio",
-        "size.radio"
-      ],
-      "clients": {
-        "web-react": {
-          "source": "packages/ui/src/RadioGroup.tsx",
-          "symbol": "RadioGroup"
-        },
-        "web-solid": {
-          "source": "packages/ui-solid/src/RadioGroup.tsx",
-          "symbol": "RadioGroup"
-        },
-        "web-vue": {
-          "source": "packages/ui-vue/src/RadioGroup.vue",
-          "symbol": "RadioGroup"
-        },
-        "web-svelte": {
-          "source": "packages/ui-svelte/src/RadioGroup.svelte",
-          "symbol": "RadioGroup"
-        },
-        "desktop-gpui": {
-          "source": "crates/acme-ui/src/controls.rs",
-          "symbol": "RadioGroup"
-        },
-        "mobile-react-native": {
-          "source": "packages/ui-native/src/RadioGroup.tsx",
-          "symbol": "RadioGroup"
-        },
-        "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/RadioGroup.kt",
-          "symbol": "RadioGroup"
-        },
-        "dart-flutter": {
-          "source": "flutter/ui/lib/src/choices.dart",
-          "symbol": "RadioGroup"
-        }
-      },
-      "a2ui": {
-        "props": {
-          "label": {
-            "type": "string",
-            "required": true
-          },
-          "options": {
-            "type": "list",
-            "item": {
-              "value": {
-                "type": "key",
-                "description": "What the option stands for: the value that is bound when it is chosen.",
-                "required": true
-              },
-              "label": {
-                "type": "string",
-                "description": "The text of the option.",
-                "required": true
-              },
-              "description": {
-                "type": "string"
-              }
-            },
-            "required": true
-          },
-          "value": {
-            "type": "string",
-            "description": "The value of the chosen option. Bind it to a path, which the group writes.",
-            "required": true
-          },
-          "error": {
-            "type": "string",
-            "description": "Says what is wrong with the choice. A failing check shows its message here instead."
-          }
-        },
-        "value": "value",
-        "checks": "error"
-      }
-    },
-    {
-      "name": "Select",
-      "purpose": "A field for choosing one option from a list too long to show at once. The list opens as a popup where a pointer is used and as a bottom sheet where fingers are.",
-      "options": {
-        "fields": [
-          "label",
-          "options",
-          "value",
-          "placeholder",
-          "description",
-          "error"
-        ],
-        "flags": [
-          "disabled"
-        ]
-      },
-      "states": [
-        "focus",
-        "disabled",
-        "invalid"
-      ],
-      "accessibility": "The field says that it opens a list and whether it is open. The list is a listbox, and the chosen option is marked with a check.",
-      "tokens": [
-        "color.field",
-        "color.menu",
-        "size.control"
-      ],
-      "clients": {
-        "web-react": {
-          "source": "packages/ui/src/Select.tsx",
-          "symbol": "Select"
-        },
-        "web-solid": {
-          "source": "packages/ui-solid/src/Select.tsx",
-          "symbol": "Select"
-        },
-        "web-vue": {
-          "source": "packages/ui-vue/src/Select.vue",
-          "symbol": "Select"
-        },
-        "web-svelte": {
-          "source": "packages/ui-svelte/src/Select.svelte",
-          "symbol": "Select"
-        },
-        "desktop-gpui": {
-          "source": "crates/acme-ui/src/overlays.rs",
-          "symbol": "Select"
-        },
-        "mobile-react-native": {
-          "source": "packages/ui-native/src/Select.tsx",
-          "symbol": "Select"
-        },
-        "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Select.kt",
-          "symbol": "Select"
-        },
-        "dart-flutter": {
-          "source": "flutter/ui/lib/src/menus.dart",
-          "symbol": "Select"
-        }
-      },
-      "differences": [
-        {
-          "input": "touch",
-          "kind": "adapts",
-          "note": "Its options open as full list rows of a BottomSheet titled with `label`, instead of a popup as wide as the field. A tap outside, a drag down or Back closes it without choosing. Compose on the desktop opens the popup, as the pointer clients do."
-        },
-        {
-          "clients": [
-            "web-react",
-            "web-solid",
-            "web-vue",
-            "web-svelte"
-          ],
-          "kind": "system",
-          "note": "The browser draws the scrollbar of the list, thin and tinted with the text color where the browser allows. GPUI draws its own over the list's edge: no track, and a thumb of `color.border.strong`, which is `color.text.secondary` under the pointer."
-        }
-      ],
-      "a2ui": {
-        "props": {
-          "label": {
-            "type": "string",
-            "required": true
-          },
-          "options": {
-            "type": "list",
-            "item": {
-              "value": {
-                "type": "key",
-                "description": "What the option stands for: the value that is bound when it is chosen.",
-                "required": true
-              },
-              "label": {
-                "type": "string",
-                "description": "The text of the option.",
-                "required": true
-              },
-              "description": {
-                "type": "string"
-              }
-            },
-            "required": true
-          },
-          "value": {
-            "type": "string",
-            "description": "The value of the chosen option. Bind it to a path, which the select writes.",
-            "required": true
-          },
-          "placeholder": {
-            "type": "string",
-            "description": "Shown while nothing is chosen."
-          },
-          "description": {
-            "type": "string"
-          },
-          "error": {
-            "type": "string",
-            "description": "Says what is wrong with the choice. A failing check shows its message here instead."
-          }
-        },
-        "value": "value",
-        "checks": "error"
       }
     },
     {
@@ -2721,168 +1492,564 @@
       }
     },
     {
-      "name": "Slider",
-      "purpose": "Picks a number in a range by dragging, or with the arrow keys.",
+      "name": "Dialog",
+      "purpose": "A window that interrupts the screen for a confirmation or a short task.",
       "options": {
         "fields": [
-          "label",
-          "value",
-          "min",
-          "max",
-          "step"
+          "title",
+          "description",
+          "children",
+          "actions",
+          "onClose"
         ],
         "flags": [
-          "disabled",
-          "showValue"
+          "open",
+          "dismissible"
         ]
       },
-      "states": [
-        "focus",
-        "disabled"
-      ],
-      "accessibility": "A slider named by its label, with its value, minimum and maximum. Each key press moves it one step.",
+      "states": [],
+      "accessibility": "A modal dialog named by its title. Focus moves into it, stays inside it, and returns on close. Escape, Back and the scrim close it unless `dismissible` is off.",
       "tokens": [
-        "color.slider",
-        "size.slider-track",
-        "size.slider-thumb"
+        "color.dialog",
+        "color.scrim",
+        "size.dialog",
+        "shadow.overlay"
       ],
       "clients": {
         "web-react": {
-          "source": "packages/ui/src/Slider.tsx",
-          "symbol": "Slider"
+          "source": "packages/ui/src/Dialog.tsx",
+          "symbol": "Dialog"
         },
         "web-solid": {
-          "source": "packages/ui-solid/src/Slider.tsx",
-          "symbol": "Slider"
+          "source": "packages/ui-solid/src/Dialog.tsx",
+          "symbol": "Dialog"
         },
         "web-vue": {
-          "source": "packages/ui-vue/src/Slider.vue",
-          "symbol": "Slider"
+          "source": "packages/ui-vue/src/Dialog.vue",
+          "symbol": "Dialog"
         },
         "web-svelte": {
-          "source": "packages/ui-svelte/src/Slider.svelte",
-          "symbol": "Slider"
+          "source": "packages/ui-svelte/src/Dialog.svelte",
+          "symbol": "Dialog"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/overlays.rs",
+          "symbol": "Dialog"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Dialog.tsx",
+          "symbol": "Dialog"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Dialog.kt",
+          "symbol": "Dialog"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/modals.dart",
+          "symbol": "Dialog"
+        }
+      },
+      "differences": [
+        {
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "system",
+          "note": "The browser draws the scrollbar of a body that does not fit, in its own colors and by the platform's rule for when one shows. GPUI draws its own in the dialog's padding: no track, and a thumb of `color.border.strong`, which is `color.text.secondary` under the pointer."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "title": {
+            "type": "string",
+            "required": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "children": {
+            "type": "children",
+            "description": "What the dialog holds, under its description."
+          },
+          "actions": {
+            "type": "children",
+            "description": "The dialog's buttons, at its foot."
+          },
+          "onClose": {
+            "type": "action",
+            "description": "Sent when the dialog closes, after a bound `open` has become false."
+          }
+        },
+        "value": "open"
+      }
+    },
+    {
+      "name": "Divider",
+      "purpose": "A hairline between rows or sections.",
+      "options": {},
+      "states": [],
+      "accessibility": "Decorative.",
+      "tokens": [
+        "color.border.default"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Divider.tsx",
+          "symbol": "Divider"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Divider.tsx",
+          "symbol": "Divider"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Divider.vue",
+          "symbol": "Divider"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Divider.svelte",
+          "symbol": "Divider"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/components.rs",
+          "symbol": "divider"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Card.tsx",
+          "symbol": "Divider"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Card.kt",
+          "symbol": "Divider"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/indicators.dart",
+          "symbol": "Divider"
+        }
+      },
+      "a2ui": {
+        "props": {}
+      }
+    },
+    {
+      "name": "EmptyState",
+      "purpose": "What a screen says when it has nothing to show, and the one thing to do about it.",
+      "options": {
+        "fields": [
+          "icon",
+          "title",
+          "description",
+          "action"
+        ]
+      },
+      "states": [],
+      "accessibility": "The icon is decoration; the title says what is missing.",
+      "tokens": [
+        "color.empty-state",
+        "size.icon"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/EmptyState.tsx",
+          "symbol": "EmptyState"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/EmptyState.tsx",
+          "symbol": "EmptyState"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/EmptyState.vue",
+          "symbol": "EmptyState"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/EmptyState.svelte",
+          "symbol": "EmptyState"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/components.rs",
+          "symbol": "EmptyState"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/EmptyState.tsx",
+          "symbol": "EmptyState"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/EmptyState.kt",
+          "symbol": "EmptyState"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/sections.dart",
+          "symbol": "EmptyState"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "icon": {
+            "type": "icon",
+            "required": true
+          },
+          "title": {
+            "type": "string",
+            "required": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "action": {
+            "type": "child",
+            "description": "A button that gets the person started."
+          }
+        }
+      }
+    },
+    {
+      "name": "Icon",
+      "purpose": "A drawing from design/icons, in the color of the text around it. `filled` marks a selected state on an icon made of closed shapes.",
+      "options": {
+        "size": [
+          "xs",
+          "sm",
+          "md",
+          "lg",
+          "xl"
+        ],
+        "fields": [
+          "name",
+          "label"
+        ],
+        "flags": [
+          "filled"
+        ]
+      },
+      "states": [],
+      "accessibility": "Decoration unless it has a label, which names it for assistive technology. An arrow or a chevron can mirror in a right-to-left layout.",
+      "tokens": [
+        "size.icon"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Icon.tsx",
+          "symbol": "Icon"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Icon.tsx",
+          "symbol": "Icon"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Icon.vue",
+          "symbol": "Icon"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Icon.svelte",
+          "symbol": "Icon"
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/controls.rs",
-          "symbol": "Slider"
+          "symbol": "icon"
         },
         "mobile-react-native": {
-          "source": "packages/ui-native/src/Slider.tsx",
-          "symbol": "Slider"
+          "source": "packages/ui-native/src/Icon.tsx",
+          "symbol": "Icon"
         },
         "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Slider.kt",
-          "symbol": "Slider"
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Icon.kt",
+          "symbol": "Icon"
         },
         "dart-flutter": {
-          "source": "flutter/ui/lib/src/slider.dart",
-          "symbol": "Slider"
+          "source": "flutter/ui/lib/src/icon.dart",
+          "symbol": "Icon"
         }
       },
+      "a2ui": {
+        "props": {
+          "name": {
+            "type": "icon",
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "description": "Names the icon for assistive technology. Leave it out of an icon that only decorates."
+          }
+        }
+      }
+    },
+    {
+      "name": "IconButton",
+      "purpose": "A button that holds only an icon, in Button's variants, sizes and states. Use it where the icon is familiar and room is short.",
+      "options": {
+        "variant": [
+          "primary",
+          "secondary",
+          "ghost",
+          "danger"
+        ],
+        "size": [
+          "sm",
+          "md",
+          "lg"
+        ],
+        "fields": [
+          "icon",
+          "label"
+        ],
+        "flags": [
+          "selected",
+          "disabled",
+          "loading"
+        ]
+      },
+      "states": [
+        "hover",
+        "pressed",
+        "focus",
+        "disabled",
+        "loading",
+        "selected"
+      ],
+      "accessibility": "`label` is required: it is the accessible name, since there is no visible text. The pressable area is at least the minimum target even when the square is smaller.",
+      "tokens": [
+        "color.button",
+        "size.control",
+        "size.button-radius",
+        "size.icon"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/IconButton.tsx",
+          "symbol": "IconButton"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/IconButton.tsx",
+          "symbol": "IconButton"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/IconButton.vue",
+          "symbol": "IconButton"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/IconButton.svelte",
+          "symbol": "IconButton"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/components.rs",
+          "symbol": "icon_button"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/IconButton.tsx",
+          "symbol": "IconButton"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/IconButton.kt",
+          "symbol": "IconButton"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/button.dart",
+          "symbol": "IconButton"
+        }
+      },
+      "differences": [
+        {
+          "input": "touch",
+          "kind": "adapts",
+          "note": "A circle instead of a rounded square, at the touch control heights: it takes Button's corner, `size.button-radius`, and `size.control` at their touch values. The web clients switch to them on a touch screen too (`pointer: coarse`); Compose keeps the pointer values on the desktop."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "icon": {
+            "type": "icon",
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "description": "Names the button: it has no visible text. Say what pressing it does.",
+            "required": true
+          },
+          "onPress": {
+            "type": "action",
+            "description": "Sent when the button is pressed. Leave it out of the trigger of a Menu, whose press opens the menu instead."
+          }
+        },
+        "value": "selected",
+        "checks": "disable"
+      }
+    },
+    {
+      "name": "Link",
+      "purpose": "Text that takes the person somewhere: another view of the app, a page or a site. In a sentence or on its own; underlined in the accent color, so it does not depend on color alone.",
+      "options": {
+        "fields": [
+          "label",
+          "href"
+        ],
+        "flags": [
+          "external",
+          "disabled"
+        ]
+      },
+      "states": [
+        "hover",
+        "pressed",
+        "focus",
+        "disabled"
+      ],
+      "accessibility": "A link, named by its text. An external one opens outside the app (a new tab on the web, the browser elsewhere) and shows the external-link icon after its text.",
+      "tokens": [
+        "color.link"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Link.tsx",
+          "symbol": "Link"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Link.tsx",
+          "symbol": "Link"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Link.vue",
+          "symbol": "Link"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Link.svelte",
+          "symbol": "Link"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/link.rs",
+          "symbol": "Link"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Link.tsx",
+          "symbol": "Link"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Link.kt",
+          "symbol": "Link"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/link.dart",
+          "symbol": "Link"
+        }
+      },
+      "differences": [
+        {
+          "option": "href",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "desktop-gpui",
+            "mobile-react-native",
+            "kotlin-compose"
+          ],
+          "kind": "only",
+          "note": "The link opens `href` itself: the browser follows it, and the other clients hand it to the system (`cx.open_url`, `Linking.openURL`, `LocalUriHandler`). Flutter has no way to open an address without a plugin, so a Flutter link only calls `onPress`, where the app opens it."
+        }
+      ],
       "a2ui": {
         "props": {
           "label": {
             "type": "string",
             "required": true
           },
-          "value": {
-            "type": "number",
-            "description": "Bind it to a path, which the slider writes.",
-            "required": true
+          "href": {
+            "type": "string",
+            "description": "The address the link opens. Leave it out for a link that only sends `onPress`."
           },
-          "min": {
-            "type": "number",
-            "description": "0 unless given."
-          },
-          "max": {
-            "type": "number",
-            "description": "100 unless given."
-          },
-          "step": {
-            "type": "number",
-            "description": "1 unless given."
+          "onPress": {
+            "type": "action",
+            "description": "Sent when the link is pressed."
           }
-        },
-        "value": "value"
+        }
       }
     },
     {
-      "name": "Thumbnail",
-      "purpose": "A picture in a fixed shape, for a video, an article or a product, with an optional badge and a bar for how much was watched.",
+      "name": "ListRow",
+      "purpose": "One line of a list or a settings screen.",
       "options": {
-        "ratio": [
-          "16:9",
-          "1:1",
-          "4:3",
-          "9:16"
-        ],
         "fields": [
-          "src",
-          "alt",
-          "badge",
-          "progress"
+          "title",
+          "description",
+          "leading",
+          "trailing"
+        ],
+        "flags": [
+          "chevron",
+          "disabled",
+          "selected",
+          "compact"
         ]
       },
-      "states": [],
-      "accessibility": "`alt` describes the picture; an empty `alt` makes it decoration.",
+      "states": [
+        "hover",
+        "pressed",
+        "focus",
+        "disabled",
+        "selected"
+      ],
+      "accessibility": "With an action the whole row is a button, so do not put another control in `trailing`.",
       "tokens": [
-        "color.thumbnail",
-        "color.overlay",
-        "color.badge.overlay"
+        "color.list-row",
+        "size.list-row",
+        "size.list-row-compact"
       ],
       "clients": {
         "web-react": {
-          "source": "packages/ui/src/Thumbnail.tsx",
-          "symbol": "Thumbnail"
+          "source": "packages/ui/src/ListRow.tsx",
+          "symbol": "ListRow"
         },
         "web-solid": {
-          "source": "packages/ui-solid/src/Thumbnail.tsx",
-          "symbol": "Thumbnail"
+          "source": "packages/ui-solid/src/ListRow.tsx",
+          "symbol": "ListRow"
         },
         "web-vue": {
-          "source": "packages/ui-vue/src/Thumbnail.vue",
-          "symbol": "Thumbnail"
+          "source": "packages/ui-vue/src/ListRow.vue",
+          "symbol": "ListRow"
         },
         "web-svelte": {
-          "source": "packages/ui-svelte/src/Thumbnail.svelte",
-          "symbol": "Thumbnail"
+          "source": "packages/ui-svelte/src/ListRow.svelte",
+          "symbol": "ListRow"
         },
         "desktop-gpui": {
-          "source": "crates/acme-ui/src/components.rs",
-          "symbol": "Thumbnail"
+          "source": "crates/acme-ui/src/controls.rs",
+          "symbol": "ListRow"
         },
         "mobile-react-native": {
-          "source": "packages/ui-native/src/Thumbnail.tsx",
-          "symbol": "Thumbnail"
+          "source": "packages/ui-native/src/ListRow.tsx",
+          "symbol": "ListRow"
         },
         "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Thumbnail.kt",
-          "symbol": "Thumbnail"
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/ListRow.kt",
+          "symbol": "ListRow"
         },
         "dart-flutter": {
           "source": "flutter/ui/lib/src/cards.dart",
-          "symbol": "Thumbnail"
+          "symbol": "ListRow"
         }
       },
       "a2ui": {
         "props": {
-          "src": {
+          "title": {
             "type": "string",
-            "description": "The address of the picture."
-          },
-          "alt": {
-            "type": "string",
-            "description": "Describes the picture for assistive technology.",
             "required": true
           },
-          "badge": {
-            "type": "string",
-            "description": "A short text over the corner, such as a duration."
+          "description": {
+            "type": "string"
           },
-          "progress": {
-            "type": "number",
-            "description": "How much has been watched, from 0 to 1, as a bar along the bottom."
+          "leading": {
+            "type": "child",
+            "description": "In front of the text, such as an Avatar or an Icon."
+          },
+          "trailing": {
+            "type": "child",
+            "description": "After the text, such as a Badge or a Switch."
+          },
+          "onPress": {
+            "type": "action",
+            "description": "Makes the row a button."
           }
         }
       }
@@ -3004,6 +2171,567 @@
       }
     },
     {
+      "name": "Menu",
+      "purpose": "A list of actions that opens from a control: a popup where a pointer is used, a bottom sheet where fingers are.",
+      "options": {
+        "fields": [
+          "trigger",
+          "items",
+          "label",
+          "align"
+        ]
+      },
+      "states": [
+        "hover",
+        "pressed",
+        "focus",
+        "disabled",
+        "selected"
+      ],
+      "accessibility": "A menu with menu items. The trigger says that it opens a menu and whether it is open; Escape or Back closes it and focus returns to the trigger.",
+      "tokens": [
+        "color.menu",
+        "size.list-row-compact",
+        "shadow.raised"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Menu.tsx",
+          "symbol": "Menu"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Menu.tsx",
+          "symbol": "Menu"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Menu.vue",
+          "symbol": "Menu"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Menu.svelte",
+          "symbol": "Menu"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/overlays.rs",
+          "symbol": "Menu"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Menu.tsx",
+          "symbol": "Menu"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Menu.kt",
+          "symbol": "Menu"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/menus.dart",
+          "symbol": "Menu"
+        }
+      },
+      "differences": [
+        {
+          "input": "touch",
+          "kind": "adapts",
+          "note": "Opens as a BottomSheet titled with `label`, its items full list rows, instead of a popup of compact rows lined up with the trigger, so `align` changes nothing. A tap outside, a drag down or Back closes it without choosing. Compose on the desktop opens the popup, as the pointer clients do."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "trigger": {
+            "type": "child",
+            "description": "The Button or IconButton that opens the menu, with no onPress of its own.",
+            "required": true
+          },
+          "items": {
+            "type": "list",
+            "description": "The items in order. An item is either an action, with a label and onSelect, or `{\"separator\": true}`, a line between groups.",
+            "item": {
+              "separator": {
+                "type": "enum",
+                "description": "Makes the item a line between groups. It then takes nothing else.",
+                "values": [
+                  true
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "icon"
+              },
+              "onSelect": {
+                "type": "action",
+                "description": "Sent when the item is chosen."
+              },
+              "danger": {
+                "type": "boolean",
+                "description": "For an action that destroys."
+              },
+              "disabled": {
+                "type": "boolean"
+              },
+              "selected": {
+                "type": "boolean",
+                "description": "Shows a check mark beside the item."
+              }
+            },
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "description": "Names the menu for assistive technology.",
+            "required": true
+          },
+          "align": {
+            "type": "enum",
+            "description": "Which edge of the trigger the menu lines up with.",
+            "values": [
+              "start",
+              "end"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Pagination",
+      "purpose": "Moves through a list split into pages: a step back, the first and the last pages, the page shown, and a step on. For results or records that come a page at a time; a list that grows as it scrolls needs none.",
+      "options": {
+        "fields": [
+          "count",
+          "value",
+          "label",
+          "previousLabel",
+          "nextLabel"
+        ]
+      },
+      "states": [
+        "hover",
+        "focus",
+        "pressed",
+        "current",
+        "disabled"
+      ],
+      "accessibility": "A navigation landmark named by `label` (`pagination` from Labels). Every page is a button named by its number, and the page shown is the current page (`aria-current=\"page\"` on the web, selected elsewhere). The steps are buttons named by `previousLabel` and `nextLabel` (`previousPage` and `nextPage` from Labels); a step with no page to go to is unavailable but stays focusable, so the focus is not lost at either end. The ellipsis and the chevrons are decoration, and the chevrons mirror in a right-to-left layout.",
+      "tokens": [
+        "color.pagination",
+        "size.control"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Pagination.tsx",
+          "symbol": "Pagination"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Pagination.tsx",
+          "symbol": "Pagination"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Pagination.vue",
+          "symbol": "Pagination"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Pagination.svelte",
+          "symbol": "Pagination"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/pagination.rs",
+          "symbol": "Pagination"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Pagination.tsx",
+          "symbol": "Pagination"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Pagination.kt",
+          "symbol": "Pagination"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/pagination.dart",
+          "symbol": "Pagination"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "count": {
+            "type": "number",
+            "description": "How many pages there are.",
+            "required": true
+          },
+          "value": {
+            "type": "number",
+            "description": "The page shown, from 1. Bind it to a path, which the pagination writes.",
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "description": "Names the landmark for assistive technology. \"Pagination\" unless given."
+          },
+          "previousLabel": {
+            "type": "string",
+            "description": "Names the step back a page."
+          },
+          "nextLabel": {
+            "type": "string",
+            "description": "Names the step on a page."
+          }
+        },
+        "value": "value"
+      }
+    },
+    {
+      "name": "Popover",
+      "purpose": "A surface that opens beside the control that opens it, for details or a short task that do not need the whole screen: a few lines of text, a short form, an action or two. A list of actions is a Menu, and what must be answered before anything else is a Dialog.",
+      "options": {
+        "fields": [
+          "title",
+          "trigger",
+          "children",
+          "placement",
+          "closeLabel"
+        ],
+        "flags": [
+          "open"
+        ]
+      },
+      "states": [],
+      "accessibility": "A dialog named by its title, and not modal: the page behind it stays as it was. The trigger says that it opens a dialog and whether it is open. As it opens the focus moves to it, so its title is read first; Escape, a press outside or its close button (named by `closeLabel`, `close` from Labels) closes it, and the focus goes back to the trigger.",
+      "tokens": [
+        "color.popover",
+        "shadow.raised"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Popover.tsx",
+          "symbol": "Popover"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Popover.tsx",
+          "symbol": "Popover"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Popover.vue",
+          "symbol": "Popover"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Popover.svelte",
+          "symbol": "Popover"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/popover.rs",
+          "symbol": "Popover"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Popover.tsx",
+          "symbol": "Popover"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Popover.kt",
+          "symbol": "Popover"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/popover.dart",
+          "symbol": "Popover"
+        }
+      },
+      "differences": [
+        {
+          "input": "touch",
+          "kind": "adapts",
+          "note": "Opens as a BottomSheet titled with `title`, with what it holds under the title, instead of a surface beside the trigger: a surface of a few lines beside a control leaves too little room for a finger, and is hidden by the keyboard as soon as a field in it takes the focus. `placement` changes nothing, and the sheet's own means close it: a tap outside, which `closeLabel` names for a screen reader, a drag down and Back. Compose on the desktop opens the surface beside the trigger, as the pointer clients do."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "title": {
+            "type": "string",
+            "description": "Names the popover, and stands at its top.",
+            "required": true
+          },
+          "trigger": {
+            "type": "child",
+            "description": "The Button or IconButton that opens the popover, with no onPress of its own.",
+            "required": true
+          },
+          "children": {
+            "type": "children",
+            "description": "What the popover holds, under its title."
+          },
+          "placement": {
+            "type": "enum",
+            "values": [
+              "bottom",
+              "top"
+            ],
+            "description": "The side of the trigger it opens on, where there is room. Where fingers are used it is a sheet across the bottom of the screen instead."
+          },
+          "closeLabel": {
+            "type": "string",
+            "description": "Names the close button. \"Close\" unless given."
+          }
+        },
+        "value": "open"
+      }
+    },
+    {
+      "name": "ProgressBar",
+      "purpose": "How far along something is, from 0 to 1.",
+      "options": {
+        "fields": [
+          "value",
+          "label"
+        ]
+      },
+      "states": [],
+      "accessibility": "The label says what is progressing; it is read with the percentage.",
+      "tokens": [
+        "color.progress"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/ProgressBar.tsx",
+          "symbol": "ProgressBar"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/ProgressBar.tsx",
+          "symbol": "ProgressBar"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/ProgressBar.vue",
+          "symbol": "ProgressBar"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/ProgressBar.svelte",
+          "symbol": "ProgressBar"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/controls.rs",
+          "symbol": "ProgressBar"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/ProgressBar.tsx",
+          "symbol": "ProgressBar"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/ProgressBar.kt",
+          "symbol": "ProgressBar"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/indicators.dart",
+          "symbol": "ProgressBar"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "value": {
+            "type": "number",
+            "description": "From 0 to 1.",
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "description": "Says what is progressing.",
+            "required": true
+          }
+        }
+      }
+    },
+    {
+      "name": "RadioGroup",
+      "purpose": "One choice among a few, applied later with the form it belongs to. For a choice that takes effect at once, a SegmentedControl is the usual pick.",
+      "options": {
+        "fields": [
+          "label",
+          "options",
+          "value",
+          "error"
+        ],
+        "flags": [
+          "disabled"
+        ]
+      },
+      "states": [
+        "focus",
+        "disabled",
+        "invalid"
+      ],
+      "accessibility": "A radio group named by its visible legend. The whole row of an option is pressable, and the chosen one has a dot, not only a color.",
+      "tokens": [
+        "color.radio",
+        "size.radio"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/RadioGroup.tsx",
+          "symbol": "RadioGroup"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/RadioGroup.tsx",
+          "symbol": "RadioGroup"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/RadioGroup.vue",
+          "symbol": "RadioGroup"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/RadioGroup.svelte",
+          "symbol": "RadioGroup"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/controls.rs",
+          "symbol": "RadioGroup"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/RadioGroup.tsx",
+          "symbol": "RadioGroup"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/RadioGroup.kt",
+          "symbol": "RadioGroup"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/choices.dart",
+          "symbol": "RadioGroup"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "options": {
+            "type": "list",
+            "item": {
+              "value": {
+                "type": "key",
+                "description": "What the option stands for: the value that is bound when it is chosen.",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "description": "The text of the option.",
+                "required": true
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": true
+          },
+          "value": {
+            "type": "string",
+            "description": "The value of the chosen option. Bind it to a path, which the group writes.",
+            "required": true
+          },
+          "error": {
+            "type": "string",
+            "description": "Says what is wrong with the choice. A failing check shows its message here instead."
+          }
+        },
+        "value": "value",
+        "checks": "error"
+      }
+    },
+    {
+      "name": "SearchField",
+      "purpose": "A text field for a query, with a search mark and a control that clears it.",
+      "options": {
+        "fields": [
+          "label",
+          "value",
+          "placeholder",
+          "onSubmit",
+          "clearLabel"
+        ],
+        "flags": [
+          "disabled",
+          "readOnly"
+        ]
+      },
+      "states": [
+        "focus",
+        "disabled"
+      ],
+      "accessibility": "`label` is required and not shown: it names the field. The clear control has a name of its own.",
+      "tokens": [
+        "color.field",
+        "size.control"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/SearchField.tsx",
+          "symbol": "SearchField"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/SearchField.tsx",
+          "symbol": "SearchField"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/SearchField.vue",
+          "symbol": "SearchField"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/SearchField.svelte",
+          "symbol": "SearchField"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/components.rs",
+          "symbol": "SearchField"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/SearchField.tsx",
+          "symbol": "SearchField"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/SearchField.kt",
+          "symbol": "SearchField"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/fields.dart",
+          "symbol": "SearchField"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "string",
+            "description": "The query. Bind it to a path, which the field writes as the person types.",
+            "required": true
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "onSubmit": {
+            "type": "action",
+            "description": "Sent when the person submits the query with Enter."
+          },
+          "clearLabel": {
+            "type": "string",
+            "description": "Names the clear button for assistive technology."
+          }
+        },
+        "value": "value"
+      },
+      "differences": [
+        {
+          "option": "readOnly",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "The native `readonly` attribute: the query can be selected and copied but not changed, and the clear control is not shown."
+        }
+      ]
+    },
+    {
       "name": "SectionHeader",
       "purpose": "The title row of a group of content, with an optional description and an action such as \"See all\".",
       "options": {
@@ -3099,6 +2827,234 @@
       }
     },
     {
+      "name": "SegmentedControl",
+      "purpose": "A choice between a few views or modes, all visible at once.",
+      "options": {
+        "fields": [
+          "options",
+          "value"
+        ],
+        "flags": [
+          "fullWidth"
+        ]
+      },
+      "states": [
+        "focus"
+      ],
+      "accessibility": "A radio group: it needs a label that says what is being chosen. The selected segment is outlined as well as filled.",
+      "tokens": [
+        "color.segmented",
+        "size.control"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/SegmentedControl.tsx",
+          "symbol": "SegmentedControl"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/SegmentedControl.tsx",
+          "symbol": "SegmentedControl"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/SegmentedControl.vue",
+          "symbol": "SegmentedControl"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/SegmentedControl.svelte",
+          "symbol": "SegmentedControl"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/controls.rs",
+          "symbol": "SegmentedControl"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/SegmentedControl.tsx",
+          "symbol": "SegmentedControl"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/SegmentedControl.kt",
+          "symbol": "SegmentedControl"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/choices.dart",
+          "symbol": "SegmentedControl"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "options": {
+            "type": "list",
+            "description": "Two to five choices.",
+            "item": {
+              "value": {
+                "type": "key",
+                "description": "What the option stands for: the value that is bound when it is chosen.",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "description": "The text of the option.",
+                "required": true
+              }
+            },
+            "required": true
+          },
+          "value": {
+            "type": "string",
+            "description": "The value of the chosen option.",
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "description": "Names the control for assistive technology.",
+            "required": true
+          }
+        },
+        "value": "value"
+      }
+    },
+    {
+      "name": "Select",
+      "purpose": "A field for choosing one option, or with `multiple` any number of them, from a list too long to show at once. The list opens as a popup where a pointer is used and as a bottom sheet where fingers are.",
+      "options": {
+        "fields": [
+          "label",
+          "options",
+          "value",
+          "values",
+          "placeholder",
+          "description",
+          "error"
+        ],
+        "flags": [
+          "disabled",
+          "multiple"
+        ]
+      },
+      "states": [
+        "focus",
+        "disabled",
+        "invalid"
+      ],
+      "accessibility": "The field says that it opens a list and whether it is open. The list is a listbox, and the chosen option is marked with a check. With `multiple`, the list box says that several can be chosen, each chosen option is selected and checked, and choosing one leaves the list open.",
+      "tokens": [
+        "color.field",
+        "color.menu",
+        "size.control"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Select.tsx",
+          "symbol": "Select"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Select.tsx",
+          "symbol": "Select"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Select.vue",
+          "symbol": "Select"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Select.svelte",
+          "symbol": "Select"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/overlays.rs",
+          "symbol": "Select"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Select.tsx",
+          "symbol": "Select"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Select.kt",
+          "symbol": "Select"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/menus.dart",
+          "symbol": "Select"
+        }
+      },
+      "differences": [
+        {
+          "input": "touch",
+          "kind": "adapts",
+          "note": "Its options open as full list rows of a BottomSheet titled with `label`, instead of a popup as wide as the field. A tap outside, a drag down or Back closes it without choosing. Compose on the desktop opens the popup, as the pointer clients do."
+        },
+        {
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "system",
+          "note": "The browser draws the scrollbar of the list, thin and tinted with the text color where the browser allows. GPUI draws its own over the list's edge: no track, and a thumb of `color.border.strong`, which is `color.text.secondary` under the pointer."
+        },
+        {
+          "option": "multiple",
+          "clients": [
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "adapts",
+          "note": "Not a flag beside `value`: Compose takes several through the overload of `Select` that takes `values` and `onValuesChange`, and Flutter through `Select.multiple`, so the types say which of the two the select reports."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "options": {
+            "type": "list",
+            "item": {
+              "value": {
+                "type": "key",
+                "description": "What the option stands for: the value that is bound when it is chosen.",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "description": "The text of the option.",
+                "required": true
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": true
+          },
+          "value": {
+            "type": "string",
+            "description": "The value of the chosen option of a select of one. Bind it to a path, which the select writes."
+          },
+          "values": {
+            "type": "strings",
+            "description": "The values of the chosen options of a select with `multiple`, in the options' order. Bind it to a path, which the select writes."
+          },
+          "placeholder": {
+            "type": "string",
+            "description": "Shown while nothing is chosen."
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string",
+            "description": "Says what is wrong with the choice. A failing check shows its message here instead."
+          }
+        },
+        "value": [
+          "value",
+          "values"
+        ],
+        "checks": "error"
+      }
+    },
+    {
       "name": "Sidebar",
       "purpose": "The top-level places of an app where a pointer is used, the counterpart of TabBar on touch. Pointer clients only. Collapsed, it shows icons only.",
       "options": {
@@ -3165,231 +3121,308 @@
       }
     },
     {
-      "name": "EmptyState",
-      "purpose": "What a screen says when it has nothing to show, and the one thing to do about it.",
+      "name": "Skeleton",
+      "purpose": "Holds the place of content that is loading, in the shape of what will come.",
       "options": {
+        "shape": [
+          "text",
+          "rect",
+          "circle"
+        ],
         "fields": [
-          "icon",
-          "title",
-          "description",
-          "action"
+          "width",
+          "height"
         ]
       },
       "states": [],
-      "accessibility": "The icon is decoration; the title says what is missing.",
+      "accessibility": "Hidden from assistive technology: the screen that shows skeletons says that it is loading.",
       "tokens": [
-        "color.empty-state",
-        "size.icon"
+        "color.skeleton",
+        "motion.duration.pulse"
       ],
       "clients": {
         "web-react": {
-          "source": "packages/ui/src/EmptyState.tsx",
-          "symbol": "EmptyState"
+          "source": "packages/ui/src/Skeleton.tsx",
+          "symbol": "Skeleton"
         },
         "web-solid": {
-          "source": "packages/ui-solid/src/EmptyState.tsx",
-          "symbol": "EmptyState"
+          "source": "packages/ui-solid/src/Skeleton.tsx",
+          "symbol": "Skeleton"
         },
         "web-vue": {
-          "source": "packages/ui-vue/src/EmptyState.vue",
-          "symbol": "EmptyState"
+          "source": "packages/ui-vue/src/Skeleton.vue",
+          "symbol": "Skeleton"
         },
         "web-svelte": {
-          "source": "packages/ui-svelte/src/EmptyState.svelte",
-          "symbol": "EmptyState"
-        },
-        "desktop-gpui": {
-          "source": "crates/acme-ui/src/components.rs",
-          "symbol": "EmptyState"
-        },
-        "mobile-react-native": {
-          "source": "packages/ui-native/src/EmptyState.tsx",
-          "symbol": "EmptyState"
-        },
-        "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/EmptyState.kt",
-          "symbol": "EmptyState"
-        },
-        "dart-flutter": {
-          "source": "flutter/ui/lib/src/sections.dart",
-          "symbol": "EmptyState"
-        }
-      },
-      "a2ui": {
-        "props": {
-          "icon": {
-            "type": "icon",
-            "required": true
-          },
-          "title": {
-            "type": "string",
-            "required": true
-          },
-          "description": {
-            "type": "string"
-          },
-          "action": {
-            "type": "child",
-            "description": "A button that gets the person started."
-          }
-        }
-      }
-    },
-    {
-      "name": "Accordion",
-      "purpose": "Items whose bodies open and close under their titles. One at a time, or several with `multiple`.",
-      "options": {
-        "fields": [
-          "items",
-          "expanded"
-        ],
-        "flags": [
-          "multiple"
-        ]
-      },
-      "states": [
-        "hover",
-        "pressed",
-        "focus",
-        "expanded"
-      ],
-      "accessibility": "Each title row is a button that says whether its body is expanded.",
-      "tokens": [
-        "color.accordion",
-        "size.list-row"
-      ],
-      "clients": {
-        "web-react": {
-          "source": "packages/ui/src/Accordion.tsx",
-          "symbol": "Accordion"
-        },
-        "web-solid": {
-          "source": "packages/ui-solid/src/Accordion.tsx",
-          "symbol": "Accordion"
-        },
-        "web-vue": {
-          "source": "packages/ui-vue/src/Accordion.vue",
-          "symbol": "Accordion"
-        },
-        "web-svelte": {
-          "source": "packages/ui-svelte/src/Accordion.svelte",
-          "symbol": "Accordion"
+          "source": "packages/ui-svelte/src/Skeleton.svelte",
+          "symbol": "Skeleton"
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/controls.rs",
-          "symbol": "Accordion"
+          "symbol": "Skeleton"
         },
         "mobile-react-native": {
-          "source": "packages/ui-native/src/Accordion.tsx",
-          "symbol": "Accordion"
+          "source": "packages/ui-native/src/Skeleton.tsx",
+          "symbol": "Skeleton"
         },
         "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Accordion.kt",
-          "symbol": "Accordion"
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Skeleton.kt",
+          "symbol": "Skeleton"
         },
         "dart-flutter": {
-          "source": "flutter/ui/lib/src/sections.dart",
-          "symbol": "Accordion"
+          "source": "flutter/ui/lib/src/indicators.dart",
+          "symbol": "Skeleton"
+        }
+      },
+      "a2ui": {
+        "omit": "A skeleton stands in for content the app is loading. An agent sends its content when it has it, and the surface draws nothing for a component that has not arrived."
+      }
+    },
+    {
+      "name": "Slider",
+      "purpose": "Picks a number in a range by dragging, or with the arrow keys.",
+      "options": {
+        "fields": [
+          "label",
+          "value",
+          "min",
+          "max",
+          "step"
+        ],
+        "flags": [
+          "disabled",
+          "showValue"
+        ]
+      },
+      "states": [
+        "focus",
+        "disabled"
+      ],
+      "accessibility": "A slider named by its label, with its value, minimum and maximum. Each key press moves it one step.",
+      "tokens": [
+        "color.slider",
+        "size.slider-track",
+        "size.slider-thumb"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Slider.tsx",
+          "symbol": "Slider"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Slider.tsx",
+          "symbol": "Slider"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Slider.vue",
+          "symbol": "Slider"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Slider.svelte",
+          "symbol": "Slider"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/controls.rs",
+          "symbol": "Slider"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Slider.tsx",
+          "symbol": "Slider"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Slider.kt",
+          "symbol": "Slider"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/slider.dart",
+          "symbol": "Slider"
         }
       },
       "differences": [
         {
           "clients": [
-            "mobile-react-native",
-            "dart-flutter",
-            "kotlin-compose"
+            "desktop-gpui"
           ],
-          "kind": "adapts",
-          "note": "The body of a closed item is not drawn until the item opens. React Native keeps it drawn once it has, so what is in it keeps its state from the first opening on, and an accordion of many items costs only those that were opened. Compose draws it only while the item is open or moving, and Flutter only while it is open, so what is in it starts again each time. The web clients draw every body from the start and hide it, which lets the browser's find in page open it."
+          "kind": "system",
+          "note": "GPUI Base takes a press and a drag from the left edge of the slider, so in a right-to-left layout the slider still runs from left to right, and its arrow keys move the way they point; its label row follows the direction."
         }
       ],
       "a2ui": {
         "props": {
-          "items": {
-            "type": "list",
-            "item": {
-              "value": {
-                "type": "key",
-                "description": "Names the item in `expanded`.",
-                "required": true
-              },
-              "title": {
-                "type": "string",
-                "required": true
-              },
-              "description": {
-                "type": "string",
-                "description": "A line under the title, shown whether the item is open or not."
-              },
-              "content": {
-                "type": "child",
-                "description": "What the item shows while it is open.",
-                "required": true
-              }
-            },
+          "label": {
+            "type": "string",
             "required": true
           },
-          "expanded": {
-            "type": "strings",
-            "description": "The values of the open items. Bind it to a path, which the accordion writes.",
+          "value": {
+            "type": "number",
+            "description": "Bind it to a path, which the slider writes.",
             "required": true
+          },
+          "min": {
+            "type": "number",
+            "description": "0 unless given."
+          },
+          "max": {
+            "type": "number",
+            "description": "100 unless given."
+          },
+          "step": {
+            "type": "number",
+            "description": "1 unless given."
           }
         },
-        "value": "expanded"
+        "value": "value"
       }
     },
     {
-      "name": "TopBar",
-      "purpose": "The bar at the top of a screen: a title, a back action and a trailing action.",
+      "name": "Spinner",
+      "purpose": "Says that something is in progress and how long is unknown.",
       "options": {
-        "fields": [
-          "title",
-          "back",
-          "trailing"
+        "size": [
+          "sm",
+          "md",
+          "lg"
         ],
-        "surface": [
-          "solid",
-          "glass"
+        "fields": [
+          "label"
         ]
       },
-      "states": [
-        "pressed"
-      ],
-      "accessibility": "The title is a heading. The back button has a press area as large as the smallest touch target.",
-      "tokens": [
-        "color.top-bar",
-        "size.bar",
-        "color.glass",
-        "glass.blur",
-        "glass.saturation"
-      ],
+      "states": [],
+      "accessibility": "Announced only when it has a label. With reduced motion on the web it pulses instead of spinning.",
+      "tokens": [],
       "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Spinner.tsx",
+          "symbol": "Spinner"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Spinner.tsx",
+          "symbol": "Spinner"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Spinner.vue",
+          "symbol": "Spinner"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Spinner.svelte",
+          "symbol": "Spinner"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/controls.rs",
+          "symbol": "spinner"
+        },
         "mobile-react-native": {
-          "source": "packages/ui-native/src/TopBar.tsx",
-          "symbol": "TopBar"
+          "source": "packages/ui-native/src/Spinner.tsx",
+          "symbol": "Spinner"
         },
         "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/TopBar.kt",
-          "symbol": "TopBar"
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Spinner.kt",
+          "symbol": "Spinner"
         },
         "dart-flutter": {
-          "source": "flutter/ui/lib/src/navigation.dart",
-          "symbol": "TopBar"
+          "source": "flutter/ui/lib/src/indicators.dart",
+          "symbol": "Spinner"
         }
       },
       "differences": [
         {
-          "option": "surface",
-          "value": "glass",
+          "option": "size",
+          "value": "lg",
           "clients": [
             "mobile-react-native"
           ],
           "kind": "system",
-          "note": "On iOS 26 and later, the content sits inside a system Liquid Glass view when transparency is allowed. Earlier iOS and Android 33 or later can blur the marked backdrop. Power saving, accessibility settings, low-memory Android devices and an unmarked backdrop use the opaque fallback."
+          "note": "React Native draws the platform's own spinner at the size of the `size.spinner-*` tokens. iOS draws its spinner in two sizes only, so there `lg` is the large one, as `md` is."
         }
       ],
       "a2ui": {
-        "omit": "The top bar is the app's own navigation, above every surface an agent draws."
+        "props": {
+          "label": {
+            "type": "string",
+            "description": "Says what is loading, for assistive technology."
+          }
+        }
+      }
+    },
+    {
+      "name": "Switch",
+      "purpose": "Turns a setting on or off, taking effect at once.",
+      "options": {
+        "fields": [
+          "label"
+        ],
+        "flags": [
+          "checked",
+          "disabled"
+        ]
+      },
+      "states": [
+        "focus",
+        "disabled"
+      ],
+      "accessibility": "Has the switch role. Without a visible label it needs an accessible label.",
+      "tokens": [
+        "color.switch",
+        "size.switch"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Switch.tsx",
+          "symbol": "Switch"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Switch.tsx",
+          "symbol": "Switch"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Switch.vue",
+          "symbol": "Switch"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Switch.svelte",
+          "symbol": "Switch"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/controls.rs",
+          "symbol": "switch"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Switch.tsx",
+          "symbol": "Switch"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Switch.kt",
+          "symbol": "Switch"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/choices.dart",
+          "symbol": "Switch"
+        }
+      },
+      "differences": [
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "system",
+          "note": "GPUI Component draws a disabled switch by fading its enabled colors to half or less of their opacity, with the label in `color.text.secondary`, instead of with the disabled colors of the `switch` group."
+        },
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "system",
+          "note": "GPUI Component draws the label to the right of the track in a right-to-left layout too."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          }
+        },
+        "value": "checked"
       }
     },
     {
@@ -3446,44 +3479,909 @@
       }
     },
     {
-      "name": "BottomSheet",
-      "purpose": "A panel that slides up over the screen for a short task or a set of choices.",
+      "name": "Table",
+      "purpose": "Rows of data under a row of column headers, to read and compare across. A column can be sortable: its header is then a button that asks the app to sort the rows by it, ascending first and then the other way, and shows which column the rows are sorted by and in which order. The table shows the rows in the order the app gives them.",
       "options": {
         "fields": [
+          "label",
+          "columns",
+          "rows",
+          "sort",
+          "empty",
+          "ascendingLabel",
+          "descendingLabel"
+        ]
+      },
+      "states": [
+        "focus"
+      ],
+      "accessibility": "A table named by `label`, with a header cell for each column and a cell for each value. The header of a sortable column holds a button named by the column's label; the header the rows are sorted by says the order: `aria-sort` on the web, AccessKit's sort direction in GPUI, and `ascendingLabel` or `descendingLabel` after the column's name where the platform has no such property. A column aligned to the end, for numbers, is aligned so to assistive technology too. With no rows, the table says `empty` in a single cell across the columns.",
+      "tokens": [
+        "color.table",
+        "space",
+        "typography"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Table.tsx",
+          "symbol": "Table"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Table.tsx",
+          "symbol": "Table"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Table.vue",
+          "symbol": "Table"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Table.svelte",
+          "symbol": "Table"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/table.rs",
+          "symbol": "Table"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Table.tsx",
+          "symbol": "Table"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Table.kt",
+          "symbol": "Table"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/table.dart",
+          "symbol": "Table"
+        }
+      },
+      "differences": [
+        {
+          "option": "ascendingLabel",
+          "clients": [
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "only",
+          "note": "With `descendingLabel`: the words said after the name of the column the rows are sorted by, where the platform's accessibility has no property for a column's order. The browser says the order of a header cell with `aria-sort`, and GPUI with AccessKit's sort direction, each in the system's own words, so they take neither."
+        },
+        {
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "system",
+          "note": "Where the columns do not fit, the table scrolls sideways inside its frame, and the browser draws that scrollbar. The other clients share the width between the columns by the longest word of each, so that no word breaks, and wrap a cell's text between words."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "description": "Names the table for assistive technology.",
+            "required": true
+          },
+          "columns": {
+            "type": "list",
+            "item": {
+              "key": {
+                "type": "key",
+                "description": "Names the column, for `sort`.",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "description": "The column's header.",
+                "required": true
+              },
+              "align": {
+                "type": "enum",
+                "values": [
+                  "start",
+                  "end"
+                ],
+                "description": "`end` for numbers, so that their digits line up. `start` unless set."
+              }
+            },
+            "required": true
+          },
+          "rows": {
+            "type": "list",
+            "item": {
+              "id": {
+                "type": "key",
+                "description": "Tells the row from the others.",
+                "required": true
+              },
+              "cells": {
+                "type": "strings",
+                "description": "The row's values, one for each column, in the columns' order.",
+                "required": true
+              }
+            },
+            "required": true
+          },
+          "sort": {
+            "type": "object",
+            "props": {
+              "column": {
+                "type": "key",
+                "description": "The `key` of the column the rows are sorted by.",
+                "required": true
+              },
+              "direction": {
+                "type": "enum",
+                "values": [
+                  "ascending",
+                  "descending"
+                ],
+                "required": true
+              }
+            },
+            "description": "The column the agent sorted the rows by, which the table shows. The agent sorts them."
+          },
+          "empty": {
+            "type": "string",
+            "description": "Said in the table while it has no rows."
+          },
+          "ascendingLabel": {
+            "type": "string",
+            "description": "Said after the name of a column sorted ascending, where the platform has no property for it."
+          },
+          "descendingLabel": {
+            "type": "string",
+            "description": "Said after the name of a column sorted descending."
+          }
+        }
+      }
+    },
+    {
+      "name": "Tabs",
+      "purpose": "Switches between views inside one screen. For two to four short modes a SegmentedControl is lighter; Tabs is for more items, longer labels, or a row that may scroll.",
+      "options": {
+        "fields": [
+          "items",
+          "value",
+          "label"
+        ],
+        "flags": [
+          "fullWidth"
+        ]
+      },
+      "states": [
+        "hover",
+        "focus",
+        "selected"
+      ],
+      "accessibility": "A tab list with a selected tab. The component is only the row: the app shows the matching view.",
+      "tokens": [
+        "color.tabs",
+        "size.tab"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Tabs.tsx",
+          "symbol": "Tabs"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Tabs.tsx",
+          "symbol": "Tabs"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Tabs.vue",
+          "symbol": "Tabs"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Tabs.svelte",
+          "symbol": "Tabs"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/controls.rs",
+          "symbol": "Tabs"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Tabs.tsx",
+          "symbol": "Tabs"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Tabs.kt",
+          "symbol": "Tabs"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/choices.dart",
+          "symbol": "Tabs"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "items": {
+            "type": "list",
+            "item": {
+              "value": {
+                "type": "key",
+                "description": "What the option stands for: the value that is bound when it is chosen.",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "description": "The text of the option.",
+                "required": true
+              },
+              "icon": {
+                "type": "icon"
+              }
+            },
+            "required": true
+          },
+          "value": {
+            "type": "string",
+            "description": "The value of the selected tab.",
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "description": "Names the tab list for assistive technology.",
+            "required": true
+          }
+        },
+        "value": "value"
+      }
+    },
+    {
+      "name": "Text",
+      "purpose": "Text in one of the type roles.",
+      "options": {
+        "variant": [
+          "display",
           "title",
-          "content"
+          "heading",
+          "body",
+          "body-strong",
+          "label",
+          "detail",
+          "footnote"
+        ],
+        "tone": [
+          "primary",
+          "secondary",
+          "accent",
+          "danger",
+          "success",
+          "warning",
+          "inherit"
+        ]
+      },
+      "states": [],
+      "accessibility": "Pick the element or heading flag for the document outline, and the variant for the look.",
+      "tokens": [
+        "typography",
+        "color.text",
+        "color.status"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Text.tsx",
+          "symbol": "Text"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Text.tsx",
+          "symbol": "Text"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Text.vue",
+          "symbol": "Text"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Text.svelte",
+          "symbol": "Text"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/components.rs",
+          "symbol": "text"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Text.tsx",
+          "symbol": "Text"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Text.kt",
+          "symbol": "Text"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/text.dart",
+          "symbol": "Text"
+        }
+      },
+      "differences": [
+        {
+          "option": "variant",
+          "clients": [
+            "kotlin-compose"
+          ],
+          "kind": "adapts",
+          "note": "Compose takes the variant as the type role itself, `style = Typography.title`: the `TextStyle` that the `typography` tokens give each variant, rather than its name. A `Defaults` sets it the same way (`TextDefaults(style = …)`), and without one the text takes the type role of the component it is in."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "text": {
+            "type": "string",
+            "description": "The text to show.",
+            "required": true
+          }
+        }
+      }
+    },
+    {
+      "name": "TextField",
+      "purpose": "A labelled text field with an optional description and error message. One line, or several with `multiline`.",
+      "options": {
+        "fields": [
+          "label",
+          "description",
+          "error",
+          "placeholder",
+          "leading",
+          "trailing",
+          "rows",
+          "maxLength"
+        ],
+        "flags": [
+          "disabled",
+          "multiline",
+          "readOnly"
+        ]
+      },
+      "states": [
+        "focus",
+        "disabled",
+        "invalid"
+      ],
+      "accessibility": "The label is always visible and tied to the input. An error replaces the description and is announced; clear it when the value changes.",
+      "tokens": [
+        "color.field",
+        "size.control"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/TextField.tsx",
+          "symbol": "TextField"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/TextField.tsx",
+          "symbol": "TextField"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/TextField.vue",
+          "symbol": "TextField"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/TextField.svelte",
+          "symbol": "TextField"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/components.rs",
+          "symbol": "TextField"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/TextField.tsx",
+          "symbol": "TextField"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/TextField.kt",
+          "symbol": "TextField"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/fields.dart",
+          "symbol": "TextField"
+        }
+      },
+      "differences": [
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "adapts",
+          "note": "An invalid field keeps its border at `border.width-thin` and draws a second outline of that width around it, in `color.field.border-invalid`, where the other clients thicken the border itself: GPUI has no inset shadow."
+        },
+        {
+          "option": "readOnly",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "The native `readonly` attribute: the text can be selected and copied but not changed, takes the focus, and is submitted with a form."
+        },
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "system",
+          "note": "GPUI Component aligns the text of a multiline field to the left in a right-to-left layout too; a one-line field aligns it to the right."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "string",
+            "description": "The text in the field. Bind it to a path, which the field writes as the person types.",
+            "required": true
+          },
+          "description": {
+            "type": "string",
+            "description": "A line under the label that says what to enter."
+          },
+          "error": {
+            "type": "string",
+            "description": "Says what is wrong with the value. A failing check shows its message here instead."
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "leading": {
+            "type": "child",
+            "description": "Inside the box, in front of the text: an icon or a unit."
+          },
+          "trailing": {
+            "type": "child",
+            "description": "Inside the box, after the text: an icon, a unit or a small button."
+          },
+          "rows": {
+            "type": "number",
+            "description": "The height of a multiline field, in lines."
+          },
+          "maxLength": {
+            "type": "number"
+          }
+        },
+        "value": "value",
+        "checks": "error"
+      }
+    },
+    {
+      "name": "Thumbnail",
+      "purpose": "A picture in a fixed shape, for a video, an article or a product, with an optional badge and a bar for how much was watched.",
+      "options": {
+        "ratio": [
+          "16:9",
+          "1:1",
+          "4:3",
+          "9:16"
+        ],
+        "fields": [
+          "src",
+          "alt",
+          "badge",
+          "progress"
+        ]
+      },
+      "states": [],
+      "accessibility": "`alt` describes the picture; an empty `alt` makes it decoration.",
+      "tokens": [
+        "color.thumbnail",
+        "color.overlay",
+        "color.badge.overlay"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Thumbnail.tsx",
+          "symbol": "Thumbnail"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Thumbnail.tsx",
+          "symbol": "Thumbnail"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Thumbnail.vue",
+          "symbol": "Thumbnail"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Thumbnail.svelte",
+          "symbol": "Thumbnail"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/components.rs",
+          "symbol": "Thumbnail"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Thumbnail.tsx",
+          "symbol": "Thumbnail"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Thumbnail.kt",
+          "symbol": "Thumbnail"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/cards.dart",
+          "symbol": "Thumbnail"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "src": {
+            "type": "string",
+            "description": "The address of the picture."
+          },
+          "alt": {
+            "type": "string",
+            "description": "Describes the picture for assistive technology.",
+            "required": true
+          },
+          "badge": {
+            "type": "string",
+            "description": "A short text over the corner, such as a duration."
+          },
+          "progress": {
+            "type": "number",
+            "description": "How much has been watched, from 0 to 1, as a bar along the bottom."
+          }
+        }
+      }
+    },
+    {
+      "name": "TimePicker",
+      "purpose": "A field for choosing a time of day. Closed, it looks like a Select with a clock, the chosen time on the locale's own clock. Pressed, it opens the times from `min` to `max`, `step` minutes apart: a list under the field where a pointer is used, a bottom sheet where fingers are.",
+      "options": {
+        "fields": [
+          "label",
+          "value",
+          "min",
+          "max",
+          "step",
+          "placeholder",
+          "description",
+          "error"
+        ],
+        "flags": [
+          "disabled"
+        ]
+      },
+      "states": [
+        "focus",
+        "disabled",
+        "invalid"
+      ],
+      "accessibility": "The field is a button named by the chosen time and the label; it says that it opens a list box and whether it is open, and the error describes it. The times are options, the chosen one selected and checked and in view when the list opens. The arrow keys move, typing the hour jumps to the first time that starts with it, Enter or Space chooses and closes, and Escape or Back closes without choosing. Focus returns to the field.",
+      "tokens": [
+        "color.field",
+        "color.menu",
+        "size.control"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/TimePicker.tsx",
+          "symbol": "TimePicker"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/TimePicker.tsx",
+          "symbol": "TimePicker"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/TimePicker.vue",
+          "symbol": "TimePicker"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/TimePicker.svelte",
+          "symbol": "TimePicker"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/time_picker.rs",
+          "symbol": "TimePicker"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/TimePicker.tsx",
+          "symbol": "TimePicker"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/TimePicker.kt",
+          "symbol": "TimePicker"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/menus.dart",
+          "symbol": "TimePicker"
+        }
+      },
+      "differences": [
+        {
+          "input": "touch",
+          "kind": "adapts",
+          "note": "The times open as full list rows of a BottomSheet titled with `label`, with the chosen one in view, instead of a list under the field, as Select's options do. A tap outside, a drag down or Back closes it without choosing. Compose on the desktop and Flutter with a pointer open the list under the field, as the pointer clients do."
+        },
+        {
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native",
+            "desktop-gpui"
+          ],
+          "kind": "adapts",
+          "note": "These take `locale` beside the contract's options, a fixed locale to show the times in (on the web, so that a page drawn on a server shows what the browser will). Compose and Flutter show them in the locale in effect: the platform's, or Flutter's `Localizations`."
+        },
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "system",
+          "note": "The times are on the clock of the system locale's glibc table, which chrono formats with: 12 hours where the table writes times with `%I` or `%r`, 24 elsewhere, so a locale whose table differs from the platforms' CLDR data (Korean, which glibc writes on 24 hours) shows the other clock. The other clients take the clock from the platform's own locale data."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "time",
+            "description": "The chosen time. Bind it to a path, which the picker writes.",
+            "required": true
+          },
+          "min": {
+            "type": "time",
+            "description": "The first time offered."
+          },
+          "max": {
+            "type": "time",
+            "description": "The last time that may be offered."
+          },
+          "step": {
+            "type": "number",
+            "description": "Minutes from one time offered to the next. 30 unless set."
+          },
+          "placeholder": {
+            "type": "string",
+            "description": "Shown while no time is chosen."
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string",
+            "description": "Says what is wrong with the time. A failing check shows its message here instead."
+          }
+        },
+        "value": "value",
+        "checks": "error"
+      }
+    },
+    {
+      "name": "Toast",
+      "purpose": "A short message about what just happened, which leaves on its own. It can offer one action, such as Undo.",
+      "options": {
+        "fields": [
+          "message",
+          "action",
+          "duration",
+          "onClose"
         ],
         "flags": [
           "open"
+        ]
+      },
+      "states": [],
+      "accessibility": "Announced politely, without taking focus. Do not put the only way to an action in a toast.",
+      "tokens": [
+        "color.toast",
+        "size.toast",
+        "motion.duration.toast"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Toast.tsx",
+          "symbol": "Toast"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Toast.tsx",
+          "symbol": "Toast"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Toast.vue",
+          "symbol": "Toast"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Toast.svelte",
+          "symbol": "Toast"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/overlays.rs",
+          "symbol": "Toast"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Toast.tsx",
+          "symbol": "Toast"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Toast.kt",
+          "symbol": "Toast"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/modals.dart",
+          "symbol": "Toast"
+        }
+      },
+      "a2ui": {
+        "omit": "A toast reports what the app did, and the app decides when one shows. A surface that needs to say something keeps it on screen with a Banner."
+      }
+    },
+    {
+      "name": "ToastQueue",
+      "purpose": "Shows the app's toasts one at a time, in the order they were raised, so that toasts raised together are each read and none covers another.",
+      "options": {
+        "fields": [
+          "toasts",
+          "onClose"
+        ],
+        "flags": []
+      },
+      "states": [],
+      "accessibility": "Each toast is announced as a message of its own: the next one comes `motion.duration.normal` after the last has gone, never in its place. At most three wait behind the one shown, and one that repeats the last to wait takes its place, so a burst of toasts does not keep a screen reader talking long after the moment has passed.",
+      "tokens": [
+        "color.toast",
+        "size.toast",
+        "motion.duration.toast",
+        "motion.duration.normal"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/ToastQueue.tsx",
+          "symbol": "ToastQueue"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/ToastQueue.tsx",
+          "symbol": "ToastQueue"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/ToastQueue.vue",
+          "symbol": "ToastQueue"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/ToastQueue.svelte",
+          "symbol": "ToastQueue"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/toast_queue.rs",
+          "symbol": "ToastQueue"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/ToastQueue.tsx",
+          "symbol": "ToastQueue"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/ToastQueue.kt",
+          "symbol": "ToastQueue"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/toast_queue.dart",
+          "symbol": "ToastQueue"
+        }
+      },
+      "differences": [
+        {
+          "option": "toasts",
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "adapts",
+          "note": "A toast's id is a `u64`, where the other clients take any value the app compares: a number the app counts up is what the other clients' previews give too, and it keeps `QueuedToast` cheap to clone on every frame."
+        }
+      ],
+      "a2ui": {
+        "omit": "A toast reports what the app did, and the app decides when one shows. A surface that needs to say something keeps it on screen with a Banner."
+      }
+    },
+    {
+      "name": "Tooltip",
+      "purpose": "Names a control when the pointer rests on it or the keyboard focuses it. Pointer clients only: there is no hover on a touch screen.",
+      "options": {
+        "fields": [
+          "label",
+          "shortcut",
+          "placement",
+          "children"
+        ]
+      },
+      "states": [],
+      "accessibility": "Describes the control; it is not the control's name, which the control still needs.",
+      "tokens": [
+        "color.tooltip",
+        "motion.duration.tooltip-delay"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Tooltip.tsx",
+          "symbol": "Tooltip"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Tooltip.tsx",
+          "symbol": "Tooltip"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Tooltip.vue",
+          "symbol": "Tooltip"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Tooltip.svelte",
+          "symbol": "Tooltip"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/overlays.rs",
+          "symbol": "tooltip"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "shortcut": {
+            "type": "string",
+            "description": "A keyboard shortcut shown after the label, such as \"⌘K\"."
+          },
+          "placement": {
+            "type": "enum",
+            "values": [
+              "top",
+              "bottom"
+            ]
+          },
+          "children": {
+            "type": "child",
+            "description": "The component the tooltip describes, such as an IconButton.",
+            "required": true
+          }
+        }
+      }
+    },
+    {
+      "name": "TopBar",
+      "purpose": "The bar at the top of a screen: a title, a back action and a trailing action.",
+      "options": {
+        "fields": [
+          "title",
+          "back",
+          "trailing"
         ],
         "surface": [
           "solid",
           "glass"
         ]
       },
-      "states": [],
-      "accessibility": "Modal. Closes on a tap outside, a drag down, or the back button.",
+      "states": [
+        "pressed"
+      ],
+      "accessibility": "The title is a heading. The back button has a press area as large as the smallest touch target.",
       "tokens": [
-        "color.sheet",
-        "color.scrim",
-        "radius.xl",
-        "shadow.overlay",
+        "color.top-bar",
+        "size.bar",
         "color.glass",
         "glass.blur",
         "glass.saturation"
       ],
       "clients": {
         "mobile-react-native": {
-          "source": "packages/ui-native/src/BottomSheet.tsx",
-          "symbol": "BottomSheet"
+          "source": "packages/ui-native/src/TopBar.tsx",
+          "symbol": "TopBar"
         },
         "kotlin-compose": {
-          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/BottomSheet.kt",
-          "symbol": "BottomSheet"
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/TopBar.kt",
+          "symbol": "TopBar"
         },
         "dart-flutter": {
-          "source": "flutter/ui/lib/src/modals.dart",
-          "symbol": "BottomSheet"
+          "source": "flutter/ui/lib/src/navigation.dart",
+          "symbol": "TopBar"
         }
       },
       "differences": [
@@ -3498,43 +4396,22 @@
         }
       ],
       "a2ui": {
-        "props": {
-          "title": {
-            "type": "string"
-          },
-          "content": {
-            "type": "children",
-            "description": "What the sheet holds.",
-            "required": true
-          }
-        },
-        "value": "open"
+        "omit": "The top bar is the app's own navigation, above every surface an agent draws."
       }
     }
   ],
   "labels": {
     "$description": "The names a component gives its own parts for assistive technology, or shows, when the app passes none: by key, the English default and the components that use it. Every client takes the same keys from its Labels provider, which an app sets once for its language; a label passed to a component wins.",
-    "close": {
-      "default": "Close",
-      "components": [
-        "BottomSheet",
-        "Dialog",
-        "Select",
-        "Menu",
-        "DatePicker",
-        "DateRangePicker"
-      ]
-    },
     "back": {
       "default": "Back",
       "components": [
         "TopBar"
       ]
     },
-    "dismiss": {
-      "default": "Dismiss",
+    "breadcrumb": {
+      "default": "Breadcrumb",
       "components": [
-        "Banner"
+        "Breadcrumb"
       ]
     },
     "clear": {
@@ -3543,22 +4420,26 @@
         "SearchField"
       ]
     },
-    "previousMonth": {
-      "default": "Previous month",
+    "close": {
+      "default": "Close",
       "components": [
+        "BottomSheet",
+        "Dialog",
+        "Select",
+        "Menu",
         "DatePicker",
-        "DateRangePicker"
+        "DateRangePicker",
+        "Popover"
       ]
     },
-    "nextMonth": {
-      "default": "Next month",
+    "dismiss": {
+      "default": "Dismiss",
       "components": [
-        "DatePicker",
-        "DateRangePicker"
+        "Banner"
       ]
     },
-    "start": {
-      "default": "Start",
+    "done": {
+      "default": "Done",
       "components": [
         "DateRangePicker"
       ]
@@ -3569,8 +4450,58 @@
         "DateRangePicker"
       ]
     },
-    "done": {
-      "default": "Done",
+    "nextMonth": {
+      "default": "Next month",
+      "components": [
+        "DatePicker",
+        "DateRangePicker"
+      ]
+    },
+    "nextPage": {
+      "default": "Next page",
+      "components": [
+        "Pagination"
+      ]
+    },
+    "noMatches": {
+      "default": "No matches",
+      "components": [
+        "Combobox"
+      ]
+    },
+    "pagination": {
+      "default": "Pagination",
+      "components": [
+        "Pagination"
+      ]
+    },
+    "previousMonth": {
+      "default": "Previous month",
+      "components": [
+        "DatePicker",
+        "DateRangePicker"
+      ]
+    },
+    "previousPage": {
+      "default": "Previous page",
+      "components": [
+        "Pagination"
+      ]
+    },
+    "sortedAscending": {
+      "default": "Sorted ascending",
+      "components": [
+        "Table"
+      ]
+    },
+    "sortedDescending": {
+      "default": "Sorted descending",
+      "components": [
+        "Table"
+      ]
+    },
+    "start": {
+      "default": "Start",
       "components": [
         "DateRangePicker"
       ]

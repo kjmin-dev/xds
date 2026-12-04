@@ -11,17 +11,19 @@
 // which also carries the component's root part, `acme-` and its name in kebab case
 // (`acme-icon-button`). `Defaults` gives the components inside it the options an app leaves out.
 
-export type { IconName, IconSize, TextTone, TextVariant } from "@acme/ui-core";
+// keep-sorted start block=yes by_regex=['from "([^"]+)"']
 export { Accordion, type AccordionItem, type AccordionProps } from "./Accordion.tsx";
 export { Avatar, type AvatarProps, type AvatarSize } from "./Avatar.tsx";
 export { AvatarStack, type AvatarStackProps } from "./AvatarStack.tsx";
 export { Badge, type BadgeProps, type BadgeTone } from "./Badge.tsx";
 export { Banner, type BannerProps, type BannerTone } from "./Banner.tsx";
+export { Breadcrumb, type BreadcrumbItem, type BreadcrumbProps } from "./Breadcrumb.tsx";
 export { Button, type ButtonProps, type ButtonVariant, type ControlSize } from "./Button.tsx";
 export { Card, type CardProps } from "./Card.tsx";
 export { Checkbox, type CheckboxProps } from "./Checkbox.tsx";
 export { Chip, type ChipProps } from "./Chip.tsx";
 export { ChipBar, type ChipBarProps } from "./ChipBar.tsx";
+export { Combobox, type ComboboxProps } from "./Combobox.tsx";
 export { CountBadge, type CountBadgeProps } from "./CountBadge.tsx";
 export { DatePicker, type DatePickerProps, type IsoDate } from "./DatePicker.tsx";
 export { type DateRange, DateRangePicker, type DateRangePickerProps } from "./DateRangePicker.tsx";
@@ -32,9 +34,12 @@ export { EmptyState, type EmptyStateProps } from "./EmptyState.tsx";
 export { Icon, type IconProps } from "./Icon.tsx";
 export { IconButton, type IconButtonProps } from "./IconButton.tsx";
 export { type ComponentLabels, Labels, type LabelsProps } from "./Labels.tsx";
+export { Link, type LinkProps } from "./Link.tsx";
 export { ListRow, type ListRowProps } from "./ListRow.tsx";
 export { MediaCard, type MediaCardProps } from "./MediaCard.tsx";
 export { Menu, type MenuItem, type MenuProps } from "./Menu.tsx";
+export { Pagination, type PaginationProps } from "./Pagination.tsx";
+export { Popover, type PopoverProps } from "./Popover.tsx";
 export { ProgressBar, type ProgressBarProps } from "./ProgressBar.tsx";
 export { RadioGroup, type RadioGroupProps, type RadioOption } from "./RadioGroup.tsx";
 export { SearchField, type SearchFieldProps } from "./SearchField.tsx";
@@ -46,9 +51,21 @@ export { Skeleton, type SkeletonProps } from "./Skeleton.tsx";
 export { Slider, type SliderProps } from "./Slider.tsx";
 export { Spinner, type SpinnerProps } from "./Spinner.tsx";
 export { Switch, type SwitchProps } from "./Switch.tsx";
+export {
+  type SortDirection,
+  Table,
+  type TableColumn,
+  type TableProps,
+  type TableRow,
+  type TableSort,
+} from "./Table.tsx";
 export { Tabs, type TabsProps } from "./Tabs.tsx";
 export { Text, type TextProps } from "./Text.tsx";
 export { TextField, type TextFieldProps } from "./TextField.tsx";
 export { Thumbnail, type ThumbnailProps, type ThumbnailRatio } from "./Thumbnail.tsx";
+export { type IsoTime, TimePicker, type TimePickerProps } from "./TimePicker.tsx";
 export { Toast, type ToastProps } from "./Toast.tsx";
+export { type QueuedToast, queueToast, ToastQueue, type ToastQueueProps } from "./ToastQueue.tsx";
 export { Tooltip, type TooltipProps } from "./Tooltip.tsx";
+export type { IconName, IconSize, TextTone, TextVariant } from "@acme/ui-core";
+// keep-sorted end

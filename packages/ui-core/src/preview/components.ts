@@ -10,11 +10,13 @@ import type { AvatarStackBaseProps } from "../avatar-stack.ts";
 import type { AvatarBaseProps } from "../avatar.ts";
 import type { BadgeBaseProps } from "../badge.ts";
 import type { BannerBaseProps } from "../banner.ts";
+import type { BreadcrumbBaseProps } from "../breadcrumb.ts";
 import type { ButtonBaseProps, IconButtonBaseProps } from "../button.ts";
 import type { CardBaseProps } from "../card.ts";
 import type { CheckboxBaseProps } from "../checkbox.ts";
 import type { ChipBarBaseProps } from "../chip-bar.ts";
 import type { ChipBaseProps } from "../chip.ts";
+import type { ComboboxBaseProps } from "../combobox.ts";
 import type { CountBadgeBaseProps } from "../count-badge.ts";
 import type { DatePickerBaseProps, IsoDate } from "../date-picker.ts";
 import type { DateRange, DateRangePickerBaseProps } from "../date-range-picker.ts";
@@ -23,9 +25,12 @@ import type { DialogBaseProps } from "../dialog.ts";
 import type { EmptyStateBaseProps } from "../empty-state.ts";
 import type { IconBaseProps } from "../icon.ts";
 import type { ComponentLabels } from "../labels.ts";
+import type { LinkBaseProps } from "../link.ts";
 import type { ListRowBaseProps } from "../list-row.ts";
 import type { MediaCardBaseProps } from "../media-card.ts";
 import type { MenuBaseProps } from "../menu.ts";
+import type { PaginationBaseProps } from "../pagination.ts";
+import type { PopoverBaseProps } from "../popover.ts";
 import type { ProgressBarBaseProps } from "../progress-bar.ts";
 import type { RadioGroupBaseProps } from "../radio-group.ts";
 import type { RootAttributes } from "../root.ts";
@@ -37,10 +42,13 @@ import type { SkeletonBaseProps } from "../skeleton.ts";
 import type { SliderBaseProps } from "../slider.ts";
 import type { SpinnerBaseProps } from "../spinner.ts";
 import type { SwitchBaseProps } from "../switch.ts";
+import type { TableBaseProps, TableSort } from "../table.ts";
 import type { TabsBaseProps } from "../tabs.ts";
 import type { SearchFieldBaseProps, TextFieldBaseProps } from "../text-field.ts";
 import type { TextBaseProps } from "../text.ts";
 import type { ThumbnailBaseProps } from "../thumbnail.ts";
+import type { IsoTime, TimePickerBaseProps } from "../time-picker.ts";
+import type { QueuedToast, ToastQueueBaseProps } from "../toast-queue.ts";
 import type { ToastBaseProps } from "../toast.ts";
 import type { TooltipBaseProps } from "../tooltip.ts";
 
@@ -55,6 +63,7 @@ type Action = { label: string; onPress: () => void };
 export type Controlled = "value" | "checked" | "expanded";
 
 interface Own<N> {
+  // keep-sorted start block=yes
   Accordion: AccordionBaseProps & {
     items: readonly (AccordionItemBase & { content: string })[];
     onChange: (expanded: string[]) => void;
@@ -63,6 +72,7 @@ interface Own<N> {
   AvatarStack: AvatarStackBaseProps;
   Badge: BadgeBaseProps & { children: N };
   Banner: BannerBaseProps & { action?: Action; onDismiss?: () => void; children: N };
+  Breadcrumb: BreadcrumbBaseProps;
   Button: ButtonBaseProps & Focus & { onPress?: () => void; children?: N };
   Card: CardBaseProps & {
     actions?: N;
@@ -74,6 +84,7 @@ interface Own<N> {
   Checkbox: CheckboxBaseProps & Focus & { onChange?: (checked: boolean) => void };
   Chip: ChipBaseProps & { onPress?: () => void };
   ChipBar: ChipBarBaseProps & { children: N };
+  Combobox: ComboboxBaseProps & { onChange?: (value: string) => void };
   CountBadge: CountBadgeBaseProps & { children?: N };
   DatePicker: DatePickerBaseProps & { onChange: (value: IsoDate) => void };
   DateRangePicker: DateRangePickerBaseProps & { onChange: (value: DateRange) => void };
@@ -82,9 +93,12 @@ interface Own<N> {
   EmptyState: EmptyStateBaseProps & { action?: N };
   Icon: IconBaseProps & { class?: string };
   IconButton: IconButtonBaseProps & Focus & { onPress?: () => void };
+  Link: LinkBaseProps & Focus & { onPress?: () => void; children: N };
   ListRow: ListRowBaseProps & { leading?: N; trailing?: N; onPress?: () => void };
   MediaCard: MediaCardBaseProps & { leading?: N; action?: N; onPress?: () => void };
   Menu: MenuBaseProps & { trigger: N };
+  Pagination: PaginationBaseProps & { onChange?: (value: number) => void };
+  Popover: PopoverBaseProps & { trigger: N; onOpenChange?: (open: boolean) => void; children?: N };
   ProgressBar: ProgressBarBaseProps;
   RadioGroup: RadioGroupBaseProps & { onChange?: (value: string) => void };
   SearchField: SearchFieldBaseProps &
@@ -94,12 +108,16 @@ interface Own<N> {
     };
   SectionHeader: SectionHeaderBaseProps & { action?: Action };
   SegmentedControl: SegmentedControlBaseProps<string> & { onChange?: (value: string) => void };
-  Select: SelectBaseProps & { onChange?: (value: string) => void };
+  Select: SelectBaseProps & {
+    onChange?: (value: string) => void;
+    onValuesChange?: (values: string[]) => void;
+  };
   Sidebar: SidebarBaseProps & { onChange: (value: string) => void; header?: N; footer?: N };
   Skeleton: SkeletonBaseProps;
   Slider: SliderBaseProps & { onChange?: (value: number) => void };
   Spinner: SpinnerBaseProps;
   Switch: SwitchBaseProps & Focus & { onChange?: (checked: boolean) => void };
+  Table: TableBaseProps & { onSortChange?: (sort: TableSort) => void };
   Tabs: TabsBaseProps<string> & { onChange?: (value: string) => void };
   Text: TextBaseProps & { as?: keyof HTMLElementTagNameMap; class?: string; children: N };
   TextField: TextFieldBaseProps &
@@ -109,8 +127,15 @@ interface Own<N> {
       trailing?: N;
     };
   Thumbnail: ThumbnailBaseProps;
+  TimePicker: TimePickerBaseProps & { onChange?: (value: IsoTime) => void };
   Toast: ToastBaseProps & { onClose: () => void };
+  // The data's toasts have no action: an action's handler would be a function in the state.
+  ToastQueue: Omit<ToastQueueBaseProps, "toasts"> & {
+    toasts: readonly Omit<QueuedToast, "action">[];
+    onClose: (id: QueuedToast["id"]) => void;
+  };
   Tooltip: TooltipBaseProps & { children: N };
+  // keep-sorted end
 }
 
 /**
@@ -154,14 +179,17 @@ export type NodeProp<N extends ComponentName> = {
  * text that follows the state, as well as a node.
  */
 export const NODE_PROPS = {
+  // keep-sorted start
   Card: ["actions", "media"],
   Dialog: ["actions"],
   EmptyState: ["action"],
   ListRow: ["leading", "trailing"],
   MediaCard: ["leading", "action"],
   Menu: ["trigger"],
+  Popover: ["trigger"],
   Sidebar: ["header", "footer"],
   TextField: ["leading", "trailing"],
+  // keep-sorted end
 } as const satisfies {
   readonly [
     N in ComponentName as [NodeProp<N>] extends [never] ? never : N

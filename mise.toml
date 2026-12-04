@@ -84,6 +84,8 @@ flutter = "3.50.0"
 java = "temurin-17"
 # @endif
 actionlint = "1.7.12"
+# Holds the lists marked `keep-sorted start` in order: tools/keep-sorted.ts says why.
+"github:google/keep-sorted" = "0.11.0"
 
 # @if js-workspace
 # ---------------------------------------------------------------- setup
@@ -128,6 +130,8 @@ description = "Format everything"
 depends = ["install"]
 # @endif
 run = [
+  # Before the formatters, which lay out what it moved.
+  "node tools/keep-sorted.ts --fix",
   # @if rust-workspace
   "cargo fmt --all",
   # @endif
@@ -352,7 +356,30 @@ run = "cargo build --package xds --profile dist"
 description = "Run the xds CLI from source: mise run xds -- list"
 run = "cargo run --quiet --package xds --"
 
+# The changelog's entries wait for their release in changes/, a file each, so that two pull
+# requests never write to the same place: changes/README.md says how.
+[tasks."check:changelog"]
+description = "Fail on a file in changes/ that is not a changelog entry, or an entry written into CHANGELOG.md early"
+run = "node tools/repo/src/changelog.ts check"
+
+[tasks."release:changelog"]
+description = "Write the entries in changes/ into CHANGELOG.md under the release's version: mise run release:changelog [-- <version>]"
+run = "node tools/repo/src/changelog.ts release"
+
+[tasks.resolve]
+description = "After a merge or a rebase stops on conflicts: write the generated files again from the merged sources, stage them, and list what is left"
+run = "node tools/repo/src/resolve.ts"
+
+# Not run by any other task: it changes this clone's git configuration, which is the person's.
+[tasks.setup]
+description = "Set up this clone: have git remember how a conflict was resolved, and resolve it so again"
+run = "git config rerere.enabled true"
+
 # @endif
+[tasks."check:sorted"]
+description = "Fail on a list marked keep-sorted that is out of order"
+run = "node tools/keep-sorted.ts"
+
 [tasks."check:workflows"]
 description = "Lint the GitHub Actions workflows"
 # The files are named because actionlint otherwise looks for them through git, and fails in a
@@ -389,6 +416,10 @@ run = [
     "check:docs",
     # @endif
     "check:workflows",
+    "check:sorted",
+    # @if template
+    "check:changelog",
+    # @endif
   ] },
   # @if template
   # After the others, which they take longer than all together.

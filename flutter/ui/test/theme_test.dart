@@ -70,6 +70,59 @@ void main() {
     expect(inner.colors, same(_custom.light));
   });
 
+  testWidgets('more contrast follows the system unless a theme sets one', (
+    tester,
+  ) async {
+    late AcmeThemeData system, other, standard;
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery(
+          data: const MediaQueryData(highContrast: true),
+          child: AcmeTheme(
+            child: Builder(
+              builder: (context) {
+                system = AcmeTheme.of(context);
+                return Column(
+                  children: [
+                    AcmeTheme(
+                      theme: _custom,
+                      child: Builder(
+                        builder: (context) {
+                          other = AcmeTheme.of(context);
+                          return const SizedBox();
+                        },
+                      ),
+                    ),
+                    AcmeTheme(
+                      contrast: Contrast.standard,
+                      child: Builder(
+                        builder: (context) {
+                          standard = AcmeTheme.of(context);
+                          return const SizedBox();
+                        },
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(system.contrast, Contrast.more);
+    expect(system.colors, same(defaultTheme.lightMore));
+    expect(
+      system.colors.textSecondary,
+      isNot(defaultTheme.light.textSecondary),
+    );
+    // A theme without colors at more contrast keeps its own there.
+    expect(other.contrast, Contrast.more);
+    expect(other.colors, same(_custom.light));
+    expect(standard.colors, same(defaultTheme.light));
+  });
+
   testWidgets('the components draw with the theme they are given', (
     tester,
   ) async {
@@ -202,6 +255,23 @@ void main() {
       for (final MapEntry(:key, :value) in labels.entries)
         if (value is Map<String, Object?>) key: value['default']! as String,
     });
+  });
+
+  test('the contract lists the labels in alphabetical order', () {
+    final contract = jsonDecode(
+      File('../../design/components.json').readAsStringSync(),
+    ) as Map<String, Object?>;
+    final labels = contract['labels']! as Map<String, Object?>;
+    final keys = [
+      for (final key in labels.keys)
+        if (!key.startsWith(r'$')) key,
+    ];
+    // Sorted, two changes that each add a label add it in different places, not both at the end.
+    expect(
+      keys,
+      [...keys]..sort(),
+      reason: 'keep the keys of `labels` in design/components.json in alphabetical order',
+    );
   });
 
   testWidgets('a component names its parts with the closest Labels', (

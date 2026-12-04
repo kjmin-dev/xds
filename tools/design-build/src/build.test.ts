@@ -19,7 +19,7 @@ import {
   emitTypeScriptTheme,
   rustThemeConstant,
 } from "./emit.ts";
-import { loadModel, type Model, TokenError } from "./model.ts";
+import { loadModel, type Model, type Rgba, TokenError } from "./model.ts";
 import { listThemes } from "./themes.ts";
 
 const root = join(import.meta.dirname, "../../..");
@@ -148,6 +148,49 @@ test("a bright glass edge can hide the sheet handle even when its tint passes", 
     ),
   );
   assert.ok(failures.every((line) => line.includes("glass.highlight")));
+});
+
+test("more contrast is checked too, and may not lower a pair's contrast", async () => {
+  const model = await loadModel(tokensDir);
+  const lower = (color: Rgba) => ({ ...color, r: 200, g: 200, b: 200 });
+  const colors = model.colors.map((token) =>
+    token.path.join(".") === "text.secondary"
+      ? { ...token, more: { light: lower(token.light), dark: token.dark } }
+      : token,
+  );
+  const failures = checkContrast({ ...model, colors });
+  assert.ok(failures.length > 0);
+  assert.ok(failures.every((failure) => failure.includes("(light, more contrast)")));
+
+  // A pair that still passes at more contrast, but with less than it has at the standard: the
+  // tertiary gray, which is lighter, for secondary text.
+  const tertiary = { r: 110, g: 110, b: 121, a: 1 };
+  const weaker = model.colors.map((token) =>
+    token.path.join(".") === "text.secondary"
+      ? { ...token, more: { light: tertiary, dark: token.more?.dark ?? token.dark } }
+      : token,
+  );
+  const lessThan = checkContrast({ ...model, colors: weaker });
+  assert.ok(lessThan.every((failure) => failure.startsWith("text.secondary on ")));
+  assert.ok(
+    lessThan.some((failure) =>
+      /^text\.secondary on background\.surface \(light, more contrast\): \d\.\d\d:1, less than the \d\.\d\d:1 of the standard contrast$/.test(
+        failure,
+      ),
+    ),
+  );
+});
+
+test("more contrast changes only colors that its mode has", async () => {
+  const ink = { color: { ink: srgb([0.2, 0.2, 0.2]) } };
+  const model = await loadWith({}, undefined, { "color.light.contrast.json": ink });
+  const token = model.colors.find((color) => color.path.join(".") === "ink");
+  assert.deepEqual(token?.more?.light, { r: 51, g: 51, b: 51, a: 1 });
+  assert.deepEqual(token?.more?.dark, token?.dark);
+  await assert.rejects(
+    loadWith({}, undefined, { "color.dark.contrast.json": { color: { paper: srgb([1, 1, 1]) } } }),
+    /may only change a token of color\.dark\.json/,
+  );
 });
 
 test("a failing ratio is rounded down, so it never prints as the minimum it misses", () => {
@@ -313,6 +356,30 @@ test("CSS follows the color scheme only where the modes differ", () => {
   assert.match(css, /--acme-color-text-on-accent: light-dark\(#ffffff, rgb\(16 16 20 \/ 0\.5\)\);/);
   assert.match(css, /--acme-color-overlay-surface: rgb\(16 16 20 \/ 0\.72\);/);
   assert.match(css, /--acme-radius-md: 10px;/);
+});
+
+test("CSS gives more contrast to the system's setting and to data-contrast", () => {
+  const [first, ...rest] = sample.colors;
+  assert.ok(first);
+  const more = { light: { r: 0, g: 0, b: 0, a: 1 }, dark: { r: 255, g: 255, b: 255, a: 1 } };
+  const css = emitCss({ ...sample, colors: [{ ...first, more }, ...rest] });
+  const name = `--acme-color-${first.path.join("-")}`;
+  assert.match(
+    css,
+    new RegExp(
+      `@media \\(prefers-contrast: more\\) \\{\\n {2}:root \\{\\n {4}${name}: light-dark\\(#000000, #ffffff\\);\\n {2}\\}`,
+    ),
+  );
+  assert.match(
+    css,
+    new RegExp(
+      `\\[data-contrast="more"\\] \\{\\n {2}${name}: light-dark\\(#000000, #ffffff\\);\\n\\}`,
+    ),
+  );
+  assert.match(css, new RegExp(`\\[data-contrast="standard"\\] \\{\\n {2}${name}: `));
+  // Only the tokens more contrast changes are written again.
+  assert.equal(css.split(`${name}:`).length - 1, 4);
+  assert.doesNotMatch(emitCss(sample), /prefers-contrast/);
 });
 
 test("CSS switches sizes on the input device and spells out text styles", () => {

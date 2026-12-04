@@ -14,7 +14,7 @@ The GPUI channel has `preview` stability while GPUI is 0.x. crates.io has nothin
 ```toml
 # Cargo.toml of a GPUI app
 [dependencies]
-xds-ui = "0.2.0"
+xds-ui = "1.1.0"
 # The GPUI Kit that this release of xds-ui is built for, exactly: two GPUI Kits in one app do
 # not share their types.
 gpui-kit = "=0.9.1"
@@ -86,6 +86,35 @@ The frame takes the place of the scrolling element in the layout. As a flex item
 
 When scrollbars show is GPUI Component's setting, which `init` takes from the system: while scrolling where the system hides scrollbars, and under the pointer otherwise. `Theme::set_scrollbar_mode(ScrollbarMode::Always, cx)`, with `xds_ui::gpui_kit::component::{Theme, scroll::ScrollbarMode}`, keeps them in view, and `set_mode` and `set_theme` leave the choice alone.
 
+## Tooltips
+
+A tooltip describes the control it holds, as the web's `aria-describedby` does: its text, with its shortcut, is the description of the control's accessibility node, which assistive technology reads after the control's name. GPUI gives a node a description but no way to point at another node, and a tooltip holds its control as an element it cannot change, so the control takes the text while the tooltip lays it out. A Button, an IconButton, a Chip and a ListRow take it; an app's own control inside a tooltip takes it with `take_tooltip_description`:
+
+```rust
+use xds_ui::gpui_kit::prelude::FluentBuilder as _;
+use xds_ui::gpui_kit::{
+    App, InteractiveElement as _, IntoElement, RenderOnce, Role, StatefulInteractiveElement as _,
+    Window, div,
+};
+
+#[derive(IntoElement)]
+struct Swatch;
+
+impl RenderOnce for Swatch {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        div()
+            .id("swatch")
+            .role(Role::Button)
+            .aria_label("Accent")
+            .when_some(xds_ui::take_tooltip_description(cx), |swatch, text| {
+                swatch.aria_description(text)
+            })
+    }
+}
+```
+
+Only the first control built inside the tooltip takes it, so the parts of that control are not described again. The description is there whether or not the tooltip shows; on the web it is there while the tooltip shows, which it does at once when the keyboard brings the focus.
+
 ## Customization
 
 The layers below follow [Customization](library.md#customization). GPUI has no context that reaches a part of a window together with the overlays opened from it: a menu, a select's list or a dialog is drawn after the rest of the window, outside the element that opened it. So the mode, the theme and the defaults are registered with the app and apply to all of it, as GPUI Component's own theme does. Each can change while the app is running, and the windows redraw.
@@ -148,7 +177,19 @@ set_labels(
 );
 ```
 
-`set_labels` gives the components the names of their own parts in the app's language, for the whole app as the theme and the defaults are: a Banner's dismiss button, a SearchField's clear button, the date pickers' month buttons and the ends of a range. A label passed to a component wins. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client, in snake case here (`previous_month`, `next_month`).
+`set_labels` gives the components the names of their own parts in the app's language, for the whole app as the theme and the defaults are: a Banner's dismiss button, a SearchField's clear button, the date pickers' month buttons, the ends of a range the name of a Breadcrumb's trail, and a Pagination's name and steps. A label passed to a component wins. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client, in snake case here (`previous_month`, `next_month`).
+
+### Right to left
+
+```rust
+use xds_ui::{Direction, set_direction};
+
+set_direction(Direction::Rtl, cx);
+```
+
+The components lay themselves out in the direction of the system's language: right to left when it is Arabic, Hebrew, Persian, Urdu or another language written that way, which `init` reads from the system. `set_direction` sets it for the whole app, as the theme, the defaults and the labels are; GPUI has no context that reaches a part of a window and the overlays opened from it. Right to left, a component's rows start on the right, what is at its start or its end moves to that side (a field's leading and trailing parts, a count badge's corner, a menu's alignment), its text aligns to the right, the left and right arrows move the other way in a radio group, a segmented control, tabs and a calendar, and the chevrons that point onward or back (a list row's, a section header's, a calendar's month buttons, a breadcrumb's separators, a pagination's steps) point the other way, and a table's first column is on the right. `icon(name).directional()` does the same for an app's own arrow. GPUI lays every element out from the left and has no direction of its own, so a component asks for it with `direction(cx)`, and `DirectionalExt` gives an app's own elements the same: `.flex_row_in(dir)`, `.text_start_in(dir)`, `.ms_in(dir, …)`, `.start_in(dir, …)`.
+
+A few parts drawn by GPUI Component or GPUI Base stay left to right, as `differences` in `design/components.json` records: the slider, which takes the pointer from its left edge; the label beside a switch and a checkbox; the text of a multiline text field; and the scrollbar, which stays on the right. `cargo run --package acme-desktop -- --design --rtl` opens the design preview right to left, and `render_preview` draws it so with `--rtl`; without it the renderer draws left to right whatever the machine's language, so that two machines draw the same pictures.
 
 ## How the crates are built and checked
 
@@ -178,10 +219,10 @@ Build them, then point an app at them in its `Cargo.toml`:
 
 ```toml
 [dependencies]
-xds-ui = "0.2.0"
+xds-ui = "1.1.0"
 gpui-kit = "=0.9.1"
 
 [patch.crates-io]
-xds-ui = { path = "/path/to/xds/crates-io/dist/unpacked/xds-ui-0.2.0" }
-xds-tokens = { path = "/path/to/xds/crates-io/dist/unpacked/xds-tokens-0.2.0" }
+xds-ui = { path = "/path/to/xds/crates-io/dist/unpacked/xds-ui-1.1.0" }
+xds-tokens = { path = "/path/to/xds/crates-io/dist/unpacked/xds-tokens-1.1.0" }
 ```

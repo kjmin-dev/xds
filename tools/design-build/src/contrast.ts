@@ -295,25 +295,21 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
       ];
     }),
   ],
-  link: [
-    ...["link.text", "link.text-hover", "link.text-pressed"].flatMap((text) =>
-      on(text, SURFACES, TEXT),
+  link: ["link.text", "link.text-hover", "link.text-pressed"].flatMap((text) =>
+    on(text, SURFACES, TEXT),
+  ),
+  "list-row": ["text.primary", "text.secondary"].flatMap((text) =>
+    on(
+      text,
+      [
+        "list-row.background-hover",
+        "list-row.background-pressed",
+        "list-row.background-selected",
+        "list-row.background-selected-hover",
+      ],
+      TEXT,
     ),
-  ],
-  "list-row": [
-    ...["text.primary", "text.secondary"].flatMap((text) =>
-      on(
-        text,
-        [
-          "list-row.background-hover",
-          "list-row.background-pressed",
-          "list-row.background-selected",
-          "list-row.background-selected-hover",
-        ],
-        TEXT,
-      ),
-    ),
-  ],
+  ),
   menu: [
     // A select option can carry a description in secondary text.
     ...["menu.text", "text.secondary"].flatMap((text) =>

@@ -534,7 +534,7 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
         if has(FLUTTER) {
             expected_checks.push("//flutter:check");
         }
-        expected_checks.push("check:workflows");
+        expected_checks.extend(["check:workflows", "check:sorted"]);
         assert_eq!(checks, expected_checks, "{selected:?}");
         for check in checks.iter().filter(|check| !check.starts_with("//")) {
             assert!(

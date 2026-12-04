@@ -18,12 +18,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { run, xdsBinary } from "../maven/build.ts";
 import { decodePng, differingPixels } from "../maven/png.ts";
-import {
-  bootSimulatorAsync,
-  hostSimulatorArch,
-  pickSimulator,
-  simulatorDestination,
-} from "../swift/scripts/run.ts";
+import { hostSimulatorArch, pickSimulator, simulatorDestination } from "../swift/scripts/run.ts";
 import { emitSwift } from "../tools/design-build/src/emit.ts";
 import { loadIcons } from "../tools/design-build/src/icons.ts";
 import { readContract, themeModel } from "../tools/design-build/src/theme-contract.ts";
@@ -261,9 +256,7 @@ function runRenderTest(
 
 // ----------------------------------------------------------------------------- the run
 
-// Start booting the simulator before building xds and scaffolding so cold boot runs in parallel.
 const udid = pickSimulator();
-bootSimulatorAsync(udid);
 const hostArch = hostSimulatorArch();
 
 const xds = xdsBinary(options.xds);

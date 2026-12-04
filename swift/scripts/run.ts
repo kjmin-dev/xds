@@ -1,5 +1,5 @@
 // Picks an available iOS Simulator UDID deterministically, and runs xcodebuild test/build/render.
-import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
@@ -18,15 +18,6 @@ export function hostSimulatorArch(): string {
 /** Explicit simulator destination including arch to avoid ambiguous-destination warnings. */
 export function simulatorDestination(udid: string): string {
   return `platform=iOS Simulator,id=${udid},arch=${hostSimulatorArch()}`;
-}
-
-/**
- * Starts booting the chosen simulator asynchronously so cold simulator startup overlaps with
- * compilation or scaffolding. Ignored if the device is already booted.
- */
-export function bootSimulatorAsync(udid: string): void {
-  const child = spawn("xcrun", ["simctl", "boot", udid], { stdio: "ignore" });
-  child.unref();
 }
 
 /** Returns the UDID of a booted iPhone simulator, or the first available iPhone simulator. */
@@ -75,7 +66,6 @@ if (import.meta.main) {
     console.log(pickSimulator());
   } else if (mode === "test") {
     const udid = pickSimulator();
-    bootSimulatorAsync(udid);
     runXcodebuild(
       [
         "test",
@@ -94,7 +84,6 @@ if (import.meta.main) {
     );
   } else if (mode === "render") {
     const udid = pickSimulator();
-    bootSimulatorAsync(udid);
     const out = process.env.XDS_PREVIEW_OUT ?? join(swiftDir, "build/preview");
     rmSync(out, { recursive: true, force: true });
     runXcodebuild(
@@ -137,10 +126,9 @@ if (import.meta.main) {
       appDir,
     );
   } else if (mode === "check") {
-    // Boot the simulator in parallel while the sample app builds, then run both unit/contract
-    // tests and preview rendering in one xcodebuild test session to pay simulator launch once.
+    // Build the sample app first without simulator contention, then run both unit/contract tests
+    // and preview rendering in one xcodebuild test session so XCTest launches only once.
     const udid = pickSimulator();
-    bootSimulatorAsync(udid);
     runXcodebuild(
       [
         "build",

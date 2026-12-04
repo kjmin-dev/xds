@@ -190,8 +190,14 @@ jobs:
   desktop:
     name: Desktop (macOS)
     # @if template
+    # Runs desktop, macOS CLI, and GPUI library checks in one macOS VM so the workflow acquires at
+    # most three macOS runners total (this job, swift, and library-swift) with zero mid-run
+    # re-queuing and a shared Rust target directory.
     needs: plan
-    if: contains(fromJSON(needs.plan.outputs.jobs), 'desktop')
+    if: >-
+      contains(fromJSON(needs.plan.outputs.jobs), 'desktop')
+      || contains(fromJSON(needs.plan.outputs.jobs), 'cli')
+      || contains(fromJSON(needs.plan.outputs.jobs), 'library-gpui')
     # @endif
     runs-on: macos-latest
     env:
@@ -200,12 +206,47 @@ jobs:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
-          install_args: rust
+          # @if template
+          # Node runs the CLI tests, @xds/cli consumer check, and GPUI library consumer check.
+          # @endif
+          install_args: rust node
           cache_save: ${{ github.ref == 'refs/heads/main' }}
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: mise run check:desktop
+      - name: Check desktop and GPUI crate
+        # @if template
+        if: contains(fromJSON(needs.plan.outputs.jobs), 'desktop')
+        # @endif
+        run: mise run check:desktop
+      # @if template
+      - name: Check xds CLI (macOS)
+        if: contains(fromJSON(needs.plan.outputs.jobs), 'cli')
+        run: mise run check:cli
+      - name: Install with install.sh
+        if: contains(fromJSON(needs.plan.outputs.jobs), 'cli')
+        run: |
+          release="$RUNNER_TEMP/release"
+          mkdir -p "$release"
+          target="$(uname -m | sed 's/arm64/aarch64/')-apple-darwin"
+          tar -czf "$release/xds-$target.tar.gz" -C target/debug xds
+          (cd "$release" && shasum -a 256 "xds-$target.tar.gz" >"xds-$target.tar.gz.sha256")
+          XDS_DOWNLOAD_BASE="$release" XDS_INSTALL_DIR="$RUNNER_TEMP/bin" sh install.sh
+          "$RUNNER_TEMP/bin/xds" --version
+      - name: Install with @xds/cli (npm)
+        if: contains(fromJSON(needs.plan.outputs.jobs), 'cli')
+        run: node npm/cli/consumer.ts --binary target/debug/xds
+      - name: Check GPUI library (macOS)
+        if: contains(fromJSON(needs.plan.outputs.jobs), 'library-gpui')
+        run: |
+          # --no-verify: the consumer builds the packaged crates itself, as cargo's verification
+          # would a second time, with other settings. The release verifies them before it publishes.
+          extra=()
+          if [ -x target/debug/xds ]; then
+            extra+=(--xds target/debug/xds)
+          fi
+          mise run check:library-gpui -- --no-verify "${extra[@]}" ${{ needs.plan.outputs.quick }}
+      # @endif
 
   # @endif
   # @if desktop-electron
@@ -422,24 +463,15 @@ jobs:
           restore-keys: pnpm-${{ runner.os }}-
       - run: mise run check:docs
 
-  # The Rust job tests xds on Linux. It ships for macOS and Windows as well, where paths and the
-  # terminal differ. Runs after desktop when both are planned so the three fast macOS jobs
-  # (desktop -> cli -> library-gpui) share one macOS lane while swift and library-swift run in
-  # parallel, keeping peak macOS demand at three runners with no wall-clock penalty.
+  # The Rust job tests xds on Linux, and the desktop job tests it on macOS. This job tests the
+  # Windows binary and installers (PowerShell and @xds/cli), where paths and the terminal differ.
   cli:
-    name: CLI (${{ matrix.os }})
-    needs: [plan, desktop]
-    if: >-
-      !cancelled() && needs.plan.result == 'success'
-      && needs.desktop.result != 'cancelled'
-      && contains(fromJSON(needs.plan.outputs.jobs), 'cli')
-    runs-on: ${{ matrix.os }}
+    name: CLI (windows-latest)
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'cli')
+    runs-on: windows-latest
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
       # Node for the same test as in the Rust job.
@@ -447,27 +479,13 @@ jobs:
         with:
           install_args: rust node
           cache_save: ${{ github.ref == 'refs/heads/main' }}
-      # Share the compiled macOS xds dependency cache with library-swift (both build xds with
-      # debug=0 on macos-latest); cli owns saving it on main so there are no parallel save races.
       - uses: Swatinem/rust-cache@v2
         with:
-          shared-key: rust-cli
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run check:cli
       # Each installer, from a release directory holding the binary the tests just built, as the
       # release job packages it.
-      - name: Install with install.sh
-        if: runner.os != 'Windows'
-        run: |
-          release="$RUNNER_TEMP/release"
-          mkdir -p "$release"
-          target="$(uname -m | sed 's/arm64/aarch64/')-apple-darwin"
-          tar -czf "$release/xds-$target.tar.gz" -C target/debug xds
-          (cd "$release" && shasum -a 256 "xds-$target.tar.gz" >"xds-$target.tar.gz.sha256")
-          XDS_DOWNLOAD_BASE="$release" XDS_INSTALL_DIR="$RUNNER_TEMP/bin" sh install.sh
-          "$RUNNER_TEMP/bin/xds" --version
       - name: Install with install.ps1, in Windows PowerShell and in PowerShell 7
-        if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $release = Join-Path $env:RUNNER_TEMP 'release'
@@ -489,10 +507,6 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "the xds.exe that $shell installed does not run" }
           }
       - name: Install with @xds/cli (npm)
-        if: runner.os != 'Windows'
-        run: node npm/cli/consumer.ts --binary target/debug/xds
-      - name: Install with @xds/cli (npm)
-        if: runner.os == 'Windows'
         shell: pwsh
         run: node npm/cli/consumer.ts --binary target/debug/xds.exe
 
@@ -618,33 +632,6 @@ jobs:
       - run: mkdir -p ~/.gradle/init.d && cp maven/mirror.init.gradle ~/.gradle/init.d/
       - run: mise run check:library-compose -- --platforms desktop --xds target/debug/xds
 
-  # GPUI draws the design preview with Metal, off screen. It builds its own CLI, for macOS.
-  # Shares the fast macOS lane with desktop and cli so peak macOS demand stays at three runners
-  # while swift and library-swift run in parallel.
-  library-gpui:
-    name: GPUI library (macOS)
-    needs: [plan, desktop, cli]
-    if: >-
-      !cancelled() && needs.plan.result == 'success'
-      && (needs.desktop.result == 'success' || needs.desktop.result == 'skipped')
-      && (needs.cli.result == 'success' || needs.cli.result == 'skipped')
-      && contains(fromJSON(needs.plan.outputs.jobs), 'library-gpui')
-    runs-on: macos-latest
-    env:
-      CARGO_PROFILE_DEV_DEBUG: "0"
-    steps:
-      - uses: actions/checkout@v7
-      - uses: jdx/mise-action@v5
-        with:
-          install_args: rust node
-          cache_save: ${{ github.ref == 'refs/heads/main' }}
-      - uses: Swatinem/rust-cache@v2
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      # --no-verify: the consumer builds the packaged crates itself, as cargo's verification would
-      # a second time, with other settings. The release verifies them before it publishes.
-      - run: mise run check:library-gpui -- --no-verify ${{ needs.plan.outputs.quick }}
-
   # The design preview drawn off screen by flutter test, and the app built for Android; the
   # release builds it for the iOS simulator as well.
   library-flutter:
@@ -696,11 +683,11 @@ jobs:
         with:
           install_args: rust node
           cache_save: ${{ github.ref == 'refs/heads/main' }}
-      # Reuse the macOS xds dependency cache saved by cli on main.
+      # Cache only the macOS xds binary built here so this job never downloads GPUI's larger cache.
       - uses: Swatinem/rust-cache@v2
         with:
-          shared-key: rust-cli
-          save-if: false
+          shared-key: rust-swift-xds
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run check:library-swift -- ${{ needs.plan.outputs.quick }}
       - if: failure()
         uses: actions/upload-artifact@v7
@@ -734,7 +721,6 @@ jobs:
       - a2ui-react
       - library-react-native
       - library-compose
-      - library-gpui
       - library-flutter
       - library-swift
     if: always()
@@ -745,9 +731,14 @@ jobs:
           PLANNED: ${{ needs.plan.outputs.jobs }}
           WEB: ${{ needs.plan.outputs.web }}
         # Without a plan the jobs cannot be told apart, and jq fails on the empty output.
+        # desktop runs library-gpui and the macOS leg of cli inside one macOS VM.
         run: |
           jq -nr --argjson needs "$NEEDS" --argjson planned "$PLANNED" --argjson web "$WEB" '
-            ($planned + ["plan", "generated", "rust"] + (if $web == [] then [] else ["library-web"] end)) as $chosen
+            (($planned | map(if . == "library-gpui" then "desktop" else . end))
+              + (if ($planned | index("cli")) then ["desktop"] else [] end)
+              + ["plan", "generated", "rust"]
+              + (if $web == [] then [] else ["library-web"] end)
+              | unique) as $chosen
             | $needs | to_entries[]
             | select(.value.result != "success" and (.value.result != "skipped" or (.key | IN($chosen[]))))
             | "\(.key): \(.value.result)"

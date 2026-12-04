@@ -4402,6 +4402,24 @@
   ],
   "labels": {
     "$description": "The names a component gives its own parts for assistive technology, or shows, when the app passes none: by key, the English default and the components that use it. Every client takes the same keys from its Labels provider, which an app sets once for its language; a label passed to a component wins.",
+    "back": {
+      "default": "Back",
+      "components": [
+        "TopBar"
+      ]
+    },
+    "breadcrumb": {
+      "default": "Breadcrumb",
+      "components": [
+        "Breadcrumb"
+      ]
+    },
+    "clear": {
+      "default": "Clear",
+      "components": [
+        "SearchField"
+      ]
+    },
     "close": {
       "default": "Close",
       "components": [
@@ -4414,40 +4432,14 @@
         "Popover"
       ]
     },
-    "back": {
-      "default": "Back",
-      "components": [
-        "TopBar"
-      ]
-    },
     "dismiss": {
       "default": "Dismiss",
       "components": [
         "Banner"
       ]
     },
-    "clear": {
-      "default": "Clear",
-      "components": [
-        "SearchField"
-      ]
-    },
-    "previousMonth": {
-      "default": "Previous month",
-      "components": [
-        "DatePicker",
-        "DateRangePicker"
-      ]
-    },
-    "nextMonth": {
-      "default": "Next month",
-      "components": [
-        "DatePicker",
-        "DateRangePicker"
-      ]
-    },
-    "start": {
-      "default": "Start",
+    "done": {
+      "default": "Done",
       "components": [
         "DateRangePicker"
       ]
@@ -4458,28 +4450,11 @@
         "DateRangePicker"
       ]
     },
-    "done": {
-      "default": "Done",
+    "nextMonth": {
+      "default": "Next month",
       "components": [
+        "DatePicker",
         "DateRangePicker"
-      ]
-    },
-    "breadcrumb": {
-      "default": "Breadcrumb",
-      "components": [
-        "Breadcrumb"
-      ]
-    },
-    "pagination": {
-      "default": "Pagination",
-      "components": [
-        "Pagination"
-      ]
-    },
-    "previousPage": {
-      "default": "Previous page",
-      "components": [
-        "Pagination"
       ]
     },
     "nextPage": {
@@ -4494,6 +4469,25 @@
         "Combobox"
       ]
     },
+    "pagination": {
+      "default": "Pagination",
+      "components": [
+        "Pagination"
+      ]
+    },
+    "previousMonth": {
+      "default": "Previous month",
+      "components": [
+        "DatePicker",
+        "DateRangePicker"
+      ]
+    },
+    "previousPage": {
+      "default": "Previous page",
+      "components": [
+        "Pagination"
+      ]
+    },
     "sortedAscending": {
       "default": "Sorted ascending",
       "components": [
@@ -4504,6 +4498,12 @@
       "default": "Sorted descending",
       "components": [
         "Table"
+      ]
+    },
+    "start": {
+      "default": "Start",
+      "components": [
+        "DateRangePicker"
       ]
     }
   }

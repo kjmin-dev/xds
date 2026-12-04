@@ -5,22 +5,24 @@
  * `labels.test.ts` holds this to it.
  */
 export const DEFAULT_LABELS = {
-  close: "Close",
+  // keep-sorted start
   back: "Back",
-  dismiss: "Dismiss",
-  clear: "Clear",
-  previousMonth: "Previous month",
-  nextMonth: "Next month",
-  start: "Start",
-  end: "End",
-  done: "Done",
   breadcrumb: "Breadcrumb",
-  pagination: "Pagination",
-  previousPage: "Previous page",
+  clear: "Clear",
+  close: "Close",
+  dismiss: "Dismiss",
+  done: "Done",
+  end: "End",
+  nextMonth: "Next month",
   nextPage: "Next page",
   noMatches: "No matches",
+  pagination: "Pagination",
+  previousMonth: "Previous month",
+  previousPage: "Previous page",
   sortedAscending: "Sorted ascending",
   sortedDescending: "Sorted descending",
+  start: "Start",
+  // keep-sorted end
 } as const;
 
 /**

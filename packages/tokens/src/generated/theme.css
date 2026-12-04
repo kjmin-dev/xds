@@ -453,6 +453,13 @@
     --acme-color-segmented-selected-border: light-dark(#5c5c66, #a9a9b4);
     --acme-color-chip-selected-border: light-dark(#4338ca, #5b5ef0);
     --acme-color-chip-disabled-text: #84848f;
+    --acme-color-link-text: light-dark(#4338ca, #c7d2fe);
+    --acme-color-link-disabled-text: #84848f;
+    --acme-color-breadcrumb-separator: light-dark(#44444c, #e2e2e8);
+    --acme-color-pagination-border-current: light-dark(#4338ca, #5b5ef0);
+    --acme-color-pagination-text-disabled: #84848f;
+    --acme-color-pagination-gap: light-dark(#44444c, #e2e2e8);
+    --acme-color-popover-border: light-dark(#84848f, #5c5c66);
     --acme-color-tabs-border: light-dark(#84848f, #5c5c66);
     --acme-color-tabs-text: light-dark(#44444c, #e2e2e8);
     --acme-color-tabs-indicator: light-dark(#4338ca, #5b5ef0);
@@ -480,6 +487,8 @@
     --acme-color-slider-fill: light-dark(#4338ca, #c7d2fe);
     --acme-color-slider-thumb-border: light-dark(#4338ca, #c7d2fe);
     --acme-color-slider-disabled-fill: #84848f;
+    --acme-color-table-header-text: light-dark(#44444c, #e2e2e8);
+    --acme-color-table-border: light-dark(#84848f, #5c5c66);
     --acme-color-top-bar-action: light-dark(#4338ca, #c7d2fe);
     --acme-color-tab-bar-border: light-dark(#84848f, #5c5c66);
     --acme-color-tab-bar-text: light-dark(#44444c, #e2e2e8);
@@ -526,6 +535,13 @@
   --acme-color-segmented-selected-border: light-dark(#5c5c66, #a9a9b4);
   --acme-color-chip-selected-border: light-dark(#4338ca, #5b5ef0);
   --acme-color-chip-disabled-text: #84848f;
+  --acme-color-link-text: light-dark(#4338ca, #c7d2fe);
+  --acme-color-link-disabled-text: #84848f;
+  --acme-color-breadcrumb-separator: light-dark(#44444c, #e2e2e8);
+  --acme-color-pagination-border-current: light-dark(#4338ca, #5b5ef0);
+  --acme-color-pagination-text-disabled: #84848f;
+  --acme-color-pagination-gap: light-dark(#44444c, #e2e2e8);
+  --acme-color-popover-border: light-dark(#84848f, #5c5c66);
   --acme-color-tabs-border: light-dark(#84848f, #5c5c66);
   --acme-color-tabs-text: light-dark(#44444c, #e2e2e8);
   --acme-color-tabs-indicator: light-dark(#4338ca, #5b5ef0);
@@ -553,6 +569,8 @@
   --acme-color-slider-fill: light-dark(#4338ca, #c7d2fe);
   --acme-color-slider-thumb-border: light-dark(#4338ca, #c7d2fe);
   --acme-color-slider-disabled-fill: #84848f;
+  --acme-color-table-header-text: light-dark(#44444c, #e2e2e8);
+  --acme-color-table-border: light-dark(#84848f, #5c5c66);
   --acme-color-top-bar-action: light-dark(#4338ca, #c7d2fe);
   --acme-color-tab-bar-border: light-dark(#84848f, #5c5c66);
   --acme-color-tab-bar-text: light-dark(#44444c, #e2e2e8);
@@ -598,6 +616,13 @@
   --acme-color-segmented-selected-border: light-dark(#c9c9d1, #44444c);
   --acme-color-chip-selected-border: light-dark(#4f46e5, #5b5ef0);
   --acme-color-chip-disabled-text: light-dark(#a9a9b4, #5c5c66);
+  --acme-color-link-text: light-dark(#4f46e5, #a5b4fc);
+  --acme-color-link-disabled-text: light-dark(#a9a9b4, #5c5c66);
+  --acme-color-breadcrumb-separator: light-dark(#5c5c66, #a9a9b4);
+  --acme-color-pagination-border-current: light-dark(#4f46e5, #5b5ef0);
+  --acme-color-pagination-text-disabled: light-dark(#a9a9b4, #5c5c66);
+  --acme-color-pagination-gap: light-dark(#5c5c66, #a9a9b4);
+  --acme-color-popover-border: light-dark(#e2e2e8, #2c2c33);
   --acme-color-tabs-border: light-dark(#e2e2e8, #2c2c33);
   --acme-color-tabs-text: light-dark(#5c5c66, #a9a9b4);
   --acme-color-tabs-indicator: light-dark(#4f46e5, #5b5ef0);
@@ -625,6 +650,8 @@
   --acme-color-slider-fill: light-dark(#4f46e5, #a5b4fc);
   --acme-color-slider-thumb-border: light-dark(#4f46e5, #a5b4fc);
   --acme-color-slider-disabled-fill: light-dark(#a9a9b4, #5c5c66);
+  --acme-color-table-header-text: light-dark(#5c5c66, #a9a9b4);
+  --acme-color-table-border: light-dark(#e2e2e8, #2c2c33);
   --acme-color-top-bar-action: light-dark(#4f46e5, #a5b4fc);
   --acme-color-tab-bar-border: light-dark(#e2e2e8, #2c2c33);
   --acme-color-tab-bar-text: light-dark(#5c5c66, #a9a9b4);

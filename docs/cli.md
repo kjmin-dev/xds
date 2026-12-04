@@ -307,10 +307,14 @@ Lists all components and the clients that implement them, or shows the details o
 
 ```sh
 xds components                              # all of them
+xds components --json                       # compact summary (name, purpose, clients, reach)
+xds components --full --json                # full contract for every component
 xds components Button                       # options, states, tokens, and the source file per client
 xds components Button --client web-react    # one client only
 xds components Button --code                # with the source code
 ```
+
+Without a component name, `--json` returns compact summary entries (`name`, `purpose`, `clients`, and optional `reach`) so agent sessions do not pull the entire component contract into context. Pass `--full` for the complete contract array, or name a single component (`xds components Button --json`) for all of its fields.
 
 This information comes from `design/components.json`, the component contract, which records each component's purpose, options, states, accessibility notes, and the source file and symbol that implement it on each client. In a project created with `xds create`, the contract is filtered down to that project's clients.
 
@@ -504,7 +508,7 @@ claude mcp add xds -- xds mcp
 | --- | --- |
 | `list` | Lists the available targets and themes |
 | `tokens` | Lists design tokens, optionally filtered by `query` and `tier` |
-| `components` | Lists all components |
+| `components` | Lists all components as compact summaries (`name`, `purpose`, `clients`, `reach`), or full contracts when `full` is true |
 | `component` | Returns the details for a single component, including source code when `code` is true |
 | `contrast` | Computes the contrast ratio between two colors or color tokens |
 | `doctor` | Runs project health checks |

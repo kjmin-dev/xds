@@ -21,8 +21,8 @@ xds is used in two ways:
 | Question | Command |
 | --- | --- |
 | Which clients and themes are available? | `xds list --json` |
-| What are a token's resolved values in light and dark modes? | `xds tokens <query> --json` |
-| Which components exist, and where is each implemented? | `xds components --json`, `xds components Button --code --json` |
+| What are a token's resolved values in light and dark modes? | `xds tokens <query> --json` (or `--tier semantic`; always filter to keep output small) |
+| Which components exist, and where is each implemented? | `xds components --json` (compact summary; `--full` for all fields), `xds components Button --client web-react --code --json` |
 | Does a foreground/background color pair meet WCAG contrast requirements? | `xds contrast text.secondary background.surface --min 4.5 --json` |
 | Does a custom theme file pass the token contract and contrast checks? | `xds check-theme brand.json --json` |
 | How do I export a checked theme for a published library? | `xds export-theme brand.json --format css --json` (`compose`, `react-native`, `gpui`, `flutter`) |
@@ -30,7 +30,7 @@ xds is used in two ways:
 | Is a scaffolded project in a valid, consistent state? | `xds doctor --json` |
 | What may an agent draw with A2UI, and with which props? | `xds a2ui catalog --json` (`pointer` or `touch` for the input-specific components) |
 
-When run inside a scaffolded project directory, these commands inspect the project's own files. Outside a project (or in an app consuming published packages), they inspect the template embedded in `xds`. If `xds` is not installed, you can read the underlying data in `design/tokens/*.json` and `design/components.json`.
+When run inside a scaffolded project directory, these commands inspect the project's own files. Outside a project (or in an app consuming published packages), they inspect the template embedded in `xds`. Avoid reading raw `design/components.json`, unfiltered `xds tokens --json`, or generated token files (`generated.rs`, `Tokens.kt`, `tokens.g.dart`, `packages/tokens/src/generated`) directly unless you are inspecting a generator change—targeted CLI queries keep context compact and prevent early compaction. Agents with shell access should call the `xds` CLI directly rather than attaching `xds mcp`. If `xds` is not installed, fall back to reading only the targeted sections of `design/tokens/*.json` and `design/components.json`.
 
 Exit codes: 0 for success, 1 for an execution error or failed check, 2 for invalid arguments, and 130 when an interactive prompt is cancelled. With `--json`, errors are written to stderr as `{"error": {"kind": "...", "message": "..."}}`.
 
@@ -40,7 +40,7 @@ Exit codes: 0 for success, 1 for an execution error or failed check, 2 for inval
 - Never hardcode hex colors in screens or components. Use a semantic color token; colors needed by only one component belong in that component's group in both `color.light.json` and `color.dark.json`.
 - Every foreground and background color pair rendered together must be registered in `tools/design-build/src/contrast.ts`.
 - Every component, variant, size, and tone must use the same name across all clients in the project, appear in each client's design preview, and be recorded in `design/components.json`.
-- Always finish by running `mise run check`, which executes the full CI suite.
+- During iteration, run the narrowest check for the stack you changed (see [references/verifying.md](references/verifying.md)); finish with `mise run check` (or the repository's affected check) once implementation settles.
 
 ## Tasks
 

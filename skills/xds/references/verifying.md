@@ -92,6 +92,17 @@ mise run //flutter:check
 
 `//flutter:render` renders the Flutter phone preview screens off screen, and `//flutter:check` runs the Flutter tests, analyzer, and Android build. Linux widget goldens are updated with `mise run //flutter:goldens`.
 
+## Keeping agent verification output compact
+
+Verbose passing build and test logs accumulate in an agent's conversation history, accelerating compaction and wasting prompt-cache capacity. During inner-loop checks:
+
+- Prefer compact runner flags when running stack checks directly:
+  - Web Vitest suites: `pnpm --filter @acme/ui exec vitest run --reporter=dot`
+  - Rust tests: `cargo test -q --package <crate>`
+  - Compose Gradle tasks: `./gradlew --quiet --console=plain ...`
+  - Flutter tests: `flutter test --no-pub -r compact`
+- In this repository, wrap noisy commands with `node tools/repo/src/quiet-run.ts -- <command>`, which prints a single `PASS (<seconds>s)` line on success and writes the full log to a temporary file while printing the trailing error lines on failure (`--tail <n>` adjusts excerpt length).
+
 ## What to look for
 
 - The change renders consistently across all modified clients with matching proportions.

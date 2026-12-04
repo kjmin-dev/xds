@@ -56,6 +56,9 @@ struct ComponentsRequest {
     /// Only this client: web-react, web-solid, web-vue, web-svelte, desktop-gpui,
     /// mobile-react-native, dart-flutter or kotlin-compose.
     client: Option<String>,
+    /// Return every component's full contract instead of the compact summary list.
+    #[serde(default)]
+    full: bool,
     project: Option<PathBuf>,
 }
 
@@ -234,12 +237,16 @@ impl Server {
         ))
     }
 
-    #[tool(description = "List the components, which clients have each, and where they differ.")]
+    #[tool(
+        description = "List the components with name, purpose, and clients (compact summary by \
+                       default; set `full` for the complete contract, or call `component` for one)."
+    )]
     fn components(&self, Parameters(request): Parameters<ComponentsRequest>) -> CallToolResult {
         reply(inspect::components(
             &ComponentsArgs {
                 name: None,
                 code: false,
+                full: request.full,
                 client: request.client,
                 project: request.project,
             },
@@ -253,6 +260,7 @@ impl Server {
             &ComponentsArgs {
                 name: Some(request.name),
                 code: request.code,
+                full: false,
                 client: request.client,
                 project: request.project,
             },

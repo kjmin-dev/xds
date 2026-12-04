@@ -5,11 +5,12 @@ Client component libraries share a contract rather than implementation code. Any
 ## Find what exists
 
 ```sh
-xds components --json                      # every component and the clients that have it
-xds components Badge --code --json         # one component with its source on each client
+xds components --json                               # compact summary (name, purpose, clients, reach)
+xds components Badge --json                         # one component's contract across clients
+xds components Badge --client web-react --code --json  # source for one client only
 ```
 
-These commands read the component contract in `design/components.json`.
+Prefer `--client <target>` with `--code` so you load only the stack you are editing instead of reading all eight clients or the full `design/components.json` into context. These commands read the component contract in `design/components.json`.
 
 ## Where the code is
 
@@ -38,4 +39,11 @@ These commands read the component contract in `design/components.json`.
 4. Export the component from each library's entry point, and add a section or row to each client's design preview demonstrating all variants, tones, sizes, and states. The web preview is data shared by every web app: add the component's props to `packages/ui-core/src/preview/components.ts` and show it in its section's file in `sections/` there, then import it in each web library's renderer (`src/preview.tsx`) and add it to its `COMPONENTS`, which fails to typecheck until the component is there and takes every prop the data passes. For an interactive web component, also add its scenario's screen as a file of `packages/ui-core/test/scenarios/`, written the same way, and the checks of its keyboard, focus, and ARIA behavior as a file of `packages/ui-core/test/behavior/`, each with a sorted line in `scenarios.ts` and `behavior.ts`; every web library's `test/behavior.test.tsx` draws the screens with its renderer and runs the same checks.
 5. Register the component in `design/components.json` with the implementing source file and symbol name for each client. Where clients differ in a way its names do not show (an option only some clients have, a part the platform draws, a different presentation for touch), add an entry to its `differences`. Automated tests verify that every listed file exists and defines the symbol, and that every export from the TypeScript libraries is documented in the contract.
 6. TopBar, TabBar, and BottomSheet are implemented only on the three touch clients (React Native, Compose, and Flutter), and Tooltip and Sidebar only on the pointer clients (the web clients and GPUI). If a new component is similarly specific to one kind of input, implement it on those clients and note why in its `purpose` field.
-7. Run `mise run check`, then visually inspect the design previews on each client; see [verifying.md](verifying.md).
+7. Run scoped checks per stack as you work, then run `mise run check` and visually inspect the design previews on each client; see [verifying.md](verifying.md).
+
+## Multi-client agent workflow
+
+Implementing a component across all eight clients in one sequential agent session grows context past compaction thresholds, wiping the prompt cache and re-reading unrelated clients on every turn. Split cross-client changes into two phases:
+
+1. **Shared contract phase (one small session)** — finalize tokens in `design/tokens`, contrast pairings in `tools/design-build/src/contrast.ts`, and the component entry in `design/components.json`, then run `mise run tokens`.
+2. **Per-stack implementation phase** — handle each stack in a focused worker or subagent (web core + the four web libraries together, React Native, GPUI, Compose, Flutter) using the same model and tool set so the static prompt prefix stays cached. Each worker reads only its own reference component (`xds components <Similar> --client <target> --code --json`) and runs only its stack's verification before returning a concise summary.

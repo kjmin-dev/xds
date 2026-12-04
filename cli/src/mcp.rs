@@ -370,21 +370,6 @@ impl Server {
     }
 
     #[tool(
-        description = "Take client stacks out of a project, keeping files it changed. Dry run \
-                       unless `write` is true."
-    )]
-    fn remove(&self, Parameters(request): Parameters<RemoveRequest>) -> CallToolResult {
-        reply(commands::remove(
-            &RemoveArgs {
-                targets: request.targets,
-                project: request.project,
-                dry_run: !request.write,
-            },
-            out(),
-        ))
-    }
-
-    #[tool(
         description = "Bring a project to this version of xds, keeping the files it changed. Dry \
                        run unless `write` is true."
     )]
@@ -393,6 +378,21 @@ impl Server {
             &UpgradeArgs {
                 project: request.project,
                 from: request.from,
+                dry_run: !request.write,
+            },
+            out(),
+        ))
+    }
+
+    #[tool(
+        description = "Take client stacks out of a project, keeping files it changed. Dry run \
+                       unless `write` is true."
+    )]
+    fn remove(&self, Parameters(request): Parameters<RemoveRequest>) -> CallToolResult {
+        reply(commands::remove(
+            &RemoveArgs {
+                targets: request.targets,
+                project: request.project,
                 dry_run: !request.write,
             },
             out(),

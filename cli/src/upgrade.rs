@@ -152,6 +152,9 @@ struct Comparison {
 fn compare(project: Option<&Path>, from: Option<&Path>) -> Result<Comparison> {
     let project = project.map_or_else(|| PathBuf::from("."), Path::to_path_buf);
     let record = Record::read(&project)?;
+    // Scaffolds run from the temporary directory, so their theme and binary paths must not
+    // depend on the caller's working directory.
+    let project = fs::canonicalize(&project).context(project.display())?;
     if newer(&record.xds, VERSION) {
         return Err(Error::Message(format!(
             "{} was last written by xds {}, which is newer than this one ({VERSION}). Install \
@@ -162,7 +165,8 @@ fn compare(project: Option<&Path>, from: Option<&Path>) -> Result<Comparison> {
     let here = std::env::current_exe().context("this xds binary")?;
     let old = match from {
         Some(binary) => {
-            let version = binary_version(binary)?;
+            let binary = fs::canonicalize(binary).context(binary.display())?;
+            let version = binary_version(&binary)?;
             if version != record.xds {
                 return Err(Error::Message(format!(
                     "{} is xds {version}, but {} was last written by xds {}: --from takes that \
@@ -172,7 +176,7 @@ fn compare(project: Option<&Path>, from: Option<&Path>) -> Result<Comparison> {
                     record.xds
                 )));
             }
-            binary.to_path_buf()
+            binary
         }
         None if record.xds == VERSION => here.clone(),
         None => release_binary(&record.xds)?,

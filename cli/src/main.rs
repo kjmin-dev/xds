@@ -68,6 +68,11 @@ enum Command {
     Add(AddArgs),
     /// Take client stacks out of a project
     Remove(commands::RemoveArgs),
+    /// Bring a project to this version of xds: the files it left as xds wrote them take the new
+    /// ones, and a file it changed gets the new one beside it
+    Upgrade(upgrade::UpgradeArgs),
+    /// Show what `xds upgrade` would change in a project, file by file
+    Diff(upgrade::DiffArgs),
     /// Apply a color theme to a project
     Theme(ThemeArgs),
     /// Show the design tokens with their values in each mode
@@ -82,11 +87,6 @@ enum Command {
     ExportTheme(check_theme::ExportArgs),
     /// Check a project: its record, its tokens, and whether the generated files are current
     Doctor(DoctorArgs),
-    /// Bring a project to this version of xds: the files it left as xds wrote them take the new
-    /// ones, and a file it changed gets the new one beside it
-    Upgrade(upgrade::UpgradeArgs),
-    /// Show what `xds upgrade` would change in a project, file by file
-    Diff(upgrade::DiffArgs),
     /// Copy React components from the app's @xds/react into the app, as its own sources
     Eject(eject::Args),
     /// The A2UI catalogs that describe the components to an agent

@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
 import { COUNTRY_PLACEHOLDER } from "../scenarios/select.ts";
-import { isFocused, selectField } from "./helpers.ts";
+import { changesBehind, isFocused, selectField, wait } from "./helpers.ts";
 
 export function describeSelect(mount: Mount) {
   describe("Select", () => {
@@ -81,6 +81,23 @@ export function describeSelect(mount: Mount) {
       await expect.element(page.getByRole("listbox")).toBeVisible();
       await userEvent.keyboard("{Enter}");
       await expect.element(page.getByText("Days: mon thu")).toBeVisible();
+    });
+
+    test("moving the highlight changes nothing on the page behind the list", async () => {
+      await mount("select");
+      const country = selectField("Country");
+      await country.click();
+      const list = page.getByRole("listbox");
+      await expect.element(list).toBeVisible();
+      // Once the page behind the list is hidden, a frame after it opens.
+      await wait(100);
+      const changes = await changesBehind(list.element(), async () => {
+        for (const name of ["Canada", "France", "Germany"]) {
+          await userEvent.keyboard("{ArrowDown}");
+          await expect.poll(() => isFocused(list.getByRole("option", { name }))).toBe(true);
+        }
+      });
+      expect(changes).toEqual([]);
     });
 
     test("Escape closes the list without choosing", async () => {

@@ -11,6 +11,7 @@
 // is used by no copy.
 // @endif
 
+// keep-sorted start block=yes by_regex=['from "([^"]+)"']
 export { type IconName, icons, motion, space } from "@acme/tokens";
 export {
   AVATAR_SIZE,
@@ -29,9 +30,12 @@ export {
   pictureClass,
   readCssMs,
   readCssPx,
+  type SelectOption,
+  selectOptionIds,
   switchClass,
   switchLabelClass,
   type ThumbnailRatio,
+  type ToastAction,
   tooltipEndSide,
   underlayLayerStyle,
 } from "@acme/ui-core";
@@ -53,3 +57,4 @@ export { usePresence } from "./presence.ts";
 export { default as TooltipOverlay } from "./TooltipOverlay.vue";
 export { type TriggerProps, TriggerScope, useTrigger, withAttributes } from "./trigger.ts";
 export { Wrap } from "./wrap.ts";
+// keep-sorted end

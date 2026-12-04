@@ -11,6 +11,7 @@
 // is used by no copy.
 // @endif
 
+// keep-sorted start block=yes by_regex=['from "([^"]+)"']
 export { type IconName, icons, motion, space } from "@acme/tokens";
 export {
   AVATAR_SIZE,
@@ -29,10 +30,13 @@ export {
   pictureClass,
   readCssMs,
   readCssPx,
+  type SelectOption,
+  selectOptionIds,
   rootAttributes,
   switchClass,
   switchLabelClass,
   type ThumbnailRatio,
+  type ToastAction,
   tooltipEndSide,
   underlayLayerStyle,
 } from "@acme/ui-core";
@@ -48,3 +52,4 @@ export { createPresence } from "./presence.svelte.ts";
 export type { RootProps } from "./root.ts";
 export { default as TooltipOverlay } from "./TooltipOverlay.svelte";
 export { provideTrigger, resetTrigger, type TriggerProps, withTrigger } from "./trigger.svelte.ts";
+// keep-sorted end

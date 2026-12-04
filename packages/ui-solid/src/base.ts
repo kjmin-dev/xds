@@ -11,6 +11,7 @@
 // is used by no copy.
 // @endif
 
+// keep-sorted start block=yes by_regex=['from "([^"]+)"']
 export { type IconName, icons, motion, space } from "@acme/tokens";
 export {
   AVATAR_SIZE,
@@ -30,9 +31,12 @@ export {
   pictureClass,
   readCssMs,
   readCssPx,
+  type SelectOption,
+  selectOptionIds,
   switchClass,
   switchLabelClass,
   type ThumbnailRatio,
+  type ToastAction,
   underlayLayerStyle,
 } from "@acme/ui-core";
 export { composeRefs, createControllable, resetWithForm } from "./controllable.ts";
@@ -47,3 +51,4 @@ export { createPresence } from "./presence.ts";
 export { layStyle, type RootProps, rootAttributes, withStyle } from "./root.ts";
 export { TooltipBeside } from "./Tooltip.tsx";
 export { provideTrigger, TriggerContext, type TriggerProps, withTrigger } from "./trigger.ts";
+// keep-sorted end

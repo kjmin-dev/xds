@@ -7,7 +7,16 @@ run = "pnpm exec vite"
 description = "Build the Solid web app into dist/"
 depends = ["//:install"]
 run = "pnpm exec vite build"
-sources = ["src/**/*", "index.html", "vite.config.ts", "../../packages/*/src/**/*"]
+sources = [
+  "src/**/*",
+  "index.html",
+  "package.json",
+  "vite.config.ts",
+  "../../pnpm-lock.yaml",
+  "../../packages/tokens/src/**/*",
+  "../../packages/ui-core/src/**/*",
+  "../../packages/ui-solid/src/**/*",
+]
 outputs = ["dist/**/*"]
 
 [tasks.preview]

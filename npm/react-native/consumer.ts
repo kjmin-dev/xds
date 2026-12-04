@@ -238,7 +238,7 @@ export default function RootLayout() {
     dependencies: { ...pinned(source.dependencies), [NAME]: `file:${tarball}` },
     devDependencies: pinned(source.devDependencies),
   });
-  run("npm", ["install", "--no-audit", "--no-fund", "--loglevel=error"], dir);
+  run("npm", ["install", "--prefer-offline", "--no-audit", "--no-fund", "--loglevel=error"], dir);
   return {
     dir,
     activity: "dev.xds.consumer/.MainActivity",
@@ -392,7 +392,7 @@ export default function App() {
 }
 `,
   );
-  run("npm", ["install", "--no-audit", "--no-fund", "--loglevel=error"], dir);
+  run("npm", ["install", "--prefer-offline", "--no-audit", "--no-fund", "--loglevel=error"], dir);
   const id = `com.${name.toLowerCase()}`;
   return {
     dir,

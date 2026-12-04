@@ -162,6 +162,7 @@ export const RULES: Record<string, Need[] | typeof ALL> = {
   "CLAUDE.md": [],
   LICENSE: [],
   skills: [],
+  ".claude": [],
   ".claude-plugin": [],
   ".github/workflows/docs.yml": [],
   ".github/workflows/preview.yml": [],

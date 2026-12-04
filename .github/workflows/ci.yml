@@ -80,6 +80,7 @@ jobs:
       - run: mise run check:sorted
       # @if template
       - run: mise run check:changelog
+      - run: mise run check:agents
       # @endif
 
   # @if js-workspace

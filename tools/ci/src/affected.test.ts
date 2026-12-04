@@ -40,6 +40,10 @@ test("a change to the documentation builds the site and nothing else", () => {
   assert.deepEqual(jobsFor("docs/web-library.md", "README.md"), ["rust", "docs"]);
 });
 
+test("a change to scoped agent rules runs only the template check", () => {
+  assert.deepEqual(jobsFor(".claude/rules/web.md", "AGENTS.md"), ["rust"]);
+});
+
 test("a change to the shared web core checks every web library and what draws them", () => {
   const result = plan(["packages/ui-core/src/styles/components/button.css"], template);
   assert.deepEqual(result.web, ["react", "solid", "vue", "svelte"]);

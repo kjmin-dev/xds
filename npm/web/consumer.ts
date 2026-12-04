@@ -352,7 +352,7 @@ async function consumerApp(
           .replace("()] };", "(), tailwindcss()] };")
       : VITE_CONFIG[framework],
   );
-  run("npm", ["install", "--no-audit", "--no-fund", "--loglevel=error"], dir);
+  run("npm", ["install", "--prefer-offline", "--no-audit", "--no-fund", "--loglevel=error"], dir);
   if (variant === "ejected") await eject(dir, framework);
   return dir;
 }
@@ -433,7 +433,15 @@ async function eject(dir: string, framework: Framework) {
   );
   run(
     "npm",
-    ["install", "--no-audit", "--no-fund", "--loglevel=error", ...packages, ...types],
+    [
+      "install",
+      "--prefer-offline",
+      "--no-audit",
+      "--no-fund",
+      "--loglevel=error",
+      ...packages,
+      ...types,
+    ],
     dir,
   );
 

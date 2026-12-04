@@ -155,7 +155,7 @@ async function consumerApp(tarballs: Record<string, string>) {
     join(dir, "vite.config.js"),
     `import react from "@vitejs/plugin-react";\nexport default { plugins: [react()] };\n`,
   );
-  run("npm", ["install", "--no-audit", "--no-fund", "--loglevel=error"], dir);
+  run("npm", ["install", "--prefer-offline", "--no-audit", "--no-fund", "--loglevel=error"], dir);
   return dir;
 }
 

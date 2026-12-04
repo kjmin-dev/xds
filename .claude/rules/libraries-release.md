@@ -1,0 +1,25 @@
+---
+paths:
+  - "npm/**"
+  - "maven/**"
+  - "crates-io/**"
+  - "pub-dev/**"
+  - "tools/ci/**"
+  - ".github/workflows/**"
+---
+
+# Published libraries, CI, and releases
+
+## Published library builds and consumer checks
+
+- The web library's npm packages are built from the same sources by `npm/web/build.ts`, which fails if `acme` is left in them. `mise run check:library-web` installs them in new apps outside the repository and compares their design previews with scaffolded apps pixel by pixel; CI runs it for every change that can reach a web library, and the release publishes them only when it passes. See `docs/web-library.md`.
+- `xds eject` copies components out of `@xds/react`, `@xds/solid`, `@xds/vue` and `@xds/svelte` into an app (`docs/web-library.md`, "Eject a component"). `npm/web/eject.ts` plans the copies of each library from `design/components.json` when `npm/web/build.ts` builds its package; `npm/web/eject.test.ts` holds each library's plan and base to its sources, fails when a new file joins two components into one group, and runs with `pnpm --filter @acme/web-packages test`.
+- The React Native library's npm package is built from `packages/ui-native` and `packages/tokens` by `npm/react-native/build.ts`, which fails if `acme` is left in it. Its Expo modules are optional peers, loaded inside a `try`, and its support window is the peer range in `build.ts`. `mise run check:library-react-native` installs it in an Expo app and in apps on the oldest and newest supported React Native, type-checks and bundles them, and compares their design previews on an Android emulator pixel by pixel; CI runs it for every change that can reach it, up to the bundles, and the release publishes it only when it passes whole. See `docs/react-native-library.md`.
+- The GPUI library is the `xds-tokens` and `xds-ui` crates of a project that `xds create` makes under the name `xds`, packaged by `crates-io/build.ts`, which fails if `acme` is left in them, or if `xds-ui` does not ask for exactly the GPUI Kit that `Cargo.toml` pins and `docs/gpui-library.md` names: GPUI keeps no compatibility between releases, so a GPUI upgrade changes all three together. `mise run check:library-gpui` consumes the crates from a new crate outside the repository and compares its design preview with a scaffolded project's pixel by pixel, drawn off screen on macOS by `crates/acme-ui/examples/render_preview.rs`; CI runs it for every change that can reach the crates, and the release publishes the crates only when it passes. See `docs/gpui-library.md`.
+- The Compose library is the `ui` module of a project that `xds create` makes under the name `xds`, built by `maven/build.ts`, which fails if `acme` is left in it. Its public API may expose Compose's types and kotlinx-datetime's, which are `api` dependencies, and no other library's. `mise run check:library-compose` consumes it from new desktop and Android apps outside the repository and compares their design previews with a scaffolded project's pixel by pixel; CI runs it for every change that can reach it, on the desktop, and the release publishes it only when it passes on the desktop, on Android and for iOS. See `docs/compose-library.md`.
+- The Flutter library is the `ui` package of a project that `xds create` makes under the name `xds`, built by `pub-dev/build.ts`, which fails if `acme` is left in it or if pub's own validation warns. The tokens are part of it (`package:xds_ui/tokens.dart`). `mise run check:library-flutter` consumes it from a new app outside the repository and compares its design preview, drawn off screen by `flutter test`, with a scaffolded project's pixel by pixel, then builds the app for Android and, on macOS, for the iOS simulator; CI runs it for every change that can reach it, up to the Android build, and the release publishes it by automated publishing only when it passes whole. See `docs/flutter-library.md`.
+
+## CI and release workflows
+
+- CI runs a job only for the changes that can reach what it checks: `tools/ci/src/affected.ts` maps each changed file to the clients `template.json` gives it to, and the paths `template.json` leaves out of a project to the jobs in its `RULES`. A file nothing maps runs every job, and a test of the planner fails while a tracked file or an `exclude` entry falls to that, so a new top-level path or release tool gets its rule in the same change. A pull request runs the libraries' consumer checks with `--quick`, a push to `main` runs them whole, and `main` requires only the workflow's `CI` job. See "Order of work" in `docs/library.md`.
+- `.github/workflows/release.yml` publishes only for a tag. Run by hand (`gh workflow run release.yml`), it rehearses the release: every job runs, each step that creates or publishes something runs only for a tag (`if: github.event_name == 'push'`), and a step beside it (`!= 'push'`) rehearses it with the same script and `--dry-run`. Give a new publishing step its rehearsal, which must fail when a secret the step needs is missing or refused. See "Rehearsing a release" in `docs/cli.md`.

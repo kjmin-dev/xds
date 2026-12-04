@@ -91,6 +91,9 @@ async function gradleProject(dir: string, reference: string, name: string, repos
     join(dir, "gradle.properties"),
     [
       "org.gradle.jvmargs=-Xmx4096M -Dfile.encoding=UTF-8",
+      // Reuse the local Gradle build cache (~/.gradle/caches/build-cache-1) across consumer runs
+      // and worktrees, matching kotlin/gradle.properties.
+      "org.gradle.caching=true",
       "kotlin.code.style=official",
       "android.useAndroidX=true",
       "android.nonTransitiveRClass=true",

@@ -7,7 +7,17 @@ run = "pnpm exec vite"
 description = "Build the Svelte web app into dist/"
 depends = ["//:install"]
 run = "pnpm exec vite build"
-sources = ["src/**/*", "index.html", "vite.config.ts", "svelte.config.js", "../../packages/*/src/**/*"]
+sources = [
+  "src/**/*",
+  "index.html",
+  "package.json",
+  "vite.config.ts",
+  "svelte.config.js",
+  "../../pnpm-lock.yaml",
+  "../../packages/tokens/src/**/*",
+  "../../packages/ui-core/src/**/*",
+  "../../packages/ui-svelte/src/**/*",
+]
 outputs = ["dist/**/*"]
 
 [tasks.preview]

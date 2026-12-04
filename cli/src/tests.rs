@@ -672,21 +672,30 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
             );
             let run = check["run"].as_array().expect("the steps of check:js");
             let steps: Vec<&str> = run.iter().filter_map(|step| step.as_str()).collect();
-            // The other steps are tasks of the mobile app, whose checks need its own directory.
+            // The task steps are each app's own mise tasks (web builds, which carry source-based
+            // caches, and mobile checks, which run in the mobile directory).
             let app_tasks: Vec<&str> = run
                 .iter()
                 .filter(|step| !step.is_str())
                 .map(|step| step["task"].as_str().expect("a command or a task"))
                 .collect();
-            assert_eq!(
-                app_tasks,
-                if has(MOBILE) {
-                    vec!["//mobile:check", "//mobile:bundle"]
-                } else {
-                    vec![]
-                },
-                "{selected:?}"
-            );
+            let mut expected_app_tasks = Vec::new();
+            if has(WEB) {
+                expected_app_tasks.push("//web:build");
+            }
+            if has(SOLID) {
+                expected_app_tasks.push("//web-solid:build");
+            }
+            if has(VUE) {
+                expected_app_tasks.push("//web-vue:build");
+            }
+            if has(SVELTE) {
+                expected_app_tasks.push("//web-svelte:build");
+            }
+            if has(MOBILE) {
+                expected_app_tasks.extend(["//mobile:check", "//mobile:bundle"]);
+            }
+            assert_eq!(app_tasks, expected_app_tasks, "{selected:?}");
             let step = |command: &str| {
                 steps
                     .iter()
@@ -702,9 +711,17 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
                 step("node tools/check-tsrs.ts") < lint.min(typecheck),
                 "{selected:?}"
             );
-            for (index, command) in steps.iter().enumerate() {
-                if command.ends_with(" build") {
-                    assert!(index > typecheck, "{selected:?}: {command}");
+            let typecheck_pos = run
+                .iter()
+                .position(|step| {
+                    step.as_str() == Some("pnpm --recursive --if-present run typecheck")
+                })
+                .expect("typecheck position");
+            for (index, entry) in run.iter().enumerate() {
+                if let Some(task) = entry.get("task").and_then(toml::Value::as_str)
+                    && task.ends_with(":build")
+                {
+                    assert!(index > typecheck_pos, "{selected:?}: {task}");
                 }
             }
 
@@ -1156,7 +1173,7 @@ fn creates_a_web_project() {
             .contains("@import \"@orbit/ui-core/styles.css\";")
     );
     assert!(text(&tree, "packages/tokens/src/generated/theme.css").contains("--orbit-color-"));
-    assert!(text(&tree, "mise.toml").contains("pnpm --filter @orbit/web build"));
+    assert!(text(&tree, "mise.toml").contains("{ task = \"//web:build\" }"));
     // The app draws the shared preview with its library's renderer, without the template's
     // link to the documentation site.
     let preview = text(&tree, "apps/web/src/DesignPreview.tsx");
@@ -1215,8 +1232,8 @@ fn creates_a_solid_web_project() {
         "@orbit/ui-core"
     );
     let mise = text(&tree, "mise.toml");
-    assert!(mise.contains("pnpm --filter @orbit/web-solid build"));
-    assert!(!mise.contains("pnpm --filter @orbit/web build"));
+    assert!(mise.contains("{ task = \"//web-solid:build\" }"));
+    assert!(!mise.contains("{ task = \"//web:build\" }"));
     // The Zag.js and Solid pins, and Zag's release-age exclusions, come with the target.
     let workspace = text(&tree, "pnpm-workspace.yaml");
     assert!(workspace.contains("\"@zag-js/menu\"") && workspace.contains("solid-js:"));
@@ -1308,7 +1325,7 @@ fn creates_a_vue_web_project() {
     assert_eq!(library["dependencies"]["@zag-js/vue"], "catalog:");
     assert_eq!(library["scripts"]["typecheck"], "vue-tsc --noEmit");
     let mise = text(&tree, "mise.toml");
-    assert!(mise.contains("pnpm --filter @orbit/web-vue build"));
+    assert!(mise.contains("{ task = \"//web-vue:build\" }"));
     assert!(mise.contains("web-vue = \"apps/web-vue\""));
     assert!(text(&tree, "apps/web-vue/vite.config.ts").contains("port: 5175, strictPort: true"));
     // Vue, Zag's Vue adapter with its release-age exclusion, and the `vue` catalog of vue-tsc
@@ -1401,9 +1418,9 @@ fn creates_a_svelte_web_project() {
         "@orbit/ui-svelte"
     );
     let mise = text(&tree, "mise.toml");
-    assert!(mise.contains("pnpm --filter @orbit/web-svelte build"));
+    assert!(mise.contains("{ task = \"//web-svelte:build\" }"));
     assert!(mise.contains("web-svelte = \"apps/web-svelte\""));
-    assert!(!mise.contains("pnpm --filter @orbit/web build"));
+    assert!(!mise.contains("{ task = \"//web:build\" }"));
     // The Zag.js and Svelte pins, svelte-check's TypeScript 7 under its other name, and Zag's
     // release-age exclusions come with the target.
     let workspace = text(&tree, "pnpm-workspace.yaml");
@@ -1474,10 +1491,10 @@ fn the_web_targets_coexist() {
     );
     let mise = text(&tree, "mise.toml");
     for build in [
-        "pnpm --filter @orbit/web build",
-        "pnpm --filter @orbit/web-solid build",
-        "pnpm --filter @orbit/web-vue build",
-        "pnpm --filter @orbit/web-svelte build",
+        "{ task = \"//web:build\" }",
+        "{ task = \"//web-solid:build\" }",
+        "{ task = \"//web-vue:build\" }",
+        "{ task = \"//web-svelte:build\" }",
     ] {
         assert!(mise.contains(build), "{build}");
     }

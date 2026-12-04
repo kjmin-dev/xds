@@ -176,16 +176,16 @@ run = [
   # and CSS that Tailwind rejects. The build scripts leave type-checking to the step above.
   # @endif
   # @if web-react
-  "pnpm --filter @acme/web build",
+  { task = "//web:build" },
   # @endif
   # @if web-solid
-  "pnpm --filter @acme/web-solid build",
+  { task = "//web-solid:build" },
   # @endif
   # @if web-vue
-  "pnpm --filter @acme/web-vue build",
+  { task = "//web-vue:build" },
   # @endif
   # @if web-svelte
-  "pnpm --filter @acme/web-svelte build",
+  { task = "//web-svelte:build" },
   # @endif
   # @if mobile-react-native
   # Neither is visible to the type checker: a native package that has moved off the version the
@@ -236,6 +236,15 @@ run = [
 
 # @endif
 # @if template
+[tasks."check:affected"]
+description = "Run only the local checks reachable from the current branch and working tree (-- --libraries adds consumer checks, -- --fast-js narrows JS checks, -- --dry-run previews)"
+run = "node tools/ci/src/check-affected.ts"
+
+[tasks."check:js:changed"]
+description = "Fast JS loop: format-check, type-aware lint, typecheck, and test only changed packages and their dependents"
+depends = ["install"]
+run = "node tools/ci/src/check-affected.ts --js-changed"
+
 [tasks."check:cli"]
 description = "Lint and test the xds CLI on its own (check:rust covers it too; CI runs this on macOS and Windows)"
 run = [
@@ -362,6 +371,10 @@ run = "cargo run --quiet --package xds --"
 description = "Fail on a file in changes/ that is not a changelog entry, or an entry written into CHANGELOG.md early"
 run = "node tools/repo/src/changelog.ts check"
 
+[tasks."check:agents"]
+description = "Fail if AGENTS.md exceeds its size cap or diverges from .claude/rules/"
+run = "node --test tools/repo/src/agents.test.ts"
+
 [tasks."release:changelog"]
 description = "Write the entries in changes/ into CHANGELOG.md under the release's version: mise run release:changelog [-- <version>]"
 run = "node tools/repo/src/changelog.ts release"
@@ -419,6 +432,7 @@ run = [
     "check:sorted",
     # @if template
     "check:changelog",
+    "check:agents",
     # @endif
   ] },
   # @if template

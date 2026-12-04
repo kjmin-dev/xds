@@ -135,9 +135,12 @@ jobs:
           path: ~/.local/share/pnpm/store
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
+      # Share the compiled xds dependency cache with the rust job (both run on ubuntu-latest with
+      # debug=0); rust runs on every push to main and owns saving it, avoiding parallel save races.
       - uses: Swatinem/rust-cache@v2
         with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          shared-key: rust-cli
+          save-if: false
       - run: cargo build --package xds
       - run: mise run build:packages
       # A tarball keeps the binary executable, which an artifact's zip does not.
@@ -157,6 +160,10 @@ jobs:
   rust:
     name: Rust
     runs-on: ubuntu-latest
+    env:
+      # Match the build job's profile so both reuse the same compiled xds artifacts and keep the
+      # cached target directory compact under GitHub's 10 GB limit.
+      CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -168,6 +175,7 @@ jobs:
           cache_save: ${{ github.ref == 'refs/heads/main' }}
       - uses: Swatinem/rust-cache@v2
         with:
+          shared-key: rust-cli
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run check:rust
       # @if template
@@ -269,30 +277,44 @@ jobs:
         with:
           install_args: java
           cache_save: ${{ github.ref == 'refs/heads/main' }}
-      # Without a cache, Gradle spends a minute and a half downloading dependencies before it
-      # builds anything, then builds everything. The key changes only with kotlin/, so a change
-      # elsewhere restores the build cache of the same sources and every task comes from it.
-      - id: gradle-cache
+      # Split Gradle's ~2 GB dependency/wrapper cache from its smaller task build cache: the
+      # dependency key changes only when Gradle build or catalog files change (preventing a new
+      # 2 GB upload on every `.kt` edit from evicting other caches under GitHub's 10 GB cap), while
+      # the build-cache overlay keeps compiled task outputs warm across source edits.
+      - id: gradle-deps
         uses: actions/cache/restore@v6
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('kotlin/**') }}
-          restore-keys: gradle-${{ runner.os }}-
+          key: gradle-deps-${{ runner.os }}-${{ hashFiles('kotlin/gradle/**', 'kotlin/**/build.gradle.kts', 'kotlin/settings.gradle.kts', 'kotlin/gradle.properties') }}
+          restore-keys: |
+            gradle-deps-${{ runner.os }}-
+            gradle-${{ runner.os }}-
+      - id: gradle-build
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: gradle-build-${{ runner.os }}-${{ hashFiles('kotlin/**') }}
+          restore-keys: gradle-build-${{ runner.os }}-
       # @if template
       # Route Maven Central and Plugin Portal redirects through Google's mirror first so shared
       # runners avoid HTTP 429 from repo.maven.apache.org.
       - run: mkdir -p ~/.gradle/init.d && cp maven/mirror.init.gradle ~/.gradle/init.d/
       # @endif
       - run: mise run //kotlin:check
-      - if: github.ref == 'refs/heads/main' && steps.gradle-cache.outputs.cache-hit != 'true'
+      - if: github.ref == 'refs/heads/main' && steps.gradle-deps.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
+          key: ${{ steps.gradle-deps.outputs.cache-primary-key }}
+      - if: github.ref == 'refs/heads/main' && steps.gradle-build.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: ${{ steps.gradle-build.outputs.cache-primary-key }}
 
   # @endif
   # @if dart-flutter
@@ -309,6 +331,12 @@ jobs:
         with:
           install_args: flutter java
           cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - id: pub-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('flutter/pubspec.lock') }}
+          restore-keys: pub-${{ runner.os }}-
       # Avoid cold Maven Central downloads (which can hit HTTP 429 on shared runners) by reusing
       # the Gradle cache. Falls back to the Kotlin job's cache when no Flutter entry exists yet.
       # The key follows the Android build alone: an entry is over 2 GB, and one more for each
@@ -322,11 +350,17 @@ jobs:
           key: gradle-flutter-${{ runner.os }}-${{ hashFiles('flutter/app/android/**') }}
           restore-keys: |
             gradle-flutter-${{ runner.os }}-
+            gradle-deps-${{ runner.os }}-
             gradle-${{ runner.os }}-
       # @if template
       - run: mkdir -p ~/.gradle/init.d && cp maven/mirror.init.gradle ~/.gradle/init.d/
       # @endif
       - run: mise run //flutter:check
+      - if: github.ref == 'refs/heads/main' && steps.pub-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.pub-cache
+          key: ${{ steps.pub-cache.outputs.cache-primary-key }}
       - if: github.ref == 'refs/heads/main' && steps.gradle-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
@@ -525,14 +559,22 @@ jobs:
         with:
           install_args: node java
           cache_save: ${{ github.ref == 'refs/heads/main' }}
-      # The Kotlin job's cache: the projects the check makes take the same dependencies.
+      # The Kotlin job's dependency and build caches: the projects the check makes take the same
+      # dependencies and build the same sources.
       - uses: actions/cache/restore@v6
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('kotlin/**') }}
-          restore-keys: gradle-${{ runner.os }}-
+          key: gradle-deps-${{ runner.os }}-${{ hashFiles('kotlin/gradle/**', 'kotlin/**/build.gradle.kts', 'kotlin/settings.gradle.kts', 'kotlin/gradle.properties') }}
+          restore-keys: |
+            gradle-deps-${{ runner.os }}-
+            gradle-${{ runner.os }}-
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: gradle-build-${{ runner.os }}-${{ hashFiles('kotlin/**') }}
+          restore-keys: gradle-build-${{ runner.os }}-
       - uses: actions/download-artifact@v8
         with:
           name: ci-build
@@ -572,6 +614,11 @@ jobs:
         with:
           install_args: node flutter java
           cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('flutter/pubspec.lock') }}
+          restore-keys: pub-${{ runner.os }}-
       # The Flutter job's cache: the app the check makes takes the same Gradle dependencies.
       - uses: actions/cache/restore@v6
         with:
@@ -581,6 +628,7 @@ jobs:
           key: gradle-flutter-${{ runner.os }}-${{ hashFiles('flutter/app/android/**') }}
           restore-keys: |
             gradle-flutter-${{ runner.os }}-
+            gradle-deps-${{ runner.os }}-
             gradle-${{ runner.os }}-
       - uses: actions/download-artifact@v8
         with:

@@ -19,6 +19,7 @@ import {
   Button,
   Card,
   Checkbox,
+  Combobox,
   Chip,
   ChipBar,
   CountBadge,
@@ -435,6 +436,23 @@ export const CORE_VIEWS: Views<CoreComponent> = {
       placeholder={props.placeholder}
       description={props.description}
       error={fieldError(props)}
+      disabled={props.disabled}
+    />
+  ),
+  Combobox: ({ props }) => (
+    <Combobox
+      label={props.label ?? ""}
+      options={(props.options ?? []).map((option) => ({
+        value: option.value ?? "",
+        label: option.label ?? "",
+        description: option.description,
+      }))}
+      value={props.value}
+      onChange={props.setValue}
+      placeholder={props.placeholder}
+      description={props.description}
+      error={fieldError(props)}
+      emptyLabel={props.emptyLabel}
       disabled={props.disabled}
     />
   ),

@@ -28,12 +28,12 @@ use gpui_kit::{
 
 use crate::{
     Accordion, AccordionItem, Avatar, AvatarSize, AvatarStack, Badge, BadgeTone, Banner,
-    BannerTone, Breadcrumb, BreadcrumbItem, ButtonVariant, Chip, ChipBar, ControlSize, CountBadge,
-    DatePicker, DateRange, DateRangePicker, Dialog, EmptyState, IconSize, Link, ListRow, MediaCard,
-    MediaCardLayout, Menu, MenuAlign, MenuItem, Pagination, Person, Popover, PopoverPlacement,
-    ProgressBar, QueuedToast, RadioGroup, RadioOption, SearchField, SectionHeader,
-    SegmentedControl, Select, SelectOption, Sidebar, SidebarItem, SidebarSection, Skeleton,
-    SkeletonShape, Slider, SpinnerSize, TabItem, Tabs, TextField, TextVariant, Thumbnail,
+    BannerTone, Breadcrumb, BreadcrumbItem, ButtonVariant, Chip, ChipBar, Combobox, ControlSize,
+    CountBadge, DatePicker, DateRange, DateRangePicker, Dialog, EmptyState, IconSize, Link,
+    ListRow, MediaCard, MediaCardLayout, Menu, MenuAlign, MenuItem, Pagination, Person, Popover,
+    PopoverPlacement, ProgressBar, QueuedToast, RadioGroup, RadioOption, SearchField,
+    SectionHeader, SegmentedControl, Select, SelectOption, Sidebar, SidebarItem, SidebarSection,
+    Skeleton, SkeletonShape, Slider, SpinnerSize, TabItem, Tabs, TextField, TextVariant, Thumbnail,
     ThumbnailRatio, Toast, ToastQueue, TooltipPlacement, TypographyExt as _, button, card,
     checkbox, color, divider, icon, icon_button, icon_filled, mode, palette, queue_toast, set_mode,
     spinner, switch, text, theme, tooltip,
@@ -349,6 +349,18 @@ fn landscape(t: &tokens::Theme) -> Arc<Image> {
 
 const VIEWS: [&str; 3] = ["Day", "Week", "Month"];
 
+/// The cities the combobox finds by typing; one has an accent that typing can leave out.
+const CITIES: [(&str, &str); 8] = [
+    ("berlin", "Berlin"),
+    ("busan", "Busan"),
+    ("lisbon", "Lisbon"),
+    ("melbourne", "Melbourne"),
+    ("osaka", "Osaka"),
+    ("sao-paulo", "São Paulo"),
+    ("seoul", "Seoul"),
+    ("toronto", "Toronto"),
+];
+
 /// The days the select of several chooses reminders on.
 const WEEKDAYS: [(&str, &str); 5] = [
     ("mon", "Monday"),
@@ -436,6 +448,7 @@ pub struct DesignPreview {
     queued: Vec<QueuedToast>,
     archived: u64,
     reminder_days: Vec<SharedString>,
+    city: SharedString,
     billing: SharedString,
     delivery: Option<SharedString>,
     country: Option<SharedString>,
@@ -543,6 +556,7 @@ impl DesignPreview {
             queued: Vec::new(),
             archived: 0,
             reminder_days: vec!["mon".into(), "thu".into()],
+            city: "lisbon".into(),
             billing: "yearly".into(),
             delivery: None,
             country: None,
@@ -1261,6 +1275,24 @@ impl Render for DesignPreview {
                             },
                         )),
                     ))
+                    .child(
+                        div().w(px(300.0)).child(
+                            Combobox::new(
+                                "city",
+                                "City",
+                                CITIES.map(|(value, label)| SelectOption::new(value, label)),
+                            )
+                            .placeholder("Search cities")
+                            .description("Type a few letters to find it.")
+                            .value(self.city.clone())
+                            .on_change(cx.listener(
+                                |this, value: &SharedString, _, cx| {
+                                    this.city = value.clone();
+                                    cx.notify();
+                                },
+                            )),
+                        ),
+                    )
                     .child(field(
                         Select::new("region", "Region", countries())
                             .value("kr")

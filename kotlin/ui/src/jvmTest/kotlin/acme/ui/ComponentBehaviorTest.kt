@@ -471,4 +471,53 @@ class ComponentBehaviorTest {
             scene.close()
         }
     }
+
+    // Compose Multiplatform makes a key event from a key only through an internal constructor.
+    @OptIn(androidx.compose.ui.InternalComposeUiApi::class)
+    @Test
+    fun aComboboxNarrowsItsOptionsToWhatWasTypedAndEnterChoosesTheHighlightedOne() {
+        val cities = listOf("Busan", "Lisbon", "Osaka", "São Paulo").map { SelectOption(it.lowercase(), it) }
+        var city by mutableStateOf<String?>("lisbon")
+        var size = IntSize.Zero
+        // Drawn twice, with "sa" typed: São Paulo starts with it, without its accent; Busan and
+        // Osaka only hold it, and come after.
+        var take by mutableStateOf(0)
+        val scene = render {
+            AcmeTheme(Mode.Light, Input.Pointer) {
+                Box(Modifier.onSizeChanged { size = it }) {
+                    androidx.compose.runtime.key(take) {
+                        Combobox(
+                            "City", cities, city, { city = it }, Modifier, null, null, null, true, "No matches",
+                            initialQuery = "sa",
+                        )
+                    }
+                }
+            }
+        }
+        fun press(key: androidx.compose.ui.input.key.Key) {
+            scene.sendKeyEvent(androidx.compose.ui.input.key.KeyEvent(key, androidx.compose.ui.input.key.KeyEventType.KeyDown))
+            scene.sendKeyEvent(androidx.compose.ui.input.key.KeyEvent(key, androidx.compose.ui.input.key.KeyEventType.KeyUp))
+            scene.render().close()
+        }
+        fun focusField() {
+            // Into the box, under the label.
+            val field = Offset(size.width / 2f, size.height * 0.7f)
+            scene.sendPointerEvent(PointerEventType.Press, field)
+            scene.sendPointerEvent(PointerEventType.Release, field)
+            scene.render().close()
+        }
+        try {
+            focusField()
+            press(androidx.compose.ui.input.key.Key.Enter)
+            assertEquals("são paulo", city)
+            take++
+            scene.render().close()
+            focusField()
+            press(androidx.compose.ui.input.key.Key.DirectionDown)
+            press(androidx.compose.ui.input.key.Key.Enter)
+            assertEquals("busan", city)
+        } finally {
+            scene.close()
+        }
+    }
 }

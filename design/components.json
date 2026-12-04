@@ -2859,6 +2859,132 @@
       }
     },
     {
+      "name": "Combobox",
+      "purpose": "A field for choosing one option from a long list by typing part of its name: the options whose label holds what was typed open under it, those that start with it first. Only an option can be chosen; text that names none goes back to the chosen option's label when the field is left.",
+      "options": {
+        "fields": [
+          "label",
+          "options",
+          "value",
+          "placeholder",
+          "description",
+          "error",
+          "emptyLabel"
+        ],
+        "flags": [
+          "disabled"
+        ]
+      },
+      "states": [
+        "focus",
+        "disabled",
+        "invalid"
+      ],
+      "accessibility": "The field is a combo box that says it controls a list box, whether the list is open and which option is highlighted. The focus stays in the field while the arrow keys move the highlight, and Enter chooses the highlighted option, the first match as the person types. The chosen option is selected and checked. When nothing matches, the list says so (`noMatches` from the labels, or `emptyLabel`) as a polite status.",
+      "tokens": [
+        "color.field",
+        "color.menu",
+        "size.control"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Combobox.tsx",
+          "symbol": "Combobox"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Combobox.tsx",
+          "symbol": "Combobox"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Combobox.vue",
+          "symbol": "Combobox"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Combobox.svelte",
+          "symbol": "Combobox"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/combobox.rs",
+          "symbol": "Combobox"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Combobox.tsx",
+          "symbol": "Combobox"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Combobox.kt",
+          "symbol": "Combobox"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/menus.dart",
+          "symbol": "Combobox"
+        }
+      },
+      "differences": [
+        {
+          "input": "touch",
+          "kind": "adapts",
+          "note": "Closed, it looks like a Select. A tap opens a BottomSheet titled with `label`, with a search field at its top, which takes the focus and brings up the keyboard, over the options as full list rows: a list under the field would be hidden by the keyboard the field brings up. What is typed narrows the rows as on the pointer clients; the keyboard's search key chooses the first, and a tap outside, a drag down or Back closes the sheet without choosing. Compose on the desktop and Flutter with a pointer open the list under the field, as the pointer clients do."
+        },
+        {
+          "clients": [
+            "desktop-gpui",
+            "dart-flutter"
+          ],
+          "kind": "system",
+          "note": "Rust's standard library and Dart's have no Unicode decomposition, so the letters of Latin-1 and Latin Extended-A lose their accents through a table: \"sao\" finds \"São Paulo\" everywhere, but a letter outside those blocks keeps its accent on these two."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "options": {
+            "type": "list",
+            "item": {
+              "value": {
+                "type": "key",
+                "description": "What the option stands for: the value that is bound when it is chosen.",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "description": "The text of the option.",
+                "required": true
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": true
+          },
+          "value": {
+            "type": "string",
+            "description": "The value of the chosen option. Bind it to a path, which the combobox writes."
+          },
+          "placeholder": {
+            "type": "string",
+            "description": "Shown while the field is empty."
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string",
+            "description": "Says what is wrong with the choice. A failing check shows its message here instead."
+          },
+          "emptyLabel": {
+            "type": "string",
+            "description": "Said in the list when no option matches what was typed, in place of the labels' `noMatches`."
+          }
+        },
+        "value": "value",
+        "checks": "error"
+      }
+    },
+    {
       "name": "DatePicker",
       "purpose": "A field for choosing one day. Closed, it looks like a Select. Pressed, it opens a calendar of one month: a popup where a pointer is used, a bottom sheet where fingers are.",
       "options": {
@@ -4020,6 +4146,12 @@
       "default": "Next page",
       "components": [
         "Pagination"
+      ]
+    },
+    "noMatches": {
+      "default": "No matches",
+      "components": [
+        "Combobox"
       ]
     }
   }

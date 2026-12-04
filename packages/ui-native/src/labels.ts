@@ -22,6 +22,7 @@ export const DEFAULT_LABELS = {
   pagination: "Pagination",
   previousPage: "Previous page",
   nextPage: "Next page",
+  noMatches: "No matches",
 } as const;
 
 /** The built-in labels in effect, by key. */

@@ -55,3 +55,6 @@ internal interface CalendarLocale {
 }
 
 internal expect fun calendarLocale(): CalendarLocale
+
+/** `text` in Unicode's canonical decomposition (NFD), each accent apart from its letter. */
+internal expect fun decomposeText(text: String): String

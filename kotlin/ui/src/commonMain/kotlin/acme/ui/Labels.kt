@@ -29,6 +29,7 @@ class ComponentLabels(
     val pagination: String? = null,
     val previousPage: String? = null,
     val nextPage: String? = null,
+    val noMatches: String? = null,
 )
 
 /**
@@ -50,6 +51,7 @@ internal class ResolvedLabels(
     val pagination: String,
     val previousPage: String,
     val nextPage: String,
+    val noMatches: String,
 ) {
     /** These labels with every one [inner] gives in place of this one's. */
     fun with(inner: ComponentLabels) = ResolvedLabels(
@@ -66,6 +68,7 @@ internal class ResolvedLabels(
         pagination = inner.pagination ?: pagination,
         previousPage = inner.previousPage ?: previousPage,
         nextPage = inner.nextPage ?: nextPage,
+        noMatches = inner.noMatches ?: noMatches,
     )
 
     companion object {
@@ -83,6 +86,7 @@ internal class ResolvedLabels(
             pagination = "Pagination",
             previousPage = "Previous page",
             nextPage = "Next page",
+            noMatches = "No matches",
         )
     }
 }

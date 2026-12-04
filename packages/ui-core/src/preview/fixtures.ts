@@ -85,6 +85,18 @@ export const TIME_ZONES = [
 
 export const CURRENCIES = [{ value: "eur", label: "Euro" }];
 
+/** The cities a combobox finds by typing; one has an accent that typing can leave out. */
+export const CITIES = [
+  { value: "berlin", label: "Berlin" },
+  { value: "busan", label: "Busan" },
+  { value: "lisbon", label: "Lisbon" },
+  { value: "melbourne", label: "Melbourne" },
+  { value: "osaka", label: "Osaka" },
+  { value: "sao-paulo", label: "São Paulo" },
+  { value: "seoul", label: "Seoul" },
+  { value: "toronto", label: "Toronto" },
+];
+
 /** The days a multiple select chooses reminders on. */
 export const WEEKDAYS = [
   { value: "mon", label: "Monday" },

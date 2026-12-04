@@ -503,9 +503,9 @@ fn menu_surface(
 
 /// One choice of a [`Select`]: the value it stands for, and what it shows.
 pub struct SelectOption {
-    value: SharedString,
-    label: SharedString,
-    description: Option<SharedString>,
+    pub(crate) value: SharedString,
+    pub(crate) label: SharedString,
+    pub(crate) description: Option<SharedString>,
 }
 
 impl SelectOption {

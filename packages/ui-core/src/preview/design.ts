@@ -104,6 +104,7 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     country: undefined,
     timeZone: undefined,
     reminderDays: ["mon", "thu"],
+    city: "lisbon",
     volume: 60,
     fontSize: 16,
     dueDate: "2026-03-10",

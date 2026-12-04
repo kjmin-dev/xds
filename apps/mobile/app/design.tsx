@@ -27,6 +27,7 @@ import {
   Checkbox,
   Chip,
   ChipBar,
+  Combobox,
   type ControlSize,
   CountBadge,
   DatePicker,
@@ -121,6 +122,18 @@ const PICTURE =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAn0lEQVR42mNITvuYkfY+N/1tUfrrsoyX1RnPGzKetmY+7sp82J91f3LW3RlZt+dm31yUfX15ztU1OVcYSFK9IecSA0mqt+ZeYCBJ9a7ccwwkqd6fd4aBJNVH8k4xkKT6ZN4JBpJUn80/xkCS6kv5RxhIUn294BADSarvFBxgIEn1w4J9DCSpfla4h4Ek1a8KdzGQpPp90Q4GklR/KdoGANKd6y5LxwwKAAAAAElFTkSuQmCC";
 /** Not a picture at all, to show an avatar whose picture fails. */
 const BROKEN_PICTURE = "data:image/png;base64,AAAA";
+
+// The cities the combobox finds by typing; one has an accent that typing can leave out.
+const CITIES = [
+  { value: "berlin", label: "Berlin" },
+  { value: "busan", label: "Busan" },
+  { value: "lisbon", label: "Lisbon" },
+  { value: "melbourne", label: "Melbourne" },
+  { value: "osaka", label: "Osaka" },
+  { value: "sao-paulo", label: "São Paulo" },
+  { value: "seoul", label: "Seoul" },
+  { value: "toronto", label: "Toronto" },
+];
 
 // The days the multiple select chooses reminders on.
 const WEEKDAYS = [
@@ -316,6 +329,7 @@ export default function Design() {
   const [zone, setZone] = useState<(typeof TIME_ZONES)[number]["value"]>("seoul");
   const [language, setLanguage] = useState<(typeof LANGUAGES)[number]["value"]>();
   const [reminderDays, setReminderDays] = useState<readonly string[]>(["mon", "thu"]);
+  const [city, setCity] = useState<string>("lisbon");
   // Fixed days, in months that are over: the calendars mark today, and a picture of them must
   // not change from one day to the next.
   const [due, setDue] = useState<IsoDate>("2026-03-10");
@@ -639,6 +653,14 @@ export default function Design() {
         multiple
         values={reminderDays}
         onValuesChange={setReminderDays}
+      />
+      <Combobox
+        label="City"
+        placeholder="Search cities"
+        description="Type a few letters to find it."
+        options={CITIES}
+        value={city}
+        onChange={setCity}
       />
       <Select label="Currency" options={CURRENCIES} value="krw" onChange={() => {}} disabled />
       <DatePicker

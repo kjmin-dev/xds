@@ -405,6 +405,78 @@ void main() {
     });
   }
 
+  test('a combobox offers the options that hold what was typed, those that '
+      'start with it first, without case or accents', () {
+    final cities = [
+      for (final city in ['Seoul', 'São Paulo', 'Busan', 'Lisbon', 'Osaka'])
+        SelectOption(value: city, label: city),
+    ];
+    List<String> labels(String query) => [
+      for (final option in matchOptions(cities, query)) option.label,
+    ];
+    expect(foldText('  São   Paulo '), 'sao paulo');
+    expect(labels(''), labels('   '));
+    expect(labels('').length, 5);
+    expect(labels('sa'), ['São Paulo', 'Busan', 'Osaka']);
+    expect(labels('SAO p'), ['São Paulo']);
+    expect(labels('tokyo'), isEmpty);
+  });
+
+  for (final input in Input.values) {
+    testWidgets('a combobox narrows its options to what was typed and chooses '
+        'the first (${input.name})', (tester) async {
+      String? chosen = 'lisbon';
+      await tester.pumpWidget(
+        _host(
+          w.StatefulBuilder(
+            builder: (context, refresh) => w.SizedBox(
+              width: 320,
+              child: Combobox<String>(
+                label: 'City',
+                options: const [
+                  SelectOption(value: 'busan', label: 'Busan'),
+                  SelectOption(value: 'lisbon', label: 'Lisbon'),
+                  SelectOption(value: 'osaka', label: 'Osaka'),
+                  SelectOption(value: 'sao-paulo', label: 'São Paulo'),
+                ],
+                value: chosen,
+                onChanged: (value) => refresh(() => chosen = value),
+              ),
+            ),
+          ),
+          input: input,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Lisbon'), findsOneWidget);
+      if (input == Input.touch) {
+        // The field opens a sheet with a search field that has the focus.
+        await tester.tap(find.text('Lisbon'));
+        await tester.pumpAndSettle();
+      }
+      await tester.enterText(find.byType(w.EditableText).last, 'sa');
+      await tester.pumpAndSettle();
+      expect(find.text('São Paulo'), findsOneWidget);
+      expect(find.text('Busan'), findsOneWidget);
+      // Only the closed field behind the sheet shows it.
+      expect(
+        find.text('Lisbon'),
+        input == Input.touch ? findsOneWidget : findsNothing,
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(chosen, 'sao-paulo');
+      // Nothing matches, and the list says so.
+      if (input == Input.touch) {
+        await tester.tap(find.text('São Paulo'));
+        await tester.pumpAndSettle();
+      }
+      await tester.enterText(find.byType(w.EditableText).last, 'tokyo');
+      await tester.pumpAndSettle();
+      expect(find.text('No matches'), findsOneWidget);
+    });
+  }
+
   testWidgets('drag and system back dismiss the owning sheet once', (
     tester,
   ) async {

@@ -19,6 +19,7 @@ const previewSections = <(String, String, List<String>)>[
       'Slider',
       'ProgressBar',
       'Select',
+      'Combobox',
       'DatePicker',
       'DateRangePicker',
     ],

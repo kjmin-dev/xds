@@ -501,6 +501,7 @@ pub struct TextField {
     max_length: Option<usize>,
     label_hidden: bool,
     pill: bool,
+    below: Option<AnyElement>,
 }
 
 impl TextField {
@@ -527,7 +528,15 @@ impl TextField {
             max_length: None,
             label_hidden: false,
             pill: false,
+            below: None,
         }
+    }
+
+    /// Laid right under the box, taking no room: where a list that opens from the field is
+    /// anchored, above the note.
+    pub(crate) fn below(mut self, element: impl IntoElement) -> Self {
+        self.below = Some(element.into_any_element());
+        self
     }
 
     /// Leaves the label to assistive technology and draws the box as a pill: what a search
@@ -794,7 +803,13 @@ impl TextField {
             .when(!self.label_hidden, |field| {
                 field.child(field_label(self.label, self.disabled, t, colors))
             })
-            .child(field_outline(invalid, radius, t, colors, frame))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .child(field_outline(invalid, radius, t, colors, frame))
+                    .children(self.below.map(|below| div().h_0().child(below))),
+            )
             .children(footer)
     }
 }

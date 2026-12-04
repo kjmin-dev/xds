@@ -29,6 +29,7 @@ export { default as Card, type CardProps } from "./Card.vue";
 export { default as Checkbox, type CheckboxProps } from "./Checkbox.vue";
 export { default as Chip, type ChipProps } from "./Chip.vue";
 export { default as ChipBar, type ChipBarProps } from "./ChipBar.vue";
+export { default as Combobox, type ComboboxProps } from "./Combobox.vue";
 export { default as CountBadge, type CountBadgeProps } from "./CountBadge.vue";
 export { default as DatePicker, type DatePickerProps, type IsoDate } from "./DatePicker.vue";
 export {

@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart' hide Icon;
 
 import 'fields.dart';
 import 'icon.dart';
+import 'labels.dart';
 import 'modals.dart';
 import 'pressable.dart';
 import 'theme.dart';
@@ -308,13 +309,17 @@ class _ChoiceRow extends StatelessWidget {
     this.selected = false,
     this.radio = false,
     this.checkbox = false,
+    this.highlighted = false,
     this.focusNode,
     required this.onPressed,
   });
   final String label;
   final String? description;
   final IconName? icon;
-  final bool danger, selected, radio, checkbox;
+
+  /// [highlighted] is the row the keys of a field that keeps the focus have reached, as a
+  /// Combobox's rows are.
+  final bool danger, selected, radio, checkbox, highlighted;
   final FocusNode? focusNode;
   final VoidCallback? onPressed;
   @override
@@ -355,7 +360,7 @@ class _ChoiceRow extends StatelessWidget {
             vertical: theme.space.s2,
           ),
           decoration: BoxDecoration(
-            color: pressed || hovered
+            color: pressed || hovered || highlighted
                 ? (danger
                       ? c.menuDangerBackgroundHover
                       : pressed
@@ -681,6 +686,395 @@ class _PointerMenuPopupState extends State<_PointerMenuPopup> {
           ),
           padding: EdgeInsets.all(theme.space.s1),
           child: SingleChildScrollView(child: widget.builder(context, _nodes)),
+        ),
+      ),
+    );
+  }
+}
+
+/// A field for choosing one option from a long list by typing part of its name. What is typed
+/// narrows the options to those whose label holds it, those that start with it first, as on the
+/// web.
+///
+/// With a pointer it is a text field: the matches open under it as you type, the first one
+/// highlighted, and the arrow keys move the highlight while the focus stays in the field. Enter
+/// or a press on an option calls [onChanged] and puts its label in the field; Escape closes the
+/// list, and leaving the field puts back the chosen option's label. On touch it looks like a
+/// [Select]: tapping it opens a [BottomSheet] titled with [label], with a search field that takes
+/// the focus over the options. When nothing matches, the list says so: [emptyLabel], or the
+/// `noMatches` of the closest [Labels].
+class Combobox<T> extends StatefulWidget {
+  const Combobox({
+    super.key,
+    required this.label,
+    required this.options,
+    this.value,
+    required this.onChanged,
+    this.placeholder,
+    this.description,
+    this.error,
+    this.emptyLabel,
+    this.disabled = false,
+    this.defaultOpen = false,
+  });
+  final String label;
+  final List<SelectOption<T>> options;
+  final T? value;
+  final ValueChanged<T> onChanged;
+  final String? placeholder, description, error, emptyLabel;
+  final bool disabled, defaultOpen;
+  @override
+  State<Combobox<T>> createState() => _ComboboxState<T>();
+}
+
+/// Text as a combobox compares it: in lower case, without accents and with runs of space as one.
+@visibleForTesting
+String foldText(String text) =>
+    _stripAccents(text).toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
+
+/// The options whose label holds [query], in their own order, those whose label starts with it
+/// first. With nothing typed, every option. The same as the web's (`matchOptions`).
+@visibleForTesting
+List<SelectOption<T>> matchOptions<T>(
+  List<SelectOption<T>> options,
+  String query,
+) {
+  final wanted = foldText(query);
+  if (wanted.isEmpty) return options;
+  final starting = <SelectOption<T>>[], holding = <SelectOption<T>>[];
+  for (final option in options) {
+    final label = foldText(option.label);
+    if (label.startsWith(wanted)) {
+      starting.add(option);
+    } else if (label.contains(wanted)) {
+      holding.add(option);
+    }
+  }
+  return [...starting, ...holding];
+}
+
+// Dart has no Unicode decomposition, so the letters with accents are mapped to theirs: those of
+// Latin-1 and Latin Extended-A, which are the ones the Latin scripts of the web's tests use.
+String _stripAccents(String text) {
+  final out = StringBuffer();
+  for (final rune in text.runes) {
+    final char = String.fromCharCode(rune);
+    final index = _accented.indexOf(char);
+    out.write(index < 0 ? char : _plain[index]);
+  }
+  return out.toString();
+}
+
+const _accented =
+    'ÀÁÂÃÄÅàáâãäåĀāĂăĄąÇçĆćĈĉĊċČčĎďĐđÈÉÊËèéêëĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħÌÍÎÏìíîïĨĩĪīĬĭĮįİıĴĵĶķĹĺĻļĽľĿŀŁłÑñŃńŅņŇňÒÓÔÕÖØòóôõöøŌōŎŏŐőŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧÙÚÛÜùúûüŨũŪūŬŭŮůŰűŲųŴŵÝýÿŶŷŸŹźŻżŽž';
+const _plain =
+    'AAAAAAaaaaaaAaAaAaCcCcCcCcCcDdDdEEEEeeeeEeEeEeEeEeGgGgGgGgHhHhIIIIiiiiIiIiIiIiIiJjKkLlLlLlLlLlNnNnNnNnOOOOOOooooooOoOoOoRrRrRrSsSsSsSsTtTtTtUUUUuuuuUuUuUuUuUuUuWwYyyYyYZzZzZz';
+
+class _ComboboxState<T> extends State<Combobox<T>> {
+  final _link = LayerLink();
+  final _overlay = OverlayPortalController();
+  final _tapGroup = Object();
+  bool _sheet = false;
+  bool _typing = false;
+  String _text = '';
+  String _query = '';
+  int? _highlighted;
+  double _width = 0;
+
+  bool get _pointer => AcmeTheme.of(context).input == Input.pointer;
+  String get _chosenLabel =>
+      widget.options
+          .where((option) => option.value == widget.value)
+          .map((option) => option.label)
+          .firstOrNull ??
+      '';
+  List<SelectOption<T>> get _shown =>
+      matchOptions(widget.options, _typing ? _text : _query);
+
+  /// The row Enter chooses: the one the keys reached, or the first match while typing.
+  int? get _active {
+    final shown = _shown;
+    if (_highlighted case final index?
+        when index < shown.length && !shown[index].disabled) {
+      return index;
+    }
+    if (!_typing) return null;
+    final first = shown.indexWhere((option) => !option.disabled);
+    return first < 0 ? null : first;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _text = _chosenLabel;
+    if (widget.defaultOpen && !widget.disabled) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _open();
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(Combobox<T> old) {
+    super.didUpdateWidget(old);
+    if (!_typing) _text = _chosenLabel;
+    if (widget.disabled && !old.disabled) _close();
+  }
+
+  void _open() {
+    if (widget.disabled) return;
+    if (_pointer) {
+      _overlay.show();
+      setState(() {});
+    } else {
+      setState(() => _sheet = true);
+    }
+  }
+
+  void _close() {
+    if (_overlay.isShowing) _overlay.hide();
+    setState(() {
+      _sheet = false;
+      _highlighted = null;
+      // The sheet opens on every option again.
+      _query = '';
+    });
+  }
+
+  void _restore() {
+    _close();
+    setState(() {
+      _typing = false;
+      _text = _chosenLabel;
+    });
+  }
+
+  void _choose(SelectOption<T> option) {
+    if (option.disabled) return;
+    widget.onChanged(option.value);
+    _close();
+    setState(() {
+      _typing = false;
+      _text = option.label;
+    });
+  }
+
+  void _move(int step) {
+    if (!_overlay.isShowing) {
+      _open();
+      return;
+    }
+    final shown = _shown;
+    final enabled = [
+      for (var i = 0; i < shown.length; i++)
+        if (!shown[i].disabled) i,
+    ];
+    if (enabled.isEmpty) return;
+    final current = enabled.indexOf(_active ?? -1);
+    final next = current < 0
+        ? (step > 0 ? enabled.first : enabled.last)
+        : enabled[(current + step) % enabled.length];
+    setState(() => _highlighted = next);
+  }
+
+  Widget _list(
+    BuildContext context, {
+    required bool compact,
+    int? highlighted,
+  }) {
+    final theme = AcmeTheme.of(context);
+    final shown = _shown;
+    if (shown.isEmpty) {
+      return Semantics(
+        liveRegion: true,
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: theme.space.s3,
+            vertical: theme.space.s2,
+          ),
+          child: Text(
+            widget.emptyLabel ?? Labels.of(context).noMatches,
+            style: theme.text(
+              theme.typography.detail,
+              theme.colors.textSecondary,
+            ),
+          ),
+        ),
+      );
+    }
+    return Semantics(
+      container: true,
+      role: SemanticsRole.menu,
+      label: widget.label,
+      explicitChildNodes: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < shown.length; i++)
+            _ChoiceRow(
+              label: shown[i].label,
+              description: shown[i].description,
+              radio: true,
+              selected: shown[i].value == widget.value,
+              highlighted: i == highlighted,
+              onPressed: shown[i].disabled ? null : () => _choose(shown[i]),
+            ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = AcmeTheme.of(context), c = theme.colors;
+    if (!_pointer) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ChoiceField(
+            label: widget.label,
+            value: widget.value == null ? null : _chosenLabel,
+            placeholder: widget.placeholder,
+            description: widget.description,
+            error: widget.error,
+            icon: IconName.chevronsUpDown,
+            open: _sheet,
+            disabled: widget.disabled,
+            onPressed: _open,
+          ),
+          BottomSheet(
+            open: _sheet && !widget.disabled,
+            title: widget.label,
+            onClose: _close,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: theme.space.s3,
+              children: [
+                FieldInput(
+                  label: widget.label,
+                  value: _query,
+                  onChanged: (text) => setState(() => _query = text),
+                  onSubmit: (_) {
+                    final first = _shown.where((option) => !option.disabled);
+                    if (first.isNotEmpty) _choose(first.first);
+                  },
+                  placeholder: widget.placeholder,
+                  search: true,
+                  rows: 1,
+                  disabled: false,
+                  // Not for an image of it: there is no keyboard to bring up.
+                  autofocus: !widget.defaultOpen,
+                  leading: const Icon(IconName.search, size: IconSize.sm),
+                ),
+                _list(context, compact: false),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+    final showing = _overlay.isShowing;
+    return TapRegion(
+      groupId: _tapGroup,
+      onTapOutside: (_) {
+        if (_overlay.isShowing) _close();
+      },
+      child: FieldFrame(
+        label: widget.label,
+        description: widget.description,
+        error: widget.error,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            _width = constraints.maxWidth;
+            return CompositedTransformTarget(
+              link: _link,
+              child: OverlayPortal(
+                controller: _overlay,
+                overlayChildBuilder: (context) => CompositedTransformFollower(
+                  link: _link,
+                  targetAnchor: Alignment.bottomLeft,
+                  offset: Offset(0, theme.space.s1),
+                  showWhenUnlinked: false,
+                  child: Align(
+                    alignment: AlignmentDirectional.topStart,
+                    child: TapRegion(
+                      groupId: _tapGroup,
+                      child: Container(
+                        width: _width,
+                        constraints: BoxConstraints(
+                          maxHeight:
+                              theme.sizes.listRowCompact * 8 + theme.space.s2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: c.menuBackground,
+                          border: Border.all(
+                            color: c.menuBorder,
+                            width: theme.border.widthThin,
+                          ),
+                          borderRadius: BorderRadius.circular(theme.radius.md),
+                          boxShadow: [theme.shadow.overlay.toBoxShadow()],
+                        ),
+                        padding: EdgeInsets.all(theme.space.s1),
+                        child: SingleChildScrollView(
+                          child: _list(
+                            context,
+                            compact: true,
+                            highlighted: _active,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                child: CallbackShortcuts(
+                  bindings: {
+                    const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+                        _move(1),
+                    const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+                        _move(-1),
+                    const SingleActivator(LogicalKeyboardKey.escape): () {
+                      if (_overlay.isShowing) _close();
+                    },
+                  },
+                  child: Semantics(
+                    expanded: showing,
+                    value: _chosenLabel.isEmpty ? null : _chosenLabel,
+                    child: FieldInput(
+                      label: widget.label,
+                      value: _text,
+                      onChanged: (text) {
+                        setState(() {
+                          _text = text;
+                          _typing = true;
+                          _highlighted = null;
+                        });
+                        if (!_overlay.isShowing) _open();
+                      },
+                      onSubmit: (_) {
+                        if (_active case final index?) _choose(_shown[index]);
+                      },
+                      onFocusChanged: (focused) {
+                        if (!focused) _restore();
+                      },
+                      placeholder: widget.placeholder,
+                      error: widget.error,
+                      description: widget.description,
+                      rows: 1,
+                      disabled: widget.disabled,
+                      trailing: Icon(
+                        IconName.chevronsUpDown,
+                        size: IconSize.sm,
+                        color: c.fieldPlaceholder,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
         ),
       ),
     );

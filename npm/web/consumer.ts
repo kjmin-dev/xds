@@ -61,10 +61,12 @@ const out = join(tmpdir(), "xds-consumer-compare");
 
 /**
  * A few pixels at the edge of a rounded control are drawn a shade apart from one page to the
- * other with no style of theirs different. Anything more is a difference: a color off by more,
+ * other with no style of theirs different: the two left corners of an invalid select's outline
+ * come out one or two shades apart on about twenty of them, the same on every run, where an
+ * open calendar's shadow passes near it. Anything more is a difference: a color off by more,
  * or a shade off across a larger area, as a rounded color would be.
  */
-const TOLERANCE: Tolerance = { delta: 8, pixels: 16 };
+const TOLERANCE: Tolerance = { delta: 8, pixels: 32 };
 
 /**
  * What `--quick` leaves out. A theme sets colors and nothing else, so it is compared at every

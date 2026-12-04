@@ -8,6 +8,7 @@ import type { ThumbnailRatio } from "../thumbnail.ts";
 import { queueToast } from "../toast-queue.ts";
 import {
   BROKEN,
+  CITIES,
   COUNTRIES,
   CURRENCIES,
   DAY,
@@ -350,6 +351,13 @@ export const controls = () => [
       values: (state) => state.reminderDays,
       onValuesChange: (_, values) => ({ reminderDays: values }),
       description: "Choose as many as you like.",
+    }),
+    ui.Combobox({
+      label: "City",
+      placeholder: "Search cities",
+      options: CITIES,
+      ...bind("city"),
+      description: "Type a few letters to find it.",
     }),
     ui.Select({
       label: "Currency",

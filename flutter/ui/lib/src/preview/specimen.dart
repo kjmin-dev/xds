@@ -38,6 +38,7 @@ class _ComponentSpecimenState extends State<ComponentSpecimen> {
   bool dismissed = false;
   List<QueuedToast> queued = const [];
   Set<String> reminderDays = {'mon', 'thu'};
+  String city = 'lisbon';
   int archived = 0;
 
   static const choices = [
@@ -341,6 +342,26 @@ class _ComponentSpecimenState extends State<ComponentSpecimen> {
             value: selection,
             onChanged: choose,
             disabled: true,
+          ),
+        ]);
+      case 'Combobox':
+        return column([
+          Combobox<String>(
+            label: 'City',
+            placeholder: 'Search cities',
+            description: 'Type a few letters to find it.',
+            options: const [
+              SelectOption(value: 'berlin', label: 'Berlin'),
+              SelectOption(value: 'busan', label: 'Busan'),
+              SelectOption(value: 'lisbon', label: 'Lisbon'),
+              SelectOption(value: 'melbourne', label: 'Melbourne'),
+              SelectOption(value: 'osaka', label: 'Osaka'),
+              SelectOption(value: 'sao-paulo', label: 'São Paulo'),
+              SelectOption(value: 'seoul', label: 'Seoul'),
+              SelectOption(value: 'toronto', label: 'Toronto'),
+            ],
+            value: city,
+            onChanged: (next) => setState(() => city = next),
           ),
         ]);
       case 'DatePicker':

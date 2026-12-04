@@ -189,6 +189,7 @@ export {
   segmentedControlOptionClass,
   segmentedControlSegmentClass,
 } from "./segmented-control.ts";
+export { COMBOBOX_PARTS, type ComboboxBaseProps, foldText, matchOptions } from "./combobox.ts";
 export {
   orderedValues,
   type SelectBaseProps,

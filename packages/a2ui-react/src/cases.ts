@@ -672,6 +672,46 @@ export const CASES: readonly Case[] = [
     data: { "/reminders/days": ["tue", "thu"] },
   },
   {
+    name: "destination",
+    title: "A combobox",
+    description:
+      "A combobox with its value bound: the person types part of a city's name, without its accent, and Enter chooses the first match, which an action then sends.",
+    messages: [
+      surface("destination", { trip: { city: "lisbon" } }),
+      components("destination", [
+        column("root", ["city", "book"]),
+        {
+          id: "city",
+          component: "Combobox",
+          label: "City",
+          value: path("/trip/city"),
+          options: [
+            { value: "busan", label: "Busan" },
+            { value: "lisbon", label: "Lisbon" },
+            { value: "osaka", label: "Osaka" },
+            { value: "sao-paulo", label: "São Paulo" },
+          ],
+        },
+        {
+          id: "book",
+          component: "Button",
+          label: "Book",
+          onPress: event("book", { city: path("/trip/city") }),
+        },
+      ]),
+    ],
+    screen: [{ role: "combobox", name: "City", value: "Lisbon", expanded: false }],
+    steps: [
+      { fill: { role: "combobox", name: "City" }, text: "sao" },
+      { see: { role: "option", name: "São Paulo" } },
+      { press: "Enter" },
+      { click: { role: "button", name: "Book" } },
+    ],
+    after: [{ role: "combobox", name: "City", value: "São Paulo", expanded: false }],
+    actions: [{ name: "book", context: { city: "sao-paulo" } }],
+    data: { "/trip/city": "sao-paulo" },
+  },
+  {
     name: "library",
     title: "A list from the data model",
     description:

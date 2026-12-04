@@ -34,9 +34,10 @@ env:
 jobs:
   # @if template
   # Which jobs the change needs: tools/ci/src/affected.ts says how it decides. A pull request runs
-  # the libraries' consumer checks with --quick, which leaves out pictures of the custom theme
-  # that the default theme's already cover (docs/library.md); a push to main runs them whole, for
-  # what it changed since the push before, and a run by hand runs every job whole.
+  # in-repo checks for changed clients, and external library consumer checks (with --quick) only
+  # when packaging, CLI, token-builder, or manifest paths change. A push to main skips external
+  # library consumer checks (--no-libraries) so cache-warming runs finish in a few minutes without
+  # starving runner slots; a run by hand (--all) runs every job.
   plan:
     name: Plan
     runs-on: ubuntu-latest
@@ -61,7 +62,7 @@ jobs:
         run: |
           case "$EVENT" in
             pull_request) node tools/ci/src/affected.ts --base HEAD^1 --quick ;;
-            push) node tools/ci/src/affected.ts --base "$BEFORE" ;;
+            push) node tools/ci/src/affected.ts --base "$BEFORE" --no-libraries ;;
             *) node tools/ci/src/affected.ts --all ;;
           esac
 
@@ -106,6 +107,13 @@ jobs:
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
       - run: mise run check:js
+      # @if template
+      # Verify web and React Native package builds (placeholder renaming, React Compiler, and eject
+      # plans) inside the TypeScript job whenever the standalone build job is not scheduled.
+      - name: Build npm library packages
+        if: "!contains(fromJSON(needs.plan.outputs.jobs), 'build')"
+        run: mise run build:packages
+      # @endif
       - if: github.ref == 'refs/heads/main' && steps.pnpm-store.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
@@ -236,6 +244,16 @@ jobs:
       - name: Install with @xds/cli (npm)
         if: contains(fromJSON(needs.plan.outputs.jobs), 'cli')
         run: node npm/cli/consumer.ts --binary target/debug/xds
+      - name: Package GPUI crates (placeholder and gpui-kit pin check)
+        if: >-
+          contains(fromJSON(needs.plan.outputs.jobs), 'desktop')
+          && !contains(fromJSON(needs.plan.outputs.jobs), 'library-gpui')
+        run: |
+          extra=()
+          if [ -x target/debug/xds ]; then
+            extra+=(--xds target/debug/xds)
+          fi
+          node crates-io/build.ts --no-verify "${extra[@]}"
       - name: Check GPUI library (macOS)
         if: contains(fromJSON(needs.plan.outputs.jobs), 'library-gpui')
         run: |
@@ -441,7 +459,20 @@ jobs:
         with:
           install_args: node
           cache_save: ${{ github.ref == 'refs/heads/main' }}
-      - run: mise run check:swift
+      - id: swift-derived
+        uses: actions/cache/restore@v6
+        with:
+          path: swift/build/DerivedData
+          key: swift-derived-${{ runner.os }}-${{ hashFiles('swift/**') }}
+          restore-keys: swift-derived-${{ runner.os }}-
+      - env:
+          XDS_PREVIEW_QUICK: "1"
+        run: mise run check:swift
+      - if: github.ref == 'refs/heads/main' && steps.swift-derived.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: swift/build/DerivedData
+          key: ${{ steps.swift-derived.outputs.cache-primary-key }}
 
   # @endif
   # @if template

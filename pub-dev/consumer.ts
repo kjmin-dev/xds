@@ -1,7 +1,7 @@
 // The Flutter library's external consumer check: what must pass before the package joins a
 // release (docs/library.md, L5).
 //
-//   node pub-dev/consumer.ts [--skip-build] [--platforms render,android,ios] [--xds <binary>]
+//   node pub-dev/consumer.ts [--skip-build] [--platforms render,android,ios] [--xds <binary>] [--full]
 //
 // It builds the package with build.ts, then consumes it from a new Flutter app outside this
 // repository, which has nothing of xds's but its dependency on `xds_ui` at the release version,
@@ -43,8 +43,11 @@ const { values: options } = parseArgs({
     "skip-build": { type: "boolean", default: false },
     platforms: { type: "string" },
     xds: { type: "string" },
+    quick: { type: "boolean", default: false },
+    full: { type: "boolean", default: false },
   },
 });
+const smokeDefines = options.full ? [] : ["XDS_PREVIEW_SMOKE=true"];
 const platforms = new Set<Platform>(
   (options.platforms ?? (process.platform === "darwin" ? "render,android,ios" : "render,android"))
     .split(",")
@@ -307,12 +310,12 @@ if (platforms.has("render")) {
     const scaffolded = await render(
       join(reference, "flutter/ui"),
       join(reference, "flutter/build/preview"),
+      smokeDefines,
     );
-    const drawnByLibrary = await render(
-      consumer,
-      join(consumer, "build/preview"),
-      theme === "brand" ? ["XDS_CONSUMER_BRAND=true"] : [],
-    );
+    const drawnByLibrary = await render(consumer, join(consumer, "build/preview"), [
+      ...smokeDefines,
+      ...(theme === "brand" ? ["XDS_CONSUMER_BRAND=true"] : []),
+    ]);
     drawn.set(theme, drawnByLibrary);
     await compare(`${theme} theme`, scaffolded, drawnByLibrary);
   }

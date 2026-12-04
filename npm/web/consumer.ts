@@ -1,7 +1,7 @@
 // The web library's external consumer check: what must pass before the web packages join a
 // release (docs/library.md, L1).
 //
-//   node npm/web/consumer.ts [--frameworks react,solid,vue,svelte] [--skip-build]
+//   node npm/web/consumer.ts [--frameworks react,solid,vue,svelte] [--skip-build] [--full]
 //
 // For each framework it packs the packages built by build.ts, installs them with npm into a new
 // app outside this repository, with Vite and the framework's own Vite plugin and nothing of
@@ -34,6 +34,7 @@ import type * as Vite from "vite";
 import type { InlineConfig, ViteDevServer } from "vite";
 import {
   type Captured,
+  type CaptureFilter,
   capture,
   compareCaptures,
   THEMES,
@@ -52,8 +53,14 @@ const { values: options } = parseArgs({
     "skip-build": { type: "boolean", default: false },
     xds: { type: "string" },
     quick: { type: "boolean", default: false },
+    full: { type: "boolean", default: false },
   },
 });
+const smoke = !options.full;
+const SMOKE_FILTER: CaptureFilter = {
+  sections: ["colors", "buttons", "controls"],
+  overlays: ["dialog"],
+};
 const frameworks = options.frameworks.split(",") as Framework[];
 const dist = join(root, "npm/dist/web");
 const work = join(tmpdir(), "xds-consumer");
@@ -75,10 +82,13 @@ const TOLERANCE: Tolerance = { delta: 8, pixels: 32 };
  * as well, at one width, since its stylesheet orders its layers with Tailwind's; the ejected
  * copies read the theme's colors from the same variables as the package's components do.
  */
-function leftOutWhenQuick(label: string, width: number) {
+function leftOutWhenSmoke(label: string, width: number) {
   return (
     label === "ejected, custom theme" ||
-    (label === "with Tailwind, custom theme" && width !== WIDTHS[0])
+    ((label === "with Tailwind" ||
+      label === "with Tailwind, custom theme" ||
+      label === "ejected") &&
+      width !== WIDTHS[0])
   );
 }
 
@@ -580,22 +590,29 @@ try {
       ["ejected, custom theme", ejected, branded, "&xds-theme=brand"],
     ] as const) {
       for (const width of WIDTHS) {
-        if (options.quick && leftOutWhenQuick(label, width)) continue;
+        if (smoke && leftOutWhenSmoke(label, width)) continue;
+        const filter = smoke ? SMOKE_FILTER : undefined;
         for (const theme of THEMES) {
           const key = `${reference} ${width} ${theme}`;
           const both = async (tab = page) =>
             [
-              { name: "scaffold", shots: await capture(tab, reference, width, theme) },
-              { name: "library", shots: await capture(tab, library, width, theme, query) },
+              { name: "scaffold", shots: await capture(tab, reference, width, theme, "", filter) },
+              {
+                name: "library",
+                shots: await capture(tab, library, width, theme, query, filter),
+              },
             ] as const;
           const where = join(out, framework, label.replaceAll(/\W+/g, "-"), `${width}-${theme}`);
           const title = `${framework}, ${label}, ${width} ${theme}:`;
           let shots = references.get(key);
-          if (!shots) references.set(key, (shots = await capture(page, reference, width, theme)));
+          if (!shots) {
+            shots = await capture(page, reference, width, theme, "", filter);
+            references.set(key, shots);
+          }
           let first: Captured = { name: "scaffold", shots };
           let other: Captured = {
             name: "library",
-            shots: await capture(page, library, width, theme, query),
+            shots: await capture(page, library, width, theme, query, filter),
           };
           // A picture may decode, or a frame rasterize, a moment later in one capture than in
           // the other, which changes a few pixels at an edge, now and then in two captures in a

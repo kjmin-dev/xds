@@ -2,7 +2,7 @@
 //! time, and the preview with each overlay open, in both color modes.
 //!
 //! ```text
-//! cargo run --package acme-ui --example render_preview -- <directory> [--pages <n>] [--more-contrast] [--rtl]
+//! cargo run --package acme-ui --example render_preview -- <directory> [--pages <n>] [--smoke] [--more-contrast] [--rtl]
 //! ```
 //!
 //! The pictures are `page-<n>-<mode>.png` and `<overlay>-<mode>.png`. `--pages <n>` draws the
@@ -45,7 +45,9 @@ const FRAME: Duration = Duration::from_millis(128);
 const FRAMES: usize = 8;
 
 fn usage() -> ! {
-    eprintln!("usage: render_preview <directory> [--pages <n>] [--more-contrast] [--rtl]");
+    eprintln!(
+        "usage: render_preview <directory> [--pages <n>] [--smoke] [--more-contrast] [--rtl]"
+    );
     std::process::exit(2);
 }
 
@@ -55,6 +57,7 @@ fn main() {
         usage();
     };
     let mut most_pages = usize::MAX;
+    let mut smoke = false;
     let mut contrast = acme_tokens::Contrast::Standard;
     // Left to right unless asked, whatever the language of the machine that draws it, so that
     // two machines draw the same pictures.
@@ -66,6 +69,10 @@ fn main() {
                     .next()
                     .and_then(|pages| pages.parse().ok())
                     .unwrap_or_else(|| usage());
+            }
+            "--smoke" => {
+                smoke = true;
+                most_pages = 1;
             }
             "--more-contrast" => contrast = acme_tokens::Contrast::More,
             "--rtl" => direction = Direction::Rtl,
@@ -111,7 +118,12 @@ fn main() {
         }
         close(&mut cx, window);
 
-        for overlay in PreviewOverlay::ALL {
+        let overlays: &[PreviewOverlay] = if smoke {
+            &[PreviewOverlay::Dialog, PreviewOverlay::Select]
+        } else {
+            &PreviewOverlay::ALL
+        };
+        for &overlay in overlays {
             let (window, _) = open(&mut cx, 0.0, Some(overlay));
             settle(&mut cx, window);
             save(&mut cx, window, &out, &format!("{}-{name}", overlay.name()));

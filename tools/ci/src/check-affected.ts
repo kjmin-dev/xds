@@ -462,7 +462,7 @@ if (import.meta.main) {
       typeof plan
     >[1];
     const files = changed ?? [];
-    const planned = plan(changed ?? "all", template);
+    const planned = plan(changed ?? "all", template, { clientLibraries: values.libraries });
     const tasks = localTasks(planned, files, {
       libraries: values.libraries,
       fastJs: values["fast-js"],

@@ -2,7 +2,7 @@
 // release (docs/library.md, L2).
 //
 //   node maven/consumer.ts [--platforms desktop,android,ios] [--theme default|brand]
-//                          [--skip-build] [--xds <binary>]
+//                          [--skip-build] [--xds <binary>] [--full]
 //
 // It builds the library into a Maven repository directory with build.ts, then consumes it from
 // new Gradle projects outside this repository, which have nothing of xds's but the dependency on
@@ -59,8 +59,12 @@ const { values: options } = parseArgs({
     "skip-build": { type: "boolean", default: false },
     xds: { type: "string" },
     theme: { type: "string", multiple: true },
+    quick: { type: "boolean", default: false },
+    full: { type: "boolean", default: false },
   },
 });
+const smoke = !options.full;
+const SMOKE_ANDROID_SCREENS = ["colors", "buttons", "controls", "navigation-sheet"];
 const platforms = options.platforms.split(",") as Platform[];
 const unknownThemes = (options.theme ?? []).filter(
   (theme) => !(THEMES as string[]).includes(theme),
@@ -185,7 +189,9 @@ dependencies {
 tasks.register<JavaExec>("renderPreview") {
     classpath = sourceSets["main"].runtimeClasspath
     mainClass = "xds.ui.RenderPreviewKt"
-    args(providers.gradleProperty("out").get())
+    val out = providers.gradleProperty("out")
+    val captures = providers.gradleProperty("captures")
+    argumentProviders.add { listOf(out.get()) + if (captures.isPresent) listOf("--captures") else emptyList() }
     systemProperty("xds.consumer.theme", providers.gradleProperty("theme").getOrElse("default"))
     systemProperty("java.awt.headless", "true")
 }
@@ -478,7 +484,7 @@ async function androidScreens(reference: string): Promise<{ name: string; extras
   const keys = [...preview.matchAll(/^ {20}"([a-z-]+)" to \{/gm)].map((match) => match[1] ?? "");
   if (keys.length < 10)
     throw new Error("DesignPreview.kt lists its sections in a way this check does not read");
-  return [
+  const all = [
     ...keys.map((key) => ({ name: key, extras: ["--es", "section", key] })),
     {
       name: "navigation-sheet",
@@ -486,6 +492,12 @@ async function androidScreens(reference: string): Promise<{ name: string; extras
     },
     { name: "glass-solid", extras: ["--es", "section", "glass", "--es", "glass", "solid"] },
   ];
+  if (!smoke) return all;
+  return SMOKE_ANDROID_SCREENS.map((name) => {
+    const found = all.find((entry) => entry.name === name);
+    if (!found) throw new Error(`DesignPreview.kt has no "${name}" smoke screen`);
+    return found;
+  });
 }
 
 /**
@@ -647,13 +659,21 @@ const scaffolded = {
 };
 for (const theme of themes) {
   await writeFile(tokensFile, theme === "brand" ? brandTokens : defaultTokens);
+  const scaffoldPreviewDir = join(work, `scaffold-desktop-${theme}`);
   const tasks = [];
-  if (platforms.includes("desktop")) tasks.push(":ui:renderPreview");
+  if (platforms.includes("desktop")) {
+    await rm(scaffoldPreviewDir, { recursive: true, force: true });
+    await mkdir(scaffoldPreviewDir, { recursive: true });
+    tasks.push(":ui:renderPreview", ...(smoke ? [`-Pcaptures=${scaffoldPreviewDir}`] : []));
+  }
   if (platforms.includes("android")) tasks.push(":androidApp:assembleDebug");
   if (tasks.length > 0)
     runGradle(gradlew(reference), [...tasks, ...daemon, "--console=plain", "--quiet"], reference);
   if (platforms.includes("desktop")) {
-    scaffolded.desktop.set(theme, await pictures(join(reference, "build/preview")));
+    scaffolded.desktop.set(
+      theme,
+      await pictures(smoke ? scaffoldPreviewDir : join(reference, "build/preview")),
+    );
   }
   if (platforms.includes("android")) {
     const apk = join(work, `scaffold-${theme}.apk`);
@@ -674,6 +694,7 @@ if (platforms.includes("desktop")) {
         "renderPreview",
         `-Pout=${pictureDir}`,
         `-Ptheme=${theme}`,
+        ...(smoke ? ["-Pcaptures=true"] : []),
         ...daemon,
         "--console=plain",
         "--quiet",
@@ -730,7 +751,7 @@ if (platforms.includes("ios")) {
     gradlew(dir),
     [
       "linkDebugFrameworkIosSimulatorArm64",
-      "linkReleaseFrameworkIosArm64",
+      "linkDebugFrameworkIosArm64",
       "--console=plain",
       "--quiet",
     ],

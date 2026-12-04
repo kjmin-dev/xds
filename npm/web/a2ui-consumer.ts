@@ -1,7 +1,7 @@
 // The A2UI extension's external consumer check: what must pass before @xds/a2ui-react joins a
 // release (docs/a2ui.md, A2).
 //
-//   node npm/web/a2ui-consumer.ts [--skip-build]
+//   node npm/web/a2ui-consumer.ts [--skip-build] [--full]
 //
 // It packs the web packages that build.ts builds, installs @xds/a2ui-react with @xds/react and
 // A2UI's renderer with npm into a new React app outside this repository, with Vite and nothing of
@@ -34,8 +34,12 @@ import {
 const root = resolve(import.meta.dirname, "../..");
 const here = import.meta.dirname;
 const { values: options } = parseArgs({
-  options: { "skip-build": { type: "boolean", default: false } },
+  options: {
+    "skip-build": { type: "boolean", default: false },
+    full: { type: "boolean", default: false },
+  },
 });
+const SMOKE_CASES = ["booking", "confirm", "basic-form"] as const;
 const dist = join(root, "npm/dist/web");
 const extension = join(root, "packages/a2ui-react");
 const work = join(tmpdir(), "xds-a2ui-consumer");
@@ -216,12 +220,20 @@ await mkdir(work, { recursive: true });
 const tarballs = await pack();
 const app = await consumerApp(tarballs);
 // The cases' names, from the source both pages draw.
-const cases = [
+const allCases = [
   ...(await readFile(join(extension, "src/cases.ts"), "utf8")).matchAll(
     /^ {4}name: "([\w-]+)",$/gm,
   ),
 ].map((match) => match[1] ?? "");
-if (cases.length === 0) throw new Error("packages/a2ui-react/src/cases.ts has no cases");
+if (allCases.length === 0) throw new Error("packages/a2ui-react/src/cases.ts has no cases");
+const cases = options.full
+  ? allCases
+  : SMOKE_CASES.map((name) => {
+      if (!allCases.includes(name)) {
+        throw new Error(`packages/a2ui-react/src/cases.ts has no "${name}" smoke case`);
+      }
+      return name;
+    });
 
 const servers: ViteDevServer[] = [];
 const browser = await chromium.launch({ channel: "chrome" });

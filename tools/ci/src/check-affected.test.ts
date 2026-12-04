@@ -47,7 +47,7 @@ test("localTasks adds workflow lint only when workflow files change", () => {
 
 test("localTasks includes scoped consumer checks when libraries is enabled", () => {
   const files = ["packages/ui-vue/src/Button.vue"];
-  const planned = plan(files, template);
+  const planned = plan(files, template, { clientLibraries: true });
   const items = localTasks(planned, files, { libraries: true, quick: true });
   const web = items.find((item) => item.task === "check:library-web");
   assert.deepEqual(web?.args, ["--frameworks", "vue", "--quick"]);
@@ -55,7 +55,7 @@ test("localTasks includes scoped consumer checks when libraries is enabled", () 
 
 test("localTasks skips macOS-only GPUI tasks off macOS", () => {
   const files = ["crates/acme-ui/src/button.rs"];
-  const planned = plan(files, template);
+  const planned = plan(files, template, { clientLibraries: true });
   const linux = localTasks(planned, files, { libraries: true, platform: "linux" }).map(
     (item) => item.task,
   );
@@ -68,7 +68,7 @@ test("localTasks skips macOS-only GPUI tasks off macOS", () => {
 
 test("localTasks skips macOS-only SwiftUI tasks off macOS", () => {
   const files = ["swift/ui/Sources/AcmeUI/Components/Button.swift"];
-  const planned = plan(files, template);
+  const planned = plan(files, template, { clientLibraries: true });
   const linux = localTasks(planned, files, { libraries: true, platform: "linux" }).map(
     (item) => item.task,
   );

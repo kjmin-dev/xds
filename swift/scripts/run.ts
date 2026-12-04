@@ -59,6 +59,7 @@ if (import.meta.main) {
   const scheme = process.env.XDS_SWIFT_SCHEME ?? "AcmeUI-Package";
   const appProject = process.env.XDS_SWIFT_APP_PROJECT ?? "AcmeApp.xcodeproj";
   const appScheme = process.env.XDS_SWIFT_APP_SCHEME ?? "AcmeApp";
+  const derived = process.env.XDS_SWIFT_DERIVED_DATA ?? join(swiftDir, "build/DerivedData");
 
   const hostArch = hostSimulatorArch();
 
@@ -73,6 +74,8 @@ if (import.meta.main) {
         scheme,
         "-destination",
         simulatorDestination(udid),
+        "-derivedDataPath",
+        derived,
         "-only-testing:AcmeUITests",
         "-parallel-testing-enabled",
         "NO",
@@ -82,6 +85,7 @@ if (import.meta.main) {
       ],
       uiDir,
     );
+    rmSync(join(derived, "Logs"), { recursive: true, force: true });
   } else if (mode === "render") {
     const udid = pickSimulator();
     const out = process.env.XDS_PREVIEW_OUT ?? join(swiftDir, "build/preview");
@@ -93,6 +97,8 @@ if (import.meta.main) {
         scheme,
         "-destination",
         simulatorDestination(udid),
+        "-derivedDataPath",
+        derived,
         "-only-testing:AcmeUIRenderTests",
         "-parallel-testing-enabled",
         "NO",
@@ -108,6 +114,7 @@ if (import.meta.main) {
           : {}),
       },
     );
+    rmSync(join(derived, "Logs"), { recursive: true, force: true });
   } else if (mode === "build") {
     runXcodebuild(
       [
@@ -118,7 +125,10 @@ if (import.meta.main) {
         appScheme,
         "-destination",
         "generic/platform=iOS Simulator",
+        "-derivedDataPath",
+        derived,
         "CODE_SIGNING_ALLOWED=NO",
+        "ENABLE_TESTABILITY=YES",
         `ARCHS=${hostArch}`,
         "ONLY_ACTIVE_ARCH=YES",
         "-quiet",
@@ -126,25 +136,11 @@ if (import.meta.main) {
       appDir,
     );
   } else if (mode === "check") {
-    // Build the sample app first without simulator contention, then run both unit/contract tests
-    // and preview rendering in one xcodebuild test session so XCTest launches only once.
+    // Run unit/contract tests and preview rendering first in one XCTest session, then build the
+    // sample app against the exact same simulator destination, testability setting, and
+    // DerivedData directory so AcmeUI and AcmeUIPreview compile once instead of twice.
     const udid = pickSimulator();
-    runXcodebuild(
-      [
-        "build",
-        "-project",
-        appProject,
-        "-scheme",
-        appScheme,
-        "-destination",
-        "generic/platform=iOS Simulator",
-        "CODE_SIGNING_ALLOWED=NO",
-        `ARCHS=${hostArch}`,
-        "ONLY_ACTIVE_ARCH=YES",
-        "-quiet",
-      ],
-      appDir,
-    );
+    const destination = simulatorDestination(udid);
     const out = process.env.XDS_PREVIEW_OUT ?? join(swiftDir, "build/preview");
     rmSync(out, { recursive: true, force: true });
     runXcodebuild(
@@ -153,7 +149,9 @@ if (import.meta.main) {
         "-scheme",
         scheme,
         "-destination",
-        simulatorDestination(udid),
+        destination,
+        "-derivedDataPath",
+        derived,
         "-only-testing:AcmeUITests",
         "-only-testing:AcmeUIRenderTests",
         "-parallel-testing-enabled",
@@ -170,11 +168,31 @@ if (import.meta.main) {
           : {}),
       },
     );
+    runXcodebuild(
+      [
+        "build",
+        "-project",
+        appProject,
+        "-scheme",
+        appScheme,
+        "-destination",
+        destination,
+        "-derivedDataPath",
+        derived,
+        "CODE_SIGNING_ALLOWED=NO",
+        "ENABLE_TESTABILITY=YES",
+        `ARCHS=${hostArch}`,
+        "ONLY_ACTIVE_ARCH=YES",
+        "-quiet",
+      ],
+      appDir,
+    );
+    // Drop multi-megabyte XCTest .xcresult bundles so CI DerivedData caches stay compact.
+    rmSync(join(derived, "Logs"), { recursive: true, force: true });
   } else if (mode === "ios") {
     const udid = pickSimulator();
     execFileSync("xcrun", ["simctl", "boot", udid], { stdio: "ignore" });
     execFileSync("open", ["-a", "Simulator"], { stdio: "ignore" });
-    const derived = join(swiftDir, "build/DerivedData");
     runXcodebuild(
       [
         "build",

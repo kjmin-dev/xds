@@ -194,6 +194,8 @@ jobs:
     if: contains(fromJSON(needs.plan.outputs.jobs), 'desktop')
     # @endif
     runs-on: macos-latest
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -421,12 +423,19 @@ jobs:
       - run: mise run check:docs
 
   # The Rust job tests xds on Linux. It ships for macOS and Windows as well, where paths and the
-  # terminal differ.
+  # terminal differ. Runs after desktop when both are planned so the three fast macOS jobs
+  # (desktop -> cli -> library-gpui) share one macOS lane while swift and library-swift run in
+  # parallel, keeping peak macOS demand at three runners with no wall-clock penalty.
   cli:
     name: CLI (${{ matrix.os }})
-    needs: plan
-    if: contains(fromJSON(needs.plan.outputs.jobs), 'cli')
+    needs: [plan, desktop]
+    if: >-
+      !cancelled() && needs.plan.result == 'success'
+      && needs.desktop.result != 'cancelled'
+      && contains(fromJSON(needs.plan.outputs.jobs), 'cli')
     runs-on: ${{ matrix.os }}
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
     strategy:
       fail-fast: false
       matrix:
@@ -438,8 +447,11 @@ jobs:
         with:
           install_args: rust node
           cache_save: ${{ github.ref == 'refs/heads/main' }}
+      # Share the compiled macOS xds dependency cache with library-swift (both build xds with
+      # debug=0 on macos-latest); cli owns saving it on main so there are no parallel save races.
       - uses: Swatinem/rust-cache@v2
         with:
+          shared-key: rust-cli
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run check:cli
       # Each installer, from a release directory holding the binary the tests just built, as the
@@ -607,16 +619,19 @@ jobs:
       - run: mise run check:library-compose -- --platforms desktop --xds target/debug/xds
 
   # GPUI draws the design preview with Metal, off screen. It builds its own CLI, for macOS.
-  # Runs after desktop when both are planned so a full run peaks at three macOS runners instead of
-  # five, avoiding GitHub's hosted macOS arm64 capacity drops.
+  # Shares the fast macOS lane with desktop and cli so peak macOS demand stays at three runners
+  # while swift and library-swift run in parallel.
   library-gpui:
     name: GPUI library (macOS)
-    needs: [plan, desktop]
+    needs: [plan, desktop, cli]
     if: >-
       !cancelled() && needs.plan.result == 'success'
       && (needs.desktop.result == 'success' || needs.desktop.result == 'skipped')
+      && (needs.cli.result == 'success' || needs.cli.result == 'skipped')
       && contains(fromJSON(needs.plan.outputs.jobs), 'library-gpui')
     runs-on: macos-latest
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -667,24 +682,25 @@ jobs:
       - run: mise run check:library-flutter -- --platforms render,android --xds target/debug/xds
 
   # SwiftUI renders the design preview in the iOS Simulator on macOS and builds its own CLI.
-  # Runs after swift when both are planned to keep peak macOS runner demand under capacity limits.
+  # Runs in parallel with swift so the two simulator jobs do not stack on the critical path.
   library-swift:
     name: Swift library (macOS)
-    needs: [plan, swift]
-    if: >-
-      !cancelled() && needs.plan.result == 'success'
-      && (needs.swift.result == 'success' || needs.swift.result == 'skipped')
-      && contains(fromJSON(needs.plan.outputs.jobs), 'library-swift')
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'library-swift')
     runs-on: macos-latest
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
           install_args: rust node
           cache_save: ${{ github.ref == 'refs/heads/main' }}
+      # Reuse the macOS xds dependency cache saved by cli on main.
       - uses: Swatinem/rust-cache@v2
         with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          shared-key: rust-cli
+          save-if: false
       - run: mise run check:library-swift -- ${{ needs.plan.outputs.quick }}
       - if: failure()
         uses: actions/upload-artifact@v7

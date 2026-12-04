@@ -1,5 +1,5 @@
 // Picks an available iOS Simulator UDID deterministically, and runs xcodebuild test/build/render.
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
@@ -9,6 +9,25 @@ type SimDevice = {
   state: string;
   isAvailable: boolean;
 };
+
+/** Host architecture for simulator builds so Xcode compiles one slice instead of fat arm64+x86_64. */
+export function hostSimulatorArch(): string {
+  return process.arch === "arm64" ? "arm64" : "x86_64";
+}
+
+/** Explicit simulator destination including arch to avoid ambiguous-destination warnings. */
+export function simulatorDestination(udid: string): string {
+  return `platform=iOS Simulator,id=${udid},arch=${hostSimulatorArch()}`;
+}
+
+/**
+ * Starts booting the chosen simulator asynchronously so cold simulator startup overlaps with
+ * compilation or scaffolding. Ignored if the device is already booted.
+ */
+export function bootSimulatorAsync(udid: string): void {
+  const child = spawn("xcrun", ["simctl", "boot", udid], { stdio: "ignore" });
+  child.unref();
+}
 
 /** Returns the UDID of a booted iPhone simulator, or the first available iPhone simulator. */
 export function pickSimulator(): string {
@@ -50,24 +69,32 @@ if (import.meta.main) {
   const appProject = process.env.XDS_SWIFT_APP_PROJECT ?? "AcmeApp.xcodeproj";
   const appScheme = process.env.XDS_SWIFT_APP_SCHEME ?? "AcmeApp";
 
+  const hostArch = hostSimulatorArch();
+
   if (mode === "udid") {
     console.log(pickSimulator());
   } else if (mode === "test") {
     const udid = pickSimulator();
+    bootSimulatorAsync(udid);
     runXcodebuild(
       [
         "test",
         "-scheme",
         scheme,
         "-destination",
-        `platform=iOS Simulator,id=${udid}`,
+        simulatorDestination(udid),
         "-only-testing:AcmeUITests",
+        "-parallel-testing-enabled",
+        "NO",
+        "-enableCodeCoverage",
+        "NO",
         "-quiet",
       ],
       uiDir,
     );
   } else if (mode === "render") {
     const udid = pickSimulator();
+    bootSimulatorAsync(udid);
     const out = process.env.XDS_PREVIEW_OUT ?? join(swiftDir, "build/preview");
     rmSync(out, { recursive: true, force: true });
     runXcodebuild(
@@ -76,8 +103,12 @@ if (import.meta.main) {
         "-scheme",
         scheme,
         "-destination",
-        `platform=iOS Simulator,id=${udid}`,
+        simulatorDestination(udid),
         "-only-testing:AcmeUIRenderTests",
+        "-parallel-testing-enabled",
+        "NO",
+        "-enableCodeCoverage",
+        "NO",
         "-quiet",
       ],
       uiDir,
@@ -99,9 +130,57 @@ if (import.meta.main) {
         "-destination",
         "generic/platform=iOS Simulator",
         "CODE_SIGNING_ALLOWED=NO",
+        `ARCHS=${hostArch}`,
+        "ONLY_ACTIVE_ARCH=YES",
         "-quiet",
       ],
       appDir,
+    );
+  } else if (mode === "check") {
+    // Boot the simulator in parallel while the sample app builds, then run both unit/contract
+    // tests and preview rendering in one xcodebuild test session to pay simulator launch once.
+    const udid = pickSimulator();
+    bootSimulatorAsync(udid);
+    runXcodebuild(
+      [
+        "build",
+        "-project",
+        appProject,
+        "-scheme",
+        appScheme,
+        "-destination",
+        "generic/platform=iOS Simulator",
+        "CODE_SIGNING_ALLOWED=NO",
+        `ARCHS=${hostArch}`,
+        "ONLY_ACTIVE_ARCH=YES",
+        "-quiet",
+      ],
+      appDir,
+    );
+    const out = process.env.XDS_PREVIEW_OUT ?? join(swiftDir, "build/preview");
+    rmSync(out, { recursive: true, force: true });
+    runXcodebuild(
+      [
+        "test",
+        "-scheme",
+        scheme,
+        "-destination",
+        simulatorDestination(udid),
+        "-only-testing:AcmeUITests",
+        "-only-testing:AcmeUIRenderTests",
+        "-parallel-testing-enabled",
+        "NO",
+        "-enableCodeCoverage",
+        "NO",
+        "-quiet",
+      ],
+      uiDir,
+      {
+        TEST_RUNNER_XDS_PREVIEW_OUT: out,
+        ...(process.env.XDS_PREVIEW_QUICK
+          ? { TEST_RUNNER_XDS_PREVIEW_QUICK: process.env.XDS_PREVIEW_QUICK }
+          : {}),
+      },
     );
   } else if (mode === "ios") {
     const udid = pickSimulator();

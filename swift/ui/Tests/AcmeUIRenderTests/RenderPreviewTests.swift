@@ -24,19 +24,19 @@ final class RenderPreviewTests: XCTestCase {
             .appendingPathComponent("build/preview", isDirectory: true)
     }
 
-    /// Hook overwritten by the external consumer check to inject an exported custom theme.
-    private var activeTheme: ThemeTokens? {
-        nil
+    func testRenderDesignPreview() throws {
+        let out = outputDirectory()
+        let quick = ProcessInfo.processInfo.environment["XDS_PREVIEW_QUICK"] == "1"
+        try renderAll(to: out, theme: nil, quick: quick)
     }
 
-    func testRenderDesignPreview() throws {
+    /// Renders every section, contrast mode, overlay, and glass tier into `out`.
+    private func renderAll(to out: URL, theme: ThemeTokens?, quick: Bool) throws {
         UIView.setAnimationsEnabled(false)
         defer { UIView.setAnimationsEnabled(true) }
 
-        let out = outputDirectory()
         try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
 
-        let quick = ProcessInfo.processInfo.environment["XDS_PREVIEW_QUICK"] == "1"
         let modes: [(String, ColorScheme, UIUserInterfaceStyle)] = [
             ("light", .light, .light),
             ("dark", .dark, .dark),
@@ -51,6 +51,7 @@ final class RenderPreviewTests: XCTestCase {
                 try capture(
                     name: "section-\(section.rawValue)-touch-\(modeName)",
                     view: DesignPreview(section: section, scrolls: true),
+                    theme: theme,
                     scheme: scheme,
                     uiStyle: uiStyle,
                     contrast: .standard,
@@ -63,6 +64,7 @@ final class RenderPreviewTests: XCTestCase {
             try capture(
                 name: "contrast-more-touch-\(modeName)",
                 view: DesignPreview(section: .buttons, scrolls: true),
+                theme: theme,
                 scheme: scheme,
                 uiStyle: uiStyle,
                 contrast: .more,
@@ -77,6 +79,7 @@ final class RenderPreviewTests: XCTestCase {
                 try capture(
                     name: "open-\(overlay.rawValue)-touch-\(modeName)",
                     view: DesignPreview(section: .buttons, openOverlay: overlay, scrolls: true),
+                    theme: theme,
                     scheme: scheme,
                     uiStyle: uiStyle,
                     contrast: .standard,
@@ -90,6 +93,7 @@ final class RenderPreviewTests: XCTestCase {
                 try capture(
                     name: "glass-\(tierName)-touch-\(modeName)",
                     view: GlassPreviewScene(showSheet: false, blurEnabled: blur),
+                    theme: theme,
                     scheme: scheme,
                     uiStyle: uiStyle,
                     contrast: .standard,
@@ -99,6 +103,7 @@ final class RenderPreviewTests: XCTestCase {
                 try capture(
                     name: "glass-sheet-\(tierName)-touch-\(modeName)",
                     view: GlassPreviewScene(showSheet: true, blurEnabled: blur),
+                    theme: theme,
                     scheme: scheme,
                     uiStyle: uiStyle,
                     contrast: .standard,
@@ -112,6 +117,7 @@ final class RenderPreviewTests: XCTestCase {
     private func capture<V: View>(
         name: String,
         view: V,
+        theme: ThemeTokens?,
         scheme: ColorScheme,
         uiStyle: UIUserInterfaceStyle,
         contrast: Contrast,
@@ -119,7 +125,7 @@ final class RenderPreviewTests: XCTestCase {
         to directory: URL
     ) throws {
         let wrapped = AcmeTheme(
-            theme: activeTheme,
+            theme: theme,
             colorScheme: scheme,
             input: .touch,
             contrast: contrast

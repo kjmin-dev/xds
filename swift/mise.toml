@@ -16,8 +16,4 @@ run = "node scripts/run.ts ios"
 
 [tasks.check]
 description = "Run SwiftUI unit/contract tests, sample app build, and preview render (macOS)"
-run = [
-  { task = "//swift:test" },
-  { task = "//swift:build" },
-  { task = "//swift:render" },
-]
+run = "node scripts/run.ts check"

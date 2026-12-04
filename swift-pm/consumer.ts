@@ -18,7 +18,12 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { run, xdsBinary } from "../maven/build.ts";
 import { decodePng, differingPixels } from "../maven/png.ts";
-import { pickSimulator } from "../swift/scripts/run.ts";
+import {
+  bootSimulatorAsync,
+  hostSimulatorArch,
+  pickSimulator,
+  simulatorDestination,
+} from "../swift/scripts/run.ts";
 import { emitSwift } from "../tools/design-build/src/emit.ts";
 import { loadIcons } from "../tools/design-build/src/icons.ts";
 import { readContract, themeModel } from "../tools/design-build/src/theme-contract.ts";
@@ -133,12 +138,32 @@ public struct ConsumerRootView: View {
   );
 
   const renderer = await readFile(join(reference, RENDERER), "utf8");
+  // Render both default and brand themes in a single xcodebuild test session so the consumer
+  // compiles once and pays XCTest simulator startup once.
   const consumerRenderer = rewrite(
     RENDERER,
     renderer,
-    "    private var activeTheme: ThemeTokens? {\n        nil\n    }",
-    `    private var activeTheme: ThemeTokens? {
-        ProcessInfo.processInfo.environment["XDS_CONSUMER_THEME"] == "brand" ? brandTheme : nil
+    `    func testRenderDesignPreview() throws {
+        let out = outputDirectory()
+        let quick = ProcessInfo.processInfo.environment["XDS_PREVIEW_QUICK"] == "1"
+        try renderAll(to: out, theme: nil, quick: quick)
+    }`,
+    `    func testRenderDesignPreview() throws {
+        let env = ProcessInfo.processInfo.environment
+        if let defaultOut = env["XDS_PREVIEW_OUT_DEFAULT"], !defaultOut.isEmpty {
+            try renderAll(
+                to: URL(fileURLWithPath: defaultOut, isDirectory: true),
+                theme: nil,
+                quick: false
+            )
+        }
+        if let brandOut = env["XDS_PREVIEW_OUT_BRAND"], !brandOut.isEmpty {
+            try renderAll(
+                to: URL(fileURLWithPath: brandOut, isDirectory: true),
+                theme: brandTheme,
+                quick: env["XDS_PREVIEW_QUICK_BRAND"] == "1"
+            )
+        }
     }`,
   ).replace("import XdsUI\n", "import XdsConsumer\nimport XdsUI\n");
 
@@ -204,16 +229,14 @@ function checkThemed(drawn: Map<Theme, Map<string, Buffer>>) {
   }
 }
 
-async function renderPackage(
+function runRenderTest(
   packageDir: string,
   scheme: string,
   testTarget: string,
   udid: string,
-  outputDir: string,
+  derivedDataPath: string,
   extraEnv: NodeJS.ProcessEnv = {},
 ) {
-  await rm(outputDir, { recursive: true, force: true });
-  await mkdir(outputDir, { recursive: true });
   run(
     "xcodebuild",
     [
@@ -221,20 +244,27 @@ async function renderPackage(
       "-scheme",
       scheme,
       "-destination",
-      `platform=iOS Simulator,id=${udid}`,
+      simulatorDestination(udid),
+      "-derivedDataPath",
+      derivedDataPath,
       `-only-testing:${testTarget}`,
+      "-parallel-testing-enabled",
+      "NO",
+      "-enableCodeCoverage",
+      "NO",
       "-quiet",
     ],
     packageDir,
-    {
-      TEST_RUNNER_XDS_PREVIEW_OUT: outputDir,
-      ...extraEnv,
-    },
+    extraEnv,
   );
-  return pictures(outputDir);
 }
 
 // ----------------------------------------------------------------------------- the run
+
+// Start booting the simulator before building xds and scaffolding so cold boot runs in parallel.
+const udid = pickSimulator();
+bootSimulatorAsync(udid);
+const hostArch = hostSimulatorArch();
 
 const xds = xdsBinary(options.xds);
 const library = options["skip-build"] ? join(dist, PACKAGE_DIR) : await buildPackage(dist, xds);
@@ -242,7 +272,6 @@ await rm(work, { recursive: true, force: true });
 await rm(out, { recursive: true, force: true });
 await mkdir(work, { recursive: true });
 
-const udid = pickSimulator();
 const reference = join(work, "scaffold");
 await scaffold(xds, reference);
 
@@ -257,39 +286,71 @@ brandModel.icons = await loadIcons(join(reference, "design/icons"));
 const brandTokens = emitSwift(brandModel);
 
 const consumer = await createConsumerPackage(xds, reference, library);
-const drawn = new Map<Theme, Map<string, Buffer>>();
+const scaffoldDerived = join(work, "derived-scaffold");
+const consumerDerived = join(work, "derived-consumer");
+const scaffoldPictures = new Map<Theme, Map<string, Buffer>>();
 
 for (const theme of THEMES) {
-  const quickEnv: NodeJS.ProcessEnv =
-    options.quick && theme === "brand" ? { TEST_RUNNER_XDS_PREVIEW_QUICK: "1" } : {};
+  const scaffoldOut = join(work, `scaffold-${theme}`);
+  await rm(scaffoldOut, { recursive: true, force: true });
+  await mkdir(scaffoldOut, { recursive: true });
   await writeFile(tokensFile, theme === "brand" ? brandTokens : defaultTokens);
-
-  const scaffolded = await renderPackage(
+  runRenderTest(
     join(reference, "swift/ui"),
     "XdsUI-Package",
     "XdsUIRenderTests",
     udid,
-    join(work, `scaffold-${theme}`),
-    quickEnv,
+    scaffoldDerived,
+    {
+      TEST_RUNNER_XDS_PREVIEW_OUT: scaffoldOut,
+      ...(options.quick && theme === "brand" ? { TEST_RUNNER_XDS_PREVIEW_QUICK: "1" } : {}),
+    },
   );
-  const drawnByLibrary = await renderPackage(
-    consumer,
-    "XdsConsumer",
-    "XdsConsumerRenderTests",
-    udid,
-    join(work, `library-${theme}`),
-    { ...quickEnv, TEST_RUNNER_XDS_CONSUMER_THEME: theme },
-  );
-  drawn.set(theme, drawnByLibrary);
-  await compare(`${theme} theme`, scaffolded, drawnByLibrary);
+  scaffoldPictures.set(theme, await pictures(scaffoldOut));
 }
 await writeFile(tokensFile, defaultTokens);
+
+const libraryDefaultOut = join(work, "library-default");
+const libraryBrandOut = join(work, "library-brand");
+for (const dir of [libraryDefaultOut, libraryBrandOut]) {
+  await rm(dir, { recursive: true, force: true });
+  await mkdir(dir, { recursive: true });
+}
+runRenderTest(consumer, "XdsConsumer", "XdsConsumerRenderTests", udid, consumerDerived, {
+  TEST_RUNNER_XDS_PREVIEW_OUT_DEFAULT: libraryDefaultOut,
+  TEST_RUNNER_XDS_PREVIEW_OUT_BRAND: libraryBrandOut,
+  ...(options.quick ? { TEST_RUNNER_XDS_PREVIEW_QUICK_BRAND: "1" } : {}),
+});
+
+const drawn = new Map<Theme, Map<string, Buffer>>([
+  ["default", await pictures(libraryDefaultOut)],
+  ["brand", await pictures(libraryBrandOut)],
+]);
+for (const theme of THEMES) {
+  await compare(
+    `${theme} theme`,
+    scaffoldPictures.get(theme) ?? new Map<string, Buffer>(),
+    drawn.get(theme) ?? new Map<string, Buffer>(),
+  );
+}
 checkThemed(drawn);
 
-// Compile the consumer library target against the generic iOS Simulator SDK.
+// Compile the consumer library target against the generic iOS Simulator SDK, reusing the
+// already-compiled modules in consumerDerived for the host simulator architecture.
 run(
   "xcodebuild",
-  ["build", "-scheme", "XdsConsumer", "-destination", "generic/platform=iOS Simulator", "-quiet"],
+  [
+    "build",
+    "-scheme",
+    "XdsConsumer",
+    "-destination",
+    "generic/platform=iOS Simulator",
+    "-derivedDataPath",
+    consumerDerived,
+    `ARCHS=${hostArch}`,
+    "ONLY_ACTIVE_ARCH=YES",
+    "-quiet",
+  ],
   consumer,
 );
 console.log("The external consumer builds for the iOS Simulator with XdsUI.");

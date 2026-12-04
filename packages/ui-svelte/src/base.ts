@@ -12,6 +12,18 @@
 // @endif
 
 // keep-sorted start block=yes by_regex=['from "([^"]+)"']
+export { default as PlaceRow } from "./PlaceRow.svelte";
+export { default as Portal } from "./Portal.svelte";
+export { default as TooltipOverlay } from "./TooltipOverlay.svelte";
+export { controllable, followFormReset } from "./controllable.svelte.ts";
+export { keepChecked, keepValue } from "./controlled.ts";
+export { useDefaults } from "./defaults.svelte.ts";
+export { useLabels } from "./labels.svelte.ts";
+export { modalPopover } from "./modal-popover.svelte.ts";
+export { createPicture } from "./picture.svelte.ts";
+export { createPresence } from "./presence.svelte.ts";
+export type { RootProps } from "./root.ts";
+export { provideTrigger, resetTrigger, type TriggerProps, withTrigger } from "./trigger.svelte.ts";
 export { type IconName, icons, motion, space } from "@acme/tokens";
 export {
   AVATAR_SIZE,
@@ -40,16 +52,4 @@ export {
   tooltipEndSide,
   underlayLayerStyle,
 } from "@acme/ui-core";
-export { controllable, followFormReset } from "./controllable.svelte.ts";
-export { keepChecked, keepValue } from "./controlled.ts";
-export { useDefaults } from "./defaults.svelte.ts";
-export { useLabels } from "./labels.svelte.ts";
-export { modalPopover } from "./modal-popover.svelte.ts";
-export { createPicture } from "./picture.svelte.ts";
-export { default as PlaceRow } from "./PlaceRow.svelte";
-export { default as Portal } from "./Portal.svelte";
-export { createPresence } from "./presence.svelte.ts";
-export type { RootProps } from "./root.ts";
-export { default as TooltipOverlay } from "./TooltipOverlay.svelte";
-export { provideTrigger, resetTrigger, type TriggerProps, withTrigger } from "./trigger.svelte.ts";
 // keep-sorted end

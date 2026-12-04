@@ -12,6 +12,18 @@
 // @endif
 
 // keep-sorted start block=yes by_regex=['from "([^"]+)"']
+export { useDefaults } from "./Defaults.tsx";
+export { useLabels } from "./Labels.tsx";
+export { PlaceRow } from "./ListRow.tsx";
+export { TooltipBeside } from "./Tooltip.tsx";
+export { composeRefs, createControllable, resetWithForm } from "./controllable.ts";
+export { keepChecked, keepValue } from "./controlled.ts";
+export { modalPopover } from "./modal-popover.ts";
+export { createPicture } from "./picture.ts";
+export { Portal } from "./portal.tsx";
+export { createPresence } from "./presence.ts";
+export { layStyle, type RootProps, rootAttributes, withStyle } from "./root.ts";
+export { provideTrigger, TriggerContext, type TriggerProps, withTrigger } from "./trigger.ts";
 export { type IconName, icons, motion, space } from "@acme/tokens";
 export {
   AVATAR_SIZE,
@@ -39,16 +51,4 @@ export {
   type ToastAction,
   underlayLayerStyle,
 } from "@acme/ui-core";
-export { composeRefs, createControllable, resetWithForm } from "./controllable.ts";
-export { keepChecked, keepValue } from "./controlled.ts";
-export { useDefaults } from "./Defaults.tsx";
-export { useLabels } from "./Labels.tsx";
-export { PlaceRow } from "./ListRow.tsx";
-export { modalPopover } from "./modal-popover.ts";
-export { createPicture } from "./picture.ts";
-export { Portal } from "./portal.tsx";
-export { createPresence } from "./presence.ts";
-export { layStyle, type RootProps, rootAttributes, withStyle } from "./root.ts";
-export { TooltipBeside } from "./Tooltip.tsx";
-export { provideTrigger, TriggerContext, type TriggerProps, withTrigger } from "./trigger.ts";
 // keep-sorted end

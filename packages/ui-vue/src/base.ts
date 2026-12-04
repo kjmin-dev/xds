@@ -12,6 +12,24 @@
 // @endif
 
 // keep-sorted start block=yes by_regex=['from "([^"]+)"']
+export { default as PlaceRow } from "./PlaceRow.vue";
+export { default as Portal } from "./Portal.vue";
+export { default as TooltipOverlay } from "./TooltipOverlay.vue";
+export {
+  focusable,
+  formDefault,
+  keepChecked,
+  keepValue,
+  useControllable,
+  useFormReset,
+} from "./controlled.ts";
+export { useDefaults } from "./defaults.ts";
+export { useLabels } from "./labels.ts";
+export { useModalPopover } from "./modal-popover.ts";
+export { usePicture } from "./picture.ts";
+export { usePresence } from "./presence.ts";
+export { type TriggerProps, TriggerScope, useTrigger, withAttributes } from "./trigger.ts";
+export { Wrap } from "./wrap.ts";
 export { type IconName, icons, motion, space } from "@acme/tokens";
 export {
   AVATAR_SIZE,
@@ -39,22 +57,4 @@ export {
   tooltipEndSide,
   underlayLayerStyle,
 } from "@acme/ui-core";
-export {
-  focusable,
-  formDefault,
-  keepChecked,
-  keepValue,
-  useControllable,
-  useFormReset,
-} from "./controlled.ts";
-export { useDefaults } from "./defaults.ts";
-export { useLabels } from "./labels.ts";
-export { useModalPopover } from "./modal-popover.ts";
-export { usePicture } from "./picture.ts";
-export { default as PlaceRow } from "./PlaceRow.vue";
-export { default as Portal } from "./Portal.vue";
-export { usePresence } from "./presence.ts";
-export { default as TooltipOverlay } from "./TooltipOverlay.vue";
-export { type TriggerProps, TriggerScope, useTrigger, withAttributes } from "./trigger.ts";
-export { Wrap } from "./wrap.ts";
 // keep-sorted end

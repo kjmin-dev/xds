@@ -550,7 +550,7 @@ await guide(
       path: "install",
       title: "Install xds",
       description:
-        "Install the xds CLI with the installer script, from a GitHub release, or from source.",
+        "Install the xds CLI with npm (@xds/cli), the installer script, a GitHub release, or from source, and update it with xds self-update.",
       take: ["Install"],
       intro: true,
     },
@@ -558,7 +558,7 @@ await guide(
       path: "commands",
       title: "Commands",
       description:
-        "Reference for xds list, create, add, themes, theme, tokens, components, contrast, check-theme, export-theme, doctor, eject, and a2ui catalog.",
+        "Reference for xds list, create, add, remove, upgrade, diff, themes, theme, tokens, components, contrast, check-theme, export-theme, doctor, eject, a2ui catalog, self-update, and mcp.",
       take: ["Commands"],
     },
     {

@@ -1,0 +1,15 @@
+{
+  "name": "@acme/cli-packages",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.ts",
+    "consumer": "node consumer.ts",
+    "test": "node --test \"*.test.ts\"",
+    "typecheck": "tsrs --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.0",
+    "tsrs": "catalog:"
+  }
+}

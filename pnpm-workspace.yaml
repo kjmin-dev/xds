@@ -27,6 +27,7 @@ packages:
   - tools/*
   # @if template
   - a2ui
+  - npm/cli
   - npm/web
   - npm/react-native
   - maven

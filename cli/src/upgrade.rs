@@ -26,7 +26,7 @@ use crate::say;
 use crate::template::{File, Files, is_binary};
 use crate::theme::THEMES_DIR;
 
-const VERSION: &str = env!("CARGO_PKG_VERSION");
+pub(crate) const VERSION: &str = env!("CARGO_PKG_VERSION");
 const RELEASES: &str = "https://github.com/kjmin-dev/xds/releases/download";
 
 #[derive(Debug, clap::Args)]
@@ -409,7 +409,7 @@ fn colored(text: &str, style: crate::style::Style) -> String {
 
 /// Whether `a` is a later version than `b`, by their numbers; a prerelease of a version comes
 /// before it.
-fn newer(a: &str, b: &str) -> bool {
+pub(crate) fn newer(a: &str, b: &str) -> bool {
     let key = |version: &str| {
         let (core, pre) = version.split_once('-').unwrap_or((version, ""));
         let numbers: Vec<u64> = core
@@ -445,7 +445,7 @@ fn run(binary: &Path, args: &[&str]) -> Result<String> {
 }
 
 /// The version a binary says it is: `xds 1.1.0` from `--version`.
-fn binary_version(binary: &Path) -> Result<String> {
+pub(crate) fn binary_version(binary: &Path) -> Result<String> {
     let text = run(binary, &["--version"])?;
     text.split_whitespace()
         .nth(1)
@@ -556,7 +556,7 @@ const fn is_executable(_: &Path) -> bool {
 }
 
 /// The release archive of this machine, as the installers choose it.
-fn release_target() -> Result<&'static str> {
+pub(crate) fn release_target() -> Result<&'static str> {
     Ok(match (std::env::consts::OS, std::env::consts::ARCH) {
         ("macos", "aarch64") => "aarch64-apple-darwin",
         ("macos", "x86_64") => "x86_64-apple-darwin",

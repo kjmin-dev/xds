@@ -16,7 +16,7 @@ This repository is the xds template: one design system across different framewor
 | `apps/*`, `kotlin/*App`, `flutter/app` | Client apps, each with a design preview screen |
 | `tools/react-compiler` | React Compiler as the React libraries and apps run it: the check that every component and hook of `packages/ui` and `packages/ui-native` compiles, and the step that compiles their published JavaScript |
 | `cli`, `template.json` | The `xds` CLI and the manifest mapping repository paths to client targets |
-| `npm` | The npm packages of a release, all under the `@xds` scope: the build and consumer check of the web library (`npm/web`) and of the React Native library (`npm/react-native`), and their publication (`npm/publish.ts`) |
+| `npm` | The npm packages of a release, all under the `@xds` scope: the build and consumer check of the CLI (`npm/cli`, `@xds/cli` and its five platform packages), of the web library (`npm/web`) and of the React Native library (`npm/react-native`), and their publication (`npm/publish.ts`) |
 | `maven` | The Compose library of a release: its build into a Maven repository, its consumer check on the desktop and Android, and its upload to Maven Central (`maven/upload.ts`) |
 | `crates-io` | The GPUI library's crates: their packaging for crates.io, their consumer check on macOS, and their publication (`crates-io/publish.ts`) |
 | `pub-dev` | The Flutter library's package: its build for pub.dev, its consumer check, and its publication (`pub-dev/publish.ts`) |

@@ -3,6 +3,8 @@ title: 시작하기
 description: xds를 배포된 컴포넌트 라이브러리로 설치하거나 CLI로 새 프로젝트를 스캐폴딩하는 방법을 안내합니다.
 ---
 
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
 xds는 두 가지 방식으로 도입할 수 있습니다.
 
 - **라이브러리로 설치** — 기존 앱에 [웹](/ko/libraries/web/), [React Native](/ko/libraries/react-native/), [Compose Multiplatform](/ko/libraries/compose/), [GPUI](/ko/libraries/gpui/), [Flutter](/ko/libraries/flutter/)용 패키지를 설치해 사용합니다(React에서 에이전트 [A2UI](https://a2ui.org/) 화면을 그리는 [`@xds/a2ui-react`](/ko/libraries/a2ui-react/) 확장 포함). 네 웹 라이브러리에서는 `xds eject`로 필요한 컴포넌트만 앱 소스로 복사하고 나머지는 패키지로 유지할 수도 있습니다. 커스터마이징 단계와 버전 정책은 [라이브러리로서의 xds](/ko/libraries/overview/)(영문)를 참고하세요.
@@ -10,17 +12,38 @@ xds는 두 가지 방식으로 도입할 수 있습니다.
 
 ## 프로젝트 만들기
 
-macOS와 Linux에서는 설치 스크립트로 `xds` CLI를 설치합니다. 소스 빌드와 체크섬 검증은 [CLI 설치](/ko/cli/install/)(영문)를 참고하세요.
+`xds` CLI는 **npm**(`@xds/cli`) 또는 단독 **설치 스크립트**로 설치할 수 있습니다. 버전 지정, 체크섬 검증, 소스 빌드는 [CLI 설치](/ko/cli/install/)(영문)를 참고하세요.
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/kjmin-dev/xds/main/install.sh | sh
-```
+<Tabs syncKey="cli-install">
+  <TabItem label="npm">
+    전역 설치:
 
-Windows에서는 PowerShell에서 실행합니다.
+    ```sh
+    npm install --global @xds/cli
+    ```
 
-```powershell
-powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/kjmin-dev/xds/main/install.ps1 | iex"
-```
+    또는 전역 설치 없이 바로 실행:
+
+    ```sh
+    npx @xds/cli create my-app
+    ```
+
+  </TabItem>
+  <TabItem label="설치 스크립트">
+    macOS와 Linux:
+
+    ```sh
+    curl -fsSL https://raw.githubusercontent.com/kjmin-dev/xds/main/install.sh | sh
+    ```
+
+    Windows (PowerShell):
+
+    ```powershell
+    powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/kjmin-dev/xds/main/install.ps1 | iex"
+    ```
+
+  </TabItem>
+</Tabs>
 
 설치가 끝나면 새 프로젝트를 생성합니다.
 
@@ -38,18 +61,18 @@ xds create my-app --yes
 
 선택할 수 있는 타깃은 다음과 같습니다.
 
-| 타깃 | 실행 환경 | 스택 |
-| --- | --- | --- |
-| `web-react` | 브라우저 | React 19, Vite, Tailwind v4, Zag.js |
-| `web-solid` | 브라우저 | SolidJS 2 (release candidate), Vite, Tailwind v4, Zag.js |
-| `web-vue` | 브라우저 | Vue 3, Vite, Tailwind v4, Zag.js |
-| `web-svelte` | 브라우저 | Svelte 5, Vite, Tailwind v4, Zag.js |
-| `desktop-electron` | macOS, Windows, Linux | Electron (웹 타깃 래핑) |
-| `desktop-tauri` | macOS, Windows, Linux | Tauri 2 (웹 타깃 래핑) |
-| `desktop-gpui` | macOS | Rust, GPUI, GPUI Component |
-| `mobile-react-native` | iOS, Android | React Native, Expo |
-| `kotlin-compose` | Android, iOS, 데스크톱 | Kotlin Multiplatform, Compose Multiplatform |
-| `dart-flutter` | Android, iOS | Dart, Flutter widgets |
+| 타깃                  | 실행 환경              | 스택                                                     |
+| --------------------- | ---------------------- | -------------------------------------------------------- |
+| `web-react`           | 브라우저               | React 19, Vite, Tailwind v4, Zag.js                      |
+| `web-solid`           | 브라우저               | SolidJS 2 (release candidate), Vite, Tailwind v4, Zag.js |
+| `web-vue`             | 브라우저               | Vue 3, Vite, Tailwind v4, Zag.js                         |
+| `web-svelte`          | 브라우저               | Svelte 5, Vite, Tailwind v4, Zag.js                      |
+| `desktop-electron`    | macOS, Windows, Linux  | Electron (웹 타깃 래핑)                                  |
+| `desktop-tauri`       | macOS, Windows, Linux  | Tauri 2 (웹 타깃 래핑)                                   |
+| `desktop-gpui`        | macOS                  | Rust, GPUI, GPUI Component                               |
+| `mobile-react-native` | iOS, Android           | React Native, Expo                                       |
+| `kotlin-compose`      | Android, iOS, 데스크톱 | Kotlin Multiplatform, Compose Multiplatform              |
+| `dart-flutter`        | Android, iOS           | Dart, Flutter widgets                                    |
 
 웹 타깃은 한 프로젝트에 여러 개를 함께 넣을 수 있습니다. 타깃마다 앱 디렉터리와 개발 서버 포트, `mise` 별칭이 분리됩니다.
 
@@ -75,10 +98,45 @@ mise run check
 2. `mise run tokens`를 실행해 플랫폼별 파일을 다시 생성합니다. 토큰 형식이 잘못됐거나 WCAG 명암비 기준에 못 미치는 색상 조합이 있으면 빌드가 중단됩니다.
 3. 수정한 토큰 원본과 생성된 파일을 함께 커밋합니다.
 
+## 코딩 에이전트 연결과 CLI 업데이트
+
+`xds`에는 토큰·컴포넌트 조회, 명암비 계산, 테마 검증·내보내기, 스캐폴딩, 그리고 `self_update`를 노출하는 stdio 기반 [Model Context Protocol](https://modelcontextprotocol.io) 서버(`xds mcp`)가 내장되어 있습니다. npm으로 사전 설치 없이 바로 실행하거나, 설치된 `xds` 바이너리로 연결할 수 있습니다. 전체 도구 목록은 [스크립트와 에이전트](/ko/cli/agents/)(영문)를 참고하세요.
+
+<Tabs syncKey="cli-install">
+  <TabItem label="npm">
+    ```sh
+    claude mcp add xds -- npx -y @xds/cli@latest mcp
+    ```
+
+    ```json
+    { "mcpServers": { "xds": { "command": "npx", "args": ["-y", "@xds/cli@latest", "mcp"] } } }
+    ```
+
+  </TabItem>
+  <TabItem label="설치 스크립트">
+    ```sh
+    claude mcp add xds -- xds mcp
+    ```
+
+    ```json
+    { "mcpServers": { "xds": { "command": "xds", "args": ["mcp"] } } }
+    ```
+
+  </TabItem>
+</Tabs>
+
+설치된 `xds` CLI와 MCP 서버를 최신 릴리스로 확인·업데이트하려면 다음 명령을 실행합니다.
+
+```sh
+xds self-update --check
+xds self-update
+```
+
 ## 다음 문서
 
 - [왜 xds인가](/ko/why-xds/) — 혼합 스택 활용 사례, 대안 비교, 검증 경계 (영문)
 - [라이브러리로서의 xds](/ko/libraries/overview/) — 스캐폴딩 없이 패키지 설치 및 커스터마이징 가이드 (영문)
 - [명령어](/ko/cli/commands/) — `xds` 명령어와 플래그 전체 레퍼런스 (영문)
+- [스크립트와 에이전트](/ko/cli/agents/) — JSON 출력, 에이전트 스킬, MCP 서버 도구 (영문)
 - [구조](/ko/design-system/overview/) — 토큰 계층과 컴포넌트 규격 (영문)
 - [컬러](/ko/tokens/colors/) — 라이트·다크 모드 전체 컬러 토큰 목록 (영문)

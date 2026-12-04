@@ -19,6 +19,7 @@ use crate::eject;
 use crate::error::Error;
 use crate::inspect::{self, ComponentsArgs, ContrastArgs, DoctorArgs, TokensArgs};
 use crate::output::Out;
+use crate::self_update;
 use crate::style::Style;
 use crate::upgrade::{self, UpgradeArgs};
 
@@ -207,6 +208,15 @@ struct ExportThemeRequest {
     #[serde(default)]
     write: bool,
     project: Option<PathBuf>,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct SelfUpdateRequest {
+    /// Specific release version to install, such as `1.2.0`. Defaults to the latest release.
+    version: Option<String>,
+    /// Perform the update. Without it, only checks whether a newer release is available.
+    #[serde(default)]
+    write: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -454,6 +464,32 @@ impl Server {
             },
             out(),
         ))
+    }
+
+    #[tool(
+        description = "Check whether a newer version of the xds CLI and MCP server is available, \
+                       and update it when `write` is true. Restart the MCP server after updating \
+                       so the new binary takes effect."
+    )]
+    fn self_update(&self, Parameters(request): Parameters<SelfUpdateRequest>) -> CallToolResult {
+        let result = self_update::run(
+            &self_update::Args {
+                version: request.version,
+                check: !request.write,
+                dry_run: !request.write,
+            },
+            out(),
+        )
+        .map(|mut value| {
+            if value["updated"] == serde_json::json!(true) {
+                value["restartRequired"] = serde_json::json!(true);
+                value["note"] = serde_json::json!(
+                    "Restart the MCP client or server process to load the updated xds binary."
+                );
+            }
+            value
+        });
+        reply(result)
     }
 }
 

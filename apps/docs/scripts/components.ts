@@ -17,9 +17,9 @@ export type Component = {
   exampleLanguage: "tsx";
   props: Prop[];
   /**
-   * The live example: the web components at /demo/<slug>/ (src/demos/index.tsx), or, for a
-   * touch-only component, the React Native one drawn by react-native-web at /demo-native/<slug>/
-   * (src/demos/native.tsx).
+   * The live example: the web components at /demo/<slug>/ (a file of src/demos, listed in its
+   * index.tsx), or, for a touch-only component, the React Native one drawn by react-native-web
+   * at /demo-native/<slug>/ (src/demos/native.tsx).
    */
   demo: "web" | "native";
   /**

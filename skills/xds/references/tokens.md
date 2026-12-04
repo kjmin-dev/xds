@@ -15,7 +15,7 @@ Token files use the DTCG format: each token is a JSON object with a `$value` fie
 
 1. Add new tokens to every file in their category: add color tokens to both `color.light.json` and `color.dark.json`, and size tokens to both size files. The token build fails if a token is missing from one color mode or input device.
 2. Preserve the token hierarchy: component color tokens must alias semantic colors, and semantic colors must alias palette steps. Do not reference palette tokens directly from a component group.
-3. If the new color is rendered as foreground or background against another color, register the pairing in `PAIRS` in `tools/design-build/src/contrast.ts`:
+3. If the new color is rendered as foreground or background against another color, register the pairing in `tools/design-build/src/contrast.ts`: under its component's color group in `COMPONENT_PAIRS`, whose groups stay in alphabetical order, or in `FOUNDATION_PAIRS` for a semantic color:
 
    ```ts
    ...on("chip.text", ["chip.background"], TEXT),       // text: 4.5:1

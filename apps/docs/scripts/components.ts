@@ -17,9 +17,9 @@ export type Component = {
   exampleLanguage: "tsx";
   props: Prop[];
   /**
-   * The live example: the web components at /demo/<slug>/ (src/demos/index.tsx), or, for a
-   * touch-only component, the React Native one drawn by react-native-web at /demo-native/<slug>/
-   * (src/demos/native.tsx).
+   * The live example: the web components at /demo/<slug>/ (a file of src/demos, listed in its
+   * index.tsx), or, for a touch-only component, the React Native one drawn by react-native-web
+   * at /demo-native/<slug>/ (src/demos/native.tsx).
    */
   demo: "web" | "native";
   /**
@@ -441,14 +441,30 @@ export const COMPONENTS: Component[] = [
     slug: "checkbox",
     name: "Checkbox",
     summary: "Binary selection applied when a form is submitted.",
-    guidance: ["For settings that take effect immediately, use `Switch`."],
+    guidance: [
+      "For settings that take effect immediately, use `Switch`.",
+      "`indeterminate` shows a dash and reports the checkbox as mixed, for one that stands for a group of which some are checked. A press reports the opposite of `checked`, as always, and the app clears `indeterminate`: with `checked` left `false` under it, a press checks the whole group.",
+      "GPUI's checkbox has no mixed state, so it has no `indeterminate`.",
+    ],
     example: `import { Checkbox } from "@acme/ui";
 
-<Checkbox label="Remember me" checked={remember} onChange={setRemember} />`,
+<Checkbox label="Remember me" checked={remember} onChange={setRemember} />
+<Checkbox
+  label="All notifications"
+  checked={email && texts}
+  indeterminate={email !== texts}
+  onChange={(all) => { setEmail(all); setTexts(all); }}
+/>`,
     exampleLanguage: "tsx",
     props: [
       { name: "checked", type: "boolean", description: "Required." },
       { name: "onChange", type: "(checked: boolean) => void", description: "Required." },
+      {
+        name: "indeterminate",
+        type: "boolean",
+        description:
+          "Shows a dash and reports the checkbox as mixed. Defaults to `false`; the app clears it in `onChange`.",
+      },
       {
         name: "label",
         type: "string",
@@ -679,6 +695,60 @@ export const COMPONENTS: Component[] = [
       { name: "compact", type: "boolean", description: "A shorter row with smaller text." },
       { name: "onPress", type: "() => void", description: "Makes the whole row a button." },
       { name: "disabled", type: "boolean", description: "" },
+    ],
+    demo: "web",
+    preview: "List",
+  },
+  {
+    slug: "table",
+    name: "Table",
+    summary: "Rows of data under column headers, sortable by a column.",
+    guidance: [
+      "For data people read and compare across: files, orders, results. For a list of things to open or act on, use `ListRow`; for a page of a long list, add `Pagination` under the table.",
+      "Each row gives its cells in the columns' order, as text. Align a column of numbers to the end, so that their digits line up.",
+      "A sortable column's header is a button. Pressing it asks for the rows sorted by that column, ascending first and then the other way, through `onSortChange`. The table never sorts: the app sorts the rows and passes the new `sort`, so it can sort on the values behind the text (sizes in bytes, days) or on a server.",
+      "The header the rows are sorted by shows an arrow, and tells assistive technology the order: `aria-sort` on the web, AccessKit in GPUI, and `ascendingLabel` or `descendingLabel` after the column's name on React Native, Compose and Flutter.",
+      "Give `empty` to say why there are no rows. Where the columns do not fit, the web table scrolls sideways; the other clients give each column room by its longest word and wrap the rest.",
+    ],
+    example: `import { Table, type TableSort } from "@acme/ui";
+
+<Table
+  label="Files"
+  columns={[
+    { key: "name", label: "Name", sortable: true },
+    { key: "size", label: "Size", align: "end", sortable: true },
+  ]}
+  rows={sortedFiles.map((file) => ({ id: file.id, cells: [file.name, file.size] }))}
+  sort={sort}
+  onSortChange={setSort}
+  empty="No files yet."
+/>`,
+    exampleLanguage: "tsx",
+    props: [
+      { name: "label", type: "string", description: "Names the table for assistive technology." },
+      {
+        name: "columns",
+        type: "TableColumn[]",
+        description:
+          "Each column's `key`, its header `label`, `align` (`start` or `end`) and whether it is `sortable`.",
+      },
+      {
+        name: "rows",
+        type: "TableRow[]",
+        description:
+          "Each row's `id` and its `cells`, one text for each column. Shown in the order given.",
+      },
+      {
+        name: "sort",
+        type: "TableSort | undefined",
+        description: "The column the rows are sorted by (`column`, its key) and the `direction`.",
+      },
+      {
+        name: "onSortChange",
+        type: "(sort: TableSort) => void",
+        description: "Called with the sort a press on a sortable header asks for.",
+      },
+      { name: "empty", type: "string", description: "Said in the table while it has no rows." },
     ],
     demo: "web",
     preview: "List",
@@ -1429,6 +1499,69 @@ const archive = (report: Report) =>
     preview: "Controls",
   },
   {
+    slug: "combobox",
+    name: "Combobox",
+    summary: "Field that finds an option of a long list by typing part of its name.",
+    guidance: [
+      "When closed, it matches `TextField`, with the chevrons of `Select` at its end. Pressing it opens every option.",
+      "As the person types, the list narrows to the options whose label holds what was typed, those that start with it first. Case, accents and runs of spaces do not matter, so “sao paulo” finds “São Paulo”.",
+      "The first match is highlighted, so Enter chooses it; the arrow keys move the highlight while the focus stays in the field. Choosing calls `onChange`, puts the option's label in the field and closes the list.",
+      "Only an option can be chosen: text that names none goes back to the chosen option's label when the field is left. Escape closes the list.",
+      "When nothing matches, the list says so as a polite status, with `noMatches` from the closest `Labels` unless `emptyLabel` is given.",
+      "On touch (React Native, Compose on a phone, Flutter on touch) a tap opens a bottom sheet with a search field over the options instead, as `Select` does.",
+      "For a list short enough to read, use `Select`; to search a collection rather than choose a value, `SearchField`.",
+    ],
+    example: `import { Combobox } from "@acme/ui";
+
+<Combobox
+  label="City"
+  placeholder="Search cities"
+  options={[
+    { value: "lisbon", label: "Lisbon" },
+    { value: "sao-paulo", label: "São Paulo" },
+    { value: "seoul", label: "Seoul" },
+  ]}
+  value={city}
+  onChange={setCity}
+/>`,
+    exampleLanguage: "tsx",
+    props: [
+      { name: "label", type: "string", description: "Required. Always visible." },
+      {
+        name: "options",
+        type: "readonly { value: Value; label: string; description?: string }[]",
+        description: "Required. A description shows under the label in the list only.",
+      },
+      {
+        name: "value",
+        type: "Value | undefined",
+        description:
+          "The chosen option. Leave it out for a combobox that keeps its own, from `defaultValue`.",
+      },
+      { name: "onChange", type: "(value: Value) => void", description: "" },
+      { name: "placeholder", type: "string", description: "Shown while the field is empty." },
+      {
+        name: "description",
+        type: "string",
+        description: "Help under the field, replaced by `error` while there is one.",
+      },
+      { name: "error", type: "string | undefined", description: "" },
+      {
+        name: "emptyLabel",
+        type: "string",
+        description: "Said when no option matches, in place of `noMatches` from Labels.",
+      },
+      {
+        name: "name",
+        type: "string",
+        description: "The name the chosen option's value is submitted under.",
+      },
+      { name: "disabled", type: "boolean", description: "" },
+    ],
+    demo: "web",
+    preview: "Controls",
+  },
+  {
     slug: "date-picker",
     name: "DatePicker",
     summary: "Single-date calendar picker field.",
@@ -1585,6 +1718,69 @@ const archive = (report: Report) =>
         type: "string",
         description:
           "Names the button to the month after for assistive technology. Defaults to `Next month`.",
+      },
+    ],
+    demo: "web",
+    preview: "Controls",
+  },
+  {
+    slug: "time-picker",
+    name: "TimePicker",
+    summary: "Field for choosing a time of day from times a step apart.",
+    guidance: [
+      "When closed, it matches `Select`, with a clock at its end and the chosen time on the locale's own clock: “9:30 AM” in the United States, “09:30” in most of Europe.",
+      "Pressing it opens the times from `min` to `max`, `step` minutes apart (30 unless set), with the chosen one checked and in view. The arrow keys move, typing the hour jumps to it, and Enter chooses.",
+      "The value is always `HH:MM` on a 24-hour clock, whatever the field shows, and a form submits it so under `name`. A chosen time that is not on a step is offered in its place.",
+      "On touch (React Native, Compose on a phone, Flutter on touch) the times open in a bottom sheet titled with the label, as `Select`'s options do.",
+      "For a day, use `DatePicker`; for a duration or a time to the second, a `TextField`.",
+    ],
+    example: `import { TimePicker } from "@acme/ui";
+
+<TimePicker
+  label="Reminder time"
+  min="08:00"
+  max="20:00"
+  value={time}
+  onChange={setTime}
+/>`,
+    exampleLanguage: "tsx",
+    props: [
+      { name: "label", type: "string", description: "Always visible, like a TextField's." },
+      {
+        name: "value",
+        type: "IsoTime | undefined",
+        description:
+          "The chosen time, as `HH:MM`. Leave it out for a picker that keeps its own, from `defaultValue`.",
+      },
+      { name: "onChange", type: "(value: IsoTime) => void", description: "" },
+      { name: "min", type: "IsoTime", description: "The first time offered. Midnight unless set." },
+      {
+        name: "max",
+        type: "IsoTime",
+        description: "The last time that may be offered. A minute to midnight unless set.",
+      },
+      {
+        name: "step",
+        type: "number",
+        description: "Minutes from one time offered to the next, from `min`. 30 unless set.",
+      },
+      { name: "placeholder", type: "string", description: "Shown while no time is chosen." },
+      {
+        name: "description",
+        type: "string",
+        description: "Help under the field, replaced by `error` while there is one.",
+      },
+      { name: "error", type: "string | undefined", description: "" },
+      {
+        name: "name",
+        type: "string",
+        description: "The name the time is submitted under, as `HH:MM`.",
+      },
+      { name: "disabled", type: "boolean", description: "" },
+      {
+        name: "locale",
+        type: "string",
+        description: "Shows the times in a fixed locale rather than the browser's.",
       },
     ],
     demo: "web",

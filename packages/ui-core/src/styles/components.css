@@ -3,6 +3,7 @@
 @import "./components/accordion.css";
 @import "./components/breadcrumb.css";
 @import "./components/button.css";
+@import "./components/combobox.css";
 @import "./components/date-picker.css";
 @import "./components/dialog.css";
 @import "./components/link.css";
@@ -13,6 +14,7 @@
 @import "./components/select.css";
 @import "./components/skeleton.css";
 @import "./components/slider.css";
+@import "./components/table.css";
 @import "./components/tabs.css";
 @import "./components/text-field.css";
 @import "./components/toast.css";

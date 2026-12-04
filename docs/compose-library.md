@@ -8,12 +8,14 @@ The xds components for Compose Multiplatform are published on Maven Central. The
 
 The Compose channel has `preview` stability while kotlinx-datetime is 0.x: a `DatePicker`'s value is its `LocalDate`, so a breaking change there reaches the app. Maven Central has nothing like npm's dist-tags, so the artifacts carry the release's version as it is. This release is built with Kotlin 2.4.21 and Compose Multiplatform 1.12.2, for Android API 24 and later, iOS (arm64 devices and the arm64 simulator) and the desktop JVM 17 or later, and checked on the desktop and on Android with those versions.
 
+Maven Central has every release from 0.2.0 on but 1.0.0, whose check on Android failed on the emulator's status bar rather than on the library ([#91](https://github.com/kjmin-dev/xds/issues/91)), so nothing of it was uploaded. 1.0.1 carries 1.0.0's changes.
+
 ```kotlin
 // build.gradle.kts of a Compose Multiplatform module
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.kjmin-dev:xds-ui:0.2.0")
+            implementation("io.github.kjmin-dev:xds-ui:1.1.0")
         }
     }
 }
@@ -98,7 +100,7 @@ Labels(ComponentLabels(close = "닫기", back = "뒤로", dismiss = "닫기")) {
 }
 ```
 
-`Labels` gives the components inside it the names of their own parts in the app's language: the action that closes a sheet, a TopBar's back button, a Banner's dismiss button, a SearchField's clear button, the date pickers' month buttons, a range's ends and its Done button, the name of a Breadcrumb's trail, and a Pagination's name and steps. A label passed to a component wins over the closest `Labels`, and a `Labels` inside another replaces only the labels it names. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client: `close`, `back`, `dismiss`, `clear`, `previousMonth`, `nextMonth`, `start`, `end`, `done`, `breadcrumb`, `pagination`, `previousPage` and `nextPage`.
+`Labels` gives the components inside it the names of their own parts in the app's language: the action that closes a sheet, a TopBar's back button, a Banner's dismiss button, a SearchField's clear button, the date pickers' month buttons, a range's ends and its Done button, the name of a Breadcrumb's trail, and a Pagination's name and steps. A label passed to a component wins over the closest `Labels`, and a `Labels` inside another replaces only the labels it names. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client: `back`, `breadcrumb`, `clear`, `close`, `dismiss`, `done`, `end`, `nextMonth`, `nextPage`, `noMatches`, `pagination`, `previousMonth`, `previousPage`, `sortedAscending`, `sortedDescending` and `start`, in alphabetical order.
 
 ## How the library is built and checked
 

@@ -31,6 +31,8 @@ export {
   readCssMs,
   readCssPx,
   rootAttributes,
+  type SelectOption,
+  selectOptionIds,
   switchClass,
   switchLabelClass,
   type ThumbnailRatio,

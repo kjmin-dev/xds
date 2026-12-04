@@ -52,7 +52,7 @@ pnpm --filter @acme/ui-vue test    # Vue
 pnpm --filter @acme/ui-svelte test # Svelte
 ```
 
-The checks in `packages/ui-core/test/behavior.ts` drive each component with the keyboard and the pointer and check focus, roles, names, and ARIA state. Every web library runs the same checks against its own components, so a failure in one library and not another is a difference between them. They check behavior, not appearance: look at the preview as well.
+The checks in `packages/ui-core/test/behavior/` drive each component with the keyboard and the pointer and check focus, roles, names, and ARIA state. Every web library runs the same checks against its own components, so a failure in one library and not another is a difference between them. They check behavior, not appearance: look at the preview as well.
 
 ## GPUI desktop (macOS)
 

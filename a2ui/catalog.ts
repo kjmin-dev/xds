@@ -66,6 +66,7 @@ type PropType =
   | "boolean"
   | "strings"
   | "date"
+  | "time"
   | "dateRange"
   | "icon"
   | "key"
@@ -120,6 +121,7 @@ const TYPES = new Set<PropType>([
   "boolean",
   "strings",
   "date",
+  "time",
   "dateRange",
   "icon",
   "key",
@@ -132,7 +134,15 @@ const TYPES = new Set<PropType>([
 ]);
 
 /** The types A2UI binds to a path, so that a component can write the value back. */
-const BINDABLE = new Set<PropType>(["string", "number", "boolean", "strings", "date", "dateRange"]);
+const BINDABLE = new Set<PropType>([
+  "string",
+  "number",
+  "boolean",
+  "strings",
+  "date",
+  "time",
+  "dateRange",
+]);
 
 /** Option groups that hold names rather than values. */
 const NAME_GROUPS = new Set(["flags", "fields"]);
@@ -217,6 +227,11 @@ function propSchema(prop: Prop, defs: Set<string>): Schema {
       return ref(
         "DynamicString",
         ["A day, written YYYY-MM-DD.", description].filter(Boolean).join(" "),
+      );
+    case "time":
+      return ref(
+        "DynamicString",
+        ["A time of day, written HH:MM on a 24-hour clock.", description].filter(Boolean).join(" "),
       );
     case "dateRange":
       defs.add("DateRange");
@@ -392,6 +407,7 @@ function resolved(prop: Prop, icon: string): string {
   switch (prop.type) {
     case "string":
     case "date":
+    case "time":
     case "key":
       return "string";
     case "number":

@@ -6,6 +6,13 @@ import { themed, useColors, useControl, useTheme } from "./theme.ts";
 export type CheckboxProps = {
   checked: boolean;
   onChange: (checked: boolean) => void;
+  /**
+   * Shows a dash in place of the check and reports the checkbox as mixed, whatever `checked`
+   * is: a checkbox for a group of which some are checked. A press still reports the opposite of
+   * `checked`, and the app clears it in `onChange`. Leave `checked` false with it, so that a
+   * press checks the whole group.
+   */
+  indeterminate?: boolean;
   /** Shown beside the box. Pressing it toggles too. */
   label?: string;
   /** Names the checkbox for a screen reader when there is no visible label. */
@@ -19,6 +26,7 @@ export type CheckboxProps = {
 export function Checkbox({
   checked,
   onChange,
+  indeterminate = false,
   label,
   accessibilityLabel,
   disabled = false,
@@ -30,7 +38,7 @@ export function Checkbox({
   const colors = useColors();
   const fill = disabled
     ? colors.checkboxDisabledBackground
-    : checked
+    : checked || indeterminate
       ? colors.checkboxBackgroundChecked
       : "transparent";
   const mark = disabled ? colors.checkboxDisabledMark : colors.checkboxMark;
@@ -40,7 +48,7 @@ export function Checkbox({
     <Pressable
       role="checkbox"
       aria-label={label ?? accessibilityLabel}
-      aria-checked={checked}
+      aria-checked={indeterminate ? "mixed" : checked}
       aria-disabled={disabled}
       disabled={disabled}
       hitSlop={slop}
@@ -53,12 +61,16 @@ export function Checkbox({
           {
             backgroundColor: fill,
             // The outline is what makes an empty box visible; a filled one does not need it.
-            borderWidth: checked || disabled ? 0 : border.width.thick,
+            borderWidth: checked || indeterminate || disabled ? 0 : border.width.thick,
             borderColor: colors.checkboxBorder,
           },
         ]}
       >
-        {checked && <View style={[styles.mark, { borderColor: mark }]} />}
+        {indeterminate ? (
+          <View style={[styles.dash, { backgroundColor: mark }]} />
+        ) : checked ? (
+          <View style={[styles.mark, { borderColor: mark }]} />
+        ) : null}
       </View>
       {label && <Text tone={disabled ? "secondary" : "primary"}>{label}</Text>}
     </Pressable>
@@ -89,6 +101,13 @@ const useStyles = themed(({ radius, space, size }) => {
       borderRightWidth: 2,
       borderBottomWidth: 2,
       transform: [{ rotate: "45deg" }],
+    },
+    // The web's dash: 10 of the 16 units of a mark three quarters as wide as the box, round
+    // ends included, as thick as the check's strokes.
+    dash: {
+      width: control.checkbox * 0.75 * (10 / 16),
+      height: 2,
+      borderRadius: 1,
     },
   });
 });

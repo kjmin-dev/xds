@@ -42,6 +42,7 @@ use gpui_kit::{
 use crate::components::{ControlSize, field_frame, field_label, field_note, field_outline, shadow};
 use crate::controls::{ClickHandler, IconSize, Step, ValueHandler, focus_handle, icon, move_index};
 use crate::date_picker::{NodeFlags, a11y_disabled, a11y_flags};
+use crate::direction::{Direction, DirectionalExt as _, direction};
 use crate::theme::{TypographyExt as _, color, palette, theme};
 
 /// Called when an overlay asks to be closed. Takes a reference, like the handlers of GPUI
@@ -261,6 +262,7 @@ fn menu_row(
     cx: &mut App,
 ) -> AnyElement {
     let t = theme(cx);
+    let dir = direction(cx);
     let c = palette(cx);
     let (text, mark, hover, pressed) = if item.disabled {
         (
@@ -297,6 +299,8 @@ fn menu_row(
         })
         .when(item.selected, |row| row.aria_selected(true))
         .flex()
+        .flex_row_in(dir)
+        .text_start_in(dir)
         .flex_none()
         .items_center()
         .gap(px(t.space.s2))
@@ -360,6 +364,7 @@ fn menu_row(
 impl Menu {
     fn draw(self, _window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
+        let dir = direction(cx);
         let id = self.id.clone();
         let label = self.label.clone();
         // The popover builds its content whenever it draws, so the entries are shared with it.
@@ -369,9 +374,13 @@ impl Menu {
             .appearance(false)
             // This names the corner of the menu that meets the trigger: under it, at its
             // start or its end.
-            .anchor(match self.align {
-                MenuAlign::Start => Anchor::TopLeft,
-                MenuAlign::End => Anchor::TopRight,
+            .anchor(match (self.align, dir) {
+                (MenuAlign::Start, Direction::Ltr) | (MenuAlign::End, Direction::Rtl) => {
+                    Anchor::TopLeft
+                }
+                (MenuAlign::Start, Direction::Rtl) | (MenuAlign::End, Direction::Ltr) => {
+                    Anchor::TopRight
+                }
             })
             .offset(px(t.space.s1))
             .default_open(self.default_open)
@@ -503,9 +512,9 @@ fn menu_surface(
 
 /// One choice of a [`Select`]: the value it stands for, and what it shows.
 pub struct SelectOption {
-    value: SharedString,
-    label: SharedString,
-    description: Option<SharedString>,
+    pub(crate) value: SharedString,
+    pub(crate) label: SharedString,
+    pub(crate) description: Option<SharedString>,
 }
 
 impl SelectOption {
@@ -556,6 +565,8 @@ pub struct Select {
     values: Vec<SharedString>,
     on_values_change: Option<ValuesHandler>,
     default_open: bool,
+    /// The icon at the end of the field: a time picker's is a clock.
+    field_icon: tokens::Icon,
 }
 
 type ValuesHandler = Rc<dyn Fn(&Vec<SharedString>, &mut Window, &mut App)>;
@@ -604,6 +615,7 @@ impl Select {
             values: Vec::new(),
             on_values_change: None,
             default_open: false,
+            field_icon: tokens::Icon::ChevronsUpDown,
         }
     }
 
@@ -675,6 +687,12 @@ impl Select {
         self.default_open = open;
         self
     }
+
+    /// The icon at the end of the field, for a field built on this one.
+    pub(crate) const fn field_icon(mut self, icon: tokens::Icon) -> Self {
+        self.field_icon = icon;
+        self
+    }
 }
 
 /// The box of a select, which opens its list. The popover tells it through `Selectable` whether
@@ -690,6 +708,7 @@ struct SelectField {
     open: bool,
     /// Where the box was last drawn as wide, which is how wide the list is.
     width: Rc<Cell<Pixels>>,
+    icon: tokens::Icon,
 }
 
 impl Selectable for SelectField {
@@ -743,7 +762,7 @@ impl RenderOnce for SelectField {
                     .child(text),
             )
             .child(
-                icon(tokens::Icon::ChevronsUpDown)
+                icon(self.icon)
                     .icon_size(IconSize::Sm)
                     .text_color(color(c.field_placeholder)),
             );
@@ -776,6 +795,7 @@ struct ListScroll {
 impl Select {
     fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let multiple = self.multiple;
         // Every chosen option, by its place in the list.
@@ -818,6 +838,7 @@ impl Select {
             disabled: self.disabled,
             open: false,
             width: width.clone(),
+            icon: self.field_icon,
         };
         let control = if self.disabled {
             field.into_any_element()
@@ -840,7 +861,10 @@ impl Select {
             Popover::new(self.id.clone())
                 // The surface is the menu's, drawn below.
                 .appearance(false)
-                .anchor(Anchor::TopLeft)
+                .anchor(match dir {
+                    Direction::Ltr => Anchor::TopLeft,
+                    Direction::Rtl => Anchor::TopRight,
+                })
                 .offset(px(t.space.s1))
                 .default_open(self.default_open)
                 // The box fills the width of the field, and the list is anchored to it.
@@ -1046,6 +1070,7 @@ impl Dialog {
     /// it, since an animated element takes no style.
     fn draw(self, window: &mut Window, cx: &mut App) -> AnyElement {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let focus = window.use_keyed_state(self.id.clone(), cx, |window, cx| {
             cx.on_release_in(window, |focus: &mut DialogFocus, window, cx| {
@@ -1119,6 +1144,7 @@ impl Dialog {
         let popup = DialogPopup::new()
             .flex()
             .flex_col()
+            .text_start_in(dir)
             .gap(px(t.space.s4))
             .w_full()
             .max_w(px(t.pointer.dialog))
@@ -1143,6 +1169,7 @@ impl Dialog {
                 popup.child(
                     div()
                         .flex()
+                        .flex_row_in(dir)
                         .flex_none()
                         .justify_end()
                         .gap(px(t.space.s2))
@@ -1272,6 +1299,7 @@ impl Toast {
     /// it, since an animated element takes no style.
     fn draw(self, window: &mut Window, cx: &mut App) -> AnyElement {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let timer =
             window.use_keyed_state((self.id.clone(), "timer"), cx, |_, _| ToastTimer::default());
@@ -1340,6 +1368,8 @@ impl Toast {
             // What the toast covers is the toast's; the rest of the window stays in reach.
             .occlude()
             .flex()
+            .flex_row_in(dir)
+            .text_start_in(dir)
             .items_center()
             .gap(px(t.space.s4))
             .max_w(px(t.pointer.toast))
@@ -1671,6 +1701,7 @@ impl Tooltip {
 impl Tooltip {
     fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = theme(cx);
+        let dir = direction(cx);
         let c = palette(cx);
         let state = window.use_keyed_state(self.id.clone(), cx, |_, _| TooltipState::default());
         // Not a stop of its own: it is here to tell whether the focus is on the control inside.
@@ -1751,6 +1782,7 @@ impl Tooltip {
         let hairline = px(t.border.width_thin);
         let mut popup = TooltipPopup::new(popup_id)
             .flex()
+            .flex_row_in(dir)
             .items_center()
             .gap(px(t.space.s2))
             .py(px(t.space.s1))

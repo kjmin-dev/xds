@@ -35,6 +35,7 @@ import {
   type VNodeChild,
 } from "vue";
 import {
+  // keep-sorted start
   Accordion,
   Avatar,
   AvatarStack,
@@ -46,16 +47,17 @@ import {
   Checkbox,
   Chip,
   ChipBar,
+  Combobox,
   CountBadge,
   DatePicker,
   DateRangePicker,
   Defaults,
-  Labels,
   Dialog,
   Divider,
   EmptyState,
   Icon,
   IconButton,
+  Labels,
   Link,
   ListRow,
   MediaCard,
@@ -73,13 +75,16 @@ import {
   Slider,
   Spinner,
   Switch,
+  Table,
   Tabs,
   Text,
   TextField,
   Thumbnail,
+  TimePicker,
   Toast,
   ToastQueue,
   Tooltip,
+  // keep-sorted end
 } from "./index.ts";
 
 export { designPreview } from "@acme/ui-core/preview";
@@ -146,6 +151,7 @@ type Misfits<Data, Takes> =
 // Every component the data can name. They are imported by name: a namespace import of the
 // entry would put every component in the chunk that the app's own screens load too.
 const COMPONENTS = {
+  // keep-sorted start
   Accordion,
   Avatar,
   AvatarStack,
@@ -157,16 +163,17 @@ const COMPONENTS = {
   Checkbox,
   Chip,
   ChipBar,
+  Combobox,
   CountBadge,
   DatePicker,
   DateRangePicker,
   Defaults,
-  Labels,
   Dialog,
   Divider,
   EmptyState,
   Icon,
   IconButton,
+  Labels,
   Link,
   ListRow,
   MediaCard,
@@ -184,13 +191,16 @@ const COMPONENTS = {
   Slider,
   Spinner,
   Switch,
+  Table,
   Tabs,
   Text,
   TextField,
   Thumbnail,
+  TimePicker,
   Toast,
   ToastQueue,
   Tooltip,
+  // keep-sorted end
 };
 
 // The check of README step 1: each component that lacks a prop the data may pass, takes it

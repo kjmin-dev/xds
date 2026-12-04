@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:acme_ui/acme_ui.dart';
 import 'package:acme_ui/src/glass.dart' show GlassTestSettings;
-import 'package:acme_ui/src/preview/specimen.dart' show specimenPicture;
+import 'package:acme_ui/src/preview/shared.dart' show specimenPicture;
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';

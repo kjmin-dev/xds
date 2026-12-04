@@ -1,9 +1,10 @@
-import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import {
   Animated,
   Easing,
-  type GestureResponderHandlers,
   Modal,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   Pressable,
   type StyleProp,
   StyleSheet,
@@ -11,17 +12,17 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
+import {
+  GestureDetector,
+  GestureHandlerRootView,
+  type PanGesture,
+  usePanGesture,
+} from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassMaterial, type Surface } from "./Glass";
 import { PreviewGlassTier } from "./glassPreview.ts";
 import { useLabels } from "./labels.ts";
-import {
-  useAnimated,
-  useKeyboardHeight,
-  useLatest,
-  usePanHandlers,
-  useReducedMotion,
-} from "./motion.ts";
+import { useAnimated, useKeyboardHeight, useLatest, useReducedMotion } from "./motion.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { type Theme, themed, useColors, useTheme } from "./theme.ts";
@@ -46,8 +47,9 @@ export type BottomSheetProps = {
  *
  * A drag down anywhere on it, a button included, moves it with the finger: past a quarter of
  * its height, or on a flick, it closes, and otherwise it goes back. A press on a button is still
- * a press. A control that keeps its drags, as a slider does, keeps them here too, and so does a
- * list that scrolls.
+ * a press, and a drag across, as a slider's, stays the control's. A list in it that scrolls
+ * (see `useSheetList`) scrolls with a drag up, and with a drag down once it is scrolled; at its
+ * top, a drag down moves the sheet.
  */
 export function BottomSheet(props: BottomSheetProps) {
   return <Sheet {...props} tall={false} />;
@@ -56,8 +58,8 @@ export function BottomSheet(props: BottomSheetProps) {
 /**
  * A BottomSheet that takes most of the screen's height whatever its content's, for a list that
  * scrolls inside it: the content's column fills what the title leaves, so give the list
- * `flex: 1`. As in a Menu's sheet, a list that scrolls keeps the drags that start on it, and the
- * sheet is dragged by its handle, its title and what is around the list.
+ * `flex: 1`, and draw it with `useSheetList`, so that a drag down on the list at its top moves
+ * the sheet, as in a Menu's sheet.
  */
 export function TallSheet(props: BottomSheetProps) {
   return <Sheet {...props} tall />;
@@ -116,92 +118,66 @@ function Sheet({
   const tallHeight = Math.min(windowHeight * TALL_SHARE, maxAvailableHeight);
   // How far the sheet moves from open to gone, which a drag divides to move `progress`.
   const travel = height + Math.max(insets.bottom, keyboard) + space[4];
-  // The responder is created once, so it reads what changes through refs.
+  // The gesture's callbacks read what changes through a ref, so that a render that changes it
+  // does not make the gesture again.
   const latestRef = useLatest({ travel, height, reduced, onClose, motion });
+  // Whether the list in the sheet, if it has one, is scrolled away from its top (`useSheetList`).
+  const [listScrolled, setListScrolled] = useState(false);
   const drag = useRef({
-    // Where `progress` was when the sheet took the gesture: undefined while `stopAnimation` is in flight.
+    // Where `progress` was when the drag began: undefined while `stopAnimation` is in flight.
     from: undefined as number | undefined,
-    // Whether the gesture moves the sheet: unknown until the finger has gone DRAG_SLOP.
-    down: undefined as boolean | undefined,
-    // Whether `stopAnimation` has been started for this drag.
-    stopping: false,
-    // Finger travel when the downward drag began, and its latest travel while waiting on `stopAnimation`.
-    startDy: 0,
-    dy: 0,
-    // Bumped on grant/release so a late `stopAnimation` callback from a prior gesture is ignored.
+    // The finger's travel when the sheet took the drag, and its latest.
+    startY: 0,
+    y: 0,
+    // Bumped as each drag begins and ends, so that a late `stopAnimation` callback is ignored.
     gestureId: 0,
   });
-  const panHandlers = usePanHandlers(() => ({
-    // The Modal around the sheet takes every touch nothing inside it takes, and then never
-    // asks inside again while the finger moves, so the sheet takes the touch as it starts.
-    // A control or a list in the sheet takes its own first, being deeper.
-    onStartShouldSetPanResponder: () => {
-      drag.current.down = undefined;
-      return true;
-    },
-    // A drag that starts on a control (a button, a row) moves the sheet once it is plainly
-    // a drag down. A list that scrolls keeps its own (see MenuList).
-    onMoveShouldSetPanResponder: (_, gesture) => {
-      const down = isDragDown(gesture);
-      if (down) drag.current.down = true;
-      return down;
-    },
-    // A drag the sheet took from a control is the sheet's alone. A touch it took as it started
-    // may be on a scroll view the owner put in the sheet, which it leaves free to scroll.
-    onShouldBlockNativeResponder: () => drag.current.down === true,
-    // React Native grants before it asks the current responder to let go, so this may run for
-    // a gesture the sheet then does not get: what the sheet does waits for the first move.
-    onPanResponderGrant: () => {
+  const follow = () => {
+    const { from, startY, y } = drag.current;
+    if (from === undefined) return;
+    progress.setValue(clamp(from + Math.max(0, y - startY) / latestRef.current.travel));
+  };
+  // Recognized natively, beside the scroll view of a list in the sheet (`useSheetList`), so that
+  // the two cannot both take a drag, nor leave it to the other too late.
+  const pan = usePanGesture({
+    // A drag down past the slop moves the sheet. A drag up, or across (a slider's), fails it,
+    // which leaves the touch to the list or the control it started on.
+    activeOffsetY: DRAG_SLOP,
+    failOffsetY: -DRAG_SLOP,
+    failOffsetX: [-DRAG_SLOP, DRAG_SLOP],
+    // The sheet moves with React Native's Animated, from JavaScript, as its opening does.
+    disableReanimated: true,
+    onActivate: (event) => {
       drag.current.gestureId += 1;
+      const id = drag.current.gestureId;
       drag.current.from = undefined;
-      drag.current.stopping = false;
-      drag.current.startDy = 0;
-      drag.current.dy = 0;
+      drag.current.startY = event.translationY;
+      drag.current.y = event.translationY;
+      // The sheet may still be on its way in: the drag goes on from where it is.
+      progress.stopAnimation((value) => {
+        if (drag.current.gestureId !== id) return;
+        drag.current.from = value;
+        follow();
+      });
     },
-    onPanResponderMove: (_, gesture) => {
-      if (drag.current.down === undefined && Math.hypot(gesture.dx, gesture.dy) > DRAG_SLOP)
-        drag.current.down = isDragDown(gesture);
-      if (!drag.current.down) return;
-      drag.current.dy = gesture.dy;
-      if (!drag.current.stopping) {
-        drag.current.stopping = true;
-        drag.current.startDy = gesture.dy;
-        const id = drag.current.gestureId;
-        progress.stopAnimation((value) => {
-          if (drag.current.gestureId !== id) return;
-          drag.current.from = value;
-          const { travel } = latestRef.current;
-          progress.setValue(
-            clamp(value + Math.max(0, drag.current.dy - drag.current.startDy) / travel),
-          );
-        });
-        return;
-      }
-      if (drag.current.from === undefined) return;
-      const { travel } = latestRef.current;
-      progress.setValue(
-        clamp(drag.current.from + Math.max(0, gesture.dy - drag.current.startDy) / travel),
-      );
+    onUpdate: (event) => {
+      drag.current.y = event.translationY;
+      follow();
     },
-    // Once the sheet moves with the finger, nothing else takes the gesture from it.
-    onPanResponderTerminationRequest: () => drag.current.down !== true,
-    onPanResponderRelease: (_, gesture) => {
+    onDeactivate: (event) => {
       drag.current.gestureId += 1;
-      if (!drag.current.down) return;
-      // A quarter of the way down, or a quick flick, is a decision to close.
       const { height, reduced, onClose, motion } = latestRef.current;
-      if (gesture.dy > height / 4 || gesture.vy > FLICK) {
+      // A quarter of the way down, or a quick flick, is a decision to close. The way is counted
+      // from where the sheet took the drag: iOS counts the slop in the translation, Android not.
+      const moved = event.translationY - drag.current.startY;
+      if (!event.canceled && (moved > height / 4 || event.velocityY > FLICK)) {
         setReleases((count) => count + 1);
         onClose();
       } else {
         settle(progress, reduced, motion);
       }
     },
-    onPanResponderTerminate: () => {
-      drag.current.gestureId += 1;
-      if (drag.current.down) settle(progress, latestRef.current.reduced, latestRef.current.motion);
-    },
-  }));
+  });
 
   if (!mounted) return null;
   const content = (
@@ -227,92 +203,119 @@ function Sheet({
       onRequestClose={onClose}
       onShow={onSheetEvent && (() => onSheetEvent("shown"))}
     >
-      <Animated.View
-        style={[
-          StyleSheet.absoluteFill,
-          {
-            backgroundColor: colors.scrim,
-            opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
-          },
-        ]}
-      >
-        <Pressable
-          role="button"
-          aria-label={closeLabel}
-          onPress={onClose}
-          style={StyleSheet.absoluteFill}
-        />
-      </Animated.View>
-      <Animated.View
-        // React Native 0.88 turns `aria-modal` into VoiceOver's modal flag on a Pressable only,
-        // not on a View, so the sheet keeps the older prop.
-        accessibilityViewIsModal
-        onAccessibilityEscape={onClose}
-        {...panHandlers}
-        onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
-        style={[
-          styles.sheet,
-          surface === "solid" && styles.solid,
-          style,
-          {
-            bottom,
-            ...(tall && { height: tallHeight }),
-            ...(keyboard > 0 && !tall && { maxHeight: maxAvailableHeight }),
-            ...(surface === "solid" && { backgroundColor: colors.sheetBackground }),
-            transform: [
+      {/* A Modal is a window of its own on Android, where gestures are recognized only under a
+          root view of their own. */}
+      <GestureHandlerRootView style={styles.root}>
+        <Animated.View
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              backgroundColor: colors.scrim,
+              opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+            },
+          ]}
+        >
+          <Pressable
+            role="button"
+            aria-label={closeLabel}
+            onPress={onClose}
+            style={StyleSheet.absoluteFill}
+          />
+        </Animated.View>
+        <GestureDetector gesture={pan}>
+          <Animated.View
+            // React Native 0.88 turns `aria-modal` into VoiceOver's modal flag on a Pressable only,
+            // not on a View, so the sheet keeps the older prop.
+            accessibilityViewIsModal
+            onAccessibilityEscape={onClose}
+            onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
+            style={[
+              styles.sheet,
+              surface === "solid" && styles.solid,
+              style,
               {
-                // Far enough to clear the margin below it as well.
-                translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, travel] }),
+                bottom,
+                ...(tall && { height: tallHeight }),
+                ...(keyboard > 0 && !tall && { maxHeight: maxAvailableHeight }),
+                ...(surface === "solid" && { backgroundColor: colors.sheetBackground }),
+                transform: [
+                  {
+                    // Far enough to clear the margin below it as well.
+                    translateY: progress.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [0, travel],
+                    }),
+                  },
+                ],
               },
-            ],
-          },
-        ]}
-      >
-        {surface === "glass" ? (
-          <GlassMaterial corners={radius.xl} sheet style={tall && styles.fill}>
-            {content}
-          </GlassMaterial>
-        ) : (
-          content
-        )}
-      </Animated.View>
+            ]}
+          >
+            <SheetDrag value={{ pan, listScrolled, setListScrolled }}>
+              {surface === "glass" ? (
+                <GlassMaterial corners={radius.xl} sheet style={tall && styles.fill}>
+                  {content}
+                </GlassMaterial>
+              ) : (
+                content
+              )}
+            </SheetDrag>
+          </Animated.View>
+        </GestureDetector>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
 
+/** The sheet's drag, and where a list in the sheet says whether it is scrolled. */
+const SheetDrag = createContext<{
+  pan: PanGesture;
+  listScrolled: boolean;
+  setListScrolled: (scrolled: boolean) => void;
+} | null>(null);
+
+/** What a list in a sheet spreads on Gesture Handler's `ScrollView` or `FlatList`. */
+export type SheetListProps = {
+  requireToFail?: PanGesture;
+  block?: PanGesture;
+  onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  scrollEventThrottle: number;
+};
+
 /**
- * The responder handlers for a View inside a list in a sheet, around what the list scrolls. The
- * sheet around the list moves with any drag down, a drag that starts on a row included. A list
- * that `scrolls` keeps the drags that start on it instead, even at its top: Android's scroll view
- * takes them for itself before the sheet could ask, and both systems then agree.
+ * Joins a list that scrolls to the drag of the sheet it is in. Spread what it returns on a
+ * `ScrollView` or a `FlatList` from `react-native-gesture-handler`: React Native's own scroll
+ * views take a drag natively before the sheet can ask for it. While the list is at its top, a
+ * drag down that starts on it moves the sheet, and its scroll view waits until the drag is plainly
+ * not one; once it is scrolled, every drag that starts on it is its own, and the sheet still moves
+ * with a drag on its handle or its title. A list that opens scrolled says so with
+ * `startsScrolled`. A list with an `onScroll` of its own calls the one returned here from it.
+ * Outside a sheet it changes nothing.
  */
-export function useListDrags(scrolls: () => boolean): GestureResponderHandlers {
-  // The handlers are made once, so they call the latest `scrolls`.
-  const latestRef = useLatest(scrolls);
-  return usePanHandlers(() => ({
-    onStartShouldSetPanResponder: () => latestRef.current(),
-    onMoveShouldSetPanResponder: (_, gesture) =>
-      latestRef.current() && Math.abs(gesture.dy) > DRAG_SLOP,
-    onPanResponderTerminationRequest: () => !latestRef.current(),
-    // The scroll view scrolls by itself; this only keeps the drag from the sheet.
-    onShouldBlockNativeResponder: () => false,
-  }));
+export function useSheetList(startsScrolled = false): SheetListProps {
+  const sheet = useContext(SheetDrag);
+  const setListScrolled = sheet?.setListScrolled;
+  useEffect(() => {
+    setListScrolled?.(startsScrolled);
+    // A sheet whose list is gone is dragged from anywhere again.
+    return () => setListScrolled?.(false);
+  }, [setListScrolled, startsScrolled]);
+  return {
+    // Which of the two waits for the other is decided before the finger lands, natively.
+    ...(sheet && (sheet.listScrolled ? { block: sheet.pan } : { requireToFail: sheet.pan })),
+    // Half a point of slack, for an offset that rounds just past zero at the top.
+    onScroll: (event) => setListScrolled?.(event.nativeEvent.contentOffset.y > 0.5),
+    // Only whether the list left its top matters, which one event a frame tells soon enough.
+    scrollEventThrottle: 16,
+  };
 }
 
 /** How much of the screen's height a TallSheet takes, as Compose's tall sheet does. */
 const TALL_SHARE = 0.9;
 
 /** How far a finger goes before the sheet decides whether it is being dragged, in points. */
-export const DRAG_SLOP = 8;
-/** A release faster than this, in points per millisecond, closes the sheet however far it went. */
-const FLICK = 1;
-
-type Gesture = { dx: number; dy: number };
-
-/** Whether a gesture is a drag down: past the slop, and more down than sideways. */
-export function isDragDown({ dx, dy }: Gesture) {
-  return dy > DRAG_SLOP && dy > Math.abs(dx);
-}
+const DRAG_SLOP = 8;
+/** A release faster than this, in points per second, closes the sheet however far it went. */
+const FLICK = 1000;
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
@@ -329,6 +332,9 @@ function settle(progress: Animated.Value, reduced: boolean, motion: Theme["motio
 
 const useStyles = themed(({ radius, shadow, space }) =>
   StyleSheet.create({
+    root: {
+      flex: 1,
+    },
     sheet: {
       position: "absolute",
       left: space[2],

@@ -19,6 +19,7 @@ import {
   Button,
   Card,
   Checkbox,
+  Combobox,
   Chip,
   ChipBar,
   CountBadge,
@@ -44,10 +45,12 @@ import {
   Slider,
   Spinner,
   Switch,
+  Table,
   Tabs,
   Text,
   TextField,
   Thumbnail,
+  TimePicker,
   Tooltip,
 } from "@acme/ui";
 import { Fragment, type ReactNode } from "react";
@@ -109,6 +112,10 @@ const linkHref = (value: string | undefined) => {
 };
 
 /** A valid calendar day: rejects malformed strings and impossible dates like 2026-02-30. */
+/** A time an agent wrote as HH:MM, or none for anything else. */
+const time = (value: string | undefined) =>
+  value !== undefined && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : undefined;
+
 const day = (value: string | undefined) => {
   if (value === undefined) return undefined;
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -241,6 +248,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
     <Checkbox
       label={props.label}
       checked={props.checked ?? false}
+      indeterminate={props.indeterminate}
       onChange={props.setChecked}
       disabled={props.disabled}
     />
@@ -335,6 +343,29 @@ export const CORE_VIEWS: Views<CoreComponent> = {
       onChange={props.setValue}
       label={props.label ?? ""}
       fullWidth={props.fullWidth}
+    />
+  ),
+  // The agent sorts the rows, so the headers show its sort and ask for none: the web's
+  // aria-sort says the order, and `ascendingLabel` and `descendingLabel` are for the platforms
+  // that have no such property.
+  Table: ({ props }) => (
+    <Table
+      label={props.label ?? ""}
+      columns={(props.columns ?? []).map((column, index) => ({
+        key: column.key ?? String(index),
+        label: column.label ?? "",
+        align: column.align,
+      }))}
+      rows={(props.rows ?? []).map((row, index) => ({
+        id: row.id ?? String(index),
+        cells: row.cells ?? [],
+      }))}
+      sort={
+        props.sort?.column && props.sort.direction
+          ? { column: props.sort.column, direction: props.sort.direction }
+          : undefined
+      }
+      empty={props.empty}
     />
   ),
   Pagination: ({ props }) => (
@@ -438,6 +469,23 @@ export const CORE_VIEWS: Views<CoreComponent> = {
       disabled={props.disabled}
     />
   ),
+  Combobox: ({ props }) => (
+    <Combobox
+      label={props.label ?? ""}
+      options={(props.options ?? []).map((option) => ({
+        value: option.value ?? "",
+        label: option.label ?? "",
+        description: option.description,
+      }))}
+      value={props.value}
+      onChange={props.setValue}
+      placeholder={props.placeholder}
+      description={props.description}
+      error={fieldError(props)}
+      emptyLabel={props.emptyLabel}
+      disabled={props.disabled}
+    />
+  ),
   DatePicker: ({ props }) => (
     <DatePicker
       label={props.label ?? ""}
@@ -450,6 +498,20 @@ export const CORE_VIEWS: Views<CoreComponent> = {
       error={fieldError(props)}
       previousLabel={props.previousLabel}
       nextLabel={props.nextLabel}
+      disabled={props.disabled}
+    />
+  ),
+  TimePicker: ({ props }) => (
+    <TimePicker
+      label={props.label ?? ""}
+      value={time(props.value)}
+      onChange={props.setValue}
+      min={time(props.min)}
+      max={time(props.max)}
+      step={props.step}
+      placeholder={props.placeholder}
+      description={props.description}
+      error={fieldError(props)}
       disabled={props.disabled}
     />
   ),

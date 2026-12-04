@@ -33,7 +33,15 @@ export type SearchFieldProps = {
  * It draws the box itself. TextField always shows its label and has square corners, and a
  * search field has neither.
  */
-export function SearchField({
+export function SearchField(props: SearchFieldProps) {
+  return <SearchBox {...props} />;
+}
+
+/**
+ * SearchField, which a Combobox's sheet also draws, focused as it opens so that the keyboard
+ * comes up with it.
+ */
+export function SearchBox({
   value,
   onChange,
   onSubmit,
@@ -41,8 +49,9 @@ export function SearchField({
   placeholder,
   disabled = false,
   clearLabel: givenClearLabel,
+  autoFocus = false,
   style,
-}: SearchFieldProps) {
+}: SearchFieldProps & { autoFocus?: boolean }) {
   const styles = useStyles();
   const labels = useLabels();
   const clearLabel = givenClearLabel ?? labels.clear;
@@ -85,6 +94,7 @@ export function SearchField({
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         {...(onSubmit ? { onSubmitEditing: onSubmit } : {})}
+        autoFocus={autoFocus}
         inputMode="search"
         returnKeyType="search"
         autoCapitalize="none"

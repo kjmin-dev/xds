@@ -117,6 +117,9 @@ export const RULES: Record<string, Need[] | typeof ALL> = {
   // The custom theme the consumer checks of every library apply.
   "npm/web/consumer/brand.json": ["js", ...LIBRARIES],
   "npm/react-native": ["js", "library-react-native"],
+  // Read only by the token build, to write the release's version into the guides and the theme
+  // file above: those paths run their own jobs when it changes them.
+  "npm/release-docs.ts": ["js"],
   maven: ["js", "library-compose", "library-gpui", "library-flutter", "library-react-native"],
   "crates-io": ["js", "library-gpui"],
   "pub-dev": ["js", "library-flutter"],
@@ -136,6 +139,11 @@ export const RULES: Record<string, Need[] | typeof ALL> = {
   "README.md": ["docs"],
   "README.ko.md": ["docs"],
   "CHANGELOG.md": ["docs"],
+  // The generated job checks the changelog's waiting entries, and the lists' order, on every
+  // change; the js job runs the tests of the tools that do it.
+  changes: [],
+  "tools/keep-sorted.ts": [],
+  "tools/repo": ["js"],
   "CONTRIBUTING.md": ["docs"],
   "tools/deploy": ["js"],
   // npm/release-train.test.ts holds its jobs to the channels of npm/channels.ts.

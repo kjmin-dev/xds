@@ -14,7 +14,7 @@ The GPUI channel has `preview` stability while GPUI is 0.x. crates.io has nothin
 ```toml
 # Cargo.toml of a GPUI app
 [dependencies]
-xds-ui = "0.2.0"
+xds-ui = "1.1.0"
 # The GPUI Kit that this release of xds-ui is built for, exactly: two GPUI Kits in one app do
 # not share their types.
 gpui-kit = "=0.9.1"
@@ -179,6 +179,18 @@ set_labels(
 
 `set_labels` gives the components the names of their own parts in the app's language, for the whole app as the theme and the defaults are: a Banner's dismiss button, a SearchField's clear button, the date pickers' month buttons, the ends of a range the name of a Breadcrumb's trail, and a Pagination's name and steps. A label passed to a component wins. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client, in snake case here (`previous_month`, `next_month`).
 
+### Right to left
+
+```rust
+use xds_ui::{Direction, set_direction};
+
+set_direction(Direction::Rtl, cx);
+```
+
+The components lay themselves out in the direction of the system's language: right to left when it is Arabic, Hebrew, Persian, Urdu or another language written that way, which `init` reads from the system. `set_direction` sets it for the whole app, as the theme, the defaults and the labels are; GPUI has no context that reaches a part of a window and the overlays opened from it. Right to left, a component's rows start on the right, what is at its start or its end moves to that side (a field's leading and trailing parts, a count badge's corner, a menu's alignment), its text aligns to the right, the left and right arrows move the other way in a radio group, a segmented control, tabs and a calendar, and the chevrons that point onward or back (a list row's, a section header's, a calendar's month buttons, a breadcrumb's separators, a pagination's steps) point the other way, and a table's first column is on the right. `icon(name).directional()` does the same for an app's own arrow. GPUI lays every element out from the left and has no direction of its own, so a component asks for it with `direction(cx)`, and `DirectionalExt` gives an app's own elements the same: `.flex_row_in(dir)`, `.text_start_in(dir)`, `.ms_in(dir, …)`, `.start_in(dir, …)`.
+
+A few parts drawn by GPUI Component or GPUI Base stay left to right, as `differences` in `design/components.json` records: the slider, which takes the pointer from its left edge; the label beside a switch and a checkbox; the text of a multiline text field; and the scrollbar, which stays on the right. `cargo run --package acme-desktop -- --design --rtl` opens the design preview right to left, and `render_preview` draws it so with `--rtl`; without it the renderer draws left to right whatever the machine's language, so that two machines draw the same pictures.
+
 ## How the crates are built and checked
 
 `node crates-io/build.ts` builds the crates into `crates-io/dist`: each as the `.crate` file crates.io takes, and unpacked beside it in `crates-io/dist/unpacked`. It:
@@ -207,10 +219,10 @@ Build them, then point an app at them in its `Cargo.toml`:
 
 ```toml
 [dependencies]
-xds-ui = "0.2.0"
+xds-ui = "1.1.0"
 gpui-kit = "=0.9.1"
 
 [patch.crates-io]
-xds-ui = { path = "/path/to/xds/crates-io/dist/unpacked/xds-ui-0.2.0" }
-xds-tokens = { path = "/path/to/xds/crates-io/dist/unpacked/xds-tokens-0.2.0" }
+xds-ui = { path = "/path/to/xds/crates-io/dist/unpacked/xds-ui-1.1.0" }
+xds-tokens = { path = "/path/to/xds/crates-io/dist/unpacked/xds-tokens-1.1.0" }
 ```

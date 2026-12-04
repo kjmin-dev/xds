@@ -9,34 +9,44 @@ import 'package:flutter/widgets.dart';
 @immutable
 final class ComponentLabels {
   const ComponentLabels({
-    this.close,
+    // keep-sorted start
     this.back,
-    this.dismiss,
-    this.clear,
-    this.previousMonth,
-    this.nextMonth,
-    this.start,
-    this.end,
-    this.done,
     this.breadcrumb,
-    this.pagination,
-    this.previousPage,
+    this.clear,
+    this.close,
+    this.dismiss,
+    this.done,
+    this.end,
+    this.nextMonth,
     this.nextPage,
+    this.noMatches,
+    this.pagination,
+    this.previousMonth,
+    this.previousPage,
+    this.sortedAscending,
+    this.sortedDescending,
+    this.start,
+    // keep-sorted end
   });
 
-  final String? close,
-      back,
-      dismiss,
-      clear,
-      previousMonth,
-      nextMonth,
-      start,
-      end,
-      done,
-      breadcrumb,
-      pagination,
-      previousPage,
-      nextPage;
+  // keep-sorted start
+  final String? back;
+  final String? breadcrumb;
+  final String? clear;
+  final String? close;
+  final String? dismiss;
+  final String? done;
+  final String? end;
+  final String? nextMonth;
+  final String? nextPage;
+  final String? noMatches;
+  final String? pagination;
+  final String? previousMonth;
+  final String? previousPage;
+  final String? sortedAscending;
+  final String? sortedDescending;
+  final String? start;
+  // keep-sorted end
 }
 
 /// The labels in effect, every one of them given: what [Labels.of] returns. `labels` in
@@ -45,83 +55,108 @@ final class ComponentLabels {
 @immutable
 final class BuiltInLabels {
   const BuiltInLabels({
-    required this.close,
+    // keep-sorted start
     required this.back,
-    required this.dismiss,
-    required this.clear,
-    required this.previousMonth,
-    required this.nextMonth,
-    required this.start,
-    required this.end,
-    required this.done,
     required this.breadcrumb,
-    required this.pagination,
-    required this.previousPage,
+    required this.clear,
+    required this.close,
+    required this.dismiss,
+    required this.done,
+    required this.end,
+    required this.nextMonth,
     required this.nextPage,
+    required this.noMatches,
+    required this.pagination,
+    required this.previousMonth,
+    required this.previousPage,
+    required this.sortedAscending,
+    required this.sortedDescending,
+    required this.start,
+    // keep-sorted end
   });
 
   static const english = BuiltInLabels(
-    close: 'Close',
+    // keep-sorted start
     back: 'Back',
-    dismiss: 'Dismiss',
-    clear: 'Clear',
-    previousMonth: 'Previous month',
-    nextMonth: 'Next month',
-    start: 'Start',
-    end: 'End',
-    done: 'Done',
     breadcrumb: 'Breadcrumb',
-    pagination: 'Pagination',
-    previousPage: 'Previous page',
+    clear: 'Clear',
+    close: 'Close',
+    dismiss: 'Dismiss',
+    done: 'Done',
+    end: 'End',
+    nextMonth: 'Next month',
     nextPage: 'Next page',
+    noMatches: 'No matches',
+    pagination: 'Pagination',
+    previousMonth: 'Previous month',
+    previousPage: 'Previous page',
+    sortedAscending: 'Sorted ascending',
+    sortedDescending: 'Sorted descending',
+    start: 'Start',
+    // keep-sorted end
   );
 
-  final String close,
-      back,
-      dismiss,
-      clear,
-      previousMonth,
-      nextMonth,
-      start,
-      end,
-      done,
-      breadcrumb,
-      pagination,
-      previousPage,
-      nextPage;
+  // keep-sorted start
+  final String back;
+  final String breadcrumb;
+  final String clear;
+  final String close;
+  final String dismiss;
+  final String done;
+  final String end;
+  final String nextMonth;
+  final String nextPage;
+  final String noMatches;
+  final String pagination;
+  final String previousMonth;
+  final String previousPage;
+  final String sortedAscending;
+  final String sortedDescending;
+  final String start;
+  // keep-sorted end
 
   /// The labels by key, as the contract lists them.
   Map<String, String> toMap() => {
-    'close': close,
+    // keep-sorted start
     'back': back,
-    'dismiss': dismiss,
-    'clear': clear,
-    'previousMonth': previousMonth,
-    'nextMonth': nextMonth,
-    'start': start,
-    'end': end,
-    'done': done,
     'breadcrumb': breadcrumb,
-    'pagination': pagination,
-    'previousPage': previousPage,
+    'clear': clear,
+    'close': close,
+    'dismiss': dismiss,
+    'done': done,
+    'end': end,
+    'nextMonth': nextMonth,
     'nextPage': nextPage,
+    'noMatches': noMatches,
+    'pagination': pagination,
+    'previousMonth': previousMonth,
+    'previousPage': previousPage,
+    'sortedAscending': sortedAscending,
+    'sortedDescending': sortedDescending,
+    'start': start,
+    // keep-sorted end
   };
 
   /// These labels with every one [inner] gives in place of this one's.
   BuiltInLabels merge(ComponentLabels inner) => BuiltInLabels(
-    close: inner.close ?? close,
+    // keep-sorted start
     back: inner.back ?? back,
-    dismiss: inner.dismiss ?? dismiss,
-    clear: inner.clear ?? clear,
-    previousMonth: inner.previousMonth ?? previousMonth,
-    nextMonth: inner.nextMonth ?? nextMonth,
-    start: inner.start ?? start,
-    end: inner.end ?? end,
-    done: inner.done ?? done,
     breadcrumb: inner.breadcrumb ?? breadcrumb,
-    pagination: inner.pagination ?? pagination,
-    previousPage: inner.previousPage ?? previousPage,
+    clear: inner.clear ?? clear,
+    close: inner.close ?? close,
+    dismiss: inner.dismiss ?? dismiss,
+    done: inner.done ?? done,
+    end: inner.end ?? end,
+    nextMonth: inner.nextMonth ?? nextMonth,
     nextPage: inner.nextPage ?? nextPage,
+    noMatches: inner.noMatches ?? noMatches,
+    pagination: inner.pagination ?? pagination,
+    previousMonth: inner.previousMonth ?? previousMonth,
+    previousPage: inner.previousPage ?? previousPage,
+    sortedAscending: inner.sortedAscending ?? sortedAscending,
+    sortedDescending: inner.sortedDescending ?? sortedDescending,
+    start: inner.start ?? start,
+    // keep-sorted end
   );
 }
 

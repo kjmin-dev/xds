@@ -9,7 +9,7 @@ The xds components for React Native and Expo apps are published on npm as `@xds/
 The React Native channel has `preview` stability while React Native is 0.x, whose minor releases change its APIs. Its packages are published under `latest`, as every release is:
 
 ```sh
-npm install @xds/react-native react-native-safe-area-context react-native-svg
+npm install @xds/react-native react-native-gesture-handler react-native-safe-area-context react-native-svg
 ```
 
 ## What the app needs
@@ -18,11 +18,12 @@ npm install @xds/react-native react-native-safe-area-context react-native-svg
 | --- | --- | --- |
 | React Native | 0.86 to 0.88 | The oldest minor release the React Native team supports, to the one the template's Expo SDK runs. The release is checked at both ends |
 | React | 19.2.3 or later 19 | What React Native 0.86 asks for |
+| `react-native-gesture-handler` | 3.3.0 or later 3 | A sheet's drag is recognized natively, beside the scroll view of a list in it |
 | `react-native-safe-area-context` | 5.11.1 or later 5 | |
 | `react-native-svg` | 15.16.0 or later 15 | Icons are SVG paths |
 | `expo`, `expo-blur`, `expo-glass-effect`, `expo-linear-gradient` | Expo SDK 58 | Optional. The glass surfaces draw with them. Without them, `surface="glass"` takes the opaque material, and every other component is the same |
 
-Nothing else from xds is required: no token build and no CLI. The package's native module is an Expo module, which Expo's autolinking links. An app without Expo leaves it out and does not build it.
+Nothing else from xds is required: no token build and no CLI. The package's native module is an Expo module, which Expo's autolinking links. An app without Expo leaves it out and does not build it. Gesture Handler needs no `GestureHandlerRootView` from the app for the components: a sheet is a window of its own, and puts one in it.
 
 ## Use the components
 
@@ -39,6 +40,26 @@ export default function App() {
 ```
 
 Without an `XdsTheme`, the components take the default theme and the system's color scheme. Wrap the app in a `SafeAreaProvider`, as Expo Router does, for the components that keep clear of the screen's edges.
+
+### A list in a sheet
+
+A `BottomSheet` closes on a drag down that starts anywhere on it, a button included. A list that scrolls inside it joins that drag with `useSheetList`: draw the list with the `ScrollView` or the `FlatList` of `react-native-gesture-handler`, and spread what the hook returns on it. While the list is at its top, a drag down on it moves the sheet; a drag up scrolls the list, and once it is scrolled every drag on it is its own, while the handle and the title still move the sheet. The sheets of Select, Menu and DateRangePicker draw their lists so.
+
+```tsx
+import { BottomSheet, useSheetList } from "@xds/react-native";
+import { FlatList } from "react-native-gesture-handler";
+
+function Places({ places }: { places: Place[] }) {
+  const sheetList = useSheetList();
+  return <FlatList data={places} renderItem={renderPlace} {...sheetList} />;
+}
+
+<BottomSheet open={open} onClose={close} title="Places">
+  <Places places={places} />
+</BottomSheet>;
+```
+
+The hook is called inside the sheet, by the component that draws the list. It follows the list's scrolling through `onScroll`: a list with an `onScroll` of its own calls the hook's from it. A list that opens scrolled, on a chosen item, says so with `useSheetList(true)`, so that a drag down on it scrolls back first. React Native's own `ScrollView` is not joined to the sheet: on Android a drag down that starts on it moves the sheet even while the list is scrolled.
 
 ## Customization
 
@@ -123,7 +144,7 @@ An option passed to the component wins over the closest `Defaults`. A `Defaults`
 </Labels>
 ```
 
-`Labels` gives the components inside it the names of their own parts in the app's language: a sheet's close button, which the sheets of Select, Menu and the date pickers take too, a TopBar's back button, a Banner's dismiss button, a SearchField's clear button, a DatePicker's month buttons, a DateRangePicker's ends and its Done button, the name of a Breadcrumb's trail, and a Pagination's name and steps. A label passed to a component wins over the closest `Labels`, and a `Labels` inside another replaces only the labels it names. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client: `close`, `back`, `dismiss`, `clear`, `previousMonth`, `nextMonth`, `start`, `end`, `done`, `breadcrumb`, `pagination`, `previousPage` and `nextPage`.
+`Labels` gives the components inside it the names of their own parts in the app's language: a sheet's close button, which the sheets of Select, Menu and the date pickers take too, a TopBar's back button, a Banner's dismiss button, a SearchField's clear button, a DatePicker's month buttons, a DateRangePicker's ends and its Done button, the name of a Breadcrumb's trail, and a Pagination's name and steps. A label passed to a component wins over the closest `Labels`, and a `Labels` inside another replaces only the labels it names. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client: `back`, `breadcrumb`, `clear`, `close`, `dismiss`, `done`, `end`, `nextMonth`, `nextPage`, `noMatches`, `pagination`, `previousMonth`, `previousPage`, `sortedAscending`, `sortedDescending` and `start`, in alphabetical order.
 
 ## How the package is built and checked
 

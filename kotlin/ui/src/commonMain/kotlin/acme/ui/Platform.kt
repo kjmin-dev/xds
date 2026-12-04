@@ -2,6 +2,7 @@
 
 package acme.ui
 
+import acme.tokens.Contrast
 import acme.tokens.Input
 import androidx.compose.runtime.Composable
 import kotlinx.datetime.DayOfWeek
@@ -14,6 +15,13 @@ expect val platformInput: Input
 /** Whether the system is set to reduce motion. False where the platform has no such setting to read. */
 @Composable
 internal expect fun systemReducedMotion(): Boolean
+
+/**
+ * Whether the system is set to more contrast: the contrast level on Android 14 and later, and
+ * Increase Contrast on iOS. Standard where the platform has no such setting to read.
+ */
+@Composable
+internal expect fun systemContrast(): Contrast
 
 /**
  * A layer over the whole window, above everything else in it, for what interrupts the screen: a
@@ -52,6 +60,15 @@ internal interface CalendarLocale {
      * 2026" where the platform formats an interval and leaves out what the two days share.
      */
     fun formatRange(start: LocalDate, end: LocalDate): String
+
+    /**
+     * A time of day as a [TimePicker] shows it, in hours and minutes on the locale's own clock:
+     * "9:30 AM", "09:30", "오전 9:30".
+     */
+    fun shortTime(hour: Int, minute: Int): String
 }
 
 internal expect fun calendarLocale(): CalendarLocale
+
+/** `text` in Unicode's canonical decomposition (NFD), each accent apart from its letter. */
+internal expect fun decomposeText(text: String): String

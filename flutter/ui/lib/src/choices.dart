@@ -108,20 +108,29 @@ class Checkbox extends w.StatelessWidget {
     required this.checked,
     required this.onChanged,
     this.disabled = false,
+    this.indeterminate = false,
   });
   final String? label, accessibilityLabel;
   final bool checked, disabled;
+
+  /// Shows a dash in place of the check and reports the checkbox as mixed, whatever [checked]
+  /// is: a checkbox for a group of which some are checked. A press still reports the opposite
+  /// of [checked], and the app clears it in [onChanged]. Leave [checked] false with it, so that
+  /// a press checks the whole group.
+  final bool indeterminate;
   final w.ValueChanged<bool> onChanged;
   @override
   w.Widget build(w.BuildContext context) {
     final theme = AcmeTheme.of(context), c = theme.colors;
     final fill = disabled
         ? c.checkboxDisabledBackground
-        : checked
+        : checked || indeterminate
         ? c.checkboxBackgroundChecked
         : null;
     return w.Semantics(
-      checked: checked,
+      // Flutter takes a mixed checkbox as one that is not checked.
+      checked: checked && !indeterminate,
+      mixed: indeterminate,
       enabled: !disabled,
       label: accessibilityLabel ?? label,
       child: Pressable(
@@ -138,16 +147,16 @@ class Checkbox extends w.StatelessWidget {
                 decoration: w.BoxDecoration(
                   color: fill,
                   borderRadius: w.BorderRadius.circular(theme.radius.sm),
-                  border: checked || disabled
+                  border: checked || indeterminate || disabled
                       ? null
                       : w.Border.all(
                           color: c.checkboxBorder,
                           width: theme.border.widthThick,
                         ),
                 ),
-                child: checked
+                child: checked || indeterminate
                     ? Icon(
-                        IconName.check,
+                        indeterminate ? IconName.minus : IconName.check,
                         size: IconSize.sm,
                         color: disabled
                             ? c.checkboxDisabledMark

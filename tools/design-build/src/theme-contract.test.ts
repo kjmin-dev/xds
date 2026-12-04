@@ -81,7 +81,9 @@ test("a partial theme validates foundation and size values and follows aliases b
     contract,
   );
   assert.equal(result.ok, false);
-  assert.ok(result.failures.every((failure) => failure.includes("(dark)")));
+  // In dark mode alone, at both contrasts.
+  assert.ok(result.failures.every((failure) => /\(dark(?:, more contrast)?\)/.test(failure)));
+  assert.ok(result.failures.some((failure) => failure.includes("(dark, more contrast)")));
   assert.ok(
     result.failures.some((failure) => failure.startsWith("field.text on field.background")),
   );

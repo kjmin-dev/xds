@@ -340,6 +340,8 @@ internal fun MenuRow(
     selected: Boolean = false,
     option: Boolean = false,
     checkbox: Boolean = false,
+    // Highlighted by the keys of a field that keeps the focus, as a Combobox's rows are.
+    marked: Boolean = false,
 ) {
     val colors = LocalColors.current
     val sizes = LocalSizes.current
@@ -349,7 +351,7 @@ internal fun MenuRow(
     val focused by interactions.collectIsFocusedAsState()
     // The keyboard moves the same highlight as the pointer. It is a fill rather than a ring,
     // which would stick out of the menu.
-    val highlighted = hovered || (focused && LocalInputModeManager.current.inputMode == InputMode.Keyboard)
+    val highlighted = marked || hovered || (focused && LocalInputModeManager.current.inputMode == InputMode.Keyboard)
     val fill = when {
         !enabled -> Color.Transparent
         // One token for both: a neutral fill would not carry the danger text in dark mode.

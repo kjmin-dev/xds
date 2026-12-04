@@ -1,0 +1,48 @@
+{
+  "$description": "What changes at more contrast, in dark mode: the setting a person turns on for text and edges that stand out more (prefers-contrast: more on the web, Increase Contrast on iOS and macOS, High contrast text on Android). Only tokens of color.dark.json, each by a stronger step of the same ramp.",
+  "color": {
+    "text": {
+      "secondary": {
+        "$type": "color",
+        "$value": "{palette.neutral.200}"
+      },
+      "tertiary": {
+        "$type": "color",
+        "$value": "{palette.neutral.300}"
+      },
+      "disabled": {
+        "$type": "color",
+        "$value": "{palette.neutral.500}"
+      },
+      "accent": {
+        "$type": "color",
+        "$value": "{palette.accent.200}"
+      }
+    },
+    "border": {
+      "default": {
+        "$type": "color",
+        "$value": "{palette.neutral.600}"
+      },
+      "control": {
+        "$type": "color",
+        "$value": "{palette.neutral.400}"
+      },
+      "strong": {
+        "$type": "color",
+        "$value": "{palette.neutral.300}"
+      },
+      "focus": {
+        "$type": "color",
+        "$value": "{palette.accent.300}"
+      }
+    },
+    "switch": {
+      "track": {
+        "$type": "color",
+        "$value": "{palette.neutral.500}",
+        "$description": "Stays as at the standard contrast: the white thumb needs 3:1 on it, and it needs 3:1 on the page, so a lighter edge would lose the one and a darker the other."
+      }
+    }
+  }
+}

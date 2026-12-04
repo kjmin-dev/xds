@@ -1,6 +1,7 @@
 import type { ComponentName, Components, Lacking } from "@acme/ui-core/preview";
 import type { Component, Snippet } from "svelte";
 import {
+  // keep-sorted start
   Accordion,
   Avatar,
   AvatarStack,
@@ -12,16 +13,17 @@ import {
   Checkbox,
   Chip,
   ChipBar,
+  Combobox,
   CountBadge,
   DatePicker,
   DateRangePicker,
   Defaults,
-  Labels,
   Dialog,
   Divider,
   EmptyState,
   Icon,
   IconButton,
+  Labels,
   Link,
   ListRow,
   MediaCard,
@@ -39,16 +41,19 @@ import {
   Slider,
   Spinner,
   Switch,
+  Table,
   Tabs,
   Text,
   TextField,
   Thumbnail,
+  TimePicker,
   Toast,
   ToastQueue,
   Tooltip,
+  // keep-sorted end
 } from "../index.ts";
 
-type Table = { readonly [N in ComponentName]: Component<Components<Snippet>[N]> };
+type ComponentTable = { readonly [N in ComponentName]: Component<Components<Snippet>[N]> };
 
 /**
  * Every component the data can name, each taking the props the data gives it, with a snippet
@@ -56,6 +61,7 @@ type Table = { readonly [N in ComponentName]: Component<Components<Snippet>[N]> 
  * component in the chunk that the app's own screens load too.
  */
 const components = {
+  // keep-sorted start
   Accordion,
   Avatar,
   AvatarStack,
@@ -67,16 +73,17 @@ const components = {
   Checkbox,
   Chip,
   ChipBar,
+  Combobox,
   CountBadge,
   DatePicker,
   DateRangePicker,
   Defaults,
-  Labels,
   Dialog,
   Divider,
   EmptyState,
   Icon,
   IconButton,
+  Labels,
   Link,
   ListRow,
   MediaCard,
@@ -94,21 +101,24 @@ const components = {
   Slider,
   Spinner,
   Switch,
+  Table,
   Tabs,
   Text,
   TextField,
   Thumbnail,
+  TimePicker,
   Toast,
   ToastQueue,
   Tooltip,
-} satisfies Table;
+  // keep-sorted end
+} satisfies ComponentTable;
 
 /**
  * The table under a type of its own: inferred, its type would name the class that Svelte gives
  * each component, which a declaration file cannot name, and the published package would ship
  * this module without one.
  */
-export const COMPONENTS: Table = components;
+export const COMPONENTS: ComponentTable = components;
 
 // `satisfies` checks the type of each prop a component takes against the data's, but lets a
 // component lack one (see Lacking). This names each component that lacks any, with the props it

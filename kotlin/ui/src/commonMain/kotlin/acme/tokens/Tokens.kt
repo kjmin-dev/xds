@@ -93,6 +93,49 @@ interface Colors {
     val glassShadow: Color
     val glassFallback: Color
     val glassForeground: Color
+    /** The hairlines between the items. */
+    val accordionBorder: Color
+    /** The title row of an item under a pointer. */
+    val accordionHeaderBackgroundHover: Color
+    val accordionHeaderBackgroundPressed: Color
+    /** The chevron that turns when an item opens. */
+    val accordionIcon: Color
+    val avatarBackground: Color
+    val avatarText: Color
+    /** The gap between the avatars of a stack. The color of the surface the stack sits on. */
+    val avatarRing: Color
+    /** The last place of a stack, which counts the avatars that did not fit. */
+    val avatarOverflowBackground: Color
+    val avatarOverflowText: Color
+    val badgeNeutralBackground: Color
+    val badgeNeutralText: Color
+    val badgeAccentBackground: Color
+    val badgeAccentText: Color
+    val badgeSuccessBackground: Color
+    val badgeSuccessText: Color
+    val badgeWarningBackground: Color
+    val badgeWarningText: Color
+    val badgeDangerBackground: Color
+    val badgeDangerText: Color
+    /** A badge on a picture, such as a duration on a thumbnail. */
+    val badgeOverlayBackground: Color
+    val badgeOverlayText: Color
+    /** The count on an icon or an avatar: unread messages, items in a cart. */
+    val badgeCountBackground: Color
+    val badgeCountText: Color
+    val bannerSuccessBackground: Color
+    val bannerSuccessAccent: Color
+    val bannerWarningBackground: Color
+    val bannerWarningAccent: Color
+    val bannerDangerBackground: Color
+    val bannerDangerAccent: Color
+    val bannerInfoBackground: Color
+    val bannerInfoAccent: Color
+    val bannerText: Color
+    /** The chevron between two places of the trail. */
+    val breadcrumbSeparator: Color
+    /** The place the person is at, the last of the trail. Not a link, so not in the link color. */
+    val breadcrumbCurrent: Color
     val buttonPrimaryBackground: Color
     val buttonPrimaryBackgroundHover: Color
     val buttonPrimaryBackgroundPressed: Color
@@ -119,69 +162,17 @@ interface Colors {
     val buttonSelectedText: Color
     val buttonDisabledBackground: Color
     val buttonDisabledText: Color
-    val fieldBackground: Color
-    val fieldBorder: Color
-    val fieldBorderFocus: Color
-    val fieldBorderInvalid: Color
-    val fieldText: Color
-    /** Placeholder text is text, so it meets 4.5:1, but it is lighter than a value so the two are not confused. */
-    val fieldPlaceholder: Color
-    val badgeNeutralBackground: Color
-    val badgeNeutralText: Color
-    val badgeAccentBackground: Color
-    val badgeAccentText: Color
-    val badgeSuccessBackground: Color
-    val badgeSuccessText: Color
-    val badgeWarningBackground: Color
-    val badgeWarningText: Color
-    val badgeDangerBackground: Color
-    val badgeDangerText: Color
-    /** A badge on a picture, such as a duration on a thumbnail. */
-    val badgeOverlayBackground: Color
-    val badgeOverlayText: Color
-    /** The count on an icon or an avatar: unread messages, items in a cart. */
-    val badgeCountBackground: Color
-    val badgeCountText: Color
-    val bannerSuccessBackground: Color
-    val bannerSuccessAccent: Color
-    val bannerWarningBackground: Color
-    val bannerWarningAccent: Color
-    val bannerDangerBackground: Color
-    val bannerDangerAccent: Color
-    val bannerInfoBackground: Color
-    val bannerInfoAccent: Color
-    val bannerText: Color
     /** A card that is pressable as a whole. At rest it has the surface background. */
     val cardBackgroundHover: Color
     /** Secondary text still has to read on it. */
     val cardBackgroundPressed: Color
     /** Drawn thick around a selected card, so the selection shows in the form and not in the color alone. */
     val cardBorderSelected: Color
-    /** Off. It holds 3:1 against the page, so the control is visible before it is on. */
-    val switchTrack: Color
-    val switchTrackOn: Color
-    /** White in both modes: it sits on the accent fill when on. */
-    val switchThumb: Color
-    val switchDisabledTrack: Color
-    val switchDisabledThumb: Color
     val checkboxBorder: Color
     val checkboxBackgroundChecked: Color
     val checkboxMark: Color
     val checkboxDisabledBackground: Color
     val checkboxDisabledMark: Color
-    /** Off. It holds 3:1 against the page, so the choice is visible before it is made. */
-    val radioBorder: Color
-    val radioBorderChecked: Color
-    /** The dot inside the chosen one: its shape marks the choice, so color is not the only signal. */
-    val radioDot: Color
-    val radioDisabledBackground: Color
-    val radioDisabledDot: Color
-    val segmentedTrack: Color
-    val segmentedText: Color
-    val segmentedSelectedBackground: Color
-    /** A hairline around the selected segment. Together with a faint shadow and the darker label it sets the segment apart from the track. */
-    val segmentedSelectedBorder: Color
-    val segmentedSelectedText: Color
     /** A choice that filters what is shown. Unlike a badge, it is pressed. */
     val chipBackground: Color
     val chipBackgroundHover: Color
@@ -195,53 +186,6 @@ interface Colors {
     val chipSelectedText: Color
     val chipDisabledBackground: Color
     val chipDisabledText: Color
-    /** An inline link: accent-colored and underlined, so it does not depend on color alone. */
-    val linkText: Color
-    val linkTextHover: Color
-    val linkTextPressed: Color
-    val linkDisabledText: Color
-    /** The chevron between two places of the trail. */
-    val breadcrumbSeparator: Color
-    /** The place the person is at, the last of the trail. Not a link, so not in the link color. */
-    val breadcrumbCurrent: Color
-    /** A page number, and the chevron of a step. */
-    val paginationText: Color
-    /** A page or a step has no fill until it is hovered, as a ghost button. */
-    val paginationBackgroundHover: Color
-    val paginationBackgroundPressed: Color
-    /** The page shown. The accent outline marks it too, so it does not depend on the fill alone. */
-    val paginationBackgroundCurrent: Color
-    val paginationBorderCurrent: Color
-    val paginationTextCurrent: Color
-    /** A step with no page to go to: back on the first page, on on the last. */
-    val paginationTextDisabled: Color
-    /** The ellipsis that stands for the pages left out. */
-    val paginationGap: Color
-    val popoverBackground: Color
-    val popoverBorder: Color
-    val popoverTitle: Color
-    /** What the app puts in the popover, when it is text: primary, not secondary as in a dialog, since it is often the whole of the popover. */
-    val popoverText: Color
-    /** The hairline the tabs stand on. */
-    val tabsBorder: Color
-    val tabsText: Color
-    val tabsTextHover: Color
-    val tabsTextSelected: Color
-    /** The bar under the selected tab. Its shape marks the selection, so color is not the only signal. */
-    val tabsIndicator: Color
-    val menuBackground: Color
-    val menuBorder: Color
-    val menuText: Color
-    val menuIcon: Color
-    val menuTextDisabled: Color
-    /** Under the pointer, and under the keyboard's highlight. */
-    val menuItemBackgroundHover: Color
-    /** In dark mode the same as the hover fill: the next step up would not carry the secondary text of a row with a description. */
-    val menuItemBackgroundPressed: Color
-    /** An item that destroys something. */
-    val menuDangerText: Color
-    /** Also while pressed. A neutral fill would not carry the danger text in dark mode. */
-    val menuDangerBackgroundHover: Color
     /** The calendar's surface where a pointer is used. On touch the calendar sits on the sheet, which is the same color. */
     val datePickerBackground: Color
     /** The month and year above the days. */
@@ -280,41 +224,83 @@ interface Colors {
     val dialogBorder: Color
     val dialogTitle: Color
     val dialogText: Color
-    val toastBackground: Color
-    val toastText: Color
-    val toastAction: Color
-    val tooltipBackground: Color
-    val tooltipText: Color
-    /** The place of content that is still loading. */
-    val skeletonBackground: Color
-    /** What the placeholder pulses toward. */
-    val skeletonHighlight: Color
-    /** Where a picture goes, while it loads or when there is none. */
-    val thumbnailBackground: Color
-    /** The picture mark on the empty place. */
-    val thumbnailIcon: Color
+    val emptyStateIcon: Color
+    val fieldBackground: Color
+    val fieldBorder: Color
+    val fieldBorderFocus: Color
+    val fieldBorderInvalid: Color
+    val fieldText: Color
+    /** Placeholder text is text, so it meets 4.5:1, but it is lighter than a value so the two are not confused. */
+    val fieldPlaceholder: Color
+    /** An inline link: accent-colored and underlined, so it does not depend on color alone. */
+    val linkText: Color
+    val linkTextHover: Color
+    val linkTextPressed: Color
+    val linkDisabledText: Color
+    val listRowBackgroundHover: Color
+    /** Secondary text still has to read on it. */
+    val listRowBackgroundPressed: Color
+    /** The row that is the current choice: the open page of a sidebar, the picked item of a menu. */
+    val listRowBackgroundSelected: Color
+    /** Also while pressed: secondary text does not read on the pressed step. */
+    val listRowBackgroundSelectedHover: Color
+    val menuBackground: Color
+    val menuBorder: Color
+    val menuText: Color
+    val menuIcon: Color
+    val menuTextDisabled: Color
+    /** Under the pointer, and under the keyboard's highlight. */
+    val menuItemBackgroundHover: Color
+    /** In dark mode the same as the hover fill: the next step up would not carry the secondary text of a row with a description. */
+    val menuItemBackgroundPressed: Color
+    /** An item that destroys something. */
+    val menuDangerText: Color
+    /** Also while pressed. A neutral fill would not carry the danger text in dark mode. */
+    val menuDangerBackgroundHover: Color
+    /** A page number, and the chevron of a step. */
+    val paginationText: Color
+    /** A page or a step has no fill until it is hovered, as a ghost button. */
+    val paginationBackgroundHover: Color
+    val paginationBackgroundPressed: Color
+    /** The page shown. The accent outline marks it too, so it does not depend on the fill alone. */
+    val paginationBackgroundCurrent: Color
+    val paginationBorderCurrent: Color
+    val paginationTextCurrent: Color
+    /** A step with no page to go to: back on the first page, on on the last. */
+    val paginationTextDisabled: Color
+    /** The ellipsis that stands for the pages left out. */
+    val paginationGap: Color
+    val popoverBackground: Color
+    val popoverBorder: Color
+    val popoverTitle: Color
+    /** What the app puts in the popover, when it is text: primary, not secondary as in a dialog, since it is often the whole of the popover. */
+    val popoverText: Color
+    val progressTrack: Color
+    /** A mark on a neutral track, so it takes the accent text color, which holds 3:1 against the track in both modes. */
+    val progressFill: Color
+    /** Off. It holds 3:1 against the page, so the choice is visible before it is made. */
+    val radioBorder: Color
+    val radioBorderChecked: Color
+    /** The dot inside the chosen one: its shape marks the choice, so color is not the only signal. */
+    val radioDot: Color
+    val radioDisabledBackground: Color
+    val radioDisabledDot: Color
+    val segmentedTrack: Color
+    val segmentedText: Color
+    val segmentedSelectedBackground: Color
+    /** A hairline around the selected segment. Together with a faint shadow and the darker label it sets the segment apart from the track. */
+    val segmentedSelectedBorder: Color
+    val segmentedSelectedText: Color
+    val sheetBackground: Color
+    val sheetHandle: Color
     /** The same as the page: the sidebar is set apart by a hairline, not a fill. */
     val sidebarBackground: Color
     val sidebarBorder: Color
     val sidebarSectionTitle: Color
-    val emptyStateIcon: Color
-    /** The hairlines between the items. */
-    val accordionBorder: Color
-    /** The title row of an item under a pointer. */
-    val accordionHeaderBackgroundHover: Color
-    val accordionHeaderBackgroundPressed: Color
-    /** The chevron that turns when an item opens. */
-    val accordionIcon: Color
-    val avatarBackground: Color
-    val avatarText: Color
-    /** The gap between the avatars of a stack. The color of the surface the stack sits on. */
-    val avatarRing: Color
-    /** The last place of a stack, which counts the avatars that did not fit. */
-    val avatarOverflowBackground: Color
-    val avatarOverflowText: Color
-    val progressTrack: Color
-    /** A mark on a neutral track, so it takes the accent text color, which holds 3:1 against the track in both modes. */
-    val progressFill: Color
+    /** The place of content that is still loading. */
+    val skeletonBackground: Color
+    /** What the placeholder pulses toward. */
+    val skeletonHighlight: Color
     /** The part of the range above the value. */
     val sliderTrack: Color
     /** The part of the range up to the value. A mark on a neutral track, so it takes the accent text color, as a progress bar does. */
@@ -323,27 +309,52 @@ interface Colors {
     /** The outline that makes the thumb visible on the page and on the track. */
     val sliderThumbBorder: Color
     val sliderDisabledFill: Color
-    val listRowBackgroundHover: Color
-    /** Secondary text still has to read on it. */
-    val listRowBackgroundPressed: Color
-    /** The row that is the current choice: the open page of a sidebar, the picked item of a menu. */
-    val listRowBackgroundSelected: Color
-    /** Also while pressed: secondary text does not read on the pressed step. */
-    val listRowBackgroundSelectedHover: Color
-    /** The same as the page: the bar has no edge of its own. */
-    val topBarBackground: Color
-    val topBarText: Color
-    val topBarAction: Color
-    /** The round fill behind the back button. */
-    val topBarActionBackground: Color
+    /** Off. It holds 3:1 against the page, so the control is visible before it is on. */
+    val switchTrack: Color
+    val switchTrackOn: Color
+    /** White in both modes: it sits on the accent fill when on. */
+    val switchThumb: Color
+    val switchDisabledTrack: Color
+    val switchDisabledThumb: Color
     val tabBarBackground: Color
     val tabBarBorder: Color
     val tabBarText: Color
     val tabBarTextSelected: Color
     /** The pill behind the selected tab. Its shape marks the selection, so color is not the only signal. */
     val tabBarSelectedBackground: Color
-    val sheetBackground: Color
-    val sheetHandle: Color
+    /** Behind the rows. */
+    val tableBackground: Color
+    /** Behind the column headers, set apart from the rows. */
+    val tableHeaderBackground: Color
+    /** The column headers, and the arrows of a sortable one. */
+    val tableHeaderText: Color
+    /** The header of a sortable column under the pointer, and of the column the rows are sorted by. */
+    val tableHeaderTextHover: Color
+    val tableText: Color
+    /** Around the table and between its rows. Decorative: the cells' text keeps them apart. */
+    val tableBorder: Color
+    /** The hairline the tabs stand on. */
+    val tabsBorder: Color
+    val tabsText: Color
+    val tabsTextHover: Color
+    val tabsTextSelected: Color
+    /** The bar under the selected tab. Its shape marks the selection, so color is not the only signal. */
+    val tabsIndicator: Color
+    /** Where a picture goes, while it loads or when there is none. */
+    val thumbnailBackground: Color
+    /** The picture mark on the empty place. */
+    val thumbnailIcon: Color
+    val toastBackground: Color
+    val toastText: Color
+    val toastAction: Color
+    val tooltipBackground: Color
+    val tooltipText: Color
+    /** The same as the page: the bar has no edge of its own. */
+    val topBarBackground: Color
+    val topBarText: Color
+    val topBarAction: Color
+    /** The round fill behind the back button. */
+    val topBarActionBackground: Color
 
     /** Every color with its token name, in token order. For screens that list the colors. */
     fun entries(): List<Pair<String, Color>> = listOf(
@@ -396,35 +407,15 @@ interface Colors {
         "glass-shadow" to glassShadow,
         "glass-fallback" to glassFallback,
         "glass-foreground" to glassForeground,
-        "button-primary-background" to buttonPrimaryBackground,
-        "button-primary-background-hover" to buttonPrimaryBackgroundHover,
-        "button-primary-background-pressed" to buttonPrimaryBackgroundPressed,
-        "button-primary-text" to buttonPrimaryText,
-        "button-secondary-background" to buttonSecondaryBackground,
-        "button-secondary-background-hover" to buttonSecondaryBackgroundHover,
-        "button-secondary-background-pressed" to buttonSecondaryBackgroundPressed,
-        "button-secondary-border" to buttonSecondaryBorder,
-        "button-secondary-text" to buttonSecondaryText,
-        "button-ghost-background-hover" to buttonGhostBackgroundHover,
-        "button-ghost-background-pressed" to buttonGhostBackgroundPressed,
-        "button-ghost-text" to buttonGhostText,
-        "button-danger-background" to buttonDangerBackground,
-        "button-danger-background-hover" to buttonDangerBackgroundHover,
-        "button-danger-background-pressed" to buttonDangerBackgroundPressed,
-        "button-danger-text" to buttonDangerText,
-        "button-selected-background" to buttonSelectedBackground,
-        "button-selected-background-hover" to buttonSelectedBackgroundHover,
-        "button-selected-background-pressed" to buttonSelectedBackgroundPressed,
-        "button-selected-border" to buttonSelectedBorder,
-        "button-selected-text" to buttonSelectedText,
-        "button-disabled-background" to buttonDisabledBackground,
-        "button-disabled-text" to buttonDisabledText,
-        "field-background" to fieldBackground,
-        "field-border" to fieldBorder,
-        "field-border-focus" to fieldBorderFocus,
-        "field-border-invalid" to fieldBorderInvalid,
-        "field-text" to fieldText,
-        "field-placeholder" to fieldPlaceholder,
+        "accordion-border" to accordionBorder,
+        "accordion-header-background-hover" to accordionHeaderBackgroundHover,
+        "accordion-header-background-pressed" to accordionHeaderBackgroundPressed,
+        "accordion-icon" to accordionIcon,
+        "avatar-background" to avatarBackground,
+        "avatar-text" to avatarText,
+        "avatar-ring" to avatarRing,
+        "avatar-overflow-background" to avatarOverflowBackground,
+        "avatar-overflow-text" to avatarOverflowText,
         "badge-neutral-background" to badgeNeutralBackground,
         "badge-neutral-text" to badgeNeutralText,
         "badge-accent-background" to badgeAccentBackground,
@@ -448,29 +439,39 @@ interface Colors {
         "banner-info-background" to bannerInfoBackground,
         "banner-info-accent" to bannerInfoAccent,
         "banner-text" to bannerText,
+        "breadcrumb-separator" to breadcrumbSeparator,
+        "breadcrumb-current" to breadcrumbCurrent,
+        "button-primary-background" to buttonPrimaryBackground,
+        "button-primary-background-hover" to buttonPrimaryBackgroundHover,
+        "button-primary-background-pressed" to buttonPrimaryBackgroundPressed,
+        "button-primary-text" to buttonPrimaryText,
+        "button-secondary-background" to buttonSecondaryBackground,
+        "button-secondary-background-hover" to buttonSecondaryBackgroundHover,
+        "button-secondary-background-pressed" to buttonSecondaryBackgroundPressed,
+        "button-secondary-border" to buttonSecondaryBorder,
+        "button-secondary-text" to buttonSecondaryText,
+        "button-ghost-background-hover" to buttonGhostBackgroundHover,
+        "button-ghost-background-pressed" to buttonGhostBackgroundPressed,
+        "button-ghost-text" to buttonGhostText,
+        "button-danger-background" to buttonDangerBackground,
+        "button-danger-background-hover" to buttonDangerBackgroundHover,
+        "button-danger-background-pressed" to buttonDangerBackgroundPressed,
+        "button-danger-text" to buttonDangerText,
+        "button-selected-background" to buttonSelectedBackground,
+        "button-selected-background-hover" to buttonSelectedBackgroundHover,
+        "button-selected-background-pressed" to buttonSelectedBackgroundPressed,
+        "button-selected-border" to buttonSelectedBorder,
+        "button-selected-text" to buttonSelectedText,
+        "button-disabled-background" to buttonDisabledBackground,
+        "button-disabled-text" to buttonDisabledText,
         "card-background-hover" to cardBackgroundHover,
         "card-background-pressed" to cardBackgroundPressed,
         "card-border-selected" to cardBorderSelected,
-        "switch-track" to switchTrack,
-        "switch-track-on" to switchTrackOn,
-        "switch-thumb" to switchThumb,
-        "switch-disabled-track" to switchDisabledTrack,
-        "switch-disabled-thumb" to switchDisabledThumb,
         "checkbox-border" to checkboxBorder,
         "checkbox-background-checked" to checkboxBackgroundChecked,
         "checkbox-mark" to checkboxMark,
         "checkbox-disabled-background" to checkboxDisabledBackground,
         "checkbox-disabled-mark" to checkboxDisabledMark,
-        "radio-border" to radioBorder,
-        "radio-border-checked" to radioBorderChecked,
-        "radio-dot" to radioDot,
-        "radio-disabled-background" to radioDisabledBackground,
-        "radio-disabled-dot" to radioDisabledDot,
-        "segmented-track" to segmentedTrack,
-        "segmented-text" to segmentedText,
-        "segmented-selected-background" to segmentedSelectedBackground,
-        "segmented-selected-border" to segmentedSelectedBorder,
-        "segmented-selected-text" to segmentedSelectedText,
         "chip-background" to chipBackground,
         "chip-background-hover" to chipBackgroundHover,
         "chip-background-pressed" to chipBackgroundPressed,
@@ -482,38 +483,6 @@ interface Colors {
         "chip-selected-text" to chipSelectedText,
         "chip-disabled-background" to chipDisabledBackground,
         "chip-disabled-text" to chipDisabledText,
-        "link-text" to linkText,
-        "link-text-hover" to linkTextHover,
-        "link-text-pressed" to linkTextPressed,
-        "link-disabled-text" to linkDisabledText,
-        "breadcrumb-separator" to breadcrumbSeparator,
-        "breadcrumb-current" to breadcrumbCurrent,
-        "pagination-text" to paginationText,
-        "pagination-background-hover" to paginationBackgroundHover,
-        "pagination-background-pressed" to paginationBackgroundPressed,
-        "pagination-background-current" to paginationBackgroundCurrent,
-        "pagination-border-current" to paginationBorderCurrent,
-        "pagination-text-current" to paginationTextCurrent,
-        "pagination-text-disabled" to paginationTextDisabled,
-        "pagination-gap" to paginationGap,
-        "popover-background" to popoverBackground,
-        "popover-border" to popoverBorder,
-        "popover-title" to popoverTitle,
-        "popover-text" to popoverText,
-        "tabs-border" to tabsBorder,
-        "tabs-text" to tabsText,
-        "tabs-text-hover" to tabsTextHover,
-        "tabs-text-selected" to tabsTextSelected,
-        "tabs-indicator" to tabsIndicator,
-        "menu-background" to menuBackground,
-        "menu-border" to menuBorder,
-        "menu-text" to menuText,
-        "menu-icon" to menuIcon,
-        "menu-text-disabled" to menuTextDisabled,
-        "menu-item-background-hover" to menuItemBackgroundHover,
-        "menu-item-background-pressed" to menuItemBackgroundPressed,
-        "menu-danger-text" to menuDangerText,
-        "menu-danger-background-hover" to menuDangerBackgroundHover,
         "date-picker-background" to datePickerBackground,
         "date-picker-heading" to datePickerHeading,
         "date-picker-weekday" to datePickerWeekday,
@@ -535,50 +504,98 @@ interface Colors {
         "dialog-border" to dialogBorder,
         "dialog-title" to dialogTitle,
         "dialog-text" to dialogText,
-        "toast-background" to toastBackground,
-        "toast-text" to toastText,
-        "toast-action" to toastAction,
-        "tooltip-background" to tooltipBackground,
-        "tooltip-text" to tooltipText,
-        "skeleton-background" to skeletonBackground,
-        "skeleton-highlight" to skeletonHighlight,
-        "thumbnail-background" to thumbnailBackground,
-        "thumbnail-icon" to thumbnailIcon,
+        "empty-state-icon" to emptyStateIcon,
+        "field-background" to fieldBackground,
+        "field-border" to fieldBorder,
+        "field-border-focus" to fieldBorderFocus,
+        "field-border-invalid" to fieldBorderInvalid,
+        "field-text" to fieldText,
+        "field-placeholder" to fieldPlaceholder,
+        "link-text" to linkText,
+        "link-text-hover" to linkTextHover,
+        "link-text-pressed" to linkTextPressed,
+        "link-disabled-text" to linkDisabledText,
+        "list-row-background-hover" to listRowBackgroundHover,
+        "list-row-background-pressed" to listRowBackgroundPressed,
+        "list-row-background-selected" to listRowBackgroundSelected,
+        "list-row-background-selected-hover" to listRowBackgroundSelectedHover,
+        "menu-background" to menuBackground,
+        "menu-border" to menuBorder,
+        "menu-text" to menuText,
+        "menu-icon" to menuIcon,
+        "menu-text-disabled" to menuTextDisabled,
+        "menu-item-background-hover" to menuItemBackgroundHover,
+        "menu-item-background-pressed" to menuItemBackgroundPressed,
+        "menu-danger-text" to menuDangerText,
+        "menu-danger-background-hover" to menuDangerBackgroundHover,
+        "pagination-text" to paginationText,
+        "pagination-background-hover" to paginationBackgroundHover,
+        "pagination-background-pressed" to paginationBackgroundPressed,
+        "pagination-background-current" to paginationBackgroundCurrent,
+        "pagination-border-current" to paginationBorderCurrent,
+        "pagination-text-current" to paginationTextCurrent,
+        "pagination-text-disabled" to paginationTextDisabled,
+        "pagination-gap" to paginationGap,
+        "popover-background" to popoverBackground,
+        "popover-border" to popoverBorder,
+        "popover-title" to popoverTitle,
+        "popover-text" to popoverText,
+        "progress-track" to progressTrack,
+        "progress-fill" to progressFill,
+        "radio-border" to radioBorder,
+        "radio-border-checked" to radioBorderChecked,
+        "radio-dot" to radioDot,
+        "radio-disabled-background" to radioDisabledBackground,
+        "radio-disabled-dot" to radioDisabledDot,
+        "segmented-track" to segmentedTrack,
+        "segmented-text" to segmentedText,
+        "segmented-selected-background" to segmentedSelectedBackground,
+        "segmented-selected-border" to segmentedSelectedBorder,
+        "segmented-selected-text" to segmentedSelectedText,
+        "sheet-background" to sheetBackground,
+        "sheet-handle" to sheetHandle,
         "sidebar-background" to sidebarBackground,
         "sidebar-border" to sidebarBorder,
         "sidebar-section-title" to sidebarSectionTitle,
-        "empty-state-icon" to emptyStateIcon,
-        "accordion-border" to accordionBorder,
-        "accordion-header-background-hover" to accordionHeaderBackgroundHover,
-        "accordion-header-background-pressed" to accordionHeaderBackgroundPressed,
-        "accordion-icon" to accordionIcon,
-        "avatar-background" to avatarBackground,
-        "avatar-text" to avatarText,
-        "avatar-ring" to avatarRing,
-        "avatar-overflow-background" to avatarOverflowBackground,
-        "avatar-overflow-text" to avatarOverflowText,
-        "progress-track" to progressTrack,
-        "progress-fill" to progressFill,
+        "skeleton-background" to skeletonBackground,
+        "skeleton-highlight" to skeletonHighlight,
         "slider-track" to sliderTrack,
         "slider-fill" to sliderFill,
         "slider-thumb" to sliderThumb,
         "slider-thumb-border" to sliderThumbBorder,
         "slider-disabled-fill" to sliderDisabledFill,
-        "list-row-background-hover" to listRowBackgroundHover,
-        "list-row-background-pressed" to listRowBackgroundPressed,
-        "list-row-background-selected" to listRowBackgroundSelected,
-        "list-row-background-selected-hover" to listRowBackgroundSelectedHover,
-        "top-bar-background" to topBarBackground,
-        "top-bar-text" to topBarText,
-        "top-bar-action" to topBarAction,
-        "top-bar-action-background" to topBarActionBackground,
+        "switch-track" to switchTrack,
+        "switch-track-on" to switchTrackOn,
+        "switch-thumb" to switchThumb,
+        "switch-disabled-track" to switchDisabledTrack,
+        "switch-disabled-thumb" to switchDisabledThumb,
         "tab-bar-background" to tabBarBackground,
         "tab-bar-border" to tabBarBorder,
         "tab-bar-text" to tabBarText,
         "tab-bar-text-selected" to tabBarTextSelected,
         "tab-bar-selected-background" to tabBarSelectedBackground,
-        "sheet-background" to sheetBackground,
-        "sheet-handle" to sheetHandle,
+        "table-background" to tableBackground,
+        "table-header-background" to tableHeaderBackground,
+        "table-header-text" to tableHeaderText,
+        "table-header-text-hover" to tableHeaderTextHover,
+        "table-text" to tableText,
+        "table-border" to tableBorder,
+        "tabs-border" to tabsBorder,
+        "tabs-text" to tabsText,
+        "tabs-text-hover" to tabsTextHover,
+        "tabs-text-selected" to tabsTextSelected,
+        "tabs-indicator" to tabsIndicator,
+        "thumbnail-background" to thumbnailBackground,
+        "thumbnail-icon" to thumbnailIcon,
+        "toast-background" to toastBackground,
+        "toast-text" to toastText,
+        "toast-action" to toastAction,
+        "tooltip-background" to tooltipBackground,
+        "tooltip-text" to tooltipText,
+        "top-bar-background" to topBarBackground,
+        "top-bar-text" to topBarText,
+        "top-bar-action" to topBarAction,
+        "top-bar-action-background" to topBarActionBackground,
     )
 }
 
@@ -783,7 +800,11 @@ class GlassTokens(
     val saturation: Float,
 )
 
-/** A full set of token values: the colors of both modes, the sizes of both input devices and the shared values. */
+/**
+ * A full set of token values: the colors of both modes, the sizes of both input devices and the
+ * shared values. `lightMore` and `darkMore` are the colors at more contrast, which the
+ * components draw when the person asks for it; a theme without them keeps its colors there.
+ */
 class Theme(
     val light: Colors,
     val dark: Colors,
@@ -798,6 +819,8 @@ class Theme(
     val motion: MotionTokens,
     val shadow: ShadowTokens,
     val glass: GlassTokens,
+    val lightMore: Colors = light,
+    val darkMore: Colors = dark,
 )
 
 /**
@@ -807,6 +830,8 @@ class Theme(
 val DefaultTheme: Theme = Theme(
     light = DefaultLightColors,
     dark = DefaultDarkColors,
+    lightMore = DefaultLightMoreColors,
+    darkMore = DefaultDarkMoreColors,
     pointer = Sizes(
         controlSm = 28.dp,
         controlMd = 36.dp,
@@ -1016,35 +1041,15 @@ private object DefaultLightColors : Colors {
     override val glassShadow = Color(0x1F000000)
     override val glassFallback = Color(0xFFFFFFFF)
     override val glassForeground = Color(0xFF18181C)
-    override val buttonPrimaryBackground = Color(0xFF4F46E5)
-    override val buttonPrimaryBackgroundHover = Color(0xFF4338CA)
-    override val buttonPrimaryBackgroundPressed = Color(0xFF3730A3)
-    override val buttonPrimaryText = Color(0xFFFFFFFF)
-    override val buttonSecondaryBackground = Color(0xFFFFFFFF)
-    override val buttonSecondaryBackgroundHover = Color(0xFFECECF0)
-    override val buttonSecondaryBackgroundPressed = Color(0xFFE2E2E8)
-    override val buttonSecondaryBorder = Color(0xFFC9C9D1)
-    override val buttonSecondaryText = Color(0xFF18181C)
-    override val buttonGhostBackgroundHover = Color(0xFFECECF0)
-    override val buttonGhostBackgroundPressed = Color(0xFFE2E2E8)
-    override val buttonGhostText = Color(0xFF18181C)
-    override val buttonDangerBackground = Color(0xFFD92D20)
-    override val buttonDangerBackgroundHover = Color(0xFFB42318)
-    override val buttonDangerBackgroundPressed = Color(0xFF912018)
-    override val buttonDangerText = Color(0xFFFFFFFF)
-    override val buttonSelectedBackground = Color(0xFFEEF2FF)
-    override val buttonSelectedBackgroundHover = Color(0xFFE0E7FF)
-    override val buttonSelectedBackgroundPressed = Color(0xFFC7D2FE)
-    override val buttonSelectedBorder = Color(0xFF4F46E5)
-    override val buttonSelectedText = Color(0xFF18181C)
-    override val buttonDisabledBackground = Color(0xFFECECF0)
-    override val buttonDisabledText = Color(0xFFA9A9B4)
-    override val fieldBackground = Color(0xFFFFFFFF)
-    override val fieldBorder = Color(0xFF84848F)
-    override val fieldBorderFocus = Color(0xFF4F46E5)
-    override val fieldBorderInvalid = Color(0xFFB42318)
-    override val fieldText = Color(0xFF18181C)
-    override val fieldPlaceholder = Color(0xFF6E6E79)
+    override val accordionBorder = Color(0xFFE2E2E8)
+    override val accordionHeaderBackgroundHover = Color(0xFFECECF0)
+    override val accordionHeaderBackgroundPressed = Color(0xFFE2E2E8)
+    override val accordionIcon = Color(0xFF5C5C66)
+    override val avatarBackground = Color(0xFFEEF2FF)
+    override val avatarText = Color(0xFF4F46E5)
+    override val avatarRing = Color(0xFFFFFFFF)
+    override val avatarOverflowBackground = Color(0xFFECECF0)
+    override val avatarOverflowText = Color(0xFF5C5C66)
     override val badgeNeutralBackground = Color(0xFFECECF0)
     override val badgeNeutralText = Color(0xFF5C5C66)
     override val badgeAccentBackground = Color(0xFFEEF2FF)
@@ -1068,29 +1073,39 @@ private object DefaultLightColors : Colors {
     override val bannerInfoBackground = Color(0xFFEFF8FF)
     override val bannerInfoAccent = Color(0xFF175CD3)
     override val bannerText = Color(0xFF18181C)
+    override val breadcrumbSeparator = Color(0xFF5C5C66)
+    override val breadcrumbCurrent = Color(0xFF18181C)
+    override val buttonPrimaryBackground = Color(0xFF4F46E5)
+    override val buttonPrimaryBackgroundHover = Color(0xFF4338CA)
+    override val buttonPrimaryBackgroundPressed = Color(0xFF3730A3)
+    override val buttonPrimaryText = Color(0xFFFFFFFF)
+    override val buttonSecondaryBackground = Color(0xFFFFFFFF)
+    override val buttonSecondaryBackgroundHover = Color(0xFFECECF0)
+    override val buttonSecondaryBackgroundPressed = Color(0xFFE2E2E8)
+    override val buttonSecondaryBorder = Color(0xFFC9C9D1)
+    override val buttonSecondaryText = Color(0xFF18181C)
+    override val buttonGhostBackgroundHover = Color(0xFFECECF0)
+    override val buttonGhostBackgroundPressed = Color(0xFFE2E2E8)
+    override val buttonGhostText = Color(0xFF18181C)
+    override val buttonDangerBackground = Color(0xFFD92D20)
+    override val buttonDangerBackgroundHover = Color(0xFFB42318)
+    override val buttonDangerBackgroundPressed = Color(0xFF912018)
+    override val buttonDangerText = Color(0xFFFFFFFF)
+    override val buttonSelectedBackground = Color(0xFFEEF2FF)
+    override val buttonSelectedBackgroundHover = Color(0xFFE0E7FF)
+    override val buttonSelectedBackgroundPressed = Color(0xFFC7D2FE)
+    override val buttonSelectedBorder = Color(0xFF4F46E5)
+    override val buttonSelectedText = Color(0xFF18181C)
+    override val buttonDisabledBackground = Color(0xFFECECF0)
+    override val buttonDisabledText = Color(0xFFA9A9B4)
     override val cardBackgroundHover = Color(0xFFECECF0)
     override val cardBackgroundPressed = Color(0xFFE2E2E8)
     override val cardBorderSelected = Color(0xFF4F46E5)
-    override val switchTrack = Color(0xFF84848F)
-    override val switchTrackOn = Color(0xFF4F46E5)
-    override val switchThumb = Color(0xFFFFFFFF)
-    override val switchDisabledTrack = Color(0xFFECECF0)
-    override val switchDisabledThumb = Color(0xFFA9A9B4)
     override val checkboxBorder = Color(0xFF84848F)
     override val checkboxBackgroundChecked = Color(0xFF4F46E5)
     override val checkboxMark = Color(0xFFFFFFFF)
     override val checkboxDisabledBackground = Color(0xFFECECF0)
     override val checkboxDisabledMark = Color(0xFFA9A9B4)
-    override val radioBorder = Color(0xFF84848F)
-    override val radioBorderChecked = Color(0xFF4F46E5)
-    override val radioDot = Color(0xFF4F46E5)
-    override val radioDisabledBackground = Color(0xFFECECF0)
-    override val radioDisabledDot = Color(0xFFA9A9B4)
-    override val segmentedTrack = Color(0xFFECECF0)
-    override val segmentedText = Color(0xFF5C5C66)
-    override val segmentedSelectedBackground = Color(0xFFFFFFFF)
-    override val segmentedSelectedBorder = Color(0xFFC9C9D1)
-    override val segmentedSelectedText = Color(0xFF18181C)
     override val chipBackground = Color(0xFFECECF0)
     override val chipBackgroundHover = Color(0xFFE2E2E8)
     override val chipBackgroundPressed = Color(0xFFC9C9D1)
@@ -1102,38 +1117,6 @@ private object DefaultLightColors : Colors {
     override val chipSelectedText = Color(0xFF18181C)
     override val chipDisabledBackground = Color(0xFFECECF0)
     override val chipDisabledText = Color(0xFFA9A9B4)
-    override val linkText = Color(0xFF4F46E5)
-    override val linkTextHover = Color(0xFF4338CA)
-    override val linkTextPressed = Color(0xFF3730A3)
-    override val linkDisabledText = Color(0xFFA9A9B4)
-    override val breadcrumbSeparator = Color(0xFF5C5C66)
-    override val breadcrumbCurrent = Color(0xFF18181C)
-    override val paginationText = Color(0xFF18181C)
-    override val paginationBackgroundHover = Color(0xFFECECF0)
-    override val paginationBackgroundPressed = Color(0xFFE2E2E8)
-    override val paginationBackgroundCurrent = Color(0xFFEEF2FF)
-    override val paginationBorderCurrent = Color(0xFF4F46E5)
-    override val paginationTextCurrent = Color(0xFF18181C)
-    override val paginationTextDisabled = Color(0xFFA9A9B4)
-    override val paginationGap = Color(0xFF5C5C66)
-    override val popoverBackground = Color(0xFFFFFFFF)
-    override val popoverBorder = Color(0xFFE2E2E8)
-    override val popoverTitle = Color(0xFF18181C)
-    override val popoverText = Color(0xFF18181C)
-    override val tabsBorder = Color(0xFFE2E2E8)
-    override val tabsText = Color(0xFF5C5C66)
-    override val tabsTextHover = Color(0xFF18181C)
-    override val tabsTextSelected = Color(0xFF18181C)
-    override val tabsIndicator = Color(0xFF4F46E5)
-    override val menuBackground = Color(0xFFFFFFFF)
-    override val menuBorder = Color(0xFFE2E2E8)
-    override val menuText = Color(0xFF18181C)
-    override val menuIcon = Color(0xFF5C5C66)
-    override val menuTextDisabled = Color(0xFFA9A9B4)
-    override val menuItemBackgroundHover = Color(0xFFECECF0)
-    override val menuItemBackgroundPressed = Color(0xFFE2E2E8)
-    override val menuDangerText = Color(0xFFB42318)
-    override val menuDangerBackgroundHover = Color(0xFFFEF3F2)
     override val datePickerBackground = Color(0xFFFFFFFF)
     override val datePickerHeading = Color(0xFF18181C)
     override val datePickerWeekday = Color(0xFF5C5C66)
@@ -1155,50 +1138,98 @@ private object DefaultLightColors : Colors {
     override val dialogBorder = Color(0xFFE2E2E8)
     override val dialogTitle = Color(0xFF18181C)
     override val dialogText = Color(0xFF5C5C66)
-    override val toastBackground = Color(0xFF18181C)
-    override val toastText = Color(0xFFF5F5F7)
-    override val toastAction = Color(0xFFA5B4FC)
-    override val tooltipBackground = Color(0xFF18181C)
-    override val tooltipText = Color(0xFFF5F5F7)
-    override val skeletonBackground = Color(0xFFECECF0)
-    override val skeletonHighlight = Color(0xFFE2E2E8)
-    override val thumbnailBackground = Color(0xFFECECF0)
-    override val thumbnailIcon = Color(0xFF6E6E79)
+    override val emptyStateIcon = Color(0xFF6E6E79)
+    override val fieldBackground = Color(0xFFFFFFFF)
+    override val fieldBorder = Color(0xFF84848F)
+    override val fieldBorderFocus = Color(0xFF4F46E5)
+    override val fieldBorderInvalid = Color(0xFFB42318)
+    override val fieldText = Color(0xFF18181C)
+    override val fieldPlaceholder = Color(0xFF6E6E79)
+    override val linkText = Color(0xFF4F46E5)
+    override val linkTextHover = Color(0xFF4338CA)
+    override val linkTextPressed = Color(0xFF3730A3)
+    override val linkDisabledText = Color(0xFFA9A9B4)
+    override val listRowBackgroundHover = Color(0xFFECECF0)
+    override val listRowBackgroundPressed = Color(0xFFE2E2E8)
+    override val listRowBackgroundSelected = Color(0xFFEEF2FF)
+    override val listRowBackgroundSelectedHover = Color(0xFFE0E7FF)
+    override val menuBackground = Color(0xFFFFFFFF)
+    override val menuBorder = Color(0xFFE2E2E8)
+    override val menuText = Color(0xFF18181C)
+    override val menuIcon = Color(0xFF5C5C66)
+    override val menuTextDisabled = Color(0xFFA9A9B4)
+    override val menuItemBackgroundHover = Color(0xFFECECF0)
+    override val menuItemBackgroundPressed = Color(0xFFE2E2E8)
+    override val menuDangerText = Color(0xFFB42318)
+    override val menuDangerBackgroundHover = Color(0xFFFEF3F2)
+    override val paginationText = Color(0xFF18181C)
+    override val paginationBackgroundHover = Color(0xFFECECF0)
+    override val paginationBackgroundPressed = Color(0xFFE2E2E8)
+    override val paginationBackgroundCurrent = Color(0xFFEEF2FF)
+    override val paginationBorderCurrent = Color(0xFF4F46E5)
+    override val paginationTextCurrent = Color(0xFF18181C)
+    override val paginationTextDisabled = Color(0xFFA9A9B4)
+    override val paginationGap = Color(0xFF5C5C66)
+    override val popoverBackground = Color(0xFFFFFFFF)
+    override val popoverBorder = Color(0xFFE2E2E8)
+    override val popoverTitle = Color(0xFF18181C)
+    override val popoverText = Color(0xFF18181C)
+    override val progressTrack = Color(0xFFECECF0)
+    override val progressFill = Color(0xFF4F46E5)
+    override val radioBorder = Color(0xFF84848F)
+    override val radioBorderChecked = Color(0xFF4F46E5)
+    override val radioDot = Color(0xFF4F46E5)
+    override val radioDisabledBackground = Color(0xFFECECF0)
+    override val radioDisabledDot = Color(0xFFA9A9B4)
+    override val segmentedTrack = Color(0xFFECECF0)
+    override val segmentedText = Color(0xFF5C5C66)
+    override val segmentedSelectedBackground = Color(0xFFFFFFFF)
+    override val segmentedSelectedBorder = Color(0xFFC9C9D1)
+    override val segmentedSelectedText = Color(0xFF18181C)
+    override val sheetBackground = Color(0xFFFFFFFF)
+    override val sheetHandle = Color(0xFF84848F)
     override val sidebarBackground = Color(0xFFF5F5F7)
     override val sidebarBorder = Color(0xFFE2E2E8)
     override val sidebarSectionTitle = Color(0xFF6E6E79)
-    override val emptyStateIcon = Color(0xFF6E6E79)
-    override val accordionBorder = Color(0xFFE2E2E8)
-    override val accordionHeaderBackgroundHover = Color(0xFFECECF0)
-    override val accordionHeaderBackgroundPressed = Color(0xFFE2E2E8)
-    override val accordionIcon = Color(0xFF5C5C66)
-    override val avatarBackground = Color(0xFFEEF2FF)
-    override val avatarText = Color(0xFF4F46E5)
-    override val avatarRing = Color(0xFFFFFFFF)
-    override val avatarOverflowBackground = Color(0xFFECECF0)
-    override val avatarOverflowText = Color(0xFF5C5C66)
-    override val progressTrack = Color(0xFFECECF0)
-    override val progressFill = Color(0xFF4F46E5)
+    override val skeletonBackground = Color(0xFFECECF0)
+    override val skeletonHighlight = Color(0xFFE2E2E8)
     override val sliderTrack = Color(0xFFECECF0)
     override val sliderFill = Color(0xFF4F46E5)
     override val sliderThumb = Color(0xFFFFFFFF)
     override val sliderThumbBorder = Color(0xFF4F46E5)
     override val sliderDisabledFill = Color(0xFFA9A9B4)
-    override val listRowBackgroundHover = Color(0xFFECECF0)
-    override val listRowBackgroundPressed = Color(0xFFE2E2E8)
-    override val listRowBackgroundSelected = Color(0xFFEEF2FF)
-    override val listRowBackgroundSelectedHover = Color(0xFFE0E7FF)
-    override val topBarBackground = Color(0xFFF5F5F7)
-    override val topBarText = Color(0xFF18181C)
-    override val topBarAction = Color(0xFF4F46E5)
-    override val topBarActionBackground = Color(0xFFECECF0)
+    override val switchTrack = Color(0xFF84848F)
+    override val switchTrackOn = Color(0xFF4F46E5)
+    override val switchThumb = Color(0xFFFFFFFF)
+    override val switchDisabledTrack = Color(0xFFECECF0)
+    override val switchDisabledThumb = Color(0xFFA9A9B4)
     override val tabBarBackground = Color(0xFFFFFFFF)
     override val tabBarBorder = Color(0xFFE2E2E8)
     override val tabBarText = Color(0xFF5C5C66)
     override val tabBarTextSelected = Color(0xFF4F46E5)
     override val tabBarSelectedBackground = Color(0xFFEEF2FF)
-    override val sheetBackground = Color(0xFFFFFFFF)
-    override val sheetHandle = Color(0xFF84848F)
+    override val tableBackground = Color(0xFFFFFFFF)
+    override val tableHeaderBackground = Color(0xFFF5F5F7)
+    override val tableHeaderText = Color(0xFF5C5C66)
+    override val tableHeaderTextHover = Color(0xFF18181C)
+    override val tableText = Color(0xFF18181C)
+    override val tableBorder = Color(0xFFE2E2E8)
+    override val tabsBorder = Color(0xFFE2E2E8)
+    override val tabsText = Color(0xFF5C5C66)
+    override val tabsTextHover = Color(0xFF18181C)
+    override val tabsTextSelected = Color(0xFF18181C)
+    override val tabsIndicator = Color(0xFF4F46E5)
+    override val thumbnailBackground = Color(0xFFECECF0)
+    override val thumbnailIcon = Color(0xFF6E6E79)
+    override val toastBackground = Color(0xFF18181C)
+    override val toastText = Color(0xFFF5F5F7)
+    override val toastAction = Color(0xFFA5B4FC)
+    override val tooltipBackground = Color(0xFF18181C)
+    override val tooltipText = Color(0xFFF5F5F7)
+    override val topBarBackground = Color(0xFFF5F5F7)
+    override val topBarText = Color(0xFF18181C)
+    override val topBarAction = Color(0xFF4F46E5)
+    override val topBarActionBackground = Color(0xFFECECF0)
 }
 
 private object DefaultDarkColors : Colors {
@@ -1251,35 +1282,15 @@ private object DefaultDarkColors : Colors {
     override val glassShadow = Color(0x59000000)
     override val glassFallback = Color(0xFF222228)
     override val glassForeground = Color(0xFFF5F5F7)
-    override val buttonPrimaryBackground = Color(0xFF5B5EF0)
-    override val buttonPrimaryBackgroundHover = Color(0xFF4F46E5)
-    override val buttonPrimaryBackgroundPressed = Color(0xFF4338CA)
-    override val buttonPrimaryText = Color(0xFFFFFFFF)
-    override val buttonSecondaryBackground = Color(0xFF2C2C33)
-    override val buttonSecondaryBackgroundHover = Color(0xFF44444C)
-    override val buttonSecondaryBackgroundPressed = Color(0xFF5C5C66)
-    override val buttonSecondaryBorder = Color(0xFF44444C)
-    override val buttonSecondaryText = Color(0xFFF5F5F7)
-    override val buttonGhostBackgroundHover = Color(0xFF2C2C33)
-    override val buttonGhostBackgroundPressed = Color(0xFF44444C)
-    override val buttonGhostText = Color(0xFFF5F5F7)
-    override val buttonDangerBackground = Color(0xFFD92D20)
-    override val buttonDangerBackgroundHover = Color(0xFFB42318)
-    override val buttonDangerBackgroundPressed = Color(0xFF912018)
-    override val buttonDangerText = Color(0xFFFFFFFF)
-    override val buttonSelectedBackground = Color(0xFF1E1B4B)
-    override val buttonSelectedBackgroundHover = Color(0xFF312E81)
-    override val buttonSelectedBackgroundPressed = Color(0xFF3730A3)
-    override val buttonSelectedBorder = Color(0xFF5B5EF0)
-    override val buttonSelectedText = Color(0xFFF5F5F7)
-    override val buttonDisabledBackground = Color(0xFF2C2C33)
-    override val buttonDisabledText = Color(0xFF5C5C66)
-    override val fieldBackground = Color(0xFF0E0E11)
-    override val fieldBorder = Color(0xFF84848F)
-    override val fieldBorderFocus = Color(0xFF818CF8)
-    override val fieldBorderInvalid = Color(0xFFF97066)
-    override val fieldText = Color(0xFFF5F5F7)
-    override val fieldPlaceholder = Color(0xFF84848F)
+    override val accordionBorder = Color(0xFF2C2C33)
+    override val accordionHeaderBackgroundHover = Color(0xFF222228)
+    override val accordionHeaderBackgroundPressed = Color(0xFF2C2C33)
+    override val accordionIcon = Color(0xFFA9A9B4)
+    override val avatarBackground = Color(0xFF1E1B4B)
+    override val avatarText = Color(0xFFA5B4FC)
+    override val avatarRing = Color(0xFF18181C)
+    override val avatarOverflowBackground = Color(0xFF2C2C33)
+    override val avatarOverflowText = Color(0xFFA9A9B4)
     override val badgeNeutralBackground = Color(0xFF2C2C33)
     override val badgeNeutralText = Color(0xFFA9A9B4)
     override val badgeAccentBackground = Color(0xFF1E1B4B)
@@ -1303,29 +1314,39 @@ private object DefaultDarkColors : Colors {
     override val bannerInfoBackground = Color(0xFF102A56)
     override val bannerInfoAccent = Color(0xFF53B1FD)
     override val bannerText = Color(0xFFF5F5F7)
+    override val breadcrumbSeparator = Color(0xFFA9A9B4)
+    override val breadcrumbCurrent = Color(0xFFF5F5F7)
+    override val buttonPrimaryBackground = Color(0xFF5B5EF0)
+    override val buttonPrimaryBackgroundHover = Color(0xFF4F46E5)
+    override val buttonPrimaryBackgroundPressed = Color(0xFF4338CA)
+    override val buttonPrimaryText = Color(0xFFFFFFFF)
+    override val buttonSecondaryBackground = Color(0xFF2C2C33)
+    override val buttonSecondaryBackgroundHover = Color(0xFF44444C)
+    override val buttonSecondaryBackgroundPressed = Color(0xFF5C5C66)
+    override val buttonSecondaryBorder = Color(0xFF44444C)
+    override val buttonSecondaryText = Color(0xFFF5F5F7)
+    override val buttonGhostBackgroundHover = Color(0xFF2C2C33)
+    override val buttonGhostBackgroundPressed = Color(0xFF44444C)
+    override val buttonGhostText = Color(0xFFF5F5F7)
+    override val buttonDangerBackground = Color(0xFFD92D20)
+    override val buttonDangerBackgroundHover = Color(0xFFB42318)
+    override val buttonDangerBackgroundPressed = Color(0xFF912018)
+    override val buttonDangerText = Color(0xFFFFFFFF)
+    override val buttonSelectedBackground = Color(0xFF1E1B4B)
+    override val buttonSelectedBackgroundHover = Color(0xFF312E81)
+    override val buttonSelectedBackgroundPressed = Color(0xFF3730A3)
+    override val buttonSelectedBorder = Color(0xFF5B5EF0)
+    override val buttonSelectedText = Color(0xFFF5F5F7)
+    override val buttonDisabledBackground = Color(0xFF2C2C33)
+    override val buttonDisabledText = Color(0xFF5C5C66)
     override val cardBackgroundHover = Color(0xFF222228)
     override val cardBackgroundPressed = Color(0xFF2C2C33)
     override val cardBorderSelected = Color(0xFF5B5EF0)
-    override val switchTrack = Color(0xFF84848F)
-    override val switchTrackOn = Color(0xFF5B5EF0)
-    override val switchThumb = Color(0xFFFFFFFF)
-    override val switchDisabledTrack = Color(0xFF2C2C33)
-    override val switchDisabledThumb = Color(0xFF5C5C66)
     override val checkboxBorder = Color(0xFF84848F)
     override val checkboxBackgroundChecked = Color(0xFF5B5EF0)
     override val checkboxMark = Color(0xFFFFFFFF)
     override val checkboxDisabledBackground = Color(0xFF2C2C33)
     override val checkboxDisabledMark = Color(0xFF5C5C66)
-    override val radioBorder = Color(0xFF84848F)
-    override val radioBorderChecked = Color(0xFF5B5EF0)
-    override val radioDot = Color(0xFF5B5EF0)
-    override val radioDisabledBackground = Color(0xFF2C2C33)
-    override val radioDisabledDot = Color(0xFF5C5C66)
-    override val segmentedTrack = Color(0xFF2C2C33)
-    override val segmentedText = Color(0xFFA9A9B4)
-    override val segmentedSelectedBackground = Color(0xFF222228)
-    override val segmentedSelectedBorder = Color(0xFF44444C)
-    override val segmentedSelectedText = Color(0xFFF5F5F7)
     override val chipBackground = Color(0xFF2C2C33)
     override val chipBackgroundHover = Color(0xFF44444C)
     override val chipBackgroundPressed = Color(0xFF5C5C66)
@@ -1337,38 +1358,6 @@ private object DefaultDarkColors : Colors {
     override val chipSelectedText = Color(0xFFF5F5F7)
     override val chipDisabledBackground = Color(0xFF2C2C33)
     override val chipDisabledText = Color(0xFF5C5C66)
-    override val linkText = Color(0xFFA5B4FC)
-    override val linkTextHover = Color(0xFFC7D2FE)
-    override val linkTextPressed = Color(0xFFE0E7FF)
-    override val linkDisabledText = Color(0xFF5C5C66)
-    override val breadcrumbSeparator = Color(0xFFA9A9B4)
-    override val breadcrumbCurrent = Color(0xFFF5F5F7)
-    override val paginationText = Color(0xFFF5F5F7)
-    override val paginationBackgroundHover = Color(0xFF2C2C33)
-    override val paginationBackgroundPressed = Color(0xFF44444C)
-    override val paginationBackgroundCurrent = Color(0xFF1E1B4B)
-    override val paginationBorderCurrent = Color(0xFF5B5EF0)
-    override val paginationTextCurrent = Color(0xFFF5F5F7)
-    override val paginationTextDisabled = Color(0xFF5C5C66)
-    override val paginationGap = Color(0xFFA9A9B4)
-    override val popoverBackground = Color(0xFF222228)
-    override val popoverBorder = Color(0xFF2C2C33)
-    override val popoverTitle = Color(0xFFF5F5F7)
-    override val popoverText = Color(0xFFF5F5F7)
-    override val tabsBorder = Color(0xFF2C2C33)
-    override val tabsText = Color(0xFFA9A9B4)
-    override val tabsTextHover = Color(0xFFF5F5F7)
-    override val tabsTextSelected = Color(0xFFF5F5F7)
-    override val tabsIndicator = Color(0xFF5B5EF0)
-    override val menuBackground = Color(0xFF222228)
-    override val menuBorder = Color(0xFF2C2C33)
-    override val menuText = Color(0xFFF5F5F7)
-    override val menuIcon = Color(0xFFA9A9B4)
-    override val menuTextDisabled = Color(0xFF5C5C66)
-    override val menuItemBackgroundHover = Color(0xFF2C2C33)
-    override val menuItemBackgroundPressed = Color(0xFF2C2C33)
-    override val menuDangerText = Color(0xFFF97066)
-    override val menuDangerBackgroundHover = Color(0xFF55160C)
     override val datePickerBackground = Color(0xFF222228)
     override val datePickerHeading = Color(0xFFF5F5F7)
     override val datePickerWeekday = Color(0xFFA9A9B4)
@@ -1390,50 +1379,260 @@ private object DefaultDarkColors : Colors {
     override val dialogBorder = Color(0xFF2C2C33)
     override val dialogTitle = Color(0xFFF5F5F7)
     override val dialogText = Color(0xFFA9A9B4)
-    override val toastBackground = Color(0xFFF5F5F7)
-    override val toastText = Color(0xFF18181C)
-    override val toastAction = Color(0xFF4F46E5)
-    override val tooltipBackground = Color(0xFFF5F5F7)
-    override val tooltipText = Color(0xFF18181C)
-    override val skeletonBackground = Color(0xFF2C2C33)
-    override val skeletonHighlight = Color(0xFF44444C)
-    override val thumbnailBackground = Color(0xFF2C2C33)
-    override val thumbnailIcon = Color(0xFF84848F)
+    override val emptyStateIcon = Color(0xFF84848F)
+    override val fieldBackground = Color(0xFF0E0E11)
+    override val fieldBorder = Color(0xFF84848F)
+    override val fieldBorderFocus = Color(0xFF818CF8)
+    override val fieldBorderInvalid = Color(0xFFF97066)
+    override val fieldText = Color(0xFFF5F5F7)
+    override val fieldPlaceholder = Color(0xFF84848F)
+    override val linkText = Color(0xFFA5B4FC)
+    override val linkTextHover = Color(0xFFC7D2FE)
+    override val linkTextPressed = Color(0xFFE0E7FF)
+    override val linkDisabledText = Color(0xFF5C5C66)
+    override val listRowBackgroundHover = Color(0xFF222228)
+    override val listRowBackgroundPressed = Color(0xFF2C2C33)
+    override val listRowBackgroundSelected = Color(0xFF1E1B4B)
+    override val listRowBackgroundSelectedHover = Color(0xFF312E81)
+    override val menuBackground = Color(0xFF222228)
+    override val menuBorder = Color(0xFF2C2C33)
+    override val menuText = Color(0xFFF5F5F7)
+    override val menuIcon = Color(0xFFA9A9B4)
+    override val menuTextDisabled = Color(0xFF5C5C66)
+    override val menuItemBackgroundHover = Color(0xFF2C2C33)
+    override val menuItemBackgroundPressed = Color(0xFF2C2C33)
+    override val menuDangerText = Color(0xFFF97066)
+    override val menuDangerBackgroundHover = Color(0xFF55160C)
+    override val paginationText = Color(0xFFF5F5F7)
+    override val paginationBackgroundHover = Color(0xFF2C2C33)
+    override val paginationBackgroundPressed = Color(0xFF44444C)
+    override val paginationBackgroundCurrent = Color(0xFF1E1B4B)
+    override val paginationBorderCurrent = Color(0xFF5B5EF0)
+    override val paginationTextCurrent = Color(0xFFF5F5F7)
+    override val paginationTextDisabled = Color(0xFF5C5C66)
+    override val paginationGap = Color(0xFFA9A9B4)
+    override val popoverBackground = Color(0xFF222228)
+    override val popoverBorder = Color(0xFF2C2C33)
+    override val popoverTitle = Color(0xFFF5F5F7)
+    override val popoverText = Color(0xFFF5F5F7)
+    override val progressTrack = Color(0xFF2C2C33)
+    override val progressFill = Color(0xFFA5B4FC)
+    override val radioBorder = Color(0xFF84848F)
+    override val radioBorderChecked = Color(0xFF5B5EF0)
+    override val radioDot = Color(0xFF5B5EF0)
+    override val radioDisabledBackground = Color(0xFF2C2C33)
+    override val radioDisabledDot = Color(0xFF5C5C66)
+    override val segmentedTrack = Color(0xFF2C2C33)
+    override val segmentedText = Color(0xFFA9A9B4)
+    override val segmentedSelectedBackground = Color(0xFF222228)
+    override val segmentedSelectedBorder = Color(0xFF44444C)
+    override val segmentedSelectedText = Color(0xFFF5F5F7)
+    override val sheetBackground = Color(0xFF222228)
+    override val sheetHandle = Color(0xFF84848F)
     override val sidebarBackground = Color(0xFF0E0E11)
     override val sidebarBorder = Color(0xFF2C2C33)
     override val sidebarSectionTitle = Color(0xFF84848F)
-    override val emptyStateIcon = Color(0xFF84848F)
-    override val accordionBorder = Color(0xFF2C2C33)
-    override val accordionHeaderBackgroundHover = Color(0xFF222228)
-    override val accordionHeaderBackgroundPressed = Color(0xFF2C2C33)
-    override val accordionIcon = Color(0xFFA9A9B4)
-    override val avatarBackground = Color(0xFF1E1B4B)
-    override val avatarText = Color(0xFFA5B4FC)
-    override val avatarRing = Color(0xFF18181C)
-    override val avatarOverflowBackground = Color(0xFF2C2C33)
-    override val avatarOverflowText = Color(0xFFA9A9B4)
-    override val progressTrack = Color(0xFF2C2C33)
-    override val progressFill = Color(0xFFA5B4FC)
+    override val skeletonBackground = Color(0xFF2C2C33)
+    override val skeletonHighlight = Color(0xFF44444C)
     override val sliderTrack = Color(0xFF2C2C33)
     override val sliderFill = Color(0xFFA5B4FC)
     override val sliderThumb = Color(0xFF222228)
     override val sliderThumbBorder = Color(0xFFA5B4FC)
     override val sliderDisabledFill = Color(0xFF5C5C66)
-    override val listRowBackgroundHover = Color(0xFF222228)
-    override val listRowBackgroundPressed = Color(0xFF2C2C33)
-    override val listRowBackgroundSelected = Color(0xFF1E1B4B)
-    override val listRowBackgroundSelectedHover = Color(0xFF312E81)
-    override val topBarBackground = Color(0xFF0E0E11)
-    override val topBarText = Color(0xFFF5F5F7)
-    override val topBarAction = Color(0xFFA5B4FC)
-    override val topBarActionBackground = Color(0xFF2C2C33)
+    override val switchTrack = Color(0xFF84848F)
+    override val switchTrackOn = Color(0xFF5B5EF0)
+    override val switchThumb = Color(0xFFFFFFFF)
+    override val switchDisabledTrack = Color(0xFF2C2C33)
+    override val switchDisabledThumb = Color(0xFF5C5C66)
     override val tabBarBackground = Color(0xFF222228)
     override val tabBarBorder = Color(0xFF2C2C33)
     override val tabBarText = Color(0xFFA9A9B4)
     override val tabBarTextSelected = Color(0xFFA5B4FC)
     override val tabBarSelectedBackground = Color(0xFF1E1B4B)
-    override val sheetBackground = Color(0xFF222228)
-    override val sheetHandle = Color(0xFF84848F)
+    override val tableBackground = Color(0xFF18181C)
+    override val tableHeaderBackground = Color(0xFF222228)
+    override val tableHeaderText = Color(0xFFA9A9B4)
+    override val tableHeaderTextHover = Color(0xFFF5F5F7)
+    override val tableText = Color(0xFFF5F5F7)
+    override val tableBorder = Color(0xFF2C2C33)
+    override val tabsBorder = Color(0xFF2C2C33)
+    override val tabsText = Color(0xFFA9A9B4)
+    override val tabsTextHover = Color(0xFFF5F5F7)
+    override val tabsTextSelected = Color(0xFFF5F5F7)
+    override val tabsIndicator = Color(0xFF5B5EF0)
+    override val thumbnailBackground = Color(0xFF2C2C33)
+    override val thumbnailIcon = Color(0xFF84848F)
+    override val toastBackground = Color(0xFFF5F5F7)
+    override val toastText = Color(0xFF18181C)
+    override val toastAction = Color(0xFF4F46E5)
+    override val tooltipBackground = Color(0xFFF5F5F7)
+    override val tooltipText = Color(0xFF18181C)
+    override val topBarBackground = Color(0xFF0E0E11)
+    override val topBarText = Color(0xFFF5F5F7)
+    override val topBarAction = Color(0xFFA5B4FC)
+    override val topBarActionBackground = Color(0xFF2C2C33)
+}
+
+private object DefaultLightMoreColors : Colors by DefaultLightColors {
+    override val textSecondary = Color(0xFF44444C)
+    override val textTertiary = Color(0xFF44444C)
+    override val textDisabled = Color(0xFF84848F)
+    override val textAccent = Color(0xFF4338CA)
+    override val borderDefault = Color(0xFF84848F)
+    override val borderControl = Color(0xFF5C5C66)
+    override val borderStrong = Color(0xFF44444C)
+    override val borderFocus = Color(0xFF4338CA)
+    override val accentDefault = Color(0xFF4338CA)
+    override val accentHover = Color(0xFF3730A3)
+    override val accentPressed = Color(0xFF312E81)
+    override val accordionBorder = Color(0xFF84848F)
+    override val accordionIcon = Color(0xFF44444C)
+    override val avatarText = Color(0xFF4338CA)
+    override val avatarOverflowText = Color(0xFF44444C)
+    override val badgeNeutralText = Color(0xFF44444C)
+    override val badgeAccentText = Color(0xFF4338CA)
+    override val breadcrumbSeparator = Color(0xFF44444C)
+    override val buttonPrimaryBackground = Color(0xFF4338CA)
+    override val buttonPrimaryBackgroundHover = Color(0xFF3730A3)
+    override val buttonPrimaryBackgroundPressed = Color(0xFF312E81)
+    override val buttonSecondaryBorder = Color(0xFF5C5C66)
+    override val buttonSelectedBorder = Color(0xFF4338CA)
+    override val buttonDisabledText = Color(0xFF84848F)
+    override val cardBorderSelected = Color(0xFF4338CA)
+    override val checkboxBorder = Color(0xFF44444C)
+    override val checkboxBackgroundChecked = Color(0xFF4338CA)
+    override val checkboxDisabledMark = Color(0xFF84848F)
+    override val chipSelectedBorder = Color(0xFF4338CA)
+    override val chipDisabledText = Color(0xFF84848F)
+    override val datePickerWeekday = Color(0xFF44444C)
+    override val datePickerTodayText = Color(0xFF4338CA)
+    override val datePickerTodayBorder = Color(0xFF4338CA)
+    override val datePickerSelectedBackground = Color(0xFF4338CA)
+    override val datePickerSelectedBackgroundHover = Color(0xFF3730A3)
+    override val datePickerSelectedBackgroundPressed = Color(0xFF312E81)
+    override val datePickerDisabledText = Color(0xFF84848F)
+    override val dialogBorder = Color(0xFF84848F)
+    override val dialogText = Color(0xFF44444C)
+    override val emptyStateIcon = Color(0xFF44444C)
+    override val fieldBorder = Color(0xFF44444C)
+    override val fieldBorderFocus = Color(0xFF4338CA)
+    override val fieldPlaceholder = Color(0xFF44444C)
+    override val linkText = Color(0xFF4338CA)
+    override val linkDisabledText = Color(0xFF84848F)
+    override val menuBorder = Color(0xFF84848F)
+    override val menuIcon = Color(0xFF44444C)
+    override val menuTextDisabled = Color(0xFF84848F)
+    override val paginationBorderCurrent = Color(0xFF4338CA)
+    override val paginationTextDisabled = Color(0xFF84848F)
+    override val paginationGap = Color(0xFF44444C)
+    override val popoverBorder = Color(0xFF84848F)
+    override val progressFill = Color(0xFF4338CA)
+    override val radioBorder = Color(0xFF44444C)
+    override val radioBorderChecked = Color(0xFF4338CA)
+    override val radioDot = Color(0xFF4338CA)
+    override val radioDisabledDot = Color(0xFF84848F)
+    override val segmentedText = Color(0xFF44444C)
+    override val segmentedSelectedBorder = Color(0xFF5C5C66)
+    override val sheetHandle = Color(0xFF44444C)
+    override val sidebarBorder = Color(0xFF84848F)
+    override val sidebarSectionTitle = Color(0xFF44444C)
+    override val sliderFill = Color(0xFF4338CA)
+    override val sliderThumbBorder = Color(0xFF4338CA)
+    override val sliderDisabledFill = Color(0xFF84848F)
+    override val switchTrack = Color(0xFF44444C)
+    override val switchTrackOn = Color(0xFF4338CA)
+    override val switchDisabledThumb = Color(0xFF84848F)
+    override val tabBarBorder = Color(0xFF84848F)
+    override val tabBarText = Color(0xFF44444C)
+    override val tabBarTextSelected = Color(0xFF4338CA)
+    override val tableHeaderText = Color(0xFF44444C)
+    override val tableBorder = Color(0xFF84848F)
+    override val tabsBorder = Color(0xFF84848F)
+    override val tabsText = Color(0xFF44444C)
+    override val tabsIndicator = Color(0xFF4338CA)
+    override val thumbnailIcon = Color(0xFF44444C)
+    override val topBarAction = Color(0xFF4338CA)
+}
+
+private object DefaultDarkMoreColors : Colors by DefaultDarkColors {
+    override val textSecondary = Color(0xFFE2E2E8)
+    override val textTertiary = Color(0xFFC9C9D1)
+    override val textDisabled = Color(0xFF84848F)
+    override val textAccent = Color(0xFFC7D2FE)
+    override val borderDefault = Color(0xFF5C5C66)
+    override val borderControl = Color(0xFFA9A9B4)
+    override val borderStrong = Color(0xFFC9C9D1)
+    override val borderFocus = Color(0xFFA5B4FC)
+    override val accentDefault = Color(0xFF5B5EF0)
+    override val accentHover = Color(0xFF4F46E5)
+    override val accentPressed = Color(0xFF4338CA)
+    override val accordionBorder = Color(0xFF5C5C66)
+    override val accordionIcon = Color(0xFFE2E2E8)
+    override val avatarText = Color(0xFFC7D2FE)
+    override val avatarOverflowText = Color(0xFFE2E2E8)
+    override val badgeNeutralText = Color(0xFFE2E2E8)
+    override val badgeAccentText = Color(0xFFC7D2FE)
+    override val breadcrumbSeparator = Color(0xFFE2E2E8)
+    override val buttonPrimaryBackground = Color(0xFF5B5EF0)
+    override val buttonPrimaryBackgroundHover = Color(0xFF4F46E5)
+    override val buttonPrimaryBackgroundPressed = Color(0xFF4338CA)
+    override val buttonSecondaryBorder = Color(0xFFA9A9B4)
+    override val buttonSelectedBorder = Color(0xFF5B5EF0)
+    override val buttonDisabledText = Color(0xFF84848F)
+    override val cardBorderSelected = Color(0xFF5B5EF0)
+    override val checkboxBorder = Color(0xFFC9C9D1)
+    override val checkboxBackgroundChecked = Color(0xFF5B5EF0)
+    override val checkboxDisabledMark = Color(0xFF84848F)
+    override val chipSelectedBorder = Color(0xFF5B5EF0)
+    override val chipDisabledText = Color(0xFF84848F)
+    override val datePickerWeekday = Color(0xFFE2E2E8)
+    override val datePickerTodayText = Color(0xFFC7D2FE)
+    override val datePickerTodayBorder = Color(0xFF5B5EF0)
+    override val datePickerSelectedBackground = Color(0xFF5B5EF0)
+    override val datePickerSelectedBackgroundHover = Color(0xFF4F46E5)
+    override val datePickerSelectedBackgroundPressed = Color(0xFF4338CA)
+    override val datePickerDisabledText = Color(0xFF84848F)
+    override val dialogBorder = Color(0xFF5C5C66)
+    override val dialogText = Color(0xFFE2E2E8)
+    override val emptyStateIcon = Color(0xFFC9C9D1)
+    override val fieldBorder = Color(0xFFC9C9D1)
+    override val fieldBorderFocus = Color(0xFFA5B4FC)
+    override val fieldPlaceholder = Color(0xFFC9C9D1)
+    override val linkText = Color(0xFFC7D2FE)
+    override val linkDisabledText = Color(0xFF84848F)
+    override val menuBorder = Color(0xFF5C5C66)
+    override val menuIcon = Color(0xFFE2E2E8)
+    override val menuTextDisabled = Color(0xFF84848F)
+    override val paginationBorderCurrent = Color(0xFF5B5EF0)
+    override val paginationTextDisabled = Color(0xFF84848F)
+    override val paginationGap = Color(0xFFE2E2E8)
+    override val popoverBorder = Color(0xFF5C5C66)
+    override val progressFill = Color(0xFFC7D2FE)
+    override val radioBorder = Color(0xFFC9C9D1)
+    override val radioBorderChecked = Color(0xFF5B5EF0)
+    override val radioDot = Color(0xFF5B5EF0)
+    override val radioDisabledDot = Color(0xFF84848F)
+    override val segmentedText = Color(0xFFE2E2E8)
+    override val segmentedSelectedBorder = Color(0xFFA9A9B4)
+    override val sheetHandle = Color(0xFFC9C9D1)
+    override val sidebarBorder = Color(0xFF5C5C66)
+    override val sidebarSectionTitle = Color(0xFFC9C9D1)
+    override val sliderFill = Color(0xFFC7D2FE)
+    override val sliderThumbBorder = Color(0xFFC7D2FE)
+    override val sliderDisabledFill = Color(0xFF84848F)
+    override val switchTrack = Color(0xFF84848F)
+    override val switchTrackOn = Color(0xFF5B5EF0)
+    override val switchDisabledThumb = Color(0xFF84848F)
+    override val tabBarBorder = Color(0xFF5C5C66)
+    override val tabBarText = Color(0xFFE2E2E8)
+    override val tabBarTextSelected = Color(0xFFC7D2FE)
+    override val tableHeaderText = Color(0xFFE2E2E8)
+    override val tableBorder = Color(0xFF5C5C66)
+    override val tabsBorder = Color(0xFF5C5C66)
+    override val tabsText = Color(0xFFE2E2E8)
+    override val tabsIndicator = Color(0xFF5B5EF0)
+    override val thumbnailIcon = Color(0xFFC9C9D1)
+    override val topBarAction = Color(0xFFC7D2FE)
 }
 
 /** The `space` tokens of the theme in effect. */

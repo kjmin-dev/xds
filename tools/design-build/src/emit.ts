@@ -113,16 +113,31 @@ function valueVariable(token: ValueToken): string {
 /** A custom property, its value, and the note of a deprecated token. */
 type Declaration = [name: string, value: string, deprecated?: string];
 
-/** Every token as a custom property: colors and the other values, then sizes per input. */
+/** A color in both modes, as one value that follows the color scheme. */
+function cssColors({ light, dark }: { light: Rgba; dark: Rgba }): string {
+  const [first, second] = [cssColor(light), cssColor(dark)];
+  return first === second ? first : `light-dark(${first}, ${second})`;
+}
+
+/**
+ * Every token as a custom property: colors and the other values, then sizes per input. `more`
+ * and `standard` are the colors that more contrast changes, at each contrast.
+ */
 function declarations(model: Model) {
   const shared: Declaration[] = [];
+  const more: Declaration[] = [];
+  const standard: Declaration[] = [];
   for (const token of model.colors) {
-    const [light, dark] = [cssColor(token.light), cssColor(token.dark)];
-    shared.push([
+    const declaration: Declaration = [
       colorVariable(token),
-      light === dark ? light : `light-dark(${light}, ${dark})`,
+      cssColors(token),
       deprecationNote(token),
-    ]);
+    ];
+    shared.push(declaration);
+    if (token.more) {
+      more.push([colorVariable(token), cssColors(token.more), deprecationNote(token)]);
+      standard.push(declaration);
+    }
   }
   const values: Declaration[] = [];
   for (const token of model.values) {
@@ -149,7 +164,7 @@ function declarations(model: Model) {
     `${token.touch}px`,
     deprecationNote(token),
   ]);
-  return { colors: shared, values, pointer, touch };
+  return { colors: shared, values, pointer, touch, more, standard };
 }
 
 /** Declarations as lines, each deprecated one after a comment that says so. */
@@ -164,6 +179,12 @@ function declarationLines(
   ]);
 }
 
+const CONTRAST_COMMENT = [
+  '/* More contrast, for a person whose system asks for it, or wherever data-contrast="more" is',
+  "   set: on the root element for the whole page or on any element for what is inside it.",
+  '   data-contrast="standard" keeps the standard contrast in the same way. */',
+];
+
 const TOUCH_COMMENT = [
   "/* Fingers need larger controls than a mouse. This asks about the primary input, not the",
   "   screen width: a small window on a laptop keeps the pointer sizes. */",
@@ -174,7 +195,7 @@ const TOUCH_COMMENT = [
  * sizes follow the input device through a media query.
  */
 export function emitCss(model: Model): string {
-  const { colors, values, pointer, touch } = declarations(model);
+  const { colors, values, pointer, touch, more, standard } = declarations(model);
   const block = (list: Declaration[], indent: string) => declarationLines(list, indent);
   const lines = [`/* ${HEADER} */`, "", ":root {", "  color-scheme: light dark;", ""];
   lines.push(...block(colors, "  "), "", ...block(values, "  "));
@@ -183,6 +204,12 @@ export function emitCss(model: Model): string {
   if (touch.length > 0) {
     lines.push(...TOUCH_COMMENT, "@media (pointer: coarse) {", "  :root {");
     lines.push(...block(touch, "    "), "  }", "}", "");
+  }
+  if (more.length > 0) {
+    lines.push(...CONTRAST_COMMENT, "@media (prefers-contrast: more) {", "  :root {");
+    lines.push(...block(more, "    "), "  }", "}", "");
+    lines.push('[data-contrast="more"] {', ...block(more, "  "), "}", "");
+    lines.push('[data-contrast="standard"] {', ...block(standard, "  "), "}", "");
   }
   lines.push(
     "/* Set data-theme to override the system color scheme, on the root element for the whole",
@@ -217,11 +244,16 @@ export function emitThemeCss(
   }
   const prefix = options.prefix ?? "acme";
   const rename = (text: string) => text.replace(/^--acme-/, `--${prefix}-`);
-  const { colors, values, pointer, touch } = declarations(model);
+  const { colors, values, pointer, touch, more, standard } = declarations(model);
   const outer = options.layer ? "  " : "";
-  const selector = (indent: string) => [
-    `${indent}:root[data-${prefix}-theme="${options.name}"],`,
-    `${indent}[data-${prefix}-theme="${options.name}"] {`,
+  const theme = `[data-${prefix}-theme="${options.name}"]`;
+  const selector = (indent: string) => [`${indent}:root${theme},`, `${indent}${theme} {`];
+  // The theme sets every token on its own element, so a contrast set around it or inside it is
+  // written with the theme in the selector, as the theme's own colors at that contrast.
+  const at = (indent: string, contrast: string) => [
+    `${indent}[data-contrast="${contrast}"]${theme},`,
+    `${indent}[data-contrast="${contrast}"] ${theme},`,
+    `${indent}${theme} [data-contrast="${contrast}"] {`,
   ];
   const block = (list: Declaration[], indent: string) => declarationLines(list, indent, rename);
   const body = [...selector(outer), ...block([...colors, ...values, ...pointer], `${outer}  `)];
@@ -230,6 +262,13 @@ export function emitThemeCss(
     body.push("", ...TOUCH_COMMENT.map((line) => `${outer}${line}`));
     body.push(`${outer}@media (pointer: coarse) {`, ...selector(`${outer}  `));
     body.push(...block(touch, `${outer}    `), `${outer}  }`, `${outer}}`);
+  }
+  if (more.length > 0) {
+    body.push("", ...CONTRAST_COMMENT.map((line) => `${outer}${line}`));
+    body.push(`${outer}@media (prefers-contrast: more) {`, ...selector(`${outer}  `));
+    body.push(...block(more, `${outer}    `), `${outer}  }`, `${outer}}`);
+    body.push("", ...at(outer, "more"), ...block(more, `${outer}  `), `${outer}}`);
+    body.push("", ...at(outer, "standard"), ...block(standard, `${outer}  `), `${outer}}`);
   }
   const lines = [`/* Generated by xds from ${options.source}. Do not edit. */`, ""];
   if (options.layer) lines.push(`@layer ${options.layer} {`, ...body, "}", "");
@@ -348,8 +387,22 @@ function typeScriptGroups(model: Model): [name: string, value: unknown][] {
     }
     node[camel(token.path.at(-1) as string)] = jsValue(token.value);
   }
+  // At more contrast, the tokens it changes; the others keep their color.
+  const more = (mode: "light" | "dark") =>
+    Object.fromEntries(
+      model.colors.flatMap((token) =>
+        token.more ? [[camel(kebab(token.path)), jsColor(token.more[mode])]] : [],
+      ),
+    );
   const entries: [string, unknown][] = [
-    ["colors", { light: colors("light"), dark: colors("dark") }],
+    [
+      "colors",
+      {
+        light: colors("light"),
+        dark: colors("dark"),
+        more: { light: more("light"), dark: more("dark") },
+      },
+    ],
     ...Object.entries(groups),
   ];
   if (model.sizes.length > 0) {
@@ -372,7 +425,10 @@ function typeScriptDeprecations(model: Model): Map<string, string> {
   for (const token of model.colors) {
     const note = deprecationNote(token);
     if (note === undefined) continue;
-    for (const mode of MODES) notes.set(`colors.${mode}.${camel(kebab(token.path))}`, note);
+    for (const mode of MODES) {
+      notes.set(`colors.${mode}.${camel(kebab(token.path))}`, note);
+      if (token.more) notes.set(`colors.more.${mode}.${camel(kebab(token.path))}`, note);
+    }
   }
   for (const token of model.values) {
     const note = deprecationNote(token);
@@ -626,6 +682,9 @@ function kotlinThemeValue(model: Model, name: string, doc: string[]): string[] {
   const lines = ["/**", ...doc.map((line) => (line ? ` * ${line}` : " *")), " */"];
   lines.push(`val ${name}Theme: Theme = Theme(`);
   lines.push(`    light = ${name}LightColors,`, `    dark = ${name}DarkColors,`);
+  const more = model.colors.some((token) => token.more);
+  if (more)
+    lines.push(`    lightMore = ${name}LightMoreColors,`, `    darkMore = ${name}DarkMoreColors,`);
   if (model.sizes.length > 0) {
     for (const mode of INPUT_MODES) {
       lines.push(`    ${mode} = Sizes(`);
@@ -647,6 +706,17 @@ function kotlinThemeValue(model: Model, name: string, doc: string[]): string[] {
     lines.push("", `private object ${name}${pascal(mode)}Colors : Colors {`);
     for (const token of model.colors) {
       lines.push(`    override val ${property(token.path)} = ${argbColor(token[mode])}`);
+    }
+    lines.push("}");
+  }
+  // At more contrast, the colors it changes; the others are the mode's.
+  for (const mode of more ? MODES : []) {
+    const base = `${name}${pascal(mode)}Colors`;
+    lines.push("", `private object ${name}${pascal(mode)}MoreColors : Colors by ${base} {`);
+    for (const token of model.colors) {
+      if (token.more) {
+        lines.push(`    override val ${property(token.path)} = ${argbColor(token.more[mode])}`);
+      }
     }
     lines.push("}");
   }
@@ -723,7 +793,11 @@ export function emitKotlin(model: Model, packageName: string): string {
 
   lines.push(
     "",
-    "/** A full set of token values: the colors of both modes, the sizes of both input devices and the shared values. */",
+    "/**",
+    " * A full set of token values: the colors of both modes, the sizes of both input devices and the",
+    " * shared values. `lightMore` and `darkMore` are the colors at more contrast, which the",
+    " * components draw when the person asks for it; a theme without them keeps its colors there.",
+    " */",
     "class Theme(",
     "    val light: Colors,",
     "    val dark: Colors,",
@@ -732,7 +806,7 @@ export function emitKotlin(model: Model, packageName: string): string {
   for (const group of groups.keys()) {
     lines.push(`    val ${camel(group)}: ${kotlinGroupClass(group)},`);
   }
-  lines.push(")", "");
+  lines.push("    val lightMore: Colors = light,", "    val darkMore: Colors = dark,", ")", "");
   lines.push(
     ...kotlinThemeValue(model, "Default", [
       "The theme the token files describe, which the components draw with unless they are given",
@@ -894,6 +968,7 @@ function rustTokenTypes(model: Model): string[] {
   const types = [
     "Color",
     "Colors",
+    "MoreContrast",
     "Theme",
     ...[...valueGroups(model).keys()].map(rustGroupStruct),
   ];
@@ -937,6 +1012,42 @@ function rustThemeValue(model: Model, constant: string, doc: string[]): string[]
   }
   lines.push("};");
   return lines;
+}
+
+/**
+ * A theme's colors at more contrast, as a constant beside the theme's: the colors more contrast
+ * changes, and the theme's for the others.
+ */
+function rustMoreContrastValue(
+  model: Model,
+  theme: string,
+  constant: string,
+  doc: string[],
+): string[] {
+  const lines = doc.map((line) => (line ? `/// ${line}` : "///"));
+  lines.push(
+    ...rustExpectDeprecated(model),
+    `pub const ${constant}: MoreContrast = MoreContrast {`,
+  );
+  for (const mode of MODES) {
+    const changed = model.colors.filter((token) => token.more);
+    if (changed.length === 0) {
+      lines.push(`    ${mode}: ${theme}.${mode},`);
+      continue;
+    }
+    lines.push(`    ${mode}: Colors {`);
+    for (const token of changed) {
+      lines.push(`        ${rustField(token.path)}: ${rustColor((token.more ?? token)[mode])},`);
+    }
+    lines.push(`        ..${theme}.${mode}`, "    },");
+  }
+  lines.push("};");
+  return lines;
+}
+
+/** The constant a theme's colors at more contrast are written as: `OCEAN_MORE_CONTRAST`. */
+export function rustMoreContrastConstant(name: string): string {
+  return rustThemeConstant(name).replace(/_THEME$/, "_MORE_CONTRAST");
 }
 
 /** The constant a theme of this name is written as: `ocean` is `OCEAN_THEME`. */
@@ -1047,9 +1158,24 @@ export function emitRust(model: Model): string {
   }
   lines.push("}", "");
   lines.push(
+    "/// The colors of both modes at more contrast, which the components draw when the person asks",
+    "/// for it. A theme's are a constant beside it, registered with it; a theme registered without",
+    "/// them keeps its colors there.",
+    "#[derive(Debug, Clone, Copy, PartialEq)]",
+    "pub struct MoreContrast {",
+    "    pub light: Colors,",
+    "    pub dark: Colors,",
+    "}",
+    "",
+  );
+  lines.push(
     ...rustThemeValue(model, "DEFAULT_THEME", [
       "The theme the token files describe, which the components draw with unless they are given",
       "another.",
+    ]),
+    "",
+    ...rustMoreContrastValue(model, "DEFAULT_THEME", "DEFAULT_MORE_CONTRAST", [
+      "The default theme's colors at more contrast.",
     ]),
   );
 
@@ -1127,8 +1253,15 @@ export function emitRustTheme(
     "",
     ...rustThemeValue(model, rustThemeConstant(options.name), [
       `The ${options.name} theme, from ${options.source}. Register it with the components, as the`,
-      "theme of the whole app.",
+      `theme of the whole app, with \`${rustMoreContrastConstant(options.name)}\`.`,
     ]),
+    "",
+    ...rustMoreContrastValue(
+      model,
+      rustThemeConstant(options.name),
+      rustMoreContrastConstant(options.name),
+      [`The ${options.name} theme's colors at more contrast, registered with it.`],
+    ),
     "",
   ].join("\n");
 }
@@ -1216,10 +1349,14 @@ function dartThemeValue(model: Model, name: string, doc: string[]): string[] {
   const property = (path: string[]) => camel(kebab(path));
   const lines = doc.map((line) => (line ? `/// ${line}` : "///"));
   lines.push(`const ${name} = ThemeTokens(`);
-  for (const mode of MODES) {
-    lines.push(`  ${mode}: ColorTokens(`);
+  const more = model.colors.some((token) => token.more);
+  const modes = more ? [...MODES, ...MODES.map((mode) => [mode, "more"] as const)] : MODES;
+  for (const entry of modes) {
+    const [mode, contrast] = typeof entry === "string" ? [entry, undefined] : entry;
+    lines.push(`  ${mode}${contrast ? "More" : ""}: ColorTokens(`);
     for (const token of model.colors) {
-      lines.push(`    ${property(token.path)}: ${argbColor(token[mode])},`);
+      const color = contrast && token.more ? token.more[mode] : token[mode];
+      lines.push(`    ${property(token.path)}: ${argbColor(color)},`);
     }
     lines.push("  ),");
   }
@@ -1341,19 +1478,31 @@ export function emitDart(model: Model): string {
   }
   lines.push(
     "",
-    "/// A full set of token values: the colors of both modes, the sizes of both input devices and the shared values.",
+    "/// A full set of token values: the colors of both modes, the sizes of both input devices and",
+    "/// the shared values. `lightMore` and `darkMore` are the colors at more contrast, which the",
+    "/// components draw when the person asks for it; a theme without them keeps its colors there.",
     "final class ThemeTokens {",
     "  const ThemeTokens({",
     ...fields.map(([, name]) => `    required this.${name},`),
+    "    this.lightMore,",
+    "    this.darkMore,",
     "  });",
   );
   for (const [type, name, doc] of fields)
     lines.push("", `  /// ${doc}`, `  final ${type} ${name};`);
   lines.push(
     "",
-    "  /// The colors of a mode.",
-    "  ColorTokens colors(Brightness brightness) =>",
-    "      brightness == Brightness.dark ? dark : light;",
+    "  /// The colors of light mode at more contrast.",
+    "  final ColorTokens? lightMore;",
+    "",
+    "  /// The colors of dark mode at more contrast.",
+    "  final ColorTokens? darkMore;",
+    "",
+    "  /// The colors of a mode, at more contrast when `more` is true.",
+    "  ColorTokens colors(Brightness brightness, {bool more = false}) =>",
+    "      brightness == Brightness.dark",
+    "          ? (more ? darkMore ?? dark : dark)",
+    "          : (more ? lightMore ?? light : light);",
   );
   if (model.sizes.length > 0) {
     lines.push(

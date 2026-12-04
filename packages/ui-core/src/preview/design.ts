@@ -5,28 +5,26 @@
 import { type DesignState, el, screen, ui } from "./kit.ts";
 import type { Child, Screen } from "./model.ts";
 import { anchor, openOnLoad, type Overlay, OVERLAYS, overlayParam, scrollToHash } from "./page.ts";
-import {
-  accordion,
-  badges,
-  banners,
-  buttons,
-  card,
-  chips,
-  controls,
-  dialog,
-  emptyState,
-  links,
-  list,
-  media,
-  menu,
-  navigation,
-  selection,
-  sidebar,
-  skeleton,
-  tabs,
-  textFields,
-  toast,
-} from "./sections.ts";
+import { accordion } from "./sections/accordion.ts";
+import { badges } from "./sections/badges.ts";
+import { banners } from "./sections/banners.ts";
+import { buttons } from "./sections/buttons.ts";
+import { card } from "./sections/card.ts";
+import { chips } from "./sections/chips.ts";
+import { controls } from "./sections/controls.ts";
+import { dialog } from "./sections/dialog.ts";
+import { emptyState } from "./sections/empty-state.ts";
+import { links } from "./sections/links.ts";
+import { list } from "./sections/list.ts";
+import { media } from "./sections/media.ts";
+import { menu } from "./sections/menu.ts";
+import { navigation } from "./sections/navigation.ts";
+import { selection } from "./sections/selection.ts";
+import { sidebar } from "./sections/sidebar.ts";
+import { skeleton } from "./sections/skeleton.ts";
+import { tabs } from "./sections/tabs.ts";
+import { textFields } from "./sections/text-fields.ts";
+import { toast } from "./sections/toast.ts";
 import { colorSpecimens, iconSpecimens, spaceSpecimens, typographySpecimens } from "./specimens.ts";
 
 type Content = (open: Overlay | undefined) => readonly Child<DesignState>[];
@@ -82,54 +80,60 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
   const first = SECTIONS.findIndex(([title]) => title === (open && OVERLAYS[open].section));
   const shown = SECTIONS.slice(Math.max(first, 0));
   const state: DesignState = {
-    theme: document.documentElement.dataset.theme,
-    liked: true,
-    saved: true,
-    pinned: true,
+    // keep-sorted start block=yes
+    agreed: true,
+    archived: 0,
+    asking: false,
+    bio: "Writes programs for machines that do not exist yet.",
+    chosen: "Nothing chosen yet.",
+    city: "lisbon",
+    confirming: open === "dialog",
+    copyName: "Weekly report, my copy",
+    country: undefined,
+    deleted: open === "toast",
+    delivery: "standard",
+    density: "comfortable",
+    dismissed: false,
+    dueDate: "2026-03-10",
     email: "",
-    query: "",
-    secret: "correct horse",
-    revealed: false,
+    fileSort: { column: "modified", direction: "descending" },
+    filters: ["open", "review"],
+    fontSize: 16,
+    leave: undefined,
+    liked: true,
+    linked: "Nothing followed yet.",
+    meetingTime: undefined,
     notes:
       "Ship the weekly report on Monday.\nAsk Grace about the numbers for March.\nBook the room.\nSend the agenda.",
-    bio: "Writes programs for machines that do not exist yet.",
-    search: "",
-    submitted: "",
     notifications: true,
-    agreed: true,
-    view: "week",
-    delivery: "standard",
-    shirt: undefined,
+    opened: "Nothing opened yet.",
+    page: "overview",
+    picked: true,
+    pinned: true,
+    place: "messages",
     plan: "team",
-    country: undefined,
-    timeZone: undefined,
+    preferences: ["notifications", "language"],
+    query: "",
+    question: ["seats"],
+    queued: [],
     reminderDays: ["mon", "thu"],
-    volume: 60,
-    fontSize: 16,
-    dueDate: "2026-03-10",
+    reminderTime: "09:30",
+    results: 4,
+    revealed: false,
+    saved: true,
+    search: "",
+    secret: "correct horse",
+    sharing: false,
+    shirt: undefined,
     startDate: undefined,
     stay: { start: "2026-03-10", end: "2026-03-14" },
-    leave: undefined,
-    filters: ["open", "review"],
-    page: "overview",
-    results: 4,
-    dismissed: false,
-    picked: true,
-    opened: "Nothing opened yet.",
-    linked: "Nothing followed yet.",
-    place: "messages",
-    question: ["seats"],
-    preferences: ["notifications", "language"],
-    chosen: "Nothing chosen yet.",
-    density: "comfortable",
-    sharing: false,
-    confirming: open === "dialog",
-    asking: false,
-    copyName: "Weekly report, my copy",
+    submitted: "",
+    theme: document.documentElement.dataset.theme,
+    timeZone: undefined,
     toast: open === "toast",
-    queued: [],
-    archived: 0,
-    deleted: open === "toast",
+    view: "week",
+    volume: 60,
+    // keep-sorted end
   };
   const page = el(
     "main",

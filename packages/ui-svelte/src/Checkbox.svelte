@@ -2,7 +2,8 @@
   @component
   A choice that is applied later, with the form it belongs to. A native checkbox: the input is
   hidden and the box is drawn beside it. Without `checked` it keeps its own state, from
-  `defaultChecked`, and a reset of its form puts that back.
+  `defaultChecked`, and a reset of its form puts that back. With `indeterminate` it shows a dash
+  and is reported as mixed.
 
   `focus()`, `blur()` and `element()` on the instance reach the native checkbox.
 -->
@@ -21,10 +22,10 @@
 
 <script lang="ts">
   import {
-    CHECKBOX_MARK,
     checkboxBoxClass,
     checkboxClass,
     checkboxLabelClass,
+    checkboxMark,
     checkboxMarkClass,
     classes,
     rootAttributes,
@@ -36,6 +37,7 @@
   // `checked` stays in the rest, where whether it is given at all can be asked.
   let {
     defaultChecked = false,
+    indeterminate = false,
     label,
     "aria-label": ariaLabel,
     name,
@@ -57,6 +59,10 @@
   );
   let input = $state<HTMLInputElement>();
   followFormReset(() => input, control);
+  // A property of the native input, with no attribute: it is what reports the box as mixed.
+  $effect(() => {
+    if (input) input.indeterminate = indeterminate;
+  });
 
   /** Moves the focus to the native checkbox. */
   export function focus(options?: FocusOptions) {
@@ -89,6 +95,8 @@
     {disabled}
     name={name || undefined}
     onchange={(event) => {
+      // A press clears it on the input; it stays until the app clears it.
+      event.currentTarget.indeterminate = indeterminate;
       control.set(event.currentTarget.checked);
       keepChecked(event.currentTarget, () => control.current);
     }}
@@ -98,7 +106,7 @@
   <span class={checkboxBoxClass}>
     <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" class={checkboxMarkClass}>
       <path
-        d={CHECKBOX_MARK}
+        d={checkboxMark(indeterminate)}
         stroke="currentColor"
         stroke-width="2"
         stroke-linecap="round"

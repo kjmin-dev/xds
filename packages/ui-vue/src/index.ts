@@ -14,21 +14,19 @@
 // dialog. A `Defaults` around components gives them the variants, sizes and tones they are not
 // given.
 
-export type { IconName, IconSize, TextTone, TextVariant } from "@acme/ui-core";
+// keep-sorted start block=yes by_regex=['from "([^"]+)"']
 export { default as Accordion, type AccordionItem, type AccordionProps } from "./Accordion.vue";
 export { default as Avatar, type AvatarProps, type AvatarSize } from "./Avatar.vue";
 export { default as AvatarStack, type AvatarStackProps } from "./AvatarStack.vue";
 export { default as Badge, type BadgeProps, type BadgeTone } from "./Badge.vue";
 export { default as Banner, type BannerProps, type BannerTone } from "./Banner.vue";
 export { type BreadcrumbItem, type BreadcrumbProps, default as Breadcrumb } from "./Breadcrumb.vue";
-export { default as Pagination, type PaginationProps } from "./Pagination.vue";
-export { default as Popover, type PopoverProps } from "./Popover.vue";
 export { default as Button, type ButtonProps } from "./Button.vue";
-export type { ButtonVariant, ControlSize } from "@acme/ui-core";
 export { default as Card, type CardProps } from "./Card.vue";
 export { default as Checkbox, type CheckboxProps } from "./Checkbox.vue";
 export { default as Chip, type ChipProps } from "./Chip.vue";
 export { default as ChipBar, type ChipBarProps } from "./ChipBar.vue";
+export { default as Combobox, type ComboboxProps } from "./Combobox.vue";
 export { default as CountBadge, type CountBadgeProps } from "./CountBadge.vue";
 export { default as DatePicker, type DatePickerProps, type IsoDate } from "./DatePicker.vue";
 export {
@@ -36,19 +34,19 @@ export {
   default as DateRangePicker,
   type DateRangePickerProps,
 } from "./DateRangePicker.vue";
-export type { ComponentDefaults } from "@acme/ui-core";
 export { default as Defaults, type DefaultsProps } from "./Defaults.vue";
 export { default as Dialog, type DialogProps } from "./Dialog.vue";
 export { default as Divider, type DividerProps } from "./Divider.vue";
 export { default as EmptyState, type EmptyStateProps } from "./EmptyState.vue";
 export { default as Icon, type IconProps } from "./Icon.vue";
 export { default as IconButton, type IconButtonProps } from "./IconButton.vue";
-export type { ComponentLabels } from "@acme/ui-core";
 export { default as Labels, type LabelsProps } from "./Labels.vue";
 export { default as Link, type LinkProps } from "./Link.vue";
 export { default as ListRow, type ListRowProps } from "./ListRow.vue";
 export { default as MediaCard, type MediaCardProps } from "./MediaCard.vue";
 export { default as Menu, type MenuItem, type MenuProps } from "./Menu.vue";
+export { default as Pagination, type PaginationProps } from "./Pagination.vue";
+export { default as Popover, type PopoverProps } from "./Popover.vue";
 export { default as ProgressBar, type ProgressBarProps } from "./ProgressBar.vue";
 export { default as RadioGroup, type RadioGroupProps, type RadioOption } from "./RadioGroup.vue";
 export { default as SearchField, type SearchFieldProps } from "./SearchField.vue";
@@ -65,11 +63,25 @@ export { default as Skeleton, type SkeletonProps } from "./Skeleton.vue";
 export { default as Slider, type SliderProps } from "./Slider.vue";
 export { default as Spinner, type SpinnerProps } from "./Spinner.vue";
 export { default as Switch, type SwitchProps } from "./Switch.vue";
+export {
+  type SortDirection,
+  default as Table,
+  type TableColumn,
+  type TableProps,
+  type TableRow,
+  type TableSort,
+} from "./Table.vue";
 export { default as Tabs, type TabsProps } from "./Tabs.vue";
 export { default as Text, type TextProps } from "./Text.vue";
 export { default as TextField, type TextFieldProps } from "./TextField.vue";
 export { default as Thumbnail, type ThumbnailProps, type ThumbnailRatio } from "./Thumbnail.vue";
+export { type IsoTime, default as TimePicker, type TimePickerProps } from "./TimePicker.vue";
 export { default as Toast, type ToastProps } from "./Toast.vue";
 export { default as ToastQueue, type ToastQueueProps } from "./ToastQueue.vue";
-export { type QueuedToast, queueToast } from "@acme/ui-core";
 export { default as Tooltip, type TooltipProps } from "./Tooltip.vue";
+export type { ButtonVariant, ControlSize } from "@acme/ui-core";
+export type { ComponentDefaults } from "@acme/ui-core";
+export type { ComponentLabels } from "@acme/ui-core";
+export type { IconName, IconSize, TextTone, TextVariant } from "@acme/ui-core";
+export { type QueuedToast, queueToast } from "@acme/ui-core";
+// keep-sorted end

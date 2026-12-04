@@ -17,6 +17,7 @@
     "@acme/ui-core": "workspace:*",
     "@internationalized/date": "catalog:",
     "@zag-js/accordion": "catalog:",
+    "@zag-js/combobox": "catalog:",
     "@zag-js/aria-hidden": "catalog:",
     "@zag-js/date-picker": "catalog:",
     "@zag-js/dialog": "catalog:",

@@ -533,7 +533,25 @@ function published(
   return version;
 }
 
-/** A framework is a peer: the app has its own, at a version in this range. */
+/**
+ * Platform peer ranges for the published web packages: the oldest release of each framework whose
+ * APIs the library requires, decoupled from the workspace catalog pin so a routine catalog bump
+ * does not silently raise a package's peer lower bound.
+ */
+export const FRAMEWORK_PEERS: Record<string, string> = {
+  // Toast uses React 19.2's useEffectEvent; React Compiler output uses react/compiler-runtime.
+  react: "^19.2.0",
+  "react-dom": "^19.2.0",
+  // SolidJS 2.0 GA APIs (onSettled, flush, omit, 2-arg createEffect) and @zag-js/solid 2.
+  "solid-js": "^2.0.0",
+  "@solidjs/web": "^2.0.0",
+  // Vue 3.5 APIs (useId, useTemplateRef).
+  vue: "^3.5.0",
+  // Svelte 5.57 added createContext's 3-tuple [get, set, has]; attachments require >=5.29.0.
+  svelte: "^5.57.0",
+};
+
+/** A non-framework peer (such as @xds/react or zod): the app has its own, at a version in this range. */
 function peerRange(version: string) {
   return version.startsWith("^") || version.startsWith("~") ? version : `^${version}`;
 }
@@ -556,7 +574,10 @@ async function manifest(
   const peers = Object.fromEntries(
     Object.entries(source.peerDependencies ?? {})
       .filter(([name]) => name !== "tailwindcss")
-      .map(([name, version]) => [name, peerRange(published(version, name, versions, release))]),
+      .map(([name, version]) => [
+        name,
+        FRAMEWORK_PEERS[name] ?? peerRange(published(version, name, versions, release)),
+      ]),
   );
   return {
     name: PACKAGES[key].name,

@@ -91,7 +91,7 @@ Lists the available client stacks and color themes, and marks the defaults.
 $ xds list
 Targets
   web-react            Web                             React 19, Vite, Tailwind v4, Zag.js (default)
-  web-solid            Web                             SolidJS 2 (release candidate), Vite, Tailwind v4, Zag.js
+  web-solid            Web                             SolidJS 2, Vite, Tailwind v4, Zag.js
   web-vue              Web                             Vue 3, Vite, Tailwind v4, Zag.js
   web-svelte           Web                             Svelte 5, Vite, Tailwind v4, Zag.js
   desktop-electron     Desktop (macOS, Windows, Linux) Electron, Electron Forge (wraps a web app)
@@ -586,7 +586,7 @@ Agents with shell access do not need the MCP server; running the CLI commands wi
 | Id | Runs on | Stack | Paths |
 | --- | --- | --- | --- |
 | `web-react` | Web | React 19, Vite, Tailwind v4, Zag.js | `apps/web`, `packages/ui`, and the shared `packages/ui-core` |
-| `web-solid` | Web | SolidJS 2 (release candidate), Vite, Tailwind v4, Zag.js | `apps/web-solid`, `packages/ui-solid`, and the shared `packages/ui-core` |
+| `web-solid` | Web | SolidJS 2, Vite, Tailwind v4, Zag.js | `apps/web-solid`, `packages/ui-solid`, and the shared `packages/ui-core` |
 | `web-vue` | Web | Vue 3, Vite, Tailwind v4, Zag.js | `apps/web-vue`, `packages/ui-vue`, and the shared `packages/ui-core` |
 | `web-svelte` | Web | Svelte 5, Vite, Tailwind v4, Zag.js | `apps/web-svelte`, `packages/ui-svelte`, `.pnpmfile.cjs`, and the shared `packages/ui-core` |
 | `desktop-electron` | macOS, Windows, Linux | Electron and the selected web app | `apps/desktop-electron` |

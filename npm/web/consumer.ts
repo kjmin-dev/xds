@@ -122,14 +122,11 @@ async function frameworkPackages(framework: Framework) {
           vite,
           "@vitejs/plugin-react": app.devDependencies["@vitejs/plugin-react"] ?? "",
         },
-        overrides: {},
       };
     case "solid":
       return {
         dependencies: { "solid-js": pin("solid-js"), "@solidjs/web": pin("@solidjs/web") },
         devDependencies: { vite, "@solidjs/vite-plugin": pin("@solidjs/vite-plugin") },
-        // As in pnpm-workspace.yaml: Solid 2's prerelease packages must be the same version.
-        overrides: { "@solidjs/compiler": pin("solid-js"), "@solidjs/signals": pin("solid-js") },
       };
     case "vue":
       return {
@@ -138,7 +135,6 @@ async function frameworkPackages(framework: Framework) {
           vite,
           "@vitejs/plugin-vue": catalog.match(/"@vitejs\/plugin-vue":\s*(\S+)/)?.[1] ?? "",
         },
-        overrides: {},
       };
     case "svelte":
       return {
@@ -147,7 +143,6 @@ async function frameworkPackages(framework: Framework) {
           vite,
           "@sveltejs/vite-plugin-svelte": pin("@sveltejs/vite-plugin-svelte"),
         },
-        overrides: {},
       };
   }
 }
@@ -277,7 +272,7 @@ async function consumerApp(
   const dir = join(work, variant === "finished" ? framework : `${framework}-${variant}`);
   await rm(dir, { recursive: true, force: true });
   await mkdir(join(dir, "src"), { recursive: true });
-  const { dependencies, devDependencies, overrides } = await frameworkPackages(framework);
+  const { dependencies, devDependencies } = await frameworkPackages(framework);
   if (tailwind) {
     const scaffolded = JSON.parse(
       await readFile(join(root, SCAFFOLDED[framework].dir, "package.json"), "utf8"),
@@ -308,7 +303,7 @@ async function consumerApp(
           ...library,
         },
         devDependencies,
-        overrides: { ...overrides, ...library },
+        overrides: library,
       },
       null,
       2,

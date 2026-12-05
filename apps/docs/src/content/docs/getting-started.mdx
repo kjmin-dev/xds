@@ -61,18 +61,18 @@ xds create my-app --yes
 
 Available targets:
 
-| Target                | Runs on               | Stack                                                    |
-| --------------------- | --------------------- | -------------------------------------------------------- |
-| `web-react`           | Browsers              | React 19, Vite, Tailwind v4, Zag.js                      |
-| `web-solid`           | Browsers              | SolidJS 2 (release candidate), Vite, Tailwind v4, Zag.js |
-| `web-vue`             | Browsers              | Vue 3, Vite, Tailwind v4, Zag.js                         |
-| `web-svelte`          | Browsers              | Svelte 5, Vite, Tailwind v4, Zag.js                      |
-| `desktop-electron`    | macOS, Windows, Linux | Electron (wraps a web target)                            |
-| `desktop-tauri`       | macOS, Windows, Linux | Tauri 2 (wraps a web target)                             |
-| `desktop-gpui`        | macOS                 | Rust, GPUI, GPUI Component                               |
-| `mobile-react-native` | iOS, Android          | React Native, Expo                                       |
-| `kotlin-compose`      | Android, iOS, desktop | Kotlin Multiplatform, Compose Multiplatform              |
-| `dart-flutter`        | Android, iOS          | Dart, Flutter widgets                                    |
+| Target                | Runs on               | Stack                                       |
+| --------------------- | --------------------- | ------------------------------------------- |
+| `web-react`           | Browsers              | React 19, Vite, Tailwind v4, Zag.js         |
+| `web-solid`           | Browsers              | SolidJS 2, Vite, Tailwind v4, Zag.js        |
+| `web-vue`             | Browsers              | Vue 3, Vite, Tailwind v4, Zag.js            |
+| `web-svelte`          | Browsers              | Svelte 5, Vite, Tailwind v4, Zag.js         |
+| `desktop-electron`    | macOS, Windows, Linux | Electron (wraps a web target)               |
+| `desktop-tauri`       | macOS, Windows, Linux | Tauri 2 (wraps a web target)                |
+| `desktop-gpui`        | macOS                 | Rust, GPUI, GPUI Component                  |
+| `mobile-react-native` | iOS, Android          | React Native, Expo                          |
+| `kotlin-compose`      | Android, iOS, desktop | Kotlin Multiplatform, Compose Multiplatform |
+| `dart-flutter`        | Android, iOS          | Dart, Flutter widgets                       |
 
 Multiple web targets can live in the same project; each gets its own app directory, dev port, and `mise` alias.
 

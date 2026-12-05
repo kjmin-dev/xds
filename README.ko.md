@@ -11,7 +11,7 @@
 | 클라이언트 | 실행 환경 | 스택 | 컴포넌트 | 앱 |
 | --- | --- | --- | --- | --- |
 | `web-react` | 브라우저 | React 19, Vite, Tailwind v4, Zag.js | `packages/ui`, `packages/ui-core` | `apps/web` |
-| `web-solid` | 브라우저 | SolidJS 2 (release candidate), Vite, Tailwind v4, Zag.js | `packages/ui-solid`, `packages/ui-core` | `apps/web-solid` |
+| `web-solid` | 브라우저 | SolidJS 2, Vite, Tailwind v4, Zag.js | `packages/ui-solid`, `packages/ui-core` | `apps/web-solid` |
 | `web-vue` | 브라우저 | Vue 3, Vite, Tailwind v4, Zag.js | `packages/ui-vue`, `packages/ui-core` | `apps/web-vue` |
 | `web-svelte` | 브라우저 | Svelte 5, Vite, Tailwind v4, Zag.js | `packages/ui-svelte`, `packages/ui-core` | `apps/web-svelte` |
 | `desktop-electron` | macOS, Windows, Linux | Electron, Chromium | 선택한 웹 앱 | `apps/desktop-electron` |

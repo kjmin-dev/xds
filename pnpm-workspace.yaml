@@ -94,25 +94,23 @@ catalog:
   # @endif
   # @if web-solid
   "@zag-js/solid": 2.0.0-next.4
-  # Exact pins while Solid 2 is a release candidate: @solidjs/web's `latest` tag is still rc.0,
-  # and @solidjs/vite-plugin's `next` tag is older than its `latest`.
-  solid-js: 2.0.0-rc.21
-  "@solidjs/web": 2.0.0-rc.21
-  "@solidjs/vite-plugin": 3.0.0-next.57
+  solid-js: 2.0.4
+  "@solidjs/web": 2.0.4
+  "@solidjs/vite-plugin": 3.0.1
   # @endif
   # @if web-vue
   "@zag-js/vue": 2.0.0-next.4
-  vue: 3.5.45
+  vue: 3.5.47
   # @endif
   # @if web-svelte
   "@zag-js/svelte": 2.0.0-next.4
-  svelte: 5.57.3
-  "@sveltejs/vite-plugin-svelte": 7.3.1
+  svelte: 5.60.0
+  "@sveltejs/vite-plugin-svelte": 7.3.3
   # svelte-check's type checking on TypeScript 7 (--tsgo-experimental-api) is experimental, so
   # it is an exact pin, upgraded together with typescript. It finds TypeScript 7 only under the
   # name @typescript/native, which is the same exact version as typescript above (check:js
   # fails otherwise); its own TypeScript, which reads the Svelte files, is set in .pnpmfile.cjs.
-  svelte-check: 4.7.8
+  svelte-check: 4.7.9
   "@typescript/native": npm:typescript@7.1.0-beta
   # @endif
 # @if web-vue
@@ -129,7 +127,7 @@ catalogs:
   vue:
     typescript: npm:typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2
     vue-tsc: 3.3.14
-    "@vitejs/plugin-vue": 6.0.11
+    "@vitejs/plugin-vue": 6.1.1
 # @endif
 # @if ui-core
 
@@ -193,12 +191,4 @@ allowBuilds:
 # @if desktop-electron
 # Electron Forge checks that pnpm has a hoist pattern before it packages the app.
 hoistPattern: ["*"]
-# @endif
-
-# @if web-solid
-# The compiler emits helpers that must exist in this RC of the runtime. Both transitive
-# ranges also accept later releases when a generated project creates its first lockfile.
-overrides:
-  "@solidjs/vite-plugin>@solidjs/compiler": 2.0.0-rc.21
-  "solid-js>@solidjs/signals": 2.0.0-rc.21
 # @endif

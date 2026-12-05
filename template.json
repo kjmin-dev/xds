@@ -113,7 +113,7 @@
       "id": "web-solid",
       "package": "@acme/web-solid",
       "title": "Web",
-      "stack": "SolidJS 2 (release candidate), Vite, Tailwind v4, Zag.js",
+      "stack": "SolidJS 2, Vite, Tailwind v4, Zag.js",
       "platforms": ["Web"],
       "input": "pointer",
       "paths": ["apps/web-solid", "packages/ui-solid"],

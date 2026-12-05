@@ -9,8 +9,8 @@
   import {
     classes,
     rootAttributes,
+    colorPickerEdits,
     colorPickerOptions,
-    commitHex,
     pickerHex,
     pickerSwatches,
   } from "@acme/ui-core";
@@ -22,17 +22,25 @@
   const labels = useLabels();
   const id = $props.id();
   let draft = $state.raw<picker.Color>();
+  const edits = colorPickerEdits();
   const service = useMachine(picker.machine, () => ({
     id,
     ...colorPickerOptions(props, draft),
-    onValueChange: (d: picker.ValueChangeDetails) => {
-      draft = d.value;
-      props.onChange?.(pickerHex(d.value));
-    },
-    onValueChangeEnd: (d: picker.ValueChangeDetails) => props.onCommit?.(pickerHex(d.value)),
+    ...edits.events({
+      change: (value, hex) => {
+        draft = value;
+        props.onChange?.(hex);
+      },
+      commit: (hex) => props.onCommit?.(hex),
+    }),
   }));
   const api = $derived(picker.connect(service, normalizeProps));
   const hex = $derived(pickerHex(api.value));
+  $effect(() => {
+    // `draft` changes with each color the picker asks for, taken or not.
+    void draft;
+    edits.show(hex);
+  });
 </script>
 
 <div
@@ -47,8 +55,12 @@
       {...api.getTriggerProps()}
       type="button"
       class="acme-color-picker__trigger"
+      aria-label={undefined}
+      aria-labelledby={id + "-value " + api.getLabelProps().id}
       aria-describedby={props.error || props.description ? id + "-note" : undefined}
-      ><span class="acme-color-picker__sample" style:background={hex}></span>{hex}</button
+      ><span class="acme-color-picker__sample" style:background={hex}></span><span
+        id={id + "-value"}>{hex}</span
+      ></button
     >
   </div>
   {#if props.error || props.description}<span
@@ -70,6 +82,8 @@
             <div
               {...api.getAreaThumbProps()}
               aria-label={labels().colorArea}
+              aria-roledescription={undefined}
+              aria-valuetext={hex}
               class="acme-color-picker__thumb"
             ></div>
           </div>
@@ -94,17 +108,12 @@
           </div>
           <label class="acme-color-picker__field"
             >{labels().hexColor}<input
-              {...api.getChannelInputProps({ channel: "hex" })}
+              {@attach (input) => edits.field(input, (value) => api.setValue(value))}
               aria-label={labels().hexColor}
+              aria-invalid={props.error ? true : undefined}
               type="text"
-              onblur={(e) =>
-                commitHex(e.currentTarget, hex, (v) => api.setValue(v), props.onCommit)}
-              onkeydown={(e) => {
-                if (e.key === "Enter" && !e.isComposing) {
-                  e.preventDefault();
-                  e.currentTarget.blur();
-                }
-              }}
+              spellcheck={false}
+              autocomplete="off"
             /></label
           >
         </div>

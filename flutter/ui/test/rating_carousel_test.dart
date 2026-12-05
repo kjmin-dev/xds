@@ -45,6 +45,34 @@ void main() {
       expect(changes, [0.5]);
     });
   }
+  testWidgets('a screen reader hears whole stars without a decimal and half '
+      'stars with one', (tester) async {
+    final handle = tester.ensureSemantics();
+    for (final (value, half, said, more, less) in const [
+      (3.0, false, '3 / 5', '4 / 5', '2 / 5'),
+      (2.5, true, '2.5 / 5', '3 / 5', '2 / 5'),
+      (0.0, true, '0 / 5', '0.5 / 5', null),
+      (5.0, false, '5 / 5', null, '4 / 5'),
+    ]) {
+      await tester.pumpWidget(
+        host(
+          Rating(
+            label: 'Review',
+            value: value,
+            allowHalf: half,
+            onChanged: (_) {},
+          ),
+        ),
+      );
+      final data = tester
+          .getSemantics(find.bySemanticsLabel('Review').last)
+          .getSemanticsData();
+      expect(data.value, said);
+      expect(data.increasedValue, more ?? '');
+      expect(data.decreasedValue, less ?? '');
+    }
+    handle.dispose();
+  });
   testWidgets('a controlled carousel reports taps and native swipes once', (
     tester,
   ) async {

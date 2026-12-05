@@ -108,6 +108,7 @@ pub fn button(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Butto
         selected: None,
         disabled: false,
         loading: false,
+        name: None,
     }
 }
 
@@ -143,9 +144,18 @@ pub struct Button {
     selected: Option<bool>,
     disabled: bool,
     loading: bool,
+    /// What assistive technology calls the button when the label drawn is its value.
+    name: Option<SharedString>,
 }
 
 impl Button {
+    /// Names the button for assistive technology and reports the label drawn as its value: a
+    /// trigger that shows what was chosen is called by what it chooses.
+    pub(crate) fn named(mut self, name: impl Into<SharedString>) -> Self {
+        self.name = Some(name.into());
+        self
+    }
+
     pub fn variant(mut self, variant: impl Into<ButtonVariantStyle>) -> Self {
         self.variant = Some(variant.into());
         self
@@ -410,7 +420,7 @@ impl RenderOnce for Button {
 
         let button = base
             // The label is drawn here as a child, so GPUI Base does not know it.
-            .accessibility_label(self.label)
+            .accessibility_label(self.name.clone().unwrap_or_else(|| self.label.clone()))
             .when_some(self.selected, |button, selected| {
                 button.aria_toggled(if selected {
                     accesskit::Toggled::True
@@ -448,6 +458,7 @@ impl RenderOnce for Button {
                 button.render(window, cx).into_element(),
                 NodeFlags {
                     busy: self.loading,
+                    value: self.name.map(|_| self.label),
                     ..NodeFlags::default()
                 },
             ),

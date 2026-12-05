@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type RatingBaseProps, ratingOptions, ratingAtClick } from "@acme/ui-core";
+import { type RatingBaseProps, ratingOptions, ratingAtClick, ratingTabIndex } from "@acme/ui-core";
 import * as machine from "@zag-js/rating-group";
 import { normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, getCurrentInstance, useId } from "vue";
@@ -39,6 +39,9 @@ const api = computed(() => machine.connect(service, normalizeProps));
             if (!readOnly && !disabled) api.setValue(ratingAtClick(e, index, allowHalf ?? false));
           },
         }"
+        :aria-roledescription="undefined"
+        :disabled="api.getItemState({ index }).disabled"
+        :tabindex="ratingTabIndex(api.getItemState({ index }))"
         class="acme-rating__item"
       >
         <Icon name="star" :size="defaults.size" /><span class="acme-rating__fill"

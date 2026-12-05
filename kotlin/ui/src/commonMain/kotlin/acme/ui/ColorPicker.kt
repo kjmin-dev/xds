@@ -1,7 +1,6 @@
 package acme.ui
 
 import acme.tokens.Border
-import acme.tokens.Font
 import acme.tokens.Radius
 import acme.tokens.Space
 import acme.tokens.Typography
@@ -24,12 +23,12 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.LayoutDirection
 
@@ -51,7 +50,9 @@ private fun ColorArea(
     val update by rememberUpdatedState(change)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val radius = Space.s2
-    val edge = LocalColors.current.colorPickerBorder
+    val light = LocalColors.current.colorPickerThumbLight
+    val dark = LocalColors.current.colorPickerThumbDark
+    val thin = Border.widthThin
     val size = LocalSizes.current
     Canvas(
         Modifier.fillMaxWidth()
@@ -148,13 +149,37 @@ private fun ColorArea(
                 (if (rtl) 1 - x else x) * this.size.width,
                 (if (hue) 0.5f else (1 - model.v).toFloat()) * this.size.height,
             )
-        drawCircle(edge, radius.toPx(), center)
-        drawCircle(
-            if (hue) model.copy(s = 1.0, v = 1.0).color() else model.color(),
-            radius.toPx() * 0.72f,
-            center,
-        )
+        drawCircle(if (hue) model.copy(s = 1.0, v = 1.0).color() else model.color(), radius.toPx(), center)
+        // Two lines, as on the web: whatever color is under the thumb, one of them stands out.
+        val line = thin.toPx()
+        drawCircle(light, radius.toPx() - line / 2, center, style = Stroke(line))
+        drawCircle(dark, radius.toPx() + line / 2, center, style = Stroke(line))
     }
+}
+
+/**
+ * The field a color is typed into. [onLeave] is called when the focus leaves it, which Done
+ * brings about.
+ */
+@Composable
+private fun HexField(text: String, label: String, onChange: (String) -> Unit, onLeave: () -> Unit) {
+    val colors = LocalColors.current
+    // Read here, inside the popover or the sheet: the one around the picker is the window's,
+    // which has no focus to clear while they are open.
+    val focus = LocalFocusManager.current
+    BasicTextField(
+        text,
+        onChange,
+        Modifier.fillMaxWidth()
+            .border(Border.widthThin, colors.colorPickerBorder, RoundedCornerShape(Radius.sm))
+            .onFocusChanged { if (!it.isFocused) onLeave() }
+            .semantics { contentDescription = label }
+            .padding(Space.s2),
+        singleLine = true,
+        textStyle = Typography.body.resolved(colors.colorPickerText).mono(),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+    )
 }
 
 @Composable
@@ -174,11 +199,11 @@ fun ColorPicker(
     val model = if (supplied != null && own.hex() != supplied) PickerHsv.from(supplied) else own
     val hex = model.hex()
     var open by remember { mutableStateOf(false) }
-    var draft by remember(hex, open) { mutableStateOf(hex) }
+    // What has been typed into the field and not taken yet. Without it the field shows the color.
+    var typed by remember(hex, open) { mutableStateOf<String?>(null) }
     val c = LocalColors.current
     val labels = LocalLabels.current
     val size = LocalSizes.current
-    val focus = LocalFocusManager.current
     fun update(next: PickerHsv, end: Boolean) {
         val color = next.hex()
         own = next
@@ -186,9 +211,12 @@ fun ColorPicker(
         if (end) onCommit(color)
     }
     fun finish() {
-        val normalized = normalizedHex(draft)
+        // Given up before it is taken: closing ends the typing and then takes the focus from the
+        // field, which ends it again with what this composition knew.
+        val text = typed ?: return
+        typed = null
+        val normalized = normalizedHex(text)
         if (normalized != null && normalized != hex) update(PickerHsv.from(normalized), true)
-        draft = normalized ?: hex
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.s1)) {
         Text(label, style = Typography.label)
@@ -241,25 +269,7 @@ fun ColorPicker(
                 }
             }
             Text(labels.hexColor, style = Typography.label)
-            BasicTextField(
-                draft,
-                { draft = it },
-                Modifier.fillMaxWidth()
-                    .border(Border.widthThin, c.colorPickerBorder, RoundedCornerShape(Radius.sm))
-                    .onFocusChanged { if (!it.isFocused) finish() }
-                    .semantics { contentDescription = labels.hexColor }
-                    .padding(Space.s2),
-                singleLine = true,
-                textStyle =
-                    Typography.body
-                        .resolved(c.colorPickerText)
-                        .copy(
-                            fontFamily =
-                                if ("monospace" in Font.familyMono) FontFamily.Monospace else null
-                        ),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-            )
+            HexField(typed ?: hex, labels.hexColor, onChange = { typed = it }, onLeave = ::finish)
         }
         (error ?: description)?.let {
             BasicText(

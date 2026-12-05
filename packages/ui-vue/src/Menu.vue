@@ -8,6 +8,7 @@
 import { space } from "@acme/tokens";
 import {
   contextMenuKey,
+  contextRegionPress,
   firstMenuValue,
   keepListKeys,
   layoutRect,
@@ -112,6 +113,17 @@ const trigger = computed(() => {
   }) as TriggerProps;
 });
 
+const region = computed(() => {
+  // Zag's style for the region is left out: it keeps a mouse from selecting the region's text,
+  // for the sake of a long press, which the stylesheet sees to for a finger alone.
+  const { style: _style, ...rest } = api.value.getContextTriggerProps();
+  return mergeProps(rest, {
+    class: "acme-menu__region",
+    onPointerdown: contextRegionPress,
+    onKeydown: (event: KeyboardEvent) => contextMenuKey(event, align),
+  });
+});
+
 const positioner = useTemplateRef<HTMLDivElement>("positioner");
 const surface = useTemplateRef<HTMLDivElement>("surface");
 useModalPopover(
@@ -136,12 +148,11 @@ const content = computed(() =>
 <template>
   <div
     v-if="triggerMode === 'context'"
-    v-bind="api.getContextTriggerProps()"
+    v-bind="region"
     role="group"
     :aria-label="label"
     aria-keyshortcuts="Shift+F10 ContextMenu"
     tabindex="0"
-    @keydown="contextMenuKey"
   >
     <slot name="trigger" />
   </div>

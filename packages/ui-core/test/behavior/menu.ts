@@ -20,6 +20,116 @@ export function describeMenu(mount: Mount) {
       await expect.element(page.getByText("Chose Copy.")).toBeVisible();
     });
 
+    test("the Menu key opens it, and the browser's own menu stays shut until the key is up", async () => {
+      await mount("menu");
+      const region = page.getByRole("group", { name: "File actions" });
+      const menu = page.getByRole("menu", { name: "File actions" });
+      region.element().focus();
+      const down = new Promise<Event>((resolve) =>
+        region.element().addEventListener("keydown", resolve, { once: true }),
+      );
+      await userEvent.keyboard("{ContextMenu>}");
+      expect((await down).defaultPrevented).toBe(true);
+      await expect.element(menu).toBeVisible();
+      // Chromium on Windows asks for its own menu as the key comes up, on what has the focus by
+      // then, unless the release is handled.
+      const asked = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+      menu.element().dispatchEvent(asked);
+      expect(asked.defaultPrevented).toBe(true);
+      const up = new Promise<KeyboardEvent>((resolve) =>
+        document.addEventListener("keyup", resolve, { once: true }),
+      );
+      await userEvent.keyboard("{/ContextMenu}");
+      expect((await up).defaultPrevented).toBe(true);
+      await expect.element(menu).toBeVisible();
+      await userEvent.keyboard("{Escape}");
+      await expect.element(menu).not.toBeInTheDocument();
+      // Only for that key press: a request anywhere else is the page's again.
+      await wait(50);
+      const later = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+      document.body.dispatchEvent(later);
+      expect(later.defaultPrevented).toBe(false);
+      await region.click({ button: "right" });
+      await expect.element(menu).toBeVisible();
+    });
+
+    test("a context region is as wide as what it holds, with the focus ring of the tokens", async () => {
+      await mount("menu");
+      const region = page.getByRole("group", { name: "File actions" }).element() as HTMLElement;
+      expect(region.classList.contains("acme-menu__region")).toBe(true);
+      const block = document.body.appendChild(document.createElement("div"));
+      block.append(region.cloneNode(true));
+      const copy = block.firstElementChild as HTMLElement;
+      expect(copy.getBoundingClientRect().width).toBeLessThan(block.getBoundingClientRect().width);
+      block.remove();
+      const ring = document.body.appendChild(document.createElement("div"));
+      ring.style.outline = "var(--acme-focus-width) solid var(--acme-color-border-focus)";
+      const expected = getComputedStyle(ring);
+      const [width, color] = [expected.outlineWidth, expected.outlineColor];
+      ring.remove();
+      await userEvent.keyboard("{Tab}{Tab}");
+      await expect.element(page.getByRole("group", { name: "File actions" })).toHaveFocus();
+      const drawn = getComputedStyle(region);
+      expect([drawn.outlineStyle, drawn.outlineWidth, drawn.outlineColor]).toEqual([
+        "solid",
+        width,
+        color,
+      ]);
+    });
+
+    test("a mouse selects a context region's text, and a long press does not", async () => {
+      await mount("menu");
+      const region = page.getByRole("group", { name: "File actions" }).element();
+      const press = (pointerType: string) => {
+        const init = { bubbles: true, pointerType, pointerId: 7, button: 0 };
+        region.dispatchEvent(new PointerEvent("pointerdown", init));
+        region.dispatchEvent(new PointerEvent("pointerup", init));
+        return getComputedStyle(region).userSelect;
+      };
+      expect(getComputedStyle(region).userSelect).not.toBe("none");
+      expect(press("touch")).toBe("none");
+      expect(press("mouse")).not.toBe("none");
+    });
+
+    // How far the edge of the menu that the keyboard opens is from the same edge of its
+    // region, once the menu is placed, with the region's width. The region is hidden from
+    // assistive technology while its menu is open, so it is found before.
+    async function keyboardMenuEdge(edge: "left" | "right") {
+      await mount("menu");
+      const region = page.getByRole("group", { name: "File actions" }).element() as HTMLElement;
+      const menu = page.getByRole("menu", { name: "File actions" });
+      region.focus();
+      await userEvent.keyboard("{Shift>}{F10}{/Shift}");
+      await expect.element(menu).toBeVisible();
+      // Within the few pixels the placement sets a menu off from the point it hangs from; the
+      // region is far wider than that.
+      const distance = () =>
+        Math.abs(
+          menu.element().getBoundingClientRect()[edge] - region.getBoundingClientRect()[edge],
+        );
+      // Placed a frame after it opens, at the corner of the page until then.
+      await wait(100);
+      return { distance: distance(), width: region.getBoundingClientRect().width };
+    }
+
+    test("the keyboard's menu hangs from the region's start edge", async () => {
+      const { distance, width } = await keyboardMenuEdge("left");
+      expect(distance).toBeLessThan(6);
+      expect(width).toBeGreaterThan(100);
+    });
+
+    test("the keyboard's menu hangs from the region's start edge from right to left", async () => {
+      const previous = document.documentElement.dir;
+      document.documentElement.dir = "rtl";
+      try {
+        const { distance, width } = await keyboardMenuEdge("right");
+        expect(distance).toBeLessThan(6);
+        expect(width).toBeGreaterThan(100);
+      } finally {
+        document.documentElement.dir = previous;
+      }
+    });
+
     test("the trigger opens the menu and reports that it is open", async () => {
       await mount("menu");
       const trigger = page.getByRole("button", { name: "Actions" });

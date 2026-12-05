@@ -24,13 +24,14 @@ use gpui_kit::{
     A11yCallbacks, Action, ActivityGuard, AnyWindowHandle, App, AppContext as _,
     BackgroundExecutor, Bounds, Capslock, ClipboardItem, Context, CursorStyle, DispatchEventResult,
     Entity, ForegroundExecutor, GpuSpecs, IntoElement, KeyDownEvent, KeyUpEvent, Keymap, Keystroke,
-    Menu as PlatformMenu, MenuItem as PlatformMenuItem, Modifiers, ParentElement as _,
-    PathPromptOptions, Pixels, Platform, PlatformAtlas, PlatformDisplay, PlatformInput,
-    PlatformInputHandler, PlatformKeyboardLayout, PlatformKeyboardMapper, PlatformTextSystem,
-    PlatformWindow, Point, PromptButton, PromptLevel, Render, RequestFrameOptions, Scene,
-    SharedString, Size, Styled as _, Task, ThermalState, VisualTestAppContext, Window,
-    WindowAppearance, WindowBackgroundAppearance, WindowBounds, WindowControlArea, WindowOptions,
-    WindowParams, WindowVisibility, accesskit, div, point, px, size,
+    Menu as PlatformMenu, MenuItem as PlatformMenuItem, Modifiers, MouseButton, MouseDownEvent,
+    MouseMoveEvent, MouseUpEvent, ParentElement as _, PathPromptOptions, Pixels, Platform,
+    PlatformAtlas, PlatformDisplay, PlatformInput, PlatformInputHandler, PlatformKeyboardLayout,
+    PlatformKeyboardMapper, PlatformTextSystem, PlatformWindow, Point, PromptButton, PromptLevel,
+    Render, RequestFrameOptions, Scene, SharedString, Size, Styled as _, Task, ThermalState,
+    VisualTestAppContext, Window, WindowAppearance, WindowBackgroundAppearance, WindowBounds,
+    WindowControlArea, WindowOptions, WindowParams, WindowVisibility, accesskit, div, point, px,
+    size,
 };
 use raw_window_handle::{
     DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, WindowHandle,
@@ -149,8 +150,11 @@ impl PlatformWindow for A11yCaptureWindow {
         self.inner.activate();
     }
 
+    /// An off-screen window is never the active one, and GPUI tells an inactive window nothing
+    /// of where its focus goes. The components that open and close with the focus are tested
+    /// as they are in a window in use.
     fn is_active(&self) -> bool {
-        self.inner.is_active()
+        true
     }
 
     fn visibility(&self) -> WindowVisibility {
@@ -610,6 +614,69 @@ impl Harness {
             })
             .expect("window is open");
         self.settle(window, 2);
+    }
+
+    fn dispatch_input(&mut self, window: AnyWindowHandle, input: PlatformInput) {
+        self.cx
+            .update_window(window, |_, window, cx| {
+                let _ = window.dispatch_event(input, cx);
+            })
+            .expect("window is open");
+        self.settle(window, 1);
+    }
+
+    /// Moves the pointer, with the left button held when `pressed`.
+    fn mouse_move(&mut self, window: AnyWindowHandle, position: Point<Pixels>, pressed: bool) {
+        self.dispatch_input(
+            window,
+            PlatformInput::MouseMove(MouseMoveEvent {
+                position,
+                pressed_button: pressed.then_some(MouseButton::Left),
+                modifiers: Modifiers::default(),
+            }),
+        );
+    }
+
+    fn mouse_down(&mut self, window: AnyWindowHandle, position: Point<Pixels>) {
+        self.mouse_move(window, position, false);
+        self.mouse_button(window, position, 1, true);
+    }
+
+    fn mouse_up(&mut self, window: AnyWindowHandle, position: Point<Pixels>) {
+        self.mouse_button(window, position, 1, false);
+    }
+
+    /// A click, or with a `count` of two the second click of a double click.
+    fn click(&mut self, window: AnyWindowHandle, position: Point<Pixels>, count: usize) {
+        self.mouse_move(window, position, false);
+        self.mouse_button(window, position, count, true);
+        self.mouse_button(window, position, count, false);
+    }
+
+    fn mouse_button(
+        &mut self,
+        window: AnyWindowHandle,
+        position: Point<Pixels>,
+        click_count: usize,
+        down: bool,
+    ) {
+        let input = if down {
+            PlatformInput::MouseDown(MouseDownEvent {
+                button: MouseButton::Left,
+                position,
+                modifiers: Modifiers::default(),
+                click_count,
+                first_mouse: false,
+            })
+        } else {
+            PlatformInput::MouseUp(MouseUpEvent {
+                button: MouseButton::Left,
+                position,
+                modifiers: Modifiers::default(),
+                click_count,
+            })
+        };
+        self.dispatch_input(window, input);
     }
 
     fn tree(&self, window: AnyWindowHandle) -> Tree {
@@ -1346,6 +1413,428 @@ fn check_outline_and_panes(harness: &mut Harness) {
     harness.close(window);
 }
 
+struct DisabledBranchView;
+impl Render for DisabledBranchView {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let mut archive = acme_ui::TreeNode::new("archive", "Archive");
+        archive.disabled = true;
+        archive
+            .children
+            .push(acme_ui::TreeNode::new("old", "Old reports"));
+        div().size_full().child(
+            acme_ui::TreeView::new(
+                "outline",
+                "Project files",
+                vec![archive, acme_ui::TreeNode::new("notes", "Notes")],
+            )
+            .expanded(vec!["archive".into()]),
+        )
+    }
+}
+
+struct HoverCardView;
+impl Render for HoverCardView {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .items_start()
+            .child(button("before", "Before"))
+            .child(
+                acme_ui::HoverCard::new("owner-card")
+                    .open_delay(HOVER_DELAY)
+                    .close_delay(HOVER_DELAY)
+                    .trigger(button("owner", "Owner"))
+                    .child(button("copy", "Copy name"))
+                    .child(button("mail", "Send mail")),
+            )
+            .child(button("after", "After"))
+    }
+}
+
+/// Longer than the two frames that follow a key, and shorter than four.
+const HOVER_DELAY: Duration = Duration::from_millis(400);
+
+struct OutlineKeysView;
+impl Render for OutlineKeysView {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let mut source = acme_ui::TreeNode::new("source", "Source");
+        source
+            .children
+            .push(acme_ui::TreeNode::new("app", "Application"));
+        let mut docs = acme_ui::TreeNode::new("docs", "Docs");
+        docs.children.push(acme_ui::TreeNode::new("guide", "Guide"));
+        div().size_full().child(
+            acme_ui::TreeView::new(
+                "outline",
+                "Project files",
+                vec![source, docs, acme_ui::TreeNode::new("notes", "Notes")],
+            )
+            .multiple(true),
+        )
+    }
+}
+
+struct ThreePanesView;
+impl Render for ThreePanesView {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        acme_ui::Splitter::new(
+            "panes",
+            "Workspace",
+            ["Files", "Contents", "Details"]
+                .map(|name| acme_ui::SplitterPanel::new(name, div().child(name)))
+                .into(),
+        )
+    }
+}
+
+/// The middle of a node, in the window's coordinates. AccessKit has it in device pixels.
+fn middle(harness: &mut Harness, window: AnyWindowHandle, node: &Node<'_>) -> Point<Pixels> {
+    let rect = node.bounding_box().expect("the node has bounds");
+    let scale = harness
+        .cx
+        .update_window(window, |_, window, _| f64::from(window.scale_factor()))
+        .expect("window is open");
+    point(
+        px((f64::midpoint(rect.x0, rect.x1) / scale) as f32),
+        px((f64::midpoint(rect.y0, rect.y1) / scale) as f32),
+    )
+}
+
+fn middle_of(
+    harness: &mut Harness,
+    window: AnyWindowHandle,
+    role: accesskit::Role,
+    label: &str,
+) -> Point<Pixels> {
+    let tree = harness.tree(window);
+    let node = all_nodes(&tree)
+        .into_iter()
+        .find(|node| node.role() == role && node.label().as_deref() == Some(label))
+        .unwrap_or_else(|| panic!("{label} is drawn"));
+    middle(harness, window, &node)
+}
+
+fn has_button(harness: &Harness, window: AnyWindowHandle, label: &str) -> bool {
+    let tree = harness.tree(window);
+    all_nodes(&tree).iter().any(|node| {
+        node.role() == accesskit::Role::Button && node.label().as_deref() == Some(label)
+    })
+}
+
+fn focused_label(harness: &Harness, window: AnyWindowHandle) -> Option<String> {
+    let tree = harness.tree(window);
+    let node = tree.state().focus()?;
+    node.label()
+}
+
+fn check_hover_card(harness: &mut Harness) {
+    let (window, _) = harness.open(|_, cx| cx.new(|_| HoverCardView));
+    harness.settle(window, 3);
+    harness
+        .cx
+        .update_window(window, |_, window, cx| window.focus_next(cx))
+        .expect("window is open");
+    harness.settle(window, 1);
+    assert_eq!(focused_label(harness, window).as_deref(), Some("Before"));
+
+    // Focus on the trigger opens the card, once the delay has passed.
+    harness.dispatch_key(window, "tab");
+    assert_eq!(focused_label(harness, window).as_deref(), Some("Owner"));
+    assert!(
+        !has_button(harness, window, "Copy name"),
+        "HoverCard must wait for its open delay"
+    );
+    harness.settle(window, 3);
+    assert!(
+        has_button(harness, window, "Copy name"),
+        "HoverCard must open when its trigger is focused"
+    );
+
+    // The card follows its trigger in the tab order, and the page follows the card.
+    harness.dispatch_key(window, "tab");
+    assert_eq!(focused_label(harness, window).as_deref(), Some("Copy name"));
+    harness.dispatch_key(window, "tab");
+    assert_eq!(focused_label(harness, window).as_deref(), Some("Send mail"));
+    harness.settle(window, 5);
+    assert!(
+        has_button(harness, window, "Copy name"),
+        "HoverCard must stay open while the focus is in it"
+    );
+    harness.dispatch_key(window, "tab");
+    assert_eq!(focused_label(harness, window).as_deref(), Some("After"));
+    assert!(
+        has_button(harness, window, "Copy name"),
+        "HoverCard must wait for its close delay"
+    );
+    harness.settle(window, 3);
+    assert!(
+        !has_button(harness, window, "Copy name"),
+        "HoverCard must close when the focus leaves it"
+    );
+
+    // Back from the first control of the card is the trigger, and the card stays.
+    harness.dispatch_key(window, "shift-tab");
+    assert_eq!(focused_label(harness, window).as_deref(), Some("Owner"));
+    harness.settle(window, 3);
+    harness.dispatch_key(window, "tab");
+    harness.dispatch_key(window, "shift-tab");
+    assert_eq!(focused_label(harness, window).as_deref(), Some("Owner"));
+    harness.settle(window, 3);
+    assert!(has_button(harness, window, "Copy name"));
+
+    // Escape closes it at once and hands the focus in it back to the trigger.
+    harness.dispatch_key(window, "tab");
+    assert_eq!(focused_label(harness, window).as_deref(), Some("Copy name"));
+    harness.dispatch_key(window, "escape");
+    assert!(
+        !has_button(harness, window, "Copy name"),
+        "Escape must close the HoverCard"
+    );
+    assert_eq!(focused_label(harness, window).as_deref(), Some("Owner"));
+    harness.settle(window, 4);
+    assert!(
+        !has_button(harness, window, "Copy name"),
+        "a dismissed HoverCard must not open again for the focus it was dismissed with"
+    );
+
+    // The pointer opens it after the delay, and closes it though the trigger has the focus.
+    let trigger = middle_of(harness, window, accesskit::Role::Button, "Owner");
+    harness.mouse_move(window, trigger, false);
+    harness.settle(window, 1);
+    assert!(
+        !has_button(harness, window, "Copy name"),
+        "HoverCard must wait for its open delay under the pointer"
+    );
+    harness.settle(window, 3);
+    assert!(
+        has_button(harness, window, "Copy name"),
+        "HoverCard must open under the pointer"
+    );
+    // The card keeps itself open while the pointer is on it.
+    let inside = middle_of(harness, window, accesskit::Role::Button, "Send mail");
+    harness.mouse_move(window, inside, false);
+    harness.settle(window, 5);
+    assert!(
+        has_button(harness, window, "Copy name"),
+        "HoverCard must stay open while the pointer is on it"
+    );
+    harness.mouse_move(window, point(px(WIDTH - 20.0), px(HEIGHT - 20.0)), false);
+    harness.settle(window, 5);
+    assert!(
+        !has_button(harness, window, "Copy name"),
+        "HoverCard must close when the pointer leaves, after an Escape with the focus on its trigger"
+    );
+    harness.close(window);
+}
+
+fn selected_rows(harness: &Harness, window: AnyWindowHandle) -> Vec<String> {
+    let tree = harness.tree(window);
+    all_nodes(&tree)
+        .iter()
+        .filter(|node| node.role() == accesskit::Role::TreeItem && node.is_selected() == Some(true))
+        .filter_map(|node| node.label())
+        .collect()
+}
+
+fn check_tree_keyboard(harness: &mut Harness) {
+    let (window, _) = harness.open(|_, cx| cx.new(|_| OutlineKeysView));
+    harness.settle(window, 3);
+    harness
+        .cx
+        .update_window(window, |_, window, cx| window.focus_next(cx))
+        .expect("window is open");
+    harness.settle(window, 2);
+
+    // Enter on a branch selects it and opens it, as a click does.
+    harness.dispatch_key(window, "enter");
+    assert_eq!(selected_rows(harness, window), ["Source"]);
+    harness.dispatch_key(window, "down");
+    assert_eq!(
+        focused_label(harness, window).as_deref(),
+        Some("Application"),
+        "Enter must expand the branch it selects"
+    );
+    // Space selects that row alone, in a multiple selection too.
+    harness.dispatch_key(window, "space");
+    assert_eq!(selected_rows(harness, window), ["Application"]);
+    // Enter again closes the branch.
+    harness.dispatch_key(window, "up");
+    harness.dispatch_key(window, "enter");
+    harness.dispatch_key(window, "down");
+    assert_eq!(focused_label(harness, window).as_deref(), Some("Docs"));
+
+    // The asterisk opens the branches beside the row, and is not a letter to look for.
+    harness.dispatch_key(window, "*");
+    assert_eq!(focused_label(harness, window).as_deref(), Some("Docs"));
+    let tree = harness.tree(window);
+    for label in ["Application", "Guide"] {
+        assert!(
+            all_nodes(&tree)
+                .iter()
+                .any(|node| node.role() == accesskit::Role::TreeItem
+                    && node.label().as_deref() == Some(label)),
+            "* must expand the branch that holds {label}"
+        );
+    }
+
+    // A letter finds the next row that starts with it.
+    harness.dispatch_key(window, "n");
+    assert_eq!(focused_label(harness, window).as_deref(), Some("Notes"));
+    harness.close(window);
+
+    // Left from the child of a disabled branch has no row to go to, and keeps the focus.
+    let (window, _) = harness.open(|_, cx| cx.new(|_| DisabledBranchView));
+    harness.settle(window, 3);
+    harness
+        .cx
+        .update_window(window, |_, window, cx| window.focus_next(cx))
+        .expect("window is open");
+    harness.settle(window, 2);
+    assert_eq!(
+        focused_label(harness, window).as_deref(),
+        Some("Old reports")
+    );
+    harness.dispatch_key(window, "left");
+    assert_eq!(
+        focused_label(harness, window).as_deref(),
+        Some("Old reports"),
+        "Left must not move the focus to a disabled row"
+    );
+    harness.dispatch_key(window, "down");
+    assert_eq!(focused_label(harness, window).as_deref(), Some("Notes"));
+    harness.close(window);
+}
+
+fn check_three_panes(harness: &mut Harness) {
+    let (window, _) = harness.open(|_, cx| cx.new(|_| ThreePanesView));
+    harness.settle(window, 3);
+    harness
+        .cx
+        .update_window(window, |_, window, cx| window.focus_next(cx))
+        .expect("window is open");
+    harness.settle(window, 2);
+    let separator = |harness: &Harness| {
+        let tree = harness.tree(window);
+        let node = tree.state().focus().expect("a separator has the focus");
+        assert_eq!(node.role(), accesskit::Role::Splitter);
+        (
+            node.data().numeric_value(),
+            node.data().min_numeric_value(),
+            node.data().max_numeric_value(),
+        )
+    };
+    assert_eq!(separator(harness), (Some(33.0), Some(0.0), Some(100.0)));
+
+    // End takes the pane beside the separator and then the one beyond it.
+    harness.dispatch_key(window, "end");
+    assert_eq!(separator(harness), (Some(100.0), Some(0.0), Some(100.0)));
+    // F6 goes to the next separator and around; with Shift, back.
+    harness.dispatch_key(window, "f6");
+    assert_eq!(separator(harness).0, Some(0.0));
+    harness.dispatch_key(window, "f6");
+    assert_eq!(separator(harness).0, Some(100.0));
+    harness.dispatch_key(window, "shift-f6");
+    assert_eq!(separator(harness).0, Some(0.0));
+    harness.dispatch_key(window, "shift-f6");
+
+    // A double click puts the pane before the separator back to the size it started with.
+    let tree = harness.tree(window);
+    let first = tree.state().focus().expect("the first separator");
+    let at = middle(harness, window, &first);
+    harness.click(window, at, 2);
+    assert_eq!(separator(harness).0, Some(33.0));
+    harness.close(window);
+}
+
+fn check_color_picker(harness: &mut Harness) {
+    let (window, _) = harness.open(|window, cx| {
+        cx.new(|cx| DesignPreview::scripted(0.0, Some(PreviewOverlay::ColorPicker), window, cx))
+    });
+    harness.settle(window, FRAMES);
+    let tree = harness.tree(window);
+    let nodes = all_nodes(&tree);
+    // The trigger is named for its field and reports the color as its value.
+    for (label, value) in [("Accent color", "#3366CC"), ("Locked color", "#663399")] {
+        assert!(
+            nodes
+                .iter()
+                .any(|node| node.role() == accesskit::Role::Button
+                    && node.label().as_deref() == Some(label)
+                    && node.value().as_deref() == Some(value)),
+            "ColorPicker trigger must be {label} with the value {value}"
+        );
+    }
+    for (label, value, maximum) in [("Color area", 75.0, 100.0), ("Hue", 220.0, 360.0)] {
+        let slider = nodes
+            .iter()
+            .find(|node| {
+                node.role() == accesskit::Role::Slider && node.label().as_deref() == Some(label)
+            })
+            .unwrap_or_else(|| panic!("{label} is a slider"));
+        assert_eq!(slider.value().as_deref(), Some("#3366CC"));
+        let numeric = slider.data().numeric_value().expect("a numeric value");
+        assert!((numeric - value).abs() < 0.001, "{label} is {numeric}");
+        assert_eq!(slider.data().min_numeric_value(), Some(0.0));
+        assert_eq!(slider.data().max_numeric_value(), Some(maximum));
+    }
+    // The swatch of the color in effect is the pressed one.
+    let pressed: Vec<_> = ["#3366CC", "#EB6500", "#FFFFFF", "#000000"]
+        .into_iter()
+        .map(|hex| {
+            nodes
+                .iter()
+                .find(|node| {
+                    node.role() == accesskit::Role::Button
+                        && node.label().as_deref() == Some(hex)
+                        && node.value().is_none()
+                })
+                .unwrap_or_else(|| panic!("{hex} is a swatch"))
+                .data()
+                .toggled()
+        })
+        .collect();
+    assert_eq!(
+        pressed,
+        [
+            Some(accesskit::Toggled::True),
+            Some(accesskit::Toggled::False),
+            Some(accesskit::Toggled::False),
+            Some(accesskit::Toggled::False)
+        ]
+    );
+
+    // A press that leaves the area goes on choosing, at the edge it left by.
+    let saturation = |harness: &Harness| {
+        let tree = harness.tree(window);
+        all_nodes(&tree)
+            .into_iter()
+            .find(|node| {
+                node.role() == accesskit::Role::Slider
+                    && node.label().as_deref() == Some("Color area")
+            })
+            .and_then(|node| node.data().numeric_value())
+            .expect("the area has a value")
+    };
+    let center = middle_of(harness, window, accesskit::Role::Slider, "Color area");
+    harness.mouse_down(window, center);
+    assert!((saturation(harness) - 50.0).abs() < 0.5);
+    harness.mouse_move(window, point(center.x + px(20.0), center.y), true);
+    let outside = point(center.x + px(400.0), center.y);
+    harness.mouse_move(window, outside, true);
+    assert!(
+        (saturation(harness) - 100.0).abs() < 0.001,
+        "the area must follow a press that has left it"
+    );
+    let back = point(center.x - px(400.0), center.y);
+    harness.mouse_move(window, back, true);
+    assert!(saturation(harness).abs() < 0.001);
+    harness.mouse_up(window, back);
+    assert!(saturation(harness).abs() < 0.001);
+    harness.close(window);
+}
+
 struct MenuKeyboardView;
 
 impl Render for MenuKeyboardView {
@@ -1777,5 +2266,9 @@ fn main() {
     check_full_preview(&mut harness);
     check_preview_overlays(&mut harness);
     check_keyboard_and_live_behaviors(&mut harness);
+    check_hover_card(&mut harness);
+    check_tree_keyboard(&mut harness);
+    check_three_panes(&mut harness);
+    check_color_picker(&mut harness);
     println!("GPUI AccessKit tree verification passed.");
 }

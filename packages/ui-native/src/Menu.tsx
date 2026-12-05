@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import {
+  type AccessibilityActionEvent,
   Pressable,
   type StyleProp,
   StyleSheet,
@@ -19,6 +20,7 @@ import {
 import { FlatList, ScrollView } from "react-native-gesture-handler";
 import { BottomSheet, useSheetList } from "./BottomSheet.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
+import { contextMenuActions, opensContextMenu, type TriggerAction } from "./menuTrigger.ts";
 import { useLatest } from "./motion.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
@@ -50,7 +52,12 @@ export type MenuProps = {
    * The control that opens the menu, usually a Button or an IconButton. The menu takes over its
    * `onPress`; a Button or an IconButton also tells a screen reader whether the menu is open.
    */
-  trigger: ReactElement<{ onPress?: (() => void) | undefined; onLongPress?: () => void }>;
+  trigger: ReactElement<{
+    onPress?: (() => void) | undefined;
+    onLongPress?: () => void;
+    accessibilityActions?: readonly TriggerAction[] | undefined;
+    onAccessibilityAction?: ((event: AccessibilityActionEvent) => void) | undefined;
+  }>;
   triggerMode?: "press" | "context";
   /** Names the menu. It is the title of the sheet the items are in. */
   label: string;
@@ -102,8 +109,25 @@ export function Menu({
   return (
     <>
       <MenuOpen value={open}>
-        <MenuLongPress value={triggerMode === "context" ? activate : undefined}>
-          {cloneElement(trigger, { [pressKey]: activate })}
+        <MenuLongPress value={triggerMode === "context" ? { label, open: activate } : undefined}>
+          {cloneElement(
+            trigger,
+            triggerMode === "context"
+              ? {
+                  onLongPress: activate,
+                  // A Button takes these from MenuLongPress; a trigger of the app's own, such
+                  // as a Pressable, takes them here.
+                  accessibilityActions: contextMenuActions(
+                    label,
+                    trigger.props.accessibilityActions,
+                  ),
+                  onAccessibilityAction: (event: AccessibilityActionEvent) => {
+                    if (opensContextMenu(event.nativeEvent.actionName)) activate();
+                    else trigger.props.onAccessibilityAction?.(event);
+                  },
+                }
+              : { onPress: activate },
+          )}
         </MenuLongPress>
       </MenuOpen>
       <BottomSheet open={open} onClose={() => setOpen(false)} title={label} style={style}>

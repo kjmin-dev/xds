@@ -30,12 +30,20 @@ const service = useMachine(
 const api = computed(() => machine.connect(service, normalizeProps));
 </script>
 <template>
-  <div v-bind="api.getRootProps()" class="acme-carousel" role="region" :aria-label="label">
+  <div
+    v-bind="api.getRootProps()"
+    class="acme-carousel"
+    role="region"
+    :aria-roledescription="undefined"
+    :aria-label="label"
+  >
     <div v-bind="api.getItemGroupProps()" class="acme-carousel__slides">
       <div
         v-for="(item, index) in items"
         :key="item.id"
         v-bind="api.getItemProps({ index })"
+        :aria-roledescription="undefined"
+        :inert="!api.isInView(index)"
         class="acme-carousel__slide"
       >
         <Slide :content="item.content" />

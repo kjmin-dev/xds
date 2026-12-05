@@ -29,6 +29,7 @@ export function Carousel(props: CarouselProps) {
       {...rootAttributes(props)}
       className={classes("acme-carousel", props.className)}
       role="region"
+      aria-roledescription={undefined}
       aria-label={props.label}
     >
       <div {...api.getItemGroupProps()} className="acme-carousel__slides">
@@ -36,6 +37,8 @@ export function Carousel(props: CarouselProps) {
           <div
             key={item.id}
             {...api.getItemProps({ index: index })}
+            aria-roledescription={undefined}
+            inert={!api.isInView(index)}
             className="acme-carousel__slide"
           >
             {item.content}

@@ -411,7 +411,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
       value={props.value}
       swatches={props.swatches}
       description={props.description}
-      error={props.error}
+      error={fieldError(props)}
       disabled={props.disabled}
       onChange={props.setValue}
     />

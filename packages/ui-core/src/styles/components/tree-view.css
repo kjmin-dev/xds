@@ -36,9 +36,28 @@
   .acme-tree-view__toggle:dir(rtl) {
     transform: scaleX(-1);
   }
+  /* Forced colors draw every fill in the page's color, so a selected row takes the system's
+     highlight, kept as it is given: the browser would put a backplate in the page's color
+     behind its text. The ring of the focused row is inside the row, on that fill or on the
+     page, so it takes the text's color of either: one selected row among several is then told
+     from the others by its ring. */
   @media (forced-colors: active) {
     .acme-tree-view__item[aria-selected="true"] {
-      outline: var(--acme-border-width-thin) solid Highlight;
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    .acme-tree-view__item[aria-selected="true"] * {
+      color: inherit;
+    }
+
+    .acme-tree-view__item:focus-visible {
+      outline-color: CanvasText;
+    }
+
+    .acme-tree-view__item[aria-selected="true"]:focus-visible {
+      outline-color: HighlightText;
     }
   }
 }

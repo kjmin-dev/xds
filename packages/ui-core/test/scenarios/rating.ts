@@ -6,8 +6,10 @@ export function rating(): Screen {
       "form",
       { id: "rating-form" },
       ui.Rating({ label: "Review", name: "score", allowHalf: true, defaultValue: 2.5 }),
+      ui.Rating({ label: "Unnamed" }),
     ),
     ui.Rating({ label: "Average", value: 4.5, allowHalf: true, readOnly: true }),
     ui.Rating({ label: "Disabled", value: 2, disabled: true }),
+    ui.Button({}, "After"),
   ]);
 }

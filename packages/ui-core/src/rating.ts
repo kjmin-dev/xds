@@ -32,7 +32,9 @@ export function ratingOptions(
   const half = props.allowHalf ?? false;
   return {
     count: max,
-    name: props.name,
+    // The machine names the field "rating" when it is given no name, and a field with a
+    // name is submitted. An empty name keeps a rating without one out of its form.
+    name: props.name ?? "",
     allowHalf: half,
     readOnly: props.readOnly,
     disabled: props.disabled,
@@ -41,6 +43,16 @@ export function ratingOptions(
     defaultValue: ratingValue(props.defaultValue, max, half),
     translations: { ratingValueText: (index) => `${index} / ${max}` },
   };
+}
+
+/**
+ * A star's place in the tab order. Zag takes a star for a span, which is out of the order
+ * unless it has a tabindex, and gives the stars of a read-only rating none; a button is in it
+ * without one. A rating is one stop, on its checked star, and a disabled rating's stars are
+ * disabled buttons, which have no stop.
+ */
+export function ratingTabIndex(star: { checked: boolean }): number {
+  return star.checked ? 0 : -1;
 }
 
 /** A touch can choose a half without a preceding hover event. */

@@ -2,6 +2,7 @@ import { space } from "@acme/tokens";
 import {
   classes,
   contextMenuKey,
+  contextRegionPress,
   firstMenuValue,
   keepListKeys,
   layoutRect,
@@ -102,6 +103,16 @@ export function Menu(props: MenuProps) {
       },
     });
   });
+  const region = createMemo(() => {
+    // Zag's style for the region is left out: it keeps a mouse from selecting the region's text,
+    // for the sake of a long press, which the stylesheet sees to for a finger alone.
+    const { style: _style, ...rest } = api().getContextTriggerProps();
+    return mergeProps(rest, {
+      class: "acme-menu__region",
+      onPointerDown: contextRegionPress,
+      onKeyDown: (event: KeyboardEvent) => contextMenuKey(event, props.align),
+    });
+  });
   let positioner: HTMLDivElement | undefined;
   let surface: HTMLDivElement | undefined;
   modalPopover(
@@ -129,15 +140,13 @@ export function Menu(props: MenuProps) {
         when={props.triggerMode === "context"}
         fallback={<TriggerContext value={trigger}>{props.trigger}</TriggerContext>}
       >
-        {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the context region itself receives keyboard menu requests */}
         <div
-          {...api().getContextTriggerProps()}
+          {...region()}
           role="group"
           aria-label={props.label}
           aria-keyshortcuts="Shift+F10 ContextMenu"
           // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard users can focus an otherwise static context region
           tabindex={0}
-          onKeyDown={contextMenuKey}
         >
           {props.trigger}
         </div>

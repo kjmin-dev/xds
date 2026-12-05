@@ -18,12 +18,12 @@ import { useSpring } from "./motion.ts";
 import {
   controlHeight,
   type ControlSize,
-  MenuLongPress,
   MenuOpen,
   themed,
   useColors,
   useContrast,
   useControl,
+  useMenuLongPress,
   useScheme,
   useTheme,
 } from "./theme.ts";
@@ -74,7 +74,7 @@ export function IconButton({
   const colors = useColors();
   const scheme = useScheme();
   const contrast = useContrast();
-  const onLongPress = useContext(MenuLongPress);
+  const menuLongPress = useMenuLongPress();
   const menuOpen = useContext(MenuOpen);
   // A press shrinks the button a little, on a spring: feedback that does not depend on color.
   const [held, setHeld] = useState(false);
@@ -132,7 +132,7 @@ export function IconButton({
         {...(menuOpen === undefined ? {} : { "aria-expanded": menuOpen })}
         disabled={disabled || loading}
         hitSlop={slop}
-        onLongPress={onLongPress}
+        {...menuLongPress}
         onPressIn={() => setHeld(true)}
         onPressOut={() => setHeld(false)}
         {...(onPress ? { onPress } : {})}

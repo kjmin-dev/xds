@@ -81,7 +81,7 @@ export {
 export { default as Skeleton, type SkeletonProps } from "./Skeleton.vue";
 export { default as Slider, type SliderProps } from "./Slider.vue";
 export { default as Spinner, type SpinnerProps } from "./Spinner.vue";
-export { default as Splitter, type SplitterProps } from "./Splitter.vue";
+export { default as Splitter, type SplitterPanel, type SplitterProps } from "./Splitter.vue";
 export { default as Steps, type StepsProps, type StepItem, type StepsLayout } from "./Steps.vue";
 export { default as Switch, type SwitchProps } from "./Switch.vue";
 export {
@@ -105,7 +105,7 @@ export {
   type ToggleGroupProps,
 } from "./ToggleGroup.vue";
 export { default as Tooltip, type TooltipProps } from "./Tooltip.vue";
-export { default as TreeView, type TreeViewProps } from "./TreeView.vue";
+export { default as TreeView, type TreeNode, type TreeViewProps } from "./TreeView.vue";
 export type { ComponentDefaults } from "@acme/ui-core";
 export type { ComponentLabels } from "@acme/ui-core";
 export type { IconName, IconSize, TextTone, TextVariant } from "@acme/ui-core";

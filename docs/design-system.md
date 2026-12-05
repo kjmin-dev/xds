@@ -364,7 +364,7 @@ Seven components exist only on the pointer-oriented platforms (the web clients a
 | Kbd | label | Displays a keyboard shortcut with the theme’s monospace font |
 | HoverCard | trigger, children, placement, open, defaultOpen, openDelay, closeDelay, onOpenChange | Interactive preview beside a hovered or focused control. Escape dismisses it |
 | Splitter | label, panels, orientation, sizes, defaultSizes | Drag the separator or use the arrow keys, Home and End to resize panes |
-| TreeView | label, nodes, expanded, selected, multiple | Navigate a hierarchy with arrows, Home, End and typeahead. Selection and expansion are independent |
+| TreeView | label, nodes, expanded, selected, multiple | Navigate a hierarchy with arrows, Home, End and typeahead. A click or Enter on a branch selects it and opens or closes it |
 | Tooltip | label, shortcut, placement | Shows after `motion.duration.tooltip-delay` of hover and at once on keyboard focus. It describes a control and never holds anything pressable; the control still needs a name of its own. A touch screen has no hover |
 | Sidebar | sections (title, items: value, label, icon, count), value, label, collapsed, header, footer | The top-level places of an app, the pointer counterpart of TabBar. Rows are compact list rows; the current one is selected and its icon filled. Collapsed, it is a rail of icons, each named by a Tooltip |
 

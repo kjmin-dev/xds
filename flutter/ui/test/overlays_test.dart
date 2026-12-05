@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' as w;
 import 'package:flutter_test/flutter_test.dart';
@@ -700,6 +701,126 @@ void main() {
     await tester.pumpAndSettle();
     expect(selected, isTrue);
     expect(find.text('Rename'), findsNothing);
+  });
+  group('a context menu', () {
+    w.Widget region(List<String> chosen, {Input input = Input.pointer}) =>
+        _host(
+          Menu(
+            label: 'File actions',
+            triggerMode: MenuTriggerMode.context,
+            trigger: (show) => Button(label: 'Report', onPressed: show),
+            items: [
+              MenuItem(label: 'Rename', onSelected: () => chosen.add('rename')),
+              MenuItem(label: 'Delete', onSelected: () => chosen.add('delete')),
+            ],
+          ),
+          input: input,
+        );
+    w.FocusNode? focused() => w.FocusManager.instance.primaryFocus;
+    // The button's own node; the region's is the one around it.
+    w.FocusNode button(WidgetTester tester) =>
+        w.Focus.of(tester.element(find.text('Report')));
+    Future<void> shiftF10(WidgetTester tester) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.f10);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    }
+
+    testWidgets('opens on the secondary button of a pointer and not on the '
+        'main one, with the focus in the menu', (tester) async {
+      final chosen = <String>[];
+      await tester.pumpWidget(region(chosen));
+      await tester.tap(find.text('Report'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rename'), findsNothing);
+      await tester.tap(find.text('Report'), buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+      expect(find.text('Rename'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(chosen, ['delete']);
+      expect(find.text('Rename'), findsNothing);
+    });
+
+    testWidgets('opens on Shift+F10 with the focus on the region, moves the '
+        'focus into the menu and gives it back as an item is chosen', (
+      tester,
+    ) async {
+      final chosen = <String>[];
+      await tester.pumpWidget(region(chosen));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final node = focused()!;
+      expect(node, isNot(button(tester)));
+      expect(button(tester).ancestors, contains(node));
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyEvent(LogicalKeyboardKey.f10);
+      await tester.pumpAndSettle();
+      expect(find.text('Rename'), findsNothing);
+      await shiftF10(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Rename'), findsOneWidget);
+      expect(focused(), w.Focus.of(tester.element(find.text('Rename'))));
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(chosen, ['rename']);
+      expect(find.text('Rename'), findsNothing);
+      expect(focused(), node);
+    });
+
+    testWidgets('opens on the ContextMenu key with the focus on a control in '
+        'the region, and gives the focus back to it on Escape', (tester) async {
+      final chosen = <String>[];
+      await tester.pumpWidget(region(chosen));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(focused(), button(tester));
+      await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
+      await tester.pumpAndSettle();
+      expect(find.text('Rename'), findsOneWidget);
+      expect(focused(), w.Focus.of(tester.element(find.text('Rename'))));
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('Rename'), findsNothing);
+      expect(chosen, isEmpty);
+      expect(focused(), button(tester));
+    });
+
+    testWidgets('stays closed on Shift+F10 with Control, and with the focus '
+        'outside the region', (tester) async {
+      await tester.pumpWidget(region([]));
+      await shiftF10(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
+      await tester.pumpAndSettle();
+      expect(find.text('Rename'), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await shiftF10(tester);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      expect(find.text('Rename'), findsNothing);
+    });
+
+    testWidgets('opens its sheet on the ContextMenu key of a keyboard beside '
+        'a touch screen, and gives the focus back as the sheet closes', (
+      tester,
+    ) async {
+      await tester.pumpWidget(region([], input: Input.touch));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final node = focused();
+      await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
+      await tester.pumpAndSettle();
+      expect(find.text('Rename'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Rename'), findsNothing);
+      expect(focused(), node);
+    });
   });
   testWidgets('pointer menu anchors to the trigger and closes on Escape', (
     tester,

@@ -33,6 +33,7 @@ jobs:
   build:
     name: Build (${{ matrix.label }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
     strategy:
       matrix:
         include:
@@ -122,6 +123,7 @@ jobs:
     name: GitHub release
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -194,6 +196,7 @@ jobs:
     name: CLI npm packages
     needs: release
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       id-token: write
@@ -247,6 +250,7 @@ jobs:
     name: Web library packages
     needs: release
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     permissions:
       contents: read
       id-token: write
@@ -301,6 +305,7 @@ jobs:
     # have been published (docs/library.md, "Extensions").
     needs: web
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       id-token: write
@@ -343,6 +348,7 @@ jobs:
     name: React Native library
     needs: release
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -387,6 +393,7 @@ jobs:
     name: React Native library (${{ matrix.app }})
     needs: react-native
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -464,6 +471,7 @@ jobs:
     name: Publish the React Native library
     needs: [react-native, react-native-android]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       id-token: write
@@ -499,6 +507,7 @@ jobs:
     needs: release
     # The iOS artifacts can be built on macOS only.
     runs-on: macos-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -538,6 +547,7 @@ jobs:
     name: Compose library on the desktop
     needs: maven
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -595,6 +605,7 @@ jobs:
     needs: maven
     # The iOS frameworks link on macOS only.
     runs-on: macos-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -628,6 +639,7 @@ jobs:
     name: Compose library on Android
     needs: maven
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -695,6 +707,7 @@ jobs:
     name: Publish the Compose library
     needs: [maven, maven-desktop, maven-apple, maven-android]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -729,6 +742,7 @@ jobs:
     needs: release
     # GPUI draws the design preview with Metal, so the check runs on macOS.
     runs-on: macos-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -790,6 +804,7 @@ jobs:
     name: Flutter library
     needs: release
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -853,6 +868,7 @@ jobs:
     needs: flutter
     # Xcode builds the package's iOS part, on macOS only.
     runs-on: macos-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -883,6 +899,7 @@ jobs:
     name: Publish the Flutter library
     needs: [flutter, flutter-ios]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       id-token: write
@@ -914,6 +931,7 @@ jobs:
     needs: release
     # Xcode and the iOS Simulator run on macOS only.
     runs-on: macos-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

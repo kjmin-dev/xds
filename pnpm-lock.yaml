@@ -245,6 +245,9 @@ catalogs:
     '@zag-js/remove-scroll':
       specifier: 2.0.0-next.4
       version: 2.0.0-next.4
+    '@zag-js/scroll-snap':
+      specifier: 2.0.0-next.4
+      version: 2.0.0-next.4
     '@zag-js/select':
       specifier: 2.0.0-next.4
       version: 2.0.0-next.4
@@ -883,6 +886,9 @@ importers:
       '@zag-js/remove-scroll':
         specifier: 'catalog:'
         version: 2.0.0-next.4
+      '@zag-js/scroll-snap':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/select':
         specifier: 'catalog:'
         version: 2.0.0-next.4
@@ -984,6 +990,9 @@ importers:
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/rating-group':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
+      '@zag-js/scroll-snap':
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/splitter':
@@ -1117,6 +1126,9 @@ importers:
       '@zag-js/remove-scroll':
         specifier: 'catalog:'
         version: 2.0.0-next.4
+      '@zag-js/scroll-snap':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/select':
         specifier: 'catalog:'
         version: 2.0.0-next.4
@@ -1232,6 +1244,9 @@ importers:
       '@zag-js/remove-scroll':
         specifier: 'catalog:'
         version: 2.0.0-next.4
+      '@zag-js/scroll-snap':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/select':
         specifier: 'catalog:'
         version: 2.0.0-next.4
@@ -1345,6 +1360,9 @@ importers:
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/remove-scroll':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
+      '@zag-js/scroll-snap':
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/select':

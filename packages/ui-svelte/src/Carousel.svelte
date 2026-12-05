@@ -8,7 +8,7 @@
 </script>
 
 <script lang="ts">
-  import { classes, rootAttributes, carouselOptions, instantCarouselScroll } from "@acme/ui-core";
+  import { classes, rootAttributes, carouselOptions, carouselMachine } from "@acme/ui-core";
   import * as machine from "@zag-js/carousel";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
   import Icon from "./Icon.svelte";
@@ -16,7 +16,7 @@
   let props: CarouselProps = $props();
   const id = $props.id();
   const labels = useLabels();
-  const service = useMachine(machine.machine, () => ({
+  const service = useMachine(carouselMachine, () => ({
     id,
     ...carouselOptions(props, labels()),
     onPageChange: (details: machine.PageChangeDetails) => props.onIndexChange?.(details.page),
@@ -40,16 +40,10 @@
       </div>{/each}
   </div>
   {#if props.showControls !== false}<div class="acme-carousel__controls">
-      <button
-        type="button"
-        {...api.getPreviousTriggerProps()}
-        onclick={() => api.scrollPrevious(instantCarouselScroll())}
-        class="acme-carousel__step"><Icon name="chevron-left" size="sm" /></button
-      ><button
-        type="button"
-        {...api.getNextTriggerProps()}
-        onclick={() => api.scrollNext(instantCarouselScroll())}
-        class="acme-carousel__step"><Icon name="chevron-right" size="sm" /></button
+      <button type="button" {...api.getPreviousTriggerProps()} class="acme-carousel__step"
+        ><Icon name="chevron-left" size="sm" /></button
+      ><button type="button" {...api.getNextTriggerProps()} class="acme-carousel__step"
+        ><Icon name="chevron-right" size="sm" /></button
       >
     </div>{/if}
   {#if props.showIndicators !== false}<div
@@ -61,7 +55,6 @@
           {...api.getIndicatorProps({ index })}
           aria-label={item.label}
           aria-current={api.page === index ? "true" : undefined}
-          onclick={() => api.scrollTo(index, instantCarouselScroll())}
           class="acme-carousel__indicator"
         ></button>{/each}
     </div>{/if}

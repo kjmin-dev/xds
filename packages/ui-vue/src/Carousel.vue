@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type CarouselBaseProps, carouselOptions, instantCarouselScroll } from "@acme/ui-core";
+import { type CarouselBaseProps, carouselOptions, carouselMachine } from "@acme/ui-core";
 import * as machine from "@zag-js/carousel";
 import { normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, getCurrentInstance, useId, type VNodeChild } from "vue";
@@ -17,7 +17,7 @@ const instance = getCurrentInstance();
 const labels = useLabels();
 const Slide = (p: { content: VNodeChild }) => p.content;
 const service = useMachine(
-  machine.machine,
+  carouselMachine,
   computed(() => ({
     id,
     ...carouselOptions(props, labels.value, instance?.vnode.props ?? {}),
@@ -42,23 +42,9 @@ const api = computed(() => machine.connect(service, normalizeProps));
       </div>
     </div>
     <div v-if="showControls !== false" class="acme-carousel__controls">
-      <button
-        type="button"
-        v-bind="{
-          ...api.getPreviousTriggerProps(),
-          onClick: () => api.scrollPrevious(instantCarouselScroll()),
-        }"
-        class="acme-carousel__step"
-      >
+      <button type="button" v-bind="api.getPreviousTriggerProps()" class="acme-carousel__step">
         <Icon name="chevron-left" size="sm" /></button
-      ><button
-        type="button"
-        v-bind="{
-          ...api.getNextTriggerProps(),
-          onClick: () => api.scrollNext(instantCarouselScroll()),
-        }"
-        class="acme-carousel__step"
-      >
+      ><button type="button" v-bind="api.getNextTriggerProps()" class="acme-carousel__step">
         <Icon name="chevron-right" size="sm" />
       </button>
     </div>
@@ -71,10 +57,7 @@ const api = computed(() => machine.connect(service, normalizeProps));
         type="button"
         v-for="(item, index) in items"
         :key="item.id"
-        v-bind="{
-          ...api.getIndicatorProps({ index }),
-          onClick: () => api.scrollTo(index, instantCarouselScroll()),
-        }"
+        v-bind="api.getIndicatorProps({ index })"
         :aria-label="item.label"
         :aria-current="index === api.page ? 'true' : undefined"
         class="acme-carousel__indicator"

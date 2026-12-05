@@ -82,6 +82,7 @@ catalog:
   "@zag-js/tree-view": 2.0.0-next.4
   "@zag-js/splitter": 2.0.0-next.4
   "@zag-js/carousel": 2.0.0-next.4
+  "@zag-js/scroll-snap": 2.0.0-next.4
   "@zag-js/rating-group": 2.0.0-next.4
   "@zag-js/hover-card": 2.0.0-next.4
   "@zag-js/menu": 2.0.0-next.4
@@ -167,6 +168,7 @@ minimumReleaseAgeExclude:
   - "@zag-js/tree-view@2.0.0-next.4"
   - "@zag-js/splitter@2.0.0-next.4"
   - "@zag-js/carousel@2.0.0-next.4"
+  - "@zag-js/scroll-snap@2.0.0-next.4"
   - "@zag-js/rating-group@2.0.0-next.4"
   - "@zag-js/hover-card@2.0.0-next.4"
   - "@zag-js/menu@2.0.0-next.4"

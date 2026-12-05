@@ -2,7 +2,7 @@ import {
   classes,
   type CarouselBaseProps,
   carouselOptions,
-  instantCarouselScroll,
+  carouselMachine,
   rootAttributes,
 } from "@acme/ui-core";
 import * as machine from "@zag-js/carousel";
@@ -17,7 +17,7 @@ export type CarouselProps = CarouselBaseProps<ReactNode> &
 export function Carousel(props: CarouselProps) {
   const labels = useLabels();
   const id = useId();
-  const service = useMachine(machine.machine, {
+  const service = useMachine(carouselMachine, {
     id,
     ...carouselOptions(props, labels),
     onPageChange: (details: machine.PageChangeDetails) => props.onIndexChange?.(details.page),
@@ -44,20 +44,10 @@ export function Carousel(props: CarouselProps) {
       </div>
       {props.showControls !== false && (
         <div className="acme-carousel__controls">
-          <button
-            type="button"
-            {...api.getPreviousTriggerProps()}
-            className="acme-carousel__step"
-            onClick={() => api.scrollPrevious(instantCarouselScroll())}
-          >
+          <button type="button" {...api.getPreviousTriggerProps()} className="acme-carousel__step">
             <Icon name="chevron-left" size="sm" />
           </button>
-          <button
-            type="button"
-            {...api.getNextTriggerProps()}
-            className="acme-carousel__step"
-            onClick={() => api.scrollNext(instantCarouselScroll())}
-          >
+          <button type="button" {...api.getNextTriggerProps()} className="acme-carousel__step">
             <Icon name="chevron-right" size="sm" />
           </button>
         </div>
@@ -72,7 +62,6 @@ export function Carousel(props: CarouselProps) {
               aria-label={item.label}
               aria-current={api.page === index ? "true" : undefined}
               className="acme-carousel__indicator"
-              onClick={() => api.scrollTo(index, instantCarouselScroll())}
             />
           ))}
         </div>

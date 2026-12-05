@@ -4,6 +4,7 @@ import {
   pinInputKeyDown,
   pinInputMachineProps,
   pinSlots,
+  restoreInvalidPinCharacter,
   rootAttributes,
   type PinInputBaseProps,
 } from "@acme/ui-core";
@@ -55,6 +56,8 @@ export function PinInput(props: PinInputProps) {
           <input
             key={index}
             {...mergeProps(api.getInputProps({ index }), {
+              onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
+                restoreInvalidPinCharacter(event, index, api.value, props.type),
               onKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) =>
                 pinInputKeyDown(event, index, api.value, api.setValueAtIndex),
             })}

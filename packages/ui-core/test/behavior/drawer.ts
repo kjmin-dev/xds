@@ -10,9 +10,10 @@ export function describeDrawer(mount: Mount) {
       await opener.click();
       const panel = page.getByRole("dialog", { name: "Project details" });
       await expect.element(panel).toHaveAttribute("aria-modal", "true");
+      await expect.poll(() => holdsFocus(panel)).toBe(true);
       for (let index = 0; index < 7; index++) {
         await tab();
-        expect(holdsFocus(panel)).toBe(true);
+        await expect.poll(() => holdsFocus(panel)).toBe(true);
       }
       await panel.getByRole("button", { name: "Close", exact: true }).click();
       await expect.element(panel).not.toBeInTheDocument();

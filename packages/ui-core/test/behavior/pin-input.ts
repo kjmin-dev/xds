@@ -27,7 +27,18 @@ export function describePinInput(mount: Mount) {
       await expect.element(page.getByRole("textbox", { name: "Digit 3 of 4" })).toHaveValue("2");
       await second.fill("A");
       await expect.element(second).toHaveValue("");
+      await expect
+        .element(page.getByRole("status", { name: "Code value" }))
+        .toHaveTextContent("023");
       await second.fill("9");
+      await expect
+        .element(page.getByRole("status", { name: "Code value" }))
+        .toHaveTextContent("0923");
+      const first = page.getByRole("textbox", { name: "Digit 1 of 4" });
+      await first.fill("0A");
+      await expect.element(first).toHaveValue("0");
+      await first.fill("🙂");
+      await expect.element(first).toHaveValue("0");
       await expect
         .element(page.getByRole("status", { name: "Code value" }))
         .toHaveTextContent("0923");

@@ -12,6 +12,7 @@
     pinInputKeyDown,
     pinInputMachineProps,
     pinSlots,
+    restoreInvalidPinCharacter,
   } from "@acme/ui-core";
   import * as pinInput from "@zag-js/pin-input";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
@@ -73,6 +74,7 @@
   <div {...api.getControlProps()} class="acme-pin-input__control">
     {#each api.items as index (index)}<input
         {...mergeProps(api.getInputProps({ index }), {
+          oninput: (event: Event) => restoreInvalidPinCharacter(event, index, api.value, rest.type),
           onkeydown: (event: KeyboardEvent) =>
             pinInputKeyDown(event, index, api.value, api.setValueAtIndex),
         })}

@@ -3,6 +3,7 @@ import {
   pinInputKeyDown,
   pinInputMachineProps,
   pinSlots,
+  restoreInvalidPinCharacter,
   type PinInputBaseProps,
 } from "@acme/ui-core";
 import * as pinInput from "@zag-js/pin-input";
@@ -57,6 +58,8 @@ const help = computed(() => props.error ?? props.description);
         :key="index"
         v-bind="
           mergeProps(api.getInputProps({ index }), {
+            onInput: (event: Event) =>
+              restoreInvalidPinCharacter(event, index, api.value, props.type),
             onKeydown: (event: KeyboardEvent) =>
               pinInputKeyDown(event, index, api.value, api.setValueAtIndex),
           })

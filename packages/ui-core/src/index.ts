@@ -209,6 +209,7 @@ export {
   type PinInputBaseProps,
   pinInputMachineProps,
   pinSlots,
+  restoreInvalidPinCharacter,
   pinInputKeyDown,
 } from "./pin-input.ts";
 export { POPOVER_PARTS, type PopoverBaseProps } from "./popover.ts";

@@ -84,3 +84,25 @@ export function pinInputKeyDown(
     inputs?.[Math.max(0, target - (value[index] ? 1 : 0))]?.focus();
   }
 }
+
+/**
+ * WebKit can deliver input before React's focus update reaches the machine. Restore the
+ * actual edited cell immediately when a character is rejected, rather than relying on the
+ * machine's previously focused cell. Whole-code paste and composition stay with the machine.
+ */
+export function restoreInvalidPinCharacter(
+  event: { currentTarget: EventTarget | null; nativeEvent?: Event; isComposing?: boolean },
+  index: number,
+  values: readonly string[],
+  type: PinInputBaseProps["type"],
+): void {
+  const native = event.nativeEvent ?? event;
+  if ("isComposing" in native && native.isComposing) return;
+  const input = event.currentTarget as HTMLInputElement;
+  const previous = values[index] ?? "";
+  const characters = Array.from(input.value).length;
+  if (characters !== 1 && (characters !== 2 || !previous || !input.value.includes(previous)))
+    return;
+  const allowed = type === "alphanumeric" ? /^[a-zA-Z0-9]+$/ : /^[0-9]+$/;
+  if (!allowed.test(input.value)) input.value = previous;
+}

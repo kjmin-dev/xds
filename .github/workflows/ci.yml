@@ -41,6 +41,7 @@ jobs:
   plan:
     name: Plan
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       jobs: ${{ steps.plan.outputs.jobs }}
       web: ${{ steps.plan.outputs.web }}
@@ -70,6 +71,7 @@ jobs:
   generated:
     name: Generated code, workflows and sorted lists
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -92,6 +94,7 @@ jobs:
     if: contains(fromJSON(needs.plan.outputs.jobs), 'js')
     # @endif
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -129,6 +132,7 @@ jobs:
     needs: plan
     if: contains(fromJSON(needs.plan.outputs.jobs), 'build')
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       # The binary is run, never debugged, and travels to the other jobs as an artifact.
       CARGO_PROFILE_DEV_DEBUG: "0"
@@ -168,6 +172,7 @@ jobs:
   rust:
     name: Rust
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       # Match the build job's profile so both reuse the same compiled xds artifacts and keep the
       # cached target directory compact under GitHub's 10 GB limit.
@@ -198,9 +203,10 @@ jobs:
   desktop:
     name: Desktop (macOS)
     # @if template
-    # Runs desktop, macOS CLI, and GPUI library checks in one macOS VM so the workflow acquires at
-    # most three macOS runners total (this job, swift, and library-swift) with zero mid-run
-    # re-queuing and a shared Rust target directory.
+    # Runs desktop, macOS CLI, and GPUI library checks in one dedicated macOS VM (separate from
+    # SwiftUI's Simulator VM so GPUI and iOS Simulator never contend for 7 GB RAM). `crates-io`
+    # defaults to the workspace `target` directory without overriding `CARGO_TARGET_DIR` in job
+    # env so Swatinem/rust-cache keeps a single consistent cache key across desktop and library-gpui.
     needs: plan
     if: >-
       contains(fromJSON(needs.plan.outputs.jobs), 'desktop')
@@ -208,6 +214,7 @@ jobs:
       || contains(fromJSON(needs.plan.outputs.jobs), 'library-gpui')
     # @endif
     runs-on: macos-latest
+    timeout-minutes: 15
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
@@ -222,6 +229,11 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      # @if template
+      # Drop any legacy nested target/crates-io directory restored from older caches so GPUI
+      # artifacts are not duplicated inside the saved Rust cache.
+      - run: rm -rf target/crates-io
+      # @endif
       - name: Check desktop and GPUI crate
         # @if template
         if: contains(fromJSON(needs.plan.outputs.jobs), 'desktop')
@@ -277,6 +289,7 @@ jobs:
     if: contains(fromJSON(needs.plan.outputs.jobs), 'desktop-electron')
     # @endif
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -306,6 +319,7 @@ jobs:
     if: contains(fromJSON(needs.plan.outputs.jobs), 'desktop-tauri')
     # @endif
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       # Match the other Rust jobs so clippy builds stay fast and compact under the cache cap.
       CARGO_PROFILE_DEV_DEBUG: "0"
@@ -354,6 +368,7 @@ jobs:
     if: contains(fromJSON(needs.plan.outputs.jobs), 'kotlin')
     # @endif
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -408,6 +423,7 @@ jobs:
     if: contains(fromJSON(needs.plan.outputs.jobs), 'flutter')
     # @endif
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -475,6 +491,7 @@ jobs:
     if: contains(fromJSON(needs.plan.outputs.jobs), 'swift')
     # @endif
     runs-on: macos-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -485,7 +502,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: swift/build/DerivedData
-          key: swift-derived-${{ runner.os }}-${{ hashFiles('swift/**') }}
+          key: swift-derived-${{ runner.os }}-${{ hashFiles('swift/ui/**') }}
           restore-keys: swift-derived-${{ runner.os }}-
       - env:
           XDS_PREVIEW_QUICK: "1"
@@ -503,6 +520,7 @@ jobs:
     needs: plan
     if: contains(fromJSON(needs.plan.outputs.jobs), 'docs')
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -523,6 +541,7 @@ jobs:
     needs: plan
     if: contains(fromJSON(needs.plan.outputs.jobs), 'cli')
     runs-on: windows-latest
+    timeout-minutes: 15
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
@@ -573,6 +592,7 @@ jobs:
     needs: [plan, build]
     if: needs.plan.outputs.web != '[]'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # The check takes over half an hour on a runner, nearly all of it in each framework's
     # captures, so the frameworks run side by side: those the change touches.
     strategy:
@@ -612,6 +632,7 @@ jobs:
     needs: [plan, build]
     if: contains(fromJSON(needs.plan.outputs.jobs), 'a2ui-react')
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -634,6 +655,7 @@ jobs:
     needs: [plan, build]
     if: contains(fromJSON(needs.plan.outputs.jobs), 'library-react-native')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -656,6 +678,7 @@ jobs:
     needs: [plan, build]
     if: contains(fromJSON(needs.plan.outputs.jobs), 'library-compose')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -692,6 +715,7 @@ jobs:
     needs: [plan, build]
     if: contains(fromJSON(needs.plan.outputs.jobs), 'library-flutter')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -721,13 +745,14 @@ jobs:
       - run: mkdir -p ~/.gradle/init.d && cp maven/mirror.init.gradle ~/.gradle/init.d/
       - run: mise run check:library-flutter -- --platforms render,android --xds target/debug/xds
 
-  # SwiftUI renders the design preview in the iOS Simulator on macOS and builds its own CLI.
-  # Runs in parallel with swift so the two simulator jobs do not stack on the critical path.
+  # Runs in parallel with swift on packaging/CLI PRs (skipped on routine PRs and main) so two
+  # iOS Simulator cold boots never stack serially on one VM.
   library-swift:
     name: Swift library (macOS)
     needs: plan
     if: contains(fromJSON(needs.plan.outputs.jobs), 'library-swift')
     runs-on: macos-latest
+    timeout-minutes: 15
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
@@ -736,12 +761,21 @@ jobs:
         with:
           install_args: rust node
           cache_save: ${{ github.ref == 'refs/heads/main' }}
+      # Exact-hit restore of main's swift-derived cache lets consumer.ts link prebuilt AcmeUI.o
+      # when swift/ui/** is unchanged instead of recompiling the scaffold package from scratch.
+      - id: swift-derived
+        uses: actions/cache/restore@v6
+        with:
+          path: swift/build/DerivedData
+          key: swift-derived-${{ runner.os }}-${{ hashFiles('swift/ui/**') }}
       # Cache only the macOS xds binary built here so this job never downloads GPUI's larger cache.
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: rust-swift-xds
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: mise run check:library-swift -- ${{ needs.plan.outputs.quick }}
+      - env:
+          XDS_SWIFT_TRUST_PREBUILT: ${{ steps.swift-derived.outputs.cache-hit == 'true' && '1' || '0' }}
+        run: mise run check:library-swift -- ${{ needs.plan.outputs.quick }}
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
@@ -778,7 +812,24 @@ jobs:
       - library-swift
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
     steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: node
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - name: Report CI timings and budget warnings
+        if: always()
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: node tools/ci/src/report-timings.ts
       - env:
           NEEDS: ${{ toJSON(needs) }}
           PLANNED: ${{ needs.plan.outputs.jobs }}

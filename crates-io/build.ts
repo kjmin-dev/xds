@@ -127,7 +127,9 @@ export function cargo(): { command: string; env: NodeJS.ProcessEnv } {
     env: {
       PATH: `${bin}:${process.env.PATH ?? ""}`,
       RUSTC: join(bin, "rustc"),
-      CARGO_TARGET_DIR: process.env.CARGO_TARGET_DIR ?? join(root, "target/crates-io"),
+      // Share the repository's root target directory by default so GPUI's opt-level=3 dependencies
+      // compile once and Swatinem/rust-cache never double-archives a nested target subdirectory.
+      CARGO_TARGET_DIR: process.env.CARGO_TARGET_DIR ?? join(root, "target"),
       CARGO_TERM_COLOR: "always",
     },
   };

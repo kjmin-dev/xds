@@ -1,6 +1,8 @@
 import {
   classes,
+  hasPinHole,
   isControlled,
+  onPinInputFormReset,
   pinInputKeyDown,
   pinInputMachineProps,
   pinSlots,
@@ -10,8 +12,7 @@ import {
 } from "@acme/ui-core";
 import * as pinInput from "@zag-js/pin-input";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
-import { useId, useRef, useState } from "react";
-import { useFormReset } from "./controllable.ts";
+import { useEffect, useId, useRef, useState } from "react";
 import { useLabels } from "./Labels.tsx";
 import type { RootProps } from "./root.ts";
 export type PinInputProps = PinInputBaseProps &
@@ -19,19 +20,41 @@ export type PinInputProps = PinInputBaseProps &
 export function PinInput(props: PinInputProps) {
   const length = props.length ?? 6;
   const [draft, setDraft] = useState(() => pinSlots(props.defaultValue ?? "", length));
+  const [controlledSlots, setControlledSlots] = useState<readonly string[]>([]);
   const controlled = isControlled(props, "value");
   const value = controlled ? (props.value ?? "") : draft.join("");
+  const slots = pinSlots(value, length, controlled ? controlledSlots : draft);
   const root = useRef<HTMLDivElement>(null);
-  useFormReset(root, controlled, () => setDraft(pinSlots(props.defaultValue ?? "", length)));
+  const slotsRef = useRef<readonly string[]>([]);
+  useEffect(() => {
+    slotsRef.current = slots;
+  }, [slots]);
+  useEffect(
+    () =>
+      onPinInputFormReset(root.current, {
+        controlled: () => controlled,
+        slots: () => slotsRef.current,
+        reset: () => {
+          const initial = pinSlots(props.defaultValue ?? "", length);
+          setDraft(initial);
+          return initial;
+        },
+      }),
+    [controlled, props.defaultValue, length],
+  );
   const id = useId();
   const labels = useLabels();
   const service = useMachine(pinInput.machine, {
     ...pinInputMachineProps(props, labels),
     id,
     ids: { root: props.id },
-    value: pinSlots(value, length, draft),
+    value: slots,
     onValueChange: (details) => {
-      setDraft(details.value);
+      if (controlled) {
+        if (hasPinHole(details.value)) setControlledSlots(details.value);
+      } else {
+        setDraft(details.value);
+      }
       props.onChange?.(details.valueAsString);
       if (details.value.length === length && details.value.every(Boolean))
         props.onComplete?.(details.valueAsString);
@@ -59,7 +82,7 @@ export function PinInput(props: PinInputProps) {
               onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
                 restoreInvalidPinCharacter(event, index, api.value, props.type),
               onKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) =>
-                pinInputKeyDown(event, index, api.value, api.setValueAtIndex),
+                pinInputKeyDown(event, index, api.value, api.setValue),
             })}
             aria-describedby={help ? `${id}-help` : undefined}
             className="acme-pin-input__input"

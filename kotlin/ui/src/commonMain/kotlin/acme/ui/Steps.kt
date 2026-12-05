@@ -1,7 +1,8 @@
 package acme.ui
 
-import acme.tokens.IconName
 import acme.tokens.Border
+import acme.tokens.IconName
+import acme.tokens.Radius
 import acme.tokens.Space
 import acme.tokens.Typography
 import androidx.compose.foundation.border
@@ -14,13 +15,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 
@@ -66,6 +71,7 @@ fun Steps(
             StepRow(
                 item,
                 index,
+                layout,
                 value == item.value,
                 completedLabel ?: labels.stepCompleted,
                 onValueChange,
@@ -87,13 +93,39 @@ fun Steps(
 private fun StepRow(
     item: StepItem,
     index: Int,
+    layout: StepsLayout,
     current: Boolean,
     completedLabel: String,
     onChange: ((String) -> Unit)?,
 ) {
     val colors = LocalColors.current
     val sizes = LocalSizes.current
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
+    val interactive =
+        if (onChange == null) Modifier
+        else
+            Modifier.defaultMinSize(minWidth = sizes.targetMin, minHeight = sizes.targetMin)
+                .focusRing(RoundedCornerShape(Radius.sm))
+                .clickable(
+                    enabled = !item.disabled,
+                    role = Role.Button,
+                ) {
+                    onChange(item.value)
+                }
+    Row(
+        modifier =
+            interactive.semantics {
+                selected = current
+                collectionItemInfo =
+                    CollectionItemInfo(
+                        rowIndex = if (layout == StepsLayout.Vertical) index else 0,
+                        rowSpan = 1,
+                        columnIndex = if (layout == StepsLayout.Horizontal) index else 0,
+                        columnSpan = 1,
+                    )
+                item.error?.let { error(it) }
+            },
+        horizontalArrangement = Arrangement.spacedBy(Space.s2),
+    ) {
         Box(
             Modifier.size(sizes.controlMd)
                 .border(
@@ -114,22 +146,10 @@ private fun StepRow(
         Column(verticalArrangement = Arrangement.spacedBy(Space.s1)) {
             Text(
                 item.label,
-                modifier =
-                    Modifier.semantics { selected = current }
-                        .then(
-                            if (onChange == null) Modifier
-                            else
-                                Modifier.defaultMinSize(minHeight = sizes.targetMin).clickable(
-                                    enabled = !item.disabled,
-                                    role = Role.Button,
-                                ) {
-                                    onChange(item.value)
-                                }
-                        ),
                 style = Typography.label,
                 tone = if (item.disabled) TextTone.Secondary else TextTone.Primary,
             )
-            if (item.completed)
+            if (item.completed && item.error == null)
                 Text(completedLabel, style = Typography.detail, tone = TextTone.Secondary)
             item.description?.let { Text(it, style = Typography.detail, tone = TextTone.Secondary) }
             item.error?.let { Text(it, style = Typography.detail, tone = TextTone.Danger) }

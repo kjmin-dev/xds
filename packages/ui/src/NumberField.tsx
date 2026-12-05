@@ -1,15 +1,17 @@
 import {
   classes,
   isControlled,
-  rootAttributes,
   numberFieldAria,
   numberFieldMachineProps,
+  onNumberFieldFormReset,
+  rootAttributes,
+  syncNumberFieldInputs,
   type NumberFieldBaseProps,
 } from "@acme/ui-core";
 import * as numberInput from "@zag-js/number-input";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
-import { useId, useRef } from "react";
-import { useControllable, useFormReset } from "./controllable.ts";
+import { useEffect, useId, useRef } from "react";
+import { useControllable } from "./controllable.ts";
 import { useLabels } from "./Labels.tsx";
 import type { RootProps } from "./root.ts";
 export type NumberFieldProps = NumberFieldBaseProps &
@@ -20,6 +22,11 @@ export type NumberFieldProps = NumberFieldBaseProps &
 export function NumberField(props: NumberFieldProps) {
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
+  const resettingRef = useRef(false);
+  const latestRef = useRef<{ value: number | null; formattedValue: string }>({
+    value: null,
+    formattedValue: "",
+  });
   const controlled = isControlled(props, "value");
   const [value, set, reset] = useControllable<number | null>(
     controlled,
@@ -27,17 +34,38 @@ export function NumberField(props: NumberFieldProps) {
     props.defaultValue ?? null,
     props.onChange,
   );
-  useFormReset(root, controlled, reset);
   const labels = useLabels();
   const service = useMachine(numberInput.machine, {
     ...numberFieldMachineProps(props, labels),
     id,
     ids: { root: props.id },
     value,
-    onValueChange: (details) => set(details.value),
+    onValueChange: (details) => {
+      if (!resettingRef.current) set(details.value);
+    },
     onValueCommit: (details) => props.onCommit?.(details.value),
   });
   const api = numberInput.connect(service, normalizeProps);
+  useEffect(() => {
+    latestRef.current = { value: api.value, formattedValue: api.formattedValue };
+  }, [api.value, api.formattedValue]);
+  useEffect(
+    () =>
+      onNumberFieldFormReset(root.current, {
+        controlled: () => controlled,
+        onResetting: (next) => {
+          resettingRef.current = next;
+        },
+        reset,
+        sync: () =>
+          syncNumberFieldInputs(
+            root.current,
+            latestRef.current.value,
+            latestRef.current.formattedValue,
+          ),
+      }),
+    [controlled, reset],
+  );
   const help = props.error ?? props.description;
   return (
     <div

@@ -125,14 +125,16 @@ impl Styled for PinInput {
 }
 impl RenderOnce for PinInput {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        assert!(
+        debug_assert!(
             (1..=32).contains(&self.length),
             "PinInput length must be from 1 to 32"
         );
+        let length = self.length.clamp(1, 32);
+        let normalized = normalize(&self.value, length, self.kind);
         let state = window.use_keyed_state((self.id, "pin-input"), cx, |window, cx| {
             let input = cx.new(|cx| {
                 InputState::new(window, cx)
-                    .default_value(self.value.clone())
+                    .default_value(normalized.clone())
                     .masked(self.mask)
             });
             let subscription = cx.subscribe_in(
@@ -165,8 +167,8 @@ impl RenderOnce for PinInput {
             );
             PinState {
                 input,
-                source: self.value.clone(),
-                length: self.length,
+                source: normalized.clone(),
+                length,
                 kind: self.kind,
                 mask: self.mask,
                 disabled: self.disabled,
@@ -176,11 +178,12 @@ impl RenderOnce for PinInput {
             }
         });
         let input = state.update(cx, |state, cx| {
-            if state.source != self.value {
+            let constraint_changed = state.length != length || state.kind != self.kind;
+            if state.source != normalized || constraint_changed {
                 state.input.update(cx, |input, cx| {
-                    input.set_value(self.value.clone(), window, cx);
+                    input.set_value(normalized.clone(), window, cx);
                 });
-                state.source = self.value;
+                state.source = normalized;
             }
             if state.mask != self.mask {
                 state
@@ -188,7 +191,7 @@ impl RenderOnce for PinInput {
                     .update(cx, |input, cx| input.set_masked(self.mask, window, cx));
                 state.mask = self.mask;
             }
-            state.length = self.length;
+            state.length = length;
             state.kind = self.kind;
             state.disabled = self.disabled;
             state.on_change = self.on_change;

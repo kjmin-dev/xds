@@ -5,6 +5,8 @@ use crate::IconSize;
 use crate::TextTone;
 use crate::TextVariant;
 use crate::TypographyExt as _;
+use crate::a11y::NodeFlags;
+use crate::a11y::a11y_flags;
 use crate::button;
 use crate::color;
 use crate::defaults;
@@ -132,7 +134,7 @@ impl Styled for Steps {
 }
 impl RenderOnce for Steps {
     fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
-        assert!(
+        debug_assert!(
             self.items
                 .iter()
                 .map(|item| &item.value)
@@ -141,12 +143,21 @@ impl RenderOnce for Steps {
                 == self.items.len(),
             "Steps values must be unique"
         );
-        assert!(
+        debug_assert!(
             self.value
                 .as_ref()
                 .is_none_or(|value| self.items.iter().any(|item| &item.value == value)),
             "Steps value must name an item"
         );
+        let mut seen = std::collections::HashSet::with_capacity(self.items.len());
+        let items: Vec<StepItem> = self
+            .items
+            .into_iter()
+            .filter(|item| seen.insert(item.value.clone()))
+            .collect();
+        let active = self
+            .value
+            .filter(|value| items.iter().any(|item| &item.value == value));
         let t = theme(cx);
         let c = palette(cx);
         let dir = direction(cx);
@@ -167,28 +178,39 @@ impl RenderOnce for Steps {
             .when(layout == StepsLayout::Horizontal, |root| {
                 root.flex_row_in(dir).flex_wrap()
             });
-        for (index, item) in self.items.into_iter().enumerate() {
-            let current = self.value.as_ref() == Some(&item.value);
-            let mut words = div().flex().flex_col().gap(px(t.space.s1));
+        for (index, item) in items.into_iter().enumerate() {
+            let current = active.as_ref() == Some(&item.value);
+            let has_error = item.error.is_some();
+            let mut words = div()
+                .flex()
+                .flex_col()
+                .items_start_in(dir)
+                .text_start_in(dir)
+                .gap(px(t.space.s1));
             if let Some(handler) = self.on_change.clone() {
                 let value = item.value.clone();
                 words = words.child(
                     button((self.id.clone(), index.to_string()), item.label)
                         .variant(ButtonVariant::Ghost)
                         .control_size(ControlSize::Md)
-                        .justify_start()
+                        .justify_start_in(dir)
                         .px(px(0.0))
                         .disabled(item.disabled)
                         .on_click(move |_, window, cx| handler(&value, window, cx)),
                 );
             } else {
                 words = words.child(
-                    text(item.label)
-                        .variant(TextVariant::Label)
-                        .tone(TextTone::Primary),
+                    div()
+                        .typography(t.typography.label)
+                        .text_color(color(if item.disabled {
+                            c.text_disabled
+                        } else {
+                            c.text_primary
+                        }))
+                        .child(item.label),
                 );
             }
-            if item.completed {
+            if item.completed && !has_error {
                 words = words.child(
                     text(completed.clone())
                         .variant(TextVariant::Detail)
@@ -202,57 +224,74 @@ impl RenderOnce for Steps {
                         .tone(TextTone::Secondary),
                 );
             }
-            if let Some(error) = item.error.clone() {
+            if let Some(error) = item.error {
                 words = words.child(
                     text(error)
                         .variant(TextVariant::Detail)
                         .tone(TextTone::Danger),
                 );
             }
-            root = root.child(
-                div()
-                    .id((self.id.clone(), format!("item-{index}")))
-                    .role(Role::ListItem)
-                    .aria_selected(current)
-                    .flex()
-                    .flex_row_in(dir)
-                    .gap(px(t.space.s2))
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .typography(t.typography.body)
-                            .text_color(color(c.text_primary))
-                            .size(px(t.pointer.control_md))
-                            .rounded(px(t.radius.full))
-                            .border(px(if current {
-                                t.border.width_thick
-                            } else {
-                                t.border.width_thin
-                            }))
-                            .border_color(color(if current {
-                                c.border_focus
-                            } else {
-                                c.border_strong
-                            }))
-                            .child(if item.completed && item.error.is_none() {
-                                icon(tokens::Icon::Check)
-                                    .icon_size(IconSize::Sm)
-                                    .into_any_element()
-                            } else {
-                                text(if item.error.is_some() {
-                                    "!".to_owned()
-                                } else {
-                                    (index + 1).to_string()
-                                })
-                                .variant(TextVariant::Body)
-                                .tone(TextTone::Primary)
+            let badge_color = if has_error {
+                c.status_danger
+            } else if item.disabled {
+                c.text_disabled
+            } else {
+                c.text_primary
+            };
+            let list_item = div()
+                .id((self.id.clone(), format!("item-{index}")))
+                .role(Role::ListItem)
+                .aria_selected(current)
+                .flex()
+                .flex_row_in(dir)
+                .gap(px(t.space.s2))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .typography(t.typography.body)
+                        .text_color(color(badge_color))
+                        .size(px(t.pointer.control_md))
+                        .rounded(px(t.radius.full))
+                        .border(px(if current {
+                            t.border.width_thick
+                        } else {
+                            t.border.width_thin
+                        }))
+                        .border_color(color(if has_error {
+                            c.status_danger
+                        } else if current {
+                            c.border_focus
+                        } else {
+                            c.border_strong
+                        }))
+                        .child(if item.completed && !has_error {
+                            icon(tokens::Icon::Check)
+                                .icon_size(IconSize::Sm)
                                 .into_any_element()
-                            }),
-                    )
-                    .child(words),
-            );
+                        } else if has_error {
+                            text("!")
+                                .variant(TextVariant::Body)
+                                .tone(TextTone::Danger)
+                                .into_any_element()
+                        } else {
+                            div()
+                                .typography(t.typography.body)
+                                .text_color(color(badge_color))
+                                .child((index + 1).to_string())
+                                .into_any_element()
+                        }),
+                )
+                .child(words);
+            root = root.child(a11y_flags(
+                list_item,
+                NodeFlags {
+                    disabled: item.disabled,
+                    invalid: has_error,
+                    ..NodeFlags::default()
+                },
+            ));
         }
         root.style().refine(&self.style);
         root

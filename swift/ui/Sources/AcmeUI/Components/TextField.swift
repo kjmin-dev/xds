@@ -115,6 +115,22 @@ struct NativeSingleLineField: UIViewRepresentable {
             if parent.text != value {
                 parent.text = value
             }
+            let accepted = parent.text
+            if sender.text != accepted {
+                let offset = sender.selectedTextRange.map {
+                    sender.offset(from: sender.beginningOfDocument, to: $0.start)
+                }
+                sender.text = accepted
+                if let offset {
+                    let delta = accepted.utf16.count - value.utf16.count
+                    let clamped = min(max(0, offset + delta), accepted.utf16.count)
+                    if let position = sender.position(
+                        from: sender.beginningOfDocument, offset: clamped)
+                    {
+                        sender.selectedTextRange = sender.textRange(from: position, to: position)
+                    }
+                }
+            }
         }
 
         func textFieldDidBeginEditing(_ textField: UITextField) {

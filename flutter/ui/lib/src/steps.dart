@@ -50,92 +50,105 @@ class Steps extends w.StatelessWidget {
         StepsLayout.vertical;
     final rows = [
       for (final (index, item) in steps.indexed)
-        w.Row(
-          mainAxisSize: w.MainAxisSize.min,
-          crossAxisAlignment: w.CrossAxisAlignment.start,
-          spacing: theme.space.s2,
-          children: [
-            w.ExcludeSemantics(
-              child: w.Container(
-                width: theme.sizes.controlMd,
-                height: theme.sizes.controlMd,
-                alignment: w.Alignment.center,
-                decoration: w.BoxDecoration(
-                  shape: w.BoxShape.circle,
-                  border: w.Border.all(
-                    color: value == item.value
-                        ? theme.colors.borderFocus
-                        : theme.colors.borderStrong,
-                    width: value == item.value
-                        ? theme.border.widthThick
-                        : theme.border.widthThin,
+        () {
+          final labelText = Text(
+            item.label,
+            variant: TextVariant.label,
+            tone: item.disabled ? TextTone.secondary : TextTone.primary,
+          );
+          final content = w.Row(
+            mainAxisSize: w.MainAxisSize.min,
+            crossAxisAlignment: w.CrossAxisAlignment.start,
+            spacing: theme.space.s2,
+            children: [
+              w.ExcludeSemantics(
+                child: w.Container(
+                  width: theme.sizes.controlMd,
+                  height: theme.sizes.controlMd,
+                  alignment: w.Alignment.center,
+                  decoration: w.BoxDecoration(
+                    shape: w.BoxShape.circle,
+                    border: w.Border.all(
+                      color: value == item.value
+                          ? theme.colors.borderFocus
+                          : theme.colors.borderStrong,
+                      width: value == item.value
+                          ? theme.border.widthThick
+                          : theme.border.widthThin,
+                    ),
                   ),
+                  child: item.completed && item.error == null
+                      ? Icon(
+                          IconName.check,
+                          size: IconSize.sm,
+                          color: theme.colors.textPrimary,
+                        )
+                      : Text(
+                          item.error != null ? '!' : '${index + 1}',
+                          variant: TextVariant.body,
+                          tone: TextTone.primary,
+                        ),
                 ),
-                child: item.completed && item.error == null
-                    ? Icon(
-                        IconName.check,
-                        size: IconSize.sm,
-                        color: theme.colors.textPrimary,
+              ),
+              w.Flexible(
+                child: w.Column(
+                  mainAxisSize: w.MainAxisSize.min,
+                  crossAxisAlignment: w.CrossAxisAlignment.start,
+                  spacing: theme.space.s1,
+                  children: [
+                    if (onChanged != null)
+                      w.ConstrainedBox(
+                        constraints: w.BoxConstraints(
+                          minHeight: theme.sizes.targetMin,
+                          minWidth: theme.sizes.targetMin,
+                        ),
+                        child: w.Align(
+                          alignment: w.AlignmentDirectional.centerStart,
+                          widthFactor: 1,
+                          heightFactor: 1,
+                          child: labelText,
+                        ),
                       )
-                    : Text(
-                        item.error != null ? '!' : '${index + 1}',
-                        variant: TextVariant.body,
-                        tone: TextTone.primary,
+                    else
+                      labelText,
+                    if (item.completed && item.error == null)
+                      Text(
+                        completedLabel ?? labels.stepCompleted,
+                        variant: TextVariant.detail,
+                        tone: TextTone.secondary,
                       ),
+                    if (item.description case final help?)
+                      Text(
+                        help,
+                        variant: TextVariant.detail,
+                        tone: TextTone.secondary,
+                      ),
+                    if (item.error case final error?)
+                      Text(
+                        error,
+                        variant: TextVariant.detail,
+                        tone: TextTone.danger,
+                      ),
+                  ],
+                ),
               ),
-            ),
-            w.Flexible(
-              child: w.Column(
-                mainAxisSize: w.MainAxisSize.min,
-                crossAxisAlignment: w.CrossAxisAlignment.start,
-                spacing: theme.space.s1,
-                children: [
-                  w.Semantics(
-                    selected: value == item.value,
-                    button: onChanged != null,
-                    enabled: !item.disabled,
-                    child: onChanged == null
-                        ? Text(
-                            item.label,
-                            variant: TextVariant.label,
-                            tone: TextTone.primary,
-                          )
-                        : Pressable(
-                            onPressed: item.disabled
-                                ? null
-                                : () => onChanged!(item.value),
-                            builder: (_, _) => Text(
-                              item.label,
-                              variant: TextVariant.label,
-                              tone: item.disabled
-                                  ? TextTone.secondary
-                                  : TextTone.primary,
-                            ),
-                          ),
+            ],
+          );
+          return w.Semantics(
+            selected: value == item.value,
+            button: onChanged != null,
+            enabled: !item.disabled,
+            child: onChanged == null
+                ? content
+                : Pressable(
+                    minTarget: false,
+                    onPressed: item.disabled
+                        ? null
+                        : () => onChanged!(item.value),
+                    builder: (_, _) => content,
                   ),
-                  if (item.completed)
-                    Text(
-                      completedLabel ?? labels.stepCompleted,
-                      variant: TextVariant.detail,
-                      tone: TextTone.secondary,
-                    ),
-                  if (item.description case final help?)
-                    Text(
-                      help,
-                      variant: TextVariant.detail,
-                      tone: TextTone.secondary,
-                    ),
-                  if (item.error case final error?)
-                    Text(
-                      error,
-                      variant: TextVariant.detail,
-                      tone: TextTone.danger,
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
+          );
+        }(),
     ];
     return w.Semantics(
       label: label,

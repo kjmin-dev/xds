@@ -9,10 +9,18 @@
 </script>
 
 <script lang="ts">
-  import { classes, rootAttributes, numberFieldAria, numberFieldMachineProps } from "@acme/ui-core";
+  import {
+    classes,
+    numberFieldAria,
+    numberFieldMachineProps,
+    onNumberFieldFormReset,
+    rootAttributes,
+    syncNumberFieldInputs,
+  } from "@acme/ui-core";
   import * as numberInput from "@zag-js/number-input";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
-  import { controllable, followFormReset } from "./controllable.svelte.ts";
+  import { untrack } from "svelte";
+  import { controllable } from "./controllable.svelte.ts";
   import { useLabels } from "./labels.svelte.ts";
   let {
     defaultValue,
@@ -30,18 +38,30 @@
     () => onChange,
   );
   let root = $state<HTMLDivElement>();
-  followFormReset(() => root, control);
+  let resetting = false;
   const id = $props.id();
   const labels = useLabels();
   const service = useMachine(numberInput.machine, () => ({
-    ...numberFieldMachineProps(rest, labels()),
+    ...numberFieldMachineProps({ ...rest, defaultValue }, labels()),
     id,
     ids: { root: rest.id },
     value: control.current,
-    onValueChange: (details) => control.set(details.value),
+    onValueChange: (details) => {
+      if (!resetting) control.set(details.value);
+    },
     onValueCommit: (details) => onCommit?.(details.value),
   }));
   const api = $derived(numberInput.connect(service, normalizeProps));
+  $effect(() =>
+    onNumberFieldFormReset(root, {
+      controlled: () => untrack(() => control.controlled),
+      onResetting: (next) => {
+        resetting = next;
+      },
+      reset: () => control.reset(),
+      sync: () => untrack(() => syncNumberFieldInputs(root, api.value, api.formattedValue)),
+    }),
+  );
   const help = $derived(rest.error ?? rest.description);
 </script>
 

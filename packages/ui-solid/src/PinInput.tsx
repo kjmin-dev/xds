@@ -1,6 +1,7 @@
 import {
   classes,
   isControlled,
+  onPinInputFormReset,
   pinInputKeyDown,
   pinInputMachineProps,
   pinSlots,
@@ -9,8 +10,15 @@ import {
 } from "@acme/ui-core";
 import * as pinInput from "@zag-js/pin-input";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/solid";
-import { createMemo, createSignal, createUniqueId, For, Show } from "solid-js";
-import { resetWithForm } from "./controllable.ts";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  createUniqueId,
+  For,
+  Show,
+  untrack,
+} from "solid-js";
 import { useLabels } from "./Labels.tsx";
 import { type RootProps, rootAttributes, withStyle } from "./root.ts";
 export type PinInputProps = PinInputBaseProps &
@@ -18,13 +26,24 @@ export type PinInputProps = PinInputBaseProps &
 export function PinInput(props: PinInputProps) {
   const length = () => props.length ?? 6;
   const [draft, setDraft] = createSignal(pinSlots(props.defaultValue ?? "", length()));
+  let controlledSlots: readonly string[] = [];
   const controlled = () => isControlled(props, "value");
   const value = () => (controlled() ? (props.value ?? "") : draft().join(""));
+  const slots = () => pinSlots(value(), length(), controlled() ? controlledSlots : draft());
   let rootElement: HTMLDivElement | undefined;
-  resetWithForm(
-    () => rootElement,
-    controlled,
-    () => setDraft(pinSlots(props.defaultValue ?? "", length())),
+  createEffect(controlled, () =>
+    onPinInputFormReset(rootElement, {
+      controlled: () => untrack(controlled),
+      slots: () => untrack(slots),
+      reset: () => {
+        const initial = pinSlots(
+          untrack(() => props.defaultValue ?? ""),
+          untrack(length),
+        );
+        setDraft(initial);
+        return initial;
+      },
+    }),
   );
   const id = createUniqueId();
   const labels = useLabels();
@@ -32,9 +51,13 @@ export function PinInput(props: PinInputProps) {
     ...pinInputMachineProps(props, labels()),
     id,
     ids: { root: props.id },
-    value: pinSlots(value(), length(), draft()),
+    value: slots(),
     onValueChange: (details) => {
-      setDraft(details.value);
+      if (untrack(controlled)) {
+        controlledSlots = details.value;
+      } else {
+        setDraft(details.value);
+      }
       props.onChange?.(details.valueAsString);
       if (details.value.length === length() && details.value.every(Boolean))
         props.onComplete?.(details.valueAsString);
@@ -66,7 +89,7 @@ export function PinInput(props: PinInputProps) {
                 onInput: (event: InputEvent) =>
                   restoreInvalidPinCharacter(event, index, api().value, props.type),
                 onKeyDown: (event: KeyboardEvent) =>
-                  pinInputKeyDown(event, index, api().value, api().setValueAtIndex),
+                  pinInputKeyDown(event, index, api().value, api().setValue),
               })}
               aria-describedby={help() ? `${id}-help` : undefined}
               class="acme-pin-input__input"

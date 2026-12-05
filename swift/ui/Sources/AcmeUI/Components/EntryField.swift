@@ -40,7 +40,11 @@ struct EntryField<Leading: View, Trailing: View>: View {
                     onFocusChange: { next in
                         if focused && !next { onCommit?() }
                         focused = next
-                    }, onSubmit: onCommit
+                    },
+                    onSubmit: {
+                        focused = false
+                        onCommit?()
+                    }
                 )
                 .frame(minHeight: theme.sizes.controlMd)
                 .accessibilityLabel(label)

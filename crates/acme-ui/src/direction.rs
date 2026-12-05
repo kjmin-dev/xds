@@ -86,6 +86,14 @@ pub trait DirectionalExt: Styled + Sized {
         }
     }
 
+    /// In a row, its children against the start edge: the left, or the right.
+    fn justify_start_in(self, direction: Direction) -> Self {
+        match direction {
+            Direction::Ltr => self.justify_start(),
+            Direction::Rtl => self.justify_end(),
+        }
+    }
+
     /// Text aligned to the start of its line: right to left, to the right. Left to right it keeps
     /// the alignment it inherits, which starts at the left, as `text-align: start` does on the
     /// web; GPUI has no alignment that follows a direction.

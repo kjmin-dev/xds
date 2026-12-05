@@ -192,8 +192,10 @@ export {
 } from "./menu.ts";
 export {
   type NumberFieldBaseProps,
-  numberFieldMachineProps,
   numberFieldAria,
+  numberFieldMachineProps,
+  onNumberFieldFormReset,
+  syncNumberFieldInputs,
 } from "./number-field.ts";
 export { keepListKeys, pageTarget } from "./page-keys.ts";
 export {
@@ -206,11 +208,15 @@ export {
 } from "./pagination.ts";
 export { classes, rootPart } from "./parts.ts";
 export {
+  deletePinSlot,
+  hasPinHole,
+  onPinInputFormReset,
   type PinInputBaseProps,
+  pinInputKeyDown,
   pinInputMachineProps,
   pinSlots,
   restoreInvalidPinCharacter,
-  pinInputKeyDown,
+  syncPinInputElements,
 } from "./pin-input.ts";
 export { POPOVER_PARTS, type PopoverBaseProps } from "./popover.ts";
 export {
@@ -263,9 +269,10 @@ export {
 } from "./slider.ts";
 export { type SpinnerBaseProps, type SpinnerSize, spinnerClass } from "./spinner.ts";
 export {
+  type StepItem,
+  stepDescribedBy,
   type StepsBaseProps,
   type StepsLayout,
-  type StepItem,
   stepsMachineProps,
 } from "./steps.ts";
 export {

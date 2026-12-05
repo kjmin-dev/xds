@@ -1355,10 +1355,12 @@ impl Dialog {
                             .flex_row_in(dir)
                             .items_center()
                             .justify_between()
+                            .gap(px(t.space.s2))
                     })
                     .child(
                         div()
                             .id((self.id.clone(), "title"))
+                            .when(side.is_some(), |title| title.flex_1().min_w_0())
                             .role(Role::Heading)
                             .aria_level(2)
                             .aria_label(self.title.clone())

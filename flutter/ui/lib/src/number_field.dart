@@ -37,19 +37,24 @@ class NumberField extends w.StatefulWidget {
 }
 
 class _NumberFieldState extends w.State<NumberField> {
+  late NumberFormat _formatter = _buildFormatter(widget.locale);
   late String draft = format(widget.value);
   double? source;
   double? committed;
-  NumberFormat get formatter =>
-      NumberFormat.decimalPattern(widget.locale.replaceAll('-', '_'))
+
+  static NumberFormat _buildFormatter(String locale) =>
+      NumberFormat.decimalPattern(locale.replaceAll('-', '_'))
         ..maximumFractionDigits = 15
         ..turnOffGrouping();
-  String format(double? value) => value == null ? '' : formatter.format(value);
+
+  String format(double? value) => value == null ? '' : _formatter.format(value);
   double? parse(String text) {
-    final symbols = formatter.symbols;
-    var normalized = text
-        .trim()
-        .replaceAll(symbols.GROUP_SEP, '')
+    final symbols = _formatter.symbols;
+    var normalized = text.trim().replaceAll(symbols.GROUP_SEP, '');
+    if (symbols.GROUP_SEP == '\u202F' || symbols.GROUP_SEP == '\u00A0') {
+      normalized = normalized.replaceAll(' ', '');
+    }
+    normalized = normalized
         .replaceAll(symbols.DECIMAL_SEP, '.')
         .replaceAll(symbols.MINUS_SIGN, '-');
     for (var digit = 0; digit < 10; digit++) {
@@ -63,7 +68,8 @@ class _NumberFieldState extends w.State<NumberField> {
       return null;
     }
     final value = double.tryParse(normalized);
-    return value != null && value.isFinite ? value : null;
+    if (value == null || !value.isFinite) return null;
+    return value == 0 ? 0.0 : value;
   }
 
   @override
@@ -76,8 +82,14 @@ class _NumberFieldState extends w.State<NumberField> {
   @override
   void didUpdateWidget(NumberField old) {
     super.didUpdateWidget(old);
-    if (widget.value != source || widget.locale != old.locale) {
+    if (widget.locale != old.locale) {
+      _formatter = _buildFormatter(widget.locale);
+    }
+    if (widget.value != source) {
       source = widget.value;
+      committed = widget.value;
+      draft = format(widget.value);
+    } else if (widget.locale != old.locale) {
       draft = format(widget.value);
     }
   }
@@ -87,6 +99,7 @@ class _NumberFieldState extends w.State<NumberField> {
       if (mounted && source != widget.value) {
         setState(() {
           source = widget.value;
+          committed = widget.value;
           draft = format(widget.value);
         });
       }

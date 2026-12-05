@@ -1,4 +1,4 @@
-import { classes, stepsMachineProps, type StepsBaseProps } from "@acme/ui-core";
+import { classes, stepDescribedBy, stepsMachineProps, type StepsBaseProps } from "@acme/ui-core";
 import { normalizeProps, useMachine } from "@zag-js/solid";
 import * as steps from "@zag-js/steps";
 import { createMemo, createUniqueId, For, Show } from "solid-js";
@@ -57,21 +57,28 @@ export function Steps(props: StepsProps) {
                   type="button"
                   class="acme-steps__trigger"
                   disabled={item.disabled}
+                  aria-describedby={stepDescribedBy(id, index(), item)}
+                  // oxlint-disable-next-line jsx-a11y/role-supports-aria-props -- marks an errored step trigger so screen readers announce its invalid state on focus
+                  aria-invalid={item.error !== undefined ? "true" : undefined}
                   onClick={() => api().setValue(item.value)}
                 >
                   {item.label}
                 </button>
               </Show>
               <Show when={item.completed}>
-                <span class="acme-steps__status">
+                <span id={`${id}-${index()}-status`} class="acme-steps__status">
                   {props.completedLabel ?? labels().stepCompleted}
                 </span>
               </Show>
               <Show when={item.description}>
-                <span class="acme-steps__description">{item.description}</span>
+                <span id={`${id}-${index()}-description`} class="acme-steps__description">
+                  {item.description}
+                </span>
               </Show>
               <Show when={item.error !== undefined}>
-                <span class="acme-steps__error">{item.error}</span>
+                <span id={`${id}-${index()}-error`} class="acme-steps__error">
+                  {item.error}
+                </span>
               </Show>
             </div>
           </li>

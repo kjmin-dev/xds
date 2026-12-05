@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { stepsMachineProps } from "./steps.ts";
+import { stepDescribedBy, stepsMachineProps } from "./steps.ts";
 test("step completion is explicit and duplicate or missing destinations are rejected", () => {
   const props = {
     label: "Flow",
@@ -25,5 +25,16 @@ test("step completion is explicit and duplicate or missing destinations are reje
         "horizontal",
       ),
     RangeError,
+  );
+  assert.equal(stepDescribedBy("s", 0, { value: "a", label: "A" }), undefined);
+  assert.equal(
+    stepDescribedBy("s", 1, {
+      value: "b",
+      label: "B",
+      completed: true,
+      description: "Details",
+      error: "Fix this",
+    }),
+    "s-1-status s-1-description s-1-error",
   );
 });

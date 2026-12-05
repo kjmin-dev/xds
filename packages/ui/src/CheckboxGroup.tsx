@@ -27,10 +27,11 @@ export function CheckboxGroup<Value extends string = string>(props: CheckboxGrou
   const root = useRef<HTMLFieldSetElement>(null);
   useFormReset(root, controlled, reset);
   useEffect(() => {
+    if (!controlled) return;
     // Native form reset must not replace a controlled owner's current selection.
     for (const input of root.current?.querySelectorAll("input") ?? [])
       input.defaultChecked = input.checked;
-  }, [values]);
+  }, [controlled, values, options]);
   const id = useId();
   const help = error ?? description;
   return (

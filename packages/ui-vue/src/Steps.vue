@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { stepsMachineProps, type StepsBaseProps } from "@acme/ui-core";
+import { stepDescribedBy, stepsMachineProps, type StepsBaseProps } from "@acme/ui-core";
 import * as steps from "@zag-js/steps";
 import { normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, getCurrentInstance, useId } from "vue";
@@ -11,7 +11,7 @@ export type StepsProps = StepsBaseProps;
 const props = defineProps<StepsProps>();
 const emit = defineEmits<{ "update:value": [value: string] }>();
 const instance = getCurrentInstance();
-const interactive = computed(() => Boolean(instance?.vnode.props?.["onUpdate:value"]));
+const interactive = () => Boolean(instance?.vnode.props?.["onUpdate:value"]);
 const defaults = useDefaults("Steps", () => ({ layout: props.layout }), { layout: "horizontal" });
 const labels = useLabels();
 const id = useId();
@@ -47,19 +47,31 @@ const api = computed(() => steps.connect(service, normalizeProps));
       >
       <div class="acme-steps__words">
         <button
-          v-if="interactive"
+          v-if="interactive()"
           type="button"
           class="acme-steps__trigger"
           :disabled="item.disabled"
+          :aria-describedby="stepDescribedBy(id, index, item)"
+          :aria-invalid="item.error !== undefined ? 'true' : undefined"
           @click="api.setValue(item.value)"
         >
           {{ item.label }}</button
         ><span v-else class="acme-steps__label">{{ item.label }}</span>
-        <span v-if="item.completed" class="acme-steps__status">{{
+        <span v-if="item.completed" :id="`${id}-${index}-status`" class="acme-steps__status">{{
           completedLabel ?? labels.stepCompleted
         }}</span>
-        <span v-if="item.description" class="acme-steps__description">{{ item.description }}</span>
-        <span v-if="item.error !== undefined" class="acme-steps__error">{{ item.error }}</span>
+        <span
+          v-if="item.description"
+          :id="`${id}-${index}-description`"
+          class="acme-steps__description"
+          >{{ item.description }}</span
+        >
+        <span
+          v-if="item.error !== undefined"
+          :id="`${id}-${index}-error`"
+          class="acme-steps__error"
+          >{{ item.error }}</span
+        >
       </div>
     </li>
   </ol>

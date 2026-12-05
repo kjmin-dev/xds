@@ -36,6 +36,12 @@
     border-color: var(--acme-color-border-focus);
     font-weight: var(--acme-typography-label-weight);
   }
+  .acme-steps__item[data-invalid] .acme-steps__indicator {
+    border-color: var(--acme-color-status-danger);
+    background: var(--acme-color-status-danger-subtle);
+    color: var(--acme-color-status-danger);
+    font-weight: var(--acme-typography-label-weight);
+  }
   .acme-steps__words {
     display: flex;
     flex-direction: column;

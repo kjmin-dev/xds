@@ -415,7 +415,10 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ...["text.primary", "text.secondary", "status.danger", "button.ghost.text"].flatMap((text) =>
       on(text, SURFACES, TEXT),
     ),
-    ...["border.strong", "border.focus"].flatMap((border) => on(border, SURFACES, PART)),
+    ...on("status.danger", ["status.danger-subtle"], TEXT),
+    ...["border.strong", "border.focus", "status.danger"].flatMap((border) =>
+      on(border, SURFACES, PART),
+    ),
   ],
   switch: [
     ...on("switch.track", SURFACES, PART),

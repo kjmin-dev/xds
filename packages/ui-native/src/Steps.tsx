@@ -1,9 +1,9 @@
-import { Pressable, type StyleProp, View, type ViewStyle } from "react-native";
+import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { useDefaults } from "./defaults.ts";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./labels.ts";
 import { PartText } from "./Text.tsx";
-import { useColors, useControl, useTheme } from "./theme.ts";
+import { themed, useColors, useTheme } from "./theme.ts";
 export type StepsLayout = "horizontal" | "vertical";
 export type StepItem = {
   value: string;
@@ -39,90 +39,134 @@ export function Steps({
   const defaults = useDefaults("Steps");
   const labels = useLabels();
   const layout = givenLayout ?? defaults.layout ?? "horizontal";
+  const styles = useStyles();
   const theme = useTheme();
   const colors = useColors();
-  const control = useControl();
   return (
     <View
       role="list"
       aria-label={label}
-      style={[
-        {
-          flexDirection: layout === "horizontal" ? "row" : "column",
-          flexWrap: "wrap",
-          gap: theme.space[4],
-        },
-        style,
-      ]}
+      style={[styles.list, layout === "horizontal" ? styles.horizontal : styles.vertical, style]}
     >
-      {steps.map((item, index) => (
-        <View
-          key={item.value}
-          role="listitem"
-          style={{ flexDirection: "row", gap: theme.space[2], flexShrink: 1 }}
-        >
-          <View
-            aria-hidden
-            style={{
-              width: control.controlMd,
-              height: control.controlMd,
-              borderRadius: theme.radius.full,
-              borderWidth:
-                value === item.value ? theme.border.width.thick : theme.border.width.thin,
-              borderColor: value === item.value ? colors.borderFocus : colors.borderStrong,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            {item.completed && item.error === undefined ? (
-              <Icon name="check" size="sm" color={colors.textPrimary} />
-            ) : (
-              <PartText variant="body" tone="primary">
-                {item.error !== undefined ? "!" : index + 1}
-              </PartText>
-            )}
-          </View>
-          <View style={{ flexShrink: 1, gap: theme.space[1] }}>
+      {steps.map((item, index) => {
+        const current = value === item.value;
+        const completed = Boolean(item.completed && item.error === undefined);
+        const headerContent = (
+          <>
+            <View
+              aria-hidden
+              style={[
+                styles.badge,
+                {
+                  borderWidth: current ? theme.border.width.thick : theme.border.width.thin,
+                  borderColor: current ? colors.borderFocus : colors.borderStrong,
+                },
+              ]}
+            >
+              {completed ? (
+                <Icon name="check" size="sm" color={colors.textPrimary} />
+              ) : (
+                <PartText variant="body" tone="primary">
+                  {item.error !== undefined ? "!" : index + 1}
+                </PartText>
+              )}
+            </View>
+            <PartText
+              variant="label"
+              tone={item.disabled ? "secondary" : "primary"}
+              style={styles.label}
+            >
+              {item.label}
+            </PartText>
+          </>
+        );
+        return (
+          <View key={item.value} role="listitem" style={styles.item}>
             {onChange ? (
               <Pressable
                 role="button"
-                aria-current={value === item.value ? "step" : undefined}
+                aria-selected={current}
                 aria-disabled={item.disabled}
                 disabled={item.disabled}
                 onPress={() => onChange(item.value)}
-                style={{ minHeight: control.targetMin, justifyContent: "center" }}
+                style={styles.headerInteractive}
               >
-                <PartText variant="label" tone={item.disabled ? "secondary" : "primary"}>
-                  {item.label}
-                </PartText>
+                {headerContent}
               </Pressable>
             ) : (
-              <PartText
-                variant="label"
-                tone="primary"
-                aria-current={value === item.value ? "step" : undefined}
-              >
-                {item.label}
-              </PartText>
+              <View accessible aria-selected={current} style={styles.header}>
+                {headerContent}
+              </View>
             )}
-            {item.completed && (
-              <PartText variant="detail" tone="secondary">
-                {completedLabel ?? labels.stepCompleted}
-              </PartText>
-            )}
-            {item.description && (
-              <PartText variant="detail" tone="secondary">
-                {item.description}
-              </PartText>
-            )}
-            {item.error !== undefined && (
-              <PartText variant="detail" tone="danger">
-                {item.error}
-              </PartText>
+            {(completed || item.description || item.error !== undefined) && (
+              <View style={styles.details}>
+                {completed && (
+                  <PartText variant="detail" tone="secondary">
+                    {completedLabel ?? labels.stepCompleted}
+                  </PartText>
+                )}
+                {item.description && (
+                  <PartText variant="detail" tone="secondary">
+                    {item.description}
+                  </PartText>
+                )}
+                {item.error !== undefined && (
+                  <PartText variant="detail" tone="danger">
+                    {item.error}
+                  </PartText>
+                )}
+              </View>
             )}
           </View>
-        </View>
-      ))}
+        );
+      })}
     </View>
   );
 }
+
+const useStyles = themed(({ radius, size, space }) => {
+  const control = size.touch;
+  return StyleSheet.create({
+    list: {
+      gap: space[4],
+    },
+    horizontal: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+    },
+    vertical: {
+      flexDirection: "column",
+      flexWrap: "nowrap",
+    },
+    item: {
+      flexShrink: 1,
+      gap: space[1],
+    },
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space[2],
+    },
+    headerInteractive: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space[2],
+      minWidth: control.targetMin,
+      minHeight: control.targetMin,
+    },
+    badge: {
+      width: control.controlMd,
+      height: control.controlMd,
+      borderRadius: radius.full,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    label: {
+      flexShrink: 1,
+    },
+    details: {
+      paddingStart: control.controlMd + space[2],
+      gap: space[1],
+    },
+  });
+});

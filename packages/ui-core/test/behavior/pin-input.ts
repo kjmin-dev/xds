@@ -42,6 +42,22 @@ export function describePinInput(mount: Mount) {
       await expect
         .element(page.getByRole("status", { name: "Code value" }))
         .toHaveTextContent("0923");
+      // Form reset must not clear a controlled PinInput's visible or hidden inputs.
+      await page.getByRole("button", { name: "Reset" }).click();
+      await expect.element(first).toHaveValue("0");
+      await expect.element(page.getByRole("textbox", { name: "Digit 4 of 4" })).toHaveValue("3");
+      expect(new FormData(document.getElementById("pin-form") as HTMLFormElement).get("code")).toBe(
+        "0923",
+      );
+      // Deleting two middle cells keeps the trailing digit reachable and editable.
+      await second.click();
+      await userEvent.keyboard("{Backspace}");
+      const third = page.getByRole("textbox", { name: "Digit 3 of 4" });
+      await third.click();
+      await userEvent.keyboard("{Backspace}");
+      await expect.element(third).toHaveValue("3");
+      await third.click();
+      await expect.element(third).toHaveFocus();
     });
   });
 }

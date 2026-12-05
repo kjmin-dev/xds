@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { type StyleProp, type ViewStyle } from "react-native";
+import { useState } from "react";
+import { Platform, type StyleProp, type ViewStyle } from "react-native";
 import { EntryField } from "./entry-field.tsx";
 import { IconButton } from "./IconButton.tsx";
 import { useLabels } from "./labels.ts";
@@ -52,29 +52,34 @@ export function NumberField({
       : new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 15 }).format(
           next,
         );
-  const [draft, setDraft] = useState({ source: value, locale, text: format(value) });
-  if (!Object.is(draft.source, value) || draft.locale !== locale)
-    setDraft({ source: value, locale, text: format(value) });
+  const [draft, setDraft] = useState({
+    source: value,
+    committed: value,
+    locale,
+    text: format(value),
+  });
+  if (!Object.is(draft.source, value) || draft.locale !== locale) {
+    setDraft({
+      source: value,
+      committed: Object.is(draft.source, value) ? draft.committed : value,
+      locale,
+      text: format(value),
+    });
+  }
   const labels = useLabels();
-  const committedRef = useRef(value);
-  const notifyCommit = (next: number | null) => {
-    if (Object.is(committedRef.current, next)) return;
-    committedRef.current = next;
-    onCommit?.(next);
-  };
   const commit = () => {
     const parsed = parseNumberField(draft.text, locale);
     const current = parsed === undefined ? value : parsed;
     const next = current === null ? null : Math.max(min, Math.min(max, current));
-    setDraft({ source: next, locale, text: format(next) });
+    setDraft({ source: next, committed: next, locale, text: format(next) });
     if (!Object.is(next, value)) onChange(next);
-    notifyCommit(next);
+    if (!Object.is(draft.committed, next)) onCommit?.(next);
   };
   const move = (direction: number) => {
     const next = stepNumberField(value, direction, step, min, max);
-    setDraft({ source: next, locale, text: format(next) });
+    setDraft({ source: next, committed: next, locale, text: format(next) });
     if (!Object.is(next, value)) onChange(next);
-    notifyCommit(next);
+    if (!Object.is(draft.committed, next)) onCommit?.(next);
   };
   return (
     <EntryField
@@ -84,11 +89,16 @@ export function NumberField({
       error={error}
       disabled={disabled}
       style={style}
-      keyboardType={min < 0 ? "numbers-and-punctuation" : "decimal-pad"}
+      keyboardType={Platform.OS === "ios" && min < 0 ? "numbers-and-punctuation" : "decimal-pad"}
       autoCorrect={false}
       onChangeText={(text) => {
         const next = parseNumberField(text, locale);
-        setDraft({ source: next === undefined ? value : next, locale, text });
+        setDraft({
+          source: next === undefined ? value : next,
+          committed: draft.committed,
+          locale,
+          text,
+        });
         if (next !== undefined && !Object.is(next, value)) onChange(next);
       }}
       onBlur={commit}

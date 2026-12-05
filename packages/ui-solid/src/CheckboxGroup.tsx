@@ -7,6 +7,7 @@ import {
 } from "@acme/ui-core";
 import { createUniqueId, For, Show } from "solid-js";
 import { createControllable, resetWithForm } from "./controllable.ts";
+import { keepChecked } from "./controlled.ts";
 import { type RootProps, rootAttributes } from "./root.ts";
 export type { CheckboxOption } from "@acme/ui-core";
 export type CheckboxGroupProps<Value extends string = string> = CheckboxGroupBaseProps<Value> &
@@ -45,7 +46,10 @@ export function CheckboxGroup<Value extends string = string>(props: CheckboxGrou
                 name={props.name}
                 value={option.value}
                 checked={state.value().includes(option.value)}
-                defaultChecked={state.value().includes(option.value)}
+                defaultChecked={(controlled()
+                  ? state.value()
+                  : (props.defaultValues ?? [])
+                ).includes(option.value)}
                 disabled={props.disabled || option.disabled}
                 aria-labelledby={`${id}-${index()}`}
                 aria-describedby={checkboxGroupDescription(id, index(), option.description, help())}
@@ -59,7 +63,7 @@ export function CheckboxGroup<Value extends string = string>(props: CheckboxGrou
                       event.currentTarget.checked,
                     ),
                   );
-                  event.currentTarget.checked = state.value().includes(option.value);
+                  keepChecked(event.currentTarget, () => state.value().includes(option.value));
                 }}
               />
               <span class="acme-checkbox-group__box" aria-hidden="true">

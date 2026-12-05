@@ -809,7 +809,95 @@ fn check_full_preview(harness: &mut Harness) {
         "Collapsed sidebar item duplicated label into description"
     );
 
-    // 5. Every Status/Alert live region must set live != Off AND both label & value (for macOS).
+    // 5. CheckboxGroup, NumberField, PinInput, and Steps AccessKit semantics.
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::Group
+            && n.label().as_deref() == Some("Updates")
+            && n.description().as_deref() == Some("Choose your channels.")),
+        "CheckboxGroup must expose Role::Group with label and description"
+    );
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::Group
+            && n.label().as_deref() == Some("Required choices")
+            && n.description().as_deref() == Some("Choose at least one channel.")
+            && n.data().invalid() == Some(accesskit::Invalid::True)),
+        "Errored CheckboxGroup must expose invalid state and error description"
+    );
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::Alert
+            && n.live() == accesskit::Live::Assertive
+            && n.label().as_deref() == Some("Choose at least one channel.")
+            && n.value().as_deref() == Some("Choose at least one channel.")),
+        "CheckboxGroup error must be an assertive Alert live region"
+    );
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::Group
+            && n.label().as_deref() == Some("Managed choices")
+            && n.is_disabled()),
+        "Disabled CheckboxGroup must expose disabled state"
+    );
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::CheckBox
+            && n.label().as_deref() == Some("Email")
+            && n.description().as_deref() == Some("Weekly summary")),
+        "CheckboxGroup option must expose option description on its CheckBox"
+    );
+    assert!(
+        nodes
+            .iter()
+            .any(|n| n.role() == accesskit::Role::TextInput
+                && n.label().as_deref() == Some("Quantity")),
+        "NumberField must expose named TextInput"
+    );
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::TextInput
+            && n.label().as_deref() == Some("Adjustment")),
+        "Errored NumberField must expose named TextInput"
+    );
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::Alert
+            && n.live() == accesskit::Live::Assertive
+            && n.label().as_deref() == Some("Review this adjustment.")
+            && n.value().as_deref() == Some("Review this adjustment.")),
+        "NumberField error must be an assertive Alert live region"
+    );
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::TextInput
+            && n.label().as_deref() == Some("Verification code")),
+        "PinInput must expose named TextInput"
+    );
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::Alert
+            && n.live() == accesskit::Live::Assertive
+            && n.label().as_deref() == Some("This code has expired.")
+            && n.value().as_deref() == Some("This code has expired.")),
+        "PinInput error must be an assertive Alert live region"
+    );
+    assert!(
+        nodes
+            .iter()
+            .any(|n| n.role() == accesskit::Role::List && n.label().as_deref() == Some("Checkout")),
+        "Steps must expose named Role::List"
+    );
+    assert!(
+        nodes
+            .iter()
+            .any(|n| n.role() == accesskit::Role::ListItem && n.is_selected() == Some(true)),
+        "Steps current item must expose aria_selected"
+    );
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::ListItem
+            && n.data().invalid() == Some(accesskit::Invalid::True)),
+        "Errored Steps item must expose invalid state"
+    );
+    assert!(
+        nodes
+            .iter()
+            .any(|n| n.role() == accesskit::Role::ListItem && n.is_disabled()),
+        "Disabled Steps item must expose disabled state"
+    );
+
+    // 6. Every Status/Alert live region must set live != Off AND both label & value (for macOS).
     let live_nodes: Vec<_> = nodes
         .iter()
         .filter(|n| matches!(n.role(), accesskit::Role::Status | accesskit::Role::Alert))

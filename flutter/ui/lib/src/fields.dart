@@ -358,6 +358,7 @@ class _InputState extends w.State<FieldInput>
             autofillHints: widget.autofillHints,
             obscureText: widget.obscureText,
             autocorrect: widget.autocorrect,
+            enableSuggestions: widget.autocorrect && !widget.obscureText,
             textInputAction: widget.search
                 ? TextInputAction.search
                 : widget.rows > 1

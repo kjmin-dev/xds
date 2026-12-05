@@ -84,6 +84,54 @@ void main() {
     await tester.pump();
     expect(value, isNull);
   });
+  testWidgets(
+    'number input syncs committed on external reset, strips fr-FR spaces and normalizes -0',
+    (tester) async {
+      double? value = 5;
+      final commits = <double?>[];
+      late StateSetter rebuild;
+      await tester.pumpWidget(
+        screen(
+          StatefulBuilder(
+            builder: (_, setState) {
+              rebuild = setState;
+              return ui.NumberField(
+                label: 'Amount',
+                value: value,
+                onChanged: (next) => setState(() => value = next),
+                onCommit: commits.add,
+                locale: 'fr-FR',
+              );
+            },
+          ),
+        ),
+      );
+      await tester.enterText(find.byType(EditableText), '1 234,5');
+      await tester.pump();
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(value, 1234.5);
+      expect(commits, [1234.5]);
+      // External reset should update committed so committing 1234.5 again fires onCommit.
+      rebuild(() => value = 0);
+      await tester.pump();
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+        '0',
+      );
+      await tester.enterText(find.byType(EditableText), '1 234,5');
+      await tester.pump();
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(commits, [1234.5, 1234.5]);
+      await tester.enterText(find.byType(EditableText), '-0');
+      await tester.pump();
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(value, 0.0);
+      expect(value!.isNegative, isFalse);
+    },
+  );
   testWidgets('a controlled number owner can reject a change', (tester) async {
     await tester.pumpWidget(
       screen(ui.NumberField(label: 'Fixed', value: 2, onChanged: (_) {})),
@@ -144,6 +192,10 @@ void main() {
         ),
       );
       expect(find.text('Completed'), findsOneWidget);
+      await tester.tap(find.text('2'));
+      await tester.pump();
+      expect(requested, 'b');
+      requested = null;
       await tester.tap(find.text('Delivery'));
       await tester.pump();
       expect(requested, 'b');
@@ -152,4 +204,26 @@ void main() {
       expect(requested, 'b');
     },
   );
+  testWidgets('steps suppress completed label when step has an error', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      screen(
+        const ui.Steps(
+          label: 'Flow',
+          steps: [
+            ui.StepItem(
+              value: 'a',
+              label: 'Payment',
+              completed: true,
+              error: 'Declined',
+            ),
+          ],
+          value: 'a',
+        ),
+      ),
+    );
+    expect(find.text('Completed'), findsNothing);
+    expect(find.text('Declined'), findsOneWidget);
+  });
 }

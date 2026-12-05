@@ -6,7 +6,7 @@
 </script>
 
 <script lang="ts">
-  import { classes, rootAttributes, stepsMachineProps } from "@acme/ui-core";
+  import { classes, rootAttributes, stepDescribedBy, stepsMachineProps } from "@acme/ui-core";
   import * as steps from "@zag-js/steps";
   import { normalizeProps, useMachine } from "@zag-js/svelte";
   import { useDefaults } from "./defaults.svelte.ts";
@@ -48,17 +48,24 @@
           />{:else}{item.error !== undefined ? "!" : index + 1}{/if}</span
       >
       <div class="acme-steps__words">
-        {#if onChange}<button
+        {#if onChange}<!-- svelte-ignore a11y_role_supports_aria_props_implicit --><button
             type="button"
             class="acme-steps__trigger"
             disabled={item.disabled}
+            aria-describedby={stepDescribedBy(id, index, item)}
+            aria-invalid={item.error !== undefined ? "true" : undefined}
             onclick={() => api.setValue(item.value)}>{item.label}</button
           >{:else}<span class="acme-steps__label">{item.label}</span>{/if}
-        {#if item.completed}<span class="acme-steps__status"
+        {#if item.completed}<span id={`${id}-${index}-status`} class="acme-steps__status"
             >{rest.completedLabel ?? labels().stepCompleted}</span
           >{/if}
-        {#if item.description}<span class="acme-steps__description">{item.description}</span>{/if}
-        {#if item.error !== undefined}<span class="acme-steps__error">{item.error}</span>{/if}
+        {#if item.description}<span
+            id={`${id}-${index}-description`}
+            class="acme-steps__description">{item.description}</span
+          >{/if}
+        {#if item.error !== undefined}<span id={`${id}-${index}-error`} class="acme-steps__error"
+            >{item.error}</span
+          >{/if}
       </div>
     </li>{/each}
 </ol>

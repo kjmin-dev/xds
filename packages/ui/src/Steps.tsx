@@ -1,4 +1,10 @@
-import { classes, rootAttributes, stepsMachineProps, type StepsBaseProps } from "@acme/ui-core";
+import {
+  classes,
+  rootAttributes,
+  stepDescribedBy,
+  stepsMachineProps,
+  type StepsBaseProps,
+} from "@acme/ui-core";
 import { normalizeProps, useMachine } from "@zag-js/react";
 import * as steps from "@zag-js/steps";
 import { useId } from "react";
@@ -9,12 +15,13 @@ import type { RootProps } from "./root.ts";
 export type { StepItem, StepsLayout } from "@acme/ui-core";
 export type StepsProps = StepsBaseProps & RootProps & { onChange?: (value: string) => void };
 export function Steps(props: StepsProps) {
+  const id = useId();
   const defaults = useDefaults("Steps");
   const labels = useLabels();
   const layout = props.layout ?? defaults.layout ?? "horizontal";
   const service = useMachine(steps.machine, {
     ...stepsMachineProps(props, layout),
-    id: useId(),
+    id,
     onValueChange: (details) => {
       if (details.value !== null && details.value !== steps.COMPLETE)
         props.onChange?.(details.value);
@@ -53,6 +60,9 @@ export function Steps(props: StepsProps) {
                 type="button"
                 className="acme-steps__trigger"
                 disabled={item.disabled}
+                aria-describedby={stepDescribedBy(id, index, item)}
+                // oxlint-disable-next-line jsx-a11y/role-supports-aria-props -- marks an errored step trigger so screen readers announce its invalid state on focus
+                aria-invalid={item.error !== undefined ? "true" : undefined}
                 onClick={() => api.setValue(item.value)}
               >
                 {item.label}
@@ -61,14 +71,20 @@ export function Steps(props: StepsProps) {
               <span className="acme-steps__label">{item.label}</span>
             )}
             {item.completed && (
-              <span className="acme-steps__status">
+              <span id={`${id}-${index}-status`} className="acme-steps__status">
                 {props.completedLabel ?? labels.stepCompleted}
               </span>
             )}
             {item.description && (
-              <span className="acme-steps__description">{item.description}</span>
+              <span id={`${id}-${index}-description`} className="acme-steps__description">
+                {item.description}
+              </span>
             )}
-            {item.error !== undefined && <span className="acme-steps__error">{item.error}</span>}
+            {item.error !== undefined && (
+              <span id={`${id}-${index}-error`} className="acme-steps__error">
+                {item.error}
+              </span>
+            )}
           </div>
         </li>
       ))}

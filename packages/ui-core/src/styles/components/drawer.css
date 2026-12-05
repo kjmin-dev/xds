@@ -127,7 +127,9 @@
     justify-content: flex-start;
   }
   .acme-drawer__title {
-    padding-inline-end: var(--acme-size-control-md);
+    padding-inline-end: calc(
+      max(var(--acme-size-control-md), var(--acme-size-target-min)) + var(--acme-space-2)
+    );
   }
   .acme-drawer__close {
     position: absolute;

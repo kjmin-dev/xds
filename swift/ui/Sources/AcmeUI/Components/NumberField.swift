@@ -58,17 +58,32 @@ public struct AcmeNumberField: View {
     }
     static func parse(_ text: String, locale: String) -> Double? {
         let formatter = formatter(locale)
-        let normalized = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: formatter.groupingSeparator, with: "")
+        var normalized = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let group = formatter.groupingSeparator, !group.isEmpty {
+            normalized = normalized.replacingOccurrences(of: group, with: "")
+            if group == "\u{202F}" || group == "\u{00A0}" {
+                normalized = normalized.replacingOccurrences(of: " ", with: "")
+            }
+        }
+        normalized = normalized
             .replacingOccurrences(of: formatter.decimalSeparator, with: ".")
             .replacingOccurrences(of: formatter.minusSign, with: "-")
+        let zeroText = formatter.zeroSymbol ?? formatter.string(from: 0)
+        if let zeroScalar = zeroText?.unicodeScalars.first, zeroScalar != "0" {
+            for digit in 0..<10 {
+                if let localized = UnicodeScalar(zeroScalar.value + UInt32(digit)) {
+                    normalized = normalized.replacingOccurrences(
+                        of: String(localized), with: String(digit))
+                }
+            }
+        }
         guard
             normalized.range(
                 of: "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$", options: .regularExpression)
                 != nil,
             let value = Double(normalized), value.isFinite
         else { return nil }
-        return value
+        return value == 0 ? 0 : value
     }
     private var text: Binding<String> {
         Binding(
@@ -90,10 +105,16 @@ public struct AcmeNumberField: View {
             onCommit?(next)
         }
     }
+    static func resolveCommit(
+        _ text: String, fallback: Double?, min: Double?, max: Double?, locale: String
+    ) -> Double? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let current = trimmed.isEmpty ? nil : parse(trimmed, locale: locale) ?? fallback
+        return current.map { Swift.max(min ?? -.infinity, Swift.min(max ?? .infinity, $0)) }
+    }
     private func commit() {
-        let current =
-            text.wrappedValue.isEmpty ? nil : Self.parse(text.wrappedValue, locale: locale) ?? value
-        let next = current.map { Swift.max(min ?? -.infinity, Swift.min(max ?? .infinity, $0)) }
+        let next = Self.resolveCommit(
+            text.wrappedValue, fallback: value, min: min, max: max, locale: locale)
         source = next
         draft = Self.format(next, locale: locale)
         value = next
@@ -129,6 +150,13 @@ public struct AcmeNumberField: View {
                 ) { move(1) }
             }
         )
+        .onChange(of: value) { _, next in
+            if next != source {
+                source = next
+                draft = Self.format(next, locale: locale)
+                committed = next
+            }
+        }
         .onChange(of: locale) { _, next in
             draft = Self.format(value, locale: next)
             source = value

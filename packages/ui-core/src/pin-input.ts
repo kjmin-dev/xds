@@ -50,7 +50,76 @@ export function pinInputMachineProps(
   };
 }
 
-/** Cell deletion keeps later positions stable; the machine's default compacts them. */
+/** Whether `slots` has an empty cell before a later filled cell. */
+export function hasPinHole(slots: readonly string[]): boolean {
+  const lastFilled = slots.findLastIndex(Boolean);
+  for (let index = 0; index < lastFilled; index++) {
+    if (!slots[index]) return true;
+  }
+  return false;
+}
+
+/**
+ * Clears one cell while keeping later positions stable whenever every remaining filled cell stays
+ * reachable under Zag's `focusedIndex <= filledValueLength` clamp. Opening a second empty gap
+ * before a trailing character compacts the cleared slot out so trailing cells stay reachable.
+ */
+export function deletePinSlot(value: readonly string[], target: number): string[] {
+  const cleared = value.map((cell, index) => (index === target ? "" : cell));
+  const lastFilled = cleared.findLastIndex(Boolean);
+  const filledCount = cleared.filter(Boolean).length;
+  if (lastFilled > filledCount) {
+    return [...value.slice(0, target), ...value.slice(target + 1), ""];
+  }
+  return cleared;
+}
+
+/** Restores visible cell inputs and the hidden input to `slots` after a native form reset. */
+export function syncPinInputElements(
+  element: Element | null | undefined,
+  slots: readonly string[],
+): void {
+  if (!element) return;
+  const inputs = element.querySelectorAll<HTMLInputElement>('input[data-part="input"]');
+  inputs.forEach((input, index) => {
+    const next = slots[index] ?? "";
+    if (input.value !== next) input.value = next;
+  });
+  const hidden = element.querySelector<HTMLInputElement>('input[aria-hidden="true"]');
+  const joined = slots.join("");
+  if (hidden && hidden.value !== joined) hidden.value = joined;
+}
+
+/** Keeps controlled PinInput DOM inputs in sync and resets uncontrolled state on form reset. */
+export function onPinInputFormReset(
+  element: Element | null | undefined,
+  options: {
+    controlled: () => boolean;
+    slots: () => readonly string[];
+    reset: () => readonly string[];
+  },
+): () => void {
+  const form = element?.closest("form");
+  if (!form) return () => {};
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const listener = () => {
+    timer = setTimeout(() => {
+      if (options.controlled()) {
+        syncPinInputElements(element, options.slots());
+      } else {
+        const initial = options.reset();
+        queueMicrotask(() => syncPinInputElements(element, initial));
+      }
+    });
+  };
+  form.addEventListener("reset", listener);
+  return () => {
+    form.removeEventListener("reset", listener);
+    clearTimeout(timer);
+  };
+}
+
+/** Cell deletion keeps later positions stable while every trailing cell remains reachable. */
 export function pinInputKeyDown(
   event: {
     key: string;
@@ -64,7 +133,7 @@ export function pinInputKeyDown(
   },
   index: number,
   value: readonly string[],
-  setValueAtIndex: (index: number, value: string) => void,
+  setValue: (value: string[]) => void,
 ): void {
   if (
     event.isComposing ||
@@ -77,7 +146,7 @@ export function pinInputKeyDown(
     return;
   event.preventDefault();
   const target = event.key === "Backspace" && !value[index] ? Math.max(0, index - 1) : index;
-  setValueAtIndex(target, "");
+  setValue(deletePinSlot(value, target));
   if (event.key === "Backspace") {
     const input = event.currentTarget as HTMLInputElement;
     const inputs = input.parentElement?.querySelectorAll<HTMLInputElement>("input");

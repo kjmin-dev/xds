@@ -3,12 +3,14 @@ import {
   isControlled,
   numberFieldAria,
   numberFieldMachineProps,
+  onNumberFieldFormReset,
+  syncNumberFieldInputs,
   type NumberFieldBaseProps,
 } from "@acme/ui-core";
 import * as numberInput from "@zag-js/number-input";
 import { normalizeProps, useMachine } from "@zag-js/solid";
-import { createMemo, createUniqueId, Show } from "solid-js";
-import { createControllable, resetWithForm } from "./controllable.ts";
+import { createEffect, createMemo, createUniqueId, Show, untrack } from "solid-js";
+import { createControllable } from "./controllable.ts";
 import { useLabels } from "./Labels.tsx";
 import { type RootProps, rootAttributes, withStyle } from "./root.ts";
 export type NumberFieldProps = NumberFieldBaseProps &
@@ -26,17 +28,32 @@ export function NumberField(props: NumberFieldProps) {
     onChange: (next) => props.onChange?.(next),
   });
   let rootElement: HTMLDivElement | undefined;
-  resetWithForm(() => rootElement, controlled, state.reset);
+  let resetting = false;
   const labels = useLabels();
   const service = useMachine(numberInput.machine, () => ({
     ...numberFieldMachineProps(props, labels()),
     id,
     ids: { root: props.id },
     value: state.value(),
-    onValueChange: (details) => state.set(details.value),
+    onValueChange: (details) => {
+      if (!resetting) state.set(details.value);
+    },
     onValueCommit: (details) => props.onCommit?.(details.value),
   }));
   const api = createMemo(() => numberInput.connect(service, normalizeProps));
+  createEffect(controlled, () =>
+    onNumberFieldFormReset(rootElement, {
+      controlled: () => untrack(controlled),
+      onResetting: (next) => {
+        resetting = next;
+      },
+      reset: state.reset,
+      sync: () => {
+        const current = untrack(api);
+        syncNumberFieldInputs(rootElement, current.value, current.formattedValue);
+      },
+    }),
+  );
   const root = withStyle(
     () => api().getRootProps(),
     () => props.style,

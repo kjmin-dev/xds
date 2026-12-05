@@ -48,7 +48,7 @@
     font-size: var(--acme-typography-body-size);
     touch-action: manipulation;
   }
-  .acme-number-field__button:hover {
+  .acme-number-field__button:hover:not(:disabled) {
     background: var(--acme-color-button-ghost-background-hover);
   }
   .acme-number-field__button:disabled,
@@ -64,5 +64,11 @@
   }
   .acme-number-field__error {
     color: var(--acme-color-status-danger);
+  }
+  @media (forced-colors: active) {
+    .acme-number-field__control:focus-within {
+      outline: var(--acme-focus-width) solid Highlight;
+      outline-offset: var(--acme-focus-offset);
+    }
   }
 }

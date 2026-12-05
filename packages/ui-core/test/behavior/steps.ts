@@ -20,6 +20,12 @@ export function describeSteps(mount: Mount) {
       ).toBeNull();
       expect(flow.element().textContent).toContain("Completed");
       expect(flow.element().textContent).toContain("Choose an address");
+      await expect
+        .element(flow.getByRole("button", { name: "Account" }))
+        .toHaveAccessibleDescription("Completed");
+      const delivery = flow.getByRole("button", { name: "Delivery" });
+      await expect.element(delivery).toHaveAccessibleDescription("Choose an address");
+      await expect.element(delivery).toHaveAttribute("aria-invalid", "true");
     });
   });
 }

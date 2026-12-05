@@ -13,14 +13,23 @@ use gpui_kit::StatefulInteractiveElement as _;
 use gpui_kit::StyleRefinement;
 use gpui_kit::Styled;
 use gpui_kit::Window;
+use gpui_kit::accesskit;
 use gpui_kit::component::Disableable as _;
 use gpui_kit::div;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::px;
 
+use crate::DirectionalExt as _;
 use crate::TextTone;
 use crate::TextVariant;
+use crate::TypographyExt as _;
+use crate::a11y::NodeFlags;
+use crate::a11y::a11y_flags;
+use crate::a11y::a11y_live;
 use crate::checkbox;
+use crate::color;
+use crate::direction;
+use crate::palette;
 use crate::text;
 use crate::theme;
 
@@ -118,69 +127,113 @@ impl Styled for CheckboxGroup {
 
 impl RenderOnce for CheckboxGroup {
     fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let space = theme(cx).space;
+        let t = theme(cx);
+        let c = palette(cx);
+        let dir = direction(cx);
+        let space = t.space;
+        let disabled = self.disabled;
+        let invalid = self.error.is_some();
+        let help = self.error.clone().or_else(|| self.description.clone());
         let mut root = div()
             .id(self.id.clone())
             .role(Role::Group)
             .aria_label(self.label.clone())
+            .when_some(help, |root, help| root.aria_description(help))
             .flex()
             .flex_col()
+            .items_start_in(dir)
+            .text_start_in(dir)
             .gap(px(space.s2))
             .child(
-                text(self.label)
-                    .variant(TextVariant::Label)
-                    .tone(TextTone::Primary),
+                div()
+                    .typography(t.typography.label)
+                    .text_color(color(if disabled {
+                        c.text_disabled
+                    } else {
+                        c.text_primary
+                    }))
+                    .child(self.label),
             );
         for (index, option) in self.options.iter().enumerate() {
             let value = option.value.clone();
             let options = self.options.clone();
             let values = self.values.clone();
             let handler = self.on_values_change.clone();
-            let mut row = div().flex().flex_col().gap(px(space.s1)).child(
-                checkbox(
-                    (self.id.clone(), index.to_string()),
-                    self.values.contains(&option.value),
-                )
-                .label(option.label.clone())
-                .disabled(self.disabled || option.disabled)
-                .on_click(move |checked, window, cx| {
-                    let mut selected = values.clone();
-                    selected.retain(|item| item != &value);
-                    if *checked {
-                        selected.push(value.clone());
-                    }
-                    let mut next = Vec::new();
-                    for item in &options {
-                        if selected.contains(&item.value) && !next.contains(&item.value) {
-                            next.push(item.value.clone());
+            let option_disabled = disabled || option.disabled;
+            let mut row = div()
+                .flex()
+                .flex_col()
+                .items_start_in(dir)
+                .text_start_in(dir)
+                .gap(px(space.s1))
+                .child(
+                    checkbox(
+                        (self.id.clone(), index.to_string()),
+                        self.values.contains(&option.value),
+                    )
+                    .label(option.label.clone())
+                    .when_some(option.description.clone(), |cb, description| {
+                        cb.aria_description(description)
+                    })
+                    .disabled(option_disabled)
+                    .on_click(move |checked, window, cx| {
+                        let mut selected = values.clone();
+                        selected.retain(|item| item != &value);
+                        if *checked {
+                            selected.push(value.clone());
                         }
-                    }
-                    if let Some(handler) = &handler {
-                        handler(&next, window, cx);
-                    }
-                }),
-            );
+                        let mut next = Vec::new();
+                        for item in &options {
+                            if selected.contains(&item.value) && !next.contains(&item.value) {
+                                next.push(item.value.clone());
+                            }
+                        }
+                        if let Some(handler) = &handler {
+                            handler(&next, window, cx);
+                        }
+                    }),
+                );
             if let Some(description) = &option.description {
                 row = row.child(
-                    text(description.clone())
-                        .variant(TextVariant::Detail)
-                        .tone(TextTone::Secondary),
+                    div()
+                        .typography(t.typography.detail)
+                        .text_color(color(if option_disabled {
+                            c.text_disabled
+                        } else {
+                            c.text_secondary
+                        }))
+                        .child(description.clone()),
                 );
             }
             root = root.child(row);
         }
-        root = root.when_some(self.error.clone().or(self.description), |root, help| {
-            root.child(
-                text(help)
+        if let Some(error) = self.error {
+            root = root.child(a11y_live(
+                div()
+                    .id((self.id.clone(), "error"))
+                    .role(Role::Alert)
+                    .aria_label(error.clone())
+                    .aria_value(error.clone())
+                    .typography(t.typography.detail)
+                    .text_color(color(c.status_danger))
+                    .child(error),
+                accesskit::Live::Assertive,
+            ));
+        } else if let Some(description) = self.description {
+            root = root.child(
+                text(description)
                     .variant(TextVariant::Detail)
-                    .tone(if self.error.is_some() {
-                        TextTone::Danger
-                    } else {
-                        TextTone::Secondary
-                    }),
-            )
-        });
+                    .tone(TextTone::Secondary),
+            );
+        }
         root.style().refine(&self.style);
-        root
+        a11y_flags(
+            root,
+            NodeFlags {
+                disabled,
+                invalid,
+                ..NodeFlags::default()
+            },
+        )
     }
 }

@@ -12,6 +12,7 @@ export function pinInput() {
         length: 4,
         onComplete: (_, code) => ({ completed: code }),
       }),
+      ui.Button({ type: "reset" }, "Reset"),
     ),
     el("output", { "aria-label": "Code value" }, (state) => state.code),
     el("output", { "aria-label": "Complete code" }, (state) => state.completed),

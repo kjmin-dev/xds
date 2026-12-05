@@ -39,18 +39,25 @@ fun NumberField(
             (max == null || max.isFinite()) &&
             (min == null || max == null || min <= max)
     )
-    var draft by
-        remember(value, locale) {
-            mutableStateOf(value?.let { formatFieldNumber(it, locale) } ?: "")
-        }
+    var focused by remember { mutableStateOf(false) }
+    var draft by remember {
+        mutableStateOf(value?.let { formatFieldNumber(normalizeZero(it), locale) } ?: "")
+    }
     var source by remember { mutableStateOf(value) }
+    var lastLocale by remember { mutableStateOf(locale) }
+    var committed by remember { mutableStateOf(value) }
     if (source != value) {
         source = value
-        draft = value?.let { formatFieldNumber(it, locale) } ?: ""
+        committed = value
+        lastLocale = locale
+        draft = value?.let { formatFieldNumber(normalizeZero(it), locale) } ?: ""
+    } else if (lastLocale != locale) {
+        lastLocale = locale
+        if (!focused) {
+            draft = value?.let { formatFieldNumber(normalizeZero(it), locale) } ?: ""
+        }
     }
-    var focused by remember { mutableStateOf(false) }
     val labels = LocalLabels.current
-    var committed by remember { mutableStateOf(value) }
     val notifyCommit: (Double?) -> Unit = { next ->
         if (next != committed) {
             committed = next
@@ -60,7 +67,9 @@ fun NumberField(
     val commit = {
         val parsed = if (draft.isBlank()) null else parseFieldNumber(draft, locale) ?: value
         val next =
-            parsed?.coerceIn(min ?: Double.NEGATIVE_INFINITY, max ?: Double.POSITIVE_INFINITY)
+            parsed
+                ?.coerceIn(min ?: Double.NEGATIVE_INFINITY, max ?: Double.POSITIVE_INFINITY)
+                ?.let(::normalizeZero)
         draft = next?.let { formatFieldNumber(it, locale) } ?: ""
         source = next
         if (next != value) onValueChange(next)
@@ -81,7 +90,7 @@ fun NumberField(
             draft = text
             if (text.isBlank()) {
                 source = null
-                onValueChange(null)
+                if (value != null) onValueChange(null)
             } else
                 parseFieldNumber(text, locale)?.let {
                     source = it

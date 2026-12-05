@@ -31,13 +31,14 @@ fun PinInput(
         label,
         value,
         { text ->
-            val next =
-                text
-                    .filter {
-                        it in '0'..'9' ||
-                            type == PinInputType.Alphanumeric && (it in 'a'..'z' || it in 'A'..'Z')
-                    }
-                    .take(length)
+            val filtered =
+                text.filter {
+                    it in '0'..'9' ||
+                        type == PinInputType.Alphanumeric && (it in 'a'..'z' || it in 'A'..'Z')
+                }
+            // Drop single-character insertions into an already-full code instead of truncating the end.
+            if (value.length == length && isSingleCharInsert(value, filtered)) return@FieldFrame
+            val next = filtered.take(length)
             if (next != value) {
                 onValueChange(next)
                 if (next.length == length) onComplete?.invoke(next)
@@ -53,9 +54,14 @@ fun PinInput(
         secure = mask,
         keyboardOptions =
             KeyboardOptions(
+                autoCorrectEnabled = false,
                 keyboardType =
-                    if (type == PinInputType.Numeric) KeyboardType.NumberPassword
-                    else KeyboardType.Ascii
+                    when {
+                        type == PinInputType.Numeric && mask -> KeyboardType.NumberPassword
+                        type == PinInputType.Numeric -> KeyboardType.Number
+                        mask -> KeyboardType.Password
+                        else -> KeyboardType.Ascii
+                    },
             ),
         onSubmit = null,
         leading = null,
@@ -71,4 +77,12 @@ fun PinInput(
 enum class PinInputType {
     Numeric,
     Alphanumeric,
+}
+
+private fun isSingleCharInsert(previous: String, next: String): Boolean {
+    if (next.length != previous.length + 1) return false
+    var i = 0
+    while (i < previous.length && previous[i] == next[i]) i++
+    while (i < previous.length && previous[i] == next[i + 1]) i++
+    return i == previous.length
 }

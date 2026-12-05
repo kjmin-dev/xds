@@ -30,8 +30,13 @@ export function describeNumberField(mount: Mount) {
       await userEvent.keyboard("{Enter}");
       await expect.element(input).toHaveValue("1");
     });
-    test("localized numbers step and form reset restores defaults", async () => {
+    test("localized numbers step and form reset restores only uncontrolled defaults", async () => {
       await mount("number-field");
+      const controlled = page.getByRole("spinbutton", { name: "Quantity", exact: true });
+      expect(controlled.element().getAttribute("aria-roledescription")).toBeNull();
+      await controlled.click();
+      await userEvent.keyboard("{ArrowUp}{ArrowUp}");
+      await expect.element(controlled).toHaveValue("0.3");
       const german = page.getByRole("spinbutton", { name: "German quantity" });
       await german.click();
       await userEvent.keyboard("{ArrowUp}");
@@ -40,6 +45,13 @@ export function describeNumberField(mount: Mount) {
       await own.fill("4");
       await page.getByRole("button", { name: "Reset" }).click();
       await expect.element(own).toHaveValue("2");
+      await expect
+        .element(page.getByRole("status", { name: "Numeric value" }))
+        .toHaveTextContent("0.3");
+      await expect.element(controlled).toHaveValue("0.3");
+      expect(
+        new FormData(document.getElementById("number-form") as HTMLFormElement).get("quantity"),
+      ).toBe("0.3");
       const fixed = page.getByRole("spinbutton", { name: "Fixed quantity" });
       await fixed.click();
       await userEvent.keyboard("{ArrowUp}");

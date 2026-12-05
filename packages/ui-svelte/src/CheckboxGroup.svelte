@@ -58,7 +58,9 @@
           {name}
           value={option.value}
           checked={control.current.includes(option.value)}
-          defaultChecked={control.current.includes(option.value)}
+          defaultChecked={(control.controlled ? control.current : (defaultValues ?? [])).includes(
+            option.value,
+          )}
           disabled={disabled || option.disabled}
           aria-labelledby={`${id}-${index}`}
           aria-describedby={checkboxGroupDescription(id, index, option.description, help)}

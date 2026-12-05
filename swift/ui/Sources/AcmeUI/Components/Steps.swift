@@ -60,30 +60,26 @@ public struct AcmeSteps: View {
     }
     private var rows: some View {
         ForEach(Array(steps.enumerated()), id: \.element.id) { index, item in
-            HStack(alignment: .top, spacing: theme.space.s2) {
+            let selected = value == item.value
+            let rowContent = HStack(alignment: .top, spacing: theme.space.s2) {
                 indicator(item, index: index)
-                .frame(width: theme.sizes.controlMd, height: theme.sizes.controlMd)
-                .overlay(
-                    Circle().strokeBorder(
-                        value == item.value ? theme.colors.borderFocus : theme.colors.borderStrong,
-                        lineWidth: value == item.value
-                            ? theme.border.widthThick : theme.border.widthThin)
-                )
-                .accessibilityHidden(true)
+                    .frame(width: theme.sizes.controlMd, height: theme.sizes.controlMd)
+                    .overlay(
+                        Circle().strokeBorder(
+                            selected ? theme.colors.borderFocus : theme.colors.borderStrong,
+                            lineWidth: selected
+                                ? theme.border.widthThick : theme.border.widthThin)
+                    )
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: theme.space.s1) {
-                    if let onChange {
-                        SwiftUI.Button {
-                            onChange(item.value)
-                        } label: {
-                            AcmeText(item.label, variant: .label, tone: .primary).frame(
-                                minHeight: theme.sizes.targetMin)
-                        }.buttonStyle(.plain).disabled(item.disabled)
-                            .accessibilityAddTraits(value == item.value ? .isSelected : [])
-                    } else {
-                        AcmeText(item.label, variant: .label, tone: .primary)
-                            .accessibilityAddTraits(value == item.value ? .isSelected : [])
-                    }
-                    if item.completed {
+                    AcmeText(
+                        item.label, variant: .label, tone: .inherit,
+                        color: item.disabled ? theme.colors.textDisabled : theme.colors.textPrimary
+                    )
+                    .frame(
+                        minHeight: onChange == nil ? nil : theme.sizes.targetMin,
+                        alignment: .leading)
+                    if item.completed && item.error == nil {
                         AcmeText(
                             completedLabel ?? labels.stepCompleted, variant: .detail,
                             tone: .secondary)
@@ -93,6 +89,20 @@ public struct AcmeSteps: View {
                     }
                     if let error = item.error { AcmeText(error, variant: .detail, tone: .danger) }
                 }
+            }
+            if let onChange {
+                SwiftUI.Button {
+                    onChange(item.value)
+                } label: {
+                    rowContent
+                }
+                .buttonStyle(.plain)
+                .disabled(item.disabled)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            } else {
+                rowContent
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
     }

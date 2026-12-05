@@ -37,3 +37,13 @@ export function stepsMachineProps(props: StepsBaseProps, layout: StepsLayout): O
     orientation: layout,
   };
 }
+
+/** Connects an interactive step trigger to whichever status, description, or error notes exist. */
+export function stepDescribedBy(id: string, index: number, item: StepItem): string | undefined {
+  const ids = [
+    item.completed ? `${id}-${index}-status` : undefined,
+    item.description ? `${id}-${index}-description` : undefined,
+    item.error !== undefined ? `${id}-${index}-error` : undefined,
+  ].filter(Boolean);
+  return ids.length ? ids.join(" ") : undefined;
+}

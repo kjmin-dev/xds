@@ -25,7 +25,7 @@ export const DESCRIPTIONS: Record<PackageKey, string> = {
   react:
     "Accessible React 19 UI components for the xds cross-platform design system: 46 WCAG contrast-checked components with Tailwind CSS v4, Zag.js, and xds eject.",
   solid:
-    "Accessible SolidJS UI components for the xds cross-platform design system: 46 WCAG contrast-checked components with Tailwind CSS v4, Zag.js, and xds eject.",
+    "Accessible SolidJS 2 UI components for the xds cross-platform design system: 46 WCAG contrast-checked components with Tailwind CSS v4, Zag.js, and xds eject.",
   vue: "Accessible Vue 3 UI components for the xds cross-platform design system: 46 WCAG contrast-checked components with Tailwind CSS v4, Zag.js, and xds eject.",
   svelte:
     "Accessible Svelte 5 UI components for the xds cross-platform design system: 46 WCAG contrast-checked components with Tailwind CSS v4, Zag.js, and xds eject.",
@@ -161,7 +161,7 @@ export function homepageOf(key: PackageKey): string {
 
 const FRAMEWORK_LABEL: Record<Framework, string> = {
   react: "React 19",
-  solid: "SolidJS",
+  solid: "SolidJS 2",
   vue: "Vue 3",
   svelte: "Svelte 5",
 };

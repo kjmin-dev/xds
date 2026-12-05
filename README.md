@@ -11,7 +11,7 @@
 | Client | Runs on | Stack | Components | App |
 | --- | --- | --- | --- | --- |
 | `web-react` | Browsers | React 19, Vite, Tailwind v4, Zag.js | `packages/ui`, `packages/ui-core` | `apps/web` |
-| `web-solid` | Browsers | SolidJS 2 (release candidate), Vite, Tailwind v4, Zag.js | `packages/ui-solid`, `packages/ui-core` | `apps/web-solid` |
+| `web-solid` | Browsers | SolidJS 2, Vite, Tailwind v4, Zag.js | `packages/ui-solid`, `packages/ui-core` | `apps/web-solid` |
 | `web-vue` | Browsers | Vue 3, Vite, Tailwind v4, Zag.js | `packages/ui-vue`, `packages/ui-core` | `apps/web-vue` |
 | `web-svelte` | Browsers | Svelte 5, Vite, Tailwind v4, Zag.js | `packages/ui-svelte`, `packages/ui-core` | `apps/web-svelte` |
 | `desktop-electron` | macOS, Windows, Linux | Electron, Chromium | Selected web app | `apps/desktop-electron` |

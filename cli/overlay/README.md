@@ -12,7 +12,7 @@ A single set of design tokens drives a component library for each client, paired
 | Web | React 19, Vite, Tailwind v4, Zag.js | `packages/ui`, `packages/ui-core` | `apps/web` |
 <!-- @endif -->
 <!-- @if web-solid -->
-| Web | SolidJS 2 (release candidate), Vite, Tailwind v4, Zag.js | `packages/ui-solid`, `packages/ui-core` | `apps/web-solid` |
+| Web | SolidJS 2, Vite, Tailwind v4, Zag.js | `packages/ui-solid`, `packages/ui-core` | `apps/web-solid` |
 <!-- @endif -->
 <!-- @if web-vue -->
 | Web | Vue 3, Vite, Tailwind v4, Zag.js | `packages/ui-vue`, `packages/ui-core` | `apps/web-vue` |

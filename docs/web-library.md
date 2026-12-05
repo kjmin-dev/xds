@@ -14,7 +14,7 @@ The web channel has `preview` stability while its behavior library, Zag.js 2, is
 npm install @xds/react
 ```
 
-The framework is a peer dependency, at the version the release was tested with or a later one of the same major: React 19.3.0, Vue 3.5.45, Svelte 5.57.3, or Solid 2.0.0-rc.21. Nothing else from xds is required: no token build, no CLI and no Tailwind CSS.
+The framework is a peer dependency: React `^19.2.0` (tested on 19.3.0), SolidJS `^2.0.0` (`solid-js` and `@solidjs/web`, tested on 2.0.4), Vue `^3.5.0` (tested on 3.5.47), or Svelte `^5.57.0` (tested on 5.60.0). Nothing else from xds is required: no token build, no CLI and no Tailwind CSS.
 
 ## Use the components
 

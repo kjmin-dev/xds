@@ -51,7 +51,6 @@
     // The app's id names the surface, and the trigger's aria-controls points there.
     ids: rest.id === undefined ? undefined : { content: rest.id },
     open: control.current ?? false,
-
     ...hoverCardOptions(
       { placement, openDelay, closeDelay },
       rest.id ?? `${id}:content`,

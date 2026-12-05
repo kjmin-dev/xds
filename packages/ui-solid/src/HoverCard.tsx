@@ -14,7 +14,7 @@ import { createPresence } from "./presence.ts";
 import { type RootProps, rootAttributes, withStyle } from "./root.ts";
 import { provideTrigger, TriggerContext, type TriggerProps } from "./trigger.ts";
 
-/** `class` and `style` are for the hoverCard's surface, not for its trigger. */
+/** `class` and `style` are for the hover card's surface, not for its trigger. */
 export type HoverCardProps = HoverCardBaseProps &
   RootProps & {
     /** The control that opens it: a Button or an IconButton. */
@@ -40,7 +40,6 @@ export function HoverCard(props: HoverCardProps) {
     // The app's id goes on the surface, where Zag looks for it by this one.
     ids: { content: props.id },
     open: open.value() ?? false,
-
     ...hoverCardOptions(props, props.id ?? `${id}:content`, open.set),
   }));
   const api = createMemo(() => hoverCard.connect(service, normalizeProps));

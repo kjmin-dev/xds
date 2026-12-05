@@ -11,7 +11,7 @@ import { type TriggerProps, TriggerScope } from "./trigger.ts";
 export type HoverCardProps = HoverCardBaseProps;
 
 // What the app puts on the root (its class, style, id and `data-*` attributes) goes on the
-// surface: the root is the trigger and a Teleport, with no element of the hoverCard's own.
+// surface: the root is the trigger and a Teleport, with no element of the hover card's own.
 defineOptions({ inheritAttrs: false });
 // The app's id is the surface's, which Zag names too: the machine is given it, so that the
 // trigger points at that id.
@@ -51,7 +51,6 @@ const service = useMachine(
     id,
     ids: { content: appId },
     open: open.value ?? false,
-
     ...hoverCardOptions({ placement, openDelay, closeDelay }, appId ?? `${id}:content`, set),
   })),
 );

@@ -15,7 +15,7 @@ import { usePresence } from "./presence.ts";
 import type { RootProps } from "./root.ts";
 import { TriggerContext, useProvideTrigger } from "./trigger.ts";
 
-/** `className` and `style` are for the hoverCard's surface, not for its trigger. */
+/** `className` and `style` are for the hover card's surface, not for its trigger. */
 export type HoverCardProps = HoverCardBaseProps &
   RootProps & {
     /** The control that opens it: a Button or an IconButton. */
@@ -43,7 +43,6 @@ export function HoverCard(props: HoverCardProps) {
     // follows it.
     ids: { content: props.id },
     open: open ?? false,
-
     ...hoverCardOptions(props, props.id ?? `${id}:content`, setOpen),
   });
   const api = hoverCard.connect(service, normalizeProps);

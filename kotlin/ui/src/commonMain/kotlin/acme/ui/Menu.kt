@@ -134,7 +134,18 @@ fun Menu(
     items: List<MenuItem>,
     modifier: Modifier = Modifier,
     align: MenuAlign = MenuAlign.Start,
-    triggerMode: MenuTriggerMode = MenuTriggerMode.Press,
+    trigger: @Composable (open: () -> Unit) -> Unit,
+) {
+    Menu(label, items, modifier, align, triggerMode = MenuTriggerMode.Press, trigger = trigger)
+}
+
+@Composable
+fun Menu(
+    label: String,
+    items: List<MenuItem>,
+    modifier: Modifier = Modifier,
+    align: MenuAlign = MenuAlign.Start,
+    triggerMode: MenuTriggerMode,
     trigger: @Composable (open: () -> Unit) -> Unit,
 ) {
     Menu(label, items, modifier, align, initiallyOpen = false, triggerMode = triggerMode, trigger = trigger)

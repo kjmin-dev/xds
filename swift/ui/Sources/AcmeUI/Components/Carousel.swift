@@ -36,6 +36,7 @@ public struct AcmeCarousel: View {
     self.showControls = showControls
     self.showIndicators = showIndicators
     self.onIndexChange = onIndexChange
+    _position = State(initialValue: items.isEmpty ? nil : min(items.count - 1, max(0, index ?? 0)))
   }
   private var last: Int { max(0, items.count - 1) }
   private var current: Int { min(last, max(0, index ?? own)) }

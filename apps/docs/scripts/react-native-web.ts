@@ -31,10 +31,11 @@ const webFiles = {
   name: "react-native-web-files",
   resolveId(id: string, importer: string | undefined) {
     // An Android-only native module that react-native-svg loads lazily and never calls on the
-    // web, and Metro's asset registry, which it reads for a bundled image the icons never use.
+    // web, Metro's asset registry, and optional native-only Expo peers required inside a `try`.
     if (
       id.endsWith("/fabric/NativeSvgSoundModule") ||
-      id === "@react-native/assets-registry/registry"
+      id === "@react-native/assets-registry/registry" ||
+      id === "expo-document-picker"
     ) {
       return STUB;
     }

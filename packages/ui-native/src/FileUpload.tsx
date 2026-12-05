@@ -124,7 +124,7 @@ export function FileUpload({
     if (current.onPick) {
       const outcome = await current.onPick();
       picked = outcome ?? undefined;
-    } else if (documentPicker) {
+    } else if (typeof documentPicker?.getDocumentAsync === "function") {
       const result = await documentPicker.getDocumentAsync({
         multiple: current.multiple,
         type: documentPickerType(current.accept),

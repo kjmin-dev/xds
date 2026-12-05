@@ -210,6 +210,13 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ),
     ...on("chip.selected-border", ["chip.selected-background", ...SURFACES], PART),
   ],
+  "color-picker": [
+    ...on("color-picker.thumb-light", ["color-picker.thumb-dark"], PART),
+    ...on("color-picker.text", ["color-picker.surface", ...SURFACES], TEXT),
+    ...on("color-picker.error", ["color-picker.surface", ...SURFACES], TEXT),
+    ...on("color-picker.border", ["color-picker.surface", ...SURFACES], PART),
+    ...on("color-picker.focus", ["color-picker.surface", ...SURFACES], PART),
+  ],
   combobox: [
     // Multi-select combobox tags draw their label and remove button over chip surfaces inside the field.
     ...on("chip.text", ["chip.background"], TEXT),

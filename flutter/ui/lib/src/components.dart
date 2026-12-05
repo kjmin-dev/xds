@@ -8,6 +8,7 @@ export 'cards.dart';
 export 'carousel.dart';
 export 'checkbox_group.dart';
 export 'choices.dart';
+export 'color_picker.dart';
 export 'fields.dart' show TextField, SearchField;
 export 'file_upload.dart';
 export 'icon.dart' show Icon, IconSize;

@@ -44,6 +44,7 @@ mod card;
 mod carousel;
 mod checkbox_group;
 mod chips;
+mod color_picker;
 mod colors;
 mod controls;
 mod dialog;
@@ -79,6 +80,7 @@ mod typography;
 /// cannot press anything: `acme --design --open menu`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PreviewOverlay {
+    ColorPicker,
     HoverCard,
     Menu,
     Popover,
@@ -92,7 +94,8 @@ pub enum PreviewOverlay {
 }
 
 impl PreviewOverlay {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
+        Self::ColorPicker,
         Self::HoverCard,
         Self::Menu,
         Self::Popover,
@@ -108,6 +111,7 @@ impl PreviewOverlay {
     /// The overlay's name, as `--open` and the web's `?open=` take it.
     pub const fn name(self) -> &'static str {
         match self {
+            Self::ColorPicker => "colorpicker",
             Self::HoverCard => "hovercard",
             Self::Menu => "menu",
             Self::Popover => "popover",
@@ -142,6 +146,7 @@ pub struct DesignPreview {
     // What the sections keep between frames, one field each. Sorted, so that two sections added
     // at once are added on lines of their own.
     // keep-sorted start
+    accent: SharedString,
     accordion: accordion::State,
     banners: banners::State,
     buttons: buttons::State,
@@ -187,6 +192,7 @@ impl DesignPreview {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         Self {
             // keep-sorted start
+            accent: "#3366CC".into(),
             accordion: accordion::State::default(),
             banners: banners::State::default(),
             buttons: buttons::State::default(),
@@ -289,7 +295,8 @@ impl DesignPreview {
             && matches!(
                 overlay,
                 Some(
-                    PreviewOverlay::HoverCard
+                    PreviewOverlay::ColorPicker
+                        | PreviewOverlay::HoverCard
                         | PreviewOverlay::Menu
                         | PreviewOverlay::Popover
                         | PreviewOverlay::Select
@@ -456,6 +463,7 @@ impl Render for DesignPreview {
             .child(file_upload::render(this, look, cx))
             .child(steps::render(this, look, cx))
             .child(rating::render(look))
+            .child(color_picker::render(this, look, cx))
             .child(carousel::render(look))
             .child(progress_ring::render(look))
             .child(drawer::render(this, look, cx))

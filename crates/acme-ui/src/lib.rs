@@ -13,6 +13,7 @@ mod breadcrumb;
 mod button_variants;
 mod carousel;
 mod checkbox_group;
+mod color_picker;
 mod combobox;
 mod components;
 mod controls;
@@ -36,6 +37,7 @@ mod preview;
 mod progress_ring;
 mod rating;
 mod splitter;
+mod srgb;
 mod steps;
 mod table;
 mod theme;
@@ -53,6 +55,7 @@ pub use button_variants::{
 pub use carousel::{Carousel, CarouselItem};
 pub use checkbox_group::CheckboxGroup;
 pub use checkbox_group::CheckboxOption;
+pub use color_picker::ColorPicker;
 pub use combobox::Combobox;
 pub use components::{
     Badge, BadgeTone, Banner, BannerTone, Button, ButtonVariant, Card, ControlSize, CountBadge,

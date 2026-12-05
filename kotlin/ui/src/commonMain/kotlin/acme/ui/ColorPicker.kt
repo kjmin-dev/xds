@@ -1,0 +1,274 @@
+package acme.ui
+
+import acme.tokens.Border
+import acme.tokens.Font
+import acme.tokens.Radius
+import acme.tokens.Space
+import acme.tokens.Typography
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.LayoutDirection
+
+private fun PickerHsv.color() =
+    Color.hsv(
+        h.toFloat().coerceIn(0f, 360f),
+        s.toFloat().coerceIn(0f, 1f),
+        v.toFloat().coerceIn(0f, 1f),
+    )
+
+@Composable
+private fun ColorArea(
+    model: PickerHsv,
+    hue: Boolean,
+    label: String,
+    change: (PickerHsv, Boolean) -> Unit,
+) {
+    val current by rememberUpdatedState(model)
+    val update by rememberUpdatedState(change)
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val radius = Space.s2
+    val edge = LocalColors.current.colorPickerBorder
+    val size = LocalSizes.current
+    Canvas(
+        Modifier.fillMaxWidth()
+            .height(if (hue) size.targetMin else Space.s12 * 3)
+            .semantics {
+                contentDescription = label
+                stateDescription = current.hex()
+                progressBarRangeInfo =
+                    ProgressBarRangeInfo(
+                        (if (hue) current.h / 360 else current.s).toFloat(),
+                        0f..1f,
+                    )
+                setProgress {
+                    update(
+                        if (hue) current.copy(h = it.coerceIn(0f, 1f) * 360.0)
+                        else current.copy(s = it.coerceIn(0f, 1f).toDouble()),
+                        true,
+                    )
+                    true
+                }
+            }
+            .onPreviewKeyEvent { e ->
+                if (
+                    e.type != KeyEventType.KeyDown ||
+                        e.isCtrlPressed ||
+                        e.isAltPressed ||
+                        e.isMetaPressed
+                )
+                    return@onPreviewKeyEvent false
+                val step = if (e.isShiftPressed) 0.1 else 0.01
+                val x =
+                    when (e.key) {
+                        Key.DirectionRight -> if (rtl) -step else step
+                        Key.DirectionLeft -> if (rtl) step else -step
+                        else -> 0.0
+                    }
+                val y =
+                    when (e.key) {
+                        Key.DirectionUp -> step
+                        Key.DirectionDown -> -step
+                        else -> 0.0
+                    }
+                if (x == 0.0 && y == 0.0) return@onPreviewKeyEvent false
+                update(
+                    if (hue) current.copy(h = (current.h + (x + y) * 100).coerceIn(0.0, 360.0))
+                    else
+                        current.copy(
+                            s = (current.s + x).coerceIn(0.0, 1.0),
+                            v = (current.v + y).coerceIn(0.0, 1.0),
+                        ),
+                    true,
+                )
+                true
+            }
+            .focusable()
+            .pointerInput(hue, rtl) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    down.consume()
+                    fun at(pos: Offset): PickerHsv {
+                        val x =
+                            (pos.x / this@pointerInput.size.width.coerceAtLeast(1))
+                                .coerceIn(0f, 1f)
+                                .toDouble()
+                        val logical = if (rtl) 1 - x else x
+                        return if (hue) current.copy(h = logical * 360)
+                        else
+                            current.copy(
+                                s = logical,
+                                v =
+                                    (1 - pos.y / this@pointerInput.size.height.coerceAtLeast(1))
+                                        .coerceIn(0f, 1f)
+                                        .toDouble(),
+                            )
+                    }
+                    update(at(down.position), false)
+                    do {
+                        val event = awaitPointerEvent()
+                        val point = event.changes.firstOrNull { it.id == down.id } ?: break
+                        point.consume()
+                        update(at(point.position), !point.pressed)
+                    } while (point.pressed)
+                }
+            }
+    ) {
+        val colors =
+            if (hue) (0..6).map { PickerHsv(it * 60.0, 1.0, 1.0).color() }
+            else listOf(Color.White, model.copy(s = 1.0, v = 1.0).color())
+        drawRect(Brush.horizontalGradient(if (rtl) colors.reversed() else colors))
+        if (!hue) drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black)))
+        val x = (if (hue) model.h / 360 else model.s).toFloat()
+        val center =
+            Offset(
+                (if (rtl) 1 - x else x) * this.size.width,
+                (if (hue) 0.5f else (1 - model.v).toFloat()) * this.size.height,
+            )
+        drawCircle(edge, radius.toPx(), center)
+        drawCircle(
+            if (hue) model.copy(s = 1.0, v = 1.0).color() else model.color(),
+            radius.toPx() * 0.72f,
+            center,
+        )
+    }
+}
+
+@Composable
+fun ColorPicker(
+    label: String,
+    value: String? = null,
+    modifier: Modifier = Modifier,
+    swatches: List<String> = emptyList(),
+    description: String? = null,
+    error: String? = null,
+    enabled: Boolean = true,
+    onValueChange: (String) -> Unit = {},
+    onCommit: (String) -> Unit = {},
+) {
+    var own by remember { mutableStateOf(PickerHsv.from(value.orEmpty())) }
+    val supplied = value?.let { normalizedHex(it) ?: "#000000" }
+    val model = if (supplied != null && own.hex() != supplied) PickerHsv.from(supplied) else own
+    val hex = model.hex()
+    var open by remember { mutableStateOf(false) }
+    var draft by remember(hex, open) { mutableStateOf(hex) }
+    val c = LocalColors.current
+    val labels = LocalLabels.current
+    val size = LocalSizes.current
+    val focus = LocalFocusManager.current
+    fun update(next: PickerHsv, end: Boolean) {
+        val color = next.hex()
+        own = next
+        if (color != hex) onValueChange(color)
+        if (end) onCommit(color)
+    }
+    fun finish() {
+        val normalized = normalizedHex(draft)
+        if (normalized != null && normalized != hex) update(PickerHsv.from(normalized), true)
+        draft = normalized ?: hex
+    }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.s1)) {
+        Text(label, style = Typography.label)
+        Popover(
+            title = label,
+            open = open && enabled,
+            onOpenChange = {
+                if (!it) finish()
+                open = it
+            },
+            trigger = { show ->
+                Row(
+                    Modifier.clickable(enabled = enabled, role = Role.Button) { show() }
+                        .heightIn(min = size.targetMin)
+                        .semantics {
+                            contentDescription = label
+                            stateDescription = hex
+                        },
+                    horizontalArrangement = Arrangement.spacedBy(Space.s2),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Box(
+                        Modifier.size(size.iconLg)
+                            .background(model.color())
+                            .border(Border.widthThin, c.colorPickerBorder)
+                    )
+                    Text(hex)
+                }
+            },
+        ) {
+            ColorArea(model, false, labels.colorArea, ::update)
+            ColorArea(model, true, labels.hue, ::update)
+            FlowRow {
+                swatches.mapNotNull(::normalizedHex).distinct().forEach { swatch ->
+                    Box(
+                        Modifier.size(size.targetMin)
+                            .clickable(role = Role.Button) { update(PickerHsv.from(swatch), true) }
+                            .semantics {
+                                contentDescription = swatch
+                                selected = swatch == hex
+                            },
+                        contentAlignment = androidx.compose.ui.Alignment.Center,
+                    ) {
+                        Box(
+                            Modifier.size(size.iconLg)
+                                .background(PickerHsv.from(swatch).color())
+                                .border(Border.widthThin, c.colorPickerBorder)
+                        )
+                    }
+                }
+            }
+            Text(labels.hexColor, style = Typography.label)
+            BasicTextField(
+                draft,
+                { draft = it },
+                Modifier.fillMaxWidth()
+                    .border(Border.widthThin, c.colorPickerBorder, RoundedCornerShape(Radius.sm))
+                    .onFocusChanged { if (!it.isFocused) finish() }
+                    .semantics { contentDescription = labels.hexColor }
+                    .padding(Space.s2),
+                singleLine = true,
+                textStyle =
+                    Typography.body
+                        .resolved(c.colorPickerText)
+                        .copy(
+                            fontFamily =
+                                if ("monospace" in Font.familyMono) FontFamily.Monospace else null
+                        ),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+            )
+        }
+        (error ?: description)?.let {
+            BasicText(
+                it,
+                style =
+                    Typography.detail.resolved(
+                        if (error != null) c.colorPickerError else c.colorPickerText
+                    ),
+            )
+        }
+    }
+}

@@ -46,6 +46,7 @@ export {
 } from "./CheckboxGroup.svelte";
 export { default as Chip, type ChipProps } from "./Chip.svelte";
 export { default as ChipBar, type ChipBarProps } from "./ChipBar.svelte";
+export { default as ColorPicker, type ColorPickerProps } from "./ColorPicker.svelte";
 export { default as Combobox, type ComboboxProps } from "./Combobox.svelte";
 export { default as CountBadge, type CountBadgeProps } from "./CountBadge.svelte";
 export { default as DatePicker, type DatePickerProps, type IsoDate } from "./DatePicker.svelte";

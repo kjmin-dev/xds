@@ -406,3 +406,11 @@ export {
   carouselOptions,
   carouselMachine,
 } from "./carousel.ts";
+
+export {
+  type ColorPickerBaseProps,
+  colorPickerOptions,
+  pickerHex,
+  pickerSwatches,
+  commitHex,
+} from "./color-picker.ts";

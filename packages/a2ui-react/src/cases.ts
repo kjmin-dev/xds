@@ -586,6 +586,32 @@ export const CASES: readonly Case[] = [
     },
   },
   {
+    name: "accent",
+    title: "Report accent",
+    description: "Swatches update the opaque sRGB color in the data model.",
+    messages: [
+      surface("accent", { color: "#3366CC" }),
+      components("accent", [
+        {
+          id: "root",
+          component: "ColorPicker",
+          label: "Accent",
+          value: path("/color"),
+          swatches: ["#F90"],
+        },
+      ]),
+    ],
+    screen: [{ role: "button", name: "Accent" }],
+    steps: [
+      { click: { role: "button", name: "Accent" } },
+      { click: { role: "button", name: "#FF9900" } },
+      { press: "Escape" },
+    ],
+    after: [{ role: "dialog", name: "Accent", absent: true }],
+    data: { "/color": "#FF9900" },
+    actions: [],
+  },
+  {
     name: "reviews",
     title: "Report reviews",
     description: "A rating and a paged report bind their values to the surface data model.",

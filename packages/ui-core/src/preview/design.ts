@@ -13,6 +13,7 @@ import { card } from "./sections/card.ts";
 import { carousel } from "./sections/carousel.ts";
 import { checkboxGroup } from "./sections/checkbox-group.ts";
 import { chips } from "./sections/chips.ts";
+import { colorPicker } from "./sections/color-picker.ts";
 import { controls } from "./sections/controls.ts";
 import { dialog } from "./sections/dialog.ts";
 import { drawer } from "./sections/drawer.ts";
@@ -80,6 +81,7 @@ const sections = [
   ["Splitter", splitter],
   ["Rating", rating],
   ["Carousel", carousel],
+  ["ColorPicker", colorPicker],
   ["HoverCard", hoverCard],
   ["Kbd", kbd],
   ["Menu", menu],

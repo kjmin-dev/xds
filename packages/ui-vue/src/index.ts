@@ -32,6 +32,7 @@ export {
 } from "./CheckboxGroup.vue";
 export { default as Chip, type ChipProps } from "./Chip.vue";
 export { default as ChipBar, type ChipBarProps } from "./ChipBar.vue";
+export { default as ColorPicker, type ColorPickerProps } from "./ColorPicker.vue";
 export { default as Combobox, type ComboboxProps } from "./Combobox.vue";
 export { default as CountBadge, type CountBadgeProps } from "./CountBadge.vue";
 export { default as DatePicker, type DatePickerProps, type IsoDate } from "./DatePicker.vue";

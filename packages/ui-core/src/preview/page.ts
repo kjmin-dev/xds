@@ -6,6 +6,7 @@ import type { SectionTitle } from "./design.ts";
 
 /** The overlays `?open=` can name. */
 export type Overlay =
+  | "colorpicker"
   | "hovercard"
   | "menu"
   | "popover"
@@ -35,6 +36,7 @@ export const OVERLAYS: {
   };
 } = {
   drawer: { section: undefined, press: undefined },
+  colorpicker: { section: "ColorPicker", press: "click" },
   hovercard: { section: "HoverCard", press: undefined },
   menu: { section: "Menu", press: "click" },
   // The first popover's trigger, after the section's menus.

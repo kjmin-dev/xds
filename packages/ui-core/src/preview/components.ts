@@ -17,6 +17,7 @@ import type { CheckboxGroupBaseProps } from "../checkbox-group.ts";
 import type { CheckboxBaseProps } from "../checkbox.ts";
 import type { ChipBarBaseProps } from "../chip-bar.ts";
 import type { ChipBaseProps } from "../chip.ts";
+import type { ColorPickerBaseProps } from "../color-picker.ts";
 import type { ComboboxBaseProps } from "../combobox.ts";
 import type { CountBadgeBaseProps } from "../count-badge.ts";
 import type { DatePickerBaseProps, IsoDate } from "../date-picker.ts";
@@ -99,6 +100,10 @@ interface Own<N> {
   CheckboxGroup: CheckboxGroupBaseProps & { onValuesChange?: (values: string[]) => void };
   Chip: ChipBaseProps & { onPress?: () => void };
   ChipBar: ChipBarBaseProps & { children: N };
+  ColorPicker: ColorPickerBaseProps & {
+    onChange?: (value: string) => void;
+    onCommit?: (value: string) => void;
+  };
   Combobox: ComboboxBaseProps & {
     onChange?: (value: string) => void;
     onValuesChange?: (values: string[]) => void;

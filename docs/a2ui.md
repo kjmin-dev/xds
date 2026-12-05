@@ -74,7 +74,7 @@ The catalog is generated from `design/components.json`, and `mise run check:gene
 - **Options.** Variants, sizes and tones become enumerations, and flags become booleans.
 - **What the contract lacks.** It does not say what type a field has, which props take a child, or which callback is an action. Each component gains an `a2ui` entry that types its props (a string, a list of items, a child, an action), names the value a person changes, which the renderer binds both ways (or the two a component may change, as a Select changes `value` or, with `multiple`, `values`), and says what the component does while a check fails: show the message as its error, as a field does, or be disabled, as a Button is. The React implementations, which pass the resolved props to the components, check the entries against the React library's types. A component either has an entry or says why it stays out: a Toast or a Skeleton is the app's, not an agent's, and a Sidebar, a TopBar or a TabBar is the app's own navigation.
 - **Layout and functions.** The catalog has no rows or columns and no functions of its own. A surface mixes catalogs: `Row`, `Column`, `List` and the functions come from the basic catalog, and the components from this one.
-- **Clients' differences.** The components every client has are one catalog: 34 of the 36, without Toast and Skeleton. The touch-only and the pointer-only components are two small catalogs, which a client registers when it has them: BottomSheet, and Tooltip. An option only some clients have, such as the DateRangePicker's `doneLabel`, stays in the catalog, and its description says so.
+- **Client coverage.** The core catalog exposes 49 shared components, including `Rating`, `Carousel` and `ColorPicker`. The pointer catalog adds `Drawer`, `HoverCard`, `Kbd`, `Tooltip` and `TreeView`. The touch catalog adds `BottomSheet`. The host application owns pane layout, so `Splitter` carries an `a2ui.omit` entry. A platform-specific option such as DateRangePicker's `doneLabel` is documented on its catalog prop.
 - **Versions.** The catalog's ID is a URI served by the documentation site, and its path carries the version, as A2UI's guide asks. Removing or renaming a component, an option or a value changes what an agent was prompted with, so it is breaking exactly as [the version policy](library.md#what-counts-as-breaking) says for the contract.
 - **Project-defined visual variants.** The published built-in catalogs under `https://xds.studiocyf.app/a2ui/` are immutable and always describe only the shared built-in contract. An application that defines project visual variants (`Button` and `IconButton`) opts into an extended catalog under its own URI (`xds a2ui catalog --variants xds.variants.json --catalog-id https://shop.example.com/a2ui/v1/catalog.json --json`, or `xds export-variants --format a2ui --catalog-id ...`), and registers those variants on the React renderer with `extendXdsCatalog({ catalogId, variants })`. Attempts to reuse the `https://xds.studiocyf.app/a2ui/` namespace are rejected.
 
@@ -136,7 +136,7 @@ Another client is added when its condition in [Which clients](#which-clients) ho
 A2UI's ecosystem page lists catalogs in a table of its own, which takes a row by a pull request against `a2ui-project/a2ui` from someone who has signed Google's contributor agreement. The listing asks for a published package, the protocol versions it supports and a guide to install it, so the row is proposed once a release has published `@xds/a2ui-react`, by the maintainer, from their own account. This is the row, for the table under "Catalogs and component libraries" in `docs/site/src/content/docs/ecosystem/renderers.mdx`:
 
 ```md
-| **[kjmin-dev/xds](https://github.com/kjmin-dev/xds)**<br />(`@xds/a2ui-react`) · [npm](https://www.npmjs.com/package/@xds/a2ui-react) · [Docs](https://xds.studiocyf.app/libraries/a2ui-react/) | React (Web) | `v1.0` | Experimental | Catalogs generated from the xds design system's component contract: 34 components every xds client has, Tooltip for pointers, and BottomSheet for touch. `@xds/a2ui-react` draws them, and the basic catalog's components, with the xds React components in the app's theme. |
+| **[kjmin-dev/xds](https://github.com/kjmin-dev/xds)**<br />(`@xds/a2ui-react`) · [npm](https://www.npmjs.com/package/@xds/a2ui-react) · [Docs](https://xds.studiocyf.app/libraries/a2ui-react/) | React (Web) | `v1.0` | Experimental | Catalogs generated from the xds component contract cover shared controls, pointer interactions and touch sheets. `@xds/a2ui-react` draws them, and the basic catalog's components, with the xds React components in the app's theme. |
 ```
 
 And the pull request's description:
@@ -153,12 +153,12 @@ Three months after the release that first published the package, 0.2.0, that is 
 - **The basic catalog changes.** Its views are typed by A2UI's component APIs, and the tests hold the icon table and the components xds draws to the basic catalog, so a renderer release that changes either fails the checks before it is taken.
 - **Peers.** The app adds the renderer and `zod`. They are declared, and nothing else is asked.
 - **A2UI may theme design systems itself.** Its roadmap plans declarative primitives styled to the design system. If that arrives, the stylesheet of this extension becomes smaller, which is the direction it should go.
-- **A large catalog.** 34 components with their instructions may be more than a prompt should carry. See the open questions.
+- **A large catalog.** The shared components and their instructions may be more than a prompt should carry. See the open questions.
 
 ## Open questions
 
 1. Whether `@a2ui/react` accepts an app's implementation of a basic component. Answered by A0: it does.
-2. Which contract components stay out of the catalog. Answered by A1: Toast, Skeleton, Sidebar, TopBar and TabBar.
+2. Which contract components stay out of the catalog. Each excluded component records its reason in `a2ui.omit` in `design/components.json`.
 3. How much of the catalog an agent needs in its prompt, and whether the catalog should be offered in parts.
 4. How the scaffold offers an extension: a target of its own in `template.json`, or a unit that a client's target may include. Until it is answered, the extension stays in the template, and a project has none of it.
 5. The contribution rules of the A2UI repository for work written with coding agents. Listing needs Google's contributor agreement.

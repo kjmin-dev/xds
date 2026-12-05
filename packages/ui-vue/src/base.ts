@@ -30,7 +30,15 @@ export { usePicture } from "./picture.ts";
 export { usePresence } from "./presence.ts";
 export { type TriggerProps, TriggerScope, useTrigger, withAttributes } from "./trigger.ts";
 export { Wrap } from "./wrap.ts";
-export { type ColorName, type IconName, icons, motion, space } from "@acme/tokens";
+export {
+  blackHex,
+  type ColorName,
+  type IconName,
+  icons,
+  motion,
+  normalizeHex,
+  space,
+} from "@acme/tokens";
 export {
   isControlled,
   AVATAR_SIZE,

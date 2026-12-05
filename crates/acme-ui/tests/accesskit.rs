@@ -1177,6 +1177,29 @@ fn check_preview_overlays(harness: &mut Harness) {
                     "Toast overlay must expose polite live region with label and value"
                 );
             }
+            PreviewOverlay::ColorPicker => {
+                assert!(
+                    nodes
+                        .iter()
+                        .any(|node| node.role() == accesskit::Role::Dialog
+                            && node.label().as_deref() == Some("Accent color"))
+                );
+                for label in ["Hue", "Color area"] {
+                    assert!(
+                        nodes
+                            .iter()
+                            .any(|node| node.role() == accesskit::Role::Slider
+                                && node.label().as_deref() == Some(label)
+                                && node.data().numeric_value().is_some())
+                    );
+                }
+                assert!(
+                    nodes
+                        .iter()
+                        .any(|node| node.role() == accesskit::Role::Button
+                            && node.label().as_deref() == Some("#FFFFFF"))
+                );
+            }
             PreviewOverlay::HoverCard => {
                 assert!(
                     nodes

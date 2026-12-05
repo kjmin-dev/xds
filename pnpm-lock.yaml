@@ -206,6 +206,9 @@ catalogs:
     '@zag-js/carousel':
       specifier: 2.0.0-next.4
       version: 2.0.0-next.4
+    '@zag-js/color-picker':
+      specifier: 2.0.0-next.4
+      version: 2.0.0-next.4
     '@zag-js/combobox':
       specifier: 2.0.0-next.4
       version: 2.0.0-next.4
@@ -847,6 +850,9 @@ importers:
       '@zag-js/carousel':
         specifier: 'catalog:'
         version: 2.0.0-next.4
+      '@zag-js/color-picker':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/combobox':
         specifier: 'catalog:'
         version: 2.0.0-next.4
@@ -974,6 +980,9 @@ importers:
       '@zag-js/carousel':
         specifier: 'catalog:'
         version: 2.0.0-next.4
+      '@zag-js/color-picker':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/date-picker':
         specifier: 'catalog:'
         version: 2.0.0-next.4(@internationalized/date@3.12.4)
@@ -1088,6 +1097,9 @@ importers:
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/carousel':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
+      '@zag-js/color-picker':
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/combobox':
@@ -1208,6 +1220,9 @@ importers:
       '@zag-js/carousel':
         specifier: 'catalog:'
         version: 2.0.0-next.4
+      '@zag-js/color-picker':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/combobox':
         specifier: 'catalog:'
         version: 2.0.0-next.4
@@ -1324,6 +1339,9 @@ importers:
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/carousel':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
+      '@zag-js/color-picker':
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/combobox':
@@ -4446,6 +4464,12 @@ packages:
 
   '@zag-js/collection@2.0.0-next.4':
     resolution: {integrity: sha512-RuXNwK9m9sHBYXF++mtmYIlsjIJlCbz6gSLKkUXzATLVI7aXlzeRH5RmXFfjYW+fUfFmUWrLkh+Y3qA1mY5F+w==}
+
+  '@zag-js/color-picker@2.0.0-next.4':
+    resolution: {integrity: sha512-Wj+H6uNvCnkNgZfqTRJhlrgqAB1mCvYlUW0ivu8Uhq9/X5HVm1X/98DoewuLMtJ7rPJFmTxky8nNQ+vP8mAc6Q==}
+
+  '@zag-js/color-utils@2.0.0-next.4':
+    resolution: {integrity: sha512-U45f4h2TrO8wB8EAVQKjCzWzzCrlDF8H17ZPY3L4QNeBisZVTXXVeLLxpy1tfogmO7dJl6/BqaDsUnTGQe7nxw==}
 
   '@zag-js/combobox@2.0.0-next.4':
     resolution: {integrity: sha512-CJ5cueeXJv1LAB64E+CumX0g/6ENBMmpSkasvAvrEcn5foycXVSA+DlAt886NLnsEvcK7KAM5XgpYBUTkygg7Q==}
@@ -11020,6 +11044,21 @@ snapshots:
       '@zag-js/utils': 2.0.0-next.4
 
   '@zag-js/collection@2.0.0-next.4':
+    dependencies:
+      '@zag-js/utils': 2.0.0-next.4
+
+  '@zag-js/color-picker@2.0.0-next.4':
+    dependencies:
+      '@zag-js/anatomy': 2.0.0-next.4
+      '@zag-js/color-utils': 2.0.0-next.4
+      '@zag-js/core': 2.0.0-next.4
+      '@zag-js/dismissable': 2.0.0-next.4
+      '@zag-js/dom-query': 2.0.0-next.4
+      '@zag-js/popper': 2.0.0-next.4
+      '@zag-js/types': 2.0.0-next.4
+      '@zag-js/utils': 2.0.0-next.4
+
+  '@zag-js/color-utils@2.0.0-next.4':
     dependencies:
       '@zag-js/utils': 2.0.0-next.4
 

@@ -1895,6 +1895,154 @@
       }
     },
     {
+      "name": "ColorPicker",
+      "purpose": "Choose an opaque sRGB color using saturation, brightness, hue, swatches or hex input.",
+      "options": {
+        "fields": [
+          "label",
+          "value",
+          "swatches",
+          "description",
+          "error"
+        ],
+        "flags": [
+          "disabled"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "string"
+          },
+          "defaultValue": {
+            "type": "string"
+          },
+          "swatches": {
+            "type": "string[]"
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(value: string) => void"
+          },
+          "onCommit": {
+            "type": "(value: string) => void"
+          }
+        }
+      },
+      "states": [],
+      "accessibility": "A named color field with an editable hex alternative to the two-dimensional color area. Arrow keys adjust the area, and Shift increases the step.",
+      "tokens": [
+        "color.color-picker",
+        "font.family.mono",
+        "shadow.raised"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/ColorPicker.tsx",
+          "symbol": "ColorPicker"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/ColorPicker.tsx",
+          "symbol": "ColorPicker"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/ColorPicker.vue",
+          "symbol": "ColorPicker"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/ColorPicker.svelte",
+          "symbol": "ColorPicker"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/color_picker.rs",
+          "symbol": "ColorPicker"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/ColorPicker.tsx",
+          "symbol": "ColorPicker"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/ColorPicker.kt",
+          "symbol": "ColorPicker"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/color_picker.dart",
+          "symbol": "ColorPicker"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/ColorPicker.swift",
+          "symbol": "AcmeColorPicker"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "string"
+          },
+          "swatches": {
+            "type": "strings"
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "value": "value"
+      },
+      "differences": [
+        {
+          "option": "defaultValue",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Web form field name or initial uncontrolled value."
+        },
+        {
+          "option": "name",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Web form field name or initial uncontrolled value."
+        },
+        {
+          "input": "touch",
+          "kind": "adapts",
+          "note": "Opens the color controls in a bottom sheet. Pointer clients use a popover."
+        }
+      ]
+    },
+    {
       "name": "Combobox",
       "purpose": "A field for choosing one option, or with `multiple` any number of them shown as removable tags, from a long list by typing part of its name: the options whose label holds what was typed open under it, those that start with it first. Only an option can be chosen; text that names none goes back to the chosen option's label (or clears the search query with `multiple`) when the field is left.",
       "options": {
@@ -9338,6 +9486,12 @@
         "TreeView"
       ]
     },
+    "colorArea": {
+      "default": "Color area",
+      "components": [
+        "ColorPicker"
+      ]
+    },
     "decrement": {
       "default": "Decrease",
       "components": [
@@ -9373,6 +9527,18 @@
       "default": "Expand",
       "components": [
         "TreeView"
+      ]
+    },
+    "hexColor": {
+      "default": "Hex color",
+      "components": [
+        "ColorPicker"
+      ]
+    },
+    "hue": {
+      "default": "Hue",
+      "components": [
+        "ColorPicker"
       ]
     },
     "increment": {

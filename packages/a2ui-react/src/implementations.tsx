@@ -46,6 +46,7 @@ import {
   Kbd,
   Popover,
   ProgressBar,
+  ColorPicker,
   Carousel,
   Rating,
   ProgressRing,
@@ -401,6 +402,17 @@ export const CORE_VIEWS: Views<CoreComponent> = {
       disabled={props.disabled}
       readOnly={props.readOnly}
       max={props.max}
+      onChange={props.setValue}
+    />
+  ),
+  ColorPicker: ({ props }) => (
+    <ColorPicker
+      label={props.label ?? ""}
+      value={props.value}
+      swatches={props.swatches}
+      description={props.description}
+      error={props.error}
+      disabled={props.disabled}
       onChange={props.setValue}
     />
   ),

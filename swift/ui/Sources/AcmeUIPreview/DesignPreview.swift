@@ -6,6 +6,7 @@ public enum DesignPreviewSection: String, Sendable, Hashable, CaseIterable, Iden
     case buttons
     case carousel
     case checkboxGroup = "checkbox-group"
+    case colorPicker = "color-picker"
     case colors
     case containers
     case controls
@@ -133,6 +134,7 @@ public struct DesignPreview: View {
                 FileUploadSection()
                 FeedbackSection()
                 RatingSection()
+                ColorPickerSection()
                 CarouselSection()
                 ProgressRingSection()
                 ContainersSection()
@@ -164,6 +166,7 @@ public struct DesignPreview: View {
         case .fileUpload: FileUploadSection()
         case .feedback: FeedbackSection()
         case .rating: RatingSection()
+        case .colorPicker: ColorPickerSection()
         case .carousel: CarouselSection()
         case .progressRing: ProgressRingSection()
         case .containers: ContainersSection()

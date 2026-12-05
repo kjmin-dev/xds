@@ -25,7 +25,15 @@ export { createPresence } from "./presence.ts";
 export { layStyle, type RootProps, rootAttributes, withStyle } from "./root.ts";
 export { createItemProps } from "./rows.ts";
 export { provideTrigger, TriggerContext, type TriggerProps, withTrigger } from "./trigger.ts";
-export { type ColorName, type IconName, icons, motion, space } from "@acme/tokens";
+export {
+  blackHex,
+  type ColorName,
+  type IconName,
+  icons,
+  motion,
+  normalizeHex,
+  space,
+} from "@acme/tokens";
 export {
   AVATAR_SIZE,
   type AvatarSize,

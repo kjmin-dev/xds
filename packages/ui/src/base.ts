@@ -11,7 +11,15 @@
 // is used by no copy.
 // @endif
 
-export { type ColorName, type IconName, icons, motion, space } from "@acme/tokens";
+export {
+  blackHex,
+  type ColorName,
+  type IconName,
+  icons,
+  motion,
+  normalizeHex,
+  space,
+} from "@acme/tokens";
 export {
   AVATAR_SIZE,
   type AvatarSize,

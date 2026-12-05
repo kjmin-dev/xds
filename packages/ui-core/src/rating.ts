@@ -51,7 +51,7 @@ export function ratingAtClick(
 ) {
   const star = event.currentTarget;
   if (!half || event.detail === 0 || !(star instanceof HTMLElement)) return index;
-  star.focus({preventScroll:true});
+  star.focus({ preventScroll: true });
   const bounds = star.getBoundingClientRect();
   const before = event.clientX < bounds.left + bounds.width / 2;
   return before !== (getComputedStyle(star).direction === "rtl") ? index - 0.5 : index;

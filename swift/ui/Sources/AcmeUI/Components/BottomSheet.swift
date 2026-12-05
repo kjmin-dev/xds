@@ -161,6 +161,7 @@ public struct AcmeBottomSheetOverlay<SheetContent: View>: View {
                 }
             }
             .offset(y: max(0, dragOffset))
+            .accessibilityElement(children: .contain)
             .accessibilityAddTraits(.isModal)
             .accessibilityAction(.escape) { onDismiss() }
         }

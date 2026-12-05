@@ -1,9 +1,4 @@
-import {
-  classes,
-  type CarouselBaseProps,
-  carouselOptions,
-  instantCarouselScroll,
-} from "@acme/ui-core";
+import { classes, type CarouselBaseProps, carouselOptions, carouselMachine } from "@acme/ui-core";
 import * as machine from "@zag-js/carousel";
 import { normalizeProps, useMachine } from "@zag-js/solid";
 import { createMemo, createUniqueId, For, Show, type Element } from "solid-js";
@@ -16,7 +11,7 @@ export type CarouselProps = CarouselBaseProps<Element> &
 export function Carousel(props: CarouselProps) {
   const labels = useLabels();
   const id = createUniqueId();
-  const service = useMachine(machine.machine, () => ({
+  const service = useMachine(carouselMachine, () => ({
     id,
     ...carouselOptions(props, labels()),
     onPageChange: (details: machine.PageChangeDetails) => props.onIndexChange?.(details.page),
@@ -45,20 +40,10 @@ export function Carousel(props: CarouselProps) {
       </div>
       <Show when={props.showControls !== false}>
         <div class="acme-carousel__controls">
-          <button
-            type="button"
-            {...api().getPreviousTriggerProps()}
-            class="acme-carousel__step"
-            onClick={() => api().scrollPrevious(instantCarouselScroll())}
-          >
+          <button type="button" {...api().getPreviousTriggerProps()} class="acme-carousel__step">
             <Icon name="chevron-left" size="sm" />
           </button>
-          <button
-            type="button"
-            {...api().getNextTriggerProps()}
-            class="acme-carousel__step"
-            onClick={() => api().scrollNext(instantCarouselScroll())}
-          >
+          <button type="button" {...api().getNextTriggerProps()} class="acme-carousel__step">
             <Icon name="chevron-right" size="sm" />
           </button>
         </div>
@@ -73,7 +58,6 @@ export function Carousel(props: CarouselProps) {
                 aria-label={item.label}
                 aria-current={api().page === index() ? "true" : undefined}
                 class="acme-carousel__indicator"
-                onClick={() => api().scrollTo(index(), instantCarouselScroll())}
               />
             )}
           </For>

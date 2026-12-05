@@ -404,7 +404,7 @@ export {
   type CarouselBaseProps,
   carouselIndex,
   carouselOptions,
-  instantCarouselScroll,
+  carouselMachine,
 } from "./carousel.ts";
 
 export {

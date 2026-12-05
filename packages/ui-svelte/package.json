@@ -32,6 +32,7 @@
     "@zag-js/progress": "catalog:",
     "@zag-js/rating-group": "catalog:",
     "@zag-js/remove-scroll": "catalog:",
+    "@zag-js/scroll-snap": "catalog:",
     "@zag-js/select": "catalog:",
     "@zag-js/slider": "catalog:",
     "@zag-js/splitter": "catalog:",

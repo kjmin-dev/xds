@@ -24,6 +24,7 @@
     "@zag-js/pin-input": "catalog:",
     "@zag-js/progress": "catalog:",
     "@zag-js/rating-group": "catalog:",
+    "@zag-js/scroll-snap": "catalog:",
     "@zag-js/splitter": "catalog:",
     "@zag-js/steps": "catalog:",
     "@zag-js/toggle-group": "catalog:",

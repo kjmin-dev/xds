@@ -1,4 +1,5 @@
-import type * as carousel from "@zag-js/carousel";
+import * as carousel from "@zag-js/carousel";
+import { getReleaseSnapIndex } from "@zag-js/scroll-snap";
 import { isControlled } from "./root.ts";
 export type CarouselItem<Node> = { id: string; label: string; content: Node };
 export type CarouselBaseProps<Node> = {
@@ -24,7 +25,7 @@ export function carouselOptions(
   const count = props.items.length;
   return {
     count,
-    loop: props.loop ?? false,
+    loop: count > 1 && (props.loop ?? false),
     allowMouseDrag: true,
     dir: globalThis.document?.documentElement.dir === "rtl" ? "rtl" : "ltr",
     page: isControlled(supplied, "index") ? carouselIndex(props.index, count) : undefined,
@@ -37,5 +38,43 @@ export function carouselOptions(
     },
   };
 }
-export const instantCarouselScroll = () =>
-  globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+const reducedMotion = () =>
+  globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+const actions = carousel.machine.implementations?.actions;
+const itemGroup = carousel.anatomy.build().itemGroup;
+
+/** Zag also scrolls on external page changes, keyboard navigation and drag release.
+ * Apply the motion preference at those scroll actions so all entry points agree.
+ */
+export const carouselMachine: carousel.Machine = {
+  ...carousel.machine,
+  implementations: {
+    ...carousel.machine.implementations,
+    actions: {
+      ...actions,
+      scrollToPage(params) {
+        actions?.scrollToPage?.(
+          reducedMotion() ? { ...params, event: { ...params.event, instant: true } } : params,
+        );
+      },
+      endDragging(params) {
+        if (!reducedMotion()) {
+          actions?.endDragging?.(params);
+          return;
+        }
+        const el = params.scope.query<HTMLElement>(params.scope.selector(itemGroup));
+        const snaps = params.context.get("pageSnapPoints");
+        if (!el || !snaps.length) return;
+        const x = params.computed("isHorizontal");
+        const target =
+          snaps[
+            getReleaseSnapIndex(snaps, x ? el.scrollLeft : el.scrollTop, params.event.velocity)
+          ];
+        if (target !== undefined)
+          el.scrollTo(
+            x ? { left: target, behavior: "instant" } : { top: target, behavior: "instant" },
+          );
+      },
+    },
+  },
+};

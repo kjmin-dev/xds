@@ -1,7 +1,7 @@
 import type { AvatarSize } from "./avatar.ts";
 import type { BadgeTone } from "./badge.ts";
 import type { BannerTone } from "./banner.ts";
-import type { ButtonVariant, ControlSize } from "./button.ts";
+import type { ButtonVariantStyle, ControlSize } from "./button.ts";
 import type { IconSize } from "./icon.ts";
 import type { MediaCardLayout } from "./media-card.ts";
 import type { SkeletonShape } from "./skeleton.ts";
@@ -39,9 +39,9 @@ export type ComponentDefaults = {
   AvatarStack?: { size?: AvatarSize };
   Badge?: { tone?: BadgeTone };
   Banner?: { tone?: BannerTone };
-  Button?: { variant?: ButtonVariant; size?: ControlSize };
+  Button?: { variant?: ButtonVariantStyle; size?: ControlSize };
   Icon?: { size?: IconSize };
-  IconButton?: { variant?: ButtonVariant; size?: ControlSize };
+  IconButton?: { variant?: ButtonVariantStyle; size?: ControlSize };
   MediaCard?: { layout?: MediaCardLayout };
   Skeleton?: { shape?: SkeletonShape };
   Spinner?: { size?: SpinnerSize };

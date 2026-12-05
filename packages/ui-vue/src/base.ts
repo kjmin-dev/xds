@@ -30,7 +30,7 @@ export { usePicture } from "./picture.ts";
 export { usePresence } from "./presence.ts";
 export { type TriggerProps, TriggerScope, useTrigger, withAttributes } from "./trigger.ts";
 export { Wrap } from "./wrap.ts";
-export { type IconName, icons, motion, space } from "@acme/tokens";
+export { type ColorName, type IconName, icons, motion, space } from "@acme/tokens";
 export {
   AVATAR_SIZE,
   type AvatarSize,

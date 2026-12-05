@@ -15,7 +15,23 @@ export {
   useSheetList,
 } from "./BottomSheet.tsx";
 export { Breadcrumb, type BreadcrumbItem, type BreadcrumbProps } from "./Breadcrumb.tsx";
-export { Button, type ButtonProps, type ButtonVariant } from "./Button.tsx";
+export {
+  Button,
+  type ButtonAppearanceSpec,
+  type ButtonBorderWidthRef,
+  type ButtonColorRef,
+  type ButtonDisabledStateSpec,
+  type ButtonProps,
+  type ButtonRadiusRef,
+  type ButtonSelectedStateSpec,
+  type ButtonShadowRef,
+  type ButtonStateSpec,
+  type ButtonVariant,
+  type ButtonVariantStyle,
+  type CustomButtonVariant,
+  defineButtonVariant,
+  isCustomButtonVariant,
+} from "./Button.tsx";
 export { Card, type CardProps, Divider } from "./Card.tsx";
 export { Checkbox, type CheckboxProps } from "./Checkbox.tsx";
 export { Chip, type ChipProps } from "./Chip.tsx";

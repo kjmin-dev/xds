@@ -154,8 +154,14 @@ const MAIN: Record<Framework, [file: string, source: string]> = {
     `import { createRoot } from "react-dom/client";
 import { designPreview, Preview } from "@xds/react/preview";
 import "./styles.js";
+import { buttonVariants } from "./variants.ts";
 
-createRoot(document.getElementById("root")).render(<Preview screen={designPreview()} />);
+const screen = designPreview(
+  new URLSearchParams(location.search).get("variants") === "1"
+    ? { extraButtonVariants: buttonVariants }
+    : undefined,
+);
+createRoot(document.getElementById("root")).render(<Preview screen={screen} />);
 `,
   ],
   solid: [
@@ -163,8 +169,14 @@ createRoot(document.getElementById("root")).render(<Preview screen={designPrevie
     `import { render } from "@solidjs/web";
 import { designPreview, Preview } from "@xds/solid/preview";
 import "./styles.js";
+import { buttonVariants } from "./variants.ts";
 
-render(() => <Preview screen={designPreview()} />, document.getElementById("root"));
+const screen = designPreview(
+  new URLSearchParams(location.search).get("variants") === "1"
+    ? { extraButtonVariants: buttonVariants }
+    : undefined,
+);
+render(() => <Preview screen={screen} />, document.getElementById("root"));
 `,
   ],
   vue: [
@@ -172,8 +184,14 @@ render(() => <Preview screen={designPreview()} />, document.getElementById("root
     `import { createApp, h } from "vue";
 import { designPreview, Preview } from "@xds/vue/preview";
 import "./styles.js";
+import { buttonVariants } from "./variants.ts";
 
-createApp({ render: () => h(Preview, { screen: designPreview() }) }).mount("#root");
+const screen = designPreview(
+  new URLSearchParams(location.search).get("variants") === "1"
+    ? { extraButtonVariants: buttonVariants }
+    : undefined,
+);
+createApp({ render: () => h(Preview, { screen }) }).mount("#root");
 `,
   ],
   svelte: [
@@ -181,30 +199,24 @@ createApp({ render: () => h(Preview, { screen: designPreview() }) }).mount("#roo
     `import { mount } from "svelte";
 import { designPreview, Preview } from "@xds/svelte/preview";
 import "./styles.js";
+import { buttonVariants } from "./variants.ts";
 
-mount(Preview, { target: document.getElementById("root"), props: { screen: designPreview() } });
+const screen = designPreview(
+  new URLSearchParams(location.search).get("variants") === "1"
+    ? { extraButtonVariants: buttonVariants }
+    : undefined,
+);
+mount(Preview, { target: document.getElementById("root"), props: { screen } });
 `,
   ],
 };
 
 /** Where each entry hands the preview its screen, and the same with the ejected copies. */
 const EJECTED_ENTRY: Record<Framework, [library: string, ejected: string]> = {
-  react: [
-    "<Preview screen={designPreview()} />",
-    "<Preview screen={designPreview()} components={ejected} />",
-  ],
-  solid: [
-    "<Preview screen={designPreview()} />",
-    "<Preview screen={designPreview()} components={ejected} />",
-  ],
-  vue: [
-    "h(Preview, { screen: designPreview() })",
-    "h(Preview, { screen: designPreview(), components: ejected })",
-  ],
-  svelte: [
-    "props: { screen: designPreview() }",
-    "props: { screen: designPreview(), components: ejected }",
-  ],
+  react: ["<Preview screen={screen} />", "<Preview screen={screen} components={ejected} />"],
+  solid: ["<Preview screen={screen} />", "<Preview screen={screen} components={ejected} />"],
+  vue: ["h(Preview, { screen })", "h(Preview, { screen, components: ejected })"],
+  svelte: ["props: { screen }", "props: { screen, components: ejected }"],
 };
 
 const VITE_CONFIG: Record<Framework, string> = {
@@ -226,6 +238,7 @@ const INDEX = `<!doctype html>
       document.documentElement.dataset.theme =
         query.get("theme") ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
       if (query.get("xds-theme")) document.documentElement.dataset.xdsTheme = query.get("xds-theme");
+      if (query.get("contrast")) document.documentElement.dataset.contrast = query.get("contrast");
     </script>
   </head>
   <body>
@@ -330,7 +343,7 @@ async function consumerApp(
       ? ['import "./app.css";']
       : [`import "@xds/${framework}/styles.css";`, `import "@xds/${framework}/page.css";`]
     )
-      .concat(['import "./brand.css";', ""])
+      .concat(['import "./brand.css";', 'import "./variants.css";', ""])
       .join("\n"),
   );
   if (tailwind) {
@@ -346,6 +359,26 @@ async function consumerApp(
     );
   }
   await writeFile(join(dir, "src/brand.css"), brand);
+  if (!xds) throw new Error("the xds binary is resolved before the apps are made");
+  run(
+    xds,
+    [
+      "export-variants",
+      variantsFile,
+      "--format",
+      "web",
+      "--library",
+      framework,
+      "--out",
+      join(dir, "src/variants.ts"),
+    ],
+    work,
+  );
+  run(
+    xds,
+    ["export-variants", variantsFile, "--format", "css", "--out", join(dir, "src/variants.css")],
+    work,
+  );
   await writeFile(
     join(dir, "vite.config.js"),
     tailwind
@@ -515,6 +548,7 @@ await mkdir(work, { recursive: true });
 // The custom theme: for the library, the stylesheet `xds export-theme` writes outside a
 // project; for the scaffolded app, the token file its build writes for the same theme.
 const themeFile = join(here, "consumer/brand.json");
+const variantsFile = join(here, "consumer/variants.json");
 const contract = await readContract(root);
 const model = await themeModel(root, JSON.parse(await readFile(themeFile, "utf8")), contract);
 const brand = emitThemeCss(model, {
@@ -628,6 +662,32 @@ try {
             );
           }
           differences += found;
+        }
+      }
+    }
+    // Verify custom variants render with live light/dark/more-contrast tokens across finished,
+    // Tailwind, and ejected consumer apps (proving zero `.xds-button` selector coupling).
+    for (const [label, url] of [
+      ["finished", finished],
+      ["tailwind", unbuilt],
+      ["ejected", ejected],
+    ] as const) {
+      for (const [query, expectedBg] of [
+        ["?theme=light&variants=1#buttons", "rgb(180, 83, 9)"],
+        ["?theme=dark&variants=1#buttons", "rgb(251, 191, 36)"],
+        ["?theme=dark&contrast=more&variants=1#buttons", "rgb(253, 224, 71)"],
+      ] as const) {
+        await page.goto(`${url}/${query}`, { waitUntil: "networkidle" });
+        const promo = page.locator('[data-variant="promotion"]').first();
+        await promo.waitFor({ state: "visible", timeout: 10000 });
+        const ghostDanger = page.locator('[data-variant="ghost-danger"]').first();
+        await ghostDanger.waitFor({ state: "visible", timeout: 10000 });
+        const actualBg = await promo.evaluate((el) => getComputedStyle(el).backgroundColor);
+        if (actualBg !== expectedBg) {
+          differences++;
+          console.log(
+            `  ${framework}, ${label}, custom variant (${query}): expected background ${expectedBg}, got ${actualBg}`,
+          );
         }
       }
     }

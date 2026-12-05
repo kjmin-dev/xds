@@ -18,6 +18,7 @@ use crate::render::{self, BUILD_CONFIG, RECORD, Record};
 use crate::style::Style;
 use crate::template::{File, template};
 use crate::theme::{self, PALETTE_PATH, Regenerated, Source, THEMES_DIR, Theme};
+use crate::variants::{self, VARIANTS_PATH};
 use crate::{json, say};
 
 /// The suffix of a file written next to one that `add` did not dare to replace.
@@ -48,6 +49,10 @@ pub struct CreateArgs {
     /// it passes the checks
     #[arg(long, value_name = "FILE", conflicts_with = "theme")]
     pub theme_file: Option<PathBuf>,
+    /// A visual variant manifest file (`design/variants.json`), as `xds check-variants` takes it.
+    /// Checked against the project's theme before anything is written
+    #[arg(long, value_name = "FILE")]
+    pub variants_file: Option<PathBuf>,
     /// Ask nothing: the name comes from the directory, and the targets and the theme are the
     /// default ones, unless a flag says otherwise
     #[arg(long, short)]
@@ -491,6 +496,18 @@ pub fn create(args: &CreateArgs, out: Out) -> Result<Value> {
         None => find_theme(&themes, &manifest.default_theme)?.clone(),
     };
 
+    // Validate the variant manifest against the chosen theme before writing any files.
+    let variants_json = if let Some(file) = &args.variants_file {
+        Some(variants::validate_for_create(
+            file,
+            args.theme_file.as_deref(),
+            args.theme_file.is_none().then_some(theme.name.as_str()),
+            out,
+        )?)
+    } else {
+        None
+    };
+
     let mut files = render::with_wraps(template, manifest, &targets, &names, &wraps)?;
     // The template's palette holds the default theme, and so do its generated files. Any other
     // theme goes into the palette here and into the generated files once they are on disk.
@@ -518,10 +535,23 @@ pub fn create(args: &CreateArgs, out: Out) -> Result<Value> {
             .ok_or_else(|| Error::Message(format!("the template has no {path}")))?;
         file.contents.clone_from(contents);
     }
+    if let Some(text) = &variants_json {
+        files.insert(
+            VARIANTS_PATH.to_owned(),
+            File {
+                contents: text.clone().into_bytes(),
+                executable: false,
+            },
+        );
+    }
     // The theme file's tokens are in the token sources, and the generated files follow them.
     let regenerate = themed || !theme_tokens.is_empty();
     let theme_file = args
         .theme_file
+        .as_ref()
+        .map(|file| file.display().to_string());
+    let variants_file = args
+        .variants_file
         .as_ref()
         .map(|file| file.display().to_string());
     let changed: Vec<&str> = theme_tokens.iter().map(|(path, _)| path.as_str()).collect();
@@ -536,7 +566,7 @@ pub fn create(args: &CreateArgs, out: Out) -> Result<Value> {
 
     let ids: Vec<&str> = targets.iter().map(|target| target.id.as_str()).collect();
     let result = |regenerated: &str| {
-        json!({
+        let mut object = json!({
             "dryRun": args.dry_run,
             "directory": directory.display().to_string(),
             "name": names.name,
@@ -549,7 +579,11 @@ pub fn create(args: &CreateArgs, out: Out) -> Result<Value> {
             "files": files.keys().collect::<Vec<_>>(),
             "tokens": regenerated,
             "nextSteps": next_steps(&targets),
-        })
+        });
+        if let Some(file) = &variants_file {
+            object["variantsFile"] = json!(file);
+        }
+        object
     };
     let details = |verb: &str| {
         say!(
@@ -566,6 +600,9 @@ pub fn create(args: &CreateArgs, out: Out) -> Result<Value> {
         match &theme_file {
             Some(file) => say!(out, "  theme    {}, with {file}", theme.name),
             None => say!(out, "  theme    {}", theme.name),
+        }
+        if let Some(file) = &variants_file {
+            say!(out, "  variants {file}");
         }
         say!(out, "  files    {}", files.len());
     };

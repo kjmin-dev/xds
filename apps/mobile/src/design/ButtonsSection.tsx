@@ -3,6 +3,7 @@ import {
   Button,
   type ButtonVariant,
   type ControlSize,
+  type CustomButtonVariant,
   IconButton,
   // keep-sorted end
 } from "@acme/ui-native";
@@ -13,7 +14,11 @@ import { Section, useLayout } from "./Section.tsx";
 const VARIANTS: ButtonVariant[] = ["primary", "secondary", "ghost", "danger"];
 const SIZES: ControlSize[] = ["sm", "md", "lg"];
 
-export function ButtonsSection() {
+export function ButtonsSection({
+  extraVariants = [],
+}: {
+  extraVariants?: readonly CustomButtonVariant[];
+} = {}) {
   const layout = useLayout();
   const [starred, setStarred] = useState(true);
   const [liked, setLiked] = useState(true);
@@ -22,6 +27,15 @@ export function ButtonsSection() {
     <Section title="Buttons">
       {VARIANTS.map((variant) => (
         <View key={variant} style={layout.row}>
+          {SIZES.map((buttonSize) => (
+            <Button key={buttonSize} variant={variant} size={buttonSize} label="Save" />
+          ))}
+          <Button variant={variant} label="Off" disabled />
+          <Button variant={variant} label="Saving" loading />
+        </View>
+      ))}
+      {extraVariants.map((variant) => (
+        <View key={variant.name} style={layout.row}>
           {SIZES.map((buttonSize) => (
             <Button key={buttonSize} variant={variant} size={buttonSize} label="Save" />
           ))}
@@ -67,6 +81,26 @@ export function ButtonsSection() {
           ))}
           <IconButton variant={variant} icon="pencil" label="Edit, disabled" disabled />
           <IconButton variant={variant} icon="pencil" label="Saving" loading />
+        </View>
+      ))}
+      {extraVariants.map((variant) => (
+        <View key={variant.name} style={layout.row}>
+          {SIZES.map((buttonSize) => (
+            <IconButton
+              key={buttonSize}
+              variant={variant}
+              size={buttonSize}
+              icon="pencil"
+              label={`${variant.name}, ${buttonSize}`}
+            />
+          ))}
+          <IconButton
+            variant={variant}
+            icon="pencil"
+            label={`${variant.name}, disabled`}
+            disabled
+          />
+          <IconButton variant={variant} icon="pencil" label={`${variant.name}, saving`} loading />
         </View>
       ))}
       <View style={layout.row}>

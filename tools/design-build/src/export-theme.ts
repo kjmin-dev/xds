@@ -15,8 +15,9 @@
 // `flutter` a Dart file with the theme as a constant for the Flutter components, typed by the
 // `ThemeTokens` of <tokens library>. Prints one JSON document: the check's result, with a warning
 // for each override of a deprecated token, and, when it passes, what was written for the client.
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { basename, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { checkContrast } from "./contrast.ts";
 import {
   emitDartTheme,
@@ -33,8 +34,21 @@ import {
   readContract,
   themeModel,
 } from "./theme-contract.ts";
+import { checkVariants } from "./variants.ts";
 
-const [directory, file, cliVersion, name, format, first, second] = process.argv.slice(2);
+const rawArgv = process.argv.slice(2);
+const positional: string[] = [];
+let variantsFile: string | undefined;
+for (let i = 0; i < rawArgv.length; i++) {
+  const arg = rawArgv[i] as string;
+  if (arg === "--variants") {
+    variantsFile = rawArgv[++i];
+    if (!variantsFile) throw new Error("--variants requires a file path");
+  } else {
+    positional.push(arg);
+  }
+}
+const [directory, file, cliVersion, name, format, first, second] = positional;
 
 function emit(model: Model, source: string, input: unknown): string {
   switch (format) {
@@ -83,6 +97,14 @@ try {
   const model = await themeModel(root, input, contract);
   const failures = checkContrast(model);
   const warnings = deprecationWarnings(input, contract);
+  const projectVariants = join(root, "design/variants.json");
+  const variantPath = variantsFile ?? (existsSync(projectVariants) ? projectVariants : undefined);
+  if (variantPath) {
+    const variantInput: unknown = JSON.parse(await readFile(variantPath, "utf8"));
+    const { result } = checkVariants(variantInput, model, contract);
+    failures.push(...result.failures);
+    warnings.push(...result.warnings);
+  }
   const ok = failures.length === 0;
   const output = ok ? emit(model, basename(file), input) : undefined;
   console.log(

@@ -29,7 +29,7 @@ class BannerDefaults(val tone: BannerTone? = null)
 
 /** The defaults of a [Button]. */
 @Immutable
-class ButtonDefaults(val variant: ButtonVariant? = null, val size: ControlSize? = null)
+class ButtonDefaults(val variant: ButtonVariantStyle? = null, val size: ControlSize? = null)
 
 /** The defaults of an [Icon]. */
 @Immutable
@@ -37,7 +37,7 @@ class IconDefaults(val size: IconSize? = null)
 
 /** The defaults of an [IconButton]. */
 @Immutable
-class IconButtonDefaults(val variant: ButtonVariant? = null, val size: ControlSize? = null)
+class IconButtonDefaults(val variant: ButtonVariantStyle? = null, val size: ControlSize? = null)
 
 /** The defaults of a [MediaCard]. */
 @Immutable

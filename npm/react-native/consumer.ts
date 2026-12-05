@@ -108,6 +108,7 @@ function apps(): string {
 const work = join(tmpdir(), "xds-rn-consumer");
 const out = join(tmpdir(), "xds-rn-consumer-compare");
 const themeFile = join(root, "npm/web/consumer/brand.json");
+const variantsFile = join(root, "npm/web/consumer/variants.json");
 const ABI = process.arch === "arm64" ? "arm64-v8a" : "x86_64";
 
 function run(command: string, args: string[], cwd: string, env: NodeJS.ProcessEnv = {}) {
@@ -175,6 +176,11 @@ function exportTheme(xds: string, file: string) {
   );
 }
 
+/** Custom visual variants exported against the published React Native package. */
+function exportVariants(xds: string, file: string) {
+  run(xds, ["export-variants", variantsFile, "--format", "react-native", "--out", file], work);
+}
+
 /** The scaffolded Expo app, with the library in place of the project's packages. */
 async function expoConsumer(xds: string, project: string, tarball: string): Promise<App> {
   const dir = join(work, "expo");
@@ -194,9 +200,11 @@ async function expoConsumer(xds: string, project: string, tarball: string): Prom
 import { Stack, useGlobalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { brandTheme } from "../src/brand";
+import { CustomVariantsSmoke } from "../src/CustomVariantsSmoke";
 
 export default function RootLayout() {
   const { theme } = useGlobalSearchParams<{ theme?: string }>();
+  void CustomVariantsSmoke;
   return (
     <XdsTheme {...(theme === "brand" ? { theme: brandTheme } : {})}>
       <StatusBar style="auto" />
@@ -207,6 +215,25 @@ export default function RootLayout() {
 `,
   );
   exportTheme(xds, join(dir, "src/brand.ts"));
+  exportVariants(xds, join(dir, "src/variants.ts"));
+  await writeFile(
+    join(dir, "src/CustomVariantsSmoke.tsx"),
+    `import { Button, Defaults, IconButton } from "${NAME}";
+import { buttonVariants, ghostDangerButton, promotionButton } from "./variants";
+
+export function CustomVariantsSmoke() {
+  return (
+    <Defaults value={{ Button: { variant: promotionButton } }}>
+      <Button variant={promotionButton} label="Upgrade" onPress={() => {}} />
+      <IconButton variant={ghostDangerButton} icon="trash" label="Delete" onPress={() => {}} />
+      {buttonVariants.map((variant) => (
+        <Button key={variant.name} variant={variant} label={variant.name} onPress={() => {}} />
+      ))}
+    </Defaults>
+  );
+}
+`,
+  );
   const app = await readJson<{ expo: Record<string, unknown> }>(join(mobile, "app.json"));
   app.expo = {
     ...app.expo,

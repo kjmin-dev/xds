@@ -9,6 +9,7 @@ import { accordion } from "./scenarios/accordion.ts";
 import { breadcrumb } from "./scenarios/breadcrumb.ts";
 import { comboboxScreen } from "./scenarios/combobox.ts";
 import { controlled } from "./scenarios/controlled.ts";
+import { customVariants } from "./scenarios/custom-variants.ts";
 import { datePicker } from "./scenarios/date-picker.ts";
 import { dateRangePicker } from "./scenarios/date-range-picker.ts";
 import { defaults } from "./scenarios/defaults.ts";
@@ -44,6 +45,7 @@ export const SCREENS = {
   breadcrumb: breadcrumb(),
   combobox: comboboxScreen(),
   controlled: controlled(),
+  "custom-variants": customVariants(),
   "date-picker": datePicker(),
   "date-range-picker": dateRangePicker(),
   defaults: defaults(),

@@ -356,6 +356,248 @@ interface Colors {
     /** The round fill behind the back button. */
     val topBarActionBackground: Color
 
+    /** Resolves a color token for this mode. */
+    fun color(token: ColorToken): Color = when (token) {
+        ColorToken.Scrim -> scrim
+        ColorToken.BackgroundBase -> backgroundBase
+        ColorToken.BackgroundSurface -> backgroundSurface
+        ColorToken.BackgroundRaised -> backgroundRaised
+        ColorToken.BackgroundInverse -> backgroundInverse
+        ColorToken.BackgroundDisabled -> backgroundDisabled
+        ColorToken.TextPrimary -> textPrimary
+        ColorToken.TextSecondary -> textSecondary
+        ColorToken.TextTertiary -> textTertiary
+        ColorToken.TextDisabled -> textDisabled
+        ColorToken.TextAccent -> textAccent
+        ColorToken.TextOnAccent -> textOnAccent
+        ColorToken.TextOnDanger -> textOnDanger
+        ColorToken.TextOnInverse -> textOnInverse
+        ColorToken.TextAccentOnInverse -> textAccentOnInverse
+        ColorToken.BorderDefault -> borderDefault
+        ColorToken.BorderControl -> borderControl
+        ColorToken.BorderStrong -> borderStrong
+        ColorToken.BorderFocus -> borderFocus
+        ColorToken.AccentDefault -> accentDefault
+        ColorToken.AccentHover -> accentHover
+        ColorToken.AccentPressed -> accentPressed
+        ColorToken.AccentSubtle -> accentSubtle
+        ColorToken.AccentSubtleHover -> accentSubtleHover
+        ColorToken.AccentSubtlePressed -> accentSubtlePressed
+        ColorToken.ControlDefault -> controlDefault
+        ColorToken.ControlHover -> controlHover
+        ColorToken.ControlPressed -> controlPressed
+        ColorToken.DangerDefault -> dangerDefault
+        ColorToken.DangerHover -> dangerHover
+        ColorToken.DangerPressed -> dangerPressed
+        ColorToken.StatusDanger -> statusDanger
+        ColorToken.StatusDangerSubtle -> statusDangerSubtle
+        ColorToken.StatusSuccess -> statusSuccess
+        ColorToken.StatusSuccessSubtle -> statusSuccessSubtle
+        ColorToken.StatusWarning -> statusWarning
+        ColorToken.StatusWarningSubtle -> statusWarningSubtle
+        ColorToken.StatusInfo -> statusInfo
+        ColorToken.StatusInfoSubtle -> statusInfoSubtle
+        ColorToken.OverlayBackground -> overlayBackground
+        ColorToken.OverlayText -> overlayText
+        ColorToken.OverlayAccent -> overlayAccent
+        ColorToken.GlassTint -> glassTint
+        ColorToken.GlassTintStrong -> glassTintStrong
+        ColorToken.GlassHighlight -> glassHighlight
+        ColorToken.GlassBorder -> glassBorder
+        ColorToken.GlassShadow -> glassShadow
+        ColorToken.GlassFallback -> glassFallback
+        ColorToken.GlassForeground -> glassForeground
+        ColorToken.AccordionBorder -> accordionBorder
+        ColorToken.AccordionHeaderBackgroundHover -> accordionHeaderBackgroundHover
+        ColorToken.AccordionHeaderBackgroundPressed -> accordionHeaderBackgroundPressed
+        ColorToken.AccordionIcon -> accordionIcon
+        ColorToken.AvatarBackground -> avatarBackground
+        ColorToken.AvatarText -> avatarText
+        ColorToken.AvatarRing -> avatarRing
+        ColorToken.AvatarOverflowBackground -> avatarOverflowBackground
+        ColorToken.AvatarOverflowText -> avatarOverflowText
+        ColorToken.BadgeNeutralBackground -> badgeNeutralBackground
+        ColorToken.BadgeNeutralText -> badgeNeutralText
+        ColorToken.BadgeAccentBackground -> badgeAccentBackground
+        ColorToken.BadgeAccentText -> badgeAccentText
+        ColorToken.BadgeSuccessBackground -> badgeSuccessBackground
+        ColorToken.BadgeSuccessText -> badgeSuccessText
+        ColorToken.BadgeWarningBackground -> badgeWarningBackground
+        ColorToken.BadgeWarningText -> badgeWarningText
+        ColorToken.BadgeDangerBackground -> badgeDangerBackground
+        ColorToken.BadgeDangerText -> badgeDangerText
+        ColorToken.BadgeOverlayBackground -> badgeOverlayBackground
+        ColorToken.BadgeOverlayText -> badgeOverlayText
+        ColorToken.BadgeCountBackground -> badgeCountBackground
+        ColorToken.BadgeCountText -> badgeCountText
+        ColorToken.BannerSuccessBackground -> bannerSuccessBackground
+        ColorToken.BannerSuccessAccent -> bannerSuccessAccent
+        ColorToken.BannerWarningBackground -> bannerWarningBackground
+        ColorToken.BannerWarningAccent -> bannerWarningAccent
+        ColorToken.BannerDangerBackground -> bannerDangerBackground
+        ColorToken.BannerDangerAccent -> bannerDangerAccent
+        ColorToken.BannerInfoBackground -> bannerInfoBackground
+        ColorToken.BannerInfoAccent -> bannerInfoAccent
+        ColorToken.BannerText -> bannerText
+        ColorToken.BreadcrumbSeparator -> breadcrumbSeparator
+        ColorToken.BreadcrumbCurrent -> breadcrumbCurrent
+        ColorToken.ButtonPrimaryBackground -> buttonPrimaryBackground
+        ColorToken.ButtonPrimaryBackgroundHover -> buttonPrimaryBackgroundHover
+        ColorToken.ButtonPrimaryBackgroundPressed -> buttonPrimaryBackgroundPressed
+        ColorToken.ButtonPrimaryText -> buttonPrimaryText
+        ColorToken.ButtonSecondaryBackground -> buttonSecondaryBackground
+        ColorToken.ButtonSecondaryBackgroundHover -> buttonSecondaryBackgroundHover
+        ColorToken.ButtonSecondaryBackgroundPressed -> buttonSecondaryBackgroundPressed
+        ColorToken.ButtonSecondaryBorder -> buttonSecondaryBorder
+        ColorToken.ButtonSecondaryText -> buttonSecondaryText
+        ColorToken.ButtonGhostBackgroundHover -> buttonGhostBackgroundHover
+        ColorToken.ButtonGhostBackgroundPressed -> buttonGhostBackgroundPressed
+        ColorToken.ButtonGhostText -> buttonGhostText
+        ColorToken.ButtonDangerBackground -> buttonDangerBackground
+        ColorToken.ButtonDangerBackgroundHover -> buttonDangerBackgroundHover
+        ColorToken.ButtonDangerBackgroundPressed -> buttonDangerBackgroundPressed
+        ColorToken.ButtonDangerText -> buttonDangerText
+        ColorToken.ButtonSelectedBackground -> buttonSelectedBackground
+        ColorToken.ButtonSelectedBackgroundHover -> buttonSelectedBackgroundHover
+        ColorToken.ButtonSelectedBackgroundPressed -> buttonSelectedBackgroundPressed
+        ColorToken.ButtonSelectedBorder -> buttonSelectedBorder
+        ColorToken.ButtonSelectedText -> buttonSelectedText
+        ColorToken.ButtonDisabledBackground -> buttonDisabledBackground
+        ColorToken.ButtonDisabledText -> buttonDisabledText
+        ColorToken.CardBackgroundHover -> cardBackgroundHover
+        ColorToken.CardBackgroundPressed -> cardBackgroundPressed
+        ColorToken.CardBorderSelected -> cardBorderSelected
+        ColorToken.CheckboxBorder -> checkboxBorder
+        ColorToken.CheckboxBackgroundChecked -> checkboxBackgroundChecked
+        ColorToken.CheckboxMark -> checkboxMark
+        ColorToken.CheckboxDisabledBackground -> checkboxDisabledBackground
+        ColorToken.CheckboxDisabledMark -> checkboxDisabledMark
+        ColorToken.ChipBackground -> chipBackground
+        ColorToken.ChipBackgroundHover -> chipBackgroundHover
+        ColorToken.ChipBackgroundPressed -> chipBackgroundPressed
+        ColorToken.ChipText -> chipText
+        ColorToken.ChipSelectedBackground -> chipSelectedBackground
+        ColorToken.ChipSelectedBackgroundHover -> chipSelectedBackgroundHover
+        ColorToken.ChipSelectedBackgroundPressed -> chipSelectedBackgroundPressed
+        ColorToken.ChipSelectedBorder -> chipSelectedBorder
+        ColorToken.ChipSelectedText -> chipSelectedText
+        ColorToken.ChipDisabledBackground -> chipDisabledBackground
+        ColorToken.ChipDisabledText -> chipDisabledText
+        ColorToken.DatePickerBackground -> datePickerBackground
+        ColorToken.DatePickerHeading -> datePickerHeading
+        ColorToken.DatePickerWeekday -> datePickerWeekday
+        ColorToken.DatePickerDayText -> datePickerDayText
+        ColorToken.DatePickerDayBackgroundHover -> datePickerDayBackgroundHover
+        ColorToken.DatePickerDayBackgroundPressed -> datePickerDayBackgroundPressed
+        ColorToken.DatePickerTodayText -> datePickerTodayText
+        ColorToken.DatePickerTodayBorder -> datePickerTodayBorder
+        ColorToken.DatePickerSelectedBackground -> datePickerSelectedBackground
+        ColorToken.DatePickerSelectedBackgroundHover -> datePickerSelectedBackgroundHover
+        ColorToken.DatePickerSelectedBackgroundPressed -> datePickerSelectedBackgroundPressed
+        ColorToken.DatePickerSelectedText -> datePickerSelectedText
+        ColorToken.DatePickerRangeBackground -> datePickerRangeBackground
+        ColorToken.DatePickerRangeBackgroundHover -> datePickerRangeBackgroundHover
+        ColorToken.DatePickerRangeBackgroundPressed -> datePickerRangeBackgroundPressed
+        ColorToken.DatePickerRangeText -> datePickerRangeText
+        ColorToken.DatePickerDisabledText -> datePickerDisabledText
+        ColorToken.DialogBackground -> dialogBackground
+        ColorToken.DialogBorder -> dialogBorder
+        ColorToken.DialogTitle -> dialogTitle
+        ColorToken.DialogText -> dialogText
+        ColorToken.EmptyStateIcon -> emptyStateIcon
+        ColorToken.FieldBackground -> fieldBackground
+        ColorToken.FieldBorder -> fieldBorder
+        ColorToken.FieldBorderFocus -> fieldBorderFocus
+        ColorToken.FieldBorderInvalid -> fieldBorderInvalid
+        ColorToken.FieldText -> fieldText
+        ColorToken.FieldPlaceholder -> fieldPlaceholder
+        ColorToken.LinkText -> linkText
+        ColorToken.LinkTextHover -> linkTextHover
+        ColorToken.LinkTextPressed -> linkTextPressed
+        ColorToken.LinkDisabledText -> linkDisabledText
+        ColorToken.ListRowBackgroundHover -> listRowBackgroundHover
+        ColorToken.ListRowBackgroundPressed -> listRowBackgroundPressed
+        ColorToken.ListRowBackgroundSelected -> listRowBackgroundSelected
+        ColorToken.ListRowBackgroundSelectedHover -> listRowBackgroundSelectedHover
+        ColorToken.MenuBackground -> menuBackground
+        ColorToken.MenuBorder -> menuBorder
+        ColorToken.MenuText -> menuText
+        ColorToken.MenuIcon -> menuIcon
+        ColorToken.MenuTextDisabled -> menuTextDisabled
+        ColorToken.MenuItemBackgroundHover -> menuItemBackgroundHover
+        ColorToken.MenuItemBackgroundPressed -> menuItemBackgroundPressed
+        ColorToken.MenuDangerText -> menuDangerText
+        ColorToken.MenuDangerBackgroundHover -> menuDangerBackgroundHover
+        ColorToken.PaginationText -> paginationText
+        ColorToken.PaginationBackgroundHover -> paginationBackgroundHover
+        ColorToken.PaginationBackgroundPressed -> paginationBackgroundPressed
+        ColorToken.PaginationBackgroundCurrent -> paginationBackgroundCurrent
+        ColorToken.PaginationBorderCurrent -> paginationBorderCurrent
+        ColorToken.PaginationTextCurrent -> paginationTextCurrent
+        ColorToken.PaginationTextDisabled -> paginationTextDisabled
+        ColorToken.PaginationGap -> paginationGap
+        ColorToken.PopoverBackground -> popoverBackground
+        ColorToken.PopoverBorder -> popoverBorder
+        ColorToken.PopoverTitle -> popoverTitle
+        ColorToken.PopoverText -> popoverText
+        ColorToken.ProgressTrack -> progressTrack
+        ColorToken.ProgressFill -> progressFill
+        ColorToken.RadioBorder -> radioBorder
+        ColorToken.RadioBorderChecked -> radioBorderChecked
+        ColorToken.RadioDot -> radioDot
+        ColorToken.RadioDisabledBackground -> radioDisabledBackground
+        ColorToken.RadioDisabledDot -> radioDisabledDot
+        ColorToken.SegmentedTrack -> segmentedTrack
+        ColorToken.SegmentedText -> segmentedText
+        ColorToken.SegmentedSelectedBackground -> segmentedSelectedBackground
+        ColorToken.SegmentedSelectedBorder -> segmentedSelectedBorder
+        ColorToken.SegmentedSelectedText -> segmentedSelectedText
+        ColorToken.SheetBackground -> sheetBackground
+        ColorToken.SheetHandle -> sheetHandle
+        ColorToken.SidebarBackground -> sidebarBackground
+        ColorToken.SidebarBorder -> sidebarBorder
+        ColorToken.SidebarSectionTitle -> sidebarSectionTitle
+        ColorToken.SkeletonBackground -> skeletonBackground
+        ColorToken.SkeletonHighlight -> skeletonHighlight
+        ColorToken.SliderTrack -> sliderTrack
+        ColorToken.SliderFill -> sliderFill
+        ColorToken.SliderThumb -> sliderThumb
+        ColorToken.SliderThumbBorder -> sliderThumbBorder
+        ColorToken.SliderDisabledFill -> sliderDisabledFill
+        ColorToken.SwitchTrack -> switchTrack
+        ColorToken.SwitchTrackOn -> switchTrackOn
+        ColorToken.SwitchThumb -> switchThumb
+        ColorToken.SwitchDisabledTrack -> switchDisabledTrack
+        ColorToken.SwitchDisabledThumb -> switchDisabledThumb
+        ColorToken.TabBarBackground -> tabBarBackground
+        ColorToken.TabBarBorder -> tabBarBorder
+        ColorToken.TabBarText -> tabBarText
+        ColorToken.TabBarTextSelected -> tabBarTextSelected
+        ColorToken.TabBarSelectedBackground -> tabBarSelectedBackground
+        ColorToken.TableBackground -> tableBackground
+        ColorToken.TableHeaderBackground -> tableHeaderBackground
+        ColorToken.TableHeaderText -> tableHeaderText
+        ColorToken.TableHeaderTextHover -> tableHeaderTextHover
+        ColorToken.TableText -> tableText
+        ColorToken.TableBorder -> tableBorder
+        ColorToken.TabsBorder -> tabsBorder
+        ColorToken.TabsText -> tabsText
+        ColorToken.TabsTextHover -> tabsTextHover
+        ColorToken.TabsTextSelected -> tabsTextSelected
+        ColorToken.TabsIndicator -> tabsIndicator
+        ColorToken.ThumbnailBackground -> thumbnailBackground
+        ColorToken.ThumbnailIcon -> thumbnailIcon
+        ColorToken.ToastBackground -> toastBackground
+        ColorToken.ToastText -> toastText
+        ColorToken.ToastAction -> toastAction
+        ColorToken.TooltipBackground -> tooltipBackground
+        ColorToken.TooltipText -> tooltipText
+        ColorToken.TopBarBackground -> topBarBackground
+        ColorToken.TopBarText -> topBarText
+        ColorToken.TopBarAction -> topBarAction
+        ColorToken.TopBarActionBackground -> topBarActionBackground
+    }
+
     /** Every color with its token name, in token order. For screens that list the colors. */
     fun entries(): List<Pair<String, Color>> = listOf(
         "scrim" to scrim,
@@ -597,6 +839,248 @@ interface Colors {
         "top-bar-action" to topBarAction,
         "top-bar-action-background" to topBarActionBackground,
     )
+}
+
+/** Named references to every color token in [Colors]. */
+enum class ColorToken {
+    Scrim,
+    BackgroundBase,
+    BackgroundSurface,
+    BackgroundRaised,
+    BackgroundInverse,
+    BackgroundDisabled,
+    TextPrimary,
+    TextSecondary,
+    TextTertiary,
+    TextDisabled,
+    TextAccent,
+    TextOnAccent,
+    TextOnDanger,
+    TextOnInverse,
+    TextAccentOnInverse,
+    BorderDefault,
+    BorderControl,
+    BorderStrong,
+    BorderFocus,
+    AccentDefault,
+    AccentHover,
+    AccentPressed,
+    AccentSubtle,
+    AccentSubtleHover,
+    AccentSubtlePressed,
+    ControlDefault,
+    ControlHover,
+    ControlPressed,
+    DangerDefault,
+    DangerHover,
+    DangerPressed,
+    StatusDanger,
+    StatusDangerSubtle,
+    StatusSuccess,
+    StatusSuccessSubtle,
+    StatusWarning,
+    StatusWarningSubtle,
+    StatusInfo,
+    StatusInfoSubtle,
+    OverlayBackground,
+    OverlayText,
+    OverlayAccent,
+    GlassTint,
+    GlassTintStrong,
+    GlassHighlight,
+    GlassBorder,
+    GlassShadow,
+    GlassFallback,
+    GlassForeground,
+    AccordionBorder,
+    AccordionHeaderBackgroundHover,
+    AccordionHeaderBackgroundPressed,
+    AccordionIcon,
+    AvatarBackground,
+    AvatarText,
+    AvatarRing,
+    AvatarOverflowBackground,
+    AvatarOverflowText,
+    BadgeNeutralBackground,
+    BadgeNeutralText,
+    BadgeAccentBackground,
+    BadgeAccentText,
+    BadgeSuccessBackground,
+    BadgeSuccessText,
+    BadgeWarningBackground,
+    BadgeWarningText,
+    BadgeDangerBackground,
+    BadgeDangerText,
+    BadgeOverlayBackground,
+    BadgeOverlayText,
+    BadgeCountBackground,
+    BadgeCountText,
+    BannerSuccessBackground,
+    BannerSuccessAccent,
+    BannerWarningBackground,
+    BannerWarningAccent,
+    BannerDangerBackground,
+    BannerDangerAccent,
+    BannerInfoBackground,
+    BannerInfoAccent,
+    BannerText,
+    BreadcrumbSeparator,
+    BreadcrumbCurrent,
+    ButtonPrimaryBackground,
+    ButtonPrimaryBackgroundHover,
+    ButtonPrimaryBackgroundPressed,
+    ButtonPrimaryText,
+    ButtonSecondaryBackground,
+    ButtonSecondaryBackgroundHover,
+    ButtonSecondaryBackgroundPressed,
+    ButtonSecondaryBorder,
+    ButtonSecondaryText,
+    ButtonGhostBackgroundHover,
+    ButtonGhostBackgroundPressed,
+    ButtonGhostText,
+    ButtonDangerBackground,
+    ButtonDangerBackgroundHover,
+    ButtonDangerBackgroundPressed,
+    ButtonDangerText,
+    ButtonSelectedBackground,
+    ButtonSelectedBackgroundHover,
+    ButtonSelectedBackgroundPressed,
+    ButtonSelectedBorder,
+    ButtonSelectedText,
+    ButtonDisabledBackground,
+    ButtonDisabledText,
+    CardBackgroundHover,
+    CardBackgroundPressed,
+    CardBorderSelected,
+    CheckboxBorder,
+    CheckboxBackgroundChecked,
+    CheckboxMark,
+    CheckboxDisabledBackground,
+    CheckboxDisabledMark,
+    ChipBackground,
+    ChipBackgroundHover,
+    ChipBackgroundPressed,
+    ChipText,
+    ChipSelectedBackground,
+    ChipSelectedBackgroundHover,
+    ChipSelectedBackgroundPressed,
+    ChipSelectedBorder,
+    ChipSelectedText,
+    ChipDisabledBackground,
+    ChipDisabledText,
+    DatePickerBackground,
+    DatePickerHeading,
+    DatePickerWeekday,
+    DatePickerDayText,
+    DatePickerDayBackgroundHover,
+    DatePickerDayBackgroundPressed,
+    DatePickerTodayText,
+    DatePickerTodayBorder,
+    DatePickerSelectedBackground,
+    DatePickerSelectedBackgroundHover,
+    DatePickerSelectedBackgroundPressed,
+    DatePickerSelectedText,
+    DatePickerRangeBackground,
+    DatePickerRangeBackgroundHover,
+    DatePickerRangeBackgroundPressed,
+    DatePickerRangeText,
+    DatePickerDisabledText,
+    DialogBackground,
+    DialogBorder,
+    DialogTitle,
+    DialogText,
+    EmptyStateIcon,
+    FieldBackground,
+    FieldBorder,
+    FieldBorderFocus,
+    FieldBorderInvalid,
+    FieldText,
+    FieldPlaceholder,
+    LinkText,
+    LinkTextHover,
+    LinkTextPressed,
+    LinkDisabledText,
+    ListRowBackgroundHover,
+    ListRowBackgroundPressed,
+    ListRowBackgroundSelected,
+    ListRowBackgroundSelectedHover,
+    MenuBackground,
+    MenuBorder,
+    MenuText,
+    MenuIcon,
+    MenuTextDisabled,
+    MenuItemBackgroundHover,
+    MenuItemBackgroundPressed,
+    MenuDangerText,
+    MenuDangerBackgroundHover,
+    PaginationText,
+    PaginationBackgroundHover,
+    PaginationBackgroundPressed,
+    PaginationBackgroundCurrent,
+    PaginationBorderCurrent,
+    PaginationTextCurrent,
+    PaginationTextDisabled,
+    PaginationGap,
+    PopoverBackground,
+    PopoverBorder,
+    PopoverTitle,
+    PopoverText,
+    ProgressTrack,
+    ProgressFill,
+    RadioBorder,
+    RadioBorderChecked,
+    RadioDot,
+    RadioDisabledBackground,
+    RadioDisabledDot,
+    SegmentedTrack,
+    SegmentedText,
+    SegmentedSelectedBackground,
+    SegmentedSelectedBorder,
+    SegmentedSelectedText,
+    SheetBackground,
+    SheetHandle,
+    SidebarBackground,
+    SidebarBorder,
+    SidebarSectionTitle,
+    SkeletonBackground,
+    SkeletonHighlight,
+    SliderTrack,
+    SliderFill,
+    SliderThumb,
+    SliderThumbBorder,
+    SliderDisabledFill,
+    SwitchTrack,
+    SwitchTrackOn,
+    SwitchThumb,
+    SwitchDisabledTrack,
+    SwitchDisabledThumb,
+    TabBarBackground,
+    TabBarBorder,
+    TabBarText,
+    TabBarTextSelected,
+    TabBarSelectedBackground,
+    TableBackground,
+    TableHeaderBackground,
+    TableHeaderText,
+    TableHeaderTextHover,
+    TableText,
+    TableBorder,
+    TabsBorder,
+    TabsText,
+    TabsTextHover,
+    TabsTextSelected,
+    TabsIndicator,
+    ThumbnailBackground,
+    ThumbnailIcon,
+    ToastBackground,
+    ToastText,
+    ToastAction,
+    TooltipBackground,
+    TooltipText,
+    TopBarBackground,
+    TopBarText,
+    TopBarAction,
+    TopBarActionBackground,
 }
 
 /** Control sizes, for one input device. */

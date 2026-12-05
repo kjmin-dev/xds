@@ -77,6 +77,7 @@ const work = join(tmpdir(), "xds-maven-consumer");
 const out = join(tmpdir(), "xds-maven-consumer-compare");
 const dist = join(root, "maven/dist");
 const themeFile = join(root, "npm/web/consumer/brand.json");
+const variantsFile = join(root, "npm/web/consumer/variants.json");
 
 // ----------------------------------------------------------------------------- the projects
 
@@ -159,6 +160,26 @@ function exportTheme(xds: string, file: string) {
   );
 }
 
+/** Custom visual variants exported against the published Compose library. */
+function exportVariants(xds: string, file: string) {
+  run(
+    xds,
+    [
+      "export-variants",
+      variantsFile,
+      "--name",
+      "consumer",
+      "--format",
+      "compose",
+      "--package",
+      "xds.consumer",
+      "--out",
+      file,
+    ],
+    work,
+  );
+}
+
 /**
  * A desktop app that draws the preview with the scaffold's own renderer. It is the scaffold's
  * RenderPreview.kt, with one change: each theme composable it calls gets the theme to draw with.
@@ -228,6 +249,35 @@ val consumerTheme: Theme = if (System.getProperty("xds.consumer.theme") == "bran
 `,
   );
   exportTheme(xds, join(sources, "xds/consumer/BrandTheme.kt"));
+  exportVariants(xds, join(sources, "xds/consumer/ConsumerVariants.kt"));
+  await writeFile(
+    join(sources, "xds/consumer/CustomVariantsSmoke.kt"),
+    `package xds.consumer
+
+import androidx.compose.runtime.Composable
+import xds.tokens.IconName
+import xds.ui.Button
+import xds.ui.ButtonDefaults
+import xds.ui.ComponentDefaults
+import xds.ui.Defaults
+import xds.ui.DesignPreview
+import xds.ui.IconButton
+
+@Composable
+fun CustomVariantsSmoke() {
+    Defaults(ComponentDefaults(button = ButtonDefaults(variant = ConsumerVariants.Promotion))) {
+        Button("Upgrade", onClick = {}, variant = ConsumerVariants.Promotion)
+        IconButton(
+            icon = IconName.Trash,
+            label = "Delete",
+            onClick = {},
+            variant = ConsumerVariants.GhostDanger,
+        )
+        DesignPreview(onBack = {}, extraButtonVariants = ConsumerVariants.buttonVariants)
+    }
+}
+`,
+  );
   return dir;
 }
 

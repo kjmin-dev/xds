@@ -70,7 +70,8 @@ The layers below follow [Customization](library.md#customization). Each one appl
 | 0. Mode | `<XdsTheme scheme="dark">`. Without `scheme`, the components follow the system, or the `XdsTheme` around them |
 | 1. Preset | `<XdsTheme theme={oceanTheme}>`, from `@xds/react-native/themes`. Presets: `forestTheme`, `indigoTheme` (the default), `oceanTheme`, `plumTheme`, `sunsetTheme` |
 | 2 to 5. Theme file | Write a [theme file](cli.md#xds-check-theme-file), then run `xds export-theme brand.json --format react-native -o brand.ts`. It checks the file like `xds check-theme` and writes `export const brandTheme: Theme`. Pass it as `<XdsTheme theme={brandTheme}>` |
-| 6. Component defaults | `<Defaults value={{ Button: { variant: "primary" } }}>` gives the components inside it a variant, size, tone, shape, ratio or layout when the app passes none |
+| 5b. Visual variants | Write a [variant manifest](cli.md#xds-check-variants-file), run `xds export-variants xds.variants.json --format react-native -o src/variants.ts`, and pass exported `CustomButtonVariant` objects to `Button`, `IconButton`, or `Defaults` |
+| 6. Component defaults | `<Defaults value={{ Button: { variant: "primary" } }}>` gives the components inside it a variant (built-in or `CustomButtonVariant`), size, tone, shape, ratio or layout when the app passes none |
 | 7. Instance | Every component puts the app's `style` on its root view, after its own style. For an overlay it is its surface: the sheet, the dialog's panel. Where an overlay is and how it moves stay its own |
 
 ```tsx
@@ -125,6 +126,20 @@ A [theme file](cli.md#xds-check-theme-file) can name them too, in a section of i
 ```
 
 `xds export-theme brand.json --format react-native -o brand.ts` then writes `brandFonts` beside `brandTheme`, and the app gives both: `<XdsTheme theme={brandTheme} fonts={brandFonts}>`.
+
+### Visual variants
+
+Export typed `CustomButtonVariant` objects with `xds export-variants xds.variants.json --format react-native -o src/variants.ts` and pass them directly to `Button`, `IconButton`, or `Defaults`. Token references resolve live against the closest `XdsTheme` (including nested dark/more-contrast subtrees):
+
+```tsx
+import { Button, Defaults, IconButton } from "@xds/react-native";
+import { ghostDangerButton, promotionButton } from "./variants";
+
+<Defaults value={{ Button: { variant: promotionButton } }}>
+  <Button label="Upgrade" onPress={upgrade} />
+  <IconButton icon="trash" label="Delete" variant={ghostDangerButton} onPress={remove} />
+</Defaults>;
+```
 
 ### Defaults
 

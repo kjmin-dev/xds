@@ -261,11 +261,57 @@ pub(super) fn render(preview: &DesignPreview, look: Look, cx: &mut Context<Desig
             ),
     );
 
+    let extra_buttons = preview.extra_button_variants.iter().map(|&variant| {
+        let name = variant.name;
+        labelled(name, secondary, t, dir)
+            .child(
+                button((name, 0usize), "Save")
+                    .variant(variant)
+                    .control_size(ControlSize::Sm),
+            )
+            .child(
+                button((name, 1usize), "Save")
+                    .variant(variant)
+                    .control_size(ControlSize::Md),
+            )
+            .child(
+                button((name, 2usize), "Save")
+                    .variant(variant)
+                    .control_size(ControlSize::Lg),
+            )
+            .child(
+                button((name, 3usize), "Disabled")
+                    .variant(variant)
+                    .control_size(ControlSize::Md)
+                    .disabled(true),
+            )
+            .child(
+                button((name, 4usize), "Saving")
+                    .variant(variant)
+                    .control_size(ControlSize::Md)
+                    .loading(true),
+            )
+    });
+    let extra_icon_rows = preview.extra_button_variants.iter().map(|&variant| {
+        let name = variant.name;
+        let settings = |index: usize, label: &'static str| {
+            icon_button((name, index), tokens::Icon::Settings, label).variant(variant)
+        };
+        labelled(format!("icon, {name}"), secondary, t, dir)
+            .child(settings(10, "Settings, sm").control_size(ControlSize::Sm))
+            .child(settings(11, "Settings, md"))
+            .child(settings(12, "Settings, lg").control_size(ControlSize::Lg))
+            .child(settings(13, "Disabled").disabled(true))
+            .child(settings(14, "Loading").loading(true))
+    });
+
     section("Buttons", t)
         .children(buttons)
+        .children(extra_buttons)
         .child(icon_buttons)
         .child(toggles)
         .children(icon_button_rows)
+        .children(extra_icon_rows)
         .child(icon_toggles)
         .child(tooltips)
 }

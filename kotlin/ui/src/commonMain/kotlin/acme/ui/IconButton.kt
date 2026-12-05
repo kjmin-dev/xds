@@ -22,7 +22,7 @@ fun IconButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    variant: ButtonVariant = LocalComponentDefaults.current.iconButton.variant ?: ButtonVariant.Ghost,
+    variant: ButtonVariantStyle = LocalComponentDefaults.current.iconButton.variant ?: ButtonVariant.Ghost,
     size: ControlSize = LocalComponentDefaults.current.iconButton.size ?: ControlSize.Md,
     enabled: Boolean = true,
     loading: Boolean = false,

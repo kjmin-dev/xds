@@ -13,51 +13,9 @@ public enum ControlSize: String, Sendable, Hashable, CaseIterable {
     case lg
 }
 
-struct ButtonLook {
-    let background: Color
-    let pressed: Color
-    let text: Color
-}
-
-func resolveButtonLook(_ c: ColorTokens, variant: ButtonVariant, selected: Bool) -> ButtonLook {
-    if selected, variant == .secondary || variant == .ghost {
-        return ButtonLook(
-            background: c.buttonSelectedBackground,
-            pressed: c.buttonSelectedBackgroundPressed,
-            text: c.buttonSelectedText
-        )
-    }
-    switch variant {
-    case .primary:
-        return ButtonLook(
-            background: c.buttonPrimaryBackground,
-            pressed: c.buttonPrimaryBackgroundPressed,
-            text: c.buttonPrimaryText
-        )
-    case .secondary:
-        return ButtonLook(
-            background: c.buttonSecondaryBackground,
-            pressed: c.buttonSecondaryBackgroundPressed,
-            text: c.buttonSecondaryText
-        )
-    case .ghost:
-        return ButtonLook(
-            background: .clear,
-            pressed: c.buttonGhostBackgroundPressed,
-            text: c.buttonGhostText
-        )
-    case .danger:
-        return ButtonLook(
-            background: c.buttonDangerBackground,
-            pressed: c.buttonDangerBackgroundPressed,
-            text: c.buttonDangerText
-        )
-    }
-}
-
 struct AcmeActionButtonStyle: ButtonStyle {
     let theme: AcmeThemeData
-    let variant: ButtonVariant
+    let variant: ButtonVariantStyle
     let size: ControlSize
     let inactive: Bool
     let selected: Bool
@@ -65,9 +23,10 @@ struct AcmeActionButtonStyle: ButtonStyle {
     let iconOnly: Bool
 
     func makeBody(configuration: Configuration) -> some View {
-        let c = theme.colors
         let isPressed = configuration.isPressed && !inactive
-        let look = resolveButtonLook(c, variant: variant, selected: selected && !inactive)
+        let appearance = resolveButtonAppearance(variant, theme: theme)
+        let selectedSpec = appearance.selected
+        let on = selected && !inactive && selectedSpec != nil
         let height: CGFloat = switch size {
         case .sm: theme.sizes.controlSm
         case .md: theme.sizes.controlMd
@@ -78,15 +37,29 @@ struct AcmeActionButtonStyle: ButtonStyle {
         case .md: theme.space.s4
         case .lg: theme.space.s6
         }
-        let fill: Color = inactive
-            ? (variant == .ghost ? .clear : c.buttonDisabledBackground)
-            : (isPressed ? look.pressed : look.background)
-        let borderColor: Color? = inactive
-            ? nil
-            : (selected && (variant == .secondary || variant == .ghost))
-                ? c.buttonSelectedBorder
-                : (variant == .secondary ? c.buttonSecondaryBorder : nil)
-        let isPill = theme.sizes.buttonRadius >= height / 2
+        let fill: Color = if inactive {
+            appearance.disabledBackground
+        } else if let selectedSpec, on {
+            isPressed ? selectedSpec.pressed : selectedSpec.background
+        } else {
+            isPressed ? appearance.pressedBackground : appearance.background
+        }
+        let borderColor: Color? = if inactive {
+            appearance.disabledBorderColor
+        } else if let selectedSpec, on {
+            selectedSpec.borderColor
+        } else {
+            isPressed ? appearance.pressedBorderColor : appearance.borderColor
+        }
+        let borderWidth = appearance.borderWidth > 0 ? appearance.borderWidth : theme.border.widthThin
+        let shadowToken: ShadowToken? = if inactive {
+            nil
+        } else if let selectedSpec, on {
+            selectedSpec.shadow
+        } else {
+            isPressed ? appearance.pressedShadow : appearance.shadow
+        }
+        let isPill = appearance.radius >= height / 2
 
         let visual = configuration.label
             .padding(.horizontal, iconOnly ? 0 : horizontalPadding)
@@ -101,25 +74,20 @@ struct AcmeActionButtonStyle: ButtonStyle {
                     if isPill {
                         Capsule(style: .circular).fill(fill)
                     } else {
-                        RoundedRectangle(cornerRadius: theme.sizes.buttonRadius, style: .continuous)
+                        RoundedRectangle(cornerRadius: appearance.radius, style: .continuous)
                             .fill(fill)
                     }
                 }
-                .modifier(
-                    OptionalShadowModifier(
-                        enabled: variant != .ghost && !inactive,
-                        shadow: theme.shadow.subtle
-                    )
-                )
+                .modifier(OptionalShadowModifier(shadow: shadowToken))
             }
             .overlay {
                 if let borderColor {
                     if isPill {
                         Capsule(style: .circular)
-                            .strokeBorder(borderColor, lineWidth: theme.border.widthThin)
+                            .strokeBorder(borderColor, lineWidth: borderWidth)
                     } else {
-                        RoundedRectangle(cornerRadius: theme.sizes.buttonRadius, style: .continuous)
-                            .strokeBorder(borderColor, lineWidth: theme.border.widthThin)
+                        RoundedRectangle(cornerRadius: appearance.radius, style: .continuous)
+                            .strokeBorder(borderColor, lineWidth: borderWidth)
                     }
                 }
             }
@@ -137,11 +105,10 @@ struct AcmeActionButtonStyle: ButtonStyle {
 }
 
 private struct OptionalShadowModifier: ViewModifier {
-    let enabled: Bool
-    let shadow: ShadowToken
+    let shadow: ShadowToken?
 
     func body(content: Content) -> some View {
-        if enabled {
+        if let shadow {
             content.acmeShadow(shadow)
         } else {
             content
@@ -149,10 +116,11 @@ private struct OptionalShadowModifier: ViewModifier {
     }
 }
 
-/// Primary action button supporting variants, sizes, icons, loading, selected, and full-width layout.
+/// Primary action button supporting built-in and custom variants, sizes, icons, loading,
+/// selected, and full-width layout.
 public struct AcmeButton: View {
     private let label: String
-    private let variant: ButtonVariant?
+    private let variant: ButtonVariantStyle?
     private let size: ControlSize?
     private let disabled: Bool
     private let loading: Bool
@@ -179,6 +147,54 @@ public struct AcmeButton: View {
         action: @escaping () -> Void
     ) {
         self.label = label
+        self.variant = variant.map(ButtonVariantStyle.builtIn)
+        self.size = size
+        self.disabled = disabled
+        self.loading = loading
+        self.fullWidth = fullWidth
+        self.selected = selected
+        self.iconStart = iconStart
+        self.iconEnd = iconEnd
+        self.action = action
+    }
+
+    public init(
+        _ label: String,
+        variant: CustomButtonVariant,
+        size: ControlSize? = nil,
+        disabled: Bool = false,
+        loading: Bool = false,
+        fullWidth: Bool = false,
+        selected: Bool? = nil,
+        iconStart: IconName? = nil,
+        iconEnd: IconName? = nil,
+        action: @escaping () -> Void
+    ) {
+        self.label = label
+        self.variant = .custom(variant)
+        self.size = size
+        self.disabled = disabled
+        self.loading = loading
+        self.fullWidth = fullWidth
+        self.selected = selected
+        self.iconStart = iconStart
+        self.iconEnd = iconEnd
+        self.action = action
+    }
+
+    public init(
+        _ label: String,
+        variant: ButtonVariantStyle,
+        size: ControlSize? = nil,
+        disabled: Bool = false,
+        loading: Bool = false,
+        fullWidth: Bool = false,
+        selected: Bool? = nil,
+        iconStart: IconName? = nil,
+        iconEnd: IconName? = nil,
+        action: @escaping () -> Void
+    ) {
+        self.label = label
         self.variant = variant
         self.size = size
         self.disabled = disabled
@@ -191,13 +207,21 @@ public struct AcmeButton: View {
     }
 
     public var body: some View {
-        let resolvedVariant = variant ?? defaults.button.variant ?? .secondary
+        let resolvedVariant = variant ?? defaults.button.resolvedVariant() ?? .builtIn(.secondary)
         let resolvedSize = size ?? defaults.button.size ?? .md
         let inactive = disabled || !isEnabled
+        let appearance = resolveButtonAppearance(resolvedVariant, theme: theme)
+        let selectedSpec = appearance.selected
         let on = selected == true && !inactive
-        let c = theme.colors
-        let look = resolveButtonLook(c, variant: resolvedVariant, selected: on)
-        let foreground = inactive ? c.buttonDisabledText : look.text
+        let held = on && selectedSpec != nil
+        let fillIcon = held && (selectedSpec?.fillIcon ?? false)
+        let foreground: Color = if inactive {
+            appearance.disabledForeground
+        } else if let selectedSpec, held {
+            selectedSpec.foreground
+        } else {
+            appearance.foreground
+        }
         let iconSize: IconSize = resolvedSize == .lg ? .md : .sm
         let textVariant: TextVariant = resolvedSize == .lg ? .bodyStrong : .label
 
@@ -206,7 +230,7 @@ public struct AcmeButton: View {
                 if loading {
                     AcmeSpinner(size: .sm, color: foreground)
                 } else if let iconStart {
-                    AcmeIcon(iconStart, size: iconSize, color: foreground, filled: on)
+                    AcmeIcon(iconStart, size: iconSize, color: foreground, filled: fillIcon)
                 }
                 AcmeText(label, variant: textVariant, tone: .inherit, color: foreground, lineLimit: 1)
                 if let iconEnd {

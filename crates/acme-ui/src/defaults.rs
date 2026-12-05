@@ -7,10 +7,20 @@
 
 use gpui_kit::{App, Global};
 
-use crate::{
-    AvatarSize, BadgeTone, BannerTone, ButtonVariant, ControlSize, IconSize, MediaCardLayout,
-    SkeletonShape, SpinnerSize, TextTone, TextVariant, ThumbnailRatio,
-};
+use crate::AvatarSize;
+use crate::BadgeTone;
+use crate::BannerTone;
+use crate::ButtonVariant;
+use crate::ButtonVariantStyle;
+use crate::ControlSize;
+use crate::CustomButtonVariant;
+use crate::IconSize;
+use crate::MediaCardLayout;
+use crate::SkeletonShape;
+use crate::SpinnerSize;
+use crate::TextTone;
+use crate::TextVariant;
+use crate::ThumbnailRatio;
 
 /// The defaults of an [`Avatar`](crate::Avatar).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -40,7 +50,29 @@ pub struct BannerDefaults {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ButtonDefaults {
     pub variant: Option<ButtonVariant>,
+    pub custom_variant: Option<&'static CustomButtonVariant>,
     pub size: Option<ControlSize>,
+}
+
+impl ButtonDefaults {
+    /// Creates button defaults with a project-defined [`CustomButtonVariant`].
+    pub const fn custom(variant: &'static CustomButtonVariant) -> Self {
+        Self {
+            variant: None,
+            custom_variant: Some(variant),
+            size: None,
+        }
+    }
+
+    pub(crate) const fn resolved_variant(self) -> Option<ButtonVariantStyle> {
+        if let Some(custom) = self.custom_variant {
+            Some(ButtonVariantStyle::Custom(custom))
+        } else if let Some(built_in) = self.variant {
+            Some(ButtonVariantStyle::BuiltIn(built_in))
+        } else {
+            None
+        }
+    }
 }
 
 /// The defaults of an [`icon`](crate::icon).
@@ -53,7 +85,29 @@ pub struct IconDefaults {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct IconButtonDefaults {
     pub variant: Option<ButtonVariant>,
+    pub custom_variant: Option<&'static CustomButtonVariant>,
     pub size: Option<ControlSize>,
+}
+
+impl IconButtonDefaults {
+    /// Creates icon button defaults with a project-defined [`CustomButtonVariant`].
+    pub const fn custom(variant: &'static CustomButtonVariant) -> Self {
+        Self {
+            variant: None,
+            custom_variant: Some(variant),
+            size: None,
+        }
+    }
+
+    pub(crate) const fn resolved_variant(self) -> Option<ButtonVariantStyle> {
+        if let Some(custom) = self.custom_variant {
+            Some(ButtonVariantStyle::Custom(custom))
+        } else if let Some(built_in) = self.variant {
+            Some(ButtonVariantStyle::BuiltIn(built_in))
+        } else {
+            None
+        }
+    }
 }
 
 /// The defaults of a [`MediaCard`](crate::MediaCard).
@@ -157,12 +211,14 @@ mod tests {
             button:
                 ButtonDefaults {
                     variant: _,
+                    custom_variant: _,
                     size: _,
                 },
             icon: IconDefaults { size: _ },
             icon_button:
                 IconButtonDefaults {
                     variant: _,
+                    custom_variant: _,
                     size: _,
                 },
             media_card: MediaCardDefaults { layout: _ },

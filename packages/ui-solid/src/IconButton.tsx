@@ -1,5 +1,7 @@
 import {
   buttonClass,
+  buttonStyle,
+  buttonVariantAttributes,
   classes,
   ICON_BUTTON_BOX,
   type IconButtonBaseProps,
@@ -9,7 +11,7 @@ import type { JSX } from "@solidjs/web";
 import { createMemo, Show } from "solid-js";
 import { useDefaults } from "./Defaults.tsx";
 import { Icon } from "./Icon.tsx";
-import { type RootProps, rootAttributes } from "./root.ts";
+import { layStyle, type RootProps, rootAttributes } from "./root.ts";
 import { Spinner } from "./Spinner.tsx";
 import { withTrigger } from "./trigger.ts";
 
@@ -34,13 +36,14 @@ export function IconButton(props: IconButtonProps) {
   const size = () => props.size ?? defaults().size ?? "md";
   const attributes = withTrigger(
     createMemo((): JSX.ButtonHTMLAttributes<HTMLButtonElement> => ({
+      ...buttonVariantAttributes(variant()),
       type: "button",
       // Its root part, `acme-icon-button`, is in the recipe.
       class: classes(
         buttonClass({ variant: variant(), size: size(), iconButton: true }),
         props.class,
       ),
-      style: props.style,
+      style: layStyle(buttonStyle(variant()) as JSX.CSSProperties | undefined, props.style),
       disabled: props.disabled,
       "aria-disabled": props.loading ? "true" : undefined,
       "aria-busy": props.loading ? "true" : undefined,

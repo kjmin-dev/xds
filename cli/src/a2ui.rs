@@ -3,19 +3,20 @@
 //! at their catalog IDs, compiled in, so an agent gets the one its renderer registers without
 //! the network and without a project.
 
+use std::path::PathBuf;
+
 use serde_json::Value;
 
 use crate::error::{Context as _, Error, Result};
 use crate::output::Out;
-use crate::say;
+use crate::{say, variants};
+
+/// The built-in core A2UI catalog document.
+pub(crate) const CORE_CATALOG: &str = include_str!("../../a2ui/generated/v1/catalog.json");
 
 /// Each catalog: its name on the command line, what it holds, and the document.
 const CATALOGS: [(&str, &str, &str); 3] = [
-    (
-        "core",
-        "the components every client has",
-        include_str!("../../a2ui/generated/v1/catalog.json"),
-    ),
+    ("core", "the components every client has", CORE_CATALOG),
     (
         "pointer",
         "the components only clients with a pointer have",
@@ -38,6 +39,16 @@ pub enum Command {
 pub struct CatalogArgs {
     /// `core`, `pointer` or `touch` [default: core]
     pub name: Option<String>,
+    /// Extend the core catalog with project-defined visual variants from this manifest
+    #[arg(long, value_name = "FILE")]
+    pub variants: Option<PathBuf>,
+    /// Application-owned A2UI catalog URI, required with `--variants` (must not use
+    /// `https://xds.studiocyf.app/a2ui/`)
+    #[arg(long, value_name = "URI")]
+    pub catalog_id: Option<String>,
+    /// The project to read tokens from when validating `--variants`
+    #[arg(long, value_name = "DIR")]
+    pub project: Option<PathBuf>,
 }
 
 pub fn run(command: &Command, out: Out) -> Result<Value> {
@@ -56,7 +67,28 @@ pub fn catalog(args: &CatalogArgs, out: Out) -> Result<Value> {
             CATALOGS.map(|(id, _, _)| id).join(", ")
         )));
     };
-    let document: Value = serde_json::from_str(text).context("the A2UI catalog")?;
+    let document: Value = if let Some(variants_file) = &args.variants {
+        if name != "core" {
+            return Err(Error::Message(format!(
+                "--variants extends Button and IconButton in the core catalog, not \"{name}\""
+            )));
+        }
+        let Some(catalog_id) = args.catalog_id.as_deref() else {
+            return Err(Error::Message(
+                "--catalog-id is required with --variants: supply your application's own catalog URI"
+                    .to_owned(),
+            ));
+        };
+        variants::export_a2ui_catalog(variants_file, catalog_id, args.project.as_deref())?
+    } else {
+        if args.catalog_id.is_some() {
+            return Err(Error::Message(
+                "--catalog-id requires --variants: built-in catalogs keep their published IDs"
+                    .to_owned(),
+            ));
+        }
+        serde_json::from_str(text).context("the A2UI catalog")?
+    };
     let components = document["components"]
         .as_object()
         .map_or_default(|components| {
@@ -127,6 +159,7 @@ mod tests {
             let document = catalog(
                 &CatalogArgs {
                     name: Some(name.to_owned()),
+                    ..CatalogArgs::default()
                 },
                 Out::new(Style::plain(), true),
             )
@@ -151,6 +184,7 @@ mod tests {
         let error = catalog(
             &CatalogArgs {
                 name: Some("mouse".to_owned()),
+                ..CatalogArgs::default()
             },
             Out::new(Style::plain(), true),
         )

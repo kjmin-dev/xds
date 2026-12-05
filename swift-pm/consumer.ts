@@ -57,6 +57,7 @@ const work = join(tmpdir(), "xds-swift-pm-consumer");
 const out = join(tmpdir(), "xds-swift-pm-consumer-compare");
 const dist = join(root, "swift-pm/dist");
 const themeFile = join(root, "npm/web/consumer/brand.json");
+const variantsFile = join(root, "npm/web/consumer/variants.json");
 const REF_RENDERER = "swift/ui/Tests/RefUIRenderTests/RenderPreviewTests.swift";
 const REF_CONTAINERS = "swift/ui/Sources/RefUIPreview/Sections/ContainersSection.swift";
 
@@ -272,6 +273,20 @@ let package = Package(
     ],
     work,
   );
+  run(
+    xds,
+    [
+      "export-variants",
+      variantsFile,
+      "--name",
+      "consumer",
+      "--format",
+      "swift",
+      "--out",
+      join(dir, "Sources/XdsConsumer/ConsumerVariants.swift"),
+    ],
+    work,
+  );
 
   await writeFile(
     join(dir, "Sources/XdsConsumer/ConsumerView.swift"),
@@ -285,7 +300,13 @@ public struct ConsumerRootView: View {
 
     public var body: some View {
         XdsTheme(theme: .brand) {
-            DesignPreview()
+            XdsDefaults(ComponentDefaults(button: ButtonDefaults(variant: .promotion))) {
+                VStack {
+                    XdsButton("Upgrade", variant: .promotion) {}
+                    XdsIconButton(icon: .trash, label: "Delete", variant: .ghostDanger) {}
+                    DesignPreview(extraButtonVariants: ConsumerVariants.buttonVariants)
+                }
+            }
         }
     }
 }

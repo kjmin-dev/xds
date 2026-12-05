@@ -79,9 +79,24 @@ export { type IsoTime, default as TimePicker, type TimePickerProps } from "./Tim
 export { default as Toast, type ToastProps } from "./Toast.vue";
 export { default as ToastQueue, type ToastQueueProps } from "./ToastQueue.vue";
 export { default as Tooltip, type TooltipProps } from "./Tooltip.vue";
-export type { ButtonVariant, ControlSize } from "@acme/ui-core";
 export type { ComponentDefaults } from "@acme/ui-core";
 export type { ComponentLabels } from "@acme/ui-core";
 export type { IconName, IconSize, TextTone, TextVariant } from "@acme/ui-core";
 export { type QueuedToast, queueToast } from "@acme/ui-core";
+export {
+  type ButtonAppearanceSpec,
+  type ButtonBorderWidthRef,
+  type ButtonColorRef,
+  type ButtonDisabledStateSpec,
+  type ButtonRadiusRef,
+  type ButtonSelectedStateSpec,
+  type ButtonShadowRef,
+  type ButtonStateSpec,
+  type ButtonVariant,
+  type ButtonVariantStyle,
+  type ControlSize,
+  type CustomButtonVariant,
+  defineButtonVariant,
+  isCustomButtonVariant,
+} from "@acme/ui-core";
 // keep-sorted end

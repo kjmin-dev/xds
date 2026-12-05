@@ -4,8 +4,11 @@ import SwiftUI
 public struct ButtonsSection: View {
     @Environment(\.acmeTheme) private var theme
     @State private var toggled = true
+    private let extraVariants: [CustomButtonVariant]
 
-    public init() {}
+    public init(extraVariants: [CustomButtonVariant] = []) {
+        self.extraVariants = extraVariants
+    }
 
     public var body: some View {
         PreviewSection("Buttons", description: "Variants, sizes, states, and icon buttons.") {
@@ -39,6 +42,19 @@ public struct ButtonsSection: View {
                     AcmeIconButton(icon: .bookmark, label: "Save", variant: .secondary, selected: true) {}
                     AcmeIconButton(icon: .settings, label: "Settings", variant: .ghost) {}
                     AcmeIconButton(icon: .trash, label: "Delete", variant: .danger) {}
+                }
+                ForEach(extraVariants, id: \.name) { variant in
+                    VStack(alignment: .leading, spacing: theme.space.s2) {
+                        HStack(spacing: theme.space.s2) {
+                            AcmeButton(variant.name, variant: variant, size: .sm) {}
+                            AcmeButton(variant.name, variant: variant, size: .md) {}
+                            AcmeButton("Off", variant: variant, disabled: true) {}
+                        }
+                        HStack(spacing: theme.space.s2) {
+                            AcmeButton("Saving", variant: variant, loading: true) {}
+                            AcmeIconButton(icon: .star, label: variant.name, variant: variant) {}
+                        }
+                    }
                 }
             }
         }

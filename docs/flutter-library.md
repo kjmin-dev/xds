@@ -53,7 +53,8 @@ The layers below follow [Customization](library.md#customization). Each one appl
 | 0. Mode | `XdsTheme(brightness: Brightness.dark)`. Without `brightness`, it follows the `XdsTheme` around it, or the system. `input: Input.touch` picks the touch sizes instead of the platform's |
 | 1. Preset | `XdsTheme(theme: oceanTheme)`, from `package:xds_ui/themes.dart`. Presets: `forestTheme`, `indigoTheme` (the default), `oceanTheme`, `plumTheme`, `sunsetTheme` |
 | 2 to 5. Theme file | Write a [theme file](cli.md#xds-check-theme-file), then run `xds export-theme brand.json --format flutter -o lib/brand.dart`. It checks the file like `xds check-theme` and writes `const brandTheme = ThemeTokens(…)`. Pass it as `XdsTheme(theme: brandTheme)` |
-| 6. Component defaults | `Defaults(value: ComponentDefaults(button: ButtonDefaults(variant: ButtonVariant.primary)), child: …)` gives the components inside it a variant, size, tone, shape, ratio or layout when the app passes none |
+| 5b. Visual variants | Write a [variant manifest](cli.md#xds-check-variants-file), run `xds export-variants xds.variants.json --format flutter -o lib/variants.dart`, and pass `const CustomButtonVariant` values (implementing `ButtonVariantStyle`) to `Button`, `IconButton`, or `Defaults` |
+| 6. Component defaults | `Defaults(value: ComponentDefaults(button: ButtonDefaults(variant: ButtonVariant.primary)), child: …)` gives the components inside it a variant (built-in `ButtonVariant` or `CustomButtonVariant`), size, tone, shape, ratio or layout when the app passes none |
 | 7. Instance | Flutter has no styling hook that a widget takes from outside: the app places a component with the widgets around it (`Padding`, `SizedBox`, `Expanded`), and fills the slots where the contract has them (`leading`, `trailing`, `action`) |
 
 ```dart
@@ -73,6 +74,34 @@ XdsTheme(
 ```
 
 A theme is a value of `ThemeTokens`: the colors of both modes (`ColorTokens`), the sizes of both input devices (`SizeTokens`) and one class per group of shared values (`SpaceTokens`, `RadiusTokens`, `TypographyTokens`, …). `defaultTheme` is the library's own. A theme written by `xds export-theme` sets every token, so a theme inside another inherits nothing from it. The class is not named `Theme`, which Material's theme widget is. The components read the theme in effect with `XdsTheme.of(context)`, which an app's own widgets can read too: `XdsTheme.of(context).space.s4`, `XdsTheme.of(context).colors.textSecondary`. The font families of a theme file apply as far as Flutter can find them by name: the components draw in the families of `font.family.sans` that come before CSS's names for the platform's UI font (`-apple-system`, `system-ui`), the first that the platform has, and in the system font when it has none of them. CSS's generic families, such as `serif`, name no font and are passed over. A family the app bundles and names with `XdsTheme(fontFamily: …)` takes their place.
+
+### Visual variants
+
+`enum ButtonVariant` implements `sealed class ButtonVariantStyle` alongside `CustomButtonVariant`. Export `const` variant values with `xds export-variants --format flutter` and pass them directly to `Button`, `IconButton`, or `Defaults` (token references follow nested `XdsTheme` brightness, contrast, and themes automatically):
+
+```dart
+import 'package:xds_ui/xds_ui.dart';
+import 'variants.dart';
+
+Defaults(
+  value: const ComponentDefaults(
+    button: ButtonDefaults(variant: AppVariants.promotion),
+  ),
+  child: Row(
+    children: [
+      Button(label: 'Upgrade', onPressed: upgrade),
+      IconButton(
+        icon: IconName.trash,
+        label: 'Delete',
+        variant: AppVariants.ghostDanger,
+        onPressed: remove,
+      ),
+    ],
+  ),
+);
+```
+
+Note: `Button.variant` and `IconButton.variant` now have static type `ButtonVariantStyle?` (which both `ButtonVariant` and `CustomButtonVariant` implement).
 
 ### Defaults
 

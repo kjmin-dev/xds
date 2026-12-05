@@ -1,10 +1,9 @@
 package acme.ui
 
 import acme.tokens.Border
-import acme.tokens.Colors
 import acme.tokens.IconName
+import acme.tokens.LocalTheme
 import acme.tokens.Motion
-import acme.tokens.Shadow
 import acme.tokens.Space
 import acme.tokens.Typography
 import androidx.compose.animation.core.animateFloatAsState
@@ -39,9 +38,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 
-enum class ButtonVariant {
+enum class ButtonVariant : ButtonVariantStyle {
     /** The one action a screen is for. Use it once per screen. */
     Primary,
 
@@ -57,42 +57,6 @@ enum class ButtonVariant {
 
 /** The three control heights. What each measures depends on the input device. */
 enum class ControlSize { Sm, Md, Lg }
-
-private class ButtonLook(val background: Color, val hover: Color, val pressed: Color, val text: Color)
-
-private fun look(colors: Colors, variant: ButtonVariant): ButtonLook = when (variant) {
-    ButtonVariant.Primary -> ButtonLook(
-        background = colors.buttonPrimaryBackground,
-        hover = colors.buttonPrimaryBackgroundHover,
-        pressed = colors.buttonPrimaryBackgroundPressed,
-        text = colors.buttonPrimaryText,
-    )
-    ButtonVariant.Secondary -> ButtonLook(
-        background = colors.buttonSecondaryBackground,
-        hover = colors.buttonSecondaryBackgroundHover,
-        pressed = colors.buttonSecondaryBackgroundPressed,
-        text = colors.buttonSecondaryText,
-    )
-    ButtonVariant.Ghost -> ButtonLook(
-        background = Color.Transparent,
-        hover = colors.buttonGhostBackgroundHover,
-        pressed = colors.buttonGhostBackgroundPressed,
-        text = colors.buttonGhostText,
-    )
-    ButtonVariant.Danger -> ButtonLook(
-        background = colors.buttonDangerBackground,
-        hover = colors.buttonDangerBackgroundHover,
-        pressed = colors.buttonDangerBackgroundPressed,
-        text = colors.buttonDangerText,
-    )
-}
-
-private fun selectedLook(colors: Colors) = ButtonLook(
-    background = colors.buttonSelectedBackground,
-    hover = colors.buttonSelectedBackgroundHover,
-    pressed = colors.buttonSelectedBackgroundPressed,
-    text = colors.buttonSelectedText,
-)
 
 /**
  * @param label The visible label. It is also what a screen reader says.
@@ -113,7 +77,7 @@ fun Button(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    variant: ButtonVariant = LocalComponentDefaults.current.button.variant ?: ButtonVariant.Secondary,
+    variant: ButtonVariantStyle = LocalComponentDefaults.current.button.variant ?: ButtonVariant.Secondary,
     size: ControlSize = LocalComponentDefaults.current.button.size ?: ControlSize.Md,
     enabled: Boolean = true,
     loading: Boolean = false,
@@ -170,7 +134,7 @@ fun Button(
 internal fun ButtonFrame(
     onClick: () -> Unit,
     modifier: Modifier,
-    variant: ButtonVariant,
+    variant: ButtonVariantStyle,
     size: ControlSize,
     enabled: Boolean,
     loading: Boolean,
@@ -179,12 +143,15 @@ internal fun ButtonFrame(
     name: String?,
     content: @Composable RowScope.(text: Color, on: Boolean) -> Unit,
 ) {
+    val theme = LocalTheme.current
     val colors = LocalColors.current
     val sizes = LocalSizes.current
-    // Primary and danger buttons are already filled: they report the state and keep their look.
-    // Disabled wins over selected, so its icon stays unfilled as well.
-    val on = selected == true && enabled && (variant == ButtonVariant.Secondary || variant == ButtonVariant.Ghost)
-    val look = if (on) selectedLook(colors) else look(colors, variant)
+    val mode = LocalMode.current
+    val contrast = LocalContrast.current
+    val appearance = resolveButtonAppearance(variant, theme, colors, sizes, mode, contrast)
+    val selectedSpec = appearance.selected
+    val on = selected == true && enabled && selectedSpec != null
+    val fillIcon = on && selectedSpec.fillIcon
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
@@ -202,26 +169,37 @@ internal fun ButtonFrame(
     // Disabled is recolored, not faded: a faded colored fill still looks pressable. It also
     // wins over selected, so a button that cannot be pressed never looks as if it could.
     val fill = when {
-        !enabled -> if (variant == ButtonVariant.Ghost) Color.Transparent else colors.buttonDisabledBackground
-        pressed -> look.pressed
-        hovered -> look.hover
-        else -> look.background
+        !enabled -> appearance.disabledBackground
+        on && pressed -> selectedSpec.backgroundPressed
+        on && hovered -> selectedSpec.backgroundHover
+        on -> selectedSpec.background
+        pressed -> appearance.pressed.background
+        hovered -> appearance.hover.background
+        else -> appearance.background
     }
-    val text = if (enabled) look.text else colors.buttonDisabledText
-    // A capsule on touch, a rounded rectangle with a pointer. The shape never rounds a corner
-    // by more than half the button's height, so the capsule's large radius needs no clamping.
-    val shape = RoundedCornerShape(sizes.buttonRadius)
-    // A secondary button is the color of the surface it sits on, so an outline and a faint
-    // shadow set it apart. Disabled, it has its own fill and neither. A selected button is
-    // outlined in the accent, which marks it together with the tint.
+    val text = when {
+        !enabled -> appearance.disabledForeground
+        on -> selectedSpec.foreground
+        pressed -> appearance.pressed.foreground
+        hovered -> appearance.hover.foreground
+        else -> appearance.foreground
+    }
+    val shape = RoundedCornerShape(appearance.radius)
     val outline = when {
-        !enabled -> null
-        on -> colors.buttonSelectedBorder
-        variant == ButtonVariant.Secondary -> colors.buttonSecondaryBorder
-        else -> null
+        !enabled -> appearance.disabledBorderColor
+        on -> selectedSpec.borderColor
+        pressed -> appearance.pressed.borderColor
+        hovered -> appearance.hover.borderColor
+        else -> appearance.borderColor
     }
-    // Filled buttons carry the same trace of shadow, so none looks flatter than the outlined one.
-    val raised = variant != ButtonVariant.Ghost && enabled
+    val outlineWidth = if (appearance.borderWidth > 0.dp) appearance.borderWidth else Border.widthThin
+    val shadowToken = when {
+        !enabled -> null
+        on -> selectedSpec.shadow
+        pressed -> appearance.pressed.shadow
+        hovered -> appearance.hover.shadow
+        else -> appearance.shadow
+    }
     // Shrinks a little while pressed: feedback that does not depend on color.
     val scale by animateFloatAsState(
         targetValue = if (pressed && enabled) Motion.pressScale else 1f,
@@ -245,9 +223,9 @@ internal fun ButtonFrame(
                 scaleY = scale
             }
             .focusRing(shape)
-            .then(if (raised) Modifier.shadow(Shadow.subtle, shape) else Modifier)
+            .then(if (shadowToken != null) Modifier.shadow(shadowToken, shape) else Modifier)
             .background(fill, shape)
-            .then(if (outline != null) Modifier.border(Border.widthThin, outline, shape) else Modifier)
+            .then(if (outline != null) Modifier.border(outlineWidth, outline, shape) else Modifier)
             // No ripple or overlay: the pressed and hover colors are tokens.
             .then(
                 if (selected != null) {
@@ -285,6 +263,6 @@ internal fun ButtonFrame(
         horizontalArrangement = Arrangement.spacedBy(Space.s2, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        content(text, on)
+        content(text, fillIcon)
     }
 }

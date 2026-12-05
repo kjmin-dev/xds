@@ -10,6 +10,7 @@ import { describeAccordion } from "./behavior/accordion.ts";
 import { describeBreadcrumb } from "./behavior/breadcrumb.ts";
 import { describeCombobox } from "./behavior/combobox.ts";
 import { describeControlledValues } from "./behavior/controlled-values.ts";
+import { describeCustomVariants } from "./behavior/custom-variants.ts";
 import { describeDatePicker } from "./behavior/date-picker.ts";
 import { describeDateRangePicker } from "./behavior/date-range-picker.ts";
 import { describeDefaults } from "./behavior/defaults.ts";
@@ -49,6 +50,7 @@ export function describeBehavior(mount: Mount) {
   describeBreadcrumb(mount);
   describeCombobox(mount);
   describeControlledValues(mount);
+  describeCustomVariants(mount);
   describeDatePicker(mount);
   describeDateRangePicker(mount);
   describeDefaults(mount);

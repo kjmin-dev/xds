@@ -825,6 +825,250 @@ public struct ColorTokens: Sendable, Equatable {
         self.topBarActionBackground = topBarActionBackground
     }
 
+    /// Resolves a color token for this mode.
+    public func color(_ token: ColorToken) -> Color {
+        switch token {
+        case .scrim: scrim
+        case .backgroundBase: backgroundBase
+        case .backgroundSurface: backgroundSurface
+        case .backgroundRaised: backgroundRaised
+        case .backgroundInverse: backgroundInverse
+        case .backgroundDisabled: backgroundDisabled
+        case .textPrimary: textPrimary
+        case .textSecondary: textSecondary
+        case .textTertiary: textTertiary
+        case .textDisabled: textDisabled
+        case .textAccent: textAccent
+        case .textOnAccent: textOnAccent
+        case .textOnDanger: textOnDanger
+        case .textOnInverse: textOnInverse
+        case .textAccentOnInverse: textAccentOnInverse
+        case .borderDefault: borderDefault
+        case .borderControl: borderControl
+        case .borderStrong: borderStrong
+        case .borderFocus: borderFocus
+        case .accentDefault: accentDefault
+        case .accentHover: accentHover
+        case .accentPressed: accentPressed
+        case .accentSubtle: accentSubtle
+        case .accentSubtleHover: accentSubtleHover
+        case .accentSubtlePressed: accentSubtlePressed
+        case .controlDefault: controlDefault
+        case .controlHover: controlHover
+        case .controlPressed: controlPressed
+        case .dangerDefault: dangerDefault
+        case .dangerHover: dangerHover
+        case .dangerPressed: dangerPressed
+        case .statusDanger: statusDanger
+        case .statusDangerSubtle: statusDangerSubtle
+        case .statusSuccess: statusSuccess
+        case .statusSuccessSubtle: statusSuccessSubtle
+        case .statusWarning: statusWarning
+        case .statusWarningSubtle: statusWarningSubtle
+        case .statusInfo: statusInfo
+        case .statusInfoSubtle: statusInfoSubtle
+        case .overlayBackground: overlayBackground
+        case .overlayText: overlayText
+        case .overlayAccent: overlayAccent
+        case .glassTint: glassTint
+        case .glassTintStrong: glassTintStrong
+        case .glassHighlight: glassHighlight
+        case .glassBorder: glassBorder
+        case .glassShadow: glassShadow
+        case .glassFallback: glassFallback
+        case .glassForeground: glassForeground
+        case .accordionBorder: accordionBorder
+        case .accordionHeaderBackgroundHover: accordionHeaderBackgroundHover
+        case .accordionHeaderBackgroundPressed: accordionHeaderBackgroundPressed
+        case .accordionIcon: accordionIcon
+        case .avatarBackground: avatarBackground
+        case .avatarText: avatarText
+        case .avatarRing: avatarRing
+        case .avatarOverflowBackground: avatarOverflowBackground
+        case .avatarOverflowText: avatarOverflowText
+        case .badgeNeutralBackground: badgeNeutralBackground
+        case .badgeNeutralText: badgeNeutralText
+        case .badgeAccentBackground: badgeAccentBackground
+        case .badgeAccentText: badgeAccentText
+        case .badgeSuccessBackground: badgeSuccessBackground
+        case .badgeSuccessText: badgeSuccessText
+        case .badgeWarningBackground: badgeWarningBackground
+        case .badgeWarningText: badgeWarningText
+        case .badgeDangerBackground: badgeDangerBackground
+        case .badgeDangerText: badgeDangerText
+        case .badgeOverlayBackground: badgeOverlayBackground
+        case .badgeOverlayText: badgeOverlayText
+        case .badgeCountBackground: badgeCountBackground
+        case .badgeCountText: badgeCountText
+        case .bannerSuccessBackground: bannerSuccessBackground
+        case .bannerSuccessAccent: bannerSuccessAccent
+        case .bannerWarningBackground: bannerWarningBackground
+        case .bannerWarningAccent: bannerWarningAccent
+        case .bannerDangerBackground: bannerDangerBackground
+        case .bannerDangerAccent: bannerDangerAccent
+        case .bannerInfoBackground: bannerInfoBackground
+        case .bannerInfoAccent: bannerInfoAccent
+        case .bannerText: bannerText
+        case .breadcrumbSeparator: breadcrumbSeparator
+        case .breadcrumbCurrent: breadcrumbCurrent
+        case .buttonPrimaryBackground: buttonPrimaryBackground
+        case .buttonPrimaryBackgroundHover: buttonPrimaryBackgroundHover
+        case .buttonPrimaryBackgroundPressed: buttonPrimaryBackgroundPressed
+        case .buttonPrimaryText: buttonPrimaryText
+        case .buttonSecondaryBackground: buttonSecondaryBackground
+        case .buttonSecondaryBackgroundHover: buttonSecondaryBackgroundHover
+        case .buttonSecondaryBackgroundPressed: buttonSecondaryBackgroundPressed
+        case .buttonSecondaryBorder: buttonSecondaryBorder
+        case .buttonSecondaryText: buttonSecondaryText
+        case .buttonGhostBackgroundHover: buttonGhostBackgroundHover
+        case .buttonGhostBackgroundPressed: buttonGhostBackgroundPressed
+        case .buttonGhostText: buttonGhostText
+        case .buttonDangerBackground: buttonDangerBackground
+        case .buttonDangerBackgroundHover: buttonDangerBackgroundHover
+        case .buttonDangerBackgroundPressed: buttonDangerBackgroundPressed
+        case .buttonDangerText: buttonDangerText
+        case .buttonSelectedBackground: buttonSelectedBackground
+        case .buttonSelectedBackgroundHover: buttonSelectedBackgroundHover
+        case .buttonSelectedBackgroundPressed: buttonSelectedBackgroundPressed
+        case .buttonSelectedBorder: buttonSelectedBorder
+        case .buttonSelectedText: buttonSelectedText
+        case .buttonDisabledBackground: buttonDisabledBackground
+        case .buttonDisabledText: buttonDisabledText
+        case .cardBackgroundHover: cardBackgroundHover
+        case .cardBackgroundPressed: cardBackgroundPressed
+        case .cardBorderSelected: cardBorderSelected
+        case .checkboxBorder: checkboxBorder
+        case .checkboxBackgroundChecked: checkboxBackgroundChecked
+        case .checkboxMark: checkboxMark
+        case .checkboxDisabledBackground: checkboxDisabledBackground
+        case .checkboxDisabledMark: checkboxDisabledMark
+        case .chipBackground: chipBackground
+        case .chipBackgroundHover: chipBackgroundHover
+        case .chipBackgroundPressed: chipBackgroundPressed
+        case .chipText: chipText
+        case .chipSelectedBackground: chipSelectedBackground
+        case .chipSelectedBackgroundHover: chipSelectedBackgroundHover
+        case .chipSelectedBackgroundPressed: chipSelectedBackgroundPressed
+        case .chipSelectedBorder: chipSelectedBorder
+        case .chipSelectedText: chipSelectedText
+        case .chipDisabledBackground: chipDisabledBackground
+        case .chipDisabledText: chipDisabledText
+        case .datePickerBackground: datePickerBackground
+        case .datePickerHeading: datePickerHeading
+        case .datePickerWeekday: datePickerWeekday
+        case .datePickerDayText: datePickerDayText
+        case .datePickerDayBackgroundHover: datePickerDayBackgroundHover
+        case .datePickerDayBackgroundPressed: datePickerDayBackgroundPressed
+        case .datePickerTodayText: datePickerTodayText
+        case .datePickerTodayBorder: datePickerTodayBorder
+        case .datePickerSelectedBackground: datePickerSelectedBackground
+        case .datePickerSelectedBackgroundHover: datePickerSelectedBackgroundHover
+        case .datePickerSelectedBackgroundPressed: datePickerSelectedBackgroundPressed
+        case .datePickerSelectedText: datePickerSelectedText
+        case .datePickerRangeBackground: datePickerRangeBackground
+        case .datePickerRangeBackgroundHover: datePickerRangeBackgroundHover
+        case .datePickerRangeBackgroundPressed: datePickerRangeBackgroundPressed
+        case .datePickerRangeText: datePickerRangeText
+        case .datePickerDisabledText: datePickerDisabledText
+        case .dialogBackground: dialogBackground
+        case .dialogBorder: dialogBorder
+        case .dialogTitle: dialogTitle
+        case .dialogText: dialogText
+        case .emptyStateIcon: emptyStateIcon
+        case .fieldBackground: fieldBackground
+        case .fieldBorder: fieldBorder
+        case .fieldBorderFocus: fieldBorderFocus
+        case .fieldBorderInvalid: fieldBorderInvalid
+        case .fieldText: fieldText
+        case .fieldPlaceholder: fieldPlaceholder
+        case .linkText: linkText
+        case .linkTextHover: linkTextHover
+        case .linkTextPressed: linkTextPressed
+        case .linkDisabledText: linkDisabledText
+        case .listRowBackgroundHover: listRowBackgroundHover
+        case .listRowBackgroundPressed: listRowBackgroundPressed
+        case .listRowBackgroundSelected: listRowBackgroundSelected
+        case .listRowBackgroundSelectedHover: listRowBackgroundSelectedHover
+        case .menuBackground: menuBackground
+        case .menuBorder: menuBorder
+        case .menuText: menuText
+        case .menuIcon: menuIcon
+        case .menuTextDisabled: menuTextDisabled
+        case .menuItemBackgroundHover: menuItemBackgroundHover
+        case .menuItemBackgroundPressed: menuItemBackgroundPressed
+        case .menuDangerText: menuDangerText
+        case .menuDangerBackgroundHover: menuDangerBackgroundHover
+        case .paginationText: paginationText
+        case .paginationBackgroundHover: paginationBackgroundHover
+        case .paginationBackgroundPressed: paginationBackgroundPressed
+        case .paginationBackgroundCurrent: paginationBackgroundCurrent
+        case .paginationBorderCurrent: paginationBorderCurrent
+        case .paginationTextCurrent: paginationTextCurrent
+        case .paginationTextDisabled: paginationTextDisabled
+        case .paginationGap: paginationGap
+        case .popoverBackground: popoverBackground
+        case .popoverBorder: popoverBorder
+        case .popoverTitle: popoverTitle
+        case .popoverText: popoverText
+        case .progressTrack: progressTrack
+        case .progressFill: progressFill
+        case .radioBorder: radioBorder
+        case .radioBorderChecked: radioBorderChecked
+        case .radioDot: radioDot
+        case .radioDisabledBackground: radioDisabledBackground
+        case .radioDisabledDot: radioDisabledDot
+        case .segmentedTrack: segmentedTrack
+        case .segmentedText: segmentedText
+        case .segmentedSelectedBackground: segmentedSelectedBackground
+        case .segmentedSelectedBorder: segmentedSelectedBorder
+        case .segmentedSelectedText: segmentedSelectedText
+        case .sheetBackground: sheetBackground
+        case .sheetHandle: sheetHandle
+        case .sidebarBackground: sidebarBackground
+        case .sidebarBorder: sidebarBorder
+        case .sidebarSectionTitle: sidebarSectionTitle
+        case .skeletonBackground: skeletonBackground
+        case .skeletonHighlight: skeletonHighlight
+        case .sliderTrack: sliderTrack
+        case .sliderFill: sliderFill
+        case .sliderThumb: sliderThumb
+        case .sliderThumbBorder: sliderThumbBorder
+        case .sliderDisabledFill: sliderDisabledFill
+        case .switchTrack: switchTrack
+        case .switchTrackOn: switchTrackOn
+        case .switchThumb: switchThumb
+        case .switchDisabledTrack: switchDisabledTrack
+        case .switchDisabledThumb: switchDisabledThumb
+        case .tabBarBackground: tabBarBackground
+        case .tabBarBorder: tabBarBorder
+        case .tabBarText: tabBarText
+        case .tabBarTextSelected: tabBarTextSelected
+        case .tabBarSelectedBackground: tabBarSelectedBackground
+        case .tableBackground: tableBackground
+        case .tableHeaderBackground: tableHeaderBackground
+        case .tableHeaderText: tableHeaderText
+        case .tableHeaderTextHover: tableHeaderTextHover
+        case .tableText: tableText
+        case .tableBorder: tableBorder
+        case .tabsBorder: tabsBorder
+        case .tabsText: tabsText
+        case .tabsTextHover: tabsTextHover
+        case .tabsTextSelected: tabsTextSelected
+        case .tabsIndicator: tabsIndicator
+        case .thumbnailBackground: thumbnailBackground
+        case .thumbnailIcon: thumbnailIcon
+        case .toastBackground: toastBackground
+        case .toastText: toastText
+        case .toastAction: toastAction
+        case .tooltipBackground: tooltipBackground
+        case .tooltipText: tooltipText
+        case .topBarBackground: topBarBackground
+        case .topBarText: topBarText
+        case .topBarAction: topBarAction
+        case .topBarActionBackground: topBarActionBackground
+        }
+    }
+
     /// Every color with its token name, in token order. For screens that list the colors.
     public var entries: [(name: String, color: Color)] {
         [
@@ -1068,6 +1312,248 @@ public struct ColorTokens: Sendable, Equatable {
             ("top-bar-action-background", topBarActionBackground)
         ]
     }
+}
+
+/// Named references to every color token in `ColorTokens`.
+public enum ColorToken: String, Sendable, Hashable, CaseIterable {
+    case scrim = "scrim"
+    case backgroundBase = "background.base"
+    case backgroundSurface = "background.surface"
+    case backgroundRaised = "background.raised"
+    case backgroundInverse = "background.inverse"
+    case backgroundDisabled = "background.disabled"
+    case textPrimary = "text.primary"
+    case textSecondary = "text.secondary"
+    case textTertiary = "text.tertiary"
+    case textDisabled = "text.disabled"
+    case textAccent = "text.accent"
+    case textOnAccent = "text.on-accent"
+    case textOnDanger = "text.on-danger"
+    case textOnInverse = "text.on-inverse"
+    case textAccentOnInverse = "text.accent-on-inverse"
+    case borderDefault = "border.default"
+    case borderControl = "border.control"
+    case borderStrong = "border.strong"
+    case borderFocus = "border.focus"
+    case accentDefault = "accent.default"
+    case accentHover = "accent.hover"
+    case accentPressed = "accent.pressed"
+    case accentSubtle = "accent.subtle"
+    case accentSubtleHover = "accent.subtle-hover"
+    case accentSubtlePressed = "accent.subtle-pressed"
+    case controlDefault = "control.default"
+    case controlHover = "control.hover"
+    case controlPressed = "control.pressed"
+    case dangerDefault = "danger.default"
+    case dangerHover = "danger.hover"
+    case dangerPressed = "danger.pressed"
+    case statusDanger = "status.danger"
+    case statusDangerSubtle = "status.danger-subtle"
+    case statusSuccess = "status.success"
+    case statusSuccessSubtle = "status.success-subtle"
+    case statusWarning = "status.warning"
+    case statusWarningSubtle = "status.warning-subtle"
+    case statusInfo = "status.info"
+    case statusInfoSubtle = "status.info-subtle"
+    case overlayBackground = "overlay.background"
+    case overlayText = "overlay.text"
+    case overlayAccent = "overlay.accent"
+    case glassTint = "glass.tint"
+    case glassTintStrong = "glass.tint-strong"
+    case glassHighlight = "glass.highlight"
+    case glassBorder = "glass.border"
+    case glassShadow = "glass.shadow"
+    case glassFallback = "glass.fallback"
+    case glassForeground = "glass.foreground"
+    case accordionBorder = "accordion.border"
+    case accordionHeaderBackgroundHover = "accordion.header-background-hover"
+    case accordionHeaderBackgroundPressed = "accordion.header-background-pressed"
+    case accordionIcon = "accordion.icon"
+    case avatarBackground = "avatar.background"
+    case avatarText = "avatar.text"
+    case avatarRing = "avatar.ring"
+    case avatarOverflowBackground = "avatar.overflow-background"
+    case avatarOverflowText = "avatar.overflow-text"
+    case badgeNeutralBackground = "badge.neutral.background"
+    case badgeNeutralText = "badge.neutral.text"
+    case badgeAccentBackground = "badge.accent.background"
+    case badgeAccentText = "badge.accent.text"
+    case badgeSuccessBackground = "badge.success.background"
+    case badgeSuccessText = "badge.success.text"
+    case badgeWarningBackground = "badge.warning.background"
+    case badgeWarningText = "badge.warning.text"
+    case badgeDangerBackground = "badge.danger.background"
+    case badgeDangerText = "badge.danger.text"
+    case badgeOverlayBackground = "badge.overlay.background"
+    case badgeOverlayText = "badge.overlay.text"
+    case badgeCountBackground = "badge.count.background"
+    case badgeCountText = "badge.count.text"
+    case bannerSuccessBackground = "banner.success.background"
+    case bannerSuccessAccent = "banner.success.accent"
+    case bannerWarningBackground = "banner.warning.background"
+    case bannerWarningAccent = "banner.warning.accent"
+    case bannerDangerBackground = "banner.danger.background"
+    case bannerDangerAccent = "banner.danger.accent"
+    case bannerInfoBackground = "banner.info.background"
+    case bannerInfoAccent = "banner.info.accent"
+    case bannerText = "banner.text"
+    case breadcrumbSeparator = "breadcrumb.separator"
+    case breadcrumbCurrent = "breadcrumb.current"
+    case buttonPrimaryBackground = "button.primary.background"
+    case buttonPrimaryBackgroundHover = "button.primary.background-hover"
+    case buttonPrimaryBackgroundPressed = "button.primary.background-pressed"
+    case buttonPrimaryText = "button.primary.text"
+    case buttonSecondaryBackground = "button.secondary.background"
+    case buttonSecondaryBackgroundHover = "button.secondary.background-hover"
+    case buttonSecondaryBackgroundPressed = "button.secondary.background-pressed"
+    case buttonSecondaryBorder = "button.secondary.border"
+    case buttonSecondaryText = "button.secondary.text"
+    case buttonGhostBackgroundHover = "button.ghost.background-hover"
+    case buttonGhostBackgroundPressed = "button.ghost.background-pressed"
+    case buttonGhostText = "button.ghost.text"
+    case buttonDangerBackground = "button.danger.background"
+    case buttonDangerBackgroundHover = "button.danger.background-hover"
+    case buttonDangerBackgroundPressed = "button.danger.background-pressed"
+    case buttonDangerText = "button.danger.text"
+    case buttonSelectedBackground = "button.selected.background"
+    case buttonSelectedBackgroundHover = "button.selected.background-hover"
+    case buttonSelectedBackgroundPressed = "button.selected.background-pressed"
+    case buttonSelectedBorder = "button.selected.border"
+    case buttonSelectedText = "button.selected.text"
+    case buttonDisabledBackground = "button.disabled.background"
+    case buttonDisabledText = "button.disabled.text"
+    case cardBackgroundHover = "card.background-hover"
+    case cardBackgroundPressed = "card.background-pressed"
+    case cardBorderSelected = "card.border-selected"
+    case checkboxBorder = "checkbox.border"
+    case checkboxBackgroundChecked = "checkbox.background-checked"
+    case checkboxMark = "checkbox.mark"
+    case checkboxDisabledBackground = "checkbox.disabled-background"
+    case checkboxDisabledMark = "checkbox.disabled-mark"
+    case chipBackground = "chip.background"
+    case chipBackgroundHover = "chip.background-hover"
+    case chipBackgroundPressed = "chip.background-pressed"
+    case chipText = "chip.text"
+    case chipSelectedBackground = "chip.selected-background"
+    case chipSelectedBackgroundHover = "chip.selected-background-hover"
+    case chipSelectedBackgroundPressed = "chip.selected-background-pressed"
+    case chipSelectedBorder = "chip.selected-border"
+    case chipSelectedText = "chip.selected-text"
+    case chipDisabledBackground = "chip.disabled-background"
+    case chipDisabledText = "chip.disabled-text"
+    case datePickerBackground = "date-picker.background"
+    case datePickerHeading = "date-picker.heading"
+    case datePickerWeekday = "date-picker.weekday"
+    case datePickerDayText = "date-picker.day-text"
+    case datePickerDayBackgroundHover = "date-picker.day-background-hover"
+    case datePickerDayBackgroundPressed = "date-picker.day-background-pressed"
+    case datePickerTodayText = "date-picker.today-text"
+    case datePickerTodayBorder = "date-picker.today-border"
+    case datePickerSelectedBackground = "date-picker.selected-background"
+    case datePickerSelectedBackgroundHover = "date-picker.selected-background-hover"
+    case datePickerSelectedBackgroundPressed = "date-picker.selected-background-pressed"
+    case datePickerSelectedText = "date-picker.selected-text"
+    case datePickerRangeBackground = "date-picker.range-background"
+    case datePickerRangeBackgroundHover = "date-picker.range-background-hover"
+    case datePickerRangeBackgroundPressed = "date-picker.range-background-pressed"
+    case datePickerRangeText = "date-picker.range-text"
+    case datePickerDisabledText = "date-picker.disabled-text"
+    case dialogBackground = "dialog.background"
+    case dialogBorder = "dialog.border"
+    case dialogTitle = "dialog.title"
+    case dialogText = "dialog.text"
+    case emptyStateIcon = "empty-state.icon"
+    case fieldBackground = "field.background"
+    case fieldBorder = "field.border"
+    case fieldBorderFocus = "field.border-focus"
+    case fieldBorderInvalid = "field.border-invalid"
+    case fieldText = "field.text"
+    case fieldPlaceholder = "field.placeholder"
+    case linkText = "link.text"
+    case linkTextHover = "link.text-hover"
+    case linkTextPressed = "link.text-pressed"
+    case linkDisabledText = "link.disabled-text"
+    case listRowBackgroundHover = "list-row.background-hover"
+    case listRowBackgroundPressed = "list-row.background-pressed"
+    case listRowBackgroundSelected = "list-row.background-selected"
+    case listRowBackgroundSelectedHover = "list-row.background-selected-hover"
+    case menuBackground = "menu.background"
+    case menuBorder = "menu.border"
+    case menuText = "menu.text"
+    case menuIcon = "menu.icon"
+    case menuTextDisabled = "menu.text-disabled"
+    case menuItemBackgroundHover = "menu.item-background-hover"
+    case menuItemBackgroundPressed = "menu.item-background-pressed"
+    case menuDangerText = "menu.danger-text"
+    case menuDangerBackgroundHover = "menu.danger-background-hover"
+    case paginationText = "pagination.text"
+    case paginationBackgroundHover = "pagination.background-hover"
+    case paginationBackgroundPressed = "pagination.background-pressed"
+    case paginationBackgroundCurrent = "pagination.background-current"
+    case paginationBorderCurrent = "pagination.border-current"
+    case paginationTextCurrent = "pagination.text-current"
+    case paginationTextDisabled = "pagination.text-disabled"
+    case paginationGap = "pagination.gap"
+    case popoverBackground = "popover.background"
+    case popoverBorder = "popover.border"
+    case popoverTitle = "popover.title"
+    case popoverText = "popover.text"
+    case progressTrack = "progress.track"
+    case progressFill = "progress.fill"
+    case radioBorder = "radio.border"
+    case radioBorderChecked = "radio.border-checked"
+    case radioDot = "radio.dot"
+    case radioDisabledBackground = "radio.disabled-background"
+    case radioDisabledDot = "radio.disabled-dot"
+    case segmentedTrack = "segmented.track"
+    case segmentedText = "segmented.text"
+    case segmentedSelectedBackground = "segmented.selected-background"
+    case segmentedSelectedBorder = "segmented.selected-border"
+    case segmentedSelectedText = "segmented.selected-text"
+    case sheetBackground = "sheet.background"
+    case sheetHandle = "sheet.handle"
+    case sidebarBackground = "sidebar.background"
+    case sidebarBorder = "sidebar.border"
+    case sidebarSectionTitle = "sidebar.section-title"
+    case skeletonBackground = "skeleton.background"
+    case skeletonHighlight = "skeleton.highlight"
+    case sliderTrack = "slider.track"
+    case sliderFill = "slider.fill"
+    case sliderThumb = "slider.thumb"
+    case sliderThumbBorder = "slider.thumb-border"
+    case sliderDisabledFill = "slider.disabled-fill"
+    case switchTrack = "switch.track"
+    case switchTrackOn = "switch.track-on"
+    case switchThumb = "switch.thumb"
+    case switchDisabledTrack = "switch.disabled-track"
+    case switchDisabledThumb = "switch.disabled-thumb"
+    case tabBarBackground = "tab-bar.background"
+    case tabBarBorder = "tab-bar.border"
+    case tabBarText = "tab-bar.text"
+    case tabBarTextSelected = "tab-bar.text-selected"
+    case tabBarSelectedBackground = "tab-bar.selected-background"
+    case tableBackground = "table.background"
+    case tableHeaderBackground = "table.header-background"
+    case tableHeaderText = "table.header-text"
+    case tableHeaderTextHover = "table.header-text-hover"
+    case tableText = "table.text"
+    case tableBorder = "table.border"
+    case tabsBorder = "tabs.border"
+    case tabsText = "tabs.text"
+    case tabsTextHover = "tabs.text-hover"
+    case tabsTextSelected = "tabs.text-selected"
+    case tabsIndicator = "tabs.indicator"
+    case thumbnailBackground = "thumbnail.background"
+    case thumbnailIcon = "thumbnail.icon"
+    case toastBackground = "toast.background"
+    case toastText = "toast.text"
+    case toastAction = "toast.action"
+    case tooltipBackground = "tooltip.background"
+    case tooltipText = "tooltip.text"
+    case topBarBackground = "top-bar.background"
+    case topBarText = "top-bar.text"
+    case topBarAction = "top-bar.action"
+    case topBarActionBackground = "top-bar.action-background"
 }
 
 /// Control sizes, for one input device.

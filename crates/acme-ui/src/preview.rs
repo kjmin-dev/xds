@@ -22,6 +22,7 @@ use gpui_kit::{
 
 use crate::ButtonVariant;
 use crate::ControlSize;
+use crate::CustomButtonVariant;
 use crate::Direction;
 use crate::DirectionalExt as _;
 use crate::TextVariant;
@@ -151,6 +152,8 @@ pub struct DesignPreview {
     /// Held here because the position GPUI keeps for an untracked scroll area jumped when
     /// something in the page was clicked.
     scroll: ScrollHandle,
+    /// Project-defined custom Button/IconButton variants shown in the Buttons section.
+    extra_button_variants: &'static [&'static CustomButtonVariant],
 }
 
 impl DesignPreview {
@@ -181,7 +184,17 @@ impl DesignPreview {
             overlay_scrolled_to: None,
             start_at: None,
             scroll: ScrollHandle::new(),
+            extra_button_variants: &[],
         }
+    }
+
+    /// Shows project-defined custom button variants in the Buttons section.
+    pub const fn with_extra_button_variants(
+        mut self,
+        variants: &'static [&'static CustomButtonVariant],
+    ) -> Self {
+        self.extra_button_variants = variants;
+        self
     }
 
     /// Opens the preview in a window of its own.

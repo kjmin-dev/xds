@@ -3,6 +3,7 @@
 //! inside the binary when it is run anywhere else.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -15,6 +16,7 @@ use crate::render::{RECORD, Record};
 use crate::say;
 use crate::template::template;
 use crate::theme::{self, PALETTE_PATH, Source};
+use crate::variants::{self, VARIANTS_PATH};
 
 /// The component contract, in a project and in the template.
 pub const COMPONENTS_PATH: &str = "design/components.json";
@@ -316,13 +318,151 @@ fn collect_paths(node: &Value, path: &mut Vec<String>, paths: &mut Vec<String>) 
     }
 }
 
+/// Resolves an explicit `--variants` path or auto-detects `design/variants.json` inside a project.
+fn resolve_variants_path(location: &Location, explicit: Option<&Path>) -> Option<PathBuf> {
+    if let Some(path) = explicit {
+        return Some(path.to_path_buf());
+    }
+    if let Location::Project(root) = location {
+        let candidate = root.join(VARIANTS_PATH);
+        if candidate.is_file() {
+            return Some(candidate);
+        }
+    }
+    None
+}
+
+fn format_extension_value(
+    value: &Value,
+    mode: &str,
+    base_tokens: &[Token],
+    mode_entries: &Map<String, Value>,
+    depth: usize,
+) -> Result<Value> {
+    if depth > 32 {
+        return Err("the custom token aliases refer to each other".into());
+    }
+    if let Some(target) = alias_target(value) {
+        if let Some(entry) = mode_entries.get(target).and_then(Value::as_object)
+            && let Some(inner) = entry.get("$value")
+        {
+            return format_extension_value(inner, mode, base_tokens, mode_entries, depth + 1);
+        }
+        if let Some(token) = base_tokens.iter().find(|token| token.path == target)
+            && let Some(resolved) = token.values.get(mode).or_else(|| token.values.get("value"))
+        {
+            return Ok(resolved.clone());
+        }
+        return Err(Error::Message(format!("there is no token {target}")));
+    }
+    if let Value::Object(members) = value
+        && let Some(hex) = members.get("hex").and_then(Value::as_str)
+    {
+        let alpha = members.get("alpha").and_then(Value::as_f64).unwrap_or(1.0);
+        return Ok(if alpha < 1.0 {
+            format!("{hex} at {}%", (alpha * 100.0).round()).into()
+        } else {
+            hex.into()
+        });
+    }
+    Ok(value.clone())
+}
+
+/// Loads manifest-declared custom color tokens (`tokens.light` / `tokens.dark`) as `extension` tier
+/// tokens so `xds tokens` and `xds contrast` can inspect them alongside built-in tokens.
+fn load_extension_tokens(file: &Path, base_tokens: &[Token]) -> Result<Vec<Token>> {
+    let text = fs::read_to_string(file).context(file.display())?;
+    let document: Value = serde_json::from_str(&text).context(file.display())?;
+    let Some(section) = document.get("tokens").and_then(Value::as_object) else {
+        return Ok(Vec::new());
+    };
+    let Some(light) = section.get("light").and_then(Value::as_object) else {
+        return Ok(Vec::new());
+    };
+    let dark = section.get("dark").and_then(Value::as_object);
+    let light_contrast = section.get("lightContrast").and_then(Value::as_object);
+    let dark_contrast = section.get("darkContrast").and_then(Value::as_object);
+
+    let mut result = Vec::new();
+    for (path, light_raw) in light {
+        let Some(light_entry) = light_raw.as_object() else {
+            continue;
+        };
+        let Some(light_val) = light_entry.get("$value") else {
+            continue;
+        };
+        let description = light_entry
+            .get("$description")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        let mut values = Map::new();
+        let mut aliases = Map::new();
+
+        values.insert(
+            "light".to_owned(),
+            format_extension_value(light_val, "light", base_tokens, light, 0).context(path)?,
+        );
+        if let Some(target) = alias_target(light_val) {
+            aliases.insert("light".to_owned(), target.into());
+        }
+
+        if let Some(dark_map) = dark
+            && let Some(dark_val) = dark_map.get(path).and_then(|entry| entry.get("$value"))
+        {
+            values.insert(
+                "dark".to_owned(),
+                format_extension_value(dark_val, "dark", base_tokens, dark_map, 0).context(path)?,
+            );
+            if let Some(target) = alias_target(dark_val) {
+                aliases.insert("dark".to_owned(), target.into());
+            }
+        }
+        if let Some(more_map) = light_contrast
+            && let Some(more_val) = more_map.get(path).and_then(|entry| entry.get("$value"))
+        {
+            values.insert(
+                "lightContrast".to_owned(),
+                format_extension_value(more_val, "light", base_tokens, light, 0).context(path)?,
+            );
+            if let Some(target) = alias_target(more_val) {
+                aliases.insert("lightContrast".to_owned(), target.into());
+            }
+        }
+        if let Some(more_map) = dark_contrast
+            && let Some(more_val) = more_map.get(path).and_then(|entry| entry.get("$value"))
+            && let Some(dark_map) = dark
+        {
+            values.insert(
+                "darkContrast".to_owned(),
+                format_extension_value(more_val, "dark", base_tokens, dark_map, 0).context(path)?,
+            );
+            if let Some(target) = alias_target(more_val) {
+                aliases.insert("darkContrast".to_owned(), target.into());
+            }
+        }
+
+        result.push(Token {
+            path: path.clone(),
+            kind: Some("color".to_owned()),
+            tier: "extension",
+            description,
+            values,
+            aliases,
+        });
+    }
+    Ok(result)
+}
+
 #[derive(Debug, Default, clap::Args)]
 pub struct TokensArgs {
     /// Show only the tokens whose path contains this, such as `button` or `color.text`
     pub query: Option<String>,
-    /// Show only one tier: palette, semantic, component or base
+    /// Show only one tier: palette, semantic, component, base, or extension
     #[arg(long, value_name = "TIER")]
     pub tier: Option<String>,
+    /// Include custom color tokens from a visual variant manifest [default: project's design/variants.json if present]
+    #[arg(long, value_name = "FILE")]
+    pub variants: Option<PathBuf>,
     /// The project to read [default: the current directory, or the template inside xds]
     #[arg(long, value_name = "DIR")]
     pub project: Option<PathBuf>,
@@ -342,7 +482,7 @@ fn show(value: &Value) -> String {
 }
 
 pub fn tokens(args: &TokensArgs, out: Out) -> Result<Value> {
-    const TIERS: [&str; 4] = ["palette", "semantic", "component", "base"];
+    const TIERS: [&str; 5] = ["palette", "semantic", "component", "base", "extension"];
     if let Some(tier) = &args.tier
         && !TIERS.contains(&tier.as_str())
     {
@@ -353,7 +493,12 @@ pub fn tokens(args: &TokensArgs, out: Out) -> Result<Value> {
     }
     let location = Location::find(args.project.as_deref())?;
     let query = args.query.as_deref().map(str::to_lowercase);
-    let tokens: Vec<Token> = load_tokens(&location.source())?
+    let mut loaded = load_tokens(&location.source())?;
+    if let Some(variants_file) = resolve_variants_path(&location, args.variants.as_deref()) {
+        let extra = load_extension_tokens(&variants_file, &loaded)?;
+        loaded.extend(extra);
+    }
+    let tokens: Vec<Token> = loaded
         .into_iter()
         .filter(|token| {
             query
@@ -428,6 +573,10 @@ pub struct ComponentsArgs {
     /// Show only this client (see `xds list`)
     #[arg(long, value_name = "TARGET")]
     pub client: Option<String>,
+    /// Include project-defined visual variants from this manifest under `extensions.variants`
+    /// [default: project's design/variants.json if present]
+    #[arg(long, value_name = "FILE")]
+    pub variants: Option<PathBuf>,
     /// The project to read [default: the current directory, or the template inside xds]
     #[arg(long, value_name = "DIR")]
     pub project: Option<PathBuf>,
@@ -816,6 +965,39 @@ pub fn components(args: &ComponentsArgs, out: Out) -> Result<Value> {
         all.retain(|component| !clients(component).is_empty());
     }
 
+    // Attach validated project-defined visual variants under `extensions.variants` on each
+    // extensible component without mutating its built-in `options.variant` contract.
+    if let Some(variants_file) = resolve_variants_path(&location, args.variants.as_deref()) {
+        let report = variants::inspect_manifest(&location, &variants_file)?;
+        if let Some(entries) = report["variants"].as_array() {
+            for component in &mut all {
+                let Some(comp_name) = component["name"].as_str() else {
+                    continue;
+                };
+                let matching: Vec<Value> = entries
+                    .iter()
+                    .filter(|entry| {
+                        let applies = entry["appliesTo"].as_array().is_some_and(|list| {
+                            list.iter().any(|item| item.as_str() == Some(comp_name))
+                        });
+                        let client_matches = args.client.as_deref().is_none_or(|target| {
+                            entry["clients"].as_array().is_some_and(|list| {
+                                list.iter().any(|item| item.as_str() == Some(target))
+                            })
+                        });
+                        applies && client_matches
+                    })
+                    .cloned()
+                    .collect();
+                if !matching.is_empty()
+                    && let Value::Object(object) = component
+                {
+                    object.insert("extensions".to_owned(), json!({ "variants": matching }));
+                }
+            }
+        }
+    }
+
     let Some(name) = &args.name else {
         let width = all
             .iter()
@@ -921,6 +1103,22 @@ pub fn components(args: &ComponentsArgs, out: Out) -> Result<Value> {
             );
         }
     }
+    if let Some(ext_variants) = component["extensions"]["variants"].as_array()
+        && !ext_variants.is_empty()
+    {
+        let names: Vec<String> = ext_variants
+            .iter()
+            .filter_map(|variant| {
+                let name = variant["name"].as_str()?;
+                let parent = variant["extends"].as_str();
+                Some(match parent {
+                    Some(parent) => format!("{name} (extends {parent})"),
+                    None => name.to_owned(),
+                })
+            })
+            .collect();
+        say!(out, "  {}  {}", style.cyan("variants"), names.join(", "));
+    }
     if let Some(events) = component["api"]["events"].as_object()
         && !events.is_empty()
     {
@@ -1004,6 +1202,9 @@ pub struct ContrastArgs {
     /// Fail (exit 1) when a ratio is below this: 4.5 for text, 3 for large text and UI parts
     #[arg(long, value_name = "RATIO")]
     pub min: Option<f64>,
+    /// Include custom color tokens from a visual variant manifest [default: project's design/variants.json if present]
+    #[arg(long, value_name = "FILE")]
+    pub variants: Option<PathBuf>,
     /// The project to read tokens from [default: the current directory, or the template]
     #[arg(long, value_name = "DIR")]
     pub project: Option<PathBuf>,
@@ -1122,7 +1323,13 @@ pub fn contrast(args: &ContrastArgs, out: Out) -> Result<Value> {
     let style = out.style;
     let uses_tokens = !(args.foreground.starts_with('#') && args.background.starts_with('#'));
     let tokens = if uses_tokens {
-        load_tokens(&Location::find(args.project.as_deref())?.source())?
+        let location = Location::find(args.project.as_deref())?;
+        let mut loaded = load_tokens(&location.source())?;
+        if let Some(variants_file) = resolve_variants_path(&location, args.variants.as_deref()) {
+            let extra = load_extension_tokens(&variants_file, &loaded)?;
+            loaded.extend(extra);
+        }
+        loaded
     } else {
         Vec::new()
     };
@@ -1410,6 +1617,60 @@ pub fn doctor(args: &DoctorArgs, out: Out) -> Result<Value> {
                     format!("{} could not be started: {error}", script.display()),
                 ),
             }
+        }
+
+        // Visual variant manifest, if the project defines one.
+        let variants_file = project.join(VARIANTS_PATH);
+        if variants_file.is_file() {
+            if let Err(reason) = theme::check_node() {
+                check("variants", "skipped", reason);
+            } else {
+                match variants::inspect_manifest(
+                    &Location::Project(project.clone()),
+                    &variants_file,
+                ) {
+                    Ok(report) => {
+                        let ok = report["ok"].as_bool().unwrap_or(false);
+                        let variant_count = report["variants"].as_array().map_or(0, Vec::len);
+                        let token_count = report["customTokens"].as_array().map_or(0, Vec::len);
+                        let warnings: Vec<&str> = report["warnings"]
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .filter_map(Value::as_str)
+                            .collect();
+                        let failures: Vec<&str> = report["failures"]
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .filter_map(Value::as_str)
+                            .collect();
+                        if !ok {
+                            check("variants", "failed", failures.join("; "));
+                        } else if !warnings.is_empty() {
+                            check(
+                                "variants",
+                                "warning",
+                                format!(
+                                    "{variant_count} variants, {token_count} custom tokens pass contrast; warnings: {}",
+                                    warnings.join("; ")
+                                ),
+                            );
+                        } else {
+                            check(
+                                "variants",
+                                "ok",
+                                format!(
+                                    "{variant_count} variants, {token_count} custom tokens pass contrast"
+                                ),
+                            );
+                        }
+                    }
+                    Err(error) => check("variants", "failed", error.to_string()),
+                }
+            }
+        } else {
+            check("variants", "skipped", format!("no {VARIANTS_PATH}"));
         }
     } else {
         check(

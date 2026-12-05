@@ -208,6 +208,8 @@ private fun Theme.drawnIn(family: FontFamily): Theme {
         motion = motion,
         shadow = shadow,
         glass = glass,
+        lightMore = lightMore,
+        darkMore = darkMore,
     )
 }
 

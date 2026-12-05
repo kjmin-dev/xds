@@ -25,6 +25,7 @@ use gpui_kit::{
     Subscription, Window, accesskit, canvas, div, fill, img, point, px, relative, size,
 };
 
+use crate::ButtonVariantStyle;
 use crate::a11y::{
     NodeFlags, a11y_flags, a11y_live, caller_id, collect_card_text, labelled_from_text,
 };
@@ -134,7 +135,7 @@ pub struct Button {
     style: StyleRefinement,
     on_click: Option<ClickHandler>,
     label: SharedString,
-    variant: Option<ButtonVariant>,
+    variant: Option<ButtonVariantStyle>,
     size: Option<ControlSize>,
     icon_start: Option<tokens::Icon>,
     icon_end: Option<tokens::Icon>,
@@ -145,8 +146,8 @@ pub struct Button {
 }
 
 impl Button {
-    pub const fn variant(mut self, variant: ButtonVariant) -> Self {
-        self.variant = Some(variant);
+    pub fn variant(mut self, variant: impl Into<ButtonVariantStyle>) -> Self {
+        self.variant = Some(variant.into());
         self
     }
 
@@ -212,21 +213,30 @@ impl RenderOnce for Button {
             let given = defaults(cx).icon_button;
             (
                 self.variant
-                    .or(given.variant)
-                    .unwrap_or(ButtonVariant::Ghost),
+                    .or_else(|| given.resolved_variant())
+                    .unwrap_or(ButtonVariantStyle::BuiltIn(ButtonVariant::Ghost)),
                 self.size.or(given.size).unwrap_or_default(),
             )
         } else {
             let given = defaults(cx).button;
             (
-                self.variant.or(given.variant).unwrap_or_default(),
+                self.variant
+                    .or_else(|| given.resolved_variant())
+                    .unwrap_or_default(),
                 self.size.or(given.size).unwrap_or_default(),
             )
         };
+        let appearance = crate::button_variants::resolve_button_appearance(
+            variant,
+            t,
+            c,
+            crate::mode(cx),
+            crate::contrast(cx),
+        );
         // A disabled button looks disabled whether or not it is selected.
-        let tinted = self.selected == Some(true)
-            && !self.disabled
-            && matches!(variant, ButtonVariant::Secondary | ButtonVariant::Ghost);
+        let selected_spec = appearance.selected.as_ref();
+        let tinted = self.selected == Some(true) && !self.disabled && selected_spec.is_some();
+        let fill_icon = tinted && selected_spec.is_some_and(|spec| spec.fill_icon);
         let (icon_size, label_style) = match size {
             ControlSize::Lg => (IconSize::Md, t.typography.body_strong),
             _ => (IconSize::Sm, t.typography.label),
@@ -239,65 +249,73 @@ impl RenderOnce for Button {
             (true, ControlSize::Lg) => IconSize::Lg,
         };
 
-        let (bg, bg_hover, bg_pressed, fg, border, lifted) = if self.disabled {
-            let bg = match variant {
-                ButtonVariant::Ghost => gpui_kit::transparent_black(),
-                _ => color(c.button_disabled_background),
-            };
+        let (
+            bg,
+            bg_hover,
+            bg_pressed,
+            fg,
+            fg_hover,
+            fg_pressed,
+            border,
+            border_hover,
+            border_pressed,
+            shadow_token,
+            shadow_hover,
+            shadow_pressed,
+        ) = if self.disabled {
             (
-                bg,
-                bg,
-                bg,
-                color(c.button_disabled_text),
-                matches!(variant, ButtonVariant::Secondary).then(gpui_kit::transparent_black),
-                false,
+                appearance.disabled_background,
+                appearance.disabled_background,
+                appearance.disabled_background,
+                appearance.disabled_foreground,
+                appearance.disabled_foreground,
+                appearance.disabled_foreground,
+                appearance.disabled_border_color,
+                appearance.disabled_border_color,
+                appearance.disabled_border_color,
+                None,
+                None,
+                None,
             )
-        } else if tinted {
+        } else if let Some(sel) = selected_spec.filter(|_| tinted) {
             (
-                color(c.button_selected_background),
-                color(c.button_selected_background_hover),
-                color(c.button_selected_background_pressed),
-                color(c.button_selected_text),
-                Some(color(c.button_selected_border)),
-                false,
+                sel.background,
+                sel.background_hover,
+                sel.background_pressed,
+                sel.foreground,
+                sel.foreground,
+                sel.foreground,
+                sel.border_color,
+                sel.border_color,
+                sel.border_color,
+                sel.shadow,
+                sel.shadow,
+                sel.shadow,
             )
         } else {
-            match variant {
-                ButtonVariant::Primary => (
-                    color(c.button_primary_background),
-                    color(c.button_primary_background_hover),
-                    color(c.button_primary_background_pressed),
-                    color(c.button_primary_text),
-                    None,
-                    true,
-                ),
-                ButtonVariant::Secondary => (
-                    color(c.button_secondary_background),
-                    color(c.button_secondary_background_hover),
-                    color(c.button_secondary_background_pressed),
-                    color(c.button_secondary_text),
-                    Some(color(c.button_secondary_border)),
-                    true,
-                ),
-                ButtonVariant::Ghost => (
-                    gpui_kit::transparent_black(),
-                    color(c.button_ghost_background_hover),
-                    color(c.button_ghost_background_pressed),
-                    color(c.button_ghost_text),
-                    // The outline a selected ghost button gets, already there and transparent, so
-                    // toggling does not change the width.
-                    self.selected.map(|_| gpui_kit::transparent_black()),
-                    false,
-                ),
-                ButtonVariant::Danger => (
-                    color(c.button_danger_background),
-                    color(c.button_danger_background_hover),
-                    color(c.button_danger_background_pressed),
-                    color(c.button_danger_text),
-                    None,
-                    true,
-                ),
-            }
+            let rest_border = appearance.border_color.or_else(|| {
+                (appearance.reserve_border_when_selectable && self.selected.is_some())
+                    .then(gpui_kit::transparent_black)
+            });
+            (
+                appearance.background,
+                appearance.hover.background,
+                appearance.pressed.background,
+                appearance.foreground,
+                appearance.hover.foreground,
+                appearance.pressed.foreground,
+                rest_border,
+                appearance.hover.border_color,
+                appearance.pressed.border_color,
+                appearance.shadow,
+                appearance.hover.shadow,
+                appearance.pressed.shadow,
+            )
+        };
+        let border_width = if appearance.border_width > 0.0 {
+            appearance.border_width
+        } else {
+            t.border.width_thin
         };
 
         let focus = focus_handle(&self.id, window, cx);
@@ -315,16 +333,34 @@ impl RenderOnce for Button {
             .h(height)
             .min_w(height)
             .px(size.padding(t))
-            .rounded(px(t.pointer.button_radius))
+            .rounded(px(appearance.radius))
             .bg(bg)
             .text_color(fg)
             .when_some(border, |base, border| {
-                base.border(px(t.border.width_thin)).border_color(border)
+                base.border(px(border_width)).border_color(border)
             })
-            .when(lifted, |base| base.shadow(shadow(t.shadow.subtle)))
+            .when_some(shadow_token, |base, token| base.shadow(shadow(token)))
             .when(interactive, |base| {
-                base.hover(move |base| base.bg(bg_hover))
-                    .active(move |base| base.bg(bg_pressed))
+                base.hover(move |style| {
+                    let mut style = style.bg(bg_hover).text_color(fg_hover);
+                    if let Some(hover_border) = border_hover {
+                        style = style.border_color(hover_border);
+                    }
+                    if let Some(token) = shadow_hover {
+                        style = style.shadow(shadow(token));
+                    }
+                    style
+                })
+                .active(move |style| {
+                    let mut style = style.bg(bg_pressed).text_color(fg_pressed);
+                    if let Some(pressed_border) = border_pressed {
+                        style = style.border_color(pressed_border);
+                    }
+                    if let Some(token) = shadow_pressed {
+                        style = style.shadow(shadow(token));
+                    }
+                    style
+                })
             })
             .when(loading && !self.disabled, |base| base.opacity(0.8));
         if self.icon_only {
@@ -355,7 +391,7 @@ impl RenderOnce for Button {
             )
         } else {
             self.icon_start.map(|name| {
-                if tinted {
+                if fill_icon {
                     icon_filled(name).icon_size(icon_size).into_any_element()
                 } else {
                     icon(name).icon_size(icon_size).into_any_element()

@@ -89,12 +89,14 @@ export function describeCustomVariants(mount: Mount) {
       expect(Math.abs(deleteToggle.getBoundingClientRect().width - widthBefore)).toBeLessThan(0.5);
 
       // Variant extending primary keeps rest appearance when selected while reporting aria-pressed.
+      // Activate via keyboard so a lingering mouse pointer does not keep :hover active in WebKit.
       const promoToggle = page
         .getByRole("button", { name: "Promo toggle" })
         .element() as HTMLButtonElement;
       document.documentElement.dataset.theme = "light";
       expect(promoToggle.getAttribute("aria-pressed")).toBe("false");
-      await userEvent.click(promoToggle);
+      promoToggle.focus();
+      await userEvent.keyboard("{Enter}");
       expect(promoToggle.getAttribute("aria-pressed")).toBe("true");
       await expect
         .poll(() => getComputedStyle(promoToggle).backgroundColor)

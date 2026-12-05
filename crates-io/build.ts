@@ -343,7 +343,9 @@ export async function buildCrates(
   for (const name of CRATES) {
     const file = `${name}-${version}.crate`;
     await copyFile(join(packaged, file), join(out, file));
-    execFileSync("tar", ["-xzf", join(out, file), "-C", unpacked]);
+    // Crates normalize source timestamps. Give the extracted files fresh mtimes so a
+    // second consumer build at the same version recompiles the newly packaged sources.
+    execFileSync("tar", ["-xmzf", join(out, file), "-C", unpacked]);
     directories[name] = join(unpacked, `${name}-${version}`);
   }
   await checkRenamed(unpacked);

@@ -217,6 +217,10 @@ fn first_drawn(families: &[&'static str], draws: impl Fn(&str) -> bool) -> &'sta
         .unwrap_or(SYSTEM_UI_FONT)
 }
 
+pub(crate) fn mono_family(cx: &App) -> &'static str {
+    first_drawn(theme(cx).font.family_mono, |family| draws(cx, family))
+}
+
 /// Whether GPUI draws `family` itself rather than its fallback. A missing family resolves to the
 /// fallback's font, which the text system then names by the fallback's family.
 fn draws(cx: &App, family: &str) -> bool {

@@ -14,6 +14,8 @@ import 'theme.dart';
 import 'tokens/tokens.g.dart';
 import 'tokens/types.dart';
 
+enum MenuTriggerMode { press, context }
+
 enum MenuAlign { start, end }
 
 class MenuItem {
@@ -21,6 +23,7 @@ class MenuItem {
     required String this.label,
     required this.onSelected,
     this.icon,
+    this.shortcut,
     this.danger = false,
     this.disabled = false,
     this.selected = false,
@@ -29,9 +32,11 @@ class MenuItem {
     : label = null,
       onSelected = null,
       icon = null,
+      shortcut = null,
       danger = false,
       disabled = true,
       selected = false;
+  final String? shortcut;
   final String? label;
   final VoidCallback? onSelected;
   final IconName? icon;
@@ -57,12 +62,14 @@ class Menu extends StatelessWidget {
     required this.label,
     required this.trigger,
     required this.items,
+    this.triggerMode = MenuTriggerMode.press,
     this.align = MenuAlign.start,
     this.defaultOpen = false,
   });
   final String label;
   final Widget Function(VoidCallback show) trigger;
   final List<MenuItem> items;
+  final MenuTriggerMode triggerMode;
   final MenuAlign align;
   final bool defaultOpen;
   @override
@@ -70,12 +77,22 @@ class Menu extends StatelessWidget {
     label: label,
     defaultOpen: defaultOpen,
     align: align,
-    trigger: (open, show) => Semantics(expanded: open, child: trigger(show)),
+    trigger: (open, show) => Semantics(
+      expanded: open,
+      child: triggerMode == MenuTriggerMode.context
+          ? GestureDetector(
+              onLongPress: show,
+              onSecondaryTap: show,
+              child: trigger(() {}),
+            )
+          : trigger(show),
+    ),
     entries: [
       for (final item in items)
         if (item.label case final name?)
           _ChoiceEntry(
             label: name,
+            shortcut: item.shortcut,
             icon: item.icon,
             selected: item.selected,
             danger: item.danger,
@@ -390,6 +407,7 @@ class _ChoiceEntry {
     required this.label,
     required this.onSelected,
     this.description,
+    this.shortcut,
     this.icon,
     this.danger = false,
     this.selected = false,
@@ -401,6 +419,7 @@ class _ChoiceEntry {
     : separator = true,
       label = '',
       description = null,
+      shortcut = null,
       icon = null,
       danger = false,
       selected = false,
@@ -412,7 +431,7 @@ class _ChoiceEntry {
   /// A [checkbox] entry is one of several that can be chosen: choosing it leaves the list open.
   final bool separator, danger, selected, radio, checkbox, disabled;
   final String label;
-  final String? description;
+  final String? description, shortcut;
   final IconName? icon;
   final VoidCallback? onSelected;
 }
@@ -421,6 +440,7 @@ class _ChoiceRow extends StatelessWidget {
   const _ChoiceRow({
     required this.label,
     this.description,
+    this.shortcut,
     this.icon,
     this.danger = false,
     this.selected = false,
@@ -431,7 +451,7 @@ class _ChoiceRow extends StatelessWidget {
     required this.onPressed,
   });
   final String label;
-  final String? description;
+  final String? description, shortcut;
   final IconName? icon;
 
   /// [highlighted] is the row the keys of a field that keeps the focus have reached, as a
@@ -507,6 +527,18 @@ class _ChoiceRow extends StatelessWidget {
                   ],
                 ),
               ),
+              if (shortcut case final keys?)
+                Text(
+                  keys,
+                  style: theme
+                      .text(theme.typography.footnote, text)
+                      .copyWith(
+                        fontFamily: theme.font.familyMono.firstOrNull,
+                        fontFamilyFallback: theme.font.familyMono
+                            .skip(1)
+                            .toList(),
+                      ),
+                ),
               if (selected)
                 Icon(
                   IconName.check,
@@ -604,6 +636,7 @@ class _ChoicesState extends State<_Choices> {
               _ChoiceRow(
                 label: widget.entries[i].label,
                 description: widget.entries[i].description,
+                shortcut: _pointer ? widget.entries[i].shortcut : null,
                 icon: widget.entries[i].icon,
                 selected: widget.entries[i].selected,
                 danger: widget.entries[i].danger,

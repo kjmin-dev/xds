@@ -7,6 +7,7 @@
 // the highlight and Enter chooses.
 import { space } from "@acme/tokens";
 import {
+  contextMenuKey,
   firstMenuValue,
   keepListKeys,
   layoutRect,
@@ -35,7 +36,13 @@ export type MenuProps = MenuBaseProps;
 defineOptions({ inheritAttrs: false });
 // The app's id is the surface's, which Zag names too: the machine is given it, so that what
 // points at the surface points at that id.
-const { label, items, align = "start", id: appId } = defineProps<MenuProps & { id?: string }>();
+const {
+  label,
+  items,
+  triggerMode,
+  align = "start",
+  id: appId,
+} = defineProps<MenuProps & { id?: string }>();
 defineSlots<{
   /** The control that opens the menu: a Button or an IconButton. */
   trigger(): unknown;
@@ -46,7 +53,9 @@ const service = useMachine(
   menu.machine,
   computed((): menu.Props => ({
     id,
-    ids: { content: appId },
+    ids: { content: appId, contextTrigger: `${id}:context` },
+    finalFocusEl: () =>
+      triggerMode === "context" ? document.getElementById(`${id}:context`) : null,
     "aria-label": label,
     positioning: {
       placement: `bottom-${align}`,
@@ -125,7 +134,18 @@ const content = computed(() =>
 </script>
 
 <template>
-  <TriggerScope :trigger="trigger"><slot name="trigger" /></TriggerScope>
+  <div
+    v-if="triggerMode === 'context'"
+    v-bind="api.getContextTriggerProps()"
+    role="group"
+    :aria-label="label"
+    aria-keyshortcuts="Shift+F10 ContextMenu"
+    tabindex="0"
+    @keydown="contextMenuKey"
+  >
+    <slot name="trigger" />
+  </div>
+  <TriggerScope v-else :trigger="trigger"><slot name="trigger" /></TriggerScope>
   <Portal>
     <!-- Nothing inside opens an overlay from a control outside it. -->
     <TriggerScope :trigger="null">
@@ -158,6 +178,7 @@ const content = computed(() =>
             >
               <Icon v-if="item.icon" :name="item.icon" size="sm" class="acme-menu__item-icon" />
               <span class="flex-1">{{ item.label }}</span>
+              <kbd v-if="item.shortcut" class="acme-menu__shortcut">{{ item.shortcut }}</kbd>
               <!-- Named, so a screen reader hears the state that the check shows. -->
               <Icon v-if="item.selected" name="check" size="sm" label="Selected" />
             </div>

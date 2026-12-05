@@ -2,7 +2,15 @@
 export 'calendars.dart' show DatePicker, DateRange, DateRangePicker;
 export 'glass.dart' show GlassScene, Surface;
 export 'menus.dart'
-    show Combobox, Menu, MenuAlign, MenuItem, Select, SelectOption, TimePicker;
+    show
+        Combobox,
+        Menu,
+        MenuAlign,
+        MenuItem,
+        MenuTriggerMode,
+        Select,
+        SelectOption,
+        TimePicker;
 export 'modals.dart' show BottomSheet, Dialog, Toast, ToastAction;
 export 'navigation.dart'
     show NavigationRail, NavigationRailItem, TabBar, TabBarItem, TopBar;

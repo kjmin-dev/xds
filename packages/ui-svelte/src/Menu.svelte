@@ -26,6 +26,7 @@
   import {
     classes,
     createItemPropsCache,
+    contextMenuKey,
     firstMenuValue,
     keepListKeys,
     layoutRect,
@@ -47,6 +48,7 @@
   let {
     label,
     items,
+    triggerMode,
     align = "start",
     trigger,
     class: className,
@@ -58,7 +60,9 @@
   const service = useMachine(menu.machine, () => ({
     id,
     // The app's id names the menu, and the trigger's aria-controls points there.
-    ids: rest.id === undefined ? undefined : { content: rest.id },
+    ids: { content: rest.id, contextTrigger: `${id}:context` },
+    finalFocusEl: () =>
+      triggerMode === "context" ? document.getElementById(`${id}:context`) : null,
     "aria-label": label,
     positioning: {
       placement: `bottom-${align}` as const,
@@ -81,6 +85,7 @@
   // Whether the last press on the trigger opened the menu, which its click must then not do.
   let pressOpened = false;
   provideTrigger(() => {
+    if (triggerMode === "context") return {};
     // Zag's handler for a press is left out: it keeps the press from focusing the trigger, so
     // the focus would reach the menu, and come back to the trigger as the menu closes, only
     // from a script, which the browser marks with the keyboard ring.
@@ -139,7 +144,21 @@
   );
 </script>
 
-{@render trigger()}
+{#if triggerMode === "context"}
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex (the context region receives keyboard menu requests) -->
+  <div
+    {...api.getContextTriggerProps()}
+    role="group"
+    aria-label={label}
+    aria-keyshortcuts="Shift+F10 ContextMenu"
+    tabindex="0"
+    onkeydown={contextMenuKey}
+  >
+    {@render trigger()}
+  </div>
+{:else}
+  {@render trigger()}
+{/if}
 <Portal>
   {#if api.open}
     <!-- Takes a press outside, which then only closes the menu. The focus stays in the menu until
@@ -169,6 +188,7 @@
               <Icon name={item.icon} size="sm" class="acme-menu__item-icon" />
             {/if}
             <span class="flex-1">{item.label}</span>
+            {#if item.shortcut}<kbd class="acme-menu__shortcut">{item.shortcut}</kbd>{/if}
             <!-- Named, so a screen reader hears the state that the check shows. -->
             {#if item.selected}
               <Icon name="check" size="sm" label="Selected" />

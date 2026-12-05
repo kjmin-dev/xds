@@ -22,7 +22,7 @@ import { Icon, type IconName } from "./Icon.tsx";
 import { useLatest } from "./motion.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
-import { MenuOpen, themed, useColors, useControl } from "./theme.ts";
+import { MenuLongPress, MenuOpen, themed, useColors, useControl } from "./theme.ts";
 
 export type MenuItem =
   | {
@@ -34,6 +34,7 @@ export type MenuItem =
       label: string;
       /** An icon before the label. */
       icon?: IconName;
+      shortcut?: string;
       /** Called when the person chooses the item. The menu closes itself. */
       onSelect: () => void;
       /** An item that destroys something. */
@@ -49,7 +50,8 @@ export type MenuProps = {
    * The control that opens the menu, usually a Button or an IconButton. The menu takes over its
    * `onPress`; a Button or an IconButton also tells a screen reader whether the menu is open.
    */
-  trigger: ReactElement<{ onPress?: (() => void) | undefined }>;
+  trigger: ReactElement<{ onPress?: (() => void) | undefined; onLongPress?: () => void }>;
+  triggerMode?: "press" | "context";
   /** Names the menu. It is the title of the sheet the items are in. */
   label: string;
   items: readonly MenuItem[];
@@ -69,11 +71,22 @@ export type MenuProps = {
  * bottom sheet: choosing one calls its `onSelect` and closes the sheet; a tap outside, a drag
  * down or the back button closes it without choosing.
  */
-export function Menu({ trigger, label, items, defaultOpen = false, style }: MenuProps) {
+export function Menu({
+  trigger,
+  triggerMode = "press",
+  label,
+  items,
+  defaultOpen = false,
+  style,
+}: MenuProps) {
   const styles = useStyles();
   const colors = useColors();
   const [open, setOpen] = useState(defaultOpen);
-  const pressTrigger = trigger.props.onPress;
+  const pressKey = triggerMode === "context" ? "onLongPress" : "onPress";
+  const activate = () => {
+    trigger.props[pressKey]?.();
+    setOpen(true);
+  };
   // One function for every row and every render, so that a row is drawn again only when what
   // it shows changes.
   const latestRef = useLatest(items);
@@ -89,12 +102,9 @@ export function Menu({ trigger, label, items, defaultOpen = false, style }: Menu
   return (
     <>
       <MenuOpen value={open}>
-        {cloneElement(trigger, {
-          onPress: () => {
-            pressTrigger?.();
-            setOpen(true);
-          },
-        })}
+        <MenuLongPress value={triggerMode === "context" ? activate : undefined}>
+          {cloneElement(trigger, { [pressKey]: activate })}
+        </MenuLongPress>
       </MenuOpen>
       <BottomSheet open={open} onClose={() => setOpen(false)} title={label} style={style}>
         <MenuList

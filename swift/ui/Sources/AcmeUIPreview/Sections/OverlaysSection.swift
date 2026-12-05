@@ -11,6 +11,13 @@ public struct OverlaysSection: View {
 
     public var body: some View {
         PreviewSection("Overlays", description: "Bottom sheet, dialog, menu, and popover.") {
+            AcmeMenu(
+                label: "File actions",
+                items: [MenuItem(label: "Rename", shortcut: "F2", action: {})],
+                triggerMode: .context
+            ) { open in
+                AcmeButton("Hold for actions", variant: .secondary, size: .sm, action: open)
+            }
             HStack(spacing: theme.space.s2) {
                 AcmeButton("Sheet", variant: .secondary, size: .sm) { sheetOpen = true }
                 AcmeButton("Dialog", variant: .secondary, size: .sm) { dialogOpen = true }

@@ -12,6 +12,11 @@
  * opened on, and `[data-state="closed"]` on it while it animates out.
  */
 @layer components {
+  .acme-menu__shortcut {
+    font-family: var(--acme-font-family-mono);
+    font-size: var(--acme-typography-footnote-size);
+  }
+
   /* The trigger stays pressed while its menu is open, which ties the menu to the control it
      came from. The underlay is over it, so the pointer does not turn it back to its hover
      fill. */

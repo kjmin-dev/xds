@@ -66,6 +66,7 @@
     border: var(--acme-border-width-thin) solid currentColor;
     border-radius: calc(var(--acme-radius-sm) - var(--acme-space-0-5));
     font: inherit;
+    font-family: var(--acme-font-family-mono);
   }
 
   /* Forced colors draw no shadow and fill the tooltip in the page's color, so its edge is drawn. */

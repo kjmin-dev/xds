@@ -223,6 +223,9 @@ pub struct Colors {
     pub field_text: Color,
     /// Placeholder text is text, so it meets 4.5:1, but it is lighter than a value so the two are not confused.
     pub field_placeholder: Color,
+    pub kbd_background: Color,
+    pub kbd_border: Color,
+    pub kbd_text: Color,
     /// An inline link: accent-colored and underlined, so it does not depend on color alone.
     pub link_text: Color,
     pub link_text_hover: Color,
@@ -505,6 +508,9 @@ pub enum ColorToken {
     FieldBorderInvalid,
     FieldText,
     FieldPlaceholder,
+    KbdBackground,
+    KbdBorder,
+    KbdText,
     LinkText,
     LinkTextHover,
     LinkTextPressed,
@@ -749,6 +755,9 @@ impl Colors {
             ColorToken::FieldBorderInvalid => self.field_border_invalid,
             ColorToken::FieldText => self.field_text,
             ColorToken::FieldPlaceholder => self.field_placeholder,
+            ColorToken::KbdBackground => self.kbd_background,
+            ColorToken::KbdBorder => self.kbd_border,
+            ColorToken::KbdText => self.kbd_text,
             ColorToken::LinkText => self.link_text,
             ColorToken::LinkTextHover => self.link_text_hover,
             ColorToken::LinkTextPressed => self.link_text_pressed,
@@ -838,7 +847,7 @@ impl Colors {
     }
 
     /// Every color with its token name, in token order. For screens that list the colors.
-    pub const fn entries(&self) -> [(&'static str, Color); 238] {
+    pub const fn entries(&self) -> [(&'static str, Color); 241] {
         [
             ("scrim", self.scrim),
             ("background-base", self.background_base),
@@ -993,6 +1002,9 @@ impl Colors {
             ("field-border-invalid", self.field_border_invalid),
             ("field-text", self.field_text),
             ("field-placeholder", self.field_placeholder),
+            ("kbd-background", self.kbd_background),
+            ("kbd-border", self.kbd_border),
+            ("kbd-text", self.kbd_text),
             ("link-text", self.link_text),
             ("link-text-hover", self.link_text_hover),
             ("link-text-pressed", self.link_text_pressed),
@@ -1205,6 +1217,7 @@ pub struct FocusTokens {
 pub struct FontTokens {
     /// Pretendard covers Hangul, Latin and Kana with matching metrics. Where it is not loaded, Latin text falls to the system's own font and Hangul to the system's Korean font, in that order.
     pub family_sans: &'static [&'static str],
+    pub family_mono: &'static [&'static str],
     /// The smallest size Hangul stays legible at.
     pub size_xs: f32,
     pub size_sm: f32,
@@ -1480,6 +1493,9 @@ pub const DEFAULT_THEME: Theme = Theme {
         field_border_invalid: Color::rgba(180, 35, 24, 1.0),
         field_text: Color::rgba(24, 24, 28, 1.0),
         field_placeholder: Color::rgba(110, 110, 121, 1.0),
+        kbd_background: Color::rgba(255, 255, 255, 1.0),
+        kbd_border: Color::rgba(201, 201, 209, 1.0),
+        kbd_text: Color::rgba(24, 24, 28, 1.0),
         link_text: Color::rgba(79, 70, 229, 1.0),
         link_text_hover: Color::rgba(67, 56, 202, 1.0),
         link_text_pressed: Color::rgba(55, 48, 163, 1.0),
@@ -1720,6 +1736,9 @@ pub const DEFAULT_THEME: Theme = Theme {
         field_border_invalid: Color::rgba(249, 112, 102, 1.0),
         field_text: Color::rgba(245, 245, 247, 1.0),
         field_placeholder: Color::rgba(132, 132, 143, 1.0),
+        kbd_background: Color::rgba(24, 24, 28, 1.0),
+        kbd_border: Color::rgba(68, 68, 76, 1.0),
+        kbd_text: Color::rgba(245, 245, 247, 1.0),
         link_text: Color::rgba(165, 180, 252, 1.0),
         link_text_hover: Color::rgba(199, 210, 254, 1.0),
         link_text_pressed: Color::rgba(224, 231, 255, 1.0),
@@ -1920,6 +1939,7 @@ pub const DEFAULT_THEME: Theme = Theme {
     },
     font: FontTokens {
         family_sans: &["Pretendard Variable", "Pretendard", "-apple-system", "BlinkMacSystemFont", "system-ui", "Roboto", "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "sans-serif"],
+        family_mono: &["Menlo", "Consolas", "Liberation Mono", "monospace"],
         size_xs: 12.0,
         size_sm: 14.0,
         size_md: 16.0,
@@ -2017,6 +2037,7 @@ pub const DEFAULT_MORE_CONTRAST: MoreContrast = MoreContrast {
         field_border: Color::rgba(68, 68, 76, 1.0),
         field_border_focus: Color::rgba(67, 56, 202, 1.0),
         field_placeholder: Color::rgba(68, 68, 76, 1.0),
+        kbd_border: Color::rgba(92, 92, 102, 1.0),
         link_text: Color::rgba(67, 56, 202, 1.0),
         link_disabled_text: Color::rgba(132, 132, 143, 1.0),
         menu_border: Color::rgba(132, 132, 143, 1.0),
@@ -2098,6 +2119,7 @@ pub const DEFAULT_MORE_CONTRAST: MoreContrast = MoreContrast {
         field_border: Color::rgba(201, 201, 209, 1.0),
         field_border_focus: Color::rgba(165, 180, 252, 1.0),
         field_placeholder: Color::rgba(201, 201, 209, 1.0),
+        kbd_border: Color::rgba(169, 169, 180, 1.0),
         link_text: Color::rgba(199, 210, 254, 1.0),
         link_disabled_text: Color::rgba(132, 132, 143, 1.0),
         menu_border: Color::rgba(92, 92, 102, 1.0),

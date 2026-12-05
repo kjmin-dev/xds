@@ -1,4 +1,4 @@
-import { Button, IconButton, Menu, Text } from "@acme/ui";
+import { Button, Card, IconButton, Menu, Text } from "@acme/ui";
 import { useState } from "react";
 import { Row } from "./layout.tsx";
 
@@ -32,6 +32,12 @@ export function MenuDemo() {
             "separator",
             { label: "Delete", icon: "trash", danger: true, onSelect: () => setChosen("Delete.") },
           ]}
+        />
+        <Menu
+          label="File actions"
+          triggerMode="context"
+          trigger={<Card>Weekly report</Card>}
+          items={[{ label: "Rename", shortcut: "F2", onSelect: () => setChosen("Rename.") }]}
         />
         <Menu
           label="More actions"

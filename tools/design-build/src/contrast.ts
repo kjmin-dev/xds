@@ -339,6 +339,7 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
       ];
     }),
   ],
+  kbd: [...on("kbd.text", ["kbd.background"], TEXT)],
   link: ["link.text", "link.text-hover", "link.text-pressed"].flatMap((text) =>
     on(text, SURFACES, TEXT),
   ),

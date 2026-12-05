@@ -659,6 +659,17 @@
         "$description": "Placeholder text is text, so it meets 4.5:1, but it is lighter than a value so the two are not confused."
       }
     },
+    "kbd": {
+      "background": {
+        "$value": "{color.background.surface}"
+      },
+      "border": {
+        "$value": "{color.border.control}"
+      },
+      "text": {
+        "$value": "{color.text.primary}"
+      }
+    },
     "link": {
       "text": {
         "$value": "{color.text.accent}",

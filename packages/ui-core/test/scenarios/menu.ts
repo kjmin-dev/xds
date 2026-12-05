@@ -15,6 +15,12 @@ export function menu(): Screen {
         { label: "Delete", danger: true, onSelect: choose("Delete") },
       ],
     }),
+    ui.Menu({
+      label: "File actions",
+      triggerMode: "context",
+      trigger: ui.Card({}, "Weekly report"),
+      items: [{ label: "Copy", shortcut: "Ctrl+C", onSelect: choose("Copy") }],
+    }),
     show(
       (state) => state.chosen !== undefined,
       el("p", {}, "Chose ", (state) => state.chosen ?? "", "."),

@@ -18,6 +18,7 @@ import { describeDialog } from "./behavior/dialog.ts";
 import { describeDrawer } from "./behavior/drawer.ts";
 import { describeFileUpload } from "./behavior/file-upload.ts";
 import { describeFocusAndReadOnly } from "./behavior/focus-and-read-only.ts";
+import { describeHoverCard } from "./behavior/hover-card.ts";
 import { describeLabels } from "./behavior/labels.ts";
 import { describeLink } from "./behavior/link.ts";
 import { describeMenu } from "./behavior/menu.ts";
@@ -66,6 +67,7 @@ export function describeBehavior(mount: Mount) {
   describeDrawer(mount);
   describeFileUpload(mount);
   describeFocusAndReadOnly(mount);
+  describeHoverCard(mount);
   describeLabels(mount);
   describeLink(mount);
   describeMenu(mount);

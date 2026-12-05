@@ -38,6 +38,12 @@ export function MenuSection({
           ]}
         />
         <Menu
+          triggerMode="context"
+          label="File actions"
+          trigger={<Button label="Hold for actions" />}
+          items={[{ label: "Pin", onSelect: () => setPinned(true) }]}
+        />
+        <Menu
           label="Sort by"
           align="end"
           trigger={<IconButton icon="ellipsis" label="Sort by" />}

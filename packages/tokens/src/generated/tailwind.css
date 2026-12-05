@@ -154,6 +154,9 @@
   --color-acme-field-border-invalid: var(--acme-color-field-border-invalid);
   --color-acme-field-text: var(--acme-color-field-text);
   --color-acme-field-placeholder: var(--acme-color-field-placeholder);
+  --color-acme-kbd-background: var(--acme-color-kbd-background);
+  --color-acme-kbd-border: var(--acme-color-kbd-border);
+  --color-acme-kbd-text: var(--acme-color-kbd-text);
   --color-acme-link-text: var(--acme-color-link-text);
   --color-acme-link-text-hover: var(--acme-color-link-text-hover);
   --color-acme-link-text-pressed: var(--acme-color-link-text-pressed);
@@ -247,6 +250,7 @@
   --radius-acme-full: var(--acme-radius-full);
 
   --font-acme-sans: var(--acme-font-family-sans);
+  --font-acme-mono: var(--acme-font-family-mono);
 
   --font-weight-acme-regular: var(--acme-font-weight-regular);
   --font-weight-acme-medium: var(--acme-font-weight-medium);

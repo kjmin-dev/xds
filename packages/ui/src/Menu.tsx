@@ -1,6 +1,7 @@
 import { space } from "@acme/tokens";
 import {
   classes,
+  contextMenuKey,
   firstMenuValue,
   keepListKeys,
   layoutRect,
@@ -51,10 +52,13 @@ export type MenuProps = MenuBaseProps &
  */
 export function Menu(props: MenuProps) {
   const { trigger, label, items, align = "start", className, style } = props;
+  const id = useId();
   const service = useMachine(menu.machine, {
-    id: useId(),
+    id,
     // The menu's id is the app's when it gives one, and the trigger's `aria-controls` follows it.
-    ids: { content: props.id },
+    ids: { content: props.id, contextTrigger: `${id}:context` },
+    finalFocusEl: () =>
+      props.triggerMode === "context" ? document.getElementById(`${id}:context`) : null,
     "aria-label": label,
     positioning: {
       placement: `bottom-${align}`,
@@ -126,7 +130,22 @@ export function Menu(props: MenuProps) {
   const positionerProps = api.getPositionerProps();
   return (
     <>
-      <TriggerContext value={provided}>{trigger}</TriggerContext>
+      {props.triggerMode === "context" ? (
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the context region itself receives keyboard menu requests
+        <div
+          {...api.getContextTriggerProps()}
+          role="group"
+          aria-label={label}
+          aria-keyshortcuts="Shift+F10 ContextMenu"
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard users can focus an otherwise static context region
+          tabIndex={0}
+          onKeyDown={contextMenuKey}
+        >
+          {trigger}
+        </div>
+      ) : (
+        <TriggerContext value={provided}>{trigger}</TriggerContext>
+      )}
       <Portal>
         {/* Nothing inside opens an overlay from a control outside it. */}
         <TriggerContext value={null}>
@@ -177,6 +196,7 @@ const MenuRow = memo(({ item, itemProps }: MenuRowProps) => {
     <div {...itemProps} className={menuItemClass(item.danger)}>
       {item.icon && <Icon name={item.icon} size="sm" className="acme-menu__item-icon" />}
       <span className="flex-1">{item.label}</span>
+      {item.shortcut && <kbd className="acme-menu__shortcut">{item.shortcut}</kbd>}
       {/* Named, so a screen reader hears the state that the check shows. */}
       {item.selected && <Icon name="check" size="sm" label="Selected" />}
     </div>

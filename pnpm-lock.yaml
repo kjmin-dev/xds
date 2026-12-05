@@ -215,6 +215,9 @@ catalogs:
     '@zag-js/file-upload':
       specifier: 2.0.0-next.4
       version: 2.0.0-next.4
+    '@zag-js/hover-card':
+      specifier: 2.0.0-next.4
+      version: 2.0.0-next.4
     '@zag-js/menu':
       specifier: 2.0.0-next.4
       version: 2.0.0-next.4
@@ -838,6 +841,9 @@ importers:
       '@zag-js/file-upload':
         specifier: 'catalog:'
         version: 2.0.0-next.4
+      '@zag-js/hover-card':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/menu':
         specifier: 'catalog:'
         version: 2.0.0-next.4
@@ -1048,6 +1054,9 @@ importers:
       '@zag-js/file-upload':
         specifier: 'catalog:'
         version: 2.0.0-next.4
+      '@zag-js/hover-card':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/menu':
         specifier: 'catalog:'
         version: 2.0.0-next.4
@@ -1148,6 +1157,9 @@ importers:
       '@zag-js/file-upload':
         specifier: 'catalog:'
         version: 2.0.0-next.4
+      '@zag-js/hover-card':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/menu':
         specifier: 'catalog:'
         version: 2.0.0-next.4
@@ -1246,6 +1258,9 @@ importers:
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/file-upload':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
+      '@zag-js/hover-card':
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/menu':
@@ -4375,6 +4390,9 @@ packages:
 
   '@zag-js/focus-visible@2.0.0-next.4':
     resolution: {integrity: sha512-Mzgr9flka+PU4CWXsD5Zt8ETmtAGoKBr2nue2dz0aRT4fsIT2FgUjrZo86CdDxpzB4cv20zvFTN3+tnmhnQR3A==}
+
+  '@zag-js/hover-card@2.0.0-next.4':
+    resolution: {integrity: sha512-a2IcPTTJPVOolZBnkGBVoCZbeLyBFqdUa21oYRvsqy360ObmZlF34cbG9hzoowNmyrbB3JGYZGbB4qnaxn9aHQ==}
 
   '@zag-js/i18n-utils@2.0.0-next.4':
     resolution: {integrity: sha512-9Ey/l/BrgM8IvQdv8OQ59lDxTsoCThHMRzQ7vbFF9GYtqEGxifjRD6yOVYyy/rzQQDYsDK+sZQvJQjRhHAlL4Q==}
@@ -10970,6 +10988,18 @@ snapshots:
   '@zag-js/focus-visible@2.0.0-next.4':
     dependencies:
       '@zag-js/dom-query': 2.0.0-next.4
+
+  '@zag-js/hover-card@2.0.0-next.4':
+    dependencies:
+      '@zag-js/anatomy': 2.0.0-next.4
+      '@zag-js/core': 2.0.0-next.4
+      '@zag-js/dismissable': 2.0.0-next.4
+      '@zag-js/dom-query': 2.0.0-next.4
+      '@zag-js/focus-visible': 2.0.0-next.4
+      '@zag-js/popper': 2.0.0-next.4
+      '@zag-js/safe-area': 2.0.0-next.4
+      '@zag-js/types': 2.0.0-next.4
+      '@zag-js/utils': 2.0.0-next.4
 
   '@zag-js/i18n-utils@2.0.0-next.4':
     dependencies:

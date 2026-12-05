@@ -17,6 +17,8 @@ import { dialog } from "./sections/dialog.ts";
 import { drawer } from "./sections/drawer.ts";
 import { emptyState } from "./sections/empty-state.ts";
 import { fileUpload } from "./sections/file-upload.ts";
+import { hoverCard } from "./sections/hover-card.ts";
+import { kbd } from "./sections/kbd.ts";
 import { links } from "./sections/links.ts";
 import { list } from "./sections/list.ts";
 import { media } from "./sections/media.ts";
@@ -70,6 +72,8 @@ const sections = [
   ["List", list],
   ["Sidebar", sidebar],
   ["Accordion", accordion],
+  ["HoverCard", hoverCard],
+  ["Kbd", kbd],
   ["Menu", menu],
   ["Dialog", dialog],
   ["Toast", toast],

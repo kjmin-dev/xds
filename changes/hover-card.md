@@ -1,0 +1,1 @@
+- **HoverCard** — Open an interactive preview on hover or keyboard focus on the web and GPUI.

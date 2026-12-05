@@ -1,0 +1,26 @@
+@layer components {
+  .acme-hover-card__positioner {
+    z-index: var(--acme-layer-overlay);
+  }
+
+  .acme-hover-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-2);
+    /* Six times `space.12`: room for a short form or a few lines of text. */
+    width: min(calc(6 * var(--acme-space-12)), calc(100svw - 2 * var(--acme-space-4)));
+    max-height: var(--available-height);
+    padding: var(--acme-space-4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: var(--acme-border-width-thin) solid var(--acme-color-popover-border);
+    border-radius: var(--acme-radius-lg);
+    background: var(--acme-color-popover-background);
+    color: var(--acme-color-popover-text);
+    box-shadow: var(--acme-shadow-raised);
+    outline: none;
+    font-size: var(--acme-typography-body-size);
+    line-height: var(--acme-typography-body-line-height);
+    transform-origin: var(--transform-origin);
+  }
+}

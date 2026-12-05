@@ -1177,6 +1177,23 @@ fn check_preview_overlays(harness: &mut Harness) {
                     "Toast overlay must expose polite live region with label and value"
                 );
             }
+            PreviewOverlay::HoverCard => {
+                assert!(
+                    nodes
+                        .iter()
+                        .any(|node| node.role() == accesskit::Role::Button
+                            && node.label().as_deref() == Some("Copy team name"))
+                );
+                assert!(
+                    nodes
+                        .iter()
+                        .any(|node| node.role() == accesskit::Role::Button
+                            && node.label().as_deref() == Some("Project owner"))
+                );
+                assert!(nodes.iter().any(|node| node.label().as_deref()
+                    == Some("Design systems team")
+                    || node.value().as_deref() == Some("Design systems team")));
+            }
             PreviewOverlay::Tooltip => {
                 assert!(
                     nodes.iter().any(|n| n.role() == accesskit::Role::Tooltip

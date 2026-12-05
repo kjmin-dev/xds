@@ -1,0 +1,1 @@
+- **Kbd** — Display keyboard shortcuts in themed keycaps on the web and GPUI.

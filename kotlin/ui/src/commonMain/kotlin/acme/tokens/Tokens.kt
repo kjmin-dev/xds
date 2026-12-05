@@ -232,6 +232,9 @@ interface Colors {
     val fieldText: Color
     /** Placeholder text is text, so it meets 4.5:1, but it is lighter than a value so the two are not confused. */
     val fieldPlaceholder: Color
+    val kbdBackground: Color
+    val kbdBorder: Color
+    val kbdText: Color
     /** An inline link: accent-colored and underlined, so it does not depend on color alone. */
     val linkText: Color
     val linkTextHover: Color
@@ -511,6 +514,9 @@ interface Colors {
         ColorToken.FieldBorderInvalid -> fieldBorderInvalid
         ColorToken.FieldText -> fieldText
         ColorToken.FieldPlaceholder -> fieldPlaceholder
+        ColorToken.KbdBackground -> kbdBackground
+        ColorToken.KbdBorder -> kbdBorder
+        ColorToken.KbdText -> kbdText
         ColorToken.LinkText -> linkText
         ColorToken.LinkTextHover -> linkTextHover
         ColorToken.LinkTextPressed -> linkTextPressed
@@ -753,6 +759,9 @@ interface Colors {
         "field-border-invalid" to fieldBorderInvalid,
         "field-text" to fieldText,
         "field-placeholder" to fieldPlaceholder,
+        "kbd-background" to kbdBackground,
+        "kbd-border" to kbdBorder,
+        "kbd-text" to kbdText,
         "link-text" to linkText,
         "link-text-hover" to linkTextHover,
         "link-text-pressed" to linkTextPressed,
@@ -996,6 +1005,9 @@ enum class ColorToken {
     FieldBorderInvalid,
     FieldText,
     FieldPlaceholder,
+    KbdBackground,
+    KbdBorder,
+    KbdText,
     LinkText,
     LinkTextHover,
     LinkTextPressed,
@@ -1200,6 +1212,7 @@ class FocusTokens(
 class FontTokens(
     /** Pretendard covers Hangul, Latin and Kana with matching metrics. Where it is not loaded, Latin text falls to the system's own font and Hangul to the system's Korean font, in that order. */
     val familySans: List<String>,
+    val familyMono: List<String>,
     /** The smallest size Hangul stays legible at. */
     val sizeXs: TextUnit,
     val sizeSm: TextUnit,
@@ -1433,6 +1446,7 @@ val DefaultTheme: Theme = Theme(
     ),
     font = FontTokens(
         familySans = listOf("Pretendard Variable", "Pretendard", "-apple-system", "BlinkMacSystemFont", "system-ui", "Roboto", "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "sans-serif"),
+        familyMono = listOf("Menlo", "Consolas", "Liberation Mono", "monospace"),
         sizeXs = 12.sp,
         sizeSm = 14.sp,
         sizeMd = 16.sp,
@@ -1638,6 +1652,9 @@ private object DefaultLightColors : Colors {
     override val fieldBorderInvalid = Color(0xFFB42318)
     override val fieldText = Color(0xFF18181C)
     override val fieldPlaceholder = Color(0xFF6E6E79)
+    override val kbdBackground = Color(0xFFFFFFFF)
+    override val kbdBorder = Color(0xFFC9C9D1)
+    override val kbdText = Color(0xFF18181C)
     override val linkText = Color(0xFF4F46E5)
     override val linkTextHover = Color(0xFF4338CA)
     override val linkTextPressed = Color(0xFF3730A3)
@@ -1879,6 +1896,9 @@ private object DefaultDarkColors : Colors {
     override val fieldBorderInvalid = Color(0xFFF97066)
     override val fieldText = Color(0xFFF5F5F7)
     override val fieldPlaceholder = Color(0xFF84848F)
+    override val kbdBackground = Color(0xFF18181C)
+    override val kbdBorder = Color(0xFF44444C)
+    override val kbdText = Color(0xFFF5F5F7)
     override val linkText = Color(0xFFA5B4FC)
     override val linkTextHover = Color(0xFFC7D2FE)
     override val linkTextPressed = Color(0xFFE0E7FF)
@@ -2010,6 +2030,7 @@ private object DefaultLightMoreColors : Colors by DefaultLightColors {
     override val fieldBorder = Color(0xFF44444C)
     override val fieldBorderFocus = Color(0xFF4338CA)
     override val fieldPlaceholder = Color(0xFF44444C)
+    override val kbdBorder = Color(0xFF5C5C66)
     override val linkText = Color(0xFF4338CA)
     override val linkDisabledText = Color(0xFF84848F)
     override val menuBorder = Color(0xFF84848F)
@@ -2091,6 +2112,7 @@ private object DefaultDarkMoreColors : Colors by DefaultDarkColors {
     override val fieldBorder = Color(0xFFC9C9D1)
     override val fieldBorderFocus = Color(0xFFA5B4FC)
     override val fieldPlaceholder = Color(0xFFC9C9D1)
+    override val kbdBorder = Color(0xFFA9A9B4)
     override val linkText = Color(0xFFC7D2FE)
     override val linkDisabledText = Color(0xFF84848F)
     override val menuBorder = Color(0xFF5C5C66)

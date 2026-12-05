@@ -176,8 +176,10 @@ export {
   uploadFileFromNative,
 } from "./file-upload.ts";
 export { captureFocusOrigin, focusWithoutRing, trackPointerFocus } from "./focus.ts";
+export { enterHoverCard, type HoverCardBaseProps, hoverCardOptions } from "./hover-card.ts";
 export { type IconBaseProps, type IconName, type IconSize, iconClass } from "./icon.ts";
 export { initials } from "./initials.ts";
+export type { KbdBaseProps } from "./kbd.ts";
 export { type ComponentLabels, DEFAULT_LABELS, mergeLabels } from "./labels.ts";
 export {
   LINK_ICON,
@@ -203,6 +205,7 @@ export {
   mediaCardThumbnailClass,
 } from "./media-card.ts";
 export {
+  contextMenuKey,
   firstMenuValue,
   layoutRect,
   type MenuBaseProps,

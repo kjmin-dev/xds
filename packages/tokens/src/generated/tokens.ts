@@ -156,6 +156,9 @@ export const colors = {
     "fieldBorderInvalid": "#b42318",
     "fieldText": "#18181c",
     "fieldPlaceholder": "#6e6e79",
+    "kbdBackground": "#ffffff",
+    "kbdBorder": "#c9c9d1",
+    "kbdText": "#18181c",
     "linkText": "#4f46e5",
     "linkTextHover": "#4338ca",
     "linkTextPressed": "#3730a3",
@@ -396,6 +399,9 @@ export const colors = {
     "fieldBorderInvalid": "#f97066",
     "fieldText": "#f5f5f7",
     "fieldPlaceholder": "#84848f",
+    "kbdBackground": "#18181c",
+    "kbdBorder": "#44444c",
+    "kbdText": "#f5f5f7",
     "linkText": "#a5b4fc",
     "linkTextHover": "#c7d2fe",
     "linkTextPressed": "#e0e7ff",
@@ -527,6 +533,7 @@ export const colors = {
       "fieldBorder": "#44444c",
       "fieldBorderFocus": "#4338ca",
       "fieldPlaceholder": "#44444c",
+      "kbdBorder": "#5c5c66",
       "linkText": "#4338ca",
       "linkDisabledText": "#84848f",
       "menuBorder": "#84848f",
@@ -607,6 +614,7 @@ export const colors = {
       "fieldBorder": "#c9c9d1",
       "fieldBorderFocus": "#a5b4fc",
       "fieldPlaceholder": "#c9c9d1",
+      "kbdBorder": "#a9a9b4",
       "linkText": "#c7d2fe",
       "linkDisabledText": "#84848f",
       "menuBorder": "#5c5c66",
@@ -697,6 +705,12 @@ export const font = {
       "Noto Sans KR",
       "Malgun Gothic",
       "sans-serif"
+    ],
+    "mono": [
+      "Menlo",
+      "Consolas",
+      "Liberation Mono",
+      "monospace"
     ]
   },
   "size": {

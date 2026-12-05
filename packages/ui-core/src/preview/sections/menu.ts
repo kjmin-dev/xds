@@ -42,6 +42,12 @@ export const menu = () => [
         { label: "Open in a new window", onSelect: chooses("Open in a new window") },
       ],
     }),
+    ui.Menu({
+      label: "File actions",
+      triggerMode: "context",
+      trigger: ui.Card({}, "Weekly report"),
+      items: [{ label: "Rename", shortcut: "F2", onSelect: chooses("Rename") }],
+    }),
     ui.Text(
       { variant: "detail", tone: "secondary", as: "span" },
       (state) => state.chosen,

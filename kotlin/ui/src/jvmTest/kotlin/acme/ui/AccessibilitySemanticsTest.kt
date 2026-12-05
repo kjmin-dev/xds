@@ -31,6 +31,8 @@ import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -56,6 +58,24 @@ class AccessibilitySemanticsTest {
 
     private fun hasAction(label: String, key: androidx.compose.ui.semantics.SemanticsPropertyKey<*>): SemanticsMatcher =
         SemanticsMatcher("has $label") { key in it.config }
+
+    @Test
+    fun aLongPressOpensTheContextSheetWithNoShortcutHint() = runComposeUiTest {
+        setContent {
+            AcmeTheme(Mode.Light, Input.Touch) {
+                Menu(label = "File actions", triggerMode = MenuTriggerMode.Context,
+                    items = listOf(MenuItem.Action("Rename", {}, shortcut = "F2")),
+                ) { open -> Button("Report", onClick = open) }
+            }
+        }
+        onNodeWithText("Report").performClick()
+        onAllNodesWithText("Rename").assertCountEquals(0)
+        onNodeWithText("Report").performTouchInput { longClick() }
+        onNodeWithText("Rename").assertIsDisplayed()
+        onAllNodesWithText("F2").assertCountEquals(0)
+        onNodeWithText("Rename").performClick()
+        onAllNodesWithText("Rename").assertCountEquals(0)
+    }
 
     @Test
     fun buttonsAndSelectionControlsExposeRolesNamesAndStates() = runComposeUiTest {

@@ -30,6 +30,7 @@ const COMPONENT_COLORS = [
   "dialog",
   "emptyState",
   "field",
+  "kbd",
   "link",
   "listRow",
   "menu",

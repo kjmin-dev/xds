@@ -197,6 +197,7 @@ export const InText = createContext(false);
  * around their trigger, and the button says so to a screen reader; outside them a button opens
  * nothing and says nothing.
  */
+export const MenuLongPress = createContext<(() => void) | undefined>(undefined);
 export const MenuOpen = createContext<boolean | undefined>(undefined);
 
 export type Control = Theme["size"]["touch"];

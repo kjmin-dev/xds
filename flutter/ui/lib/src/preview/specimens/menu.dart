@@ -5,19 +5,29 @@ class MenuSpecimen extends StatelessWidget {
   final bool initiallyOpen;
 
   @override
-  Widget build(BuildContext context) => Menu(
-    label: 'Report',
-    defaultOpen: initiallyOpen,
-    trigger: (show) => Button(
-      label: 'Actions',
-      iconEnd: IconName.chevronDown,
-      onPressed: show,
-    ),
-    items: [
-      MenuItem(label: 'Rename', icon: IconName.pencil, onSelected: () {}),
-      MenuItem(label: 'Duplicate', icon: IconName.copy, onSelected: () {}),
-      MenuItem.separator(),
-      MenuItem(label: 'Delete', danger: true, onSelected: () {}),
+  Widget build(BuildContext context) => Wrap(
+    children: [
+      Menu(
+        label: 'Report',
+        defaultOpen: initiallyOpen,
+        trigger: (show) => Button(
+          label: 'Actions',
+          iconEnd: IconName.chevronDown,
+          onPressed: show,
+        ),
+        items: [
+          MenuItem(label: 'Rename', icon: IconName.pencil, onSelected: () {}),
+          MenuItem(label: 'Duplicate', icon: IconName.copy, onSelected: () {}),
+          MenuItem.separator(),
+          MenuItem(label: 'Delete', danger: true, onSelected: () {}),
+        ],
+      ),
+      Menu(
+        label: 'File actions',
+        triggerMode: MenuTriggerMode.context,
+        trigger: (show) => Button(label: 'File actions', onPressed: show),
+        items: [MenuItem(label: 'Rename', shortcut: 'F2', onSelected: () {})],
+      ),
     ],
   );
 }

@@ -7,6 +7,13 @@ import acme.tokens.Radius
 import acme.tokens.Shadow
 import acme.tokens.Space
 import acme.tokens.Typography
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -96,6 +103,7 @@ sealed interface MenuItem {
         val danger: Boolean = false,
         val enabled: Boolean = true,
         val selected: Boolean = false,
+        val shortcut: String? = null,
     ) : MenuItem
 
     /** A line between two groups of items. */
@@ -104,6 +112,8 @@ sealed interface MenuItem {
 
 /** The edge of the trigger a [Menu]'s popup lines up with. */
 enum class MenuAlign { Start, End }
+
+enum class MenuTriggerMode { Press, Context }
 
 /**
  * A list of actions that opens from a control. With a pointer it is a popup under the trigger,
@@ -124,9 +134,10 @@ fun Menu(
     items: List<MenuItem>,
     modifier: Modifier = Modifier,
     align: MenuAlign = MenuAlign.Start,
+    triggerMode: MenuTriggerMode = MenuTriggerMode.Press,
     trigger: @Composable (open: () -> Unit) -> Unit,
 ) {
-    Menu(label, items, modifier, align, initiallyOpen = false, trigger)
+    Menu(label, items, modifier, align, initiallyOpen = false, triggerMode = triggerMode, trigger = trigger)
 }
 
 /** @param initiallyOpen Starts with the menu open, for drawing it into an image. */
@@ -137,6 +148,7 @@ internal fun Menu(
     modifier: Modifier,
     align: MenuAlign,
     initiallyOpen: Boolean,
+    triggerMode: MenuTriggerMode = MenuTriggerMode.Press,
     trigger: @Composable (open: () -> Unit) -> Unit,
 ) {
     var open by remember { mutableStateOf(initiallyOpen) }
@@ -156,8 +168,26 @@ internal fun Menu(
         )
     }
     Box(modifier) {
-        CompositionLocalProvider(LocalMenuTrigger provides MenuTrigger(open, { open = it }, triggerFocus)) {
-            trigger { open = true }
+        val context = triggerMode == MenuTriggerMode.Context
+        val region = if (context) Modifier
+            .combinedClickable(onClick = {}, onLongClickLabel = label, onLongClick = { open = true })
+            .pointerInput(Unit) {
+                // Observe before a nested button consumes the down. Short taps still reach it.
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    if (currentEvent.buttons.isSecondaryPressed) {
+                        open = true
+                        do {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            event.changes.forEach { it.consume() }
+                        } while (event.changes.any { it.pressed })
+                    }
+                }
+            } else Modifier
+        Box(region) {
+            CompositionLocalProvider(LocalMenuTrigger provides MenuTrigger(open, { open = it }, triggerFocus, context)) {
+                trigger { if (!context) open = true }
+            }
         }
         MenuList(
             label = label,
@@ -354,6 +384,7 @@ private fun MenuEntry(item: MenuItem, compact: Boolean, onChosen: () -> Unit, mo
             danger = item.danger,
             enabled = item.enabled,
             selected = item.selected,
+            shortcut = item.shortcut,
         )
     }
 }
@@ -384,6 +415,7 @@ internal fun MenuRow(
     checkbox: Boolean = false,
     // Highlighted by the keys of a field that keeps the focus, as a Combobox's rows are.
     marked: Boolean = false,
+    shortcut: String? = null,
 ) {
     val colors = LocalColors.current
     val sizes = LocalSizes.current
@@ -471,6 +503,9 @@ internal fun MenuRow(
                 )
             }
         }
+        if (compact && shortcut != null) {
+            BasicText(shortcut, style = Typography.footnote.resolved(text).copy(fontFamily = FontFamily.Monospace))
+        }
         // A mark, so the current choice does not depend on color.
         if (selected) Icon(IconName.Check, size = iconSize, color = text)
     }
@@ -512,6 +547,7 @@ internal class MenuTrigger(
     val open: Boolean,
     val setOpen: (Boolean) -> Unit,
     val focusRequester: FocusRequester = FocusRequester(),
+    val context: Boolean = false,
 )
 
 /** Set around a menu's trigger only, so the buttons inside the menu do not take it up. */

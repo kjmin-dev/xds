@@ -3197,6 +3197,109 @@
       }
     },
     {
+      "name": "HoverCard",
+      "purpose": "Rich supplementary content that opens when a trigger is hovered or focused.",
+      "options": {
+        "fields": [
+          "trigger",
+          "children",
+          "placement",
+          "openDelay",
+          "closeDelay"
+        ],
+        "flags": [
+          "open"
+        ]
+      },
+      "api": {
+        "props": {
+          "trigger": {
+            "type": "node",
+            "required": true
+          },
+          "children": {
+            "type": "node",
+            "required": true
+          },
+          "placement": {
+            "type": "enum"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "defaultOpen": {
+            "type": "boolean"
+          },
+          "openDelay": {
+            "type": "number"
+          },
+          "closeDelay": {
+            "type": "number"
+          }
+        },
+        "events": {
+          "onOpenChange": {
+            "type": "(open: boolean) => void"
+          }
+        }
+      },
+      "states": [],
+      "accessibility": "Remains open while the pointer or focus is in its content. Escape dismisses it.",
+      "tokens": [
+        "color.popover",
+        "shadow.raised",
+        "motion.duration.tooltip-delay"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/HoverCard.tsx",
+          "symbol": "HoverCard"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/HoverCard.tsx",
+          "symbol": "HoverCard"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/HoverCard.vue",
+          "symbol": "HoverCard"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/HoverCard.svelte",
+          "symbol": "HoverCard"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/hover_card.rs",
+          "symbol": "HoverCard"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "trigger": {
+            "type": "child",
+            "required": true
+          },
+          "children": {
+            "type": "children",
+            "required": true
+          },
+          "placement": {
+            "type": "enum",
+            "values": [
+              "top",
+              "bottom"
+            ]
+          },
+          "openDelay": {
+            "type": "number"
+          },
+          "closeDelay": {
+            "type": "number"
+          }
+        },
+        "value": "open"
+      }
+    },
+    {
       "name": "Icon",
       "purpose": "A drawing from design/icons, in the color of the text around it. `filled` marks a selected state on an icon made of closed shapes.",
       "options": {
@@ -3475,6 +3578,61 @@
         },
         "value": "selected",
         "checks": "disable"
+      }
+    },
+    {
+      "name": "Kbd",
+      "purpose": "A key or key combination written as a keyboard shortcut.",
+      "options": {
+        "fields": [
+          "label"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          }
+        },
+        "events": {}
+      },
+      "states": [],
+      "accessibility": "Readable key names, marked as keyboard input on the web.",
+      "tokens": [
+        "color.kbd",
+        "font.family.mono",
+        "radius.sm"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Kbd.tsx",
+          "symbol": "Kbd"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Kbd.tsx",
+          "symbol": "Kbd"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Kbd.vue",
+          "symbol": "Kbd"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Kbd.svelte",
+          "symbol": "Kbd"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/kbd.rs",
+          "symbol": "Kbd"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          }
+        }
       }
     },
     {
@@ -3908,6 +4066,10 @@
           "items",
           "label",
           "align"
+        ],
+        "triggerMode": [
+          "press",
+          "context"
         ]
       },
       "api": {
@@ -3935,6 +4097,9 @@
           },
           "defaultOpen": {
             "type": "boolean"
+          },
+          "triggerMode": {
+            "type": "enum"
           }
         },
         "events": {}
@@ -3994,7 +4159,7 @@
         {
           "input": "touch",
           "kind": "adapts",
-          "note": "Opens as a BottomSheet titled with `label`, its items full list rows, instead of a popup of compact rows lined up with the trigger, so `align` changes nothing. A tap outside, a drag down or Back closes it without choosing. Compose on the desktop opens the popup, as the pointer clients do."
+          "note": "Opens as a BottomSheet titled with `label`, its items full list rows, instead of a popup of compact rows lined up with the trigger, so `align` changes nothing. A tap outside, a drag down or Back closes it without choosing. Compose on the desktop opens the popup, as the pointer clients do. In context mode a long press opens the sheet. MenuItem.shortcut is displayed only in pointer menus."
         },
         {
           "option": "separator",
@@ -4053,6 +4218,9 @@
               "selected": {
                 "type": "boolean",
                 "description": "Shows a check mark beside the item."
+              },
+              "shortcut": {
+                "type": "string"
               }
             },
             "required": true

@@ -49,7 +49,9 @@ mod dialog;
 mod drawer;
 mod empty_state;
 mod file_upload;
+mod hover_card;
 mod icons;
+mod kbd;
 mod list;
 mod media;
 mod menu;
@@ -73,6 +75,7 @@ mod typography;
 /// cannot press anything: `acme --design --open menu`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PreviewOverlay {
+    HoverCard,
     Menu,
     Popover,
     Select,
@@ -85,7 +88,8 @@ pub enum PreviewOverlay {
 }
 
 impl PreviewOverlay {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
+        Self::HoverCard,
         Self::Menu,
         Self::Popover,
         Self::Select,
@@ -100,6 +104,7 @@ impl PreviewOverlay {
     /// The overlay's name, as `--open` and the web's `?open=` take it.
     pub const fn name(self) -> &'static str {
         match self {
+            Self::HoverCard => "hovercard",
             Self::Menu => "menu",
             Self::Popover => "popover",
             Self::Select => "select",
@@ -280,7 +285,8 @@ impl DesignPreview {
             && matches!(
                 overlay,
                 Some(
-                    PreviewOverlay::Menu
+                    PreviewOverlay::HoverCard
+                        | PreviewOverlay::Menu
                         | PreviewOverlay::Popover
                         | PreviewOverlay::Select
                         | PreviewOverlay::DatePicker
@@ -455,6 +461,8 @@ impl Render for DesignPreview {
             .child(banners::render(this, look, cx))
             .child(card::render(this, look, cx))
             .child(list::render(this, look, cx))
+            .child(kbd::render(look))
+            .child(hover_card::render(this, look))
             .child(menu::render(this, look, cx))
             .child(dialog::render(this, look, cx))
             .child(toast::render(this, look, cx))

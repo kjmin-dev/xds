@@ -1,6 +1,8 @@
 import { CheckboxGroupPage } from "./component-pages/CheckboxGroup.ts";
 import { DrawerPage } from "./component-pages/Drawer.ts";
 import { FileUploadPage } from "./component-pages/FileUpload.ts";
+import { HoverCardPage } from "./component-pages/HoverCard.ts";
+import { KbdPage } from "./component-pages/Kbd.ts";
 import { NavigationRailPage } from "./component-pages/NavigationRail.ts";
 import { NumberFieldPage } from "./component-pages/NumberField.ts";
 import { PinInputPage } from "./component-pages/PinInput.ts";
@@ -44,6 +46,8 @@ export const COMPONENTS: Component[] = [
   CheckboxGroupPage,
   DrawerPage,
   FileUploadPage,
+  HoverCardPage,
+  KbdPage,
   NavigationRailPage,
   NumberFieldPage,
   PinInputPage,
@@ -1083,7 +1087,7 @@ export const COMPONENTS: Component[] = [
       "Selecting an item runs `onSelect` and closes the menu. Clicking outside, pressing Escape, or pressing Back also closes it.",
       "Mark destructive items with `danger` and place them last after a separator.",
       "Selected items display a trailing checkmark so state does not rely on color alone.",
-      "On the web, `trigger` must be a `Button` or `IconButton`. Arrow keys move focus, Enter activates an item, and focus returns to the trigger on close.",
+      "In press mode use a Button or IconButton. Context mode accepts a region and opens on secondary click, Shift+F10 or the Menu key on the web, or long press on touch. Arrow keys move focus, Enter activates an item, and focus returns to the trigger on close.",
     ],
     example: `import { IconButton, Menu } from "@acme/ui";
 
@@ -1103,12 +1107,13 @@ export const COMPONENTS: Component[] = [
       {
         name: "trigger",
         type: "ReactNode",
-        description: "Required. The control that opens the menu: a Button or an IconButton.",
+        description: "Required. The control or context region that opens the menu.",
       },
+      { name: "triggerMode", type: '"press" | "context"', description: "Defaults to press." },
       { name: "label", type: "string", description: "Required. Names the menu." },
       {
         name: "items",
-        type: 'readonly ("separator" | { label: string; icon?: IconName; onSelect: () => void; danger?: boolean; disabled?: boolean; selected?: boolean })[]',
+        type: 'readonly ("separator" | { label: string; icon?: IconName; onSelect: () => void; shortcut?: string; danger?: boolean; disabled?: boolean; selected?: boolean })[]',
         description: "Required.",
       },
       {

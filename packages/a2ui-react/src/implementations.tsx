@@ -41,6 +41,8 @@ import {
   MediaCard,
   Menu,
   Pagination,
+  HoverCard,
+  Kbd,
   Popover,
   ProgressBar,
   ProgressRing,
@@ -515,6 +517,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
       trigger={child(buildChild, props.trigger)}
       label={props.label ?? ""}
       align={props.align}
+      triggerMode={props.triggerMode}
       items={(props.items ?? []).map((item) =>
         item.separator
           ? "separator"
@@ -522,6 +525,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
               label: item.label ?? "",
               icon: item.icon,
               onSelect: () => void item.onSelect?.(),
+              shortcut: item.shortcut,
               danger: item.danger,
               disabled: item.disabled,
               selected: item.selected,
@@ -778,6 +782,19 @@ export const POINTER_VIEWS: Views<PointerComponent> = {
     >
       {children(buildChild, props.children)}
     </Drawer>
+  ),
+  Kbd: ({ props }) => <Kbd label={props.label ?? ""} />,
+  HoverCard: ({ props, buildChild }) => (
+    <HoverCard
+      trigger={child(buildChild, props.trigger)}
+      placement={props.placement}
+      openDelay={props.openDelay}
+      closeDelay={props.closeDelay}
+      open={props.open ?? false}
+      onOpenChange={props.setOpen}
+    >
+      {children(buildChild, props.children)}
+    </HoverCard>
   ),
   Tooltip: ({ props, buildChild }) => (
     <Tooltip label={props.label ?? ""} shortcut={props.shortcut} placement={props.placement}>

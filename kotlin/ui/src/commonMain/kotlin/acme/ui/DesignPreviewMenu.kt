@@ -35,6 +35,9 @@ internal fun MenuSection(open: Boolean, popoverOpen: Boolean) {
             ) { openMenu ->
                 Button("Actions", onClick = openMenu, iconEnd = IconName.ChevronDown)
             }
+            Menu(label = "File actions", triggerMode = MenuTriggerMode.Context,
+                items = listOf(MenuItem.Action("Pin", { pinned = true }, shortcut = "P")),
+            ) { Button("File actions", onClick = it) }
             Menu(
                 label = "Sort by",
                 items = listOf("name" to "Name", "date" to "Date", "size" to "Size").map { (key, label) ->

@@ -22,6 +22,7 @@ import {
   type Colors,
   controlHeight,
   type ControlSize,
+  MenuLongPress,
   MenuOpen,
   themed,
   useColors,
@@ -151,6 +152,7 @@ export function Button({
   const colors = useColors();
   const scheme = useScheme();
   const contrast = useContrast();
+  const onLongPress = useContext(MenuLongPress);
   const menuOpen = useContext(MenuOpen);
   // A press shrinks the button a little, on a spring: feedback that does not depend on color.
   const [held, setHeld] = useState(false);
@@ -214,6 +216,7 @@ export function Button({
         {...(menuOpen === undefined ? {} : { "aria-expanded": menuOpen })}
         disabled={disabled || loading}
         hitSlop={slop}
+        onLongPress={onLongPress}
         onPressIn={() => setHeld(true)}
         onPressOut={() => setHeld(false)}
         {...(onPress ? { onPress } : {})}

@@ -21,6 +21,8 @@ mod defaults;
 mod direction;
 mod drawer;
 mod file_upload;
+mod hover_card;
+mod kbd;
 mod labels;
 mod link;
 mod navigation;
@@ -72,13 +74,15 @@ pub use drawer::DrawerSide;
 pub use file_upload::FileUpload;
 pub use file_upload::UploadFile;
 pub use file_upload::format_file_size;
+pub use hover_card::HoverCard;
+pub use kbd::Kbd;
 pub use labels::{Labels, labels, set_labels};
 pub use link::Link;
 pub use navigation::{Sidebar, SidebarItem, SidebarSection};
 pub use number_field::NumberField;
 pub use overlays::{
-    Dialog, Menu, MenuAlign, MenuItem, Select, SelectOption, Toast, Tooltip, TooltipPlacement,
-    take_tooltip_description, tooltip,
+    Dialog, Menu, MenuAlign, MenuItem, MenuTriggerMode, Select, SelectOption, Toast, Tooltip,
+    TooltipPlacement, take_tooltip_description, tooltip,
 };
 pub use pagination::Pagination;
 pub use pin_input::PinInput;

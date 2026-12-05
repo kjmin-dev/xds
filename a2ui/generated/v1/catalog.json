@@ -1072,6 +1072,9 @@
               "selected": {
                 "$ref": "common_types.json#/$defs/DynamicBoolean",
                 "description": "Shows a check mark beside the item."
+              },
+              "shortcut": {
+                "$ref": "common_types.json#/$defs/DynamicString"
               }
             },
             "additionalProperties": false
@@ -1088,6 +1091,13 @@
             "end"
           ],
           "description": "Which edge of the trigger the menu lines up with."
+        },
+        "triggerMode": {
+          "type": "string",
+          "enum": [
+            "press",
+            "context"
+          ]
         }
       },
       "required": [

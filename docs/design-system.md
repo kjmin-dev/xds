@@ -307,7 +307,7 @@ Every platform exposes the same component names, variants, sizes, and tones.
 | Link | label, href, onPress, external, disabled | Text that takes the person somewhere, in a sentence or on its own. Always underlined in the accent color, so it does not depend on color alone. An external link opens outside the app and shows the external-link icon. Use a Button for an action that changes something |
 | ChipBar | label, chips | One row of chips that scrolls sideways and never wraps. It holds no state |
 | Tabs | items (value, label, icon), value, label, fullWidth | Switches between views inside one screen. The selected tab has a bar under it. Use SegmentedControl for two to four short modes |
-| Menu | trigger, items (label, icon, danger, disabled, selected, or a separator), label, align | A popup under the trigger for pointer input, and a bottom sheet of rows for touch. Choosing an item closes it |
+| Menu | trigger, triggerMode, items (label, icon, shortcut, danger, disabled, selected, or a separator), label, align | A popup under the trigger for pointer input, and a bottom sheet of rows for touch. Context mode opens on secondary click or long press. Pointer rows display shortcut hints. Choosing an item closes it |
 | Popover | trigger, title, children, placement, closeLabel, open | Details or a short task beside the control that opens it, for pointer input, and a bottom sheet titled with `title` for touch. A dialog that is not modal: a press outside, Escape or its close button closes it, and the focus goes back to the trigger |
 | Dialog | open, title, description, body, actions, dismissible | Centered over a scrim, at most `size.dialog` wide. Escape, Back, and the scrim close it unless `dismissible` is off. It does not close itself: `open` decides |
 | Toast | open, message, action, duration | An inverse surface at the bottom center that leaves after `motion.duration.toast`. Announced politely, without taking focus |
@@ -353,11 +353,13 @@ Flutter exposes the components through `package:acme_ui/acme_ui.dart` with `Acme
 
 The token build checks glass text on both black and white backdrops in each color mode and theme. The foreground needs 4.5:1 contrast and the sheet handle needs 3:1. The opaque fallback uses `color.glass.fallback`. `glass.blur` is the Gaussian standard deviation in logical pixels, and `glass.saturation` multiplies the blurred backdrop's saturation before tinting.
 
-Three components exist only on the pointer-oriented platforms (the web clients and GPUI):
+Five components exist only on the pointer-oriented platforms (the web clients and GPUI):
 
 | Component | Options | Rule |
 | --- | --- | --- |
 | Drawer | open, title, side: start or end, description, dismissible, closeLabel, actions | A modal side panel. Focus stays inside and returns to its opener; Escape closes inner overlays first. Logical edges follow RTL. BottomSheet is the separate touch counterpart |
+| Kbd | label | Displays a keyboard shortcut with the theme’s monospace font |
+| HoverCard | trigger, children, placement, open, defaultOpen, openDelay, closeDelay, onOpenChange | Interactive preview beside a hovered or focused control. Escape dismisses it |
 | Tooltip | label, shortcut, placement | Shows after `motion.duration.tooltip-delay` of hover and at once on keyboard focus. It describes a control and never holds anything pressable; the control still needs a name of its own. A touch screen has no hover |
 | Sidebar | sections (title, items: value, label, icon, count), value, label, collapsed, header, footer | The top-level places of an app, the pointer counterpart of TabBar. Rows are compact list rows; the current one is selected and its icon filled. Collapsed, it is a rail of icons, each named by a Tooltip |
 
@@ -423,7 +425,7 @@ The web apps share a single design preview defined as typed data in `packages/ui
 | Flutter | `mise run //flutter:ios` or `mise run //flutter:android` (`mise run //flutter:render` renders the screens off screen) | The button on the home screen, or `/design` | Follows the system. Includes an in-app mode switch, or `?theme=light` and `?theme=dark` |
 | Swift | `mise run //swift:ios` (`mise run //swift:render` renders the preview PNGs in the iOS Simulator) | The button on the home screen | Follows the system. Includes an in-app mode switch |
 
-To support automated screenshot scripts that cannot scroll or tap interactively: web sections expose URL hash anchors (`/design#buttons`) and `?open=<overlay>`, the desktop binary accepts `--scroll <pixels>` and `--open <overlay>`, and the mobile preview accepts `?section=<key>` (such as `navigation`), `?from=<section number>`, `?sheet=1`, `?menu=1`, `?popover=1`, `?select=1`, `?datepicker=1`, `?daterange=1`, `?dialog=1`, and `?toast=1`. The overlays are `menu`, `popover`, `select`, `dialog`, `toast`, and, on the pointer clients, `drawer` and `tooltip`; the web previews and the desktop binary also open `datepicker` and `daterange` (the first date range picker with its calendar).
+To support automated screenshot scripts that cannot scroll or tap interactively: web sections expose URL hash anchors (`/design#buttons`) and `?open=<overlay>`, the desktop binary accepts `--scroll <pixels>` and `--open <overlay>`, and the mobile preview accepts `?section=<key>` (such as `navigation`), `?from=<section number>`, `?sheet=1`, `?menu=1`, `?popover=1`, `?select=1`, `?datepicker=1`, `?daterange=1`, `?dialog=1`, and `?toast=1`. The overlays are `menu`, `popover`, `select`, `dialog`, `toast`, and, on the pointer clients, `drawer`, `hovercard`, and `tooltip`; the web previews and the desktop binary also open `datepicker` and `daterange` (the first date range picker with its calendar).
 
 On the web, the preview code is lazy-loaded only when navigating to `/design`. Static file hosts must be configured to serve `index.html` for `/design`.
 

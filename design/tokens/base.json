@@ -189,6 +189,14 @@
           "sans-serif"
         ],
         "$description": "Pretendard covers Hangul, Latin and Kana with matching metrics. Where it is not loaded, Latin text falls to the system's own font and Hangul to the system's Korean font, in that order."
+      },
+      "mono": {
+        "$value": [
+          "Menlo",
+          "Consolas",
+          "Liberation Mono",
+          "monospace"
+        ]
       }
     },
     "size": {

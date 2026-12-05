@@ -25,7 +25,9 @@ import type { DialogBaseProps } from "../dialog.ts";
 import type { DrawerBaseProps } from "../drawer.ts";
 import type { EmptyStateBaseProps } from "../empty-state.ts";
 import type { FileUploadBaseProps, UploadFile } from "../file-upload.ts";
+import type { HoverCardBaseProps } from "../hover-card.ts";
 import type { IconBaseProps } from "../icon.ts";
+import type { KbdBaseProps } from "../kbd.ts";
 import type { ComponentLabels } from "../labels.ts";
 import type { LinkBaseProps } from "../link.ts";
 import type { ListRowBaseProps } from "../list-row.ts";
@@ -104,8 +106,14 @@ interface Own<N> {
   Drawer: DrawerBaseProps & { onClose: () => void; actions?: N; children?: N };
   EmptyState: EmptyStateBaseProps & { action?: N };
   FileUpload: FileUploadBaseProps & { onFilesChange?: (files: UploadFile[]) => void };
+  HoverCard: HoverCardBaseProps & {
+    trigger: N;
+    children: N;
+    onOpenChange?: (open: boolean) => void;
+  };
   Icon: IconBaseProps & { class?: string };
   IconButton: IconButtonBaseProps & Focus & { onPress?: () => void };
+  Kbd: KbdBaseProps;
   Link: LinkBaseProps & Focus & { onPress?: () => void; children: N };
   ListRow: ListRowBaseProps & { leading?: N; trailing?: N; onPress?: () => void };
   MediaCard: MediaCardBaseProps & { leading?: N; action?: N; onPress?: () => void };
@@ -211,6 +219,7 @@ export const NODE_PROPS = {
   Dialog: ["actions"],
   Drawer: ["actions"],
   EmptyState: ["action"],
+  HoverCard: ["trigger"],
   ListRow: ["leading", "trailing"],
   MediaCard: ["leading", "action"],
   Menu: ["trigger"],

@@ -593,7 +593,17 @@ export const CASES: readonly Case[] = [
     messages: [
       surface("toolbar", { pinned: false, unread: 3 }),
       components("toolbar", [
-        row("root", ["inbox", "pin", "share", "menu"]),
+        row("root", ["inbox", "pin", "share", "menu", "preview"]),
+        {
+          id: "preview",
+          component: "HoverCard",
+          "@catalogId": XDS_POINTER_CATALOG_ID,
+          trigger: "preview_button",
+          children: ["shortcut"],
+          open: path("/previewOpen"),
+        },
+        { id: "preview_button", component: "Button", label: "Keyboard shortcuts" },
+        { id: "shortcut", component: "Kbd", "@catalogId": XDS_POINTER_CATALOG_ID, label: "F2" },
         {
           id: "inbox",
           component: "CountBadge",

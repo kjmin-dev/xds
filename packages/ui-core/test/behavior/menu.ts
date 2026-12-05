@@ -5,6 +5,21 @@ import { changesBehind, isFocused, tab, wait } from "./helpers.ts";
 
 export function describeMenu(mount: Mount) {
   describe("Menu", () => {
+    test("a context region opens on a secondary click and the keyboard menu shortcut", async () => {
+      await mount("menu");
+      const region = page.getByRole("group", { name: "File actions" });
+      await region.click();
+      await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+      await region.click({ button: "right" });
+      await expect.element(page.getByRole("menu", { name: "File actions" })).toBeVisible();
+      await expect.element(page.getByText("Ctrl+C")).toBeVisible();
+      await userEvent.keyboard("{Escape}");
+      await expect.element(region).toHaveFocus();
+      await userEvent.keyboard("{Shift>}{F10}{/Shift}");
+      await page.getByRole("menuitem", { name: /Copy/ }).click();
+      await expect.element(page.getByText("Chose Copy.")).toBeVisible();
+    });
+
     test("the trigger opens the menu and reports that it is open", async () => {
       await mount("menu");
       const trigger = page.getByRole("button", { name: "Actions" });

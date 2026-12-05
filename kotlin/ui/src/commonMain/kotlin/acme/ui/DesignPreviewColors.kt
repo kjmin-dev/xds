@@ -39,6 +39,7 @@ private val ComponentColorGroups = setOf(
     "dialog",
     "empty",
     "field",
+    "kbd",
     "link",
     "list",
     "menu",

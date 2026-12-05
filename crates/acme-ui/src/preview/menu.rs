@@ -168,6 +168,16 @@ pub(super) fn render(preview: &DesignPreview, look: Look, cx: &mut Context<Desig
                     .child(report_menu)
                     .child(more_menu)
                     .child(
+                        Menu::new("file-actions", "File actions")
+                            .trigger_mode(crate::MenuTriggerMode::Context)
+                            .trigger(button("file-region", "File actions"))
+                            .item(
+                                MenuItem::new("Rename")
+                                    .shortcut("F2")
+                                    .on_select(choose("Rename")),
+                            ),
+                    )
+                    .child(
                         text(format!("{} Density: {}.", state.chosen, state.density))
                             .variant(TextVariant::Detail)
                             .text_color(color(secondary)),

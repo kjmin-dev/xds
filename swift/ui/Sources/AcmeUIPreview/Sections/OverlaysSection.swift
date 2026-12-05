@@ -14,6 +14,9 @@ public struct OverlaysSection: View {
             HStack(spacing: theme.space.s2) {
                 AcmeButton("Sheet", variant: .secondary, size: .sm) { sheetOpen = true }
                 AcmeButton("Dialog", variant: .secondary, size: .sm) { dialogOpen = true }
+                AcmeMenu(label: "File actions", items: [MenuItem(label: "Rename", shortcut: "F2", action: {})], triggerMode: .context) { open in
+                    AcmeButton("Hold for actions", action: open)
+                }
                 AcmeMenu(
                     label: "Actions",
                     items: [

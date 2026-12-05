@@ -88,9 +88,17 @@ pub enum MenuAlign {
     End,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum MenuTriggerMode {
+    #[default]
+    Press,
+    Context,
+}
+
 /// One action of a [`Menu`].
 pub struct MenuItem {
     label: SharedString,
+    shortcut: Option<SharedString>,
     description: Option<SharedString>,
     icon: Option<tokens::Icon>,
     on_select: Option<ClickHandler>,
@@ -103,6 +111,7 @@ impl MenuItem {
     pub fn new(label: impl Into<SharedString>) -> Self {
         Self {
             label: label.into(),
+            shortcut: None,
             description: None,
             icon: None,
             on_select: None,
@@ -110,6 +119,11 @@ impl MenuItem {
             disabled: false,
             selected: false,
         }
+    }
+
+    pub fn shortcut(mut self, shortcut: impl Into<SharedString>) -> Self {
+        self.shortcut = Some(shortcut.into());
+        self
     }
 
     /// A second line under the label, for an option of a select.
@@ -166,6 +180,7 @@ pub struct Menu {
     label: SharedString,
     trigger: Option<AnyElement>,
     entries: Vec<MenuEntry>,
+    trigger_mode: MenuTriggerMode,
     align: MenuAlign,
     default_open: bool,
 }
@@ -179,6 +194,7 @@ impl Menu {
             label: label.into(),
             trigger: None,
             entries: Vec::new(),
+            trigger_mode: MenuTriggerMode::default(),
             align: MenuAlign::default(),
             default_open: false,
         }
@@ -199,6 +215,11 @@ impl Menu {
     /// A line between groups of items.
     pub fn separator(mut self) -> Self {
         self.entries.push(MenuEntry::Separator);
+        self
+    }
+
+    pub const fn trigger_mode(mut self, mode: MenuTriggerMode) -> Self {
+        self.trigger_mode = mode;
         self
     }
 
@@ -345,6 +366,14 @@ fn menu_row(
                     ),
             ),
         })
+        .when_some(item.shortcut.clone(), |row, shortcut| {
+            row.child(
+                div()
+                    .typography(t.typography.footnote)
+                    .font_family(crate::theme::mono_family(cx))
+                    .child(shortcut),
+            )
+        })
         // A mark as well as a state for assistive technology, so the choice can be seen.
         .when(item.selected, |row| {
             row.child(icon(tokens::Icon::Check).icon_size(IconSize::Sm))
@@ -404,6 +433,10 @@ impl Menu {
         let entries = Rc::new(self.entries);
         let handles = Rc::new(handles);
         Popover::new(self.id)
+            .mouse_button(match self.trigger_mode {
+                MenuTriggerMode::Press => MouseButton::Left,
+                MenuTriggerMode::Context => MouseButton::Right,
+            })
             // The surface is drawn below, from the menu's own tokens.
             .appearance(false)
             // This names the corner of the menu that meets the trigger: under it, at its

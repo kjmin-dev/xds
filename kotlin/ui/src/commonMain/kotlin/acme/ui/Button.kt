@@ -9,6 +9,7 @@ import acme.tokens.Typography
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -228,7 +229,16 @@ internal fun ButtonFrame(
             .then(if (outline != null) Modifier.border(outlineWidth, outline, shape) else Modifier)
             // No ripple or overlay: the pressed and hover colors are tokens.
             .then(
-                if (selected != null) {
+                if (menu?.context == true) {
+                    Modifier.combinedClickable(
+                        interactionSource = interactions,
+                        indication = null,
+                        enabled = reacts,
+                        role = Role.Button,
+                        onClick = onClick,
+                        onLongClick = { menu.setOpen(true) },
+                    )
+                } else if (selected != null) {
                     // The caller owns the value, so a press only asks for the change.
                     Modifier.toggleable(
                         value = selected,

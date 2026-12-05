@@ -1,5 +1,10 @@
 import SwiftUI
 
+public enum MenuTriggerMode: String, Sendable, Hashable {
+    case press
+    case context
+}
+
 public enum MenuAlign: String, Sendable, Hashable {
     case start
     case end
@@ -12,6 +17,7 @@ public enum MenuItemRole: String, Sendable, Hashable {
 
 public struct MenuItem: Identifiable {
     public let id: String
+    public let shortcut: String?
     public let label: String
     public let icon: IconName?
     public let role: MenuItemRole
@@ -22,12 +28,14 @@ public struct MenuItem: Identifiable {
         id: String? = nil,
         label: String,
         icon: IconName? = nil,
+        shortcut: String? = nil,
         role: MenuItemRole = .standard,
         disabled: Bool = false,
         action: @escaping () -> Void
     ) {
         self.id = id ?? label
         self.label = label
+        self.shortcut = shortcut
         self.icon = icon
         self.role = role
         self.disabled = disabled
@@ -39,6 +47,7 @@ public struct MenuItem: Identifiable {
 public struct AcmeMenu<Trigger: View>: View {
     private let label: String
     private let items: [MenuItem]
+    private let triggerMode: MenuTriggerMode
     private let align: MenuAlign
     private let trigger: (@escaping () -> Void) -> Trigger
 
@@ -49,16 +58,27 @@ public struct AcmeMenu<Trigger: View>: View {
         label: String,
         items: [MenuItem],
         align: MenuAlign = .start,
+        triggerMode: MenuTriggerMode = .press,
         @ViewBuilder trigger: @escaping (@escaping () -> Void) -> Trigger
     ) {
         self.label = label
         self.items = items
+        self.triggerMode = triggerMode
         self.align = align
         self.trigger = trigger
     }
 
     public var body: some View {
-        trigger { isOpen = true }
+        Group {
+            if triggerMode == .context {
+                trigger { }
+                    .contentShape(Rectangle())
+                    .simultaneousGesture(LongPressGesture().onEnded { _ in isOpen = true })
+                    .accessibilityAction(named: SwiftUI.Text(label)) { isOpen = true }
+            } else {
+                trigger { isOpen = true }
+            }
+        }
             .background(
                 AcmeBottomSheet(open: $isOpen, title: label) {
                     AcmeMenuList(items: items) {

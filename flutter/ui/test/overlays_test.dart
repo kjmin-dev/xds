@@ -668,6 +668,39 @@ void main() {
       expect(find.text('Moved'), findsNothing);
     });
   });
+  testWidgets('context menu opens only after a long press on touch', (
+    tester,
+  ) async {
+    var selected = false;
+    await tester.pumpWidget(
+      _host(
+        Menu(
+          label: 'File actions',
+          triggerMode: MenuTriggerMode.context,
+          trigger: (show) => Button(label: 'Report', onPressed: show),
+          items: [
+            MenuItem(
+              label: 'Rename',
+              shortcut: 'F2',
+              onSelected: () => selected = true,
+            ),
+          ],
+        ),
+        input: Input.touch,
+      ),
+    );
+    await tester.tap(find.text('Report'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rename'), findsNothing);
+    await tester.longPress(find.text('Report'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rename'), findsOneWidget);
+    expect(find.text('F2'), findsNothing);
+    await tester.tap(find.text('Rename'));
+    await tester.pumpAndSettle();
+    expect(selected, isTrue);
+    expect(find.text('Rename'), findsNothing);
+  });
   testWidgets('pointer menu anchors to the trigger and closes on Escape', (
     tester,
   ) async {

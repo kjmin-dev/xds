@@ -221,6 +221,9 @@ public struct ColorTokens: Sendable, Equatable {
     public let fieldText: Color
     /// Placeholder text is text, so it meets 4.5:1, but it is lighter than a value so the two are not confused.
     public let fieldPlaceholder: Color
+    public let kbdBackground: Color
+    public let kbdBorder: Color
+    public let kbdText: Color
     /// An inline link: accent-colored and underlined, so it does not depend on color alone.
     public let linkText: Color
     public let linkTextHover: Color
@@ -499,6 +502,9 @@ public struct ColorTokens: Sendable, Equatable {
         fieldBorderInvalid: Color,
         fieldText: Color,
         fieldPlaceholder: Color,
+        kbdBackground: Color,
+        kbdBorder: Color,
+        kbdText: Color,
         linkText: Color,
         linkTextHover: Color,
         linkTextPressed: Color,
@@ -738,6 +744,9 @@ public struct ColorTokens: Sendable, Equatable {
         self.fieldBorderInvalid = fieldBorderInvalid
         self.fieldText = fieldText
         self.fieldPlaceholder = fieldPlaceholder
+        self.kbdBackground = kbdBackground
+        self.kbdBorder = kbdBorder
+        self.kbdText = kbdText
         self.linkText = linkText
         self.linkTextHover = linkTextHover
         self.linkTextPressed = linkTextPressed
@@ -981,6 +990,9 @@ public struct ColorTokens: Sendable, Equatable {
         case .fieldBorderInvalid: fieldBorderInvalid
         case .fieldText: fieldText
         case .fieldPlaceholder: fieldPlaceholder
+        case .kbdBackground: kbdBackground
+        case .kbdBorder: kbdBorder
+        case .kbdText: kbdText
         case .linkText: linkText
         case .linkTextHover: linkTextHover
         case .linkTextPressed: linkTextPressed
@@ -1225,6 +1237,9 @@ public struct ColorTokens: Sendable, Equatable {
             ("field-border-invalid", fieldBorderInvalid),
             ("field-text", fieldText),
             ("field-placeholder", fieldPlaceholder),
+            ("kbd-background", kbdBackground),
+            ("kbd-border", kbdBorder),
+            ("kbd-text", kbdText),
             ("link-text", linkText),
             ("link-text-hover", linkTextHover),
             ("link-text-pressed", linkTextPressed),
@@ -1469,6 +1484,9 @@ public enum ColorToken: String, Sendable, Hashable, CaseIterable {
     case fieldBorderInvalid = "field.border-invalid"
     case fieldText = "field.text"
     case fieldPlaceholder = "field.placeholder"
+    case kbdBackground = "kbd.background"
+    case kbdBorder = "kbd.border"
+    case kbdText = "kbd.text"
     case linkText = "link.text"
     case linkTextHover = "link.text-hover"
     case linkTextPressed = "link.text-pressed"
@@ -1815,6 +1833,7 @@ public struct FocusTokens: Sendable, Equatable {
 public struct FontTokens: Sendable, Equatable {
     /// Pretendard covers Hangul, Latin and Kana with matching metrics. Where it is not loaded, Latin text falls to the system's own font and Hangul to the system's Korean font, in that order.
     public let familySans: [String]
+    public let familyMono: [String]
     /// The smallest size Hangul stays legible at.
     public let sizeXs: CGFloat
     public let sizeSm: CGFloat
@@ -1837,6 +1856,7 @@ public struct FontTokens: Sendable, Equatable {
 
     public init(
         familySans: [String],
+        familyMono: [String],
         sizeXs: CGFloat,
         sizeSm: CGFloat,
         sizeMd: CGFloat,
@@ -1852,6 +1872,7 @@ public struct FontTokens: Sendable, Equatable {
         lineHeightNormal: Double
     ) {
         self.familySans = familySans
+        self.familyMono = familyMono
         self.sizeXs = sizeXs
         self.sizeSm = sizeSm
         self.sizeMd = sizeMd
@@ -2246,6 +2267,9 @@ private let defaultThemeLightColors = ColorTokens(
     fieldBorderInvalid: srgb(0xb42318),
     fieldText: srgb(0x18181c),
     fieldPlaceholder: srgb(0x6e6e79),
+    kbdBackground: srgb(0xffffff),
+    kbdBorder: srgb(0xc9c9d1),
+    kbdText: srgb(0x18181c),
     linkText: srgb(0x4f46e5),
     linkTextHover: srgb(0x4338ca),
     linkTextPressed: srgb(0x3730a3),
@@ -2487,6 +2511,9 @@ private let defaultThemeDarkColors = ColorTokens(
     fieldBorderInvalid: srgb(0xf97066),
     fieldText: srgb(0xf5f5f7),
     fieldPlaceholder: srgb(0x84848f),
+    kbdBackground: srgb(0x18181c),
+    kbdBorder: srgb(0x44444c),
+    kbdText: srgb(0xf5f5f7),
     linkText: srgb(0xa5b4fc),
     linkTextHover: srgb(0xc7d2fe),
     linkTextPressed: srgb(0xe0e7ff),
@@ -2728,6 +2755,9 @@ private let defaultThemeLightMoreColors = ColorTokens(
     fieldBorderInvalid: srgb(0xb42318),
     fieldText: srgb(0x18181c),
     fieldPlaceholder: srgb(0x44444c),
+    kbdBackground: srgb(0xffffff),
+    kbdBorder: srgb(0x5c5c66),
+    kbdText: srgb(0x18181c),
     linkText: srgb(0x4338ca),
     linkTextHover: srgb(0x4338ca),
     linkTextPressed: srgb(0x3730a3),
@@ -2969,6 +2999,9 @@ private let defaultThemeDarkMoreColors = ColorTokens(
     fieldBorderInvalid: srgb(0xf97066),
     fieldText: srgb(0xf5f5f7),
     fieldPlaceholder: srgb(0xc9c9d1),
+    kbdBackground: srgb(0x18181c),
+    kbdBorder: srgb(0xa9a9b4),
+    kbdText: srgb(0xf5f5f7),
     linkText: srgb(0xc7d2fe),
     linkTextHover: srgb(0xc7d2fe),
     linkTextPressed: srgb(0xe0e7ff),
@@ -3175,6 +3208,7 @@ public let defaultTheme = ThemeTokens(
     ),
     font: FontTokens(
         familySans: ["Pretendard Variable", "Pretendard", "-apple-system", "BlinkMacSystemFont", "system-ui", "Roboto", "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "sans-serif"],
+        familyMono: ["Menlo", "Consolas", "Liberation Mono", "monospace"],
         sizeXs: 12,
         sizeSm: 14,
         sizeMd: 16,

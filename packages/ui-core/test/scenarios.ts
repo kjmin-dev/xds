@@ -17,6 +17,7 @@ import { dialog } from "./scenarios/dialog.ts";
 import { drawer } from "./scenarios/drawer.ts";
 import { fileUpload } from "./scenarios/file-upload.ts";
 import { focus } from "./scenarios/focus.ts";
+import { hoverCard } from "./scenarios/hover-card.ts";
 import { indeterminate } from "./scenarios/indeterminate.ts";
 import { labels } from "./scenarios/labels.ts";
 import { link } from "./scenarios/link.ts";
@@ -61,6 +62,7 @@ export const SCREENS = {
   drawer: drawer(),
   "file-upload": fileUpload(),
   focus: focus(),
+  "hover-card": hoverCard(),
   indeterminate: indeterminate(),
   labels: labels(),
   link: link(),

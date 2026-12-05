@@ -165,6 +165,9 @@ final class ColorTokens {
     required this.fieldBorderInvalid,
     required this.fieldText,
     required this.fieldPlaceholder,
+    required this.kbdBackground,
+    required this.kbdBorder,
+    required this.kbdText,
     required this.linkText,
     required this.linkTextHover,
     required this.linkTextPressed,
@@ -468,6 +471,9 @@ final class ColorTokens {
   final Color fieldText;
   /// Placeholder text is text, so it meets 4.5:1, but it is lighter than a value so the two are not confused.
   final Color fieldPlaceholder;
+  final Color kbdBackground;
+  final Color kbdBorder;
+  final Color kbdText;
   /// An inline link: accent-colored and underlined, so it does not depend on color alone.
   final Color linkText;
   final Color linkTextHover;
@@ -747,6 +753,9 @@ final class ColorTokens {
     ColorToken.fieldBorderInvalid => fieldBorderInvalid,
     ColorToken.fieldText => fieldText,
     ColorToken.fieldPlaceholder => fieldPlaceholder,
+    ColorToken.kbdBackground => kbdBackground,
+    ColorToken.kbdBorder => kbdBorder,
+    ColorToken.kbdText => kbdText,
     ColorToken.linkText => linkText,
     ColorToken.linkTextHover => linkTextHover,
     ColorToken.linkTextPressed => linkTextPressed,
@@ -989,6 +998,9 @@ final class ColorTokens {
     ('field-border-invalid', fieldBorderInvalid),
     ('field-text', fieldText),
     ('field-placeholder', fieldPlaceholder),
+    ('kbd-background', kbdBackground),
+    ('kbd-border', kbdBorder),
+    ('kbd-text', kbdText),
     ('link-text', linkText),
     ('link-text-hover', linkTextHover),
     ('link-text-pressed', linkTextPressed),
@@ -1232,6 +1244,9 @@ enum ColorToken {
   fieldBorderInvalid,
   fieldText,
   fieldPlaceholder,
+  kbdBackground,
+  kbdBorder,
+  kbdText,
   linkText,
   linkTextHover,
   linkTextPressed,
@@ -1512,6 +1527,7 @@ final class FocusTokens {
 final class FontTokens {
   const FontTokens({
     required this.familySans,
+    required this.familyMono,
     required this.sizeXs,
     required this.sizeSm,
     required this.sizeMd,
@@ -1529,6 +1545,7 @@ final class FontTokens {
 
   /// Pretendard covers Hangul, Latin and Kana with matching metrics. Where it is not loaded, Latin text falls to the system's own font and Hangul to the system's Korean font, in that order.
   final List<String> familySans;
+  final List<String> familyMono;
   /// The smallest size Hangul stays legible at.
   final double sizeXs;
   final double sizeSm;
@@ -1892,6 +1909,9 @@ const defaultTheme = ThemeTokens(
     fieldBorderInvalid: Color(0xFFB42318),
     fieldText: Color(0xFF18181C),
     fieldPlaceholder: Color(0xFF6E6E79),
+    kbdBackground: Color(0xFFFFFFFF),
+    kbdBorder: Color(0xFFC9C9D1),
+    kbdText: Color(0xFF18181C),
     linkText: Color(0xFF4F46E5),
     linkTextHover: Color(0xFF4338CA),
     linkTextPressed: Color(0xFF3730A3),
@@ -2132,6 +2152,9 @@ const defaultTheme = ThemeTokens(
     fieldBorderInvalid: Color(0xFFF97066),
     fieldText: Color(0xFFF5F5F7),
     fieldPlaceholder: Color(0xFF84848F),
+    kbdBackground: Color(0xFF18181C),
+    kbdBorder: Color(0xFF44444C),
+    kbdText: Color(0xFFF5F5F7),
     linkText: Color(0xFFA5B4FC),
     linkTextHover: Color(0xFFC7D2FE),
     linkTextPressed: Color(0xFFE0E7FF),
@@ -2372,6 +2395,9 @@ const defaultTheme = ThemeTokens(
     fieldBorderInvalid: Color(0xFFB42318),
     fieldText: Color(0xFF18181C),
     fieldPlaceholder: Color(0xFF44444C),
+    kbdBackground: Color(0xFFFFFFFF),
+    kbdBorder: Color(0xFF5C5C66),
+    kbdText: Color(0xFF18181C),
     linkText: Color(0xFF4338CA),
     linkTextHover: Color(0xFF4338CA),
     linkTextPressed: Color(0xFF3730A3),
@@ -2612,6 +2638,9 @@ const defaultTheme = ThemeTokens(
     fieldBorderInvalid: Color(0xFFF97066),
     fieldText: Color(0xFFF5F5F7),
     fieldPlaceholder: Color(0xFFC9C9D1),
+    kbdBackground: Color(0xFF18181C),
+    kbdBorder: Color(0xFFA9A9B4),
+    kbdText: Color(0xFFF5F5F7),
     linkText: Color(0xFFC7D2FE),
     linkTextHover: Color(0xFFC7D2FE),
     linkTextPressed: Color(0xFFE0E7FF),
@@ -2812,6 +2841,7 @@ const defaultTheme = ThemeTokens(
   ),
   font: FontTokens(
     familySans: ["Pretendard Variable", "Pretendard", "-apple-system", "BlinkMacSystemFont", "system-ui", "Roboto", "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "sans-serif"],
+    familyMono: ["Menlo", "Consolas", "Liberation Mono", "monospace"],
     sizeXs: 12,
     sizeSm: 14,
     sizeMd: 16,

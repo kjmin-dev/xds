@@ -1,0 +1,15 @@
+@layer components {
+  .acme-kbd {
+    display: inline-block;
+    width: fit-content;
+    padding: var(--acme-space-0-5) var(--acme-space-1);
+    border: var(--acme-border-width-thin) solid var(--acme-color-kbd-border);
+    border-radius: var(--acme-radius-sm);
+    background: var(--acme-color-kbd-background);
+    color: var(--acme-color-kbd-text);
+    font-family: var(--acme-font-family-mono);
+    font-size: var(--acme-typography-footnote-size);
+    line-height: var(--acme-typography-footnote-line-height);
+    white-space: nowrap;
+  }
+}

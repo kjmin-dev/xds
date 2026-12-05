@@ -1,6 +1,7 @@
 import { space } from "@acme/tokens";
 import {
   classes,
+  contextMenuKey,
   firstMenuValue,
   keepListKeys,
   layoutRect,
@@ -45,7 +46,9 @@ export function Menu(props: MenuProps) {
   const service = useMachine(menu.machine, () => ({
     id,
     // The app's id goes on the surface, where Zag looks for it by this one.
-    ids: { content: props.id },
+    ids: { content: props.id, contextTrigger: `${id}:context` },
+    finalFocusEl: () =>
+      props.triggerMode === "context" ? document.getElementById(`${id}:context`) : null,
     "aria-label": props.label,
     positioning: {
       placement: `bottom-${props.align ?? "start"}` as const,
@@ -122,7 +125,23 @@ export function Menu(props: MenuProps) {
   });
   return (
     <>
-      <TriggerContext value={trigger}>{props.trigger}</TriggerContext>
+      <Show
+        when={props.triggerMode === "context"}
+        fallback={<TriggerContext value={trigger}>{props.trigger}</TriggerContext>}
+      >
+        {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the context region itself receives keyboard menu requests */}
+        <div
+          {...api().getContextTriggerProps()}
+          role="group"
+          aria-label={props.label}
+          aria-keyshortcuts="Shift+F10 ContextMenu"
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard users can focus an otherwise static context region
+          tabindex={0}
+          onKeyDown={contextMenuKey}
+        >
+          {props.trigger}
+        </div>
+      </Show>
       <Portal>
         {/* Nothing inside opens an overlay from a control outside it. */}
         <TriggerContext value={null}>
@@ -161,6 +180,9 @@ export function Menu(props: MenuProps) {
                         {(name) => <Icon name={name()} size="sm" class="acme-menu__item-icon" />}
                       </Show>
                       <span class="flex-1">{item.label}</span>
+                      <Show when={item.shortcut}>
+                        <kbd class="acme-menu__shortcut">{item.shortcut}</kbd>
+                      </Show>
                       {/* Named, so a screen reader hears the state that the check shows. */}
                       <Show when={item.selected}>
                         <Icon name="check" size="sm" label="Selected" />

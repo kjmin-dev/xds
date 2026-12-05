@@ -24,8 +24,10 @@ import { DividerDemo } from "./DividerDemo.tsx";
 import { DrawerDemo } from "./DrawerDemo.tsx";
 import { EmptyStateDemo } from "./EmptyStateDemo.tsx";
 import { FileUploadDemo } from "./FileUploadDemo.tsx";
+import { HoverCardDemo } from "./HoverCardDemo.tsx";
 import { IconButtonDemo } from "./IconButtonDemo.tsx";
 import { IconDemo } from "./IconDemo.tsx";
+import { KbdDemo } from "./KbdDemo.tsx";
 import { LinkDemo } from "./LinkDemo.tsx";
 import { ListRowDemo } from "./ListRowDemo.tsx";
 import { MediaCardDemo } from "./MediaCardDemo.tsx";
@@ -83,8 +85,10 @@ const DEMOS = {
   drawer: DrawerDemo,
   "empty-state": EmptyStateDemo,
   "file-upload": FileUploadDemo,
+  "hover-card": HoverCardDemo,
   icon: IconDemo,
   "icon-button": IconButtonDemo,
+  kbd: KbdDemo,
   link: LinkDemo,
   "list-row": ListRowDemo,
   "media-card": MediaCardDemo,

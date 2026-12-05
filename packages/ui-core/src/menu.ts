@@ -5,6 +5,7 @@ export type MenuItem =
   | {
       label: string;
       icon?: IconName;
+      shortcut?: string;
       onSelect: () => void;
       /** An action that destroys something. Drawn in the danger color. */
       danger?: boolean;
@@ -19,6 +20,7 @@ export type MenuBaseProps = {
   label: string;
   items: readonly MenuItem[];
   /** The edge of the trigger the menu lines up with. */
+  triggerMode?: "press" | "context";
   align?: "start" | "end";
 };
 
@@ -78,4 +80,35 @@ export function opensOnPress(event: {
 export function firstMenuValue(items: readonly MenuItem[]): string | undefined {
   const first = items.findIndex((item) => item !== "separator" && !item.disabled);
   return first >= 0 ? String(first) : undefined;
+}
+
+/** Anchor keyboard requests to the focused region, including in browsers without a Menu key. */
+export function contextMenuKey(event: {
+  key: string;
+  shiftKey: boolean;
+  ctrlKey: boolean;
+  altKey: boolean;
+  metaKey: boolean;
+  currentTarget: EventTarget | null;
+  preventDefault(): void;
+}) {
+  if (
+    event.ctrlKey ||
+    event.altKey ||
+    event.metaKey ||
+    !(event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))
+  )
+    return;
+  const region = event.currentTarget;
+  if (!(region instanceof HTMLElement)) return;
+  event.preventDefault();
+  const rect = region.getBoundingClientRect();
+  region.dispatchEvent(
+    new MouseEvent("contextmenu", {
+      bubbles: true,
+      cancelable: true,
+      clientX: rect.left,
+      clientY: rect.bottom,
+    }),
+  );
 }

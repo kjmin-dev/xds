@@ -79,6 +79,13 @@ final class ProgressRingDefaults {
   final ProgressRingSize? size;
 }
 
+/// The defaults of a `Rating`.
+@immutable
+final class RatingDefaults {
+  const RatingDefaults({this.size});
+  final ControlSize? size;
+}
+
 @immutable
 final class StepsDefaults {
   const StepsDefaults({this.layout});
@@ -136,6 +143,7 @@ final class ComponentDefaults {
     this.iconButton = const IconButtonDefaults(),
     this.mediaCard = const MediaCardDefaults(),
     this.progressRing = const ProgressRingDefaults(),
+    this.rating = const RatingDefaults(),
     this.steps = const StepsDefaults(),
     this.skeleton = const SkeletonDefaults(),
     this.spinner = const SpinnerDefaults(),
@@ -153,6 +161,7 @@ final class ComponentDefaults {
   final IconButtonDefaults iconButton;
   final MediaCardDefaults mediaCard;
   final ProgressRingDefaults progressRing;
+  final RatingDefaults rating;
   final StepsDefaults steps;
   final SkeletonDefaults skeleton;
   final SpinnerDefaults spinner;
@@ -184,6 +193,7 @@ final class ComponentDefaults {
     progressRing: ProgressRingDefaults(
       size: inner.progressRing.size ?? progressRing.size,
     ),
+    rating: RatingDefaults(size: inner.rating.size ?? rating.size),
     skeleton: SkeletonDefaults(shape: inner.skeleton.shape ?? skeleton.shape),
     spinner: SpinnerDefaults(size: inner.spinner.size ?? spinner.size),
     text: TextDefaults(
@@ -241,6 +251,7 @@ bool _same(ComponentDefaults a, ComponentDefaults b) =>
     a.iconButton.size == b.iconButton.size &&
     a.mediaCard.layout == b.mediaCard.layout &&
     a.progressRing.size == b.progressRing.size &&
+    a.rating.size == b.rating.size &&
     a.steps.layout == b.steps.layout &&
     a.skeleton.shape == b.skeleton.shape &&
     a.spinner.size == b.spinner.size &&

@@ -168,6 +168,10 @@ interface Colors {
     val cardBackgroundPressed: Color
     /** Drawn thick around a selected card, so the selection shows in the form and not in the color alone. */
     val cardBorderSelected: Color
+    val carouselActive: Color
+    val carouselInactive: Color
+    val carouselBackground: Color
+    val carouselText: Color
     val checkboxBorder: Color
     val checkboxBackgroundChecked: Color
     val checkboxMark: Color
@@ -288,6 +292,10 @@ interface Colors {
     val radioDot: Color
     val radioDisabledBackground: Color
     val radioDisabledDot: Color
+    val ratingFilled: Color
+    val ratingEmpty: Color
+    val ratingHover: Color
+    val ratingDisabled: Color
     val segmentedTrack: Color
     val segmentedText: Color
     val segmentedSelectedBackground: Color
@@ -479,6 +487,10 @@ interface Colors {
         ColorToken.CardBackgroundHover -> cardBackgroundHover
         ColorToken.CardBackgroundPressed -> cardBackgroundPressed
         ColorToken.CardBorderSelected -> cardBorderSelected
+        ColorToken.CarouselActive -> carouselActive
+        ColorToken.CarouselInactive -> carouselInactive
+        ColorToken.CarouselBackground -> carouselBackground
+        ColorToken.CarouselText -> carouselText
         ColorToken.CheckboxBorder -> checkboxBorder
         ColorToken.CheckboxBackgroundChecked -> checkboxBackgroundChecked
         ColorToken.CheckboxMark -> checkboxMark
@@ -562,6 +574,10 @@ interface Colors {
         ColorToken.RadioDot -> radioDot
         ColorToken.RadioDisabledBackground -> radioDisabledBackground
         ColorToken.RadioDisabledDot -> radioDisabledDot
+        ColorToken.RatingFilled -> ratingFilled
+        ColorToken.RatingEmpty -> ratingEmpty
+        ColorToken.RatingHover -> ratingHover
+        ColorToken.RatingDisabled -> ratingDisabled
         ColorToken.SegmentedTrack -> segmentedTrack
         ColorToken.SegmentedText -> segmentedText
         ColorToken.SegmentedSelectedBackground -> segmentedSelectedBackground
@@ -733,6 +749,10 @@ interface Colors {
         "card-background-hover" to cardBackgroundHover,
         "card-background-pressed" to cardBackgroundPressed,
         "card-border-selected" to cardBorderSelected,
+        "carousel-active" to carouselActive,
+        "carousel-inactive" to carouselInactive,
+        "carousel-background" to carouselBackground,
+        "carousel-text" to carouselText,
         "checkbox-border" to checkboxBorder,
         "checkbox-background-checked" to checkboxBackgroundChecked,
         "checkbox-mark" to checkboxMark,
@@ -816,6 +836,10 @@ interface Colors {
         "radio-dot" to radioDot,
         "radio-disabled-background" to radioDisabledBackground,
         "radio-disabled-dot" to radioDisabledDot,
+        "rating-filled" to ratingFilled,
+        "rating-empty" to ratingEmpty,
+        "rating-hover" to ratingHover,
+        "rating-disabled" to ratingDisabled,
         "segmented-track" to segmentedTrack,
         "segmented-text" to segmentedText,
         "segmented-selected-background" to segmentedSelectedBackground,
@@ -988,6 +1012,10 @@ enum class ColorToken {
     CardBackgroundHover,
     CardBackgroundPressed,
     CardBorderSelected,
+    CarouselActive,
+    CarouselInactive,
+    CarouselBackground,
+    CarouselText,
     CheckboxBorder,
     CheckboxBackgroundChecked,
     CheckboxMark,
@@ -1071,6 +1099,10 @@ enum class ColorToken {
     RadioDot,
     RadioDisabledBackground,
     RadioDisabledDot,
+    RatingFilled,
+    RatingEmpty,
+    RatingHover,
+    RatingDisabled,
     SegmentedTrack,
     SegmentedText,
     SegmentedSelectedBackground,
@@ -1644,6 +1676,10 @@ private object DefaultLightColors : Colors {
     override val cardBackgroundHover = Color(0xFFECECF0)
     override val cardBackgroundPressed = Color(0xFFE2E2E8)
     override val cardBorderSelected = Color(0xFF4F46E5)
+    override val carouselActive = Color(0xFF4F46E5)
+    override val carouselInactive = Color(0xFF84848F)
+    override val carouselBackground = Color(0xFFF5F5F7)
+    override val carouselText = Color(0xFF18181C)
     override val checkboxBorder = Color(0xFF84848F)
     override val checkboxBackgroundChecked = Color(0xFF4F46E5)
     override val checkboxMark = Color(0xFFFFFFFF)
@@ -1727,6 +1763,10 @@ private object DefaultLightColors : Colors {
     override val radioDot = Color(0xFF4F46E5)
     override val radioDisabledBackground = Color(0xFFECECF0)
     override val radioDisabledDot = Color(0xFFA9A9B4)
+    override val ratingFilled = Color(0xFF4F46E5)
+    override val ratingEmpty = Color(0xFF5C5C66)
+    override val ratingHover = Color(0xFF18181C)
+    override val ratingDisabled = Color(0xFF5C5C66)
     override val segmentedTrack = Color(0xFFECECF0)
     override val segmentedText = Color(0xFF5C5C66)
     override val segmentedSelectedBackground = Color(0xFFFFFFFF)
@@ -1897,6 +1937,10 @@ private object DefaultDarkColors : Colors {
     override val cardBackgroundHover = Color(0xFF222228)
     override val cardBackgroundPressed = Color(0xFF2C2C33)
     override val cardBorderSelected = Color(0xFF5B5EF0)
+    override val carouselActive = Color(0xFF5B5EF0)
+    override val carouselInactive = Color(0xFF84848F)
+    override val carouselBackground = Color(0xFF0E0E11)
+    override val carouselText = Color(0xFFF5F5F7)
     override val checkboxBorder = Color(0xFF84848F)
     override val checkboxBackgroundChecked = Color(0xFF5B5EF0)
     override val checkboxMark = Color(0xFFFFFFFF)
@@ -1980,6 +2024,10 @@ private object DefaultDarkColors : Colors {
     override val radioDot = Color(0xFF5B5EF0)
     override val radioDisabledBackground = Color(0xFF2C2C33)
     override val radioDisabledDot = Color(0xFF5C5C66)
+    override val ratingFilled = Color(0xFF5B5EF0)
+    override val ratingEmpty = Color(0xFFA9A9B4)
+    override val ratingHover = Color(0xFFF5F5F7)
+    override val ratingDisabled = Color(0xFFA9A9B4)
     override val segmentedTrack = Color(0xFF2C2C33)
     override val segmentedText = Color(0xFFA9A9B4)
     override val segmentedSelectedBackground = Color(0xFF222228)
@@ -2066,6 +2114,8 @@ private object DefaultLightMoreColors : Colors by DefaultLightColors {
     override val buttonSelectedBorder = Color(0xFF4338CA)
     override val buttonDisabledText = Color(0xFF84848F)
     override val cardBorderSelected = Color(0xFF4338CA)
+    override val carouselActive = Color(0xFF4338CA)
+    override val carouselInactive = Color(0xFF44444C)
     override val checkboxBorder = Color(0xFF44444C)
     override val checkboxBackgroundChecked = Color(0xFF4338CA)
     override val checkboxDisabledMark = Color(0xFF84848F)
@@ -2099,6 +2149,9 @@ private object DefaultLightMoreColors : Colors by DefaultLightColors {
     override val radioBorderChecked = Color(0xFF4338CA)
     override val radioDot = Color(0xFF4338CA)
     override val radioDisabledDot = Color(0xFF84848F)
+    override val ratingFilled = Color(0xFF4338CA)
+    override val ratingEmpty = Color(0xFF44444C)
+    override val ratingDisabled = Color(0xFF44444C)
     override val segmentedText = Color(0xFF44444C)
     override val segmentedSelectedBorder = Color(0xFF5C5C66)
     override val sheetHandle = Color(0xFF44444C)
@@ -2152,6 +2205,8 @@ private object DefaultDarkMoreColors : Colors by DefaultDarkColors {
     override val buttonSelectedBorder = Color(0xFF5B5EF0)
     override val buttonDisabledText = Color(0xFF84848F)
     override val cardBorderSelected = Color(0xFF5B5EF0)
+    override val carouselActive = Color(0xFF5B5EF0)
+    override val carouselInactive = Color(0xFFC9C9D1)
     override val checkboxBorder = Color(0xFFC9C9D1)
     override val checkboxBackgroundChecked = Color(0xFF5B5EF0)
     override val checkboxDisabledMark = Color(0xFF84848F)
@@ -2185,6 +2240,9 @@ private object DefaultDarkMoreColors : Colors by DefaultDarkColors {
     override val radioBorderChecked = Color(0xFF5B5EF0)
     override val radioDot = Color(0xFF5B5EF0)
     override val radioDisabledDot = Color(0xFF84848F)
+    override val ratingFilled = Color(0xFF5B5EF0)
+    override val ratingEmpty = Color(0xFFE2E2E8)
+    override val ratingDisabled = Color(0xFFE2E2E8)
     override val segmentedText = Color(0xFFE2E2E8)
     override val segmentedSelectedBorder = Color(0xFFA9A9B4)
     override val sheetHandle = Color(0xFFC9C9D1)

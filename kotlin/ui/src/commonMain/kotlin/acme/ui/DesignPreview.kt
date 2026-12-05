@@ -133,6 +133,8 @@ fun DesignPreviewScreen(
                     "pin-input" to { PinInputSection() },
                     "file-upload" to { FileUploadSection() },
                     "steps" to { StepsSection() },
+                    "rating" to { RatingSection() },
+                    "carousel" to { CarouselSection() },
                     "progress-ring" to { ProgressRingSection() },
 
                     "controls" to {

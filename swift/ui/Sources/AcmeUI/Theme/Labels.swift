@@ -22,11 +22,13 @@ public struct ComponentLabels: Sendable, Equatable {
     public var increment: String?
     public var nextMonth: String?
     public var nextPage: String?
+    public var nextSlide: String?
     public var noMatches: String?
     public var pagination: String?
     public var pinDigit: String?
     public var previousMonth: String?
     public var previousPage: String?
+    public var previousSlide: String?
     public var removeItem: String?
     public var resizePane: String?
     public var sortedAscending: String?
@@ -52,11 +54,13 @@ public struct ComponentLabels: Sendable, Equatable {
         increment: String? = nil,
         nextMonth: String? = nil,
         nextPage: String? = nil,
+        nextSlide: String? = nil,
         noMatches: String? = nil,
         pagination: String? = nil,
         pinDigit: String? = nil,
         previousMonth: String? = nil,
         previousPage: String? = nil,
+        previousSlide: String? = nil,
         removeItem: String? = nil,
         resizePane: String? = nil,
         sortedAscending: String? = nil,
@@ -80,6 +84,8 @@ public struct ComponentLabels: Sendable, Equatable {
         self.expand = expand
         self.collapse = collapse
         self.resizePane = resizePane
+        self.previousSlide = previousSlide
+        self.nextSlide = nextSlide
         self.nextPage = nextPage
         self.noMatches = noMatches
         self.pagination = pagination
@@ -112,11 +118,13 @@ public struct BuiltInLabels: Sendable, Equatable {
     public let increment: String
     public let nextMonth: String
     public let nextPage: String
+    public let nextSlide: String
     public let noMatches: String
     public let pagination: String
     public let pinDigit: String
     public let previousMonth: String
     public let previousPage: String
+    public let previousSlide: String
     public let removeItem: String
     public let resizePane: String
     public let sortedAscending: String
@@ -142,11 +150,13 @@ public struct BuiltInLabels: Sendable, Equatable {
         increment: String,
         nextMonth: String,
         nextPage: String,
+        nextSlide: String,
         noMatches: String,
         pagination: String,
         pinDigit: String,
         previousMonth: String,
         previousPage: String,
+        previousSlide: String,
         removeItem: String,
         resizePane: String,
         sortedAscending: String,
@@ -170,6 +180,8 @@ public struct BuiltInLabels: Sendable, Equatable {
         self.expand = expand
         self.collapse = collapse
         self.resizePane = resizePane
+        self.previousSlide = previousSlide
+        self.nextSlide = nextSlide
         self.nextPage = nextPage
         self.noMatches = noMatches
         self.pagination = pagination
@@ -200,11 +212,13 @@ public struct BuiltInLabels: Sendable, Equatable {
         increment: "Increase",
         nextMonth: "Next month",
         nextPage: "Next page",
+        nextSlide: "Next slide",
         noMatches: "No matches",
         pagination: "Pagination",
         pinDigit: "Digit {index} of {length}",
         previousMonth: "Previous month",
         previousPage: "Previous page",
+        previousSlide: "Previous slide",
         removeItem: "Remove {name}",
         resizePane: "Resize pane",
         sortedAscending: "Sorted ascending",
@@ -238,11 +252,13 @@ public struct BuiltInLabels: Sendable, Equatable {
             "increment": increment,
             "nextMonth": nextMonth,
             "nextPage": nextPage,
+            "nextSlide": nextSlide,
             "noMatches": noMatches,
             "pagination": pagination,
             "pinDigit": pinDigit,
             "previousMonth": previousMonth,
             "previousPage": previousPage,
+            "previousSlide": previousSlide,
             "removeItem": removeItem,
             "resizePane": resizePane,
             "sortedAscending": sortedAscending,
@@ -271,11 +287,13 @@ public struct BuiltInLabels: Sendable, Equatable {
             increment: inner.increment ?? increment,
             nextMonth: inner.nextMonth ?? nextMonth,
             nextPage: inner.nextPage ?? nextPage,
+            nextSlide: inner.nextSlide ?? nextSlide,
             noMatches: inner.noMatches ?? noMatches,
             pagination: inner.pagination ?? pagination,
             pinDigit: inner.pinDigit ?? pinDigit,
             previousMonth: inner.previousMonth ?? previousMonth,
             previousPage: inner.previousPage ?? previousPage,
+            previousSlide: inner.previousSlide ?? previousSlide,
             removeItem: inner.removeItem ?? removeItem,
             resizePane: inner.resizePane ?? resizePane,
             sortedAscending: inner.sortedAscending ?? sortedAscending,

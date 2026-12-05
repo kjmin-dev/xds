@@ -23,6 +23,8 @@ const previewSections = <(String, String, List<String>)>[
       'ToggleGroup',
       'Slider',
       'ProgressBar',
+      'Rating',
+      'Carousel',
       'ProgressRing',
       'Select',
       'Combobox',

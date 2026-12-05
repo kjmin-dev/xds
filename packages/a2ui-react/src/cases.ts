@@ -586,6 +586,44 @@ export const CASES: readonly Case[] = [
     },
   },
   {
+    name: "reviews",
+    title: "Report reviews",
+    description: "A rating and a paged report bind their values to the surface data model.",
+    messages: [
+      surface("reviews", { rating: 2.5, index: 0 }),
+      components("reviews", [
+        column("root", ["review", "reports"]),
+        {
+          id: "review",
+          component: "Rating",
+          label: "Review",
+          value: path("/rating"),
+          allowHalf: true,
+        },
+        {
+          id: "reports",
+          component: "Carousel",
+          label: "Reports",
+          index: path("/index"),
+          items: [
+            { id: "design", label: "Design", content: "design" },
+            { id: "release", label: "Release", content: "release" },
+          ],
+        },
+        { id: "design", component: "Text", text: "Design review" },
+        { id: "release", component: "Text", text: "Release notes" },
+      ]),
+    ],
+    screen: [
+      { role: "radiogroup", name: "Review" },
+      { role: "region", name: "Reports" },
+    ],
+    steps: [{ click: { role: "button", name: "Next slide" } }],
+    after: [{ role: "button", name: "Release" }],
+    data: { "/index": 1 },
+    actions: [],
+  },
+  {
     name: "toolbar",
     title: "A menu and a tooltip",
     description:

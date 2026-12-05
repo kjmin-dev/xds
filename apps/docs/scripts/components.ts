@@ -1,3 +1,4 @@
+import { CarouselPage } from "./component-pages/Carousel.ts";
 import { CheckboxGroupPage } from "./component-pages/CheckboxGroup.ts";
 import { DrawerPage } from "./component-pages/Drawer.ts";
 import { FileUploadPage } from "./component-pages/FileUpload.ts";
@@ -7,6 +8,7 @@ import { NavigationRailPage } from "./component-pages/NavigationRail.ts";
 import { NumberFieldPage } from "./component-pages/NumberField.ts";
 import { PinInputPage } from "./component-pages/PinInput.ts";
 import { ProgressRingPage } from "./component-pages/ProgressRing.ts";
+import { RatingPage } from "./component-pages/Rating.ts";
 import { SplitterPage } from "./component-pages/Splitter.ts";
 import { StepsPage } from "./component-pages/Steps.ts";
 import { ToggleGroupPage } from "./component-pages/ToggleGroup.ts";
@@ -45,6 +47,7 @@ export type Component = {
 
 export const COMPONENTS: Component[] = [
   // keep-sorted start
+  CarouselPage,
   CheckboxGroupPage,
   DrawerPage,
   FileUploadPage,
@@ -54,6 +57,7 @@ export const COMPONENTS: Component[] = [
   NumberFieldPage,
   PinInputPage,
   ProgressRingPage,
+  RatingPage,
   SplitterPage,
   StepsPage,
   ToggleGroupPage,

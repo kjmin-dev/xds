@@ -160,6 +160,14 @@ public struct ProgressRingDefaults: Sendable, Equatable {
     }
 }
 
+/// The defaults of an `AcmeRating`.
+public struct RatingDefaults: Sendable, Equatable {
+    public var size: ControlSize?
+    public init(size: ControlSize? = nil) {
+        self.size = size
+    }
+}
+
 public struct StepsDefaults: Sendable, Equatable {
     public var layout: StepsLayout?
     public init(layout: StepsLayout? = nil) {
@@ -222,6 +230,7 @@ public struct ComponentDefaults: Sendable, Equatable {
     public var iconButton: IconButtonDefaults
     public var mediaCard: MediaCardDefaults
     public var progressRing: ProgressRingDefaults
+    public var rating: RatingDefaults
     public var skeleton: SkeletonDefaults
     public var spinner: SpinnerDefaults
     public var steps: StepsDefaults
@@ -241,6 +250,7 @@ public struct ComponentDefaults: Sendable, Equatable {
         iconButton: IconButtonDefaults = IconButtonDefaults(),
         mediaCard: MediaCardDefaults = MediaCardDefaults(),
         progressRing: ProgressRingDefaults = ProgressRingDefaults(),
+        rating: RatingDefaults = RatingDefaults(),
         skeleton: SkeletonDefaults = SkeletonDefaults(),
         spinner: SpinnerDefaults = SpinnerDefaults(),
         steps: StepsDefaults = StepsDefaults(),
@@ -258,6 +268,7 @@ public struct ComponentDefaults: Sendable, Equatable {
         self.iconButton = iconButton
         self.mediaCard = mediaCard
         self.progressRing = progressRing
+        self.rating = rating
         self.skeleton = skeleton
         self.spinner = spinner
         self.steps = steps
@@ -278,6 +289,7 @@ public struct ComponentDefaults: Sendable, Equatable {
             iconButton: iconButton.merging(inner.iconButton),
             mediaCard: MediaCardDefaults(layout: inner.mediaCard.layout ?? mediaCard.layout),
             progressRing: ProgressRingDefaults(size: inner.progressRing.size ?? progressRing.size),
+            rating: RatingDefaults(size: inner.rating.size ?? rating.size),
             skeleton: SkeletonDefaults(shape: inner.skeleton.shape ?? skeleton.shape),
             spinner: SpinnerDefaults(size: inner.spinner.size ?? spinner.size),
             steps: StepsDefaults(layout: inner.steps.layout ?? steps.layout),

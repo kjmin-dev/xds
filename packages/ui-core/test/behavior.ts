@@ -1,6 +1,7 @@
 import { describeAccessibility } from "./behavior/accessibility.ts";
 import { describeAccordion } from "./behavior/accordion.ts";
 import { describeBreadcrumb } from "./behavior/breadcrumb.ts";
+import { describeCarousel } from "./behavior/carousel.ts";
 import { describeCheckboxGroup } from "./behavior/checkbox-group.ts";
 import { describeCombobox } from "./behavior/combobox.ts";
 // How the interactive components behave, checked the way a person meets them: through roles,
@@ -28,6 +29,7 @@ import { describePinInput } from "./behavior/pin-input.ts";
 import { describePopover } from "./behavior/popover.ts";
 import { describeProgressRing } from "./behavior/progress-ring.ts";
 import { describeRadioGroup } from "./behavior/radio-group.ts";
+import { describeRating } from "./behavior/rating.ts";
 import { describeRootParts } from "./behavior/root-parts.ts";
 import { describeSelect } from "./behavior/select.ts";
 import { describeSlider } from "./behavior/slider.ts";
@@ -58,6 +60,7 @@ export function describeBehavior(mount: Mount) {
   describeAccessibility(mount);
   describeAccordion(mount);
   describeBreadcrumb(mount);
+  describeCarousel(mount);
   describeCheckboxGroup(mount);
   describeCombobox(mount);
   describeControlledValues(mount);
@@ -79,6 +82,7 @@ export function describeBehavior(mount: Mount) {
   describePopover(mount);
   describeProgressRing(mount);
   describeRadioGroup(mount);
+  describeRating(mount);
   describeRootParts(mount);
   describeSelect(mount);
   describeSlider(mount);

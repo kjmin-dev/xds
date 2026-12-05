@@ -1208,6 +1208,51 @@ fn check_preview_overlays(harness: &mut Harness) {
     }
 }
 
+struct ReviewsView;
+impl Render for ReviewsView {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .child(acme_ui::Rating::new("review", "Review").allow_half(true))
+            .child(
+                acme_ui::Carousel::new(
+                    "reports",
+                    "Reports",
+                    vec![
+                        acme_ui::CarouselItem::new("a", "Design", div().child("Design review")),
+                        acme_ui::CarouselItem::new("b", "Release", div().child("Release notes")),
+                    ],
+                )
+                .looping(true),
+            )
+    }
+}
+fn check_reviews(harness: &mut Harness) {
+    let (window, _) = harness.open(|_, cx| cx.new(|_| ReviewsView));
+    harness.settle(window, 3);
+    harness
+        .cx
+        .update_window(window, |_, window, cx| window.focus_next(cx))
+        .expect("open");
+    harness.settle(window, 2);
+    harness.dispatch_key(window, "right");
+    let tree = harness.tree(window);
+    let slider = tree.state().focus().expect("rating");
+    assert_eq!(slider.role(), accesskit::Role::Slider);
+    assert_eq!(slider.data().numeric_value(), Some(0.5));
+    for label in ["Previous slide", "Next slide", "Design", "Release"] {
+        assert!(
+            all_nodes(&tree)
+                .iter()
+                .any(|node| node.role() == accesskit::Role::Button
+                    && node.label().as_deref() == Some(label))
+        );
+    }
+    harness.close(window);
+}
+
 struct OutlineView;
 impl Render for OutlineView {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
@@ -1437,6 +1482,7 @@ impl Render for MultiComboboxView {
 }
 
 fn check_keyboard_and_live_behaviors(harness: &mut Harness) {
+    check_reviews(harness);
     check_outline_and_panes(harness);
     // 1. Menu focuses its first enabled item on open, ArrowDown skips disabled items right away,
     // and Escape restores focus to the trigger.

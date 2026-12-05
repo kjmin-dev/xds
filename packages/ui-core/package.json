@@ -16,11 +16,13 @@
   "dependencies": {
     "@acme/tokens": "workspace:*",
     "@internationalized/date": "catalog:",
+    "@zag-js/carousel": "catalog:",
     "@zag-js/date-picker": "catalog:",
     "@zag-js/file-upload": "catalog:",
     "@zag-js/number-input": "catalog:",
     "@zag-js/pin-input": "catalog:",
     "@zag-js/progress": "catalog:",
+    "@zag-js/rating-group": "catalog:",
     "@zag-js/splitter": "catalog:",
     "@zag-js/steps": "catalog:",
     "@zag-js/toggle-group": "catalog:",

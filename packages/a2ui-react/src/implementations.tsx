@@ -46,6 +46,8 @@ import {
   Kbd,
   Popover,
   ProgressBar,
+  Carousel,
+  Rating,
   ProgressRing,
   RadioGroup,
   SearchField,
@@ -390,6 +392,33 @@ export const CORE_VIEWS: Views<CoreComponent> = {
     />
   ),
   ProgressBar: ({ props }) => <ProgressBar value={props.value ?? 0} label={props.label ?? ""} />,
+  Rating: ({ props }) => (
+    <Rating
+      label={props.label ?? ""}
+      value={props.value ?? 0}
+      size={props.size}
+      allowHalf={props.allowHalf}
+      disabled={props.disabled}
+      readOnly={props.readOnly}
+      max={props.max}
+      onChange={props.setValue}
+    />
+  ),
+  Carousel: ({ props, buildChild }) => (
+    <Carousel
+      label={props.label ?? ""}
+      index={props.index ?? 0}
+      onIndexChange={props.setIndex}
+      loop={props.loop}
+      showControls={props.showControls}
+      showIndicators={props.showIndicators}
+      items={(props.items ?? []).map((item, i) => ({
+        id: item.id ?? String(i),
+        label: item.label ?? String(i + 1),
+        content: child(buildChild, item.content),
+      }))}
+    />
+  ),
   ProgressRing: ({ props }) => (
     <ProgressRing
       value={props.value ?? 0}

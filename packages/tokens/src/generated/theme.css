@@ -112,6 +112,10 @@
   --acme-color-card-background-hover: light-dark(#ececf0, #222228);
   --acme-color-card-background-pressed: light-dark(#e2e2e8, #2c2c33);
   --acme-color-card-border-selected: light-dark(#4f46e5, #5b5ef0);
+  --acme-color-carousel-active: light-dark(#4f46e5, #5b5ef0);
+  --acme-color-carousel-inactive: #84848f;
+  --acme-color-carousel-background: light-dark(#f5f5f7, #0e0e11);
+  --acme-color-carousel-text: light-dark(#18181c, #f5f5f7);
   --acme-color-checkbox-border: #84848f;
   --acme-color-checkbox-background-checked: light-dark(#4f46e5, #5b5ef0);
   --acme-color-checkbox-mark: #ffffff;
@@ -195,6 +199,10 @@
   --acme-color-radio-dot: light-dark(#4f46e5, #5b5ef0);
   --acme-color-radio-disabled-background: light-dark(#ececf0, #2c2c33);
   --acme-color-radio-disabled-dot: light-dark(#a9a9b4, #5c5c66);
+  --acme-color-rating-filled: light-dark(#4f46e5, #5b5ef0);
+  --acme-color-rating-empty: light-dark(#5c5c66, #a9a9b4);
+  --acme-color-rating-hover: light-dark(#18181c, #f5f5f7);
+  --acme-color-rating-disabled: light-dark(#5c5c66, #a9a9b4);
   --acme-color-segmented-track: light-dark(#ececf0, #2c2c33);
   --acme-color-segmented-text: light-dark(#5c5c66, #a9a9b4);
   --acme-color-segmented-selected-background: light-dark(#ffffff, #222228);
@@ -460,6 +468,8 @@
     --acme-color-button-selected-border: light-dark(#4338ca, #5b5ef0);
     --acme-color-button-disabled-text: #84848f;
     --acme-color-card-border-selected: light-dark(#4338ca, #5b5ef0);
+    --acme-color-carousel-active: light-dark(#4338ca, #5b5ef0);
+    --acme-color-carousel-inactive: light-dark(#44444c, #c9c9d1);
     --acme-color-checkbox-border: light-dark(#44444c, #c9c9d1);
     --acme-color-checkbox-background-checked: light-dark(#4338ca, #5b5ef0);
     --acme-color-checkbox-disabled-mark: #84848f;
@@ -493,6 +503,9 @@
     --acme-color-radio-border-checked: light-dark(#4338ca, #5b5ef0);
     --acme-color-radio-dot: light-dark(#4338ca, #5b5ef0);
     --acme-color-radio-disabled-dot: #84848f;
+    --acme-color-rating-filled: light-dark(#4338ca, #5b5ef0);
+    --acme-color-rating-empty: light-dark(#44444c, #e2e2e8);
+    --acme-color-rating-disabled: light-dark(#44444c, #e2e2e8);
     --acme-color-segmented-text: light-dark(#44444c, #e2e2e8);
     --acme-color-segmented-selected-border: light-dark(#5c5c66, #a9a9b4);
     --acme-color-sheet-handle: light-dark(#44444c, #c9c9d1);
@@ -547,6 +560,8 @@
   --acme-color-button-selected-border: light-dark(#4338ca, #5b5ef0);
   --acme-color-button-disabled-text: #84848f;
   --acme-color-card-border-selected: light-dark(#4338ca, #5b5ef0);
+  --acme-color-carousel-active: light-dark(#4338ca, #5b5ef0);
+  --acme-color-carousel-inactive: light-dark(#44444c, #c9c9d1);
   --acme-color-checkbox-border: light-dark(#44444c, #c9c9d1);
   --acme-color-checkbox-background-checked: light-dark(#4338ca, #5b5ef0);
   --acme-color-checkbox-disabled-mark: #84848f;
@@ -580,6 +595,9 @@
   --acme-color-radio-border-checked: light-dark(#4338ca, #5b5ef0);
   --acme-color-radio-dot: light-dark(#4338ca, #5b5ef0);
   --acme-color-radio-disabled-dot: #84848f;
+  --acme-color-rating-filled: light-dark(#4338ca, #5b5ef0);
+  --acme-color-rating-empty: light-dark(#44444c, #e2e2e8);
+  --acme-color-rating-disabled: light-dark(#44444c, #e2e2e8);
   --acme-color-segmented-text: light-dark(#44444c, #e2e2e8);
   --acme-color-segmented-selected-border: light-dark(#5c5c66, #a9a9b4);
   --acme-color-sheet-handle: light-dark(#44444c, #c9c9d1);
@@ -633,6 +651,8 @@
   --acme-color-button-selected-border: light-dark(#4f46e5, #5b5ef0);
   --acme-color-button-disabled-text: light-dark(#a9a9b4, #5c5c66);
   --acme-color-card-border-selected: light-dark(#4f46e5, #5b5ef0);
+  --acme-color-carousel-active: light-dark(#4f46e5, #5b5ef0);
+  --acme-color-carousel-inactive: #84848f;
   --acme-color-checkbox-border: #84848f;
   --acme-color-checkbox-background-checked: light-dark(#4f46e5, #5b5ef0);
   --acme-color-checkbox-disabled-mark: light-dark(#a9a9b4, #5c5c66);
@@ -666,6 +686,9 @@
   --acme-color-radio-border-checked: light-dark(#4f46e5, #5b5ef0);
   --acme-color-radio-dot: light-dark(#4f46e5, #5b5ef0);
   --acme-color-radio-disabled-dot: light-dark(#a9a9b4, #5c5c66);
+  --acme-color-rating-filled: light-dark(#4f46e5, #5b5ef0);
+  --acme-color-rating-empty: light-dark(#5c5c66, #a9a9b4);
+  --acme-color-rating-disabled: light-dark(#5c5c66, #a9a9b4);
   --acme-color-segmented-text: light-dark(#5c5c66, #a9a9b4);
   --acme-color-segmented-selected-border: light-dark(#c9c9d1, #44444c);
   --acme-color-sheet-handle: #84848f;

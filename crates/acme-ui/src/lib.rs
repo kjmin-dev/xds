@@ -11,6 +11,7 @@ mod a11y;
 mod api_contract;
 mod breadcrumb;
 mod button_variants;
+mod carousel;
 mod checkbox_group;
 mod combobox;
 mod components;
@@ -33,6 +34,7 @@ mod pin_input;
 mod popover;
 mod preview;
 mod progress_ring;
+mod rating;
 mod splitter;
 mod steps;
 mod table;
@@ -48,6 +50,7 @@ pub use button_variants::{
     ButtonRadiusRef, ButtonSelectedStateSpec, ButtonShadowRef, ButtonStateSpec, ButtonVariantStyle,
     CustomButtonVariant,
 };
+pub use carousel::{Carousel, CarouselItem};
 pub use checkbox_group::CheckboxGroup;
 pub use checkbox_group::CheckboxOption;
 pub use combobox::Combobox;
@@ -64,6 +67,7 @@ pub use controls::{
 };
 pub use date_picker::DatePicker;
 pub use date_range_picker::{DateRange, DateRangePicker};
+pub use defaults::RatingDefaults;
 pub use defaults::{
     AvatarDefaults, AvatarStackDefaults, BadgeDefaults, BannerDefaults, ButtonDefaults, Defaults,
     IconButtonDefaults, IconDefaults, MediaCardDefaults, ProgressRingDefaults, SkeletonDefaults,
@@ -93,6 +97,7 @@ pub use popover::{Popover, PopoverPlacement};
 pub use preview::{DesignPreview, PreviewOverlay};
 pub use progress_ring::ProgressRing;
 pub use progress_ring::ProgressRingSize;
+pub use rating::Rating;
 pub use splitter::Splitter;
 pub use splitter::SplitterPanel;
 pub use steps::StepItem;

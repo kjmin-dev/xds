@@ -12,6 +12,7 @@ import type { BannerBaseProps } from "../banner.ts";
 import type { BreadcrumbBaseProps } from "../breadcrumb.ts";
 import type { ButtonBaseProps, IconButtonBaseProps } from "../button.ts";
 import type { CardBaseProps } from "../card.ts";
+import type { CarouselBaseProps } from "../carousel.ts";
 import type { CheckboxGroupBaseProps } from "../checkbox-group.ts";
 import type { CheckboxBaseProps } from "../checkbox.ts";
 import type { ChipBarBaseProps } from "../chip-bar.ts";
@@ -40,6 +41,7 @@ import type { PopoverBaseProps } from "../popover.ts";
 import type { ProgressBarBaseProps } from "../progress-bar.ts";
 import type { ProgressRingBaseProps } from "../progress-ring.ts";
 import type { RadioGroupBaseProps } from "../radio-group.ts";
+import type { RatingBaseProps } from "../rating.ts";
 import type { RootAttributes } from "../root.ts";
 import type { SectionHeaderBaseProps } from "../section-header.ts";
 import type { SegmentedControlBaseProps } from "../segmented-control.ts";
@@ -92,6 +94,7 @@ interface Own<N> {
     class?: string;
     children?: N;
   };
+  Carousel: CarouselBaseProps<string> & { onIndexChange?: (index: number) => void };
   Checkbox: CheckboxBaseProps & Focus & { onChange?: (checked: boolean) => void };
   CheckboxGroup: CheckboxGroupBaseProps & { onValuesChange?: (values: string[]) => void };
   Chip: ChipBaseProps & { onPress?: () => void };
@@ -133,6 +136,7 @@ interface Own<N> {
   ProgressBar: ProgressBarBaseProps;
   ProgressRing: ProgressRingBaseProps;
   RadioGroup: RadioGroupBaseProps & { onChange?: (value: string) => void };
+  Rating: RatingBaseProps & { onChange?: (value: number) => void };
   SearchField: SearchFieldBaseProps &
     Focus & {
       onChange?: (value: string) => void;

@@ -124,6 +124,12 @@ pub struct ProgressRingDefaults {
     pub size: Option<ProgressRingSize>,
 }
 
+/// The defaults of a [`Rating`](crate::Rating).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct RatingDefaults {
+    pub size: Option<ControlSize>,
+}
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct StepsDefaults {
     pub layout: Option<StepsLayout>,
@@ -186,6 +192,7 @@ pub struct Defaults {
     pub icon_button: IconButtonDefaults,
     pub media_card: MediaCardDefaults,
     pub progress_ring: ProgressRingDefaults,
+    pub rating: RatingDefaults,
     pub steps: StepsDefaults,
     pub skeleton: SkeletonDefaults,
     pub spinner: SpinnerDefaults,
@@ -215,8 +222,8 @@ mod tests {
     use super::{
         AvatarDefaults, AvatarStackDefaults, BadgeDefaults, BannerDefaults, ButtonDefaults,
         Defaults, IconButtonDefaults, IconDefaults, MediaCardDefaults, ProgressRingDefaults,
-        SkeletonDefaults, SpinnerDefaults, StepsDefaults, TextDefaults, ThumbnailDefaults,
-        ToggleGroupDefaults,
+        RatingDefaults, SkeletonDefaults, SpinnerDefaults, StepsDefaults, TextDefaults,
+        ThumbnailDefaults, ToggleGroupDefaults,
     };
 
     /// An option whose values the contract lists one by one, short of `surface`, which only the
@@ -246,6 +253,7 @@ mod tests {
                 },
             media_card: MediaCardDefaults { layout: _ },
             progress_ring: ProgressRingDefaults { size: _ },
+            rating: RatingDefaults { size: _ },
             steps: StepsDefaults { layout: _ },
             skeleton: SkeletonDefaults { shape: _ },
             spinner: SpinnerDefaults { size: _ },
@@ -266,6 +274,7 @@ mod tests {
             ("IconButton", vec!["size", "variant"]),
             ("MediaCard", vec!["layout"]),
             ("ProgressRing", vec!["size"]),
+            ("Rating", vec!["size"]),
             ("Skeleton", vec!["shape"]),
             ("Spinner", vec!["size"]),
             ("Steps", vec!["layout"]),

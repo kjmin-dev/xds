@@ -43,6 +43,7 @@ impl RenderOnce for Kbd {
             .role(Role::Label)
             .aria_label(self.label.clone())
             .flex_none()
+            .self_start()
             .whitespace_nowrap()
             .px(px(t.space.s1))
             .py(px(t.space.s0_5))

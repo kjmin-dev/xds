@@ -1182,6 +1182,12 @@ fn check_preview_overlays(harness: &mut Harness) {
                     nodes
                         .iter()
                         .any(|node| node.role() == accesskit::Role::Button
+                            && node.label().as_deref() == Some("Copy team name"))
+                );
+                assert!(
+                    nodes
+                        .iter()
+                        .any(|node| node.role() == accesskit::Role::Button
                             && node.label().as_deref() == Some("Project owner"))
                 );
                 assert!(nodes.iter().any(|node| node.label().as_deref()

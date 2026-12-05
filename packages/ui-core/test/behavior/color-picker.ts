@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
+import { tab } from "./helpers.ts";
 export function describeColorPicker(mount: Mount) {
   describe("ColorPicker", () => {
     test("retains the chosen hue even when a controlled gray has zero saturation", async () => {
@@ -8,11 +9,15 @@ export function describeColorPicker(mount: Mount) {
       await page.getByRole("button", { name: "Gray", exact: true }).click();
       const panel = page.getByRole("dialog", { name: "Gray" });
       const hue = panel.getByRole("slider", { name: "Hue", exact: true });
-      (hue.element() as HTMLElement).focus();
+      // The popup moves focus on its first frame. Start from that keyboard stop.
+      const area = panel.getByRole("slider", { name: "Color area" });
+      await expect.element(area).toHaveFocus();
+      await tab();
+      await expect.element(hue).toHaveFocus();
       await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
       await expect.element(hue).toHaveAttribute("aria-valuenow", "10");
-      const area = panel.getByRole("slider", { name: "Color area" });
-      (area.element() as HTMLElement).focus();
+      await tab({ shift: true });
+      await expect.element(area).toHaveFocus();
       await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
       await expect.element(hue).toHaveAttribute("aria-valuenow", "10");
     });

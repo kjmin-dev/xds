@@ -44,15 +44,20 @@ export function Carousel({
   const reduced = useReducedMotion();
   const rtl = I18nManager.isRTL;
   const count = items.length;
+  const circular = loop && count > 1;
+  const offset = circular ? 1 : 0;
+  const pageCount = count + 2 * offset;
+  const jump = useRef(true);
   const value = index ?? own;
   const current = Math.max(0, Math.min(count - 1, Number.isFinite(value) ? Math.floor(value) : 0));
   useEffect(() => {
     if (width > 0 && count > 0)
       scroll.current?.scrollTo({
-        x: (rtl ? count - 1 - current : current) * width,
-        animated: !reduced,
+        x: (rtl ? pageCount - 1 - current - offset : current + offset) * width,
+        animated: !reduced && !jump.current,
       });
-  }, [width, count, current, rtl, reduced, settled]);
+    jump.current = !width;
+  }, [width, count, current, offset, pageCount, rtl, reduced, settled]);
   const choose = (n: number) => {
     if (!count) return;
     const next = loop ? (n + count) % count : Math.max(0, Math.min(count - 1, n));
@@ -60,7 +65,13 @@ export function Carousel({
     if (index === undefined) setOwn(next);
     onIndexChange?.(next);
   };
-  const pages = rtl ? [...items].reverse() : items;
+  // The end copies let native paging cross both ends. On settle the equivalent
+  // real page takes its place without an animation or another change event.
+  const pages = Array.from({ length: pageCount }, (_, physical) => {
+    const page = (rtl ? pageCount - 1 - physical : physical) - offset;
+    const logical = (page + count) % count;
+    return { page, logical, item: items[logical] };
+  });
   return (
     <View
       style={style}
@@ -81,22 +92,31 @@ export function Carousel({
           if (!dragging.current || !width) return;
           dragging.current = false;
           const page = Math.round(e.nativeEvent.contentOffset.x / width);
-          choose(rtl ? count - 1 - page : page);
+          const logical = (rtl ? pageCount - 1 - page : page) - offset;
+          jump.current = circular && (logical < 0 || logical >= count);
+          choose(logical);
           setSettled((n) => n + 1);
         }}
       >
-        {pages.map((item, i) => (
-          <View
-            key={item.id}
-            accessibilityElementsHidden={(rtl ? count - 1 - i : i) !== current}
-            importantForAccessibility={
-              (rtl ? count - 1 - i : i) === current ? "auto" : "no-hide-descendants"
-            }
-            style={{ width, direction: rtl ? "rtl" : "ltr" }}
-          >
-            {item.content}
-          </View>
-        ))}
+        {pages.map(
+          ({ page, item }) =>
+            item && (
+              <View
+                key={
+                  page < 0
+                    ? "before:" + item.id
+                    : page >= count
+                      ? "after:" + item.id
+                      : "slide:" + item.id
+                }
+                accessibilityElementsHidden={page !== current}
+                importantForAccessibility={page === current ? "auto" : "no-hide-descendants"}
+                style={{ width, direction: rtl ? "rtl" : "ltr" }}
+              >
+                {item.content}
+              </View>
+            ),
+        )}
       </ScrollView>
       {showControls && (
         <View style={{ flexDirection: "row", justifyContent: "center" }}>

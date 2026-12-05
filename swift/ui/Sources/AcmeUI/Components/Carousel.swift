@@ -20,6 +20,7 @@ public struct AcmeCarousel: View {
   private let onIndexChange: ((Int) -> Void)?
   @State private var own = 0
   @State private var position: Int?
+  @State private var requestedPosition: Int?
   @Environment(\.acmeTheme) private var theme
   @Environment(\.acmeLabels) private var labels
   @Environment(\.accessibilityReduceMotion) private var reduced
@@ -38,6 +39,16 @@ public struct AcmeCarousel: View {
   }
   private var last: Int { max(0, items.count - 1) }
   private var current: Int { min(last, max(0, index ?? own)) }
+  private var circular: Bool { loop && items.count > 1 }
+  private func align(_ page: Int, animated: Bool) {
+    guard position != page else { return }
+    requestedPosition = page
+    if reduced || !animated {
+      position = page
+    } else {
+      withAnimation(theme.defaultSpring) { position = page }
+    }
+  }
   private func choose(_ n: Int) {
     guard !items.isEmpty else { return }
     let next = loop ? (n + items.count) % items.count : min(last, max(0, n))
@@ -49,8 +60,15 @@ public struct AcmeCarousel: View {
     VStack(spacing: theme.space.s2) {
       ScrollView(.horizontal) {
         HStack(spacing: 0) {
+          if circular, let lastItem = items.last {
+            lastItem.content.containerRelativeFrame(.horizontal).id(-1).accessibilityHidden(true)
+          }
           ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
             item.content.containerRelativeFrame(.horizontal).id(i)
+          }
+          if circular, let firstItem = items.first {
+            firstItem.content.containerRelativeFrame(.horizontal).id(items.count)
+              .accessibilityHidden(true)
           }
         }.scrollTargetLayout()
       }
@@ -58,12 +76,19 @@ public struct AcmeCarousel: View {
       .scrollTargetBehavior(.paging)
       .scrollPosition(id: $position)
       .onChange(of: current, initial: true) { _, n in
-        if reduced { position = n } else { withAnimation(theme.defaultSpring) { position = n } }
+        align(n, animated: true)
       }
       .onChange(of: position) { _, n in
-        if let n, n != current {
-          choose(n)
-          if index != nil { position = current }
+        guard let n, !items.isEmpty else { return }
+        if requestedPosition == n {
+          requestedPosition = nil
+          return
+        }
+        requestedPosition = nil
+        let destination = circular ? (n + items.count) % items.count : min(last, max(0, n))
+        choose(destination)
+        if index != nil || n != destination {
+          align(index == nil ? destination : current, animated: false)
         }
       }
       if showControls {

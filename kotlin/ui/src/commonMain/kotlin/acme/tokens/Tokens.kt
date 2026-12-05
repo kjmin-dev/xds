@@ -190,6 +190,13 @@ interface Colors {
     val chipSelectedText: Color
     val chipDisabledBackground: Color
     val chipDisabledText: Color
+    val colorPickerSurface: Color
+    val colorPickerText: Color
+    val colorPickerBorder: Color
+    val colorPickerError: Color
+    val colorPickerFocus: Color
+    val colorPickerThumbLight: Color
+    val colorPickerThumbDark: Color
     /** The calendar's surface where a pointer is used. On touch the calendar sits on the sheet, which is the same color. */
     val datePickerBackground: Color
     /** The month and year above the days. */
@@ -507,6 +514,13 @@ interface Colors {
         ColorToken.ChipSelectedText -> chipSelectedText
         ColorToken.ChipDisabledBackground -> chipDisabledBackground
         ColorToken.ChipDisabledText -> chipDisabledText
+        ColorToken.ColorPickerSurface -> colorPickerSurface
+        ColorToken.ColorPickerText -> colorPickerText
+        ColorToken.ColorPickerBorder -> colorPickerBorder
+        ColorToken.ColorPickerError -> colorPickerError
+        ColorToken.ColorPickerFocus -> colorPickerFocus
+        ColorToken.ColorPickerThumbLight -> colorPickerThumbLight
+        ColorToken.ColorPickerThumbDark -> colorPickerThumbDark
         ColorToken.DatePickerBackground -> datePickerBackground
         ColorToken.DatePickerHeading -> datePickerHeading
         ColorToken.DatePickerWeekday -> datePickerWeekday
@@ -769,6 +783,13 @@ interface Colors {
         "chip-selected-text" to chipSelectedText,
         "chip-disabled-background" to chipDisabledBackground,
         "chip-disabled-text" to chipDisabledText,
+        "color-picker-surface" to colorPickerSurface,
+        "color-picker-text" to colorPickerText,
+        "color-picker-border" to colorPickerBorder,
+        "color-picker-error" to colorPickerError,
+        "color-picker-focus" to colorPickerFocus,
+        "color-picker-thumb-light" to colorPickerThumbLight,
+        "color-picker-thumb-dark" to colorPickerThumbDark,
         "date-picker-background" to datePickerBackground,
         "date-picker-heading" to datePickerHeading,
         "date-picker-weekday" to datePickerWeekday,
@@ -1032,6 +1053,13 @@ enum class ColorToken {
     ChipSelectedText,
     ChipDisabledBackground,
     ChipDisabledText,
+    ColorPickerSurface,
+    ColorPickerText,
+    ColorPickerBorder,
+    ColorPickerError,
+    ColorPickerFocus,
+    ColorPickerThumbLight,
+    ColorPickerThumbDark,
     DatePickerBackground,
     DatePickerHeading,
     DatePickerWeekday,
@@ -1696,6 +1724,13 @@ private object DefaultLightColors : Colors {
     override val chipSelectedText = Color(0xFF18181C)
     override val chipDisabledBackground = Color(0xFFECECF0)
     override val chipDisabledText = Color(0xFFA9A9B4)
+    override val colorPickerSurface = Color(0xFFFFFFFF)
+    override val colorPickerText = Color(0xFF18181C)
+    override val colorPickerBorder = Color(0xFF84848F)
+    override val colorPickerError = Color(0xFFB42318)
+    override val colorPickerFocus = Color(0xFF4F46E5)
+    override val colorPickerThumbLight = Color(0xFFFFFFFF)
+    override val colorPickerThumbDark = Color(0xFF0E0E11)
     override val datePickerBackground = Color(0xFFFFFFFF)
     override val datePickerHeading = Color(0xFF18181C)
     override val datePickerWeekday = Color(0xFF5C5C66)
@@ -1957,6 +1992,13 @@ private object DefaultDarkColors : Colors {
     override val chipSelectedText = Color(0xFFF5F5F7)
     override val chipDisabledBackground = Color(0xFF2C2C33)
     override val chipDisabledText = Color(0xFF5C5C66)
+    override val colorPickerSurface = Color(0xFF222228)
+    override val colorPickerText = Color(0xFFF5F5F7)
+    override val colorPickerBorder = Color(0xFF84848F)
+    override val colorPickerError = Color(0xFFF97066)
+    override val colorPickerFocus = Color(0xFF818CF8)
+    override val colorPickerThumbLight = Color(0xFFFFFFFF)
+    override val colorPickerThumbDark = Color(0xFF0E0E11)
     override val datePickerBackground = Color(0xFF222228)
     override val datePickerHeading = Color(0xFFF5F5F7)
     override val datePickerWeekday = Color(0xFFA9A9B4)
@@ -2121,6 +2163,8 @@ private object DefaultLightMoreColors : Colors by DefaultLightColors {
     override val checkboxDisabledMark = Color(0xFF84848F)
     override val chipSelectedBorder = Color(0xFF4338CA)
     override val chipDisabledText = Color(0xFF84848F)
+    override val colorPickerBorder = Color(0xFF44444C)
+    override val colorPickerFocus = Color(0xFF4338CA)
     override val datePickerWeekday = Color(0xFF44444C)
     override val datePickerTodayText = Color(0xFF4338CA)
     override val datePickerTodayBorder = Color(0xFF4338CA)
@@ -2212,6 +2256,8 @@ private object DefaultDarkMoreColors : Colors by DefaultDarkColors {
     override val checkboxDisabledMark = Color(0xFF84848F)
     override val chipSelectedBorder = Color(0xFF5B5EF0)
     override val chipDisabledText = Color(0xFF84848F)
+    override val colorPickerBorder = Color(0xFFC9C9D1)
+    override val colorPickerFocus = Color(0xFFA5B4FC)
     override val datePickerWeekday = Color(0xFFE2E2E8)
     override val datePickerTodayText = Color(0xFFC7D2FE)
     override val datePickerTodayBorder = Color(0xFF5B5EF0)

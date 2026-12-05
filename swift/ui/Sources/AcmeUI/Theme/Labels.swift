@@ -13,12 +13,15 @@ public struct ComponentLabels: Sendable, Equatable {
     public var clear: String?
     public var close: String?
     public var collapse: String?
+    public var colorArea: String?
     public var decrement: String?
     public var dismiss: String?
     public var done: String?
     public var dropFiles: String?
     public var end: String?
     public var expand: String?
+    public var hexColor: String?
+    public var hue: String?
     public var increment: String?
     public var nextMonth: String?
     public var nextPage: String?
@@ -45,12 +48,15 @@ public struct ComponentLabels: Sendable, Equatable {
         clear: String? = nil,
         close: String? = nil,
         collapse: String? = nil,
+        colorArea: String? = nil,
         decrement: String? = nil,
         dismiss: String? = nil,
         done: String? = nil,
         dropFiles: String? = nil,
         end: String? = nil,
         expand: String? = nil,
+        hexColor: String? = nil,
+        hue: String? = nil,
         increment: String? = nil,
         nextMonth: String? = nil,
         nextPage: String? = nil,
@@ -86,6 +92,9 @@ public struct ComponentLabels: Sendable, Equatable {
         self.resizePane = resizePane
         self.previousSlide = previousSlide
         self.nextSlide = nextSlide
+        self.colorArea = colorArea
+        self.hue = hue
+        self.hexColor = hexColor
         self.nextPage = nextPage
         self.noMatches = noMatches
         self.pagination = pagination
@@ -109,12 +118,15 @@ public struct BuiltInLabels: Sendable, Equatable {
     public let clear: String
     public let close: String
     public let collapse: String
+    public let colorArea: String
     public let decrement: String
     public let dismiss: String
     public let done: String
     public let dropFiles: String
     public let end: String
     public let expand: String
+    public let hexColor: String
+    public let hue: String
     public let increment: String
     public let nextMonth: String
     public let nextPage: String
@@ -141,12 +153,15 @@ public struct BuiltInLabels: Sendable, Equatable {
         clear: String,
         close: String,
         collapse: String,
+        colorArea: String,
         decrement: String,
         dismiss: String,
         done: String,
         dropFiles: String,
         end: String,
         expand: String,
+        hexColor: String,
+        hue: String,
         increment: String,
         nextMonth: String,
         nextPage: String,
@@ -182,6 +197,9 @@ public struct BuiltInLabels: Sendable, Equatable {
         self.resizePane = resizePane
         self.previousSlide = previousSlide
         self.nextSlide = nextSlide
+        self.colorArea = colorArea
+        self.hue = hue
+        self.hexColor = hexColor
         self.nextPage = nextPage
         self.noMatches = noMatches
         self.pagination = pagination
@@ -203,12 +221,15 @@ public struct BuiltInLabels: Sendable, Equatable {
         clear: "Clear",
         close: "Close",
         collapse: "Collapse",
+        colorArea: "Color area",
         decrement: "Decrease",
         dismiss: "Dismiss",
         done: "Done",
         dropFiles: "Drop files here",
         end: "End",
         expand: "Expand",
+        hexColor: "Hex color",
+        hue: "Hue",
         increment: "Increase",
         nextMonth: "Next month",
         nextPage: "Next page",
@@ -243,12 +264,15 @@ public struct BuiltInLabels: Sendable, Equatable {
             "clear": clear,
             "close": close,
             "collapse": collapse,
+            "colorArea": colorArea,
             "decrement": decrement,
             "dismiss": dismiss,
             "done": done,
             "dropFiles": dropFiles,
             "end": end,
             "expand": expand,
+            "hexColor": hexColor,
+            "hue": hue,
             "increment": increment,
             "nextMonth": nextMonth,
             "nextPage": nextPage,
@@ -278,12 +302,15 @@ public struct BuiltInLabels: Sendable, Equatable {
             clear: inner.clear ?? clear,
             close: inner.close ?? close,
             collapse: inner.collapse ?? collapse,
+            colorArea: inner.colorArea ?? colorArea,
             decrement: inner.decrement ?? decrement,
             dismiss: inner.dismiss ?? dismiss,
             done: inner.done ?? done,
             dropFiles: inner.dropFiles ?? dropFiles,
             end: inner.end ?? end,
             expand: inner.expand ?? expand,
+            hexColor: inner.hexColor ?? hexColor,
+            hue: inner.hue ?? hue,
             increment: inner.increment ?? increment,
             nextMonth: inner.nextMonth ?? nextMonth,
             nextPage: inner.nextPage ?? nextPage,

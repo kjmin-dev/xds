@@ -1,5 +1,6 @@
 import { CarouselPage } from "./component-pages/Carousel.ts";
 import { CheckboxGroupPage } from "./component-pages/CheckboxGroup.ts";
+import { ColorPickerPage } from "./component-pages/ColorPicker.ts";
 import { DrawerPage } from "./component-pages/Drawer.ts";
 import { FileUploadPage } from "./component-pages/FileUpload.ts";
 import { HoverCardPage } from "./component-pages/HoverCard.ts";
@@ -49,6 +50,7 @@ export const COMPONENTS: Component[] = [
   // keep-sorted start
   CarouselPage,
   CheckboxGroupPage,
+  ColorPickerPage,
   DrawerPage,
   FileUploadPage,
   HoverCardPage,

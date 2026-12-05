@@ -120,6 +120,7 @@ JSON 출력 형식과 종료 코드에 대한 자세한 내용은 [CLI 문서](d
   CheckboxGroup,
   Chip,
   ChipBar,
+  ColorPicker,
   Combobox,
   CountBadge,
   DatePicker,

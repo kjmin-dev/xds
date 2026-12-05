@@ -4,6 +4,7 @@ import { accordion } from "./scenarios/accordion.ts";
 import { breadcrumb } from "./scenarios/breadcrumb.ts";
 import { carousel } from "./scenarios/carousel.ts";
 import { checkboxGroup } from "./scenarios/checkbox-group.ts";
+import { colorPicker } from "./scenarios/color-picker.ts";
 // What each scenario of the behavior tests draws. The screens are data in the form of the
 // design preview's (@acme/ui-core/preview), so every web library draws the same labels and
 // options with the renderer of its design preview, and runs behavior.ts against them. They
@@ -57,6 +58,7 @@ export const SCREENS = {
   breadcrumb: breadcrumb(),
   carousel: carousel(),
   "checkbox-group": checkboxGroup(),
+  "color-picker": colorPicker(),
   combobox: comboboxScreen(),
   controlled: controlled(),
   "custom-variants": customVariants(),

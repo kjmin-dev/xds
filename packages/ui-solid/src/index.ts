@@ -42,6 +42,7 @@ export { Checkbox, type CheckboxProps } from "./Checkbox.tsx";
 export { CheckboxGroup, type CheckboxGroupProps, type CheckboxOption } from "./CheckboxGroup.tsx";
 export { Chip, type ChipProps } from "./Chip.tsx";
 export { ChipBar, type ChipBarProps } from "./ChipBar.tsx";
+export { ColorPicker, type ColorPickerProps } from "./ColorPicker.tsx";
 export { Combobox, type ComboboxProps } from "./Combobox.tsx";
 export { CountBadge, type CountBadgeProps } from "./CountBadge.tsx";
 export { DatePicker, type DatePickerProps, type IsoDate } from "./DatePicker.tsx";

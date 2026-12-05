@@ -563,6 +563,29 @@
         "$value": "{color.text.disabled}"
       }
     },
+    "color-picker": {
+      "surface": {
+        "$value": "{color.background.raised}"
+      },
+      "text": {
+        "$value": "{color.text.primary}"
+      },
+      "border": {
+        "$value": "{color.border.strong}"
+      },
+      "error": {
+        "$value": "{color.status.danger}"
+      },
+      "focus": {
+        "$value": "{color.border.focus}"
+      },
+      "thumb-light": {
+        "$value": "{palette.neutral.0}"
+      },
+      "thumb-dark": {
+        "$value": "{palette.neutral.950}"
+      }
+    },
     "date-picker": {
       "background": {
         "$value": "{color.background.raised}",

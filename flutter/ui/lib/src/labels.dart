@@ -16,12 +16,15 @@ final class ComponentLabels {
     this.clear,
     this.close,
     this.collapse,
+    this.colorArea,
     this.decrement,
     this.dismiss,
     this.done,
     this.dropFiles,
     this.end,
     this.expand,
+    this.hexColor,
+    this.hue,
     this.increment,
     this.nextMonth,
     this.nextPage,
@@ -48,12 +51,15 @@ final class ComponentLabels {
   final String? clear;
   final String? close;
   final String? collapse;
+  final String? colorArea;
   final String? decrement;
   final String? dismiss;
   final String? done;
   final String? dropFiles;
   final String? end;
   final String? expand;
+  final String? hexColor;
+  final String? hue;
   final String? increment;
   final String? nextMonth;
   final String? nextPage;
@@ -80,12 +86,15 @@ final class ComponentLabels {
     clear,
     close,
     collapse,
+    colorArea,
     decrement,
     dismiss,
     done,
     dropFiles,
     end,
     expand,
+    hexColor,
+    hue,
     increment,
     nextMonth,
     nextPage,
@@ -113,12 +122,15 @@ final class ComponentLabels {
     String? clear,
     String? close,
     String? collapse,
+    String? colorArea,
     String? decrement,
     String? dismiss,
     String? done,
     String? dropFiles,
     String? end,
     String? expand,
+    String? hexColor,
+    String? hue,
     String? increment,
     String? nextMonth,
     String? nextPage,
@@ -144,12 +156,15 @@ final class ComponentLabels {
     clear: clear ?? this.clear,
     close: close ?? this.close,
     collapse: collapse ?? this.collapse,
+    colorArea: colorArea ?? this.colorArea,
     decrement: decrement ?? this.decrement,
     dismiss: dismiss ?? this.dismiss,
     done: done ?? this.done,
     dropFiles: dropFiles ?? this.dropFiles,
     end: end ?? this.end,
     expand: expand ?? this.expand,
+    hexColor: hexColor ?? this.hexColor,
+    hue: hue ?? this.hue,
     increment: increment ?? this.increment,
     nextMonth: nextMonth ?? this.nextMonth,
     nextPage: nextPage ?? this.nextPage,
@@ -197,12 +212,15 @@ final class BuiltInLabels {
     required this.clear,
     required this.close,
     required this.collapse,
+    required this.colorArea,
     required this.decrement,
     required this.dismiss,
     required this.done,
     required this.dropFiles,
     required this.end,
     required this.expand,
+    required this.hexColor,
+    required this.hue,
     required this.increment,
     required this.nextMonth,
     required this.nextPage,
@@ -230,12 +248,15 @@ final class BuiltInLabels {
     clear: 'Clear',
     close: 'Close',
     collapse: 'Collapse',
+    colorArea: 'Color area',
     decrement: 'Decrease',
     dismiss: 'Dismiss',
     done: 'Done',
     dropFiles: 'Drop files here',
     end: 'End',
     expand: 'Expand',
+    hexColor: 'Hex color',
+    hue: 'Hue',
     increment: 'Increase',
     nextMonth: 'Next month',
     nextPage: 'Next page',
@@ -262,12 +283,15 @@ final class BuiltInLabels {
   final String clear;
   final String close;
   final String collapse;
+  final String colorArea;
   final String decrement;
   final String dismiss;
   final String done;
   final String dropFiles;
   final String end;
   final String expand;
+  final String hexColor;
+  final String hue;
   final String increment;
   final String nextMonth;
   final String nextPage;
@@ -298,12 +322,15 @@ final class BuiltInLabels {
     'clear': clear,
     'close': close,
     'collapse': collapse,
+    'colorArea': colorArea,
     'decrement': decrement,
     'dismiss': dismiss,
     'done': done,
     'dropFiles': dropFiles,
     'end': end,
     'expand': expand,
+    'hexColor': hexColor,
+    'hue': hue,
     'increment': increment,
     'nextMonth': nextMonth,
     'nextPage': nextPage,
@@ -331,12 +358,15 @@ final class BuiltInLabels {
     String? clear,
     String? close,
     String? collapse,
+    String? colorArea,
     String? decrement,
     String? dismiss,
     String? done,
     String? dropFiles,
     String? end,
     String? expand,
+    String? hexColor,
+    String? hue,
     String? increment,
     String? nextMonth,
     String? nextPage,
@@ -363,12 +393,15 @@ final class BuiltInLabels {
       clear: clear,
       close: close,
       collapse: collapse,
+      colorArea: colorArea,
       decrement: decrement,
       dismiss: dismiss,
       done: done,
       dropFiles: dropFiles,
       end: end,
       expand: expand,
+      hexColor: hexColor,
+      hue: hue,
       increment: increment,
       nextMonth: nextMonth,
       nextPage: nextPage,
@@ -398,12 +431,15 @@ final class BuiltInLabels {
     clear: inner.clear ?? clear,
     close: inner.close ?? close,
     collapse: inner.collapse ?? collapse,
+    colorArea: inner.colorArea ?? colorArea,
     decrement: inner.decrement ?? decrement,
     dismiss: inner.dismiss ?? dismiss,
     done: inner.done ?? done,
     dropFiles: inner.dropFiles ?? dropFiles,
     end: inner.end ?? end,
     expand: inner.expand ?? expand,
+    hexColor: inner.hexColor ?? hexColor,
+    hue: inner.hue ?? hue,
     increment: inner.increment ?? increment,
     nextMonth: inner.nextMonth ?? nextMonth,
     nextPage: inner.nextPage ?? nextPage,

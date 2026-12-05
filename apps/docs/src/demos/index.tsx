@@ -16,6 +16,7 @@ import { CheckboxDemo } from "./CheckboxDemo.tsx";
 import { CheckboxGroupDemo } from "./CheckboxGroupDemo.tsx";
 import { ChipBarDemo } from "./ChipBarDemo.tsx";
 import { ChipDemo } from "./ChipDemo.tsx";
+import { ColorPickerDemo } from "./ColorPickerDemo.tsx";
 import { ComboboxDemo } from "./ComboboxDemo.tsx";
 import { CountBadgeDemo } from "./CountBadgeDemo.tsx";
 import { DatePickerDemo } from "./DatePickerDemo.tsx";
@@ -81,6 +82,7 @@ const DEMOS = {
   "checkbox-group": CheckboxGroupDemo,
   chip: ChipDemo,
   "chip-bar": ChipBarDemo,
+  "color-picker": ColorPickerDemo,
   combobox: ComboboxDemo,
   "count-badge": CountBadgeDemo,
   "date-picker": DatePickerDemo,

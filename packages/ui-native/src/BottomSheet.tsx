@@ -273,6 +273,11 @@ const SheetDrag = createContext<{
   setListScrolled: (scrolled: boolean) => void;
 } | null>(null);
 
+/** A two-dimensional control blocks the surrounding sheet pan for its own gesture. */
+export function useSheetPan(): PanGesture | undefined {
+  return useContext(SheetDrag)?.pan;
+}
+
 /** What a list in a sheet spreads on Gesture Handler's `ScrollView` or `FlatList`. */
 export type SheetListProps = {
   requireToFail?: PanGesture;

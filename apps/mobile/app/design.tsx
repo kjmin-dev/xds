@@ -39,6 +39,7 @@ import { CardSection } from "../src/design/CardSection.tsx";
 import { CarouselSection } from "../src/design/CarouselSection.tsx";
 import { CheckboxGroupSection } from "../src/design/CheckboxGroupSection.tsx";
 import { ChipsSection } from "../src/design/ChipsSection.tsx";
+import { ColorPickerSection } from "../src/design/ColorPickerSection.tsx";
 import { ColorsSection } from "../src/design/ColorsSection.tsx";
 import { ControlsSection } from "../src/design/ControlsSection.tsx";
 import { DialogSection } from "../src/design/DialogSection.tsx";
@@ -135,6 +136,7 @@ function Design() {
     <BadgesSection key="badges" />,
     <BannersSection key="banners" />,
     <RatingSection key="rating" />,
+    <ColorPickerSection key="color-picker" />,
     <CarouselSection key="carousel" />,
     <ProgressRingSection key="progress-ring" />,
     <CardSection key="card" />,

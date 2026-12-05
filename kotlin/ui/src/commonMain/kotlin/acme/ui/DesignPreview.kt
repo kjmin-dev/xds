@@ -134,6 +134,7 @@ fun DesignPreviewScreen(
                     "file-upload" to { FileUploadSection() },
                     "steps" to { StepsSection() },
                     "rating" to { RatingSection() },
+                    "color-picker" to { ColorPickerSection() },
                     "carousel" to { CarouselSection() },
                     "progress-ring" to { ProgressRingSection() },
 

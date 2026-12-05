@@ -130,6 +130,13 @@
   --color-acme-chip-selected-text: var(--acme-color-chip-selected-text);
   --color-acme-chip-disabled-background: var(--acme-color-chip-disabled-background);
   --color-acme-chip-disabled-text: var(--acme-color-chip-disabled-text);
+  --color-acme-color-picker-surface: var(--acme-color-color-picker-surface);
+  --color-acme-color-picker-text: var(--acme-color-color-picker-text);
+  --color-acme-color-picker-border: var(--acme-color-color-picker-border);
+  --color-acme-color-picker-error: var(--acme-color-color-picker-error);
+  --color-acme-color-picker-focus: var(--acme-color-color-picker-focus);
+  --color-acme-color-picker-thumb-light: var(--acme-color-color-picker-thumb-light);
+  --color-acme-color-picker-thumb-dark: var(--acme-color-color-picker-thumb-dark);
   --color-acme-date-picker-background: var(--acme-color-date-picker-background);
   --color-acme-date-picker-heading: var(--acme-color-date-picker-heading);
   --color-acme-date-picker-weekday: var(--acme-color-date-picker-weekday);

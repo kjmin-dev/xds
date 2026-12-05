@@ -15,6 +15,7 @@ import 'specimens/checkbox.dart';
 import 'specimens/checkbox_group.dart';
 import 'specimens/chip.dart';
 import 'specimens/chip_bar.dart';
+import 'specimens/color_picker.dart';
 import 'specimens/combobox.dart';
 import 'specimens/count_badge.dart';
 import 'specimens/date_picker.dart';
@@ -88,6 +89,7 @@ class ComponentSpecimen extends StatelessWidget {
     'CheckboxGroup' => const CheckboxGroupSpecimen(),
     'Chip' => const ChipSpecimen(),
     'ChipBar' => const ChipBarSpecimen(),
+    'ColorPicker' => const ColorPickerSpecimen(),
     'Combobox' => const ComboboxSpecimen(),
     'CountBadge' => const CountBadgeSpecimen(),
     'DatePicker' => DatePickerSpecimen(initiallyOpen: initiallyOpen),

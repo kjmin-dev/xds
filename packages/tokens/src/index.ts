@@ -47,3 +47,5 @@ export type Theme = Omit<Generated, "colors"> & {
     readonly more?: { readonly light: Partial<ModeColors>; readonly dark: Partial<ModeColors> };
   };
 };
+
+export { blackHex, colorFraction, hexHsv, hsvHex, normalizeHex, type Hsv } from "./srgb.ts";

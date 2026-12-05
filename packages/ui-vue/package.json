@@ -19,6 +19,7 @@
     "@zag-js/accordion": "catalog:",
     "@zag-js/aria-hidden": "catalog:",
     "@zag-js/carousel": "catalog:",
+    "@zag-js/color-picker": "catalog:",
     "@zag-js/combobox": "catalog:",
     "@zag-js/date-picker": "catalog:",
     "@zag-js/dialog": "catalog:",

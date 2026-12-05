@@ -5,6 +5,7 @@ import acme.tokens.Input
 import acme.tokens.Mode
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -32,6 +33,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
@@ -58,6 +60,24 @@ class AccessibilitySemanticsTest {
 
     private fun hasAction(label: String, key: androidx.compose.ui.semantics.SemanticsPropertyKey<*>): SemanticsMatcher =
         SemanticsMatcher("has $label") { key in it.config }
+
+    @Test
+    fun colorSheetCommitsSwatchesAndKeepsTheAreaOpenWhileDragging() = runComposeUiTest {
+        val committed = mutableListOf<String>()
+        setContent {
+            AcmeTheme(Mode.Light, Input.Touch) {
+                var hex by remember { mutableStateOf("#3366CC") }
+                ColorPicker("Accent", value = hex, swatches = listOf("#abc"),
+                    onValueChange = { hex = it }, onCommit = { committed.add(it) })
+            }
+        }
+        onNodeWithContentDescription("Accent").performClick()
+        onNodeWithContentDescription("#AABBCC").performClick()
+        assertEquals(listOf("#AABBCC"), committed)
+        onNodeWithContentDescription("Color area").performTouchInput { swipeDown() }
+        onNodeWithContentDescription("Hex color").assertIsDisplayed()
+        assertTrue(committed.size >= 2)
+    }
 
     @Test
     fun aLongPressOpensTheContextSheetWithNoShortcutHint() = runComposeUiTest {

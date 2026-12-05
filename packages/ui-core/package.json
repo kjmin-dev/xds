@@ -17,6 +17,7 @@
     "@acme/tokens": "workspace:*",
     "@internationalized/date": "catalog:",
     "@zag-js/carousel": "catalog:",
+    "@zag-js/color-picker": "catalog:",
     "@zag-js/date-picker": "catalog:",
     "@zag-js/file-upload": "catalog:",
     "@zag-js/number-input": "catalog:",

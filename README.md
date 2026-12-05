@@ -120,6 +120,7 @@ See the [CLI documentation](docs/cli.md#for-scripts-and-agents) for details on t
   CheckboxGroup,
   Chip,
   ChipBar,
+  ColorPicker,
   Combobox,
   CountBadge,
   DatePicker,

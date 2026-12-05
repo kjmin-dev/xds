@@ -36,6 +36,7 @@ private val ComponentColorGroups = setOf(
     "carousel",
     "checkbox",
     "chip",
+    "color",
     "date",
     "dialog",
     "empty",

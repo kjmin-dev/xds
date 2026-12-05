@@ -83,6 +83,7 @@ catalog:
   "@zag-js/splitter": 2.0.0-next.4
   "@zag-js/carousel": 2.0.0-next.4
   "@zag-js/rating-group": 2.0.0-next.4
+  "@zag-js/color-picker": 2.0.0-next.4
   "@zag-js/hover-card": 2.0.0-next.4
   "@zag-js/menu": 2.0.0-next.4
   "@zag-js/number-input": 2.0.0-next.4
@@ -168,6 +169,7 @@ minimumReleaseAgeExclude:
   - "@zag-js/splitter@2.0.0-next.4"
   - "@zag-js/carousel@2.0.0-next.4"
   - "@zag-js/rating-group@2.0.0-next.4"
+  - "@zag-js/color-picker@2.0.0-next.4"
   - "@zag-js/hover-card@2.0.0-next.4"
   - "@zag-js/menu@2.0.0-next.4"
   - "@zag-js/popover@2.0.0-next.4"

@@ -179,6 +179,13 @@ public struct ColorTokens: Sendable, Equatable {
     public let chipSelectedText: Color
     public let chipDisabledBackground: Color
     public let chipDisabledText: Color
+    public let colorPickerSurface: Color
+    public let colorPickerText: Color
+    public let colorPickerBorder: Color
+    public let colorPickerError: Color
+    public let colorPickerFocus: Color
+    public let colorPickerThumbLight: Color
+    public let colorPickerThumbDark: Color
     /// The calendar's surface where a pointer is used. On touch the calendar sits on the sheet, which is the same color.
     public let datePickerBackground: Color
     /// The month and year above the days.
@@ -495,6 +502,13 @@ public struct ColorTokens: Sendable, Equatable {
         chipSelectedText: Color,
         chipDisabledBackground: Color,
         chipDisabledText: Color,
+        colorPickerSurface: Color,
+        colorPickerText: Color,
+        colorPickerBorder: Color,
+        colorPickerError: Color,
+        colorPickerFocus: Color,
+        colorPickerThumbLight: Color,
+        colorPickerThumbDark: Color,
         datePickerBackground: Color,
         datePickerHeading: Color,
         datePickerWeekday: Color,
@@ -754,6 +768,13 @@ public struct ColorTokens: Sendable, Equatable {
         self.chipSelectedText = chipSelectedText
         self.chipDisabledBackground = chipDisabledBackground
         self.chipDisabledText = chipDisabledText
+        self.colorPickerSurface = colorPickerSurface
+        self.colorPickerText = colorPickerText
+        self.colorPickerBorder = colorPickerBorder
+        self.colorPickerError = colorPickerError
+        self.colorPickerFocus = colorPickerFocus
+        self.colorPickerThumbLight = colorPickerThumbLight
+        self.colorPickerThumbDark = colorPickerThumbDark
         self.datePickerBackground = datePickerBackground
         self.datePickerHeading = datePickerHeading
         self.datePickerWeekday = datePickerWeekday
@@ -1017,6 +1038,13 @@ public struct ColorTokens: Sendable, Equatable {
         case .chipSelectedText: chipSelectedText
         case .chipDisabledBackground: chipDisabledBackground
         case .chipDisabledText: chipDisabledText
+        case .colorPickerSurface: colorPickerSurface
+        case .colorPickerText: colorPickerText
+        case .colorPickerBorder: colorPickerBorder
+        case .colorPickerError: colorPickerError
+        case .colorPickerFocus: colorPickerFocus
+        case .colorPickerThumbLight: colorPickerThumbLight
+        case .colorPickerThumbDark: colorPickerThumbDark
         case .datePickerBackground: datePickerBackground
         case .datePickerHeading: datePickerHeading
         case .datePickerWeekday: datePickerWeekday
@@ -1281,6 +1309,13 @@ public struct ColorTokens: Sendable, Equatable {
             ("chip-selected-text", chipSelectedText),
             ("chip-disabled-background", chipDisabledBackground),
             ("chip-disabled-text", chipDisabledText),
+            ("color-picker-surface", colorPickerSurface),
+            ("color-picker-text", colorPickerText),
+            ("color-picker-border", colorPickerBorder),
+            ("color-picker-error", colorPickerError),
+            ("color-picker-focus", colorPickerFocus),
+            ("color-picker-thumb-light", colorPickerThumbLight),
+            ("color-picker-thumb-dark", colorPickerThumbDark),
             ("date-picker-background", datePickerBackground),
             ("date-picker-heading", datePickerHeading),
             ("date-picker-weekday", datePickerWeekday),
@@ -1545,6 +1580,13 @@ public enum ColorToken: String, Sendable, Hashable, CaseIterable {
     case chipSelectedText = "chip.selected-text"
     case chipDisabledBackground = "chip.disabled-background"
     case chipDisabledText = "chip.disabled-text"
+    case colorPickerSurface = "color-picker.surface"
+    case colorPickerText = "color-picker.text"
+    case colorPickerBorder = "color-picker.border"
+    case colorPickerError = "color-picker.error"
+    case colorPickerFocus = "color-picker.focus"
+    case colorPickerThumbLight = "color-picker.thumb-light"
+    case colorPickerThumbDark = "color-picker.thumb-dark"
     case datePickerBackground = "date-picker.background"
     case datePickerHeading = "date-picker.heading"
     case datePickerWeekday = "date-picker.weekday"
@@ -2345,6 +2387,13 @@ private let defaultThemeLightColors = ColorTokens(
     chipSelectedText: srgb(0x18181c),
     chipDisabledBackground: srgb(0xececf0),
     chipDisabledText: srgb(0xa9a9b4),
+    colorPickerSurface: srgb(0xffffff),
+    colorPickerText: srgb(0x18181c),
+    colorPickerBorder: srgb(0x84848f),
+    colorPickerError: srgb(0xb42318),
+    colorPickerFocus: srgb(0x4f46e5),
+    colorPickerThumbLight: srgb(0xffffff),
+    colorPickerThumbDark: srgb(0x0e0e11),
     datePickerBackground: srgb(0xffffff),
     datePickerHeading: srgb(0x18181c),
     datePickerWeekday: srgb(0x5c5c66),
@@ -2606,6 +2655,13 @@ private let defaultThemeDarkColors = ColorTokens(
     chipSelectedText: srgb(0xf5f5f7),
     chipDisabledBackground: srgb(0x2c2c33),
     chipDisabledText: srgb(0x5c5c66),
+    colorPickerSurface: srgb(0x222228),
+    colorPickerText: srgb(0xf5f5f7),
+    colorPickerBorder: srgb(0x84848f),
+    colorPickerError: srgb(0xf97066),
+    colorPickerFocus: srgb(0x818cf8),
+    colorPickerThumbLight: srgb(0xffffff),
+    colorPickerThumbDark: srgb(0x0e0e11),
     datePickerBackground: srgb(0x222228),
     datePickerHeading: srgb(0xf5f5f7),
     datePickerWeekday: srgb(0xa9a9b4),
@@ -2867,6 +2923,13 @@ private let defaultThemeLightMoreColors = ColorTokens(
     chipSelectedText: srgb(0x18181c),
     chipDisabledBackground: srgb(0xececf0),
     chipDisabledText: srgb(0x84848f),
+    colorPickerSurface: srgb(0xffffff),
+    colorPickerText: srgb(0x18181c),
+    colorPickerBorder: srgb(0x44444c),
+    colorPickerError: srgb(0xb42318),
+    colorPickerFocus: srgb(0x4338ca),
+    colorPickerThumbLight: srgb(0xffffff),
+    colorPickerThumbDark: srgb(0x0e0e11),
     datePickerBackground: srgb(0xffffff),
     datePickerHeading: srgb(0x18181c),
     datePickerWeekday: srgb(0x44444c),
@@ -3128,6 +3191,13 @@ private let defaultThemeDarkMoreColors = ColorTokens(
     chipSelectedText: srgb(0xf5f5f7),
     chipDisabledBackground: srgb(0x2c2c33),
     chipDisabledText: srgb(0x84848f),
+    colorPickerSurface: srgb(0x222228),
+    colorPickerText: srgb(0xf5f5f7),
+    colorPickerBorder: srgb(0xc9c9d1),
+    colorPickerError: srgb(0xf97066),
+    colorPickerFocus: srgb(0xa5b4fc),
+    colorPickerThumbLight: srgb(0xffffff),
+    colorPickerThumbDark: srgb(0x0e0e11),
     datePickerBackground: srgb(0x222228),
     datePickerHeading: srgb(0xf5f5f7),
     datePickerWeekday: srgb(0xe2e2e8),

@@ -25,6 +25,7 @@ const COMPONENT_COLORS: &[&str] = &[
     "carousel-",
     "checkbox-",
     "chip-",
+    "color-",
     "date-picker-",
     "dialog-",
     "empty-state-",

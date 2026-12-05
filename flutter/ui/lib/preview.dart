@@ -24,6 +24,7 @@ const previewSections = <(String, String, List<String>)>[
       'Slider',
       'ProgressBar',
       'Rating',
+      'ColorPicker',
       'Carousel',
       'ProgressRing',
       'Select',

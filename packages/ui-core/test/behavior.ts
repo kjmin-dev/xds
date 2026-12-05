@@ -3,6 +3,7 @@ import { describeAccordion } from "./behavior/accordion.ts";
 import { describeBreadcrumb } from "./behavior/breadcrumb.ts";
 import { describeCarousel } from "./behavior/carousel.ts";
 import { describeCheckboxGroup } from "./behavior/checkbox-group.ts";
+import { describeColorPicker } from "./behavior/color-picker.ts";
 import { describeCombobox } from "./behavior/combobox.ts";
 // How the interactive components behave, checked the way a person meets them: through roles,
 // accessible names, ARIA state, the keyboard and the pointer. Nothing here knows which
@@ -62,6 +63,7 @@ export function describeBehavior(mount: Mount) {
   describeBreadcrumb(mount);
   describeCarousel(mount);
   describeCheckboxGroup(mount);
+  describeColorPicker(mount);
   describeCombobox(mount);
   describeControlledValues(mount);
   describeCustomVariants(mount);

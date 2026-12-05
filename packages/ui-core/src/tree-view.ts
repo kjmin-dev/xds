@@ -20,7 +20,9 @@ export type TreeViewBaseProps = {
   multiple?: boolean;
 };
 
-export function treeCollection(nodes: readonly TreeNode[]) {
+export function treeCollection(
+  nodes: readonly TreeNode[],
+): NonNullable<tree.Props<TreeNode>["collection"]> {
   return tree.collection<TreeNode>({
     rootNode: { id: "", label: "", children: nodes },
     nodeToValue: (node) => node.id,

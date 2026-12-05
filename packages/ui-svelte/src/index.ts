@@ -37,6 +37,7 @@ export {
   isCustomButtonVariant,
 } from "./Button.svelte";
 export { default as Card, type CardProps } from "./Card.svelte";
+export { default as Carousel, type CarouselProps } from "./Carousel.svelte";
 export { default as Checkbox, type CheckboxProps } from "./Checkbox.svelte";
 export {
   default as CheckboxGroup,
@@ -79,6 +80,7 @@ export {
   type ProgressRingSize,
 } from "./ProgressRing.svelte";
 export { default as RadioGroup, type RadioGroupProps, type RadioOption } from "./RadioGroup.svelte";
+export { default as Rating, type RatingProps } from "./Rating.svelte";
 export { default as SearchField, type SearchFieldProps } from "./SearchField.svelte";
 export { default as SectionHeader, type SectionHeaderProps } from "./SectionHeader.svelte";
 export { default as SegmentedControl, type SegmentedControlProps } from "./SegmentedControl.svelte";

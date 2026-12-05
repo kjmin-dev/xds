@@ -157,6 +157,10 @@ public struct ColorTokens: Sendable, Equatable {
     public let cardBackgroundPressed: Color
     /// Drawn thick around a selected card, so the selection shows in the form and not in the color alone.
     public let cardBorderSelected: Color
+    public let carouselActive: Color
+    public let carouselInactive: Color
+    public let carouselBackground: Color
+    public let carouselText: Color
     public let checkboxBorder: Color
     public let checkboxBackgroundChecked: Color
     public let checkboxMark: Color
@@ -277,6 +281,10 @@ public struct ColorTokens: Sendable, Equatable {
     public let radioDot: Color
     public let radioDisabledBackground: Color
     public let radioDisabledDot: Color
+    public let ratingFilled: Color
+    public let ratingEmpty: Color
+    public let ratingHover: Color
+    public let ratingDisabled: Color
     public let segmentedTrack: Color
     public let segmentedText: Color
     public let segmentedSelectedBackground: Color
@@ -467,6 +475,10 @@ public struct ColorTokens: Sendable, Equatable {
         cardBackgroundHover: Color,
         cardBackgroundPressed: Color,
         cardBorderSelected: Color,
+        carouselActive: Color,
+        carouselInactive: Color,
+        carouselBackground: Color,
+        carouselText: Color,
         checkboxBorder: Color,
         checkboxBackgroundChecked: Color,
         checkboxMark: Color,
@@ -550,6 +562,10 @@ public struct ColorTokens: Sendable, Equatable {
         radioDot: Color,
         radioDisabledBackground: Color,
         radioDisabledDot: Color,
+        ratingFilled: Color,
+        ratingEmpty: Color,
+        ratingHover: Color,
+        ratingDisabled: Color,
         segmentedTrack: Color,
         segmentedText: Color,
         segmentedSelectedBackground: Color,
@@ -718,6 +734,10 @@ public struct ColorTokens: Sendable, Equatable {
         self.cardBackgroundHover = cardBackgroundHover
         self.cardBackgroundPressed = cardBackgroundPressed
         self.cardBorderSelected = cardBorderSelected
+        self.carouselActive = carouselActive
+        self.carouselInactive = carouselInactive
+        self.carouselBackground = carouselBackground
+        self.carouselText = carouselText
         self.checkboxBorder = checkboxBorder
         self.checkboxBackgroundChecked = checkboxBackgroundChecked
         self.checkboxMark = checkboxMark
@@ -801,6 +821,10 @@ public struct ColorTokens: Sendable, Equatable {
         self.radioDot = radioDot
         self.radioDisabledBackground = radioDisabledBackground
         self.radioDisabledDot = radioDisabledDot
+        self.ratingFilled = ratingFilled
+        self.ratingEmpty = ratingEmpty
+        self.ratingHover = ratingHover
+        self.ratingDisabled = ratingDisabled
         self.segmentedTrack = segmentedTrack
         self.segmentedText = segmentedText
         self.segmentedSelectedBackground = segmentedSelectedBackground
@@ -973,6 +997,10 @@ public struct ColorTokens: Sendable, Equatable {
         case .cardBackgroundHover: cardBackgroundHover
         case .cardBackgroundPressed: cardBackgroundPressed
         case .cardBorderSelected: cardBorderSelected
+        case .carouselActive: carouselActive
+        case .carouselInactive: carouselInactive
+        case .carouselBackground: carouselBackground
+        case .carouselText: carouselText
         case .checkboxBorder: checkboxBorder
         case .checkboxBackgroundChecked: checkboxBackgroundChecked
         case .checkboxMark: checkboxMark
@@ -1056,6 +1084,10 @@ public struct ColorTokens: Sendable, Equatable {
         case .radioDot: radioDot
         case .radioDisabledBackground: radioDisabledBackground
         case .radioDisabledDot: radioDisabledDot
+        case .ratingFilled: ratingFilled
+        case .ratingEmpty: ratingEmpty
+        case .ratingHover: ratingHover
+        case .ratingDisabled: ratingDisabled
         case .segmentedTrack: segmentedTrack
         case .segmentedText: segmentedText
         case .segmentedSelectedBackground: segmentedSelectedBackground
@@ -1229,6 +1261,10 @@ public struct ColorTokens: Sendable, Equatable {
             ("card-background-hover", cardBackgroundHover),
             ("card-background-pressed", cardBackgroundPressed),
             ("card-border-selected", cardBorderSelected),
+            ("carousel-active", carouselActive),
+            ("carousel-inactive", carouselInactive),
+            ("carousel-background", carouselBackground),
+            ("carousel-text", carouselText),
             ("checkbox-border", checkboxBorder),
             ("checkbox-background-checked", checkboxBackgroundChecked),
             ("checkbox-mark", checkboxMark),
@@ -1312,6 +1348,10 @@ public struct ColorTokens: Sendable, Equatable {
             ("radio-dot", radioDot),
             ("radio-disabled-background", radioDisabledBackground),
             ("radio-disabled-dot", radioDisabledDot),
+            ("rating-filled", ratingFilled),
+            ("rating-empty", ratingEmpty),
+            ("rating-hover", ratingHover),
+            ("rating-disabled", ratingDisabled),
             ("segmented-track", segmentedTrack),
             ("segmented-text", segmentedText),
             ("segmented-selected-background", segmentedSelectedBackground),
@@ -1485,6 +1525,10 @@ public enum ColorToken: String, Sendable, Hashable, CaseIterable {
     case cardBackgroundHover = "card.background-hover"
     case cardBackgroundPressed = "card.background-pressed"
     case cardBorderSelected = "card.border-selected"
+    case carouselActive = "carousel.active"
+    case carouselInactive = "carousel.inactive"
+    case carouselBackground = "carousel.background"
+    case carouselText = "carousel.text"
     case checkboxBorder = "checkbox.border"
     case checkboxBackgroundChecked = "checkbox.background-checked"
     case checkboxMark = "checkbox.mark"
@@ -1568,6 +1612,10 @@ public enum ColorToken: String, Sendable, Hashable, CaseIterable {
     case radioDot = "radio.dot"
     case radioDisabledBackground = "radio.disabled-background"
     case radioDisabledDot = "radio.disabled-dot"
+    case ratingFilled = "rating.filled"
+    case ratingEmpty = "rating.empty"
+    case ratingHover = "rating.hover"
+    case ratingDisabled = "rating.disabled"
     case segmentedTrack = "segmented.track"
     case segmentedText = "segmented.text"
     case segmentedSelectedBackground = "segmented.selected-background"
@@ -2277,6 +2325,10 @@ private let defaultThemeLightColors = ColorTokens(
     cardBackgroundHover: srgb(0xececf0),
     cardBackgroundPressed: srgb(0xe2e2e8),
     cardBorderSelected: srgb(0x4f46e5),
+    carouselActive: srgb(0x4f46e5),
+    carouselInactive: srgb(0x84848f),
+    carouselBackground: srgb(0xf5f5f7),
+    carouselText: srgb(0x18181c),
     checkboxBorder: srgb(0x84848f),
     checkboxBackgroundChecked: srgb(0x4f46e5),
     checkboxMark: srgb(0xffffff),
@@ -2360,6 +2412,10 @@ private let defaultThemeLightColors = ColorTokens(
     radioDot: srgb(0x4f46e5),
     radioDisabledBackground: srgb(0xececf0),
     radioDisabledDot: srgb(0xa9a9b4),
+    ratingFilled: srgb(0x4f46e5),
+    ratingEmpty: srgb(0x5c5c66),
+    ratingHover: srgb(0x18181c),
+    ratingDisabled: srgb(0x5c5c66),
     segmentedTrack: srgb(0xececf0),
     segmentedText: srgb(0x5c5c66),
     segmentedSelectedBackground: srgb(0xffffff),
@@ -2530,6 +2586,10 @@ private let defaultThemeDarkColors = ColorTokens(
     cardBackgroundHover: srgb(0x222228),
     cardBackgroundPressed: srgb(0x2c2c33),
     cardBorderSelected: srgb(0x5b5ef0),
+    carouselActive: srgb(0x5b5ef0),
+    carouselInactive: srgb(0x84848f),
+    carouselBackground: srgb(0x0e0e11),
+    carouselText: srgb(0xf5f5f7),
     checkboxBorder: srgb(0x84848f),
     checkboxBackgroundChecked: srgb(0x5b5ef0),
     checkboxMark: srgb(0xffffff),
@@ -2613,6 +2673,10 @@ private let defaultThemeDarkColors = ColorTokens(
     radioDot: srgb(0x5b5ef0),
     radioDisabledBackground: srgb(0x2c2c33),
     radioDisabledDot: srgb(0x5c5c66),
+    ratingFilled: srgb(0x5b5ef0),
+    ratingEmpty: srgb(0xa9a9b4),
+    ratingHover: srgb(0xf5f5f7),
+    ratingDisabled: srgb(0xa9a9b4),
     segmentedTrack: srgb(0x2c2c33),
     segmentedText: srgb(0xa9a9b4),
     segmentedSelectedBackground: srgb(0x222228),
@@ -2783,6 +2847,10 @@ private let defaultThemeLightMoreColors = ColorTokens(
     cardBackgroundHover: srgb(0xececf0),
     cardBackgroundPressed: srgb(0xe2e2e8),
     cardBorderSelected: srgb(0x4338ca),
+    carouselActive: srgb(0x4338ca),
+    carouselInactive: srgb(0x44444c),
+    carouselBackground: srgb(0xf5f5f7),
+    carouselText: srgb(0x18181c),
     checkboxBorder: srgb(0x44444c),
     checkboxBackgroundChecked: srgb(0x4338ca),
     checkboxMark: srgb(0xffffff),
@@ -2866,6 +2934,10 @@ private let defaultThemeLightMoreColors = ColorTokens(
     radioDot: srgb(0x4338ca),
     radioDisabledBackground: srgb(0xececf0),
     radioDisabledDot: srgb(0x84848f),
+    ratingFilled: srgb(0x4338ca),
+    ratingEmpty: srgb(0x44444c),
+    ratingHover: srgb(0x18181c),
+    ratingDisabled: srgb(0x44444c),
     segmentedTrack: srgb(0xececf0),
     segmentedText: srgb(0x44444c),
     segmentedSelectedBackground: srgb(0xffffff),
@@ -3036,6 +3108,10 @@ private let defaultThemeDarkMoreColors = ColorTokens(
     cardBackgroundHover: srgb(0x222228),
     cardBackgroundPressed: srgb(0x2c2c33),
     cardBorderSelected: srgb(0x5b5ef0),
+    carouselActive: srgb(0x5b5ef0),
+    carouselInactive: srgb(0xc9c9d1),
+    carouselBackground: srgb(0x0e0e11),
+    carouselText: srgb(0xf5f5f7),
     checkboxBorder: srgb(0xc9c9d1),
     checkboxBackgroundChecked: srgb(0x5b5ef0),
     checkboxMark: srgb(0xffffff),
@@ -3119,6 +3195,10 @@ private let defaultThemeDarkMoreColors = ColorTokens(
     radioDot: srgb(0x5b5ef0),
     radioDisabledBackground: srgb(0x2c2c33),
     radioDisabledDot: srgb(0x84848f),
+    ratingFilled: srgb(0x5b5ef0),
+    ratingEmpty: srgb(0xe2e2e8),
+    ratingHover: srgb(0xf5f5f7),
+    ratingDisabled: srgb(0xe2e2e8),
     segmentedTrack: srgb(0x2c2c33),
     segmentedText: srgb(0xe2e2e8),
     segmentedSelectedBackground: srgb(0x222228),

@@ -36,6 +36,7 @@ import { BadgesSection } from "../src/design/BadgesSection.tsx";
 import { BannersSection } from "../src/design/BannersSection.tsx";
 import { ButtonsSection } from "../src/design/ButtonsSection.tsx";
 import { CardSection } from "../src/design/CardSection.tsx";
+import { CarouselSection } from "../src/design/CarouselSection.tsx";
 import { CheckboxGroupSection } from "../src/design/CheckboxGroupSection.tsx";
 import { ChipsSection } from "../src/design/ChipsSection.tsx";
 import { ColorsSection } from "../src/design/ColorsSection.tsx";
@@ -54,6 +55,7 @@ import { NavigationSection } from "../src/design/NavigationSection.tsx";
 import { NumberFieldSection } from "../src/design/NumberFieldSection.tsx";
 import { PinInputSection } from "../src/design/PinInputSection.tsx";
 import { ProgressRingSection } from "../src/design/ProgressRingSection.tsx";
+import { RatingSection } from "../src/design/RatingSection.tsx";
 import { SelectionSection } from "../src/design/SelectionSection.tsx";
 import { SizesSection } from "../src/design/SizesSection.tsx";
 import { SkeletonSection } from "../src/design/SkeletonSection.tsx";
@@ -132,6 +134,8 @@ function Design() {
     <TabsSection key="tabs" />,
     <BadgesSection key="badges" />,
     <BannersSection key="banners" />,
+    <RatingSection key="rating" />,
+    <CarouselSection key="carousel" />,
     <ProgressRingSection key="progress-ring" />,
     <CardSection key="card" />,
     <MediaSection key="media" />,

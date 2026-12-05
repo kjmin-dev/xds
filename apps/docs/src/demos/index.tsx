@@ -11,6 +11,7 @@ import { BannerDemo } from "./BannerDemo.tsx";
 import { BreadcrumbDemo } from "./BreadcrumbDemo.tsx";
 import { ButtonDemo } from "./ButtonDemo.tsx";
 import { CardDemo } from "./CardDemo.tsx";
+import { CarouselDemo } from "./CarouselDemo.tsx";
 import { CheckboxDemo } from "./CheckboxDemo.tsx";
 import { CheckboxGroupDemo } from "./CheckboxGroupDemo.tsx";
 import { ChipBarDemo } from "./ChipBarDemo.tsx";
@@ -39,6 +40,7 @@ import { PopoverDemo } from "./PopoverDemo.tsx";
 import { ProgressBarDemo } from "./ProgressBarDemo.tsx";
 import { ProgressRingDemo } from "./ProgressRingDemo.tsx";
 import { RadioGroupDemo } from "./RadioGroupDemo.tsx";
+import { RatingDemo } from "./RatingDemo.tsx";
 import { SearchFieldDemo } from "./SearchFieldDemo.tsx";
 import { SectionHeaderDemo } from "./SectionHeaderDemo.tsx";
 import { SegmentedControlDemo } from "./SegmentedControlDemo.tsx";
@@ -74,6 +76,7 @@ const DEMOS = {
   breadcrumb: BreadcrumbDemo,
   button: ButtonDemo,
   card: CardDemo,
+  carousel: CarouselDemo,
   checkbox: CheckboxDemo,
   "checkbox-group": CheckboxGroupDemo,
   chip: ChipDemo,
@@ -102,6 +105,7 @@ const DEMOS = {
   "progress-bar": ProgressBarDemo,
   "progress-ring": ProgressRingDemo,
   "radio-group": RadioGroupDemo,
+  rating: RatingDemo,
   "search-field": SearchFieldDemo,
   "section-header": SectionHeaderDemo,
   "segmented-control": SegmentedControlDemo,

@@ -391,3 +391,18 @@ export {
   type TreeViewBaseProps,
 } from "./tree-view.ts";
 export { splitterOptions, type SplitterBaseProps, type SplitterPanel } from "./splitter.ts";
+
+export {
+  type RatingSize,
+  type RatingBaseProps,
+  ratingOptions,
+  ratingAtClick,
+  ratingValue,
+} from "./rating.ts";
+export {
+  type CarouselItem,
+  type CarouselBaseProps,
+  carouselIndex,
+  carouselOptions,
+  carouselMachine,
+} from "./carousel.ts";

@@ -203,6 +203,9 @@ catalogs:
     '@zag-js/aria-hidden':
       specifier: 2.0.0-next.4
       version: 2.0.0-next.4
+    '@zag-js/carousel':
+      specifier: 2.0.0-next.4
+      version: 2.0.0-next.4
     '@zag-js/combobox':
       specifier: 2.0.0-next.4
       version: 2.0.0-next.4
@@ -233,10 +236,16 @@ catalogs:
     '@zag-js/progress':
       specifier: 2.0.0-next.4
       version: 2.0.0-next.4
+    '@zag-js/rating-group':
+      specifier: 2.0.0-next.4
+      version: 2.0.0-next.4
     '@zag-js/react':
       specifier: 2.0.0-next.4
       version: 2.0.0-next.4
     '@zag-js/remove-scroll':
+      specifier: 2.0.0-next.4
+      version: 2.0.0-next.4
+    '@zag-js/scroll-snap':
       specifier: 2.0.0-next.4
       version: 2.0.0-next.4
     '@zag-js/select':
@@ -835,6 +844,9 @@ importers:
       '@zag-js/aria-hidden':
         specifier: 'catalog:'
         version: 2.0.0-next.4
+      '@zag-js/carousel':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/combobox':
         specifier: 'catalog:'
         version: 2.0.0-next.4
@@ -865,10 +877,16 @@ importers:
       '@zag-js/progress':
         specifier: 'catalog:'
         version: 2.0.0-next.4
+      '@zag-js/rating-group':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/react':
         specifier: 'catalog:'
         version: 2.0.0-next.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@zag-js/remove-scroll':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
+      '@zag-js/scroll-snap':
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/select':
@@ -953,6 +971,9 @@ importers:
       '@internationalized/date':
         specifier: 'catalog:'
         version: 3.12.4
+      '@zag-js/carousel':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/date-picker':
         specifier: 'catalog:'
         version: 2.0.0-next.4(@internationalized/date@3.12.4)
@@ -966,6 +987,12 @@ importers:
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/progress':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
+      '@zag-js/rating-group':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
+      '@zag-js/scroll-snap':
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/splitter':
@@ -1060,6 +1087,9 @@ importers:
       '@zag-js/aria-hidden':
         specifier: 'catalog:'
         version: 2.0.0-next.4
+      '@zag-js/carousel':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/combobox':
         specifier: 'catalog:'
         version: 2.0.0-next.4
@@ -1090,7 +1120,13 @@ importers:
       '@zag-js/progress':
         specifier: 'catalog:'
         version: 2.0.0-next.4
+      '@zag-js/rating-group':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/remove-scroll':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
+      '@zag-js/scroll-snap':
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/select':
@@ -1169,6 +1205,9 @@ importers:
       '@zag-js/aria-hidden':
         specifier: 'catalog:'
         version: 2.0.0-next.4
+      '@zag-js/carousel':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/combobox':
         specifier: 'catalog:'
         version: 2.0.0-next.4
@@ -1199,7 +1238,13 @@ importers:
       '@zag-js/progress':
         specifier: 'catalog:'
         version: 2.0.0-next.4
+      '@zag-js/rating-group':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/remove-scroll':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
+      '@zag-js/scroll-snap':
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/select':
@@ -1278,6 +1323,9 @@ importers:
       '@zag-js/aria-hidden':
         specifier: 'catalog:'
         version: 2.0.0-next.4
+      '@zag-js/carousel':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/combobox':
         specifier: 'catalog:'
         version: 2.0.0-next.4
@@ -1308,7 +1356,13 @@ importers:
       '@zag-js/progress':
         specifier: 'catalog:'
         version: 2.0.0-next.4
+      '@zag-js/rating-group':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/remove-scroll':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
+      '@zag-js/scroll-snap':
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/select':
@@ -4387,6 +4441,9 @@ packages:
   '@zag-js/aria-hidden@2.0.0-next.4':
     resolution: {integrity: sha512-raFCRU3ovh+oTJJ1JLViCzXqwrXl4MBzaXDg2ZMfJHYPQq/xj9TPiEmX50Sa55DY5u5a22V0ZQCQoMIGRnpgAw==}
 
+  '@zag-js/carousel@2.0.0-next.4':
+    resolution: {integrity: sha512-70ppu6FATB4wd7XvdkiM2HhiLQxM1I5t0Ey+Gu4hjH5YE5lE2c/4h9hmVh3NB9c+xDy/4QpzDvRCXUaCHVN8mw==}
+
   '@zag-js/collection@2.0.0-next.4':
     resolution: {integrity: sha512-RuXNwK9m9sHBYXF++mtmYIlsjIJlCbz6gSLKkUXzATLVI7aXlzeRH5RmXFfjYW+fUfFmUWrLkh+Y3qA1mY5F+w==}
 
@@ -4457,6 +4514,9 @@ packages:
   '@zag-js/progress@2.0.0-next.4':
     resolution: {integrity: sha512-5etSXIlLl9h9tneUcIhyvhzYb7O94ZpFXhFdKASn3iHmNrIOWw7RytUlKaeUGiT6mJrcrh7vxyNRHOc1UzCPkA==}
 
+  '@zag-js/rating-group@2.0.0-next.4':
+    resolution: {integrity: sha512-WzYaciQR8QWYyKAAtJfFMx7DjSKoypHvtRmtOuBT/PTB281oj6Hs9AFbrq8Gu1xz/NgAcRJuA+fmtv/yWZsA3w==}
+
   '@zag-js/react@2.0.0-next.4':
     resolution: {integrity: sha512-PbQf3GkTwVLDQ+8I4N9sj5onxkfOYPgyXjWt60s8mKJZJDGv8pEhsYCxmV1E9kpxm6V23kgJCWIDfT7P0Pg7iA==}
     peerDependencies:
@@ -4471,6 +4531,9 @@ packages:
 
   '@zag-js/safe-area@2.0.0-next.4':
     resolution: {integrity: sha512-Rjcza+/NJ6FV5g0jW/K8HBQ2EN9yy1PsmUGoDBPAg2Ha4HG2DhcohdudsxTTwfJA0S5zLztQXUxsE1fROz748w==}
+
+  '@zag-js/scroll-snap@2.0.0-next.4':
+    resolution: {integrity: sha512-k381KE7axurR8QhfFXQuEfBzxL3WEgbxfQmgY96kp0Pf407boJBNAynTpoFx3JUl/EGk8kGYmp+lzv0/eecSlw==}
 
   '@zag-js/select@2.0.0-next.4':
     resolution: {integrity: sha512-Bn8FqPS7Hyt5N37GkwFw+5JZ2ZQXF2cpaEN2TwSQyD9CJGA3rwGLMTzBBMWmMvPSGIpe/AHGP3ESBJmwex5iWg==}
@@ -10947,6 +11010,15 @@ snapshots:
     dependencies:
       '@zag-js/dom-query': 2.0.0-next.4
 
+  '@zag-js/carousel@2.0.0-next.4':
+    dependencies:
+      '@zag-js/anatomy': 2.0.0-next.4
+      '@zag-js/core': 2.0.0-next.4
+      '@zag-js/dom-query': 2.0.0-next.4
+      '@zag-js/scroll-snap': 2.0.0-next.4
+      '@zag-js/types': 2.0.0-next.4
+      '@zag-js/utils': 2.0.0-next.4
+
   '@zag-js/collection@2.0.0-next.4':
     dependencies:
       '@zag-js/utils': 2.0.0-next.4
@@ -11111,6 +11183,14 @@ snapshots:
       '@zag-js/types': 2.0.0-next.4
       '@zag-js/utils': 2.0.0-next.4
 
+  '@zag-js/rating-group@2.0.0-next.4':
+    dependencies:
+      '@zag-js/anatomy': 2.0.0-next.4
+      '@zag-js/core': 2.0.0-next.4
+      '@zag-js/dom-query': 2.0.0-next.4
+      '@zag-js/types': 2.0.0-next.4
+      '@zag-js/utils': 2.0.0-next.4
+
   '@zag-js/react@2.0.0-next.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
       '@zag-js/core': 2.0.0-next.4
@@ -11126,6 +11206,10 @@ snapshots:
       '@zag-js/dom-query': 2.0.0-next.4
 
   '@zag-js/safe-area@2.0.0-next.4':
+    dependencies:
+      '@zag-js/dom-query': 2.0.0-next.4
+
+  '@zag-js/scroll-snap@2.0.0-next.4':
     dependencies:
       '@zag-js/dom-query': 2.0.0-next.4
 

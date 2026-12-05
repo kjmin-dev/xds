@@ -1224,6 +1224,147 @@
       ]
     },
     {
+      "name": "Carousel",
+      "purpose": "A sequence of slides with previous and next controls.",
+      "options": {
+        "fields": [
+          "items",
+          "label",
+          "index"
+        ],
+        "flags": [
+          "loop",
+          "showControls",
+          "showIndicators"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "items": {
+            "type": "CarouselItem[]",
+            "required": true
+          },
+          "index": {
+            "type": "number"
+          },
+          "defaultIndex": {
+            "type": "number"
+          },
+          "loop": {
+            "type": "boolean",
+            "names": {
+              "desktop-gpui": "looping"
+            }
+          },
+          "showControls": {
+            "type": "boolean"
+          },
+          "showIndicators": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onIndexChange": {
+            "type": "(index: number) => void",
+            "names": {
+              "dart-flutter": "onIndexChanged"
+            }
+          }
+        }
+      },
+      "states": [],
+      "accessibility": "Each slide has an accessible name. The navigation controls and indicators expose the current slide and support keyboard navigation.",
+      "tokens": [
+        "size.target-min",
+        "color.carousel"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Carousel.tsx",
+          "symbol": "Carousel"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Carousel.tsx",
+          "symbol": "Carousel"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Carousel.vue",
+          "symbol": "Carousel"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Carousel.svelte",
+          "symbol": "Carousel"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/carousel.rs",
+          "symbol": "Carousel"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Carousel.tsx",
+          "symbol": "Carousel"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Carousel.kt",
+          "symbol": "Carousel"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/carousel.dart",
+          "symbol": "Carousel"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Carousel.swift",
+          "symbol": "AcmeCarousel"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "index": {
+            "type": "number"
+          },
+          "items": {
+            "type": "list",
+            "required": true,
+            "item": {
+              "id": {
+                "type": "key",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "required": true
+              },
+              "content": {
+                "type": "child",
+                "required": true
+              }
+            }
+          }
+        },
+        "value": "index"
+      },
+      "differences": [
+        {
+          "option": "defaultIndex",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Web forms and uncontrolled initialization use this option."
+        }
+      ]
+    },
+    {
       "name": "Checkbox",
       "purpose": "A choice that is applied later, with the form it belongs to.",
       "options": {
@@ -5358,6 +5499,150 @@
       ]
     },
     {
+      "name": "Rating",
+      "purpose": "An adjustable star rating with optional half steps.",
+      "options": {
+        "fields": [
+          "label",
+          "max",
+          "value"
+        ],
+        "flags": [
+          "allowHalf",
+          "readOnly",
+          "disabled"
+        ],
+        "size": [
+          "sm",
+          "md",
+          "lg"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "number"
+          },
+          "defaultValue": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "allowHalf": {
+            "type": "boolean"
+          },
+          "size": {
+            "type": "enum",
+            "names": {
+              "desktop-gpui": "control_size"
+            }
+          },
+          "readOnly": {
+            "type": "boolean"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(value: number) => void"
+          }
+        }
+      },
+      "states": [],
+      "accessibility": "Announces the current rating and maximum. Keyboard and assistive actions adjust the value by one star or half a star.",
+      "tokens": [
+        "color.rating",
+        "size.target-min"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Rating.tsx",
+          "symbol": "Rating"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Rating.tsx",
+          "symbol": "Rating"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Rating.vue",
+          "symbol": "Rating"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Rating.svelte",
+          "symbol": "Rating"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/rating.rs",
+          "symbol": "Rating"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Rating.tsx",
+          "symbol": "Rating"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Rating.kt",
+          "symbol": "Rating"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/rating.dart",
+          "symbol": "Rating"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Rating.swift",
+          "symbol": "AcmeRating"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "max": {
+            "type": "number"
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "value": "value"
+      },
+      "differences": [
+        {
+          "option": "defaultValue",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Web forms and uncontrolled initialization use this option."
+        },
+        {
+          "option": "name",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Web forms and uncontrolled initialization use this option."
+        }
+      ]
+    },
+    {
       "name": "SearchField",
       "purpose": "A text field for a query, with a search mark and a control that clears it.",
       "options": {
@@ -9109,6 +9394,12 @@
         "Pagination"
       ]
     },
+    "nextSlide": {
+      "default": "Next slide",
+      "components": [
+        "Carousel"
+      ]
+    },
     "noMatches": {
       "default": "No matches",
       "components": [
@@ -9138,6 +9429,12 @@
       "default": "Previous page",
       "components": [
         "Pagination"
+      ]
+    },
+    "previousSlide": {
+      "default": "Previous slide",
+      "components": [
+        "Carousel"
       ]
     },
     "removeItem": {

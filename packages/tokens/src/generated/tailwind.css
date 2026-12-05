@@ -110,6 +110,10 @@
   --color-acme-card-background-hover: var(--acme-color-card-background-hover);
   --color-acme-card-background-pressed: var(--acme-color-card-background-pressed);
   --color-acme-card-border-selected: var(--acme-color-card-border-selected);
+  --color-acme-carousel-active: var(--acme-color-carousel-active);
+  --color-acme-carousel-inactive: var(--acme-color-carousel-inactive);
+  --color-acme-carousel-background: var(--acme-color-carousel-background);
+  --color-acme-carousel-text: var(--acme-color-carousel-text);
   --color-acme-checkbox-border: var(--acme-color-checkbox-border);
   --color-acme-checkbox-background-checked: var(--acme-color-checkbox-background-checked);
   --color-acme-checkbox-mark: var(--acme-color-checkbox-mark);
@@ -193,6 +197,10 @@
   --color-acme-radio-dot: var(--acme-color-radio-dot);
   --color-acme-radio-disabled-background: var(--acme-color-radio-disabled-background);
   --color-acme-radio-disabled-dot: var(--acme-color-radio-disabled-dot);
+  --color-acme-rating-filled: var(--acme-color-rating-filled);
+  --color-acme-rating-empty: var(--acme-color-rating-empty);
+  --color-acme-rating-hover: var(--acme-color-rating-hover);
+  --color-acme-rating-disabled: var(--acme-color-rating-disabled);
   --color-acme-segmented-track: var(--acme-color-segmented-track);
   --color-acme-segmented-text: var(--acme-color-segmented-text);
   --color-acme-segmented-selected-background: var(--acme-color-segmented-selected-background);

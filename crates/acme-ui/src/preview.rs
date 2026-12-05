@@ -41,6 +41,7 @@ mod badges;
 mod banners;
 mod buttons;
 mod card;
+mod carousel;
 mod checkbox_group;
 mod chips;
 mod colors;
@@ -60,6 +61,7 @@ mod number_field;
 mod pictures;
 mod pin_input;
 mod progress_ring;
+mod rating;
 mod selection;
 mod sidebar;
 mod skeleton;
@@ -453,6 +455,8 @@ impl Render for DesignPreview {
             .child(pin_input::render(this, look, cx))
             .child(file_upload::render(this, look, cx))
             .child(steps::render(this, look, cx))
+            .child(rating::render(look))
+            .child(carousel::render(look))
             .child(progress_ring::render(look))
             .child(drawer::render(this, look, cx))
             .child(selection::render(this, look, cx))

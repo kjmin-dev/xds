@@ -4,6 +4,7 @@ import SwiftUI
 public enum DesignPreviewSection: String, Sendable, Hashable, CaseIterable, Identifiable {
     // keep-sorted start
     case buttons
+    case carousel
     case checkboxGroup = "checkbox-group"
     case colors
     case containers
@@ -18,6 +19,7 @@ public enum DesignPreviewSection: String, Sendable, Hashable, CaseIterable, Iden
     case overlays
     case pinInput = "pin-input"
     case progressRing = "progress-ring"
+    case rating
     case sizes
     case steps = "steps"
     case toggleGroup = "toggle-group"
@@ -130,6 +132,8 @@ public struct DesignPreview: View {
                 FieldsSection()
                 FileUploadSection()
                 FeedbackSection()
+                RatingSection()
+                CarouselSection()
                 ProgressRingSection()
                 ContainersSection()
                 NavigationSection()
@@ -159,6 +163,8 @@ public struct DesignPreview: View {
         case .fields: FieldsSection()
         case .fileUpload: FileUploadSection()
         case .feedback: FeedbackSection()
+        case .rating: RatingSection()
+        case .carousel: CarouselSection()
         case .progressRing: ProgressRingSection()
         case .containers: ContainersSection()
         case .navigation: NavigationSection()

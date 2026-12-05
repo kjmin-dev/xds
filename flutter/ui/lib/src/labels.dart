@@ -25,11 +25,13 @@ final class ComponentLabels {
     this.increment,
     this.nextMonth,
     this.nextPage,
+    this.nextSlide,
     this.noMatches,
     this.pagination,
     this.pinDigit,
     this.previousMonth,
     this.previousPage,
+    this.previousSlide,
     this.removeItem,
     this.resizePane,
     this.sortedAscending,
@@ -55,11 +57,13 @@ final class ComponentLabels {
   final String? increment;
   final String? nextMonth;
   final String? nextPage;
+  final String? nextSlide;
   final String? noMatches;
   final String? pagination;
   final String? pinDigit;
   final String? previousMonth;
   final String? previousPage;
+  final String? previousSlide;
   final String? removeItem;
   final String? resizePane;
   final String? sortedAscending;
@@ -85,11 +89,13 @@ final class ComponentLabels {
     increment,
     nextMonth,
     nextPage,
+    nextSlide,
     noMatches,
     pagination,
     pinDigit,
     previousMonth,
     previousPage,
+    previousSlide,
     removeItem,
     resizePane,
     sortedAscending,
@@ -116,11 +122,13 @@ final class ComponentLabels {
     String? increment,
     String? nextMonth,
     String? nextPage,
+    String? nextSlide,
     String? noMatches,
     String? pagination,
     String? pinDigit,
     String? previousMonth,
     String? previousPage,
+    String? previousSlide,
     String? removeItem,
     String? resizePane,
     String? sortedAscending,
@@ -145,11 +153,13 @@ final class ComponentLabels {
     increment: increment ?? this.increment,
     nextMonth: nextMonth ?? this.nextMonth,
     nextPage: nextPage ?? this.nextPage,
+    nextSlide: nextSlide ?? this.nextSlide,
     noMatches: noMatches ?? this.noMatches,
     pagination: pagination ?? this.pagination,
     pinDigit: pinDigit ?? this.pinDigit,
     previousMonth: previousMonth ?? this.previousMonth,
     previousPage: previousPage ?? this.previousPage,
+    previousSlide: previousSlide ?? this.previousSlide,
     removeItem: removeItem ?? this.removeItem,
     resizePane: resizePane ?? this.resizePane,
     sortedAscending: sortedAscending ?? this.sortedAscending,
@@ -196,11 +206,13 @@ final class BuiltInLabels {
     required this.increment,
     required this.nextMonth,
     required this.nextPage,
+    required this.nextSlide,
     required this.noMatches,
     required this.pagination,
     required this.pinDigit,
     required this.previousMonth,
     required this.previousPage,
+    required this.previousSlide,
     required this.removeItem,
     required this.resizePane,
     required this.sortedAscending,
@@ -227,11 +239,13 @@ final class BuiltInLabels {
     increment: 'Increase',
     nextMonth: 'Next month',
     nextPage: 'Next page',
+    nextSlide: 'Next slide',
     noMatches: 'No matches',
     pagination: 'Pagination',
     pinDigit: 'Digit {index} of {length}',
     previousMonth: 'Previous month',
     previousPage: 'Previous page',
+    previousSlide: 'Previous slide',
     removeItem: 'Remove {name}',
     resizePane: 'Resize pane',
     sortedAscending: 'Sorted ascending',
@@ -257,11 +271,13 @@ final class BuiltInLabels {
   final String increment;
   final String nextMonth;
   final String nextPage;
+  final String nextSlide;
   final String noMatches;
   final String pagination;
   final String pinDigit;
   final String previousMonth;
   final String previousPage;
+  final String previousSlide;
   final String removeItem;
   final String resizePane;
   final String sortedAscending;
@@ -291,11 +307,13 @@ final class BuiltInLabels {
     'increment': increment,
     'nextMonth': nextMonth,
     'nextPage': nextPage,
+    'nextSlide': nextSlide,
     'noMatches': noMatches,
     'pagination': pagination,
     'pinDigit': pinDigit,
     'previousMonth': previousMonth,
     'previousPage': previousPage,
+    'previousSlide': previousSlide,
     'removeItem': removeItem,
     'resizePane': resizePane,
     'sortedAscending': sortedAscending,
@@ -322,11 +340,13 @@ final class BuiltInLabels {
     String? increment,
     String? nextMonth,
     String? nextPage,
+    String? nextSlide,
     String? noMatches,
     String? pagination,
     String? pinDigit,
     String? previousMonth,
     String? previousPage,
+    String? previousSlide,
     String? removeItem,
     String? resizePane,
     String? sortedAscending,
@@ -352,11 +372,13 @@ final class BuiltInLabels {
       increment: increment,
       nextMonth: nextMonth,
       nextPage: nextPage,
+      nextSlide: nextSlide,
       noMatches: noMatches,
       pagination: pagination,
       pinDigit: pinDigit,
       previousMonth: previousMonth,
       previousPage: previousPage,
+      previousSlide: previousSlide,
       removeItem: removeItem,
       resizePane: resizePane,
       sortedAscending: sortedAscending,
@@ -385,11 +407,13 @@ final class BuiltInLabels {
     increment: inner.increment ?? increment,
     nextMonth: inner.nextMonth ?? nextMonth,
     nextPage: inner.nextPage ?? nextPage,
+    nextSlide: inner.nextSlide ?? nextSlide,
     noMatches: inner.noMatches ?? noMatches,
     pagination: inner.pagination ?? pagination,
     pinDigit: inner.pinDigit ?? pinDigit,
     previousMonth: inner.previousMonth ?? previousMonth,
     previousPage: inner.previousPage ?? previousPage,
+    previousSlide: inner.previousSlide ?? previousSlide,
     removeItem: inner.removeItem ?? removeItem,
     resizePane: inner.resizePane ?? resizePane,
     sortedAscending: inner.sortedAscending ?? sortedAscending,

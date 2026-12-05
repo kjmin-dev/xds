@@ -23,6 +23,7 @@ export { default as Banner, type BannerProps, type BannerTone } from "./Banner.v
 export { type BreadcrumbItem, type BreadcrumbProps, default as Breadcrumb } from "./Breadcrumb.vue";
 export { default as Button, type ButtonProps } from "./Button.vue";
 export { default as Card, type CardProps } from "./Card.vue";
+export { default as Carousel, type CarouselProps } from "./Carousel.vue";
 export { default as Checkbox, type CheckboxProps } from "./Checkbox.vue";
 export {
   default as CheckboxGroup,
@@ -65,6 +66,7 @@ export {
   type ProgressRingSize,
 } from "./ProgressRing.vue";
 export { default as RadioGroup, type RadioGroupProps, type RadioOption } from "./RadioGroup.vue";
+export { default as Rating, type RatingProps } from "./Rating.vue";
 export { default as SearchField, type SearchFieldProps } from "./SearchField.vue";
 export { default as SectionHeader, type SectionHeaderProps } from "./SectionHeader.vue";
 export { default as SegmentedControl, type SegmentedControlProps } from "./SegmentedControl.vue";

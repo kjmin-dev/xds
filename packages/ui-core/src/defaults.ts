@@ -5,6 +5,7 @@ import type { ButtonVariantStyle, ControlSize } from "./button.ts";
 import type { IconSize } from "./icon.ts";
 import type { MediaCardLayout } from "./media-card.ts";
 import type { ProgressRingSize } from "./progress-ring.ts";
+import type { RatingSize } from "./rating.ts";
 import type { SkeletonShape } from "./skeleton.ts";
 import type { SpinnerSize } from "./spinner.ts";
 import type { TextTone, TextVariant } from "./text.ts";
@@ -25,6 +26,7 @@ export const DEFAULT_OPTIONS = {
   IconButton: ["variant", "size"],
   MediaCard: ["layout"],
   ProgressRing: ["size"],
+  Rating: ["size"],
   Skeleton: ["shape"],
   Spinner: ["size"],
   Steps: ["layout"],
@@ -48,6 +50,7 @@ export type ComponentDefaults = {
   IconButton?: { variant?: ButtonVariantStyle; size?: ControlSize };
   MediaCard?: { layout?: MediaCardLayout };
   ProgressRing?: { size?: ProgressRingSize };
+  Rating?: { size?: RatingSize };
   Skeleton?: { shape?: SkeletonShape };
   Spinner?: { size?: SpinnerSize };
   Steps?: { layout?: "horizontal" | "vertical" };

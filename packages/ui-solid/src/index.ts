@@ -37,6 +37,7 @@ export {
   isCustomButtonVariant,
 } from "./Button.tsx";
 export { Card, type CardProps } from "./Card.tsx";
+export { Carousel, type CarouselProps } from "./Carousel.tsx";
 export { Checkbox, type CheckboxProps } from "./Checkbox.tsx";
 export { CheckboxGroup, type CheckboxGroupProps, type CheckboxOption } from "./CheckboxGroup.tsx";
 export { Chip, type ChipProps } from "./Chip.tsx";
@@ -67,6 +68,7 @@ export { Popover, type PopoverProps } from "./Popover.tsx";
 export { ProgressBar, type ProgressBarProps } from "./ProgressBar.tsx";
 export { ProgressRing, type ProgressRingProps, type ProgressRingSize } from "./ProgressRing.tsx";
 export { RadioGroup, type RadioGroupProps, type RadioOption } from "./RadioGroup.tsx";
+export { Rating, type RatingProps } from "./Rating.tsx";
 export { SearchField, type SearchFieldProps } from "./SearchField.tsx";
 export { SectionHeader, type SectionHeaderProps } from "./SectionHeader.tsx";
 export { SegmentedControl, type SegmentedControlProps } from "./SegmentedControl.tsx";

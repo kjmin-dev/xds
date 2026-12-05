@@ -10,6 +10,7 @@ import { badges } from "./sections/badges.ts";
 import { banners } from "./sections/banners.ts";
 import { buttons } from "./sections/buttons.ts";
 import { card } from "./sections/card.ts";
+import { carousel } from "./sections/carousel.ts";
 import { checkboxGroup } from "./sections/checkbox-group.ts";
 import { chips } from "./sections/chips.ts";
 import { controls } from "./sections/controls.ts";
@@ -27,6 +28,7 @@ import { navigation } from "./sections/navigation.ts";
 import { numberField } from "./sections/number-field.ts";
 import { pinInput } from "./sections/pin-input.ts";
 import { progressRing } from "./sections/progress-ring.ts";
+import { rating } from "./sections/rating.ts";
 import { selection } from "./sections/selection.ts";
 import { sidebar } from "./sections/sidebar.ts";
 import { skeleton } from "./sections/skeleton.ts";
@@ -76,6 +78,8 @@ const sections = [
   ["Accordion", accordion],
   ["TreeView", treeView],
   ["Splitter", splitter],
+  ["Rating", rating],
+  ["Carousel", carousel],
   ["HoverCard", hoverCard],
   ["Kbd", kbd],
   ["Menu", menu],

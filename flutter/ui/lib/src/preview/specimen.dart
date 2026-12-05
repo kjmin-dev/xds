@@ -10,6 +10,7 @@ import 'specimens/bottom_sheet.dart';
 import 'specimens/breadcrumb.dart';
 import 'specimens/button.dart';
 import 'specimens/card.dart';
+import 'specimens/carousel.dart';
 import 'specimens/checkbox.dart';
 import 'specimens/checkbox_group.dart';
 import 'specimens/chip.dart';
@@ -36,6 +37,7 @@ import 'specimens/popover.dart';
 import 'specimens/progress_bar.dart';
 import 'specimens/progress_ring.dart';
 import 'specimens/radio_group.dart';
+import 'specimens/rating.dart';
 import 'specimens/search_field.dart';
 import 'specimens/section_header.dart';
 import 'specimens/segmented_control.dart';
@@ -81,6 +83,7 @@ class ComponentSpecimen extends StatelessWidget {
     'Breadcrumb' => const BreadcrumbSpecimen(),
     'Button' => const ButtonSpecimen(),
     'Card' => const CardSpecimen(),
+    'Carousel' => const CarouselSpecimen(),
     'Checkbox' => const CheckboxSpecimen(),
     'CheckboxGroup' => const CheckboxGroupSpecimen(),
     'Chip' => const ChipSpecimen(),
@@ -107,6 +110,7 @@ class ComponentSpecimen extends StatelessWidget {
     'ProgressBar' => const ProgressBarSpecimen(),
     'ProgressRing' => const ProgressRingSpecimen(),
     'RadioGroup' => const RadioGroupSpecimen(),
+    'Rating' => const RatingSpecimen(),
     'SearchField' => const SearchFieldSpecimen(),
     'SectionHeader' => const SectionHeaderSpecimen(),
     'SegmentedControl' => const SegmentedControlSpecimen(),

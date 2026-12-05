@@ -2,6 +2,7 @@ import type { Screen } from "../src/preview/model.ts";
 import { accessibility } from "./scenarios/accessibility.ts";
 import { accordion } from "./scenarios/accordion.ts";
 import { breadcrumb } from "./scenarios/breadcrumb.ts";
+import { carousel } from "./scenarios/carousel.ts";
 import { checkboxGroup } from "./scenarios/checkbox-group.ts";
 // What each scenario of the behavior tests draws. The screens are data in the form of the
 // design preview's (@acme/ui-core/preview), so every web library draws the same labels and
@@ -29,6 +30,7 @@ import { pinInput } from "./scenarios/pin-input.ts";
 import { popover } from "./scenarios/popover.ts";
 import { progressRing } from "./scenarios/progress-ring.ts";
 import { radioGroup } from "./scenarios/radio-group.ts";
+import { rating } from "./scenarios/rating.ts";
 import { select } from "./scenarios/select.ts";
 import { selection } from "./scenarios/selection.ts";
 import { slider } from "./scenarios/slider.ts";
@@ -53,6 +55,7 @@ export const SCREENS = {
   accessibility: accessibility(),
   accordion: accordion(),
   breadcrumb: breadcrumb(),
+  carousel: carousel(),
   "checkbox-group": checkboxGroup(),
   combobox: comboboxScreen(),
   controlled: controlled(),
@@ -76,6 +79,7 @@ export const SCREENS = {
   popover: popover(),
   "progress-ring": progressRing(),
   "radio-group": radioGroup(),
+  rating: rating(),
   select: select(),
   selection: selection(),
   slider: slider(),

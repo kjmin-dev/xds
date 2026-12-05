@@ -174,6 +174,11 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     // A media card keeps its own action, usually a ghost icon button, on the card's hover fills.
     ...on("button.ghost.text", ["card.background-hover", "card.background-pressed"], TEXT),
   ],
+  carousel: [
+    ...on("carousel.active", ["carousel.background"], PART),
+    ...on("carousel.inactive", ["carousel.background"], PART),
+    ...on("carousel.text", ["carousel.background"], TEXT),
+  ],
   // A switch and a checkbox have to be visible when off, and their state has to be readable.
   checkbox: [
     ...on("checkbox.border", SURFACES, PART),
@@ -426,6 +431,9 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ...on("radio.border-checked", SURFACES, PART),
     ...on("radio.dot", SURFACES, PART),
   ],
+  rating: ["filled", "empty", "hover", "disabled"].flatMap((name) =>
+    on(`rating.${name}`, SURFACES, PART),
+  ),
   segmented: [
     ...on("segmented.text", ["segmented.track"], TEXT),
     ...on("segmented.selected-text", ["segmented.selected-background"], TEXT),

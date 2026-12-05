@@ -1,0 +1,1 @@
+- **Splitter** — Resize adjacent panes with a pointer or the keyboard. Available on the web and GPUI.

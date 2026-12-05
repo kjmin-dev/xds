@@ -47,6 +47,7 @@ import { SidebarDemo } from "./SidebarDemo.tsx";
 import { SkeletonDemo } from "./SkeletonDemo.tsx";
 import { SliderDemo } from "./SliderDemo.tsx";
 import { SpinnerDemo } from "./SpinnerDemo.tsx";
+import { SplitterDemo } from "./SplitterDemo.tsx";
 import { StepsDemo } from "./StepsDemo.tsx";
 import { SwitchDemo } from "./SwitchDemo.tsx";
 import { TableDemo } from "./TableDemo.tsx";
@@ -59,6 +60,7 @@ import { ToastDemo } from "./ToastDemo.tsx";
 import { ToastQueueDemo } from "./ToastQueueDemo.tsx";
 import { ToggleGroupDemo } from "./ToggleGroupDemo.tsx";
 import { TooltipDemo } from "./TooltipDemo.tsx";
+import { TreeViewDemo } from "./TreeViewDemo.tsx";
 
 // Sorted, one to a line: the order is nobody's, since each name is a page of its own.
 const DEMOS = {
@@ -108,6 +110,7 @@ const DEMOS = {
   skeleton: SkeletonDemo,
   slider: SliderDemo,
   spinner: SpinnerDemo,
+  splitter: SplitterDemo,
   steps: StepsDemo,
   switch: SwitchDemo,
   table: TableDemo,
@@ -120,6 +123,7 @@ const DEMOS = {
   "toast-queue": ToastQueueDemo,
   "toggle-group": ToggleGroupDemo,
   tooltip: TooltipDemo,
+  "tree-view": TreeViewDemo,
   // keep-sorted end
 } as const;
 

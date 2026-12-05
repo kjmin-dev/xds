@@ -32,6 +32,7 @@ import { radioGroup } from "./scenarios/radio-group.ts";
 import { select } from "./scenarios/select.ts";
 import { selection } from "./scenarios/selection.ts";
 import { slider } from "./scenarios/slider.ts";
+import { splitter } from "./scenarios/splitter.ts";
 import { steps } from "./scenarios/steps.ts";
 import { table } from "./scenarios/table.ts";
 import { tabs } from "./scenarios/tabs.ts";
@@ -40,6 +41,7 @@ import { toastQueue } from "./scenarios/toast-queue.ts";
 import { toast } from "./scenarios/toast.ts";
 import { toggleGroup } from "./scenarios/toggle-group.ts";
 import { tooltip } from "./scenarios/tooltip.ts";
+import { treeView } from "./scenarios/tree-view.ts";
 import { uncontrolled } from "./scenarios/uncontrolled.ts";
 
 /**
@@ -77,6 +79,7 @@ export const SCREENS = {
   select: select(),
   selection: selection(),
   slider: slider(),
+  splitter: splitter(),
   steps: steps(),
   table: table(),
   tabs: tabs(),
@@ -85,6 +88,7 @@ export const SCREENS = {
   "toast-queue": toastQueue(),
   "toggle-group": toggleGroup(),
   tooltip: tooltip(),
+  "tree-view": treeView(),
   uncontrolled: uncontrolled(),
   // keep-sorted end
 } satisfies Record<string, Screen>;

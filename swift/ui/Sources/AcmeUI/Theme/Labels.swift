@@ -12,11 +12,13 @@ public struct ComponentLabels: Sendable, Equatable {
     public var browseFiles: String?
     public var clear: String?
     public var close: String?
+    public var collapse: String?
     public var decrement: String?
     public var dismiss: String?
     public var done: String?
     public var dropFiles: String?
     public var end: String?
+    public var expand: String?
     public var increment: String?
     public var nextMonth: String?
     public var nextPage: String?
@@ -26,6 +28,7 @@ public struct ComponentLabels: Sendable, Equatable {
     public var previousMonth: String?
     public var previousPage: String?
     public var removeItem: String?
+    public var resizePane: String?
     public var sortedAscending: String?
     public var sortedDescending: String?
     public var start: String?
@@ -39,11 +42,13 @@ public struct ComponentLabels: Sendable, Equatable {
         browseFiles: String? = nil,
         clear: String? = nil,
         close: String? = nil,
+        collapse: String? = nil,
         decrement: String? = nil,
         dismiss: String? = nil,
         done: String? = nil,
         dropFiles: String? = nil,
         end: String? = nil,
+        expand: String? = nil,
         increment: String? = nil,
         nextMonth: String? = nil,
         nextPage: String? = nil,
@@ -53,6 +58,7 @@ public struct ComponentLabels: Sendable, Equatable {
         previousMonth: String? = nil,
         previousPage: String? = nil,
         removeItem: String? = nil,
+        resizePane: String? = nil,
         sortedAscending: String? = nil,
         sortedDescending: String? = nil,
         start: String? = nil,
@@ -71,6 +77,9 @@ public struct ComponentLabels: Sendable, Equatable {
         self.end = end
         self.increment = increment
         self.nextMonth = nextMonth
+        self.expand = expand
+        self.collapse = collapse
+        self.resizePane = resizePane
         self.nextPage = nextPage
         self.noMatches = noMatches
         self.pagination = pagination
@@ -93,11 +102,13 @@ public struct BuiltInLabels: Sendable, Equatable {
     public let browseFiles: String
     public let clear: String
     public let close: String
+    public let collapse: String
     public let decrement: String
     public let dismiss: String
     public let done: String
     public let dropFiles: String
     public let end: String
+    public let expand: String
     public let increment: String
     public let nextMonth: String
     public let nextPage: String
@@ -107,6 +118,7 @@ public struct BuiltInLabels: Sendable, Equatable {
     public let previousMonth: String
     public let previousPage: String
     public let removeItem: String
+    public let resizePane: String
     public let sortedAscending: String
     public let sortedDescending: String
     public let start: String
@@ -120,11 +132,13 @@ public struct BuiltInLabels: Sendable, Equatable {
         browseFiles: String,
         clear: String,
         close: String,
+        collapse: String,
         decrement: String,
         dismiss: String,
         done: String,
         dropFiles: String,
         end: String,
+        expand: String,
         increment: String,
         nextMonth: String,
         nextPage: String,
@@ -134,6 +148,7 @@ public struct BuiltInLabels: Sendable, Equatable {
         previousMonth: String,
         previousPage: String,
         removeItem: String,
+        resizePane: String,
         sortedAscending: String,
         sortedDescending: String,
         start: String,
@@ -152,6 +167,9 @@ public struct BuiltInLabels: Sendable, Equatable {
         self.end = end
         self.increment = increment
         self.nextMonth = nextMonth
+        self.expand = expand
+        self.collapse = collapse
+        self.resizePane = resizePane
         self.nextPage = nextPage
         self.noMatches = noMatches
         self.pagination = pagination
@@ -172,11 +190,13 @@ public struct BuiltInLabels: Sendable, Equatable {
         browseFiles: "Choose files",
         clear: "Clear",
         close: "Close",
+        collapse: "Collapse",
         decrement: "Decrease",
         dismiss: "Dismiss",
         done: "Done",
         dropFiles: "Drop files here",
         end: "End",
+        expand: "Expand",
         increment: "Increase",
         nextMonth: "Next month",
         nextPage: "Next page",
@@ -186,6 +206,7 @@ public struct BuiltInLabels: Sendable, Equatable {
         previousMonth: "Previous month",
         previousPage: "Previous page",
         removeItem: "Remove {name}",
+        resizePane: "Resize pane",
         sortedAscending: "Sorted ascending",
         sortedDescending: "Sorted descending",
         start: "Start",
@@ -207,11 +228,13 @@ public struct BuiltInLabels: Sendable, Equatable {
             "browseFiles": browseFiles,
             "clear": clear,
             "close": close,
+            "collapse": collapse,
             "decrement": decrement,
             "dismiss": dismiss,
             "done": done,
             "dropFiles": dropFiles,
             "end": end,
+            "expand": expand,
             "increment": increment,
             "nextMonth": nextMonth,
             "nextPage": nextPage,
@@ -221,6 +244,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             "previousMonth": previousMonth,
             "previousPage": previousPage,
             "removeItem": removeItem,
+            "resizePane": resizePane,
             "sortedAscending": sortedAscending,
             "sortedDescending": sortedDescending,
             "start": start,
@@ -237,11 +261,13 @@ public struct BuiltInLabels: Sendable, Equatable {
             browseFiles: inner.browseFiles ?? browseFiles,
             clear: inner.clear ?? clear,
             close: inner.close ?? close,
+            collapse: inner.collapse ?? collapse,
             decrement: inner.decrement ?? decrement,
             dismiss: inner.dismiss ?? dismiss,
             done: inner.done ?? done,
             dropFiles: inner.dropFiles ?? dropFiles,
             end: inner.end ?? end,
+            expand: inner.expand ?? expand,
             increment: inner.increment ?? increment,
             nextMonth: inner.nextMonth ?? nextMonth,
             nextPage: inner.nextPage ?? nextPage,
@@ -251,6 +277,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             previousMonth: inner.previousMonth ?? previousMonth,
             previousPage: inner.previousPage ?? previousPage,
             removeItem: inner.removeItem ?? removeItem,
+            resizePane: inner.resizePane ?? resizePane,
             sortedAscending: inner.sortedAscending ?? sortedAscending,
             sortedDescending: inner.sortedDescending ?? sortedDescending,
             start: inner.start ?? start,

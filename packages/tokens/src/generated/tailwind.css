@@ -210,6 +210,9 @@
   --color-acme-slider-thumb: var(--acme-color-slider-thumb);
   --color-acme-slider-thumb-border: var(--acme-color-slider-thumb-border);
   --color-acme-slider-disabled-fill: var(--acme-color-slider-disabled-fill);
+  --color-acme-splitter-handle: var(--acme-color-splitter-handle);
+  --color-acme-splitter-background: var(--acme-color-splitter-background);
+  --color-acme-splitter-focus: var(--acme-color-splitter-focus);
   --color-acme-switch-track: var(--acme-color-switch-track);
   --color-acme-switch-track-on: var(--acme-color-switch-track-on);
   --color-acme-switch-thumb: var(--acme-color-switch-thumb);
@@ -242,6 +245,12 @@
   --color-acme-top-bar-text: var(--acme-color-top-bar-text);
   --color-acme-top-bar-action: var(--acme-color-top-bar-action);
   --color-acme-top-bar-action-background: var(--acme-color-top-bar-action-background);
+  --color-acme-tree-text: var(--acme-color-tree-text);
+  --color-acme-tree-background: var(--acme-color-tree-background);
+  --color-acme-tree-selected-text: var(--acme-color-tree-selected-text);
+  --color-acme-tree-selected-background: var(--acme-color-tree-selected-background);
+  --color-acme-tree-border: var(--acme-color-tree-border);
+  --color-acme-tree-disabled: var(--acme-color-tree-disabled);
 
   --radius-acme-sm: var(--acme-radius-sm);
   --radius-acme-md: var(--acme-radius-md);

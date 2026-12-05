@@ -30,11 +30,13 @@ import { progressRing } from "./sections/progress-ring.ts";
 import { selection } from "./sections/selection.ts";
 import { sidebar } from "./sections/sidebar.ts";
 import { skeleton } from "./sections/skeleton.ts";
+import { splitter } from "./sections/splitter.ts";
 import { steps } from "./sections/steps.ts";
 import { tabs } from "./sections/tabs.ts";
 import { textFields } from "./sections/text-fields.ts";
 import { toast } from "./sections/toast.ts";
 import { toggleGroup } from "./sections/toggle-group.ts";
+import { treeView } from "./sections/tree-view.ts";
 import { colorSpecimens, iconSpecimens, spaceSpecimens, typographySpecimens } from "./specimens.ts";
 
 type Content = (open: Overlay | undefined) => readonly Child<DesignState>[];
@@ -72,6 +74,8 @@ const sections = [
   ["List", list],
   ["Sidebar", sidebar],
   ["Accordion", accordion],
+  ["TreeView", treeView],
+  ["Splitter", splitter],
   ["HoverCard", hoverCard],
   ["Kbd", kbd],
   ["Menu", menu],

@@ -6594,6 +6594,95 @@
       }
     },
     {
+      "name": "Splitter",
+      "purpose": "Adjacent panes with draggable and keyboard-adjustable separators.",
+      "options": {
+        "fields": [
+          "label",
+          "panels",
+          "sizes"
+        ],
+        "orientation": [
+          "horizontal",
+          "vertical"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "panels": {
+            "type": "SplitterPanel[]",
+            "required": true
+          },
+          "sizes": {
+            "type": "number[]"
+          },
+          "defaultSizes": {
+            "type": "number[]"
+          },
+          "orientation": {
+            "type": "enum"
+          }
+        },
+        "events": {
+          "onSizesChange": {
+            "type": "(sizes: number[]) => void"
+          }
+        }
+      },
+      "states": [
+        "focus",
+        "dragging"
+      ],
+      "accessibility": "Each separator names its panes and exposes its orientation, current percentage and allowed range. Arrows, Home and End resize it.",
+      "tokens": [
+        "color.splitter",
+        "focus.width",
+        "focus.offset"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Splitter.tsx",
+          "symbol": "Splitter"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Splitter.tsx",
+          "symbol": "Splitter"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Splitter.vue",
+          "symbol": "Splitter"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Splitter.svelte",
+          "symbol": "Splitter"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/splitter.rs",
+          "symbol": "Splitter"
+        }
+      },
+      "a2ui": {
+        "omit": "App-shell pane layout belongs to the host application."
+      },
+      "differences": [
+        {
+          "option": "defaultSizes",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Initial uncontrolled state on the web. GPUI accepts controlled state."
+        }
+      ]
+    },
+    {
       "name": "Steps",
       "purpose": "An ordered flow with an explicit current step, completion and per-step errors. Optional navigation requests a change; the app owns validation and progression.",
       "options": {
@@ -8788,6 +8877,135 @@
       "a2ui": {
         "omit": "The top bar is the app's own navigation, above every surface an agent draws."
       }
+    },
+    {
+      "name": "TreeView",
+      "purpose": "A navigable hierarchy of selectable items.",
+      "options": {
+        "fields": [
+          "label",
+          "nodes",
+          "expanded",
+          "selected"
+        ],
+        "flags": [
+          "multiple"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "nodes": {
+            "type": "TreeNode[]",
+            "required": true
+          },
+          "expanded": {
+            "type": "string[]"
+          },
+          "selected": {
+            "type": "string[]"
+          },
+          "multiple": {
+            "type": "boolean"
+          },
+          "defaultExpanded": {
+            "type": "string[]"
+          },
+          "defaultSelected": {
+            "type": "string[]"
+          }
+        },
+        "events": {
+          "onExpandedChange": {
+            "type": "(ids: string[]) => void"
+          },
+          "onSelectedChange": {
+            "type": "(ids: string[]) => void"
+          }
+        }
+      },
+      "states": [
+        "focus",
+        "selected",
+        "disabled",
+        "expanded"
+      ],
+      "accessibility": "Tree items expose their depth, expansion and selection. Arrow keys move through the hierarchy, Home and End jump to the ends, and typing finds a label.",
+      "tokens": [
+        "color.tree",
+        "size.list-row-compact"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/TreeView.tsx",
+          "symbol": "TreeView"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/TreeView.tsx",
+          "symbol": "TreeView"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/TreeView.vue",
+          "symbol": "TreeView"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/TreeView.svelte",
+          "symbol": "TreeView"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/tree_view.rs",
+          "symbol": "TreeView"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "nodes": {
+            "type": "treeNodes",
+            "required": true
+          },
+          "expanded": {
+            "type": "strings"
+          },
+          "selected": {
+            "type": "strings"
+          }
+        },
+        "value": [
+          "expanded",
+          "selected"
+        ]
+      },
+      "differences": [
+        {
+          "option": "defaultExpanded",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Initial uncontrolled state on the web. GPUI accepts controlled state."
+        },
+        {
+          "option": "defaultSelected",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Initial uncontrolled state on the web. GPUI accepts controlled state."
+        }
+      ]
     }
   ],
   "labels": {
@@ -8829,6 +9047,12 @@
         "Select"
       ]
     },
+    "collapse": {
+      "default": "Collapse",
+      "components": [
+        "TreeView"
+      ]
+    },
     "decrement": {
       "default": "Decrease",
       "components": [
@@ -8858,6 +9082,12 @@
       "components": [
         "DateRangePicker",
         "Slider"
+      ]
+    },
+    "expand": {
+      "default": "Expand",
+      "components": [
+        "TreeView"
       ]
     },
     "increment": {
@@ -8915,6 +9145,12 @@
       "components": [
         "Combobox",
         "FileUpload"
+      ]
+    },
+    "resizePane": {
+      "default": "Resize pane",
+      "components": [
+        "Splitter"
       ]
     },
     "sortedAscending": {

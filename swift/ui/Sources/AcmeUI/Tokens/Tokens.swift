@@ -301,6 +301,9 @@ public struct ColorTokens: Sendable, Equatable {
     /// The outline that makes the thumb visible on the page and on the track.
     public let sliderThumbBorder: Color
     public let sliderDisabledFill: Color
+    public let splitterHandle: Color
+    public let splitterBackground: Color
+    public let splitterFocus: Color
     /// Off. It holds 3:1 against the page, so the control is visible before it is on.
     public let switchTrack: Color
     public let switchTrackOn: Color
@@ -347,6 +350,12 @@ public struct ColorTokens: Sendable, Equatable {
     public let topBarAction: Color
     /// The round fill behind the back button.
     public let topBarActionBackground: Color
+    public let treeText: Color
+    public let treeBackground: Color
+    public let treeSelectedText: Color
+    public let treeSelectedBackground: Color
+    public let treeBorder: Color
+    public let treeDisabled: Color
 
     public init(
         scrim: Color,
@@ -558,6 +567,9 @@ public struct ColorTokens: Sendable, Equatable {
         sliderThumb: Color,
         sliderThumbBorder: Color,
         sliderDisabledFill: Color,
+        splitterHandle: Color,
+        splitterBackground: Color,
+        splitterFocus: Color,
         switchTrack: Color,
         switchTrackOn: Color,
         switchThumb: Color,
@@ -589,7 +601,13 @@ public struct ColorTokens: Sendable, Equatable {
         topBarBackground: Color,
         topBarText: Color,
         topBarAction: Color,
-        topBarActionBackground: Color
+        topBarActionBackground: Color,
+        treeText: Color,
+        treeBackground: Color,
+        treeSelectedText: Color,
+        treeSelectedBackground: Color,
+        treeBorder: Color,
+        treeDisabled: Color
     ) {
         self.scrim = scrim
         self.backgroundBase = backgroundBase
@@ -800,6 +818,9 @@ public struct ColorTokens: Sendable, Equatable {
         self.sliderThumb = sliderThumb
         self.sliderThumbBorder = sliderThumbBorder
         self.sliderDisabledFill = sliderDisabledFill
+        self.splitterHandle = splitterHandle
+        self.splitterBackground = splitterBackground
+        self.splitterFocus = splitterFocus
         self.switchTrack = switchTrack
         self.switchTrackOn = switchTrackOn
         self.switchThumb = switchThumb
@@ -832,6 +853,12 @@ public struct ColorTokens: Sendable, Equatable {
         self.topBarText = topBarText
         self.topBarAction = topBarAction
         self.topBarActionBackground = topBarActionBackground
+        self.treeText = treeText
+        self.treeBackground = treeBackground
+        self.treeSelectedText = treeSelectedText
+        self.treeSelectedBackground = treeSelectedBackground
+        self.treeBorder = treeBorder
+        self.treeDisabled = treeDisabled
     }
 
     /// Resolves a color token for this mode.
@@ -1046,6 +1073,9 @@ public struct ColorTokens: Sendable, Equatable {
         case .sliderThumb: sliderThumb
         case .sliderThumbBorder: sliderThumbBorder
         case .sliderDisabledFill: sliderDisabledFill
+        case .splitterHandle: splitterHandle
+        case .splitterBackground: splitterBackground
+        case .splitterFocus: splitterFocus
         case .switchTrack: switchTrack
         case .switchTrackOn: switchTrackOn
         case .switchThumb: switchThumb
@@ -1078,6 +1108,12 @@ public struct ColorTokens: Sendable, Equatable {
         case .topBarText: topBarText
         case .topBarAction: topBarAction
         case .topBarActionBackground: topBarActionBackground
+        case .treeText: treeText
+        case .treeBackground: treeBackground
+        case .treeSelectedText: treeSelectedText
+        case .treeSelectedBackground: treeSelectedBackground
+        case .treeBorder: treeBorder
+        case .treeDisabled: treeDisabled
         }
     }
 
@@ -1293,6 +1329,9 @@ public struct ColorTokens: Sendable, Equatable {
             ("slider-thumb", sliderThumb),
             ("slider-thumb-border", sliderThumbBorder),
             ("slider-disabled-fill", sliderDisabledFill),
+            ("splitter-handle", splitterHandle),
+            ("splitter-background", splitterBackground),
+            ("splitter-focus", splitterFocus),
             ("switch-track", switchTrack),
             ("switch-track-on", switchTrackOn),
             ("switch-thumb", switchThumb),
@@ -1324,7 +1363,13 @@ public struct ColorTokens: Sendable, Equatable {
             ("top-bar-background", topBarBackground),
             ("top-bar-text", topBarText),
             ("top-bar-action", topBarAction),
-            ("top-bar-action-background", topBarActionBackground)
+            ("top-bar-action-background", topBarActionBackground),
+            ("tree-text", treeText),
+            ("tree-background", treeBackground),
+            ("tree-selected-text", treeSelectedText),
+            ("tree-selected-background", treeSelectedBackground),
+            ("tree-border", treeBorder),
+            ("tree-disabled", treeDisabled)
         ]
     }
 }
@@ -1540,6 +1585,9 @@ public enum ColorToken: String, Sendable, Hashable, CaseIterable {
     case sliderThumb = "slider.thumb"
     case sliderThumbBorder = "slider.thumb-border"
     case sliderDisabledFill = "slider.disabled-fill"
+    case splitterHandle = "splitter.handle"
+    case splitterBackground = "splitter.background"
+    case splitterFocus = "splitter.focus"
     case switchTrack = "switch.track"
     case switchTrackOn = "switch.track-on"
     case switchThumb = "switch.thumb"
@@ -1572,6 +1620,12 @@ public enum ColorToken: String, Sendable, Hashable, CaseIterable {
     case topBarText = "top-bar.text"
     case topBarAction = "top-bar.action"
     case topBarActionBackground = "top-bar.action-background"
+    case treeText = "tree.text"
+    case treeBackground = "tree.background"
+    case treeSelectedText = "tree.selected-text"
+    case treeSelectedBackground = "tree.selected-background"
+    case treeBorder = "tree.border"
+    case treeDisabled = "tree.disabled"
 }
 
 /// Control sizes, for one input device.
@@ -2323,6 +2377,9 @@ private let defaultThemeLightColors = ColorTokens(
     sliderThumb: srgb(0xffffff),
     sliderThumbBorder: srgb(0x4f46e5),
     sliderDisabledFill: srgb(0xa9a9b4),
+    splitterHandle: srgb(0x84848f),
+    splitterBackground: srgb(0xf5f5f7),
+    splitterFocus: srgb(0x4f46e5),
     switchTrack: srgb(0x84848f),
     switchTrackOn: srgb(0x4f46e5),
     switchThumb: srgb(0xffffff),
@@ -2354,7 +2411,13 @@ private let defaultThemeLightColors = ColorTokens(
     topBarBackground: srgb(0xf5f5f7),
     topBarText: srgb(0x18181c),
     topBarAction: srgb(0x4f46e5),
-    topBarActionBackground: srgb(0xececf0)
+    topBarActionBackground: srgb(0xececf0),
+    treeText: srgb(0x18181c),
+    treeBackground: srgb(0xf5f5f7),
+    treeSelectedText: srgb(0x18181c),
+    treeSelectedBackground: srgb(0xffffff),
+    treeBorder: srgb(0x4f46e5),
+    treeDisabled: srgb(0x5c5c66)
 )
 
 private let defaultThemeDarkColors = ColorTokens(
@@ -2567,6 +2630,9 @@ private let defaultThemeDarkColors = ColorTokens(
     sliderThumb: srgb(0x222228),
     sliderThumbBorder: srgb(0xa5b4fc),
     sliderDisabledFill: srgb(0x5c5c66),
+    splitterHandle: srgb(0x84848f),
+    splitterBackground: srgb(0x0e0e11),
+    splitterFocus: srgb(0x818cf8),
     switchTrack: srgb(0x84848f),
     switchTrackOn: srgb(0x5b5ef0),
     switchThumb: srgb(0xffffff),
@@ -2598,7 +2664,13 @@ private let defaultThemeDarkColors = ColorTokens(
     topBarBackground: srgb(0x0e0e11),
     topBarText: srgb(0xf5f5f7),
     topBarAction: srgb(0xa5b4fc),
-    topBarActionBackground: srgb(0x2c2c33)
+    topBarActionBackground: srgb(0x2c2c33),
+    treeText: srgb(0xf5f5f7),
+    treeBackground: srgb(0x0e0e11),
+    treeSelectedText: srgb(0xf5f5f7),
+    treeSelectedBackground: srgb(0x18181c),
+    treeBorder: srgb(0x818cf8),
+    treeDisabled: srgb(0xa9a9b4)
 )
 
 private let defaultThemeLightMoreColors = ColorTokens(
@@ -2811,6 +2883,9 @@ private let defaultThemeLightMoreColors = ColorTokens(
     sliderThumb: srgb(0xffffff),
     sliderThumbBorder: srgb(0x4338ca),
     sliderDisabledFill: srgb(0x84848f),
+    splitterHandle: srgb(0x44444c),
+    splitterBackground: srgb(0xf5f5f7),
+    splitterFocus: srgb(0x4338ca),
     switchTrack: srgb(0x44444c),
     switchTrackOn: srgb(0x4338ca),
     switchThumb: srgb(0xffffff),
@@ -2842,7 +2917,13 @@ private let defaultThemeLightMoreColors = ColorTokens(
     topBarBackground: srgb(0xf5f5f7),
     topBarText: srgb(0x18181c),
     topBarAction: srgb(0x4338ca),
-    topBarActionBackground: srgb(0xececf0)
+    topBarActionBackground: srgb(0xececf0),
+    treeText: srgb(0x18181c),
+    treeBackground: srgb(0xf5f5f7),
+    treeSelectedText: srgb(0x18181c),
+    treeSelectedBackground: srgb(0xffffff),
+    treeBorder: srgb(0x4338ca),
+    treeDisabled: srgb(0x44444c)
 )
 
 private let defaultThemeDarkMoreColors = ColorTokens(
@@ -3055,6 +3136,9 @@ private let defaultThemeDarkMoreColors = ColorTokens(
     sliderThumb: srgb(0x222228),
     sliderThumbBorder: srgb(0xc7d2fe),
     sliderDisabledFill: srgb(0x84848f),
+    splitterHandle: srgb(0xc9c9d1),
+    splitterBackground: srgb(0x0e0e11),
+    splitterFocus: srgb(0xa5b4fc),
     switchTrack: srgb(0x84848f),
     switchTrackOn: srgb(0x5b5ef0),
     switchThumb: srgb(0xffffff),
@@ -3086,7 +3170,13 @@ private let defaultThemeDarkMoreColors = ColorTokens(
     topBarBackground: srgb(0x0e0e11),
     topBarText: srgb(0xf5f5f7),
     topBarAction: srgb(0xc7d2fe),
-    topBarActionBackground: srgb(0x2c2c33)
+    topBarActionBackground: srgb(0x2c2c33),
+    treeText: srgb(0xf5f5f7),
+    treeBackground: srgb(0x0e0e11),
+    treeSelectedText: srgb(0xf5f5f7),
+    treeSelectedBackground: srgb(0x18181c),
+    treeBorder: srgb(0xa5b4fc),
+    treeDisabled: srgb(0xe2e2e8)
 )
 
 /// The theme the token files describe, which the components draw with unless they are given

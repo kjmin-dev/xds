@@ -312,6 +312,9 @@ interface Colors {
     /** The outline that makes the thumb visible on the page and on the track. */
     val sliderThumbBorder: Color
     val sliderDisabledFill: Color
+    val splitterHandle: Color
+    val splitterBackground: Color
+    val splitterFocus: Color
     /** Off. It holds 3:1 against the page, so the control is visible before it is on. */
     val switchTrack: Color
     val switchTrackOn: Color
@@ -358,6 +361,12 @@ interface Colors {
     val topBarAction: Color
     /** The round fill behind the back button. */
     val topBarActionBackground: Color
+    val treeText: Color
+    val treeBackground: Color
+    val treeSelectedText: Color
+    val treeSelectedBackground: Color
+    val treeBorder: Color
+    val treeDisabled: Color
 
     /** Resolves a color token for this mode. */
     fun color(token: ColorToken): Color = when (token) {
@@ -570,6 +579,9 @@ interface Colors {
         ColorToken.SliderThumb -> sliderThumb
         ColorToken.SliderThumbBorder -> sliderThumbBorder
         ColorToken.SliderDisabledFill -> sliderDisabledFill
+        ColorToken.SplitterHandle -> splitterHandle
+        ColorToken.SplitterBackground -> splitterBackground
+        ColorToken.SplitterFocus -> splitterFocus
         ColorToken.SwitchTrack -> switchTrack
         ColorToken.SwitchTrackOn -> switchTrackOn
         ColorToken.SwitchThumb -> switchThumb
@@ -602,6 +614,12 @@ interface Colors {
         ColorToken.TopBarText -> topBarText
         ColorToken.TopBarAction -> topBarAction
         ColorToken.TopBarActionBackground -> topBarActionBackground
+        ColorToken.TreeText -> treeText
+        ColorToken.TreeBackground -> treeBackground
+        ColorToken.TreeSelectedText -> treeSelectedText
+        ColorToken.TreeSelectedBackground -> treeSelectedBackground
+        ColorToken.TreeBorder -> treeBorder
+        ColorToken.TreeDisabled -> treeDisabled
     }
 
     /** Every color with its token name, in token order. For screens that list the colors. */
@@ -815,6 +833,9 @@ interface Colors {
         "slider-thumb" to sliderThumb,
         "slider-thumb-border" to sliderThumbBorder,
         "slider-disabled-fill" to sliderDisabledFill,
+        "splitter-handle" to splitterHandle,
+        "splitter-background" to splitterBackground,
+        "splitter-focus" to splitterFocus,
         "switch-track" to switchTrack,
         "switch-track-on" to switchTrackOn,
         "switch-thumb" to switchThumb,
@@ -847,6 +868,12 @@ interface Colors {
         "top-bar-text" to topBarText,
         "top-bar-action" to topBarAction,
         "top-bar-action-background" to topBarActionBackground,
+        "tree-text" to treeText,
+        "tree-background" to treeBackground,
+        "tree-selected-text" to treeSelectedText,
+        "tree-selected-background" to treeSelectedBackground,
+        "tree-border" to treeBorder,
+        "tree-disabled" to treeDisabled,
     )
 }
 
@@ -1061,6 +1088,9 @@ enum class ColorToken {
     SliderThumb,
     SliderThumbBorder,
     SliderDisabledFill,
+    SplitterHandle,
+    SplitterBackground,
+    SplitterFocus,
     SwitchTrack,
     SwitchTrackOn,
     SwitchThumb,
@@ -1093,6 +1123,12 @@ enum class ColorToken {
     TopBarText,
     TopBarAction,
     TopBarActionBackground,
+    TreeText,
+    TreeBackground,
+    TreeSelectedText,
+    TreeSelectedBackground,
+    TreeBorder,
+    TreeDisabled,
 }
 
 /** Control sizes, for one input device. */
@@ -1708,6 +1744,9 @@ private object DefaultLightColors : Colors {
     override val sliderThumb = Color(0xFFFFFFFF)
     override val sliderThumbBorder = Color(0xFF4F46E5)
     override val sliderDisabledFill = Color(0xFFA9A9B4)
+    override val splitterHandle = Color(0xFF84848F)
+    override val splitterBackground = Color(0xFFF5F5F7)
+    override val splitterFocus = Color(0xFF4F46E5)
     override val switchTrack = Color(0xFF84848F)
     override val switchTrackOn = Color(0xFF4F46E5)
     override val switchThumb = Color(0xFFFFFFFF)
@@ -1740,6 +1779,12 @@ private object DefaultLightColors : Colors {
     override val topBarText = Color(0xFF18181C)
     override val topBarAction = Color(0xFF4F46E5)
     override val topBarActionBackground = Color(0xFFECECF0)
+    override val treeText = Color(0xFF18181C)
+    override val treeBackground = Color(0xFFF5F5F7)
+    override val treeSelectedText = Color(0xFF18181C)
+    override val treeSelectedBackground = Color(0xFFFFFFFF)
+    override val treeBorder = Color(0xFF4F46E5)
+    override val treeDisabled = Color(0xFF5C5C66)
 }
 
 private object DefaultDarkColors : Colors {
@@ -1952,6 +1997,9 @@ private object DefaultDarkColors : Colors {
     override val sliderThumb = Color(0xFF222228)
     override val sliderThumbBorder = Color(0xFFA5B4FC)
     override val sliderDisabledFill = Color(0xFF5C5C66)
+    override val splitterHandle = Color(0xFF84848F)
+    override val splitterBackground = Color(0xFF0E0E11)
+    override val splitterFocus = Color(0xFF818CF8)
     override val switchTrack = Color(0xFF84848F)
     override val switchTrackOn = Color(0xFF5B5EF0)
     override val switchThumb = Color(0xFFFFFFFF)
@@ -1984,6 +2032,12 @@ private object DefaultDarkColors : Colors {
     override val topBarText = Color(0xFFF5F5F7)
     override val topBarAction = Color(0xFFA5B4FC)
     override val topBarActionBackground = Color(0xFF2C2C33)
+    override val treeText = Color(0xFFF5F5F7)
+    override val treeBackground = Color(0xFF0E0E11)
+    override val treeSelectedText = Color(0xFFF5F5F7)
+    override val treeSelectedBackground = Color(0xFF18181C)
+    override val treeBorder = Color(0xFF818CF8)
+    override val treeDisabled = Color(0xFFA9A9B4)
 }
 
 private object DefaultLightMoreColors : Colors by DefaultLightColors {
@@ -2053,6 +2107,8 @@ private object DefaultLightMoreColors : Colors by DefaultLightColors {
     override val sliderFill = Color(0xFF4338CA)
     override val sliderThumbBorder = Color(0xFF4338CA)
     override val sliderDisabledFill = Color(0xFF84848F)
+    override val splitterHandle = Color(0xFF44444C)
+    override val splitterFocus = Color(0xFF4338CA)
     override val switchTrack = Color(0xFF44444C)
     override val switchTrackOn = Color(0xFF4338CA)
     override val switchDisabledThumb = Color(0xFF84848F)
@@ -2066,6 +2122,8 @@ private object DefaultLightMoreColors : Colors by DefaultLightColors {
     override val tabsIndicator = Color(0xFF4338CA)
     override val thumbnailIcon = Color(0xFF44444C)
     override val topBarAction = Color(0xFF4338CA)
+    override val treeBorder = Color(0xFF4338CA)
+    override val treeDisabled = Color(0xFF44444C)
 }
 
 private object DefaultDarkMoreColors : Colors by DefaultDarkColors {
@@ -2135,6 +2193,8 @@ private object DefaultDarkMoreColors : Colors by DefaultDarkColors {
     override val sliderFill = Color(0xFFC7D2FE)
     override val sliderThumbBorder = Color(0xFFC7D2FE)
     override val sliderDisabledFill = Color(0xFF84848F)
+    override val splitterHandle = Color(0xFFC9C9D1)
+    override val splitterFocus = Color(0xFFA5B4FC)
     override val switchTrack = Color(0xFF84848F)
     override val switchTrackOn = Color(0xFF5B5EF0)
     override val switchDisabledThumb = Color(0xFF84848F)
@@ -2148,6 +2208,8 @@ private object DefaultDarkMoreColors : Colors by DefaultDarkColors {
     override val tabsIndicator = Color(0xFF5B5EF0)
     override val thumbnailIcon = Color(0xFFC9C9D1)
     override val topBarAction = Color(0xFFC7D2FE)
+    override val treeBorder = Color(0xFFA5B4FC)
+    override val treeDisabled = Color(0xFFE2E2E8)
 }
 
 /** The `space` tokens of the theme in effect. */

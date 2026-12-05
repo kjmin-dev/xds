@@ -353,13 +353,15 @@ Flutter exposes the components through `package:acme_ui/acme_ui.dart` with `Acme
 
 The token build checks glass text on both black and white backdrops in each color mode and theme. The foreground needs 4.5:1 contrast and the sheet handle needs 3:1. The opaque fallback uses `color.glass.fallback`. `glass.blur` is the Gaussian standard deviation in logical pixels, and `glass.saturation` multiplies the blurred backdrop's saturation before tinting.
 
-Five components exist only on the pointer-oriented platforms (the web clients and GPUI):
+Seven components exist only on the pointer-oriented platforms (the web clients and GPUI):
 
 | Component | Options | Rule |
 | --- | --- | --- |
 | Drawer | open, title, side: start or end, description, dismissible, closeLabel, actions | A modal side panel. Focus stays inside and returns to its opener; Escape closes inner overlays first. Logical edges follow RTL. BottomSheet is the separate touch counterpart |
 | Kbd | label | Displays a keyboard shortcut with the theme’s monospace font |
 | HoverCard | trigger, children, placement, open, defaultOpen, openDelay, closeDelay, onOpenChange | Interactive preview beside a hovered or focused control. Escape dismisses it |
+| Splitter | label, panels, orientation, sizes, defaultSizes | Drag the separator or use the arrow keys, Home and End to resize panes |
+| TreeView | label, nodes, expanded, selected, multiple | Navigate a hierarchy with arrows, Home, End and typeahead. Selection and expansion are independent |
 | Tooltip | label, shortcut, placement | Shows after `motion.duration.tooltip-delay` of hover and at once on keyboard focus. It describes a control and never holds anything pressable; the control still needs a name of its own. A touch screen has no hover |
 | Sidebar | sections (title, items: value, label, icon, count), value, label, collapsed, header, footer | The top-level places of an app, the pointer counterpart of TabBar. Rows are compact list rows; the current one is selected and its icon filled. Collapsed, it is a rail of icons, each named by a Tooltip |
 

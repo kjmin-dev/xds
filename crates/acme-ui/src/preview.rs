@@ -64,11 +64,13 @@ mod selection;
 mod sidebar;
 mod skeleton;
 mod space;
+mod splitter;
 mod steps;
 mod tabs;
 mod text_fields;
 mod toast;
 mod toggle_group;
+mod tree_view;
 mod typography;
 
 /// An overlay the preview shows open from the start, for a script that takes screenshots and
@@ -463,6 +465,8 @@ impl Render for DesignPreview {
             .child(list::render(this, look, cx))
             .child(kbd::render(look))
             .child(hover_card::render(this, look))
+            .child(tree_view::render(look))
+            .child(splitter::render(look))
             .child(menu::render(this, look, cx))
             .child(dialog::render(this, look, cx))
             .child(toast::render(this, look, cx))

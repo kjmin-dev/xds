@@ -15,11 +15,13 @@ final class ComponentLabels {
     this.browseFiles,
     this.clear,
     this.close,
+    this.collapse,
     this.decrement,
     this.dismiss,
     this.done,
     this.dropFiles,
     this.end,
+    this.expand,
     this.increment,
     this.nextMonth,
     this.nextPage,
@@ -29,6 +31,7 @@ final class ComponentLabels {
     this.previousMonth,
     this.previousPage,
     this.removeItem,
+    this.resizePane,
     this.sortedAscending,
     this.sortedDescending,
     this.start,
@@ -42,11 +45,13 @@ final class ComponentLabels {
   final String? browseFiles;
   final String? clear;
   final String? close;
+  final String? collapse;
   final String? decrement;
   final String? dismiss;
   final String? done;
   final String? dropFiles;
   final String? end;
+  final String? expand;
   final String? increment;
   final String? nextMonth;
   final String? nextPage;
@@ -56,6 +61,7 @@ final class ComponentLabels {
   final String? previousMonth;
   final String? previousPage;
   final String? removeItem;
+  final String? resizePane;
   final String? sortedAscending;
   final String? sortedDescending;
   final String? start;
@@ -69,11 +75,13 @@ final class ComponentLabels {
     browseFiles,
     clear,
     close,
+    collapse,
     decrement,
     dismiss,
     done,
     dropFiles,
     end,
+    expand,
     increment,
     nextMonth,
     nextPage,
@@ -83,6 +91,7 @@ final class ComponentLabels {
     previousMonth,
     previousPage,
     removeItem,
+    resizePane,
     sortedAscending,
     sortedDescending,
     start,
@@ -97,11 +106,13 @@ final class ComponentLabels {
     String? browseFiles,
     String? clear,
     String? close,
+    String? collapse,
     String? decrement,
     String? dismiss,
     String? done,
     String? dropFiles,
     String? end,
+    String? expand,
     String? increment,
     String? nextMonth,
     String? nextPage,
@@ -111,6 +122,7 @@ final class ComponentLabels {
     String? previousMonth,
     String? previousPage,
     String? removeItem,
+    String? resizePane,
     String? sortedAscending,
     String? sortedDescending,
     String? start,
@@ -123,11 +135,13 @@ final class ComponentLabels {
     browseFiles: browseFiles ?? this.browseFiles,
     clear: clear ?? this.clear,
     close: close ?? this.close,
+    collapse: collapse ?? this.collapse,
     decrement: decrement ?? this.decrement,
     dismiss: dismiss ?? this.dismiss,
     done: done ?? this.done,
     dropFiles: dropFiles ?? this.dropFiles,
     end: end ?? this.end,
+    expand: expand ?? this.expand,
     increment: increment ?? this.increment,
     nextMonth: nextMonth ?? this.nextMonth,
     nextPage: nextPage ?? this.nextPage,
@@ -137,6 +151,7 @@ final class ComponentLabels {
     previousMonth: previousMonth ?? this.previousMonth,
     previousPage: previousPage ?? this.previousPage,
     removeItem: removeItem ?? this.removeItem,
+    resizePane: resizePane ?? this.resizePane,
     sortedAscending: sortedAscending ?? this.sortedAscending,
     sortedDescending: sortedDescending ?? this.sortedDescending,
     start: start ?? this.start,
@@ -171,11 +186,13 @@ final class BuiltInLabels {
     required this.browseFiles,
     required this.clear,
     required this.close,
+    required this.collapse,
     required this.decrement,
     required this.dismiss,
     required this.done,
     required this.dropFiles,
     required this.end,
+    required this.expand,
     required this.increment,
     required this.nextMonth,
     required this.nextPage,
@@ -185,6 +202,7 @@ final class BuiltInLabels {
     required this.previousMonth,
     required this.previousPage,
     required this.removeItem,
+    required this.resizePane,
     required this.sortedAscending,
     required this.sortedDescending,
     required this.start,
@@ -199,11 +217,13 @@ final class BuiltInLabels {
     browseFiles: 'Choose files',
     clear: 'Clear',
     close: 'Close',
+    collapse: 'Collapse',
     decrement: 'Decrease',
     dismiss: 'Dismiss',
     done: 'Done',
     dropFiles: 'Drop files here',
     end: 'End',
+    expand: 'Expand',
     increment: 'Increase',
     nextMonth: 'Next month',
     nextPage: 'Next page',
@@ -213,6 +233,7 @@ final class BuiltInLabels {
     previousMonth: 'Previous month',
     previousPage: 'Previous page',
     removeItem: 'Remove {name}',
+    resizePane: 'Resize pane',
     sortedAscending: 'Sorted ascending',
     sortedDescending: 'Sorted descending',
     start: 'Start',
@@ -226,11 +247,13 @@ final class BuiltInLabels {
   final String browseFiles;
   final String clear;
   final String close;
+  final String collapse;
   final String decrement;
   final String dismiss;
   final String done;
   final String dropFiles;
   final String end;
+  final String expand;
   final String increment;
   final String nextMonth;
   final String nextPage;
@@ -240,6 +263,7 @@ final class BuiltInLabels {
   final String previousMonth;
   final String previousPage;
   final String removeItem;
+  final String resizePane;
   final String sortedAscending;
   final String sortedDescending;
   final String start;
@@ -257,11 +281,13 @@ final class BuiltInLabels {
     'browseFiles': browseFiles,
     'clear': clear,
     'close': close,
+    'collapse': collapse,
     'decrement': decrement,
     'dismiss': dismiss,
     'done': done,
     'dropFiles': dropFiles,
     'end': end,
+    'expand': expand,
     'increment': increment,
     'nextMonth': nextMonth,
     'nextPage': nextPage,
@@ -271,6 +297,7 @@ final class BuiltInLabels {
     'previousMonth': previousMonth,
     'previousPage': previousPage,
     'removeItem': removeItem,
+    'resizePane': resizePane,
     'sortedAscending': sortedAscending,
     'sortedDescending': sortedDescending,
     'start': start,
@@ -285,11 +312,13 @@ final class BuiltInLabels {
     String? browseFiles,
     String? clear,
     String? close,
+    String? collapse,
     String? decrement,
     String? dismiss,
     String? done,
     String? dropFiles,
     String? end,
+    String? expand,
     String? increment,
     String? nextMonth,
     String? nextPage,
@@ -299,6 +328,7 @@ final class BuiltInLabels {
     String? previousMonth,
     String? previousPage,
     String? removeItem,
+    String? resizePane,
     String? sortedAscending,
     String? sortedDescending,
     String? start,
@@ -312,11 +342,13 @@ final class BuiltInLabels {
       browseFiles: browseFiles,
       clear: clear,
       close: close,
+      collapse: collapse,
       decrement: decrement,
       dismiss: dismiss,
       done: done,
       dropFiles: dropFiles,
       end: end,
+      expand: expand,
       increment: increment,
       nextMonth: nextMonth,
       nextPage: nextPage,
@@ -326,6 +358,7 @@ final class BuiltInLabels {
       previousMonth: previousMonth,
       previousPage: previousPage,
       removeItem: removeItem,
+      resizePane: resizePane,
       sortedAscending: sortedAscending,
       sortedDescending: sortedDescending,
       start: start,
@@ -342,11 +375,13 @@ final class BuiltInLabels {
     browseFiles: inner.browseFiles ?? browseFiles,
     clear: inner.clear ?? clear,
     close: inner.close ?? close,
+    collapse: inner.collapse ?? collapse,
     decrement: inner.decrement ?? decrement,
     dismiss: inner.dismiss ?? dismiss,
     done: inner.done ?? done,
     dropFiles: inner.dropFiles ?? dropFiles,
     end: inner.end ?? end,
+    expand: inner.expand ?? expand,
     increment: inner.increment ?? increment,
     nextMonth: inner.nextMonth ?? nextMonth,
     nextPage: inner.nextPage ?? nextPage,
@@ -356,6 +391,7 @@ final class BuiltInLabels {
     previousMonth: inner.previousMonth ?? previousMonth,
     previousPage: inner.previousPage ?? previousPage,
     removeItem: inner.removeItem ?? removeItem,
+    resizePane: inner.resizePane ?? resizePane,
     sortedAscending: inner.sortedAscending ?? sortedAscending,
     sortedDescending: inner.sortedDescending ?? sortedDescending,
     start: inner.start ?? start,

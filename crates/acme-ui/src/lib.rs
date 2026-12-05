@@ -33,12 +33,14 @@ mod pin_input;
 mod popover;
 mod preview;
 mod progress_ring;
+mod splitter;
 mod steps;
 mod table;
 mod theme;
 mod time_picker;
 mod toast_queue;
 mod toggle_group;
+mod tree_view;
 
 pub use breadcrumb::{Breadcrumb, BreadcrumbItem};
 pub use button_variants::{
@@ -91,6 +93,8 @@ pub use popover::{Popover, PopoverPlacement};
 pub use preview::{DesignPreview, PreviewOverlay};
 pub use progress_ring::ProgressRing;
 pub use progress_ring::ProgressRingSize;
+pub use splitter::Splitter;
+pub use splitter::SplitterPanel;
 pub use steps::StepItem;
 pub use steps::Steps;
 pub use steps::StepsLayout;
@@ -103,6 +107,8 @@ pub use time_picker::TimePicker;
 pub use toast_queue::{QueuedToast, TOAST_QUEUE_WAITING, ToastQueue, queue_toast};
 pub use toggle_group::ToggleGroup;
 pub use toggle_group::ToggleGroupOption;
+pub use tree_view::TreeNode;
+pub use tree_view::TreeView;
 
 /// The date a [`DatePicker`] and a [`DateRangePicker`] take and give, so an app needs no chrono of its own.
 pub use chrono::NaiveDate;

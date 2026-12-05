@@ -593,7 +593,16 @@ export const CASES: readonly Case[] = [
     messages: [
       surface("toolbar", { pinned: false, unread: 3 }),
       components("toolbar", [
-        row("root", ["inbox", "pin", "share", "menu", "preview"]),
+        row("root", ["inbox", "pin", "share", "menu", "preview", "files"]),
+        {
+          id: "files",
+          component: "TreeView",
+          "@catalogId": XDS_POINTER_CATALOG_ID,
+          label: "Files",
+          nodes: [{ id: "src", label: "Source", children: [{ id: "readme", label: "Readme" }] }],
+          expanded: path("/expanded"),
+          selected: path("/selected"),
+        },
         {
           id: "preview",
           component: "HoverCard",

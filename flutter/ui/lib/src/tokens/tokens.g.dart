@@ -221,6 +221,9 @@ final class ColorTokens {
     required this.sliderThumb,
     required this.sliderThumbBorder,
     required this.sliderDisabledFill,
+    required this.splitterHandle,
+    required this.splitterBackground,
+    required this.splitterFocus,
     required this.switchTrack,
     required this.switchTrackOn,
     required this.switchThumb,
@@ -253,6 +256,12 @@ final class ColorTokens {
     required this.topBarText,
     required this.topBarAction,
     required this.topBarActionBackground,
+    required this.treeText,
+    required this.treeBackground,
+    required this.treeSelectedText,
+    required this.treeSelectedBackground,
+    required this.treeBorder,
+    required this.treeDisabled,
   });
 
   /// Dims the screen behind a sheet. The same in both modes.
@@ -551,6 +560,9 @@ final class ColorTokens {
   /// The outline that makes the thumb visible on the page and on the track.
   final Color sliderThumbBorder;
   final Color sliderDisabledFill;
+  final Color splitterHandle;
+  final Color splitterBackground;
+  final Color splitterFocus;
   /// Off. It holds 3:1 against the page, so the control is visible before it is on.
   final Color switchTrack;
   final Color switchTrackOn;
@@ -597,6 +609,12 @@ final class ColorTokens {
   final Color topBarAction;
   /// The round fill behind the back button.
   final Color topBarActionBackground;
+  final Color treeText;
+  final Color treeBackground;
+  final Color treeSelectedText;
+  final Color treeSelectedBackground;
+  final Color treeBorder;
+  final Color treeDisabled;
 
   /// Resolves a color token for this mode.
   Color color(ColorToken token) => switch (token) {
@@ -809,6 +827,9 @@ final class ColorTokens {
     ColorToken.sliderThumb => sliderThumb,
     ColorToken.sliderThumbBorder => sliderThumbBorder,
     ColorToken.sliderDisabledFill => sliderDisabledFill,
+    ColorToken.splitterHandle => splitterHandle,
+    ColorToken.splitterBackground => splitterBackground,
+    ColorToken.splitterFocus => splitterFocus,
     ColorToken.switchTrack => switchTrack,
     ColorToken.switchTrackOn => switchTrackOn,
     ColorToken.switchThumb => switchThumb,
@@ -841,6 +862,12 @@ final class ColorTokens {
     ColorToken.topBarText => topBarText,
     ColorToken.topBarAction => topBarAction,
     ColorToken.topBarActionBackground => topBarActionBackground,
+    ColorToken.treeText => treeText,
+    ColorToken.treeBackground => treeBackground,
+    ColorToken.treeSelectedText => treeSelectedText,
+    ColorToken.treeSelectedBackground => treeSelectedBackground,
+    ColorToken.treeBorder => treeBorder,
+    ColorToken.treeDisabled => treeDisabled,
   };
 
   /// Every color with its token name, in token order. For screens that list the colors.
@@ -1054,6 +1081,9 @@ final class ColorTokens {
     ('slider-thumb', sliderThumb),
     ('slider-thumb-border', sliderThumbBorder),
     ('slider-disabled-fill', sliderDisabledFill),
+    ('splitter-handle', splitterHandle),
+    ('splitter-background', splitterBackground),
+    ('splitter-focus', splitterFocus),
     ('switch-track', switchTrack),
     ('switch-track-on', switchTrackOn),
     ('switch-thumb', switchThumb),
@@ -1086,6 +1116,12 @@ final class ColorTokens {
     ('top-bar-text', topBarText),
     ('top-bar-action', topBarAction),
     ('top-bar-action-background', topBarActionBackground),
+    ('tree-text', treeText),
+    ('tree-background', treeBackground),
+    ('tree-selected-text', treeSelectedText),
+    ('tree-selected-background', treeSelectedBackground),
+    ('tree-border', treeBorder),
+    ('tree-disabled', treeDisabled),
   ];
 }
 
@@ -1300,6 +1336,9 @@ enum ColorToken {
   sliderThumb,
   sliderThumbBorder,
   sliderDisabledFill,
+  splitterHandle,
+  splitterBackground,
+  splitterFocus,
   switchTrack,
   switchTrackOn,
   switchThumb,
@@ -1332,6 +1371,12 @@ enum ColorToken {
   topBarText,
   topBarAction,
   topBarActionBackground,
+  treeText,
+  treeBackground,
+  treeSelectedText,
+  treeSelectedBackground,
+  treeBorder,
+  treeDisabled,
 }
 
 /// Control sizes, for one input device.
@@ -1965,6 +2010,9 @@ const defaultTheme = ThemeTokens(
     sliderThumb: Color(0xFFFFFFFF),
     sliderThumbBorder: Color(0xFF4F46E5),
     sliderDisabledFill: Color(0xFFA9A9B4),
+    splitterHandle: Color(0xFF84848F),
+    splitterBackground: Color(0xFFF5F5F7),
+    splitterFocus: Color(0xFF4F46E5),
     switchTrack: Color(0xFF84848F),
     switchTrackOn: Color(0xFF4F46E5),
     switchThumb: Color(0xFFFFFFFF),
@@ -1997,6 +2045,12 @@ const defaultTheme = ThemeTokens(
     topBarText: Color(0xFF18181C),
     topBarAction: Color(0xFF4F46E5),
     topBarActionBackground: Color(0xFFECECF0),
+    treeText: Color(0xFF18181C),
+    treeBackground: Color(0xFFF5F5F7),
+    treeSelectedText: Color(0xFF18181C),
+    treeSelectedBackground: Color(0xFFFFFFFF),
+    treeBorder: Color(0xFF4F46E5),
+    treeDisabled: Color(0xFF5C5C66),
   ),
   dark: ColorTokens(
     scrim: Color(0x80000000),
@@ -2208,6 +2262,9 @@ const defaultTheme = ThemeTokens(
     sliderThumb: Color(0xFF222228),
     sliderThumbBorder: Color(0xFFA5B4FC),
     sliderDisabledFill: Color(0xFF5C5C66),
+    splitterHandle: Color(0xFF84848F),
+    splitterBackground: Color(0xFF0E0E11),
+    splitterFocus: Color(0xFF818CF8),
     switchTrack: Color(0xFF84848F),
     switchTrackOn: Color(0xFF5B5EF0),
     switchThumb: Color(0xFFFFFFFF),
@@ -2240,6 +2297,12 @@ const defaultTheme = ThemeTokens(
     topBarText: Color(0xFFF5F5F7),
     topBarAction: Color(0xFFA5B4FC),
     topBarActionBackground: Color(0xFF2C2C33),
+    treeText: Color(0xFFF5F5F7),
+    treeBackground: Color(0xFF0E0E11),
+    treeSelectedText: Color(0xFFF5F5F7),
+    treeSelectedBackground: Color(0xFF18181C),
+    treeBorder: Color(0xFF818CF8),
+    treeDisabled: Color(0xFFA9A9B4),
   ),
   lightMore: ColorTokens(
     scrim: Color(0x80000000),
@@ -2451,6 +2514,9 @@ const defaultTheme = ThemeTokens(
     sliderThumb: Color(0xFFFFFFFF),
     sliderThumbBorder: Color(0xFF4338CA),
     sliderDisabledFill: Color(0xFF84848F),
+    splitterHandle: Color(0xFF44444C),
+    splitterBackground: Color(0xFFF5F5F7),
+    splitterFocus: Color(0xFF4338CA),
     switchTrack: Color(0xFF44444C),
     switchTrackOn: Color(0xFF4338CA),
     switchThumb: Color(0xFFFFFFFF),
@@ -2483,6 +2549,12 @@ const defaultTheme = ThemeTokens(
     topBarText: Color(0xFF18181C),
     topBarAction: Color(0xFF4338CA),
     topBarActionBackground: Color(0xFFECECF0),
+    treeText: Color(0xFF18181C),
+    treeBackground: Color(0xFFF5F5F7),
+    treeSelectedText: Color(0xFF18181C),
+    treeSelectedBackground: Color(0xFFFFFFFF),
+    treeBorder: Color(0xFF4338CA),
+    treeDisabled: Color(0xFF44444C),
   ),
   darkMore: ColorTokens(
     scrim: Color(0x80000000),
@@ -2694,6 +2766,9 @@ const defaultTheme = ThemeTokens(
     sliderThumb: Color(0xFF222228),
     sliderThumbBorder: Color(0xFFC7D2FE),
     sliderDisabledFill: Color(0xFF84848F),
+    splitterHandle: Color(0xFFC9C9D1),
+    splitterBackground: Color(0xFF0E0E11),
+    splitterFocus: Color(0xFFA5B4FC),
     switchTrack: Color(0xFF84848F),
     switchTrackOn: Color(0xFF5B5EF0),
     switchThumb: Color(0xFFFFFFFF),
@@ -2726,6 +2801,12 @@ const defaultTheme = ThemeTokens(
     topBarText: Color(0xFFF5F5F7),
     topBarAction: Color(0xFFC7D2FE),
     topBarActionBackground: Color(0xFF2C2C33),
+    treeText: Color(0xFFF5F5F7),
+    treeBackground: Color(0xFF0E0E11),
+    treeSelectedText: Color(0xFFF5F5F7),
+    treeSelectedBackground: Color(0xFF18181C),
+    treeBorder: Color(0xFFA5B4FC),
+    treeDisabled: Color(0xFFE2E2E8),
   ),
   pointer: SizeTokens(
     controlSm: 28,

@@ -43,6 +43,7 @@ const COMPONENT_COLORS = [
   "sidebar",
   "skeleton",
   "slider",
+  "splitter",
   "switch",
   "tabBar",
   "tabs",
@@ -50,6 +51,7 @@ const COMPONENT_COLORS = [
   "toast",
   "tooltip",
   "topBar",
+  "tree",
   // keep-sorted end
 ];
 

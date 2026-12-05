@@ -210,6 +210,9 @@
     "color.slider.thumb": "color",
     "color.slider.thumb-border": "color",
     "color.slider.disabled-fill": "color",
+    "color.splitter.handle": "color",
+    "color.splitter.background": "color",
+    "color.splitter.focus": "color",
     "color.switch.track": "color",
     "color.switch.track-on": "color",
     "color.switch.thumb": "color",
@@ -241,7 +244,13 @@
     "color.top-bar.background": "color",
     "color.top-bar.text": "color",
     "color.top-bar.action": "color",
-    "color.top-bar.action-background": "color"
+    "color.top-bar.action-background": "color",
+    "color.tree.text": "color",
+    "color.tree.background": "color",
+    "color.tree.selected-text": "color",
+    "color.tree.selected-background": "color",
+    "color.tree.border": "color",
+    "color.tree.disabled": "color"
   },
   "sizes": {
     "size.control.sm": "dimension",

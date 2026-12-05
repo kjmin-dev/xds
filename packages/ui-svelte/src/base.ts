@@ -26,6 +26,7 @@ export type { RootProps } from "./root.ts";
 export { provideTrigger, resetTrigger, type TriggerProps, withTrigger } from "./trigger.svelte.ts";
 export { type ColorName, type IconName, icons, motion, space } from "@acme/tokens";
 export {
+  isControlled,
   AVATAR_SIZE,
   type AvatarSize,
   afterAnimations,

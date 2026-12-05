@@ -1208,6 +1208,76 @@ fn check_preview_overlays(harness: &mut Harness) {
     }
 }
 
+struct OutlineView;
+impl Render for OutlineView {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let mut branch = acme_ui::TreeNode::new("branch", "Source");
+        branch
+            .children
+            .push(acme_ui::TreeNode::new("file", "Application"));
+        div().size_full().child(acme_ui::TreeView::new(
+            "outline",
+            "Project files",
+            vec![branch],
+        ))
+    }
+}
+struct PanesView;
+impl Render for PanesView {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let mut first = acme_ui::SplitterPanel::new("left", div().child("Files"));
+        first.min_size = 20.0;
+        let mut second = acme_ui::SplitterPanel::new("right", div().child("Contents"));
+        second.min_size = 30.0;
+        acme_ui::Splitter::new("panes", "Workspace", vec![first, second])
+    }
+}
+
+fn check_outline_and_panes(harness: &mut Harness) {
+    let (window, _) = harness.open(|_, cx| cx.new(|_| OutlineView));
+    harness.settle(window, 3);
+    harness
+        .cx
+        .update_window(window, |_, window, cx| window.focus_next(cx))
+        .expect("open");
+    harness.settle(window, 2);
+    harness.dispatch_key(window, "right");
+    harness.dispatch_key(window, "right");
+    let tree = harness.tree(window);
+    let current = tree.state().focus().expect("tree has focus");
+    assert_eq!(current.role(), accesskit::Role::TreeItem);
+    assert_eq!(current.label().as_deref(), Some("Application"));
+    assert_eq!(current.data().level(), Some(2));
+    harness.dispatch_key(window, "enter");
+    let tree = harness.tree(window);
+    assert_eq!(
+        tree.state()
+            .focus()
+            .expect("tree item")
+            .data()
+            .is_selected(),
+        Some(true)
+    );
+    harness.close(window);
+
+    let (window, _) = harness.open(|_, cx| cx.new(|_| PanesView));
+    harness.settle(window, 3);
+    harness
+        .cx
+        .update_window(window, |_, window, cx| window.focus_next(cx))
+        .expect("open");
+    harness.settle(window, 2);
+    for (key, expected) in [("right", 51.0), ("end", 70.0), ("home", 20.0)] {
+        harness.dispatch_key(window, key);
+        let tree = harness.tree(window);
+        let handle = tree.state().focus().expect("separator");
+        assert_eq!(handle.role(), accesskit::Role::Splitter);
+        assert_eq!(handle.label().as_deref(), Some("Resize pane"));
+        assert_eq!(handle.data().numeric_value(), Some(expected));
+    }
+    harness.close(window);
+}
+
 struct MenuKeyboardView;
 
 impl Render for MenuKeyboardView {
@@ -1367,6 +1437,7 @@ impl Render for MultiComboboxView {
 }
 
 fn check_keyboard_and_live_behaviors(harness: &mut Harness) {
+    check_outline_and_panes(harness);
     // 1. Menu focuses its first enabled item on open, ArrowDown skips disabled items right away,
     // and Escape restores focus to the trigger.
     let (window, _) = harness.open(|_, cx| cx.new(|_| MenuKeyboardView));

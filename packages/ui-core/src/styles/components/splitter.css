@@ -1,0 +1,39 @@
+@layer components {
+  .acme-splitter {
+    background: var(--acme-color-splitter-background);
+  }
+  .acme-splitter__panel {
+    overflow: auto;
+    min-width: 0;
+    min-height: 0;
+  }
+  .acme-splitter__handle {
+    display: grid;
+    place-items: center;
+    width: var(--acme-space-3);
+  }
+  .acme-splitter__handle::before {
+    content: "";
+    width: var(--acme-border-width-thin);
+    height: 100%;
+    background: var(--acme-color-splitter-handle);
+  }
+  .acme-splitter__handle[data-orientation="vertical"] {
+    width: 100%;
+    height: var(--acme-space-3);
+  }
+  .acme-splitter__handle[data-orientation="vertical"]::before {
+    width: 100%;
+    height: var(--acme-border-width-thin);
+  }
+  .acme-splitter__handle:focus-visible {
+    outline: var(--acme-focus-width) solid var(--acme-color-splitter-focus);
+    outline-offset: calc(-1 * var(--acme-focus-offset));
+  }
+  @media (forced-colors: active) {
+    .acme-splitter__handle::before {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+  }
+}

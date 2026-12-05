@@ -876,6 +876,17 @@
         "$value": "{color.text.disabled}"
       }
     },
+    "splitter": {
+      "handle": {
+        "$value": "{color.border.strong}"
+      },
+      "background": {
+        "$value": "{color.background.base}"
+      },
+      "focus": {
+        "$value": "{color.border.focus}"
+      }
+    },
     "switch": {
       "track": {
         "$value": "{color.border.strong}",
@@ -1000,6 +1011,26 @@
       "action-background": {
         "$value": "{color.control.default}",
         "$description": "The round fill behind the back button."
+      }
+    },
+    "tree": {
+      "text": {
+        "$value": "{color.text.primary}"
+      },
+      "background": {
+        "$value": "{color.background.base}"
+      },
+      "selected-text": {
+        "$value": "{color.text.primary}"
+      },
+      "selected-background": {
+        "$value": "{color.background.surface}"
+      },
+      "border": {
+        "$value": "{color.border.focus}"
+      },
+      "disabled": {
+        "$value": "{color.text.secondary}"
       }
     }
   }

@@ -32,6 +32,7 @@ export { type TriggerProps, TriggerScope, useTrigger, withAttributes } from "./t
 export { Wrap } from "./wrap.ts";
 export { type ColorName, type IconName, icons, motion, space } from "@acme/tokens";
 export {
+  isControlled,
   AVATAR_SIZE,
   type AvatarSize,
   afterAnimations,

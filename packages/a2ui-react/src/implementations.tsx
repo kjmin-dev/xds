@@ -42,6 +42,7 @@ import {
   Menu,
   Pagination,
   HoverCard,
+  TreeView,
   Kbd,
   Popover,
   ProgressBar,
@@ -782,6 +783,17 @@ export const POINTER_VIEWS: Views<PointerComponent> = {
     >
       {children(buildChild, props.children)}
     </Drawer>
+  ),
+  TreeView: ({ props }) => (
+    <TreeView
+      label={props.label ?? ""}
+      nodes={props.nodes ?? []}
+      expanded={props.expanded}
+      selected={props.selected}
+      multiple={props.multiple}
+      onExpandedChange={props.setExpanded}
+      onSelectedChange={props.setSelected}
+    />
   ),
   Kbd: ({ props }) => <Kbd label={props.label ?? ""} />,
   HoverCard: ({ props, buildChild }) => (

@@ -152,6 +152,14 @@ public struct MediaCardDefaults: Sendable, Equatable {
     }
 }
 
+/// The defaults of an `AcmeProgressRing`.
+public struct ProgressRingDefaults: Sendable, Equatable {
+    public var size: ProgressRingSize?
+    public init(size: ProgressRingSize? = nil) {
+        self.size = size
+    }
+}
+
 public struct StepsDefaults: Sendable, Equatable {
     public var layout: StepsLayout?
     public init(layout: StepsLayout? = nil) {
@@ -193,6 +201,14 @@ public struct ThumbnailDefaults: Sendable, Equatable {
     }
 }
 
+/// The defaults of an `AcmeToggleGroup`.
+public struct ToggleGroupDefaults: Sendable, Equatable {
+    public var size: ControlSize?
+    public init(size: ControlSize? = nil) {
+        self.size = size
+    }
+}
+
 /// What the components inside `AcmeDefaults` take for an option they are given no value for.
 /// Any field left `nil` keeps the value of the enclosing `AcmeDefaults`, or the component's own default.
 public struct ComponentDefaults: Sendable, Equatable {
@@ -205,11 +221,13 @@ public struct ComponentDefaults: Sendable, Equatable {
     public var icon: IconDefaults
     public var iconButton: IconButtonDefaults
     public var mediaCard: MediaCardDefaults
+    public var progressRing: ProgressRingDefaults
     public var skeleton: SkeletonDefaults
     public var spinner: SpinnerDefaults
     public var steps: StepsDefaults
     public var text: TextDefaults
     public var thumbnail: ThumbnailDefaults
+    public var toggleGroup: ToggleGroupDefaults
     // keep-sorted end
 
     public init(
@@ -222,11 +240,13 @@ public struct ComponentDefaults: Sendable, Equatable {
         icon: IconDefaults = IconDefaults(),
         iconButton: IconButtonDefaults = IconButtonDefaults(),
         mediaCard: MediaCardDefaults = MediaCardDefaults(),
+        progressRing: ProgressRingDefaults = ProgressRingDefaults(),
         skeleton: SkeletonDefaults = SkeletonDefaults(),
         spinner: SpinnerDefaults = SpinnerDefaults(),
         steps: StepsDefaults = StepsDefaults(),
         text: TextDefaults = TextDefaults(),
-        thumbnail: ThumbnailDefaults = ThumbnailDefaults()
+        thumbnail: ThumbnailDefaults = ThumbnailDefaults(),
+        toggleGroup: ToggleGroupDefaults = ToggleGroupDefaults()
         // keep-sorted end
     ) {
         self.avatar = avatar
@@ -237,11 +257,13 @@ public struct ComponentDefaults: Sendable, Equatable {
         self.icon = icon
         self.iconButton = iconButton
         self.mediaCard = mediaCard
-        self.steps = steps
+        self.progressRing = progressRing
         self.skeleton = skeleton
         self.spinner = spinner
+        self.steps = steps
         self.text = text
         self.thumbnail = thumbnail
+        self.toggleGroup = toggleGroup
     }
 
     /// Returns these defaults with every non-nil option from `inner` overriding this one's.
@@ -255,6 +277,7 @@ public struct ComponentDefaults: Sendable, Equatable {
             icon: IconDefaults(size: inner.icon.size ?? icon.size),
             iconButton: iconButton.merging(inner.iconButton),
             mediaCard: MediaCardDefaults(layout: inner.mediaCard.layout ?? mediaCard.layout),
+            progressRing: ProgressRingDefaults(size: inner.progressRing.size ?? progressRing.size),
             skeleton: SkeletonDefaults(shape: inner.skeleton.shape ?? skeleton.shape),
             spinner: SpinnerDefaults(size: inner.spinner.size ?? spinner.size),
             steps: StepsDefaults(layout: inner.steps.layout ?? steps.layout),
@@ -262,7 +285,8 @@ public struct ComponentDefaults: Sendable, Equatable {
                 variant: inner.text.variant ?? text.variant,
                 tone: inner.text.tone ?? text.tone
             ),
-            thumbnail: ThumbnailDefaults(ratio: inner.thumbnail.ratio ?? thumbnail.ratio)
+            thumbnail: ThumbnailDefaults(ratio: inner.thumbnail.ratio ?? thumbnail.ratio),
+            toggleGroup: ToggleGroupDefaults(size: inner.toggleGroup.size ?? toggleGroup.size)
         )
     }
 }

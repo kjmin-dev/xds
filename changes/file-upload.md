@@ -1,0 +1,1 @@
+- **FileUpload** — A new component on every client for choosing, reviewing, and removing files, with drag-and-drop on pointer clients and graceful platform-picker integration on touch clients.

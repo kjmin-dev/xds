@@ -32,12 +32,17 @@ export const PinInputPage: Component = {
     {
       name: "disabled",
       type: "boolean",
-      description: "Prevents editing and stepping.",
+      description: "Disables editing the code.",
     },
     {
-      name: "value / defaultValue",
+      name: "value",
       type: "string",
-      description: "Controlled code or initial uncontrolled code.",
+      description: "Controlled code string, preserving leading zeroes.",
+    },
+    {
+      name: "defaultValue",
+      type: "string",
+      description: "Initial uncontrolled code, restored on form reset.",
     },
     {
       name: "length",
@@ -60,9 +65,14 @@ export const PinInputPage: Component = {
       description: "Requests one-time-code autofill hints; defaults to true.",
     },
     {
-      name: "onChange / onComplete",
+      name: "onChange",
       type: "(value: string) => void",
-      description: "Reports editing and complete user-entered codes, respectively.",
+      description: "Reports edits to the code string.",
+    },
+    {
+      name: "onComplete",
+      type: "(value: string) => void",
+      description: "Reports a user edit that fills every position.",
     },
     {
       name: "digitLabel",

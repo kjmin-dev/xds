@@ -22,6 +22,8 @@ export type TextFieldBaseProps = {
   /** The field takes no more characters than this, and counts them under its end edge. */
   maxLength?: number;
   name?: string;
+  /** Masks typed characters for passwords on one-line fields. */
+  secure?: boolean;
   type?: TextFieldType;
   inputMode?: "text" | "numeric" | "decimal" | "tel" | "email" | "url" | "search";
   autoComplete?: AutoFill | (string & {});
@@ -40,6 +42,14 @@ export type TextFieldType =
   | "url"
   | "number"
   | (string & {});
+
+/** Effective HTML input `type` for a one-line TextField when `secure` is set. */
+export function textFieldInputType(
+  type: TextFieldType | undefined,
+  secure: boolean | undefined,
+): TextFieldType {
+  return secure ? "password" : (type ?? "text");
+}
 
 /** SearchField's props in every framework, short of `onChange` and `onSubmit`. */
 export type SearchFieldBaseProps = {

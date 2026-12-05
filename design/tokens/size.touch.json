@@ -183,6 +183,26 @@
       },
       "$description": "The thickness of a progress bar."
     },
+    "progress-ring": {
+      "sm": {
+        "$value": {
+          "value": 24,
+          "unit": "px"
+        }
+      },
+      "md": {
+        "$value": {
+          "value": 48,
+          "unit": "px"
+        }
+      },
+      "lg": {
+        "$value": {
+          "value": 64,
+          "unit": "px"
+        }
+      }
+    },
     "slider-track": {
       "$value": {
         "value": 4,

@@ -263,6 +263,7 @@ public struct AcmeTextField<Leading: View, Trailing: View>: View {
     private let multiline: Bool
     private let rows: Int
     private let maxLength: Int?
+    private let secure: Bool
     private let traits: TextInputTraits
     private let onSubmit: (() -> Void)?
     private let leading: Leading?
@@ -285,6 +286,7 @@ public struct AcmeTextField<Leading: View, Trailing: View>: View {
         multiline: Bool = false,
         rows: Int = 3,
         maxLength: Int? = nil,
+        secure: Bool = false,
         traits: TextInputTraits = TextInputTraits(),
         onSubmit: (() -> Void)? = nil,
         @ViewBuilder leading: () -> Leading,
@@ -300,6 +302,7 @@ public struct AcmeTextField<Leading: View, Trailing: View>: View {
         self.multiline = multiline
         self.rows = max(2, rows)
         self.maxLength = maxLength
+        self.secure = secure
         self.traits = traits
         self.onSubmit = onSubmit
         self.leading = leading()
@@ -323,6 +326,14 @@ public struct AcmeTextField<Leading: View, Trailing: View>: View {
             theme.typography.body,
             dynamicTypeSize: dynamicTypeSize,
             boldText: legibilityWeight == .bold
+        )
+        let effectiveTraits = TextInputTraits(
+            keyboardType: traits.keyboardType,
+            textContentType: traits.textContentType,
+            autocapitalization: traits.autocapitalization,
+            autocorrection: traits.autocorrection,
+            returnKeyType: traits.returnKeyType,
+            isSecure: traits.isSecure || secure
         )
 
         VStack(alignment: .leading, spacing: theme.space.s1_5) {
@@ -371,7 +382,7 @@ public struct AcmeTextField<Leading: View, Trailing: View>: View {
                         disabled: inactive,
                         readOnly: readOnly,
                         maxLength: maxLength,
-                        traits: traits,
+                        traits: effectiveTraits,
                         font: uiFont,
                         textColor: UIColor(textColor),
                         placeholderColor: UIColor(c.fieldPlaceholder),
@@ -426,6 +437,7 @@ public extension AcmeTextField where Leading == EmptyView, Trailing == EmptyView
         multiline: Bool = false,
         rows: Int = 3,
         maxLength: Int? = nil,
+        secure: Bool = false,
         traits: TextInputTraits = TextInputTraits(),
         onSubmit: (() -> Void)? = nil
     ) {
@@ -439,6 +451,7 @@ public extension AcmeTextField where Leading == EmptyView, Trailing == EmptyView
         self.multiline = multiline
         self.rows = max(2, rows)
         self.maxLength = maxLength
+        self.secure = secure
         self.traits = traits
         self.onSubmit = onSubmit
         self.leading = nil

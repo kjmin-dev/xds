@@ -31,7 +31,7 @@ export const CheckboxGroupPage: Component = {
     {
       name: "disabled",
       type: "boolean",
-      description: "Prevents editing and stepping.",
+      description: "Disables every checkbox in the group.",
     },
     {
       name: "options",

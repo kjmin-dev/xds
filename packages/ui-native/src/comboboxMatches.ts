@@ -33,3 +33,56 @@ export function matchOptions<Option extends { label: string }>(
   }
   return [...starting, ...holding];
 }
+
+/** Selected options in `options` order, deduplicated. */
+export function selectedOptions<Option extends { value: Value }, Value extends string>(
+  options: readonly Option[],
+  values: readonly Value[],
+): Option[] {
+  const chosen = new Set(values);
+  return options.filter((option) => chosen.has(option.value));
+}
+
+/** Toggles `target` in `values`, returning values in `options` order. */
+export function toggleOptionValues<Value extends string>(
+  options: readonly { value: Value }[],
+  values: readonly Value[],
+  target: Value,
+): Value[] {
+  const next = new Set(values);
+  if (next.has(target)) next.delete(target);
+  else next.add(target);
+  const seen = new Set<Value>();
+  const ordered: Value[] = [];
+  for (const option of options) {
+    if (next.has(option.value) && !seen.has(option.value)) {
+      seen.add(option.value);
+      ordered.push(option.value);
+    }
+  }
+  return ordered;
+}
+
+/** Removes `target` from `values`, returning remaining values in `options` order. */
+export function removeOptionValue<Value extends string>(
+  options: readonly { value: Value }[],
+  values: readonly Value[],
+  target: Value,
+): Value[] {
+  const next = new Set(values);
+  next.delete(target);
+  const seen = new Set<Value>();
+  const ordered: Value[] = [];
+  for (const option of options) {
+    if (next.has(option.value) && !seen.has(option.value)) {
+      seen.add(option.value);
+      ordered.push(option.value);
+    }
+  }
+  return ordered;
+}
+
+/** Formats the accessible label for removing an item using a template with `{name}`. */
+export function removeItemLabel(template: string, name: string): string {
+  return template.replaceAll("{name}", name);
+}

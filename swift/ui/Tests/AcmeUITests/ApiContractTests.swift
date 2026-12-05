@@ -106,6 +106,7 @@ final class ApiContractTests: XCTestCase {
                     continue
                 }
                 if canonical == "onValuesChange", bindings.contains("values") { continue }
+                if canonical == "onFilesChange", bindings.contains("files") { continue }
                 if canonical == "onOpenChange", bindings.contains("open") { continue }
                 expected.insert(swiftName(canonical: canonical, entry: entry))
             }

@@ -21,6 +21,7 @@ use super::section;
 /// What is typed in the fields, and the last search entered.
 pub(super) struct State {
     email: Entity<InputState>,
+    password: Entity<InputState>,
     code: Entity<InputState>,
     organization: Entity<InputState>,
     search: Entity<InputState>,
@@ -44,6 +45,11 @@ impl State {
         let organization = field("Acme Inc.");
         let search = field("Search messages");
         let weight = field("0.0");
+        let password = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder("Enter password")
+                .default_value("correct horse")
+        });
         let handle = cx.new(|cx| {
             InputState::new(window, cx)
                 .placeholder("name")
@@ -70,6 +76,7 @@ impl State {
         };
         Self {
             email,
+            password,
             code,
             organization,
             search,
@@ -107,6 +114,11 @@ pub(super) fn render(preview: &DesignPreview, look: Look, cx: &mut Context<Desig
         .child(
             TextField::new("Email", &state.email)
                 .description("We send the sign-in code to this address."),
+        )
+        .child(
+            TextField::new("Password", &state.password)
+                .secure(true)
+                .description("At least 12 characters."),
         )
         .child(
             TextField::new("Sign-in code", &state.code)

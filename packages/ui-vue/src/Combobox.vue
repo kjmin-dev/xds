@@ -3,30 +3,46 @@ import { space } from "@acme/tokens";
 import {
   COMBOBOX_PARTS as PARTS,
   type ComboboxBaseProps,
+  comboboxOrderedValues,
+  comboboxRemoveTagLabel,
+  comboboxSelectedOptions,
   keepMatchedHighlight,
   matchOptions,
+  onFormReset,
   readCssPx,
   type SelectOption,
   selectOptionIds,
+  shouldRemoveLastComboboxTag,
+  syncComboboxInput,
 } from "@acme/ui-core";
 import * as combobox from "@zag-js/combobox";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/vue";
-import { computed, shallowRef, useId, useTemplateRef, watch } from "vue";
-import { useControllable, useFormReset } from "./controlled.ts";
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  shallowRef,
+  useId,
+  useTemplateRef,
+  watch,
+} from "vue";
+import { useControllable } from "./controlled.ts";
 import Icon from "./Icon.vue";
 import { useLabels } from "./labels.ts";
 import Portal from "./Portal.vue";
 
 export type ComboboxProps<Value extends string = string> = ComboboxBaseProps<Value>;
 
-// A field for choosing one option from a list by typing part of its name. As the person types,
-// the options whose label holds what was typed open under it, those that start with it first,
-// and the first is highlighted, so Enter chooses it. Choosing an option emits `update:value`,
-// puts its label in the field and closes the list. Text that names no option goes back to the
-// chosen option's label when the field is left. When nothing matches, the list says so.
+// A field for choosing one option—or with `multiple` any number of options shown as removable
+// tags—from a list by typing part of its name. As the person types, the options whose label holds
+// what was typed open under it, those that start with it first, and the first is highlighted, so
+// Enter chooses it. When nothing matches, the list says so.
 const {
   value: given,
   defaultValue,
+  multiple = false,
+  values: givenValues,
+  defaultValues,
   label,
   options,
   placeholder,
@@ -36,9 +52,18 @@ const {
   disabled = false,
   emptyLabel,
 } = defineProps<ComboboxProps<Value>>();
-const emit = defineEmits<{ "update:value": [value: Value] }>();
+const emit = defineEmits<{
+  "update:value": [value: Value];
+  "update:values": [values: Value[]];
+  valuesChange: [values: Value[]];
+}>();
 const labels = useLabels();
-const { value, set, controlled, reset } = useControllable<Value | undefined>(
+const {
+  value,
+  set: setValue,
+  controlled: singleControlled,
+  reset: resetSingle,
+} = useControllable<Value | undefined>(
   "value",
   () => given,
   () => defaultValue,
@@ -46,8 +71,26 @@ const { value, set, controlled, reset } = useControllable<Value | undefined>(
     if (next !== undefined) emit("update:value", next);
   },
 );
+const {
+  value: values,
+  set: setValues,
+  controlled: multiControlled,
+  reset: resetMulti,
+} = useControllable<readonly Value[]>(
+  "values",
+  () => givenValues ?? [],
+  () => defaultValues ?? [],
+  (next) => {
+    emit("update:values", [...next]);
+    emit("valuesChange", [...next]);
+  },
+);
 const root = useTemplateRef<HTMLDivElement>("root");
-useFormReset(() => root.value, controlled, reset);
+
+const ordered = computed(() => (multiple ? comboboxOrderedValues(options, values.value) : []));
+const selectedTags = computed(() =>
+  multiple ? comboboxSelectedOptions(options, ordered.value) : [],
+);
 
 const id = useId();
 const descriptionId = `${id}-description`;
@@ -69,10 +112,17 @@ const service = useMachine(
   computed(() => ({
     id,
     collection: collection.value,
-    value: value.value === undefined ? [] : [value.value],
+    multiple,
+    closeOnSelect: !multiple,
+    value: multiple ? [...ordered.value] : value.value === undefined ? [] : [value.value],
     onValueChange: (details: combobox.ValueChangeDetails<SelectOption<Value>>) => {
+      if (multiple) {
+        setValues(comboboxOrderedValues(options, details.value as Value[]));
+        query.value = "";
+        return;
+      }
       const next = details.value[0];
-      if (next !== undefined) set(next as Value);
+      if (next !== undefined) setValue(next as Value);
     },
     onInputValueChange: (details: combobox.InputValueChangeDetails) => {
       if (details.reason === "input-change") query.value = details.inputValue;
@@ -82,11 +132,11 @@ const service = useMachine(
     },
     // The first match is highlighted as the person types, so Enter chooses it.
     inputBehavior: "autohighlight" as const,
-    selectionBehavior: "replace" as const,
+    selectionBehavior: (multiple ? "clear" : "replace") as "clear" | "replace",
     openOnClick: true,
     disabled,
     invalid: invalid.value,
-    placeholder,
+    placeholder: multiple && selectedTags.value.length > 0 ? undefined : placeholder,
     positioning: {
       placement: "bottom-start" as const,
       gutter: readCssPx(null, "--acme-space-1", space[1]),
@@ -96,6 +146,28 @@ const service = useMachine(
   })),
 );
 const api = computed(() => combobox.connect(service, normalizeProps));
+let stopReset: (() => void) | undefined;
+onMounted(() => {
+  stopReset = onFormReset(root.value, () => {
+    query.value = "";
+    const isControlledField = multiple ? multiControlled() : singleControlled();
+    if (!isControlledField) {
+      if (multiple) {
+        resetMulti();
+        combobox.connect(service, normalizeProps).setInputValue("", "script");
+      } else {
+        resetSingle();
+      }
+    } else {
+      const chosen = multiple
+        ? ""
+        : (options.find((option) => option.value === value.value)?.label ?? "");
+      syncComboboxInput(root.value, chosen);
+      if (multiple) combobox.connect(service, normalizeProps).setInputValue("", "script");
+    }
+  });
+});
+onBeforeUnmount(() => stopReset?.());
 watch(
   [() => api.value.open, () => api.value.highlightedValue, shown],
   () => keepMatchedHighlight(api.value, shown.value),
@@ -106,19 +178,57 @@ watch(
 const input = computed(() =>
   mergeProps(api.value.getInputProps(), {
     onBlur: () => {
-      const chosen = options.find((option) => option.value === value.value)?.label ?? "";
+      const chosen = multiple
+        ? ""
+        : (options.find((option) => option.value === value.value)?.label ?? "");
       const now = combobox.connect(service, normalizeProps);
       if (now.inputValue !== chosen) now.setInputValue(chosen, "script");
+      if (multiple) query.value = "";
+    },
+    onKeydown: (event: KeyboardEvent) => {
+      if (
+        multiple &&
+        !disabled &&
+        shouldRemoveLastComboboxTag(event) &&
+        (event.currentTarget as HTMLInputElement).value === "" &&
+        ordered.value.length > 0
+      ) {
+        setValues(ordered.value.slice(0, -1));
+      }
     },
   }),
 );
+function removeTag(itemValue: Value) {
+  setValues(ordered.value.filter((item) => item !== itemValue));
+  root.value?.querySelector<HTMLInputElement>("input.acme-combobox__input")?.focus();
+}
 </script>
 
 <template>
   <div ref="root" v-bind="api.getRootProps()" class="acme-combobox">
     <label v-bind="api.getLabelProps()" :class="PARTS.label">{{ label }}</label>
     <div v-bind="api.getControlProps()" :class="PARTS.control">
+      <div v-if="multiple" :class="PARTS.tags">
+        <span v-for="option in selectedTags" :key="option.value" :class="PARTS.tag">
+          <span :class="PARTS.tagLabel">{{ option.label }}</span>
+          <button
+            type="button"
+            :disabled="disabled"
+            :aria-label="comboboxRemoveTagLabel(labels, option.label)"
+            :class="PARTS.tagRemove"
+            @click="removeTag(option.value)"
+          >
+            <Icon name="x" size="xs" />
+          </button>
+        </span>
+        <input
+          v-bind="input"
+          :aria-describedby="invalid ? errorId : description ? descriptionId : undefined"
+          :class="PARTS.input"
+        />
+      </div>
       <input
+        v-else
         v-bind="input"
         :aria-describedby="invalid ? errorId : description ? descriptionId : undefined"
         :class="PARTS.input"
@@ -131,8 +241,13 @@ const input = computed(() =>
       </span>
       <span :id="errorId" :class="PARTS.error" aria-live="polite">{{ error }}</span>
     </div>
-    <!-- What a form submits: the option's value, where the field holds its label. -->
-    <input v-if="name !== undefined" type="hidden" :name="name" :value="value ?? ''" />
+    <!-- What a form submits: the option's value(s), where the field holds labels. -->
+    <template v-if="name !== undefined">
+      <template v-if="multiple">
+        <input v-for="item in ordered" :key="item" type="hidden" :name="name" :value="item" />
+      </template>
+      <input v-else type="hidden" :name="name" :value="value ?? ''" />
+    </template>
     <Portal>
       <div v-bind="api.getPositionerProps()" :class="PARTS.positioner">
         <!-- Zag hides it while closed. It goes at once, with no animation out: it comes and goes
@@ -143,7 +258,12 @@ const input = computed(() =>
           <div v-bind="api.getEmptyProps()" :class="shown.length === 0 ? PARTS.empty : 'sr-only'">
             {{ shown.length === 0 ? (emptyLabel ?? labels.noMatches) : "" }}
           </div>
-          <div v-bind="api.getListProps()" :hidden="shown.length === 0" :class="PARTS.list">
+          <div
+            v-bind="api.getListProps()"
+            :aria-multiselectable="multiple || undefined"
+            :hidden="shown.length === 0"
+            :class="PARTS.list"
+          >
             <div
               v-for="(option, index) in shown"
               :key="option.value"

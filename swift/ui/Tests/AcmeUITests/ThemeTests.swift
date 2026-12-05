@@ -68,15 +68,20 @@ final class ThemeTests: XCTestCase {
     func testDefaultsMergePreservesOuterOptions() {
         let outer = ComponentDefaults(
             badge: BadgeDefaults(tone: .accent),
-            button: ButtonDefaults(variant: .primary, size: .lg)
+            button: ButtonDefaults(variant: .primary, size: .lg),
+            progressRing: ProgressRingDefaults(size: .lg),
+            toggleGroup: ToggleGroupDefaults(size: .sm)
         )
         let inner = ComponentDefaults(
-            button: ButtonDefaults(size: .sm)
+            button: ButtonDefaults(size: .sm),
+            toggleGroup: ToggleGroupDefaults(size: .lg)
         )
         let merged = outer.merging(inner)
         XCTAssertEqual(merged.button.variant, .primary)
         XCTAssertEqual(merged.button.size, .sm)
         XCTAssertEqual(merged.badge.tone, .accent)
+        XCTAssertEqual(merged.progressRing.size, .lg)
+        XCTAssertEqual(merged.toggleGroup.size, .lg)
     }
 
     func testLabelsMergeOverridesSelectedKeysOnly() {
@@ -84,9 +89,11 @@ final class ThemeTests: XCTestCase {
         XCTAssertEqual(ko.back, "뒤로")
         XCTAssertEqual(ko.close, "닫기")
         XCTAssertEqual(ko.dismiss, "Dismiss")
-        let nested = ko.merging(ComponentLabels(close: "창 닫기"))
+        let nested = ko.merging(ComponentLabels(close: "창 닫기", removeItem: "{name} 제거"))
         XCTAssertEqual(nested.back, "뒤로")
         XCTAssertEqual(nested.close, "창 닫기")
+        XCTAssertEqual(BuiltInLabels.english.formatRemoveItem("report.pdf"), "Remove report.pdf")
+        XCTAssertEqual(nested.formatRemoveItem("report.pdf"), "report.pdf 제거")
     }
 
     func testNestedAcmeThemeEnvironmentPropagation() {

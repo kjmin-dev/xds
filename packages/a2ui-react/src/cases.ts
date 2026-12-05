@@ -114,6 +114,50 @@ const PICTURE = `data:image/svg+xml,${encodeURIComponent(
 
 export const CASES: readonly Case[] = [
   {
+    name: "ring-and-toggles",
+    title: "Progress ring and toggle group",
+    description:
+      "A determinate circular progress ring and a formatting toggle group bound to the data model.",
+    messages: [
+      surface("ring-and-toggles", { formatting: ["bold"], progress: 0.65 }),
+      components("ring-and-toggles", [
+        column("root", ["ring", "toggles"]),
+        {
+          id: "ring",
+          component: "ProgressRing",
+          label: "Upload progress",
+          value: path("/progress"),
+          size: "md",
+          showValue: true,
+        },
+        {
+          id: "toggles",
+          component: "ToggleGroup",
+          label: "Formatting",
+          multiple: true,
+          options: [
+            { value: "bold", label: "Bold" },
+            { value: "italic", label: "Italic" },
+          ],
+          values: path("/formatting"),
+        },
+      ]),
+    ],
+    screen: [
+      { role: "progressbar", name: "Upload progress" },
+      { role: "group", name: "Formatting" },
+      { role: "button", name: "Bold", pressed: true },
+      { role: "button", name: "Italic", pressed: false },
+    ],
+    steps: [{ click: { role: "button", name: "Italic" } }],
+    after: [
+      { role: "button", name: "Bold", pressed: true },
+      { role: "button", name: "Italic", pressed: true },
+    ],
+    actions: [],
+    data: { "/formatting": ["bold", "italic"], "/progress": 0.65 },
+  },
+  {
     name: "structured-inputs",
     title: "Choices, numbers and codes",
     description:

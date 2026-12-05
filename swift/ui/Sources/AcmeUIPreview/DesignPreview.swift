@@ -10,13 +10,17 @@ public enum DesignPreviewSection: String, Sendable, Hashable, CaseIterable, Iden
     case controls
     case feedback
     case fields
+    case fileUpload = "file-upload"
     case icons
     case navigation
+    case navigationRail = "navigation-rail"
     case numberField = "number-field"
     case overlays
     case pinInput = "pin-input"
+    case progressRing = "progress-ring"
     case sizes
     case steps = "steps"
+    case toggleGroup = "toggle-group"
     case typography
     // keep-sorted end
 
@@ -116,6 +120,7 @@ public struct DesignPreview: View {
                 TypographySection()
                 SizesSection()
                 ButtonsSection(extraVariants: extraButtonVariants)
+                ToggleGroupSection()
                 ControlsSection()
                 CheckboxGroupSection()
                 NumberFieldSection()
@@ -123,9 +128,12 @@ public struct DesignPreview: View {
                 StepsSection()
 
                 FieldsSection()
+                FileUploadSection()
                 FeedbackSection()
+                ProgressRingSection()
                 ContainersSection()
                 NavigationSection()
+                NavigationRailSection()
                 OverlaysSection()
                 IconsSection()
             }
@@ -141,6 +149,7 @@ public struct DesignPreview: View {
         case .typography: TypographySection()
         case .sizes: SizesSection()
         case .buttons: ButtonsSection(extraVariants: extraButtonVariants)
+        case .toggleGroup: ToggleGroupSection()
         case .controls: ControlsSection()
         case .checkboxGroup: CheckboxGroupSection()
         case .numberField: NumberFieldSection()
@@ -148,9 +157,12 @@ public struct DesignPreview: View {
         case .steps: StepsSection()
 
         case .fields: FieldsSection()
+        case .fileUpload: FileUploadSection()
         case .feedback: FeedbackSection()
+        case .progressRing: ProgressRingSection()
         case .containers: ContainersSection()
         case .navigation: NavigationSection()
+        case .navigationRail: NavigationRailSection()
         case .overlays: OverlaysSection()
         case .icons: IconsSection()
         }

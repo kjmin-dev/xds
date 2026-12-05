@@ -14,7 +14,8 @@ use std::time::Duration;
 use accesskit_consumer::{Node, Tree, TreeChangeHandler};
 use acme_ui::{
     Combobox, DatePicker, DesignPreview, Direction, Menu, MenuItem, NaiveDate, PreviewOverlay,
-    QueuedToast, SearchField, SelectOption, TimePicker, ToastQueue, button,
+    QueuedToast, SearchField, SelectOption, Slider, TimePicker, ToastQueue, ToggleGroup,
+    ToggleGroupOption, button,
 };
 use futures_channel::oneshot;
 use gpui_kit::Result;
@@ -22,7 +23,7 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::{
     A11yCallbacks, Action, ActivityGuard, AnyWindowHandle, App, AppContext as _,
     BackgroundExecutor, Bounds, Capslock, ClipboardItem, Context, CursorStyle, DispatchEventResult,
-    Entity, ForegroundExecutor, GpuSpecs, IntoElement, KeyDownEvent, Keymap, Keystroke,
+    Entity, ForegroundExecutor, GpuSpecs, IntoElement, KeyDownEvent, KeyUpEvent, Keymap, Keystroke,
     Menu as PlatformMenu, MenuItem as PlatformMenuItem, Modifiers, ParentElement as _,
     PathPromptOptions, Pixels, Platform, PlatformAtlas, PlatformDisplay, PlatformInput,
     PlatformInputHandler, PlatformKeyboardLayout, PlatformKeyboardMapper, PlatformTextSystem,
@@ -592,6 +593,25 @@ impl Harness {
         self.settle(window, 2);
     }
 
+    fn dispatch_key_press(&mut self, window: AnyWindowHandle, keystroke: &'static str) {
+        let parsed = Keystroke::parse(keystroke).expect("valid test keystroke");
+        self.cx
+            .update_window(window, |_, window, cx| {
+                let _ = window.dispatch_event(
+                    PlatformInput::KeyDown(KeyDownEvent {
+                        keystroke: parsed.clone(),
+                        is_held: false,
+                        prefer_character_input: false,
+                    }),
+                    cx,
+                );
+                let _ = window
+                    .dispatch_event(PlatformInput::KeyUp(KeyUpEvent { keystroke: parsed }), cx);
+            })
+            .expect("window is open");
+        self.settle(window, 2);
+    }
+
     fn tree(&self, window: AnyWindowHandle) -> Tree {
         let updates = self
             .updates
@@ -641,6 +661,7 @@ const fn is_interactive_role(role: accesskit::Role) -> bool {
             | accesskit::Role::Tab
             | accesskit::Role::ComboBox
             | accesskit::Role::TextInput
+            | accesskit::Role::PasswordInput
             | accesskit::Role::MultilineTextInput
             | accesskit::Role::SearchInput
             | accesskit::Role::Slider
@@ -692,6 +713,9 @@ fn check_full_preview(harness: &mut Harness) {
         "Toast",
         "Navigation",
         "Sidebar",
+        "ToggleGroup",
+        "FileUpload",
+        "ProgressRing",
     ] {
         assert!(
             nodes.iter().any(|n| n.role() == accesskit::Role::Heading
@@ -895,6 +919,124 @@ fn check_full_preview(harness: &mut Harness) {
             .iter()
             .any(|n| n.role() == accesskit::Role::ListItem && n.is_disabled()),
         "Disabled Steps item must expose disabled state"
+    );
+
+    // 5b. ProgressRing, ToggleGroup, FileUpload, TextField::secure, Range Slider, and Multi Combobox.
+    assert!(
+        nodes
+            .iter()
+            .any(|n| n.role() == accesskit::Role::ProgressIndicator
+                && n.label().as_deref() == Some("Medium upload")
+                && n.data().numeric_value() == Some(65.0)
+                && n.data().min_numeric_value() == Some(0.0)
+                && n.data().max_numeric_value() == Some(100.0)),
+        "ProgressRing must expose Role::ProgressIndicator with label and 0..=100 numeric value"
+    );
+    assert!(
+        nodes
+            .iter()
+            .any(|n| n.role() == accesskit::Role::Group && n.label().as_deref() == Some("Layout")),
+        "ToggleGroup must expose named Role::Group"
+    );
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::Button
+            && n.label().as_deref() == Some("Grid")
+            && n.data().toggled() == Some(accesskit::Toggled::True)),
+        "Selected ToggleGroup item must expose Toggled::True"
+    );
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::Button
+            && n.label().as_deref() == Some("List")
+            && n.data().toggled() == Some(accesskit::Toggled::False)),
+        "Unselected ToggleGroup item must expose Toggled::False"
+    );
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::Button
+            && n.label().as_deref() == Some("Archived")
+            && n.is_disabled()),
+        "Disabled ToggleGroup item must expose disabled state"
+    );
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::Button
+            && n.label().as_deref() == Some("Bookmark")
+            && n.data().toggled() == Some(accesskit::Toggled::True)),
+        "Icon-only ToggleGroup item must keep its accessible label"
+    );
+    assert!(
+        nodes
+            .iter()
+            .any(|n| n.role() == accesskit::Role::Group
+                && n.label().as_deref() == Some("Attachments")),
+        "FileUpload must expose named Role::Group"
+    );
+    assert!(
+        nodes
+            .iter()
+            .any(|n| n.role() == accesskit::Role::Button
+                && n.label().as_deref() == Some("Choose files")),
+        "FileUpload must expose browse button from Labels"
+    );
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::Button
+            && n.label().as_deref() == Some("Remove Project brief.pdf")),
+        "FileUpload file row must expose formatted remove_item button"
+    );
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::Group
+            && n.label().as_deref() == Some("Signed contract")
+            && n.data().invalid() == Some(accesskit::Invalid::True)),
+        "Errored FileUpload must expose Invalid::True"
+    );
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::Alert
+            && n.live() == accesskit::Live::Assertive
+            && n.label().as_deref() == Some("Upload a signed PDF before continuing.")
+            && n.value().as_deref() == Some("Upload a signed PDF before continuing.")),
+        "FileUpload error must be an assertive Alert live region"
+    );
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::Group
+            && n.label().as_deref() == Some("Archived files")
+            && n.is_disabled()),
+        "Disabled FileUpload must expose disabled state"
+    );
+    assert!(
+        nodes
+            .iter()
+            .any(|n| n.role() == accesskit::Role::PasswordInput
+                && n.label().as_deref() == Some("Password")),
+        "TextField::secure(true) must expose Role::PasswordInput"
+    );
+    assert!(
+        nodes
+            .iter()
+            .any(|n| n.role() == accesskit::Role::Group
+                && n.label().as_deref() == Some("Price range")),
+        "Range Slider must expose named Role::Group"
+    );
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::Slider
+            && n.label().as_deref() == Some("Price range, Start")
+            && n.data().numeric_value() == Some(20.0)),
+        "Range Slider start thumb must expose Role::Slider with Start label"
+    );
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::Slider
+            && n.label().as_deref() == Some("Price range, End")
+            && n.data().numeric_value() == Some(75.0)),
+        "Range Slider end thumb must expose Role::Slider with End label"
+    );
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::ComboBox
+            && n.label().as_deref() == Some("Tags")
+            && n.description().as_deref()
+                == Some("Choose several tags; Backspace removes the last.")),
+        "Multiple Combobox must expose named Role::ComboBox with description"
+    );
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::Button
+            && n.label().as_deref() == Some("Remove Design")),
+        "Multiple Combobox tag must expose formatted remove_item button"
     );
 
     // 6. Every Status/Alert live region must set live != Off AND both label & value (for macOS).
@@ -1133,6 +1275,80 @@ impl Render for ToastQueueView {
     }
 }
 
+struct ToggleGroupKeyboardView {
+    values: Vec<SharedString>,
+}
+
+impl Render for ToggleGroupKeyboardView {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().child(
+            ToggleGroup::new(
+                "fmt",
+                "Formatting",
+                [
+                    ToggleGroupOption::new("bold", "Bold"),
+                    ToggleGroupOption::new("italic", "Italic").disabled(true),
+                    ToggleGroupOption::new("underline", "Underline"),
+                ],
+            )
+            .multiple(true)
+            .values(self.values.clone())
+            .on_values_change(cx.listener(|this, values: &[SharedString], _, cx| {
+                this.values = values.to_vec();
+                cx.notify();
+            })),
+        )
+    }
+}
+
+struct RangeSliderKeyboardView {
+    values: (f32, f32),
+}
+
+impl Render for RangeSliderKeyboardView {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().child(
+            Slider::range("price", "Price", self.values)
+                .min(0.0)
+                .max(100.0)
+                .step(10.0)
+                .on_values_change(cx.listener(|this, values: &(f32, f32), _, cx| {
+                    this.values = *values;
+                    cx.notify();
+                })),
+        )
+    }
+}
+
+struct MultiComboboxView {
+    values: Vec<SharedString>,
+}
+
+impl Render for MultiComboboxView {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().child(
+            Combobox::multiple(
+                "cities",
+                "Cities",
+                [
+                    SelectOption::new("seoul", "Seoul"),
+                    SelectOption::new("osaka", "Osaka"),
+                ],
+            )
+            .values(self.values.clone())
+            .error(
+                self.values
+                    .is_empty()
+                    .then_some("Select at least one city."),
+            )
+            .on_values_change(cx.listener(|this, values: &[SharedString], _, cx| {
+                this.values = values.to_vec();
+                cx.notify();
+            })),
+        )
+    }
+}
+
 fn check_keyboard_and_live_behaviors(harness: &mut Harness) {
     // 1. Menu focuses its first enabled item on open, ArrowDown skips disabled items right away,
     // and Escape restores focus to the trigger.
@@ -1297,6 +1513,101 @@ fn check_keyboard_and_live_behaviors(harness: &mut Harness) {
     assert_ne!(
         toast1, toast2,
         "consecutive queued toasts must emit distinct AccessKit NodeIds"
+    );
+    harness.close(window);
+
+    // 7. ToggleGroup roving focus skips disabled items and updates AccessKit toggled state.
+    let (window, _) = harness.open(|_, cx| cx.new(|_| ToggleGroupKeyboardView { values: vec![] }));
+    harness.settle(window, 3);
+    harness
+        .cx
+        .update_window(window, |_, window, cx| window.focus_next(cx))
+        .expect("window is open");
+    harness.settle(window, 2);
+    harness.dispatch_key_press(window, "space");
+    harness.dispatch_key(window, "right");
+    let tree = harness.tree(window);
+    assert_eq!(
+        tree.state().focus().and_then(|n| n.label()).as_deref(),
+        Some("Underline"),
+        "ToggleGroup ArrowRight must skip disabled Italic and focus Underline"
+    );
+    harness.dispatch_key_press(window, "enter");
+    let tree = harness.tree(window);
+    let nodes = all_nodes(&tree);
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::Button
+            && n.label().as_deref() == Some("Bold")
+            && n.data().toggled() == Some(accesskit::Toggled::True)),
+        "Bold must be toggled on"
+    );
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::Button
+            && n.label().as_deref() == Some("Underline")
+            && n.data().toggled() == Some(accesskit::Toggled::True)),
+        "Underline must be toggled on"
+    );
+    harness.close(window);
+
+    // 8. Range Slider exposes two independent thumbs and adjusts each without crossing.
+    let (window, _) = harness.open(|_, cx| {
+        cx.new(|_| RangeSliderKeyboardView {
+            values: (30.0, 40.0),
+        })
+    });
+    harness.settle(window, 3);
+    harness
+        .cx
+        .update_window(window, |_, window, cx| window.focus_next(cx))
+        .expect("window is open");
+    harness.settle(window, 2);
+    harness.dispatch_key(window, "right");
+    harness.dispatch_key(window, "right");
+    let tree = harness.tree(window);
+    let nodes = all_nodes(&tree);
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::Slider
+            && n.label().as_deref() == Some("Price, Start")
+            && n.data().numeric_value() == Some(40.0)),
+        "Start thumb must advance to 40 and stop at End thumb"
+    );
+    harness.close(window);
+
+    // 9. Multi-select Combobox exposes invalid/description, multiselectable ListBox, and keeps
+    // list open on selection.
+    let (window, _) = harness.open(|_, cx| cx.new(|_| MultiComboboxView { values: vec![] }));
+    harness.settle(window, 3);
+    let tree = harness.tree(window);
+    let nodes = all_nodes(&tree);
+    assert!(
+        nodes.iter().any(|n| n.role() == accesskit::Role::ComboBox
+            && n.label().as_deref() == Some("Cities")
+            && n.description().as_deref() == Some("Select at least one city.")
+            && n.data().invalid() == Some(accesskit::Invalid::True)),
+        "Errored multiple Combobox must expose invalid state and error description on Role::ComboBox"
+    );
+    harness
+        .cx
+        .update_window(window, |_, window, cx| window.focus_next(cx))
+        .expect("window is open");
+    harness.settle(window, 2);
+    harness.cx.simulate_input(window, "os");
+    harness.settle(window, 2);
+    harness.dispatch_key(window, "enter");
+    let tree = harness.tree(window);
+    let nodes = all_nodes(&tree);
+    assert!(
+        nodes
+            .iter()
+            .any(|n| n.role() == accesskit::Role::ListBox && n.data().is_multiselectable()),
+        "Multiple Combobox must expose multiselectable ListBox and keep it open after toggle"
+    );
+    assert!(
+        nodes
+            .iter()
+            .any(|n| n.role() == accesskit::Role::Button
+                && n.label().as_deref() == Some("Remove Osaka")),
+        "Multiple Combobox must render removable tag button for chosen option"
     );
     harness.close(window);
 

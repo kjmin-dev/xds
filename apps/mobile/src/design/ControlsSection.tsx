@@ -85,6 +85,7 @@ export function ControlsSection({
   const [language, setLanguage] = useState<(typeof LANGUAGES)[number]["value"]>();
   const [reminderDays, setReminderDays] = useState<readonly string[]>(["mon", "thu"]);
   const [city, setCity] = useState<string>("lisbon");
+  const [destinations, setDestinations] = useState<readonly string[]>(["berlin", "seoul"]);
   // Fixed days, in months that are over: the calendars mark today, and a picture of them must
   // not change from one day to the next.
   const [due, setDue] = useState<IsoDate>("2026-03-10");
@@ -95,6 +96,7 @@ export function ControlsSection({
   const [meetingTime, setMeetingTime] = useState<IsoTime>();
   const [volume, setVolume] = useState(40);
   const [speed, setSpeed] = useState(1.25);
+  const [priceRange, setPriceRange] = useState<[number, number]>([80, 320]);
   return (
     <Section title="Controls">
       <Select
@@ -136,6 +138,15 @@ export function ControlsSection({
         options={CITIES}
         value={city}
         onChange={setCity}
+      />
+      <Combobox
+        label="Destinations"
+        placeholder="Search cities"
+        description="Choose several cities, or tap a tag to remove it."
+        options={CITIES}
+        multiple
+        values={destinations}
+        onValuesChange={setDestinations}
       />
       <Select label="Currency" options={CURRENCIES} value="krw" onChange={() => {}} disabled />
       <DatePicker
@@ -208,6 +219,16 @@ export function ControlsSection({
         min={0.5}
         max={2}
         step={0.25}
+        showValue
+      />
+      <Slider
+        label="Price range"
+        range
+        values={priceRange}
+        onValuesChange={setPriceRange}
+        min={0}
+        max={500}
+        step={10}
         showValue
       />
       <Slider label="Brightness" value={60} onChange={() => {}} showValue disabled />

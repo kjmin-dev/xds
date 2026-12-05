@@ -126,6 +126,7 @@ See the [CLI documentation](docs/cli.md#for-scripts-and-agents) for details on t
   Dialog,
   Divider,
   EmptyState,
+  FileUpload,
   Icon,
   IconButton,
   Link,
@@ -137,6 +138,7 @@ See the [CLI documentation](docs/cli.md#for-scripts-and-agents) for details on t
   PinInput,
   Popover,
   ProgressBar,
+  ProgressRing,
   RadioGroup,
   SearchField,
   SectionHeader,
@@ -154,7 +156,8 @@ See the [CLI documentation](docs/cli.md#for-scripts-and-agents) for details on t
   Thumbnail,
   TimePicker,
   Toast,
-  and ToastQueue. <!-- /components -->
+  ToastQueue,
+  and ToggleGroup. <!-- /components -->
   The four touch clients (React Native, Compose, Flutter, and SwiftUI) also provide TopBar, TabBar, and BottomSheet, and the pointer clients (the four web clients and GPUI) provide Drawer, Tooltip, and Sidebar.
 - Each app includes a design preview screen that renders every token and component in a single view. The web apps share one, defined once as typed data in `packages/ui-core` and drawn by a small renderer in each web library.
 

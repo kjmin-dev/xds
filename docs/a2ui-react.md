@@ -16,11 +16,11 @@ A catalog lists the components an app can draw, with their options. Each one's I
 
 | Catalog | ID | Components |
 | --- | --- | --- |
-| xds | `https://xds.studiocyf.app/a2ui/v1/catalog.json` | The 34 components every client has |
-| xds for pointers | `https://xds.studiocyf.app/a2ui/v1/pointer.json` | Tooltip |
+| xds | `https://xds.studiocyf.app/a2ui/v1/catalog.json` | The 46 components every client has |
+| xds for pointers | `https://xds.studiocyf.app/a2ui/v1/pointer.json` | Drawer, Tooltip |
 | xds for touch | `https://xds.studiocyf.app/a2ui/v1/touch.json` | BottomSheet |
 
-A component's props are its names in the contract: its variants, sizes and tones as enumerations, its flags as booleans, and its fields, with a few props the contract leaves to each client's code, such as a Button's `label` and `onPress`. Each component's description is its purpose, and the catalog's instructions tell the agent how to lay the components out and what each one's accessibility asks of it. Toast and Skeleton are the app's to show, and Sidebar, TopBar and TabBar are the app's own navigation, so they are not in any catalog.
+A component's props are its names in the contract: its variants, sizes and tones as enumerations, its flags as booleans, and its fields, with a few props the contract leaves to each client's code, such as a Button's `label` and `onPress`. Each component's description is its purpose, and the catalog's instructions tell the agent how to lay the components out and what each one's accessibility asks of it. Toast, ToastQueue, Skeleton, and FileUpload belong to the app or local file pickers, and Sidebar, TopBar, TabBar, and NavigationRail are the app's own navigation, so they are not in any catalog.
 
 The catalogs have no rows, columns or functions: a surface mixes catalogs, and takes `Row`, `Column`, `List` and functions such as `required` from A2UI's basic catalog. The instructions tell the agent to.
 

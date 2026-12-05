@@ -205,6 +205,11 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ),
     ...on("chip.selected-border", ["chip.selected-background", ...SURFACES], PART),
   ],
+  combobox: [
+    // Multi-select combobox tags draw their label and remove button over chip surfaces inside the field.
+    ...on("chip.text", ["chip.background"], TEXT),
+    ...on("button.ghost.text", ["chip.background", "field.background"], TEXT),
+  ],
   "date-picker": [
     // DatePicker: the days on the calendar's surface, on the sheet on touch, and under a pointer.
     ...on(
@@ -285,6 +290,24 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     // The clear control of a search field is a ghost button inside the field.
     ...on("button.ghost.text", ["field.background"], TEXT),
   ],
+  "file-upload": [
+    ...["text.primary", "text.secondary", "button.ghost.text"].flatMap((text) =>
+      on(text, ["field.background", ...SURFACES, "accent.subtle"], TEXT),
+    ),
+    ...on("status.danger", SURFACES, TEXT),
+    ...on(
+      "button.secondary.text",
+      [
+        "button.secondary.background",
+        "button.secondary.background-hover",
+        "button.secondary.background-pressed",
+      ],
+      TEXT,
+    ),
+    ...["field.border", "field.border-focus", "field.border-invalid", "border.focus"].flatMap(
+      (border) => on(border, ["field.background", ...SURFACES], PART),
+    ),
+  ],
   // Glass may cover any content. Check both ends of the luminance range before the decorative
   // edge highlight, including the opaque surface used with reduced transparency.
   glass: [
@@ -351,6 +374,10 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ...on("menu.danger-text", ["sheet.background"], TEXT),
     ...on("menu.icon", ["sheet.background"], PART),
   ],
+  "navigation-rail": [
+    ...on("tab-bar.text-selected", ["tab-bar.selected-background", "tab-bar.background"], TEXT),
+    ...on("tab-bar.text", ["tab-bar.background"], TEXT),
+  ],
   "number-field": [
     ...on("field.text", ["field.background", "button.ghost.background-hover"], TEXT),
     ...on(
@@ -389,6 +416,10 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ...on("popover.text", ["popover.background"], TEXT),
   ],
   progress: [...on("progress.fill", ["progress.track"], PART)],
+  "progress-ring": [
+    ...on("progress.fill", ["progress.track"], PART),
+    ...on("text.primary", SURFACES, TEXT),
+  ],
   radio: [
     ...on("radio.border", SURFACES, PART),
     ...on("radio.border-checked", SURFACES, PART),
@@ -447,6 +478,28 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
   toast: [
     ...on("toast.text", ["toast.background"], TEXT),
     ...on("toast.action", ["toast.background"], TEXT),
+  ],
+  "toggle-group": [
+    ...on(
+      "button.secondary.text",
+      [
+        "button.secondary.background",
+        "button.secondary.background-hover",
+        "button.secondary.background-pressed",
+      ],
+      TEXT,
+    ),
+    ...on(
+      "button.selected.text",
+      [
+        "button.selected.background",
+        "button.selected.background-hover",
+        "button.selected.background-pressed",
+      ],
+      TEXT,
+    ),
+    ...on("button.selected.border", ["button.selected.background", ...SURFACES], PART),
+    ...on("border.focus", SURFACES, PART),
   ],
   tooltip: [...on("tooltip.text", ["tooltip.background"], TEXT)],
   "top-bar": [

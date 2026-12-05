@@ -12,6 +12,7 @@ import { Section } from "./Section.tsx";
 
 export function FieldsSection() {
   const [value, setValue] = useState("");
+  const [password, setPassword] = useState("correct-horse");
   const [query, setQuery] = useState("");
   const [weight, setWeight] = useState("72");
   const [bio, setBio] = useState("Wrote the first program.");
@@ -25,6 +26,13 @@ export function FieldsSection() {
         description="We send the sign-in code to this address."
         value={value}
         onChange={setValue}
+      />
+      <TextField
+        label="Password"
+        description="Masked with the secure flag."
+        value={password}
+        onChange={setPassword}
+        secure
       />
       <TextField
         label="Sign-in code"

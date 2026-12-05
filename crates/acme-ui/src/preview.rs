@@ -48,6 +48,7 @@ mod controls;
 mod dialog;
 mod drawer;
 mod empty_state;
+mod file_upload;
 mod icons;
 mod list;
 mod media;
@@ -56,6 +57,7 @@ mod navigation;
 mod number_field;
 mod pictures;
 mod pin_input;
+mod progress_ring;
 mod selection;
 mod sidebar;
 mod skeleton;
@@ -64,6 +66,7 @@ mod steps;
 mod tabs;
 mod text_fields;
 mod toast;
+mod toggle_group;
 mod typography;
 
 /// An overlay the preview shows open from the start, for a script that takes screenshots and
@@ -139,6 +142,7 @@ pub struct DesignPreview {
     controls: controls::State,
     dialog: dialog::State,
     drawer: drawer::State,
+    file_upload: file_upload::State,
     list: list::State,
     media: media::State,
     menu: menu::State,
@@ -151,6 +155,7 @@ pub struct DesignPreview {
     tabs: tabs::State,
     text_fields: text_fields::State,
     toast: toast::State,
+    toggle_group: toggle_group::State,
     // keep-sorted end
     pictures: pictures::Pictures,
     /// The overlay a script asked to see open. See `open_scripted`.
@@ -182,6 +187,7 @@ impl DesignPreview {
             controls: controls::State::default(),
             dialog: dialog::State::new(window, cx),
             drawer: drawer::State::default(),
+            file_upload: file_upload::State::default(),
             list: list::State::default(),
             media: media::State::default(),
             menu: menu::State::default(),
@@ -194,6 +200,7 @@ impl DesignPreview {
             tabs: tabs::State::default(),
             text_fields: text_fields::State::new(window, cx),
             toast: toast::State::default(),
+            toggle_group: toggle_group::State::default(),
             // keep-sorted end
             pictures: pictures::Pictures::new(theme(cx)),
             overlay: None,
@@ -433,9 +440,12 @@ impl Render for DesignPreview {
             .child(text_fields::render(this, look, cx))
             .child(controls::render(this, look, cx))
             .child(checkbox_group::render(this, look, cx))
+            .child(toggle_group::render(this, look, cx))
             .child(number_field::render(this, look, cx))
             .child(pin_input::render(this, look, cx))
+            .child(file_upload::render(this, look, cx))
             .child(steps::render(this, look, cx))
+            .child(progress_ring::render(look))
             .child(drawer::render(this, look, cx))
             .child(selection::render(this, look, cx))
             .child(chips::render(this, look, cx))

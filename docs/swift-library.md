@@ -4,7 +4,7 @@ The xds components for native iOS apps are a Swift package distributed for Swift
 
 | Product | Contents |
 | --- | --- |
-| `XdsUI` | The 47 touch components (`XdsButton`, `XdsText`, `XdsBottomSheet`, …), the generated sRGB token types and `defaultTheme`, `XdsTheme`, `XdsDefaults`, `XdsLabels`, adaptive glass surfaces, and the UIKit hosting bridge (`XdsHostingController`) |
+| `XdsUI` | The 55 touch components (`XdsButton`, `XdsText`, `XdsBottomSheet`, `XdsNavigationRail`, …), the generated sRGB token types and `defaultTheme`, `XdsTheme`, `XdsDefaults`, `XdsLabels`, adaptive glass surfaces, and the UIKit hosting bridge (`XdsHostingController`) |
 | `XdsThemes` | The preset themes (`.indigo`, `.ocean`, `.forest`, `.plum`, `.sunset`), written as `xds export-theme --format swift` writes a theme file |
 | `XdsUIPreview` | The design preview (`DesignPreview` and `GlassPreviewScene`), showing every token, component, overlay, and glass tier |
 
@@ -106,10 +106,10 @@ An option passed to a component wins over `@Environment(\.xdsDefaults)`. Interna
 | `XdsButton`, `XdsIconButton` | `variant`, `size` |
 | `XdsText` | `variant`, `tone` |
 | `XdsBadge`, `XdsBanner` | `tone` |
-| `XdsAvatar`, `XdsAvatarStack`, `XdsIcon`, `XdsSpinner` | `size` |
+| `XdsAvatar`, `XdsAvatarStack`, `XdsIcon`, `XdsProgressRing`, `XdsSpinner`, `XdsToggleGroup` | `size` |
 | `XdsSkeleton` | `shape` |
 | `XdsThumbnail` | `ratio` |
-| `XdsMediaCard` | `layout` |
+| `XdsMediaCard`, `XdsSteps` | `layout` |
 
 ### Labels
 
@@ -119,7 +119,7 @@ XdsLabels(ComponentLabels(back: "뒤로", close: "닫기", dismiss: "닫기")) {
 }
 ```
 
-`XdsLabels` supplies the localized names components give their own parts (matching the 16 keys of `labels` in `design/components.json`). A label passed directly to a component wins over `@Environment(\.xdsLabels)`.
+`XdsLabels` supplies the localized names components give their own parts (matching the 23 keys of `labels` in `design/components.json`). A label passed directly to a component wins over `@Environment(\.xdsLabels)`.
 
 ## How the package is built, checked, and published
 

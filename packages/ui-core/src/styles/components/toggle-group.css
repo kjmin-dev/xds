@@ -1,0 +1,131 @@
+/*
+ * ToggleGroup: Zag's toggle-group machine with roving focus.
+ *
+ * Parts: `.acme-toggle-group` (joined row of buttons), `__item`, `__icon`, `__label`.
+ * Sizes: `[data-size="sm" | "md" | "lg"]`.
+ * States: `[data-pressed]`, `[data-disabled]`, `:focus-visible`.
+ */
+@layer components {
+  .acme-toggle-group {
+    display: inline-flex;
+    align-items: stretch;
+    width: fit-content;
+    max-width: 100%;
+    outline: none;
+  }
+
+  .acme-toggle-group__item {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--acme-space-1-5);
+    min-width: var(--acme-size-target-min);
+    min-height: var(--acme-size-control-md);
+    padding-inline: var(--acme-space-3);
+    border: var(--acme-border-width-thin) solid var(--acme-color-button-secondary-border);
+    background-color: var(--acme-color-button-secondary-background);
+    color: var(--acme-color-button-secondary-text);
+    font-size: var(--acme-typography-label-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-label-line-height);
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition-property: background-color, border-color, color;
+    transition-duration: var(--acme-motion-duration-fast);
+    transition-timing-function: var(--acme-motion-easing-standard);
+  }
+
+  .acme-toggle-group__item + .acme-toggle-group__item {
+    margin-inline-start: calc(var(--acme-border-width-thin) * -1);
+  }
+
+  .acme-toggle-group__item:first-child {
+    border-start-start-radius: var(--acme-radius-md);
+    border-end-start-radius: var(--acme-radius-md);
+  }
+
+  .acme-toggle-group__item:last-child {
+    border-start-end-radius: var(--acme-radius-md);
+    border-end-end-radius: var(--acme-radius-md);
+  }
+
+  .acme-toggle-group[data-size="sm"] .acme-toggle-group__item {
+    min-height: var(--acme-size-control-sm);
+    padding-inline: var(--acme-space-2-5);
+    font-size: var(--acme-typography-detail-size);
+    line-height: var(--acme-typography-detail-line-height);
+  }
+
+  .acme-toggle-group[data-size="lg"] .acme-toggle-group__item {
+    min-height: var(--acme-size-control-lg);
+    padding-inline: var(--acme-space-4);
+  }
+
+  .acme-toggle-group__item[data-icon-only] {
+    padding-inline: 0;
+    min-width: max(var(--acme-size-target-min), var(--acme-size-control-md));
+  }
+
+  .acme-toggle-group[data-size="sm"] .acme-toggle-group__item[data-icon-only] {
+    min-width: max(var(--acme-size-target-min), var(--acme-size-control-sm));
+  }
+
+  .acme-toggle-group[data-size="lg"] .acme-toggle-group__item[data-icon-only] {
+    min-width: max(var(--acme-size-target-min), var(--acme-size-control-lg));
+  }
+
+  @media (hover: hover) {
+    .acme-toggle-group__item:hover:not(:disabled) {
+      background-color: var(--acme-color-button-secondary-background-hover);
+    }
+  }
+
+  .acme-toggle-group__item:active:not(:disabled) {
+    background-color: var(--acme-color-button-secondary-background-pressed);
+  }
+
+  .acme-toggle-group__item[data-pressed] {
+    z-index: 1;
+    border-color: var(--acme-color-button-selected-border);
+    background-color: var(--acme-color-button-selected-background);
+    color: var(--acme-color-button-selected-text);
+  }
+
+  @media (hover: hover) {
+    .acme-toggle-group__item[data-pressed]:hover:not(:disabled) {
+      background-color: var(--acme-color-button-selected-background-hover);
+    }
+  }
+
+  .acme-toggle-group__item[data-pressed]:active:not(:disabled) {
+    background-color: var(--acme-color-button-selected-background-pressed);
+  }
+
+  .acme-toggle-group__item:focus-visible {
+    z-index: 2;
+    outline: var(--acme-focus-width) solid var(--acme-color-border-focus);
+    outline-offset: var(--acme-focus-offset);
+  }
+
+  .acme-toggle-group__item:disabled {
+    background-color: var(--acme-color-button-disabled-background);
+    color: var(--acme-color-button-disabled-text);
+    border-color: var(--acme-color-border-default);
+    cursor: not-allowed;
+  }
+
+  .acme-toggle-group__icon {
+    flex: none;
+  }
+
+  @media (forced-colors: active) {
+    .acme-toggle-group__item[data-pressed] {
+      forced-color-adjust: none;
+      background-color: Highlight;
+      border-color: Highlight;
+      color: HighlightText;
+    }
+  }
+}

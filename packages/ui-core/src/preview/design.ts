@@ -16,6 +16,7 @@ import { controls } from "./sections/controls.ts";
 import { dialog } from "./sections/dialog.ts";
 import { drawer } from "./sections/drawer.ts";
 import { emptyState } from "./sections/empty-state.ts";
+import { fileUpload } from "./sections/file-upload.ts";
 import { links } from "./sections/links.ts";
 import { list } from "./sections/list.ts";
 import { media } from "./sections/media.ts";
@@ -23,6 +24,7 @@ import { menu } from "./sections/menu.ts";
 import { navigation } from "./sections/navigation.ts";
 import { numberField } from "./sections/number-field.ts";
 import { pinInput } from "./sections/pin-input.ts";
+import { progressRing } from "./sections/progress-ring.ts";
 import { selection } from "./sections/selection.ts";
 import { sidebar } from "./sections/sidebar.ts";
 import { skeleton } from "./sections/skeleton.ts";
@@ -30,6 +32,7 @@ import { steps } from "./sections/steps.ts";
 import { tabs } from "./sections/tabs.ts";
 import { textFields } from "./sections/text-fields.ts";
 import { toast } from "./sections/toast.ts";
+import { toggleGroup } from "./sections/toggle-group.ts";
 import { colorSpecimens, iconSpecimens, spaceSpecimens, typographySpecimens } from "./specimens.ts";
 
 type Content = (open: Overlay | undefined) => readonly Child<DesignState>[];
@@ -49,9 +52,12 @@ const sections = [
   ["Selection", selection],
   ["Controls", controls],
   ["CheckboxGroup", checkboxGroup],
+  ["FileUpload", fileUpload],
   ["NumberField", numberField],
   ["PinInput", pinInput],
+  ["ProgressRing", progressRing],
   ["Steps", steps],
+  ["ToggleGroup", toggleGroup],
   ["Drawer", drawer],
 
   ["Chips", chips],
@@ -95,11 +101,14 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
   const state: DesignState = {
     // keep-sorted start block=yes
     agreed: true,
+    align: ["list"],
     archived: 0,
     asking: false,
+    attachments: [{ name: "project-brief.pdf", size: 245_760, type: "application/pdf" }],
     bio: "Writes programs for machines that do not exist yet.",
     checkboxValues: ["email"],
     chosen: "Nothing chosen yet.",
+    cities: ["lisbon", "seoul"],
     city: "lisbon",
     confirming: open === "dialog",
     copyName: "Weekly report, my copy",
@@ -115,6 +124,7 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     fileSort: { column: "modified", direction: "descending" },
     filters: ["open", "review"],
     fontSize: 16,
+    formatting: ["bold", "italic"],
     leave: undefined,
     liked: true,
     linked: "Nothing followed yet.",
@@ -131,6 +141,7 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     place: "messages",
     plan: "team",
     preferences: ["notifications", "language"],
+    priceRange: [20, 75],
     query: "",
     question: ["seats"],
     queued: [],

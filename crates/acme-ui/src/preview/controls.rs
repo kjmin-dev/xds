@@ -73,6 +73,16 @@ const WEEKDAYS: [(&str, &str); 5] = [
     ("fri", "Friday"),
 ];
 
+/// Tags for the multi-select combobox preview.
+const TAGS: [(&str, &str); 6] = [
+    ("design", "Design"),
+    ("desktop", "Desktop"),
+    ("mobile", "Mobile"),
+    ("tokens", "Tokens"),
+    ("a11y", "Accessibility"),
+    ("release", "Release"),
+];
+
 /// A day of the preview's fixtures.
 const fn day(year: i32, month: u32, day: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(year, month, day).expect("a fixture day is a real day")
@@ -84,6 +94,7 @@ pub(super) struct State {
     country: Option<SharedString>,
     reminder_days: Vec<SharedString>,
     city: SharedString,
+    tags: Vec<SharedString>,
     due_date: NaiveDate,
     start_date: Option<NaiveDate>,
     stay: DateRange,
@@ -92,6 +103,7 @@ pub(super) struct State {
     meeting_time: Option<SharedString>,
     volume: f32,
     speed: f32,
+    price_range: (f32, f32),
 }
 
 impl Default for State {
@@ -101,6 +113,7 @@ impl Default for State {
             country: None,
             reminder_days: vec!["mon".into(), "thu".into()],
             city: "lisbon".into(),
+            tags: vec!["design".into(), "a11y".into()],
             due_date: day(2026, 3, 10),
             start_date: None,
             stay: DateRange::new(day(2026, 3, 10), day(2026, 3, 14)),
@@ -109,6 +122,7 @@ impl Default for State {
             meeting_time: None,
             volume: 60.0,
             speed: 1.25,
+            price_range: (20.0, 75.0),
         }
     }
 }
@@ -195,6 +209,24 @@ pub(super) fn render(preview: &DesignPreview, look: Look, cx: &mut Context<Desig
                         .on_change(cx.listener(
                             |this, value: &SharedString, _, cx| {
                                 this.controls.city = value.clone();
+                                cx.notify();
+                            },
+                        )),
+                    ),
+                )
+                .child(
+                    div().w(px(300.0)).child(
+                        Combobox::multiple(
+                            "tags",
+                            "Tags",
+                            TAGS.map(|(value, label)| SelectOption::new(value, label)),
+                        )
+                        .placeholder("Add tags")
+                        .description("Choose several tags; Backspace removes the last.")
+                        .values(state.tags.clone())
+                        .on_values_change(cx.listener(
+                            |this, values: &[SharedString], _, cx| {
+                                this.controls.tags = values.to_vec();
                                 cx.notify();
                             },
                         )),
@@ -391,6 +423,19 @@ pub(super) fn render(preview: &DesignPreview, look: Look, cx: &mut Context<Desig
                     .show_value(true)
                     .on_change(cx.listener(|this, value: &f32, _, cx| {
                         this.controls.speed = *value;
+                        cx.notify();
+                    })),
+            ),
+        )
+        .child(
+            div().w(px(240.0)).child(
+                Slider::range("price-range", "Price range", state.price_range)
+                    .min(0.0)
+                    .max(100.0)
+                    .step(5.0)
+                    .show_value(true)
+                    .on_values_change(cx.listener(|this, values: &(f32, f32), _, cx| {
+                        this.controls.price_range = *values;
                         cx.notify();
                     })),
             ),

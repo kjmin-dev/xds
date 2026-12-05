@@ -44,6 +44,7 @@ export { default as Dialog, type DialogProps } from "./Dialog.vue";
 export { default as Divider, type DividerProps } from "./Divider.vue";
 export { default as Drawer, type DrawerProps } from "./Drawer.vue";
 export { default as EmptyState, type EmptyStateProps } from "./EmptyState.vue";
+export { default as FileUpload, type FileUploadProps, type UploadFile } from "./FileUpload.vue";
 export { default as Icon, type IconProps } from "./Icon.vue";
 export { default as IconButton, type IconButtonProps } from "./IconButton.vue";
 export { default as Labels, type LabelsProps } from "./Labels.vue";
@@ -56,6 +57,11 @@ export { default as Pagination, type PaginationProps } from "./Pagination.vue";
 export { default as PinInput, type PinInputProps } from "./PinInput.vue";
 export { default as Popover, type PopoverProps } from "./Popover.vue";
 export { default as ProgressBar, type ProgressBarProps } from "./ProgressBar.vue";
+export {
+  default as ProgressRing,
+  type ProgressRingProps,
+  type ProgressRingSize,
+} from "./ProgressRing.vue";
 export { default as RadioGroup, type RadioGroupProps, type RadioOption } from "./RadioGroup.vue";
 export { default as SearchField, type SearchFieldProps } from "./SearchField.vue";
 export { default as SectionHeader, type SectionHeaderProps } from "./SectionHeader.vue";
@@ -87,6 +93,11 @@ export { default as Thumbnail, type ThumbnailProps, type ThumbnailRatio } from "
 export { type IsoTime, default as TimePicker, type TimePickerProps } from "./TimePicker.vue";
 export { default as Toast, type ToastProps } from "./Toast.vue";
 export { default as ToastQueue, type ToastQueueProps } from "./ToastQueue.vue";
+export {
+  default as ToggleGroup,
+  type ToggleGroupOption,
+  type ToggleGroupProps,
+} from "./ToggleGroup.vue";
 export { default as Tooltip, type TooltipProps } from "./Tooltip.vue";
 export type { ComponentDefaults } from "@acme/ui-core";
 export type { ComponentLabels } from "@acme/ui-core";

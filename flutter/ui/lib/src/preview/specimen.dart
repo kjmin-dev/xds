@@ -1,7 +1,3 @@
-import 'specimens/steps.dart';
-import 'specimens/pin_input.dart';
-import 'specimens/number_field.dart';
-import 'specimens/checkbox_group.dart';
 import '../../acme_ui.dart';
 
 // keep-sorted start
@@ -15,6 +11,7 @@ import 'specimens/breadcrumb.dart';
 import 'specimens/button.dart';
 import 'specimens/card.dart';
 import 'specimens/checkbox.dart';
+import 'specimens/checkbox_group.dart';
 import 'specimens/chip.dart';
 import 'specimens/chip_bar.dart';
 import 'specimens/combobox.dart';
@@ -24,15 +21,20 @@ import 'specimens/date_range_picker.dart';
 import 'specimens/dialog.dart';
 import 'specimens/divider.dart';
 import 'specimens/empty_state.dart';
+import 'specimens/file_upload.dart';
 import 'specimens/icon.dart';
 import 'specimens/icon_button.dart';
 import 'specimens/link.dart';
 import 'specimens/list_row.dart';
 import 'specimens/media_card.dart';
 import 'specimens/menu.dart';
+import 'specimens/navigation_rail.dart';
+import 'specimens/number_field.dart';
 import 'specimens/pagination.dart';
+import 'specimens/pin_input.dart';
 import 'specimens/popover.dart';
 import 'specimens/progress_bar.dart';
+import 'specimens/progress_ring.dart';
 import 'specimens/radio_group.dart';
 import 'specimens/search_field.dart';
 import 'specimens/section_header.dart';
@@ -41,6 +43,7 @@ import 'specimens/select.dart';
 import 'specimens/skeleton.dart';
 import 'specimens/slider.dart';
 import 'specimens/spinner.dart';
+import 'specimens/steps.dart';
 import 'specimens/switch.dart';
 import 'specimens/tab_bar.dart';
 import 'specimens/table.dart';
@@ -51,6 +54,7 @@ import 'specimens/thumbnail.dart';
 import 'specimens/time_picker.dart';
 import 'specimens/toast.dart';
 import 'specimens/toast_queue.dart';
+import 'specimens/toggle_group.dart';
 import 'specimens/top_bar.dart';
 
 // keep-sorted end
@@ -88,17 +92,20 @@ class ComponentSpecimen extends StatelessWidget {
     'Dialog' => DialogSpecimen(initiallyOpen: initiallyOpen),
     'Divider' => const DividerSpecimen(),
     'EmptyState' => const EmptyStateSpecimen(),
+    'FileUpload' => const FileUploadSpecimen(),
     'Icon' => const IconSpecimen(),
     'IconButton' => const IconButtonSpecimen(),
     'Link' => const LinkSpecimen(),
     'ListRow' => const ListRowSpecimen(),
     'MediaCard' => const MediaCardSpecimen(),
     'Menu' => MenuSpecimen(initiallyOpen: initiallyOpen),
+    'NavigationRail' => const NavigationRailSpecimen(),
     'NumberField' => const NumberFieldSpecimen(),
     'Pagination' => const PaginationSpecimen(),
     'PinInput' => const PinInputSpecimen(),
     'Popover' => PopoverSpecimen(initiallyOpen: initiallyOpen),
     'ProgressBar' => const ProgressBarSpecimen(),
+    'ProgressRing' => const ProgressRingSpecimen(),
     'RadioGroup' => const RadioGroupSpecimen(),
     'SearchField' => const SearchFieldSpecimen(),
     'SectionHeader' => const SectionHeaderSpecimen(),
@@ -118,6 +125,7 @@ class ComponentSpecimen extends StatelessWidget {
     'TimePicker' => const TimePickerSpecimen(),
     'Toast' => ToastSpecimen(initiallyOpen: initiallyOpen),
     'ToastQueue' => const ToastQueueSpecimen(),
+    'ToggleGroup' => const ToggleGroupSpecimen(),
     'TopBar' => const TopBarSpecimen(),
     // keep-sorted end
     _ => throw ArgumentError.value(name, 'name', 'Unknown component'),

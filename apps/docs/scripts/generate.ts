@@ -447,7 +447,7 @@ async function components() {
         ? [
             "## Options",
             component.demo === "native"
-              ? "Props for the React Native component. Compose and Flutter expose the same options using their own naming conventions."
+              ? "Props for the React Native component. Compose, Flutter, and SwiftUI expose the same options using their own naming conventions."
               : platforms.clients.some((client) => has(client.id) && client.input === "touch")
                 ? "Props for the web component. Other platforms expose the same options using their own naming conventions."
                 : "Props for the web component. GPUI exposes the same options using its own naming conventions.",
@@ -496,14 +496,13 @@ async function components() {
     "components/index.mdx",
     {
       title: "All components",
-      description:
-        "Complete list of all 49 xds design system components and their availability across React, Solid, Vue, Svelte, React Native, Compose Multiplatform, Flutter, SwiftUI, and GPUI.",
+      description: `Complete list of all ${COMPONENTS.length} xds design system components and their availability across React, Solid, Vue, Svelte, React Native, Compose Multiplatform, Flutter, SwiftUI, and GPUI.`,
       order: 0,
     },
     [
       NOTE("design/components.json and template.json"),
       'import ComponentMatrix from "../../../components/ComponentMatrix.astro";',
-      "Every client implements the same components under the same names, with a few platform-specific exceptions. Touch navigation components (`TopBar`, `TabBar`, and `BottomSheet`) exist only on touch clients, while hover and desktop navigation components (`Tooltip` and `Sidebar`) exist only on pointer clients. Some components also differ in presentation or expose platform-specific options; see each component's Platforms section for details.",
+      "Every client implements the same components under the same names, with a few platform-specific exceptions. Touch navigation and sheet components (`TopBar`, `TabBar`, `NavigationRail`, and `BottomSheet`) exist only on touch clients, while hover and desktop overlay or navigation components (`Drawer`, `Tooltip`, and `Sidebar`) exist only on pointer clients. Some components also differ in presentation or expose platform-specific options; see each component's Platforms section for details.",
       "Clients are classified as touch or pointer by the interaction model their components target, not strictly by where they run: Compose is a touch client that switches to pointer sizes on desktop.",
       "<ComponentMatrix />",
       "Desktop shells that wrap a web app (Electron and Tauri) do not have separate columns—they inherit the components of the web library they wrap.",
@@ -619,7 +618,7 @@ for (const [index, entry] of [
     path: "react-native",
     title: "React Native (npm)",
     description:
-      "Install and customize @xds/react-native from npm in Expo and bare React Native apps: 47 touch components, DTCG tokens, WCAG themes, and adaptive glass.",
+      "Install and customize @xds/react-native from npm in Expo and bare React Native apps: 55 touch components, DTCG tokens, WCAG themes, and adaptive glass.",
   },
   {
     source: "docs/compose-library.md",
@@ -633,14 +632,14 @@ for (const [index, entry] of [
     path: "gpui",
     title: "GPUI (crates.io)",
     description:
-      "Install and customize xds-ui and xds-tokens from crates.io in Rust GPUI desktop apps: 46 accessible components styled with DTCG tokens and WCAG themes.",
+      "Install and customize xds-ui and xds-tokens from crates.io in Rust GPUI desktop apps: 54 accessible components styled with DTCG tokens and WCAG themes.",
   },
   {
     source: "docs/flutter-library.md",
     path: "flutter",
     title: "Flutter (pub.dev)",
     description:
-      "Install and customize xds_ui from pub.dev in Flutter apps: 47 accessible components on the widgets layer with DTCG tokens and WCAG themes.",
+      "Install and customize xds_ui from pub.dev in Flutter apps: 55 accessible components on the widgets layer with DTCG tokens and WCAG themes.",
   },
   {
     source: "docs/swift-library.md",

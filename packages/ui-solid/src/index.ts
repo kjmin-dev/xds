@@ -50,6 +50,7 @@ export { Dialog, type DialogProps } from "./Dialog.tsx";
 export { Divider, type DividerProps } from "./Divider.tsx";
 export { Drawer, type DrawerProps } from "./Drawer.tsx";
 export { EmptyState, type EmptyStateProps } from "./EmptyState.tsx";
+export { FileUpload, type FileUploadProps, type UploadFile } from "./FileUpload.tsx";
 export { Icon, type IconProps } from "./Icon.tsx";
 export { IconButton, type IconButtonProps } from "./IconButton.tsx";
 export { type ComponentLabels, Labels, type LabelsProps } from "./Labels.tsx";
@@ -62,6 +63,7 @@ export { Pagination, type PaginationProps } from "./Pagination.tsx";
 export { PinInput, type PinInputProps } from "./PinInput.tsx";
 export { Popover, type PopoverProps } from "./Popover.tsx";
 export { ProgressBar, type ProgressBarProps } from "./ProgressBar.tsx";
+export { ProgressRing, type ProgressRingProps, type ProgressRingSize } from "./ProgressRing.tsx";
 export { RadioGroup, type RadioGroupProps, type RadioOption } from "./RadioGroup.tsx";
 export { SearchField, type SearchFieldProps } from "./SearchField.tsx";
 export { SectionHeader, type SectionHeaderProps } from "./SectionHeader.tsx";
@@ -88,6 +90,7 @@ export { Thumbnail, type ThumbnailProps, type ThumbnailRatio } from "./Thumbnail
 export { type IsoTime, TimePicker, type TimePickerProps } from "./TimePicker.tsx";
 export { Toast, type ToastProps } from "./Toast.tsx";
 export { type QueuedToast, queueToast, ToastQueue, type ToastQueueProps } from "./ToastQueue.tsx";
+export { ToggleGroup, type ToggleGroupOption, type ToggleGroupProps } from "./ToggleGroup.tsx";
 export { Tooltip, type TooltipProps } from "./Tooltip.tsx";
 export type { IconName, IconSize, TextTone, TextVariant } from "@acme/ui-core";
 // keep-sorted end

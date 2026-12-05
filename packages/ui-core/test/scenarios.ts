@@ -15,6 +15,7 @@ import { dateRangePicker } from "./scenarios/date-range-picker.ts";
 import { defaults } from "./scenarios/defaults.ts";
 import { dialog } from "./scenarios/dialog.ts";
 import { drawer } from "./scenarios/drawer.ts";
+import { fileUpload } from "./scenarios/file-upload.ts";
 import { focus } from "./scenarios/focus.ts";
 import { indeterminate } from "./scenarios/indeterminate.ts";
 import { labels } from "./scenarios/labels.ts";
@@ -25,6 +26,7 @@ import { pagination } from "./scenarios/pagination.ts";
 import { parts } from "./scenarios/parts.ts";
 import { pinInput } from "./scenarios/pin-input.ts";
 import { popover } from "./scenarios/popover.ts";
+import { progressRing } from "./scenarios/progress-ring.ts";
 import { radioGroup } from "./scenarios/radio-group.ts";
 import { select } from "./scenarios/select.ts";
 import { selection } from "./scenarios/selection.ts";
@@ -35,6 +37,7 @@ import { tabs } from "./scenarios/tabs.ts";
 import { timePicker } from "./scenarios/time-picker.ts";
 import { toastQueue } from "./scenarios/toast-queue.ts";
 import { toast } from "./scenarios/toast.ts";
+import { toggleGroup } from "./scenarios/toggle-group.ts";
 import { tooltip } from "./scenarios/tooltip.ts";
 import { uncontrolled } from "./scenarios/uncontrolled.ts";
 
@@ -56,6 +59,7 @@ export const SCREENS = {
   defaults: defaults(),
   dialog: dialog(),
   drawer: drawer(),
+  "file-upload": fileUpload(),
   focus: focus(),
   indeterminate: indeterminate(),
   labels: labels(),
@@ -66,6 +70,7 @@ export const SCREENS = {
   parts: parts(),
   "pin-input": pinInput(),
   popover: popover(),
+  "progress-ring": progressRing(),
   "radio-group": radioGroup(),
   select: select(),
   selection: selection(),
@@ -76,6 +81,7 @@ export const SCREENS = {
   "time-picker": timePicker(),
   toast: toast(),
   "toast-queue": toastQueue(),
+  "toggle-group": toggleGroup(),
   tooltip: tooltip(),
   uncontrolled: uncontrolled(),
   // keep-sorted end

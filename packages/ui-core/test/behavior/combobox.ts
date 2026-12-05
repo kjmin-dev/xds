@@ -120,5 +120,36 @@ export function describeCombobox(mount: Mount) {
       await expect.element(home).toHaveValue("Seoul");
       expect(new FormData(form).get("home")).toBe("seoul");
     });
+
+    test("multiple mode shows removable tags, keeps the list open when toggling, and removes tags on button press or Backspace", async () => {
+      await mount("combobox");
+      const offices = page.getByRole("combobox", { name: "Offices" });
+      await expect.element(page.getByRole("button", { name: "Remove Lisbon" })).toBeVisible();
+
+      await offices.click();
+      const list = page.getByRole("listbox");
+      await expect.element(list).toBeVisible();
+      await expect.element(list).toHaveAttribute("aria-multiselectable", "true");
+
+      await list.getByRole("option", { name: "Berlin" }).click();
+      // List stays open for further picks, values reported in options order.
+      await expect.element(list).toBeVisible();
+      await expect
+        .element(page.getByRole("status", { name: "Selected offices" }))
+        .toHaveTextContent("berlin,lisbon");
+
+      await userEvent.keyboard("{Escape}");
+      await page.getByRole("button", { name: "Remove Berlin" }).click();
+      await expect.element(offices).toHaveFocus();
+      await expect
+        .element(page.getByRole("status", { name: "Selected offices" }))
+        .toHaveTextContent("lisbon");
+
+      // Backspace in an empty input removes the last tag.
+      await userEvent.keyboard("{Backspace}");
+      await expect
+        .element(page.getByRole("status", { name: "Selected offices" }))
+        .toHaveTextContent("");
+    });
   });
 }

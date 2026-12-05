@@ -122,10 +122,10 @@ An option passed to the component wins over the closest `Defaults`. A `Defaults`
 | Button, IconButton | `variant`, `size` |
 | Text | `variant`, `tone` |
 | Badge, Banner | `tone` |
-| Avatar, AvatarStack, Icon, Spinner | `size` |
+| Avatar, AvatarStack, Icon, ProgressRing, Spinner, ToggleGroup | `size` |
 | Skeleton | `shape` |
 | Thumbnail | `ratio` |
-| MediaCard | `layout` |
+| MediaCard, Steps | `layout` |
 
 ### Labels
 
@@ -136,7 +136,7 @@ Labels(
 )
 ```
 
-`Labels` gives the components inside it the names of their own parts in the app's language: what a screen reader says for the area outside a sheet or a dialog, a TopBar's back button, a Banner's dismiss button, a SearchField's clear button, the date pickers' month buttons, a range's ends and its Done button, the name of a Breadcrumb's trail, and a Pagination's name and steps. A sheet or a dialog takes the labels of the place it opened from. A label passed to a component wins over the closest `Labels`, and a `Labels` inside another replaces only the labels it names. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client: `back`, `breadcrumb`, `clear`, `close`, `dismiss`, `done`, `end`, `nextMonth`, `nextPage`, `noMatches`, `pagination`, `previousMonth`, `previousPage`, `sortedAscending`, `sortedDescending` and `start`, in alphabetical order.
+`Labels` gives the components inside it the names of their own parts in the app's language: what a screen reader says for the area outside a sheet or a dialog, a TopBar's back button, a Banner's dismiss button, a SearchField's clear button, NumberField step buttons, Steps completion labels, FileUpload browse/remove labels, Combobox tag removal, the date pickers' month buttons, Slider range and DateRangePicker ends and Done button, the name of a Breadcrumb's trail, and a Pagination's name and steps. A sheet or a dialog takes the labels of the place it opened from. A label passed to a component wins over the closest `Labels`, and a `Labels` inside another replaces only the labels it names. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client: `back`, `breadcrumb`, `browseFiles`, `clear`, `close`, `decrement`, `dismiss`, `done`, `dropFiles`, `end`, `increment`, `nextMonth`, `nextPage`, `noMatches`, `pagination`, `pinDigit`, `previousMonth`, `previousPage`, `removeItem`, `sortedAscending`, `sortedDescending`, `start`, and `stepCompleted`, in alphabetical order.
 
 ## How the package is built and checked
 

@@ -58,6 +58,7 @@ export { default as Dialog, type DialogProps } from "./Dialog.svelte";
 export { default as Divider, type DividerProps } from "./Divider.svelte";
 export { default as Drawer, type DrawerProps } from "./Drawer.svelte";
 export { default as EmptyState, type EmptyStateProps } from "./EmptyState.svelte";
+export { default as FileUpload, type FileUploadProps, type UploadFile } from "./FileUpload.svelte";
 export { default as Icon, type IconProps } from "./Icon.svelte";
 export { default as IconButton, type IconButtonProps } from "./IconButton.svelte";
 export { type ComponentLabels, default as Labels, type LabelsProps } from "./Labels.svelte";
@@ -70,6 +71,11 @@ export { default as Pagination, type PaginationProps } from "./Pagination.svelte
 export { default as PinInput, type PinInputProps } from "./PinInput.svelte";
 export { default as Popover, type PopoverProps } from "./Popover.svelte";
 export { default as ProgressBar, type ProgressBarProps } from "./ProgressBar.svelte";
+export {
+  default as ProgressRing,
+  type ProgressRingProps,
+  type ProgressRingSize,
+} from "./ProgressRing.svelte";
 export { default as RadioGroup, type RadioGroupProps, type RadioOption } from "./RadioGroup.svelte";
 export { default as SearchField, type SearchFieldProps } from "./SearchField.svelte";
 export { default as SectionHeader, type SectionHeaderProps } from "./SectionHeader.svelte";
@@ -101,6 +107,11 @@ export { default as Thumbnail, type ThumbnailProps, type ThumbnailRatio } from "
 export { type IsoTime, default as TimePicker, type TimePickerProps } from "./TimePicker.svelte";
 export { default as Toast, type ToastProps } from "./Toast.svelte";
 export { default as ToastQueue, type ToastQueueProps } from "./ToastQueue.svelte";
+export {
+  default as ToggleGroup,
+  type ToggleGroupOption,
+  type ToggleGroupProps,
+} from "./ToggleGroup.svelte";
 export { default as Tooltip, type TooltipProps } from "./Tooltip.svelte";
 export type { RootProps } from "./root.ts";
 export type { IconName, IconSize, TextTone, TextVariant } from "@acme/ui-core";

@@ -20,6 +20,7 @@ mod date_range_picker;
 mod defaults;
 mod direction;
 mod drawer;
+mod file_upload;
 mod labels;
 mod link;
 mod navigation;
@@ -29,11 +30,13 @@ mod pagination;
 mod pin_input;
 mod popover;
 mod preview;
+mod progress_ring;
 mod steps;
 mod table;
 mod theme;
 mod time_picker;
 mod toast_queue;
+mod toggle_group;
 
 pub use breadcrumb::{Breadcrumb, BreadcrumbItem};
 pub use button_variants::{
@@ -59,12 +62,16 @@ pub use date_picker::DatePicker;
 pub use date_range_picker::{DateRange, DateRangePicker};
 pub use defaults::{
     AvatarDefaults, AvatarStackDefaults, BadgeDefaults, BannerDefaults, ButtonDefaults, Defaults,
-    IconButtonDefaults, IconDefaults, MediaCardDefaults, SkeletonDefaults, SpinnerDefaults,
-    StepsDefaults, TextDefaults, ThumbnailDefaults, defaults, set_defaults,
+    IconButtonDefaults, IconDefaults, MediaCardDefaults, ProgressRingDefaults, SkeletonDefaults,
+    SpinnerDefaults, StepsDefaults, TextDefaults, ThumbnailDefaults, ToggleGroupDefaults, defaults,
+    set_defaults,
 };
 pub use direction::{Direction, DirectionalExt, direction, set_direction};
 pub use drawer::Drawer;
 pub use drawer::DrawerSide;
+pub use file_upload::FileUpload;
+pub use file_upload::UploadFile;
+pub use file_upload::format_file_size;
 pub use labels::{Labels, labels, set_labels};
 pub use link::Link;
 pub use navigation::{Sidebar, SidebarItem, SidebarSection};
@@ -78,6 +85,8 @@ pub use pin_input::PinInput;
 pub use pin_input::PinInputType;
 pub use popover::{Popover, PopoverPlacement};
 pub use preview::{DesignPreview, PreviewOverlay};
+pub use progress_ring::ProgressRing;
+pub use progress_ring::ProgressRingSize;
 pub use steps::StepItem;
 pub use steps::Steps;
 pub use steps::StepsLayout;
@@ -88,6 +97,8 @@ pub use theme::{
 };
 pub use time_picker::TimePicker;
 pub use toast_queue::{QueuedToast, TOAST_QUEUE_WAITING, ToastQueue, queue_toast};
+pub use toggle_group::ToggleGroup;
+pub use toggle_group::ToggleGroupOption;
 
 /// The date a [`DatePicker`] and a [`DateRangePicker`] take and give, so an app needs no chrono of its own.
 pub use chrono::NaiveDate;

@@ -95,6 +95,15 @@ export const controls = () => [
       ...bind("city"),
       description: "Type a few letters to find it.",
     }),
+    ui.Combobox({
+      label: "Offices",
+      placeholder: "Add cities",
+      options: CITIES,
+      multiple: true,
+      values: (state) => state.cities,
+      onValuesChange: (_, values) => ({ cities: values }),
+      description: "Choose one or more offices.",
+    }),
     ui.Select({
       label: "Currency",
       options: CURRENCIES,
@@ -186,6 +195,16 @@ export const controls = () => [
       showValue: true,
     }),
     ui.Slider({ label: "Brightness", ...bind("volume") }),
+    ui.Slider({
+      label: "Price range",
+      range: true,
+      values: (state) => state.priceRange,
+      onValuesChange: (_, values) => ({ priceRange: values }),
+      min: 0,
+      max: 100,
+      step: 5,
+      showValue: true,
+    }),
     ui.Slider({
       label: "Balance, locked",
       value: 30,

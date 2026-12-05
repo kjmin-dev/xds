@@ -69,6 +69,7 @@ type PropType =
   | "date"
   | "time"
   | "dateRange"
+  | "numberRange"
   | "icon"
   | "key"
   | "child"
@@ -125,6 +126,7 @@ const TYPES = new Set<PropType>([
   "date",
   "time",
   "dateRange",
+  "numberRange",
   "icon",
   "key",
   "child",
@@ -145,6 +147,7 @@ const BINDABLE = new Set<PropType>([
   "date",
   "time",
   "dateRange",
+  "numberRange",
 ]);
 
 /** Option groups that hold names rather than values. */
@@ -245,6 +248,12 @@ function propSchema(prop: Prop, defs: Set<string>): Schema {
       defs.add("DateRange");
       return {
         oneOf: [{ $ref: "#/$defs/DateRange" }, { $ref: `${COMMON}DataBinding` }],
+        ...(description ? { description } : {}),
+      };
+    case "numberRange":
+      defs.add("NumberRange");
+      return {
+        oneOf: [{ $ref: "#/$defs/NumberRange" }, { $ref: `${COMMON}DataBinding` }],
         ...(description ? { description } : {}),
       };
     case "icon":
@@ -391,6 +400,15 @@ function document(name: CatalogName, components: Component[], icons: string[]) {
       additionalProperties: false,
     };
   }
+  if (defs.has("NumberRange")) {
+    $defs.NumberRange = {
+      type: "object",
+      description: "Two numbers: the lower and upper bounds of a range.",
+      properties: { start: { type: "number" }, end: { type: "number" } },
+      required: ["start", "end"],
+      additionalProperties: false,
+    };
+  }
   const id = catalogId(name);
   return {
     $schema: JSON_SCHEMA,
@@ -428,6 +446,8 @@ function resolved(prop: Prop, icon: string): string {
       return "string[]";
     case "dateRange":
       return "{ start: string; end: string }";
+    case "numberRange":
+      return "{ start: number; end: number }";
     case "icon":
       return icon;
     case "child":

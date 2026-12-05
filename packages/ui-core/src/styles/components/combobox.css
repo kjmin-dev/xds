@@ -50,19 +50,19 @@
     transition-timing-function: var(--acme-motion-easing-standard);
   }
 
-  .acme-combobox__control:has(> .acme-combobox__input:focus) {
+  .acme-combobox__control:has(.acme-combobox__input:focus) {
     border-color: var(--acme-color-field-border-focus);
   }
 
   /* Thicker as well as red, so the state does not depend on telling colors apart. Focused, it
      keeps the red border and outline and drops the inner line. */
-  .acme-combobox__control:has(> .acme-combobox__input[aria-invalid="true"]) {
+  .acme-combobox__control:has(.acme-combobox__input[aria-invalid="true"]) {
     border-color: var(--acme-color-field-border-invalid);
     box-shadow: inset 0 0 0 var(--acme-border-width-thin) var(--acme-color-field-border-invalid);
     outline: var(--acme-border-width-thin) solid var(--acme-color-danger-default);
   }
 
-  .acme-combobox__control:has(> .acme-combobox__input[aria-invalid="true"]:focus) {
+  .acme-combobox__control:has(.acme-combobox__input[aria-invalid="true"]:focus) {
     box-shadow: none;
   }
 
@@ -73,10 +73,79 @@
     }
   }
 
-  .acme-combobox__control:has(> .acme-combobox__input:disabled) {
+  .acme-combobox__control:has(.acme-combobox__input:disabled) {
     opacity: 0.5;
     cursor: not-allowed;
     pointer-events: none;
+  }
+
+  .acme-combobox__tags {
+    display: flex;
+    flex: 1 1 0%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--acme-space-1-5);
+    min-width: 0;
+    padding-block: var(--acme-space-1);
+    padding-inline-start: var(--acme-space-2);
+  }
+
+  .acme-combobox__tag {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--acme-space-1);
+    min-height: var(--acme-size-target-min);
+    max-width: 100%;
+    padding-inline: var(--acme-space-2) var(--acme-space-0-5);
+    border-radius: var(--acme-radius-full);
+    background-color: var(--acme-color-chip-background);
+    color: var(--acme-color-chip-text);
+    font-size: var(--acme-typography-detail-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-detail-line-height);
+  }
+
+  .acme-combobox__tag-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .acme-combobox__tag-remove {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--acme-size-target-min);
+    min-height: var(--acme-size-target-min);
+    padding: 0;
+    border: none;
+    border-radius: var(--acme-radius-full);
+    background: transparent;
+    color: var(--acme-color-button-ghost-text);
+    cursor: pointer;
+  }
+
+  @media (hover: hover) {
+    .acme-combobox__tag-remove:hover:not(:disabled) {
+      background-color: var(--acme-color-chip-background-hover);
+    }
+  }
+
+  .acme-combobox__tag-remove:focus-visible {
+    outline: var(--acme-focus-width) solid var(--acme-color-border-focus);
+    outline-offset: var(--acme-focus-offset);
+  }
+
+  .acme-combobox__tags .acme-combobox__input {
+    min-width: 6rem;
+    padding-inline: var(--acme-space-1) 0;
+  }
+
+  @media (forced-colors: active) {
+    .acme-combobox__tag {
+      border: 1px solid CanvasText;
+    }
   }
 
   .acme-combobox__input {
@@ -237,7 +306,7 @@
      forced colors, which would hide the highlight's text, so these keep their colors, which are the
      system's. */
   @media (forced-colors: active) {
-    .acme-combobox__control:has(> .acme-combobox__input:focus) {
+    .acme-combobox__control:has(.acme-combobox__input:focus) {
       outline: var(--acme-focus-width) solid Highlight;
       outline-offset: var(--acme-focus-offset);
     }

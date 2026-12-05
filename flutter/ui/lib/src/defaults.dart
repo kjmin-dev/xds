@@ -10,6 +10,7 @@ import 'button.dart' show ButtonVariantStyle, ControlSize;
 import 'cards.dart' show MediaLayout, ThumbnailRatio;
 import 'icon.dart' show IconSize;
 import 'indicators.dart' show SkeletonShape;
+import 'progress_ring.dart' show ProgressRingSize;
 import 'steps.dart' show StepsLayout;
 import 'text.dart' show TextTone, TextVariant;
 
@@ -71,6 +72,13 @@ final class MediaCardDefaults {
   final MediaLayout? layout;
 }
 
+/// The defaults of a `ProgressRing`.
+@immutable
+final class ProgressRingDefaults {
+  const ProgressRingDefaults({this.size});
+  final ProgressRingSize? size;
+}
+
 @immutable
 final class StepsDefaults {
   const StepsDefaults({this.layout});
@@ -106,6 +114,13 @@ final class ThumbnailDefaults {
   final ThumbnailRatio? ratio;
 }
 
+/// The defaults of a `ToggleGroup`.
+@immutable
+final class ToggleGroupDefaults {
+  const ToggleGroupDefaults({this.size});
+  final ControlSize? size;
+}
+
 /// What the components inside [Defaults] take for an option they are given no value for. An
 /// option left null keeps the value of the [Defaults] around this one, or else the component's
 /// own default.
@@ -120,11 +135,13 @@ final class ComponentDefaults {
     this.icon = const IconDefaults(),
     this.iconButton = const IconButtonDefaults(),
     this.mediaCard = const MediaCardDefaults(),
+    this.progressRing = const ProgressRingDefaults(),
     this.steps = const StepsDefaults(),
     this.skeleton = const SkeletonDefaults(),
     this.spinner = const SpinnerDefaults(),
     this.text = const TextDefaults(),
     this.thumbnail = const ThumbnailDefaults(),
+    this.toggleGroup = const ToggleGroupDefaults(),
   });
 
   final AvatarDefaults avatar;
@@ -135,11 +152,13 @@ final class ComponentDefaults {
   final IconDefaults icon;
   final IconButtonDefaults iconButton;
   final MediaCardDefaults mediaCard;
+  final ProgressRingDefaults progressRing;
   final StepsDefaults steps;
   final SkeletonDefaults skeleton;
   final SpinnerDefaults spinner;
   final TextDefaults text;
   final ThumbnailDefaults thumbnail;
+  final ToggleGroupDefaults toggleGroup;
 
   /// These defaults with every option [inner] gives in place of this one's.
   ComponentDefaults merge(ComponentDefaults inner) => ComponentDefaults(
@@ -162,6 +181,9 @@ final class ComponentDefaults {
     mediaCard: MediaCardDefaults(
       layout: inner.mediaCard.layout ?? mediaCard.layout,
     ),
+    progressRing: ProgressRingDefaults(
+      size: inner.progressRing.size ?? progressRing.size,
+    ),
     skeleton: SkeletonDefaults(shape: inner.skeleton.shape ?? skeleton.shape),
     spinner: SpinnerDefaults(size: inner.spinner.size ?? spinner.size),
     text: TextDefaults(
@@ -170,6 +192,9 @@ final class ComponentDefaults {
     ),
     thumbnail: ThumbnailDefaults(
       ratio: inner.thumbnail.ratio ?? thumbnail.ratio,
+    ),
+    toggleGroup: ToggleGroupDefaults(
+      size: inner.toggleGroup.size ?? toggleGroup.size,
     ),
   );
 }
@@ -215,9 +240,11 @@ bool _same(ComponentDefaults a, ComponentDefaults b) =>
     a.iconButton.variant == b.iconButton.variant &&
     a.iconButton.size == b.iconButton.size &&
     a.mediaCard.layout == b.mediaCard.layout &&
+    a.progressRing.size == b.progressRing.size &&
     a.steps.layout == b.steps.layout &&
     a.skeleton.shape == b.skeleton.shape &&
     a.spinner.size == b.spinner.size &&
     a.text.variant == b.text.variant &&
     a.text.tone == b.text.tone &&
-    a.thumbnail.ratio == b.thumbnail.ratio;
+    a.thumbnail.ratio == b.thumbnail.ratio &&
+    a.toggleGroup.size == b.toggleGroup.size;

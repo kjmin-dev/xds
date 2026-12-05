@@ -4,7 +4,7 @@ A single set of token files serves as the source of truth, and each platform ren
 
 - Platforms share design decisions rather than component code. Token names and values are shared across targets, along with each component's variants, sizes, and tones, while each platform implements the rendering natively in its own stack.
 - Color tokens are organized into three tiers: a raw palette, semantic colors tied to UI roles, and component-specific colors. Application screens never reference the raw palette directly.
-- Accessibility contrast is verified at build time. Every token build checks 249 color pairings across both light and dark modes.
+- Accessibility contrast is verified at build time. Every token build checks 468 color pairings across both light and dark modes.
 - Control heights scale with the input device (mouse pointer vs. touch) rather than screen width.
 - Applications import only the design system package, never the underlying UI libraries directly (Zag.js on the web clients, GPUI Component on desktop, React Native primitives on mobile, Compose foundation in Kotlin, and Flutter widgets in Dart).
 - Accent and neutral colors are defined as themes. Five themes ship with the template, and switching between them swaps two color ramps in the palette without changing anything else.
@@ -24,6 +24,7 @@ flowchart TD
   BUILD --> DART["tokens.g.dart<br/>Flutter values"]
   DART --> FLUTTER["flutter/ui<br/>Flutter widgets"]
   BUILD --> KT["Tokens.kt<br/>Compose values"]
+  BUILD --> SWIFT["Tokens.swift<br/>Swift values"]
 
   CSS --> CORE["@acme/ui-core<br/>classes and CSS of the web components"]
   TW --> CORE
@@ -34,6 +35,7 @@ flowchart TD
   TS --> RN["@acme/ui-native<br/>React Native components"]
   RS --> UI["acme-ui<br/>GPUI components"]
   KT --> CMP["kotlin/ui<br/>Compose components"]
+  SWIFT --> SWUI["swift/ui<br/>SwiftUI / UIKit components"]
 ```
 
 `design/build.json` configures which output files the generator writes and where they are placed. A project scaffolded with a subset of clients lists only the outputs it needs.
@@ -277,7 +279,7 @@ Every platform exposes the same component names, variants, sizes, and tones.
 | Component | Options | Rule |
 | --- | --- | --- |
 | Button | variant: primary, secondary, ghost, danger. size: sm, md, lg. iconStart, iconEnd, selected, disabled, loading | Use at most one primary button per view, with a verb for the label. Secondary buttons are outlined. Renders as a rounded rectangle for pointer input and a capsule for touch. With `selected` it is a toggle: a selected secondary or ghost button gets a tinted fill, an accent outline, and a filled start icon |
-| TextField | label, description, error, leading, trailing, multiline, rows, maxLength, disabled | Always display a visible label; placeholder text is not a substitute for a label. `leading` and `trailing` are slots inside the box. `maxLength` shows a counter under the end edge |
+| TextField | label, description, error, leading, trailing, multiline, rows, maxLength, secure, disabled | Always display a visible label; placeholder text is not a substitute for a label. `leading` and `trailing` are slots inside the box. `maxLength` shows a counter under the end edge. `secure` masks single-line password input across every client |
 | Text | variant: the type roles. tone: primary, secondary, accent, danger, success, warning | Choose the semantic element for the document outline and set its visual style with `variant` |
 | Badge | tone: neutral, accent, success, warning, danger, overlay. dot, icon | Pill-shaped. The text label carries the meaning, while color reinforces it. `overlay` is for a badge on a picture |
 | CountBadge | count, max, label, child | A count on the top end corner of an icon, an avatar, or a button. Draws nothing for zero, and `99+` above `max` |
@@ -314,26 +316,30 @@ Every platform exposes the same component names, variants, sizes, and tones.
 | SearchField | label, value, placeholder, onSubmit, clearLabel, disabled | A pill-shaped field with a search mark and a clear control. `label` is required and not shown |
 | RadioGroup | label, options (value, label, description), value, error, disabled | One choice among a few, applied later with a form. The whole row of an option is pressable, and the chosen one has a dot |
 | Select | label, options, value, values, placeholder, description, error, disabled, multiple | Looks like a TextField. Its list opens with Menu's surfaces: a popup for pointer input, a bottom sheet for touch. The chosen option has a check. With `multiple`, each choice adds or takes away an option and the list stays open; the field shows the chosen labels in the options' order |
-| Combobox | label, options, value, placeholder, description, error, emptyLabel, disabled | A field that finds an option of a long list by part of its name. As the person types, the options whose label holds it open under the field, those that start with it first, and the first is highlighted, so Enter chooses it; accents and case do not matter. Only an option can be chosen: leaving the field puts back the chosen label. On touch, a bottom sheet with a search field over the options. Use Select for a list short enough to read |
+| Combobox | label, options, value, values, multiple, placeholder, description, error, emptyLabel, disabled | A field that finds an option of a long list by part of its name. As the person types, the options whose label holds it open under the field, those that start with it first, and the first is highlighted, so Enter chooses it; accents and case do not matter. With `multiple`, chosen options appear as removable tags and toggling keeps the list open. Only an option can be chosen: leaving the field puts back the chosen label. On touch, a bottom sheet with a search field over the options. Use Select for a list short enough to read |
 | DatePicker | label, value, min, max, placeholder, description, error, previousLabel, nextLabel, disabled | Looks like a Select, with the chosen day in the language's medium form. Opens a calendar of one month on the chosen day, or on today held between `min` and `max`: a popup for pointer input, a bottom sheet for touch. Days outside them are dimmed and cannot be chosen; today has a ring and the chosen day a filled circle. One day only, without typing |
 | DateRangePicker | label, value (start, end), min, max, minLength, maxLength, placeholder, description, error, startLabel, endLabel, previousLabel, nextLabel, disabled | Looks like a DatePicker, with both days in the language's medium form, said once where they share a month or a year. Opens a calendar of two months side by side, or one where the window is narrow, under a summary of the two ends. The first day pressed starts the range and the second ends it, with a band between them that previews the range under the pointer or the keyboard; a day before the start starts again from there, and the days `minLength` and `maxLength` rule out cannot be the end. The change is reported once, with both days. On a touch screen (Compose on a phone, and React Native) the calendar opens in a tall bottom sheet of months scrolling down, with a Done button |
 | TimePicker | label, value, min, max, step, placeholder, description, error, disabled | Looks like a Select with a clock, the chosen time on the locale's own clock ("9:30 AM", "09:30"). Opens the times from `min` to `max`, `step` minutes apart, 30 unless set, with the chosen one checked and in view; typing the hour jumps to it. The value is `HH:MM` on a 24-hour clock whatever the field shows. On touch, the times open in a bottom sheet, as a Select's options do |
-| Slider | label, value, min, max, step, showValue, disabled | A track with an accent fill and an outlined thumb. Values snap to `step`, and each arrow key moves one step |
+| Slider | label, value, values, range, min, max, step, showValue, disabled | A track with an accent fill and an outlined thumb, or two independently named thumbs with `range`. Values snap to `step`, and each arrow key moves one step |
+| ProgressRing | value, label, size: sm, md, lg, showValue | A determinate circular progress indicator from 0 to 1, for uploads and timers |
+| ToggleGroup | label, options, values, multiple, size: sm, md, lg, disabled | Joined toggle buttons with roving keyboard focus, supporting single (deselectable) or multiple active items, icons, and disabled items |
+| FileUpload | label, files, accept, multiple, maxFiles, maxFileSize, description, error, disabled | Drag-and-drop zone with picker button on pointer clients; picker trigger and chosen file list on touch clients, degrading cleanly without mandatory native picker plugins |
 | Thumbnail | src, alt, ratio: 16:9, 1:1, 4:3, 9:16. badge, progress | A picture in a fixed shape. While it loads or when it fails, an empty place with a picture mark. `progress` draws a bar across the bottom |
 | MediaCard | layout: vertical, horizontal. thumbnail options, title, meta, leading, action, onPress | A thumbnail with its title (two lines at most) and details. Pressable as a whole without a surface at rest; its action stays a control of its own |
 | SectionHeader | title, description, icon, action, level | The title row of a group of content. The title is a heading at `level` |
 | EmptyState | icon, title, description, action | Centered, with an illustrative icon at `size.icon.xl` and one action at most |
 | Accordion | items (value, title, description, content), expanded, multiple | Hairline-separated items whose bodies open under their titles. One at a time unless `multiple` |
 
-Three additional navigation components exist only on the touch-oriented platforms (React Native, Compose and Flutter):
+Four additional navigation and sheet components exist only on the touch-oriented platforms (React Native, Compose, Flutter, and SwiftUI):
 
 | Component | Options | Rule |
 | --- | --- | --- |
 | TopBar | title, back action, trailing, surface | Matches the page background with no bottom border. The back button is a circular control whose press area is as large as the minimum touch target |
 | TabBar | items (label and icon), value, surface | Holds three to five top-level destinations. Floats above the bottom edge as a capsule, with the active tab enclosed in its own pill so selection does not depend on color |
+| NavigationRail | items (label and icon), value, label, header, footer, surface | Vertical top-level navigation along the leading edge of tablets and unfolded foldables, between TabBar on phones and Sidebar on pointer clients |
 | BottomSheet | open, title, content, surface | Floats inset from the screen edges. Closes when tapping the scrim, dragging down, or pressing the back button |
 
-All three default to `solid`. With `surface="glass"`, a navigation bar uses `color.glass.tint` over the backdrop. The bottom sheet keeps its scrim and uses `tint-strong` so secondary text, links and the drag handle stay legible. Give a trailing action on a glass TopBar its own opaque fill. The back button and the selected tab already have one.
+All four default to `solid`. With `surface="glass"`, a navigation bar or rail uses `color.glass.tint` over the backdrop. The bottom sheet keeps its scrim and uses `tint-strong` so secondary text, links and the drag handle stay legible. Give a trailing action on a glass TopBar its own opaque fill. The back button and the selected tab already have one.
 
 <!-- @if mobile-react-native -->
 In React Native, import `GlassScene` and `GlassBackdrop` from `@acme/ui-native/glass`. Put the content to blur inside the backdrop, and place the bars and sheet beside it inside the same scene. From `apps/mobile`, `pnpm exec expo run:ios` or `pnpm exec expo run:android` builds the app with the library's native settings module. It listens for changes to power-saving and accessibility settings. iOS Liquid Glass draws the system material. For the blur tier, Expo exposes an Android blur radius and an iOS material intensity. Saturation follows the platform material. Expo Go uses the opaque fallback because its binary omits the settings module. Open `/design?section=glass` in a native build to see the available material, and append `&sheet=1` to open its sheet.
@@ -373,14 +379,14 @@ Clearing the error state on edit avoids a common web form trap: when an invalid 
 
 ### Platform implementations
 
-| | Web (React) | Web (Solid) | Web (Vue) | Web (Svelte) | Desktop | Mobile | Kotlin | Flutter |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Package | `@acme/ui` on `@acme/ui-core` | `@acme/ui-solid` on `@acme/ui-core` | `@acme/ui-vue` on `@acme/ui-core` | `@acme/ui-svelte` on `@acme/ui-core` | `acme-ui` | `@acme/ui-native` | `kotlin/ui` | `acme_ui` |
-| Built on | Zag.js state machines and native inputs | Zag.js state machines and native inputs | Zag.js state machines and native inputs | Zag.js state machines and native inputs | GPUI Component | React Native primitives | Compose foundation | Flutter widgets |
-| Runs on | Browsers | Browsers | Browsers | Browsers | macOS | iOS, Android | Android, iOS, desktop (JVM) | iOS, Android |
-| Tokens arrive as | CSS custom properties and a Tailwind theme | CSS custom properties and a Tailwind theme | CSS custom properties and a Tailwind theme | CSS custom properties and a Tailwind theme | Rust values in a `Theme` that the app registers (`set_theme`) | TypeScript values in a `Theme` that `AcmeTheme` provides | Compose values (`Color`, `Dp`, `TextStyle`) in a `Theme` that `AcmeTheme` provides | Dart values (`Color`, `TextStyle`, `Duration`) in a `ThemeTokens` that `AcmeTheme` provides |
-| Sizes | Follow the input device | Follow the input device | Follow the input device | Follow the input device | Pointer | Touch | Touch on phones, pointer on desktop | Touch |
-| Design preview | `/design` | `/design` | `/design` | `/design` | `acme --design` | `/design` | The button on the home screen | The button on the home screen or `/design` |
+| | Web (React) | Web (Solid) | Web (Vue) | Web (Svelte) | Desktop | Mobile | Kotlin | Flutter | Swift |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Package | `@acme/ui` on `@acme/ui-core` | `@acme/ui-solid` on `@acme/ui-core` | `@acme/ui-vue` on `@acme/ui-core` | `@acme/ui-svelte` on `@acme/ui-core` | `acme-ui` | `@acme/ui-native` | `kotlin/ui` | `acme_ui` | `AcmeUI` |
+| Built on | Zag.js state machines and native inputs | Zag.js state machines and native inputs | Zag.js state machines and native inputs | Zag.js state machines and native inputs | GPUI Component | React Native primitives | Compose foundation | Flutter widgets | SwiftUI and UIKit |
+| Runs on | Browsers | Browsers | Browsers | Browsers | macOS | iOS, Android | Android, iOS, desktop (JVM) | iOS, Android | iOS |
+| Tokens arrive as | CSS custom properties and a Tailwind theme | CSS custom properties and a Tailwind theme | CSS custom properties and a Tailwind theme | CSS custom properties and a Tailwind theme | Rust values in a `Theme` that the app registers (`set_theme`) | TypeScript values in a `Theme` that `AcmeTheme` provides | Compose values (`Color`, `Dp`, `TextStyle`) in a `Theme` that `AcmeTheme` provides | Dart values (`Color`, `TextStyle`, `Duration`) in a `ThemeTokens` that `AcmeTheme` provides | Swift values (`Color`, `CGFloat`, `Font`) in `AcmeTheme` |
+| Sizes | Follow the input device | Follow the input device | Follow the input device | Follow the input device | Pointer | Touch | Touch on phones, pointer on desktop | Touch | Touch |
+| Design preview | `/design` | `/design` | `/design` | `/design` | `acme --design` | `/design` | The button on the home screen | The button on the home screen or `/design` | `AcmeApp` / `mise run //swift:render` |
 
 On the web, React (`@acme/ui`), Solid (`@acme/ui-solid`), Vue (`@acme/ui-vue`), and Svelte (`@acme/ui-svelte`) share the framework-free core `@acme/ui-core` so all four render and behave identically. `@acme/ui-core` owns shared prop types, Tailwind class recipes, pure DOM helpers (overlay exit transitions, accordion panel heights, list keyboard paging), and component stylesheets scoped to part classes, native pseudo-classes, `aria-*` attributes, and Zag.js state attributes. Interactive overlays and composite controls (`Dialog`, `Menu`, `Select`, `Slider`, `Tabs`, `Tooltip`, `Accordion`) use Zag.js state machines through each framework's adapter; selection controls and inputs (`Switch`, `Checkbox`, `RadioGroup`, `SegmentedControl`, `TextField`, `SearchField`) wrap native HTML inputs for built-in form and screen-reader support; remaining components are styled HTML elements. Additional web frameworks can be built on the same core.
 
@@ -415,8 +421,9 @@ The web apps share a single design preview defined as typed data in `packages/ui
 | Mobile | The `/design` screen | The button on the home screen | Follows the system |
 | Kotlin | `mise run //kotlin:design` on desktop; the home screen button elsewhere | The button on the home screen | Follows the system. Includes an in-app mode switch |
 | Flutter | `mise run //flutter:ios` or `mise run //flutter:android` (`mise run //flutter:render` renders the screens off screen) | The button on the home screen, or `/design` | Follows the system. Includes an in-app mode switch, or `?theme=light` and `?theme=dark` |
+| Swift | `mise run //swift:ios` (`mise run //swift:render` renders the preview PNGs in the iOS Simulator) | The button on the home screen | Follows the system. Includes an in-app mode switch |
 
-To support automated screenshot scripts that cannot scroll or tap interactively: web sections expose URL hash anchors (`/design#buttons`) and `?open=<overlay>`, the desktop binary accepts `--scroll <pixels>` and `--open <overlay>`, and the mobile preview accepts `?section=<key>` (such as `navigation`), `?from=<section number>`, `?sheet=1`, `?menu=1`, `?popover=1`, `?select=1`, `?datepicker=1`, `?daterange=1`, `?dialog=1`, and `?toast=1`. The overlays are `menu`, `popover`, `select`, `dialog`, `toast`, and, on the pointer clients, `tooltip`; the web previews and the desktop binary also open `datepicker` and `daterange` (the first date range picker with its calendar).
+To support automated screenshot scripts that cannot scroll or tap interactively: web sections expose URL hash anchors (`/design#buttons`) and `?open=<overlay>`, the desktop binary accepts `--scroll <pixels>` and `--open <overlay>`, and the mobile preview accepts `?section=<key>` (such as `navigation`), `?from=<section number>`, `?sheet=1`, `?menu=1`, `?popover=1`, `?select=1`, `?datepicker=1`, `?daterange=1`, `?dialog=1`, and `?toast=1`. The overlays are `menu`, `popover`, `select`, `dialog`, `toast`, and, on the pointer clients, `drawer` and `tooltip`; the web previews and the desktop binary also open `datepicker` and `daterange` (the first date range picker with its calendar).
 
 On the web, the preview code is lazy-loaded only when navigating to `/design`. Static file hosts must be configured to serve `index.html` for `/design`.
 
@@ -445,7 +452,7 @@ Two intentional departures from those systems:
 | --- | --- | --- |
 | Token values | Generated files are committed, and CI regenerates and diffs them | Automated |
 | Contrast | The token build verifies every foreground/background pairing in both modes | Automated |
-| Component APIs | `design/components.json` declares every component's props, flags, events, types, and platform naming rules; per-client tests (`packages/ui-core/src/api.test.ts`, `packages/ui-native/src/api.test.ts`, `ApiContractTest.kt`, `api_contract_test.dart`, `crates/acme-ui/src/api_contract.rs`) verify each client's signatures in both directions and `xds doctor` validates the contract | Automated |
+| Component APIs | `design/components.json` declares every component's props, flags, events, types, and platform naming rules; per-client tests (`packages/ui-core/src/api.test.ts`, `packages/ui-native/src/api.test.ts`, `ApiContractTest.kt`, `api_contract_test.dart`, `crates/acme-ui/src/api_contract.rs`, `ApiContractTests.swift`) verify each client's signatures in both directions and `xds doctor` validates the contract | Automated |
 | Visual appearance | Compare the design preview screens visually across platforms. The web apps draw one preview from shared data, and `mise run compare:previews` compares them pixel by pixel; it is not part of CI | Manual; web on demand |
 
 ## Known limitations

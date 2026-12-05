@@ -9,6 +9,7 @@ import {
   Button,
   Icon,
   ListRow,
+  NavigationRail,
   TabBar,
   Text,
   TopBar,
@@ -90,6 +91,21 @@ function TabBarDemo() {
   );
 }
 
+function NavigationRailDemo() {
+  const [place, setPlace] = useState<(typeof TABS)[number]["key"]>("home");
+  return (
+    <Screen>
+      <View style={styles.railLayout}>
+        <NavigationRail label="Main navigation" items={TABS} value={place} onChange={setPlace} />
+        <View style={styles.railContent}>
+          <TopBar title={TABS.find((item) => item.key === place)?.label ?? ""} />
+          <Rows titles={PLACES[place]} />
+        </View>
+      </View>
+    </Screen>
+  );
+}
+
 function BottomSheetDemo() {
   // `?open=1` opens it at once, for a picture of the open sheet.
   const [open, setOpen] = useState(() => new URLSearchParams(location.search).get("open") === "1");
@@ -112,6 +128,7 @@ function BottomSheetDemo() {
 const DEMOS: Record<NativeDemoName, () => ReactNode> = {
   "top-bar": TopBarDemo,
   "tab-bar": TabBarDemo,
+  "navigation-rail": NavigationRailDemo,
   "bottom-sheet": BottomSheetDemo,
 };
 
@@ -157,6 +174,8 @@ export function NativeDemo({ name }: { name: NativeDemoName }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  railLayout: { flex: 1, flexDirection: "row" },
+  railContent: { flex: 1 },
   rows: { paddingVertical: space[2] },
   body: { gap: space[4], padding: space[4] },
   // Floating over the content, as the TabBar asks: a margin at the sides and above the home

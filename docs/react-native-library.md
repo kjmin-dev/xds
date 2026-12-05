@@ -22,6 +22,7 @@ npm install @xds/react-native react-native-gesture-handler react-native-safe-are
 | `react-native-safe-area-context` | 5.11.1 or later 5 | |
 | `react-native-svg` | 15.16.0 or later 15 | Icons are SVG paths |
 | `expo`, `expo-blur`, `expo-glass-effect`, `expo-linear-gradient` | Expo SDK 58 | Optional. The glass surfaces draw with them. Without them, `surface="glass"` takes the opaque material, and every other component is the same |
+| `expo-document-picker` | Expo SDK 58 | Optional. `FileUpload` calls it when no `onPick` handler is passed; without it, `FileUpload` still renders chosen files and degrades cleanly |
 
 Nothing else from xds is required: no token build and no CLI. The package's native module is an Expo module, which Expo's autolinking links. An app without Expo leaves it out and does not build it. Gesture Handler needs no `GestureHandlerRootView` from the app for the components: a sheet is a window of its own, and puts one in it.
 
@@ -149,7 +150,7 @@ import { ghostDangerButton, promotionButton } from "./variants";
 </Defaults>
 ```
 
-An option passed to the component wins over the closest `Defaults`. A `Defaults` inside another replaces only the options it names. The defaults apply to the app's own components. The parts a component draws itself, such as a card's title or a banner's action button, keep their look. The components and options are those of the web libraries: Button and IconButton (`variant`, `size`), Text (`variant`, `tone`), Badge and Banner (`tone`), Avatar, AvatarStack, Icon and Spinner (`size`), Skeleton (`shape`), Thumbnail (`ratio`) and MediaCard (`layout`).
+An option passed to the component wins over the closest `Defaults`. A `Defaults` inside another replaces only the options it names. The defaults apply to the app's own components. The parts a component draws itself, such as a card's title or a banner's action button, keep their look. The components and options are those of the web libraries: Button and IconButton (`variant`, `size`), Text (`variant`, `tone`), Badge and Banner (`tone`), Avatar, AvatarStack, Icon, ProgressRing, Spinner and ToggleGroup (`size`), Skeleton (`shape`), Thumbnail (`ratio`), and MediaCard and Steps (`layout`).
 
 ### Labels
 
@@ -159,7 +160,7 @@ An option passed to the component wins over the closest `Defaults`. A `Defaults`
 </Labels>
 ```
 
-`Labels` gives the components inside it the names of their own parts in the app's language: a sheet's close button, which the sheets of Select, Menu and the date pickers take too, a TopBar's back button, a Banner's dismiss button, a SearchField's clear button, a DatePicker's month buttons, a DateRangePicker's ends and its Done button, the name of a Breadcrumb's trail, and a Pagination's name and steps. A label passed to a component wins over the closest `Labels`, and a `Labels` inside another replaces only the labels it names. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client: `back`, `breadcrumb`, `clear`, `close`, `dismiss`, `done`, `end`, `nextMonth`, `nextPage`, `noMatches`, `pagination`, `previousMonth`, `previousPage`, `sortedAscending`, `sortedDescending` and `start`, in alphabetical order.
+`Labels` gives the components inside it the names of their own parts in the app's language: a sheet's close button (shared with Select, Menu, Combobox, and the date pickers), a TopBar's back button, a Banner's dismiss button, a SearchField's clear button, NumberField step buttons, Steps completion labels, FileUpload browse/remove labels, Combobox tag removal, DatePicker month buttons, Slider range and DateRangePicker ends and Done button, a Breadcrumb's trail, and a Pagination's name and steps. A label passed to a component wins over the closest `Labels`, and a `Labels` inside another replaces only the labels it names. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client: `back`, `breadcrumb`, `browseFiles`, `clear`, `close`, `decrement`, `dismiss`, `done`, `dropFiles`, `end`, `increment`, `nextMonth`, `nextPage`, `noMatches`, `pagination`, `pinDigit`, `previousMonth`, `previousPage`, `removeItem`, `sortedAscending`, `sortedDescending`, `start`, and `stepCompleted`, in alphabetical order.
 
 ## How the package is built and checked
 

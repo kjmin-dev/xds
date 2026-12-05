@@ -43,6 +43,10 @@ class IconButtonDefaults(val variant: ButtonVariantStyle? = null, val size: Cont
 @Immutable
 class MediaCardDefaults(val layout: MediaCardLayout? = null)
 
+/** The defaults of a [ProgressRing]. */
+@Immutable
+class ProgressRingDefaults(val size: ProgressRingSize? = null)
+
 @Immutable
 class StepsDefaults(val layout: StepsLayout? = null)
 
@@ -65,6 +69,10 @@ class TextDefaults(val style: TextStyle? = null, val tone: TextTone? = null)
 @Immutable
 class ThumbnailDefaults(val ratio: ThumbnailRatio? = null)
 
+/** The defaults of a [ToggleGroup]. */
+@Immutable
+class ToggleGroupDefaults(val size: ControlSize? = null)
+
 /**
  * What the components inside [Defaults] take for an option they are given no value for. An
  * option left null keeps the value of the [Defaults] around this one, or else the component's
@@ -80,11 +88,13 @@ class ComponentDefaults(
     val icon: IconDefaults = IconDefaults(),
     val iconButton: IconButtonDefaults = IconButtonDefaults(),
     val mediaCard: MediaCardDefaults = MediaCardDefaults(),
+    val progressRing: ProgressRingDefaults = ProgressRingDefaults(),
     val steps: StepsDefaults = StepsDefaults(),
     val skeleton: SkeletonDefaults = SkeletonDefaults(),
     val spinner: SpinnerDefaults = SpinnerDefaults(),
     val text: TextDefaults = TextDefaults(),
     val thumbnail: ThumbnailDefaults = ThumbnailDefaults(),
+    val toggleGroup: ToggleGroupDefaults = ToggleGroupDefaults(),
 ) {
     /** These defaults with every option [inner] gives in place of this one's. */
     internal fun with(inner: ComponentDefaults) = ComponentDefaults(
@@ -96,11 +106,13 @@ class ComponentDefaults(
         icon = IconDefaults(inner.icon.size ?: icon.size),
         iconButton = IconButtonDefaults(inner.iconButton.variant ?: iconButton.variant, inner.iconButton.size ?: iconButton.size),
         mediaCard = MediaCardDefaults(inner.mediaCard.layout ?: mediaCard.layout),
+        progressRing = ProgressRingDefaults(inner.progressRing.size ?: progressRing.size),
         steps = StepsDefaults(inner.steps.layout ?: steps.layout),
         skeleton = SkeletonDefaults(inner.skeleton.shape ?: skeleton.shape),
         spinner = SpinnerDefaults(inner.spinner.size ?: spinner.size),
         text = TextDefaults(inner.text.style ?: text.style, inner.text.tone ?: text.tone),
         thumbnail = ThumbnailDefaults(inner.thumbnail.ratio ?: thumbnail.ratio),
+        toggleGroup = ToggleGroupDefaults(inner.toggleGroup.size ?: toggleGroup.size),
     )
 }
 

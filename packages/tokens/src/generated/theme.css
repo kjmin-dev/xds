@@ -356,6 +356,9 @@
   --acme-size-tab: 40px;
   --acme-size-count-badge: 18px;
   --acme-size-progress: 8px;
+  --acme-size-progress-ring-sm: 24px;
+  --acme-size-progress-ring-md: 48px;
+  --acme-size-progress-ring-lg: 64px;
   --acme-size-slider-track: 4px;
   --acme-size-slider-thumb: 16px;
   --acme-size-spinner-sm: 16px;
@@ -398,6 +401,9 @@
     --acme-size-tab: 48px;
     --acme-size-count-badge: 20px;
     --acme-size-progress: 8px;
+    --acme-size-progress-ring-sm: 24px;
+    --acme-size-progress-ring-md: 48px;
+    --acme-size-progress-ring-lg: 64px;
     --acme-size-slider-track: 4px;
     --acme-size-slider-thumb: 24px;
     --acme-size-spinner-sm: 16px;

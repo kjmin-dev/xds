@@ -21,7 +21,10 @@
 @import "./components/tooltip.css";
 
 @import "./components/checkbox-group.css";
+@import "./components/drawer.css";
+@import "./components/file-upload.css";
 @import "./components/number-field.css";
 @import "./components/pin-input.css";
-@import "./components/drawer.css";
+@import "./components/progress-ring.css";
 @import "./components/steps.css";
+@import "./components/toggle-group.css";

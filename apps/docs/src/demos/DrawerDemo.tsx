@@ -4,7 +4,8 @@ export function DrawerDemo() {
   const [open, setOpen] = useState(false);
   const [side, setSide] = useState<"start" | "end">("end");
   return (
-    <div className="flex gap-4">
+    // Tall enough for the open side panel and its inner Select list inside the demo frame.
+    <div className="flex min-h-80 items-start gap-4">
       <Button
         onPress={() => {
           setSide("start");

@@ -1601,6 +1601,9 @@ public struct SizeTokens: Sendable, Equatable {
     public let countBadge: CGFloat
     /// The thickness of a progress bar.
     public let progress: CGFloat
+    public let progressRingSm: CGFloat
+    public let progressRingMd: CGFloat
+    public let progressRingLg: CGFloat
     /// The thickness of a slider's track.
     public let sliderTrack: CGFloat
     /// The thumb, not the pressable area.
@@ -1646,6 +1649,9 @@ public struct SizeTokens: Sendable, Equatable {
         tab: CGFloat,
         countBadge: CGFloat,
         progress: CGFloat,
+        progressRingSm: CGFloat,
+        progressRingMd: CGFloat,
+        progressRingLg: CGFloat,
         sliderTrack: CGFloat,
         sliderThumb: CGFloat,
         spinnerSm: CGFloat,
@@ -1683,6 +1689,9 @@ public struct SizeTokens: Sendable, Equatable {
         self.tab = tab
         self.countBadge = countBadge
         self.progress = progress
+        self.progressRingSm = progressRingSm
+        self.progressRingMd = progressRingMd
+        self.progressRingLg = progressRingLg
         self.sliderTrack = sliderTrack
         self.sliderThumb = sliderThumb
         self.spinnerSm = spinnerSm
@@ -3079,6 +3088,9 @@ public let defaultTheme = ThemeTokens(
         tab: 40,
         countBadge: 18,
         progress: 8,
+        progressRingSm: 24,
+        progressRingMd: 48,
+        progressRingLg: 64,
         sliderTrack: 4,
         sliderThumb: 16,
         spinnerSm: 16,
@@ -3117,6 +3129,9 @@ public let defaultTheme = ThemeTokens(
         tab: 48,
         countBadge: 20,
         progress: 8,
+        progressRingSm: 24,
+        progressRingMd: 48,
+        progressRingLg: 64,
         sliderTrack: 4,
         sliderThumb: 24,
         spinnerSm: 16,

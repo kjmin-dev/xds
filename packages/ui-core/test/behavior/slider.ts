@@ -37,5 +37,55 @@ export function describeSlider(mount: Mount) {
       expect(holdsFocus(page.getByRole("slider", { name: "Balance" }))).toBe(false);
       expect(sliderValue(page.getByRole("slider", { name: "Balance" }))).toBe("30");
     });
+
+    test("range mode moves two named thumbs without crossing", async () => {
+      await mount("slider");
+      const start = page.getByRole("slider", { name: "Price range, Start" });
+      const end = page.getByRole("slider", { name: "Price range, End" });
+      expect(sliderValue(start)).toBe("20");
+      expect(sliderValue(end)).toBe("80");
+
+      (start.element() as HTMLElement).focus();
+      await userEvent.keyboard("{ArrowRight}");
+      await expect.poll(() => sliderValue(start)).toBe("30");
+      await userEvent.keyboard("{End}");
+      // Start thumb cannot cross above the end thumb.
+      await expect.poll(() => sliderValue(start)).toBe("80");
+
+      (end.element() as HTMLElement).focus();
+      await userEvent.keyboard("{ArrowRight}");
+      await expect.poll(() => sliderValue(end)).toBe("90");
+      await expect
+        .element(page.getByRole("status", { name: "Price bounds" }))
+        .toHaveTextContent("80-90");
+    });
+
+    test("form reset restores uncontrolled range sliders without firing change on controlled ones", async () => {
+      await mount("slider");
+      const budgetStart = page.getByRole("slider", { name: "Budget, Start" });
+      const scoreStart = page.getByRole("slider", { name: "Score range, Start" });
+      const form = budgetStart.element().closest("form") as HTMLFormElement;
+
+      (budgetStart.element() as HTMLElement).focus();
+      await userEvent.keyboard("{ArrowRight}");
+      await expect.poll(() => sliderValue(budgetStart)).toBe("30");
+      await expect
+        .element(page.getByRole("status", { name: "Budget changes" }))
+        .toHaveTextContent("1");
+
+      (scoreStart.element() as HTMLElement).focus();
+      await userEvent.keyboard("{ArrowRight}");
+      await expect.poll(() => sliderValue(scoreStart)).toBe("20");
+
+      await page.getByRole("button", { name: "Reset" }).click();
+      await expect.poll(() => sliderValue(scoreStart)).toBe("10");
+      await expect.poll(() => new FormData(form).getAll("score")).toEqual(["10", "90"]);
+      // Controlled range slider stays at its owner's value and does not emit a spurious change.
+      await expect.poll(() => sliderValue(budgetStart)).toBe("30");
+      await expect.poll(() => new FormData(form).getAll("budget")).toEqual(["30", "80"]);
+      await expect
+        .element(page.getByRole("status", { name: "Budget changes" }))
+        .toHaveTextContent("1");
+    });
   });
 }

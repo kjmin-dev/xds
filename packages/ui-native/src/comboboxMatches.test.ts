@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { foldText, matchOptions } from "./comboboxMatches.ts";
+import {
+  foldText,
+  matchOptions,
+  removeItemLabel,
+  removeOptionValue,
+  selectedOptions,
+  toggleOptionValues,
+} from "./comboboxMatches.ts";
 
 const CITIES = ["Seoul", "São Paulo", "Busan", "Lisbon", "Osaka"].map((label) => ({ label }));
 const labels = (options: readonly { label: string }[]) => options.map((option) => option.label);
@@ -28,4 +35,24 @@ test("the options that start with what was typed come before those that hold it"
 
 test("nothing matches what no label holds", () => {
   assert.deepEqual(matchOptions(CITIES, "tokyo"), []);
+});
+
+test("toggleOptionValues and removeOptionValue preserve options order", () => {
+  const options = [
+    { value: "berlin", label: "Berlin" },
+    { value: "lisbon", label: "Lisbon" },
+    { value: "seoul", label: "Seoul" },
+  ] as const;
+
+  assert.deepEqual(toggleOptionValues(options, ["seoul"], "berlin"), ["berlin", "seoul"]);
+  assert.deepEqual(toggleOptionValues(options, ["berlin", "seoul"], "seoul"), ["berlin"]);
+  assert.deepEqual(removeOptionValue(options, ["berlin", "lisbon", "seoul"], "lisbon"), [
+    "berlin",
+    "seoul",
+  ]);
+  assert.deepEqual(
+    selectedOptions(options, ["seoul", "berlin"]).map((option) => option.label),
+    ["Berlin", "Seoul"],
+  );
+  assert.equal(removeItemLabel("Remove {name}", "Berlin"), "Remove Berlin");
 });

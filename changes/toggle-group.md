@@ -1,0 +1,1 @@
+- **ToggleGroup** — A new component on every client for formatting toolbars and view toggles with roving focus, single or multiple selection, optional icons, and per-item disabled states.

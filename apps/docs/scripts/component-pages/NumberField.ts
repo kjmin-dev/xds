@@ -45,9 +45,14 @@ export const NumberFieldPage: Component = {
       description: "Initial uncontrolled value; defaults to null.",
     },
     {
-      name: "min / max",
+      name: "min",
       type: "number",
-      description: "Optional inclusive bounds. Must be finite with min no greater than max.",
+      description: "Optional finite inclusive lower bound (no greater than `max`).",
+    },
+    {
+      name: "max",
+      type: "number",
+      description: "Optional finite inclusive upper bound (no less than `min`).",
     },
     {
       name: "step",
@@ -70,9 +75,14 @@ export const NumberFieldPage: Component = {
       description: "Reports a changed settled value after blur, Enter or stepping.",
     },
     {
-      name: "incrementLabel / decrementLabel",
+      name: "incrementLabel",
       type: "string",
-      description: "Override Increase/Decrease from the closest Labels provider.",
+      description: "Overrides `Labels.increment` on the step-up button.",
+    },
+    {
+      name: "decrementLabel",
+      type: "string",
+      description: "Overrides `Labels.decrement` on the step-down button.",
     },
     {
       name: "name",

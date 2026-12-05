@@ -1,4 +1,10 @@
-import { classes, isControlled, rootAttributes, type TextFieldBaseProps } from "@acme/ui-core";
+import {
+  classes,
+  isControlled,
+  rootAttributes,
+  type TextFieldBaseProps,
+  textFieldInputType,
+} from "@acme/ui-core";
 import { type FocusEvent, type ReactNode, type Ref, useEffect, useId, useRef } from "react";
 import { composeRefs, useControllable, useFormReset } from "./controllable.ts";
 import type { RootProps } from "./root.ts";
@@ -50,6 +56,7 @@ export function TextField(props: TextFieldProps) {
     rows = 3,
     maxLength,
     name,
+    secure = false,
     type = "text",
     inputMode,
     autoComplete,
@@ -109,7 +116,7 @@ export function TextField(props: TextFieldProps) {
     <input
       {...shared}
       ref={composeRefs(inputRef, ref)}
-      type={type}
+      type={textFieldInputType(type, secure)}
       onChange={(event) => setValue(event.currentTarget.value)}
     />
   );

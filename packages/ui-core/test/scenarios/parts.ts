@@ -32,6 +32,7 @@ export const PART_NAMES = [
   "dialog",
   "divider",
   "empty-state",
+  "file-upload",
   "icon",
   "icon-button",
   "link",
@@ -41,6 +42,7 @@ export const PART_NAMES = [
   "pagination",
   "popover",
   "progress-bar",
+  "progress-ring",
   "radio-group",
   "search-field",
   "section-header",
@@ -58,11 +60,12 @@ export const PART_NAMES = [
   "thumbnail",
   "time-picker",
   "toast",
+  "toggle-group",
   "tooltip",
 ] as const;
 
 export function parts(): Screen {
-  const { ui, screen } = builder<{ dialog: boolean }>();
+  const { ui, el, screen } = builder<{ dialog: boolean }>();
   // The class, the id and a `data-*` attribute an app gives the root, all by the same name.
   const app = (name: (typeof PART_NAMES)[number]) => ({
     class: `app-${name}`,
@@ -98,6 +101,7 @@ export function parts(): Screen {
     }),
     ui.Divider({ ...app("divider") }),
     ui.EmptyState({ ...app("empty-state"), icon: "search", title: "Nothing here" }),
+    ui.FileUpload({ ...app("file-upload"), label: "Documents", files: [], onFilesChange: change }),
     ui.Icon({ ...app("icon"), name: "search" }),
     ui.IconButton({ ...app("icon-button"), icon: "search", label: "Search" }),
     ui.Link({ ...app("link"), href: "#top" }, "Link"),
@@ -119,6 +123,7 @@ export function parts(): Screen {
     }),
     ui.Popover({ ...app("popover"), title: "Popover", trigger: ui.Button({}, "Details") }),
     ui.ProgressBar({ ...app("progress-bar"), label: "Upload", value: 40 }),
+    ui.ProgressRing({ ...app("progress-ring"), label: "Sync", value: 0.4 }),
     ui.RadioGroup({
       ...app("radio-group"),
       label: "Size",
@@ -176,6 +181,13 @@ export function parts(): Screen {
     ui.Text({ ...app("text") }, "Words"),
     ui.TextField({ ...app("text-field"), label: "Name", value: "", onChange: change }),
     ui.Thumbnail({ ...app("thumbnail"), src: "", alt: "" }),
+    ui.ToggleGroup({
+      ...app("toggle-group"),
+      label: "Format",
+      options: [{ value: "b", label: "Bold" }],
+      values: ["b"],
+      onValuesChange: change,
+    }),
     ui.Tooltip({ ...app("tooltip"), label: "Export" }, ui.Button({}, "Export")),
     ui.Button({ onPress: () => ({ dialog: true }) }, "Open the dialog"),
     ui.Dialog({
@@ -185,5 +197,7 @@ export function parts(): Screen {
       title: "Dialog",
     }),
     ui.Toast({ ...app("toast"), open: true, onClose: change, message: "Saved" }),
+    // Keep the last interactive button scrollable above the fixed bottom toast during clicks.
+    el("div", { class: "h-24" }),
   ]);
 }

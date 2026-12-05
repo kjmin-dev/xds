@@ -95,9 +95,14 @@ export { type ChipBaseProps, chipClass, chipIcon } from "./chip.ts";
 export {
   COMBOBOX_PARTS,
   type ComboboxBaseProps,
+  comboboxOrderedValues,
+  comboboxRemoveTagLabel,
+  comboboxSelectedOptions,
   foldText,
   keepMatchedHighlight,
   matchOptions,
+  shouldRemoveLastComboboxTag,
+  syncComboboxInput,
 } from "./combobox.ts";
 export {
   type CountBadgeBaseProps,
@@ -155,6 +160,21 @@ export { dividerClass } from "./divider.ts";
 export type { DrawerBaseProps } from "./drawer.ts";
 export { EMPTY_STATE_PARTS, type EmptyStateBaseProps } from "./empty-state.ts";
 export { leaveEscapeToFields } from "./escape.ts";
+export {
+  FILE_UPLOAD_PARTS,
+  type FileUploadBaseProps,
+  fileRemoveLabel,
+  fileUploadMachineProps,
+  formatFileSize,
+  matchesAccept,
+  mergeUploadedFiles,
+  parseAccept,
+  removeUploadedFile,
+  sameUploadedFiles,
+  syncFileUploadInput,
+  type UploadFile,
+  uploadFileFromNative,
+} from "./file-upload.ts";
 export { captureFocusOrigin, focusWithoutRing, trackPointerFocus } from "./focus.ts";
 export { type IconBaseProps, type IconName, type IconSize, iconClass } from "./icon.ts";
 export { initials } from "./initials.ts";
@@ -225,6 +245,13 @@ export {
   progressBarFillClass,
   progressPercent,
 } from "./progress-bar.ts";
+export {
+  PROGRESS_RING_PARTS,
+  type ProgressRingBaseProps,
+  type ProgressRingSize,
+  progressRingMachineProps,
+  progressRingPercent,
+} from "./progress-ring.ts";
 export type { RadioGroupBaseProps, RadioOption } from "./radio-group.ts";
 export { isControlled, onFormReset, type RootAttributes, rootAttributes } from "./root.ts";
 export { createItemPropsCache, sameItemProps, sameRowProps } from "./rows.ts";
@@ -261,11 +288,17 @@ export {
   skeletonSize,
 } from "./skeleton.ts";
 export {
+  focusRangeThumbOnPress,
   focusThumbOnPress,
+  normalizeSliderRange,
+  onSliderFormReset,
   type SliderBaseProps,
   sliderArrowValue,
   sliderPageSize,
+  sliderRangeValueText,
+  sliderThumbLabel,
   sliderValueText,
+  syncSliderInputs,
 } from "./slider.ts";
 export { type SpinnerBaseProps, type SpinnerSize, spinnerClass } from "./spinner.ts";
 export {
@@ -295,7 +328,12 @@ export {
   type TableSort,
 } from "./table.ts";
 export { type TabsBaseProps, tabStopIndex, tabsClass } from "./tabs.ts";
-export type { SearchFieldBaseProps, TextFieldBaseProps, TextFieldType } from "./text-field.ts";
+export {
+  type SearchFieldBaseProps,
+  type TextFieldBaseProps,
+  type TextFieldType,
+  textFieldInputType,
+} from "./text-field.ts";
 export { type TextBaseProps, type TextTone, type TextVariant, textClass } from "./text.ts";
 export {
   readCssMs,
@@ -332,5 +370,12 @@ export {
   toastQueueStep,
 } from "./toast-queue.ts";
 export { TOAST_PARTS, type ToastAction, type ToastBaseProps } from "./toast.ts";
+export {
+  TOGGLE_GROUP_PARTS,
+  type ToggleGroupBaseProps,
+  type ToggleGroupOption,
+  toggleGroupMachineProps,
+  toggleGroupValues,
+} from "./toggle-group.ts";
 export { type TooltipBaseProps, tooltipEndSide } from "./tooltip.ts";
 // keep-sorted end

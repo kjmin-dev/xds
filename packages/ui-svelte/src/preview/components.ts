@@ -24,6 +24,7 @@ import {
   Divider,
   Drawer,
   EmptyState,
+  FileUpload,
   Icon,
   IconButton,
   Labels,
@@ -36,6 +37,7 @@ import {
   PinInput,
   Popover,
   ProgressBar,
+  ProgressRing,
   RadioGroup,
   SearchField,
   SectionHeader,
@@ -55,6 +57,7 @@ import {
   TimePicker,
   Toast,
   ToastQueue,
+  ToggleGroup,
   Tooltip,
   // keep-sorted end
 } from "../index.ts";
@@ -90,6 +93,7 @@ const components = {
   Divider,
   Drawer,
   EmptyState,
+  FileUpload,
   Icon,
   IconButton,
   Labels,
@@ -102,6 +106,7 @@ const components = {
   PinInput,
   Popover,
   ProgressBar,
+  ProgressRing,
   RadioGroup,
   SearchField,
   SectionHeader,
@@ -121,6 +126,7 @@ const components = {
   TimePicker,
   Toast,
   ToastQueue,
+  ToggleGroup,
   Tooltip,
   // keep-sorted end
 } satisfies ComponentTable;

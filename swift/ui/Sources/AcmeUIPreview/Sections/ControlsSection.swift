@@ -11,6 +11,7 @@ public struct ControlsSection: View {
     @State private var radio = "standard"
     @State private var segment = "day"
     @State private var sliderValue: Double = 60
+    @State private var priceRange: ClosedRange<Double> = 20...75
     @State private var activeChip = "all"
 
     public init() {}
@@ -67,6 +68,7 @@ public struct ControlsSection: View {
                 }
 
                 AcmeSlider(label: "Volume", value: $sliderValue, min: 0, max: 100, step: 5, showValue: true)
+                AcmeSlider(label: "Price range", values: $priceRange, min: 0, max: 100, step: 5, showValue: true)
             }
         }
     }

@@ -1,0 +1,87 @@
+/*
+ * ProgressRing: Zag's circular progress machine.
+ *
+ * Parts: `.acme-progress-ring`, `__circle` (SVG), `__track`, `__range`, `__value`.
+ * Sizes: `[data-size="sm" | "md" | "lg"]` set `--size` and `--thickness` from the ring tokens.
+ */
+@layer components {
+  .acme-progress-ring {
+    --size: var(--acme-size-progress-ring-md);
+    --thickness: 4px;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: fit-content;
+  }
+
+  .acme-progress-ring[data-size="sm"] {
+    --size: var(--acme-size-progress-ring-sm);
+    --thickness: 3px;
+    gap: var(--acme-space-2);
+  }
+
+  .acme-progress-ring[data-size="lg"] {
+    --size: var(--acme-size-progress-ring-lg);
+    --thickness: 5px;
+  }
+
+  .acme-progress-ring__circle {
+    display: block;
+    flex: none;
+    overflow: visible;
+  }
+
+  .acme-progress-ring__track {
+    stroke: var(--acme-color-progress-track);
+  }
+
+  .acme-progress-ring__range {
+    stroke: var(--acme-color-progress-fill);
+    stroke-linecap: round;
+    transition: stroke-dashoffset var(--acme-motion-duration-normal)
+      var(--acme-motion-easing-standard);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .acme-progress-ring__range {
+      transition: none;
+    }
+  }
+
+  .acme-progress-ring__value {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--acme-typography-footnote-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--acme-color-text-primary);
+    pointer-events: none;
+  }
+
+  .acme-progress-ring[data-size="lg"] .acme-progress-ring__value {
+    font-size: var(--acme-typography-label-size);
+  }
+
+  /* Small rings are too narrow for centered percentage text, so the label sits beside the ring. */
+  .acme-progress-ring[data-size="sm"] .acme-progress-ring__value {
+    position: static;
+    inset: auto;
+    font-size: var(--acme-typography-detail-size);
+    line-height: var(--acme-typography-detail-line-height);
+  }
+
+  @media (forced-colors: active) {
+    .acme-progress-ring__track {
+      stroke: GrayText;
+    }
+
+    .acme-progress-ring__range {
+      stroke: Highlight;
+    }
+  }
+}

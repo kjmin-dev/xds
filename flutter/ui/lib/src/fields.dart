@@ -133,6 +133,7 @@ class TextField extends w.StatelessWidget {
     this.rows = 3,
     this.maxLength,
     this.disabled = false,
+    this.secure = false,
     this.onSubmit,
   }) : assert(rows > 0),
        assert(maxLength == null || maxLength > 0);
@@ -141,7 +142,7 @@ class TextField extends w.StatelessWidget {
   final w.ValueChanged<String>? onSubmit;
   final String? description, error, placeholder;
   final w.Widget? leading, trailing;
-  final bool multiline, disabled;
+  final bool multiline, disabled, secure;
   final int rows;
   final int? maxLength;
   @override
@@ -161,6 +162,8 @@ class TextField extends w.StatelessWidget {
       rows: multiline ? rows : 1,
       maxLength: maxLength,
       disabled: disabled,
+      obscureText: secure && !multiline,
+      autocorrect: !(secure && !multiline),
       error: error,
       description: description,
     ),

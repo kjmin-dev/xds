@@ -128,9 +128,12 @@ fun DesignPreviewScreen(
                     "fields" to { TextFieldsSection() },
                     "selection" to { SelectionSection() },
                     "checkbox-group" to { CheckboxGroupSection() },
+                    "toggle-group" to { ToggleGroupSection() },
                     "number-field" to { NumberFieldSection() },
                     "pin-input" to { PinInputSection() },
+                    "file-upload" to { FileUploadSection() },
                     "steps" to { StepsSection() },
+                    "progress-ring" to { ProgressRingSection() },
 
                     "controls" to {
                         ControlsSection(
@@ -149,6 +152,7 @@ fun DesignPreviewScreen(
                     "accordion" to { AccordionSection() },
                     "empty" to { EmptyStateSection() },
                     "navigation" to { NavigationSection(colors, sheetOpen = open == PreviewOverlay.Sheet) },
+                    "navigation-rail" to { NavigationRailSection(colors) },
                     "menu" to { MenuSection(open = open == PreviewOverlay.Menu, popoverOpen = open == PreviewOverlay.Popover) },
                     "dialog" to { DialogSection(open = open == PreviewOverlay.Dialog) },
                     "toast" to { ToastSection(open = open == PreviewOverlay.Toast) },

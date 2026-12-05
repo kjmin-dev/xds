@@ -8,8 +8,19 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
+import { useLabels } from "./labels.ts";
 import { usePanHandlers } from "./motion.ts";
-import { formatValue, fraction, snap, valueAt } from "./sliderValues.ts";
+import {
+  formatRangeValue,
+  formatValue,
+  fraction,
+  moveRangeThumb,
+  nearestThumb,
+  normalizeRange,
+  rawValueAt,
+  snap,
+  valueAt,
+} from "./sliderValues.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors, useControl } from "./theme.ts";
@@ -17,85 +28,158 @@ import { themed, useColors, useControl } from "./theme.ts";
 export type SliderProps = {
   /** Always visible, above the track. It is also what a screen reader calls the slider. */
   label: string;
-  value: number;
-  onChange: (value: number) => void;
   min?: number;
   max?: number;
   /** Values snap to whole steps from `min`, and the screen reader's adjust gestures move one. */
   step?: number;
   disabled?: boolean;
-  /** Shows the current value at the end of the label row. */
+  /** Shows the current value (or bounds in `range` mode) at the end of the label row. */
   showValue?: boolean;
   /** Put on the component's root view, after its own style. */
   style?: StyleProp<ViewStyle>;
-};
+} & (
+  | {
+      range?: false;
+      value: number;
+      onChange: (value: number) => void;
+    }
+  | {
+      /** Enables two-thumb range selection with lower and upper bounds that never cross. */
+      range: true;
+      values: readonly [number, number];
+      onValuesChange: (values: [number, number]) => void;
+    }
+);
 
 const ACTIONS = [{ name: "increment" }, { name: "decrement" }];
 
 /**
- * Picks a number in a range by dragging the thumb, or by pressing the track where the thumb
- * should go. The fill runs from the start to the thumb, so the value shows in a shape as well as
- * a color.
+ * Picks a number in a range—or with `range` a lower and upper bound with two thumbs—by dragging
+ * the thumb or pressing the track where the thumb should go.
  */
-export function Slider({
-  label,
-  value,
-  onChange,
-  min = 0,
-  max = 100,
-  step = 1,
-  disabled = false,
-  showValue = false,
-  style,
-}: SliderProps) {
+export function Slider(props: SliderProps) {
+  const { label, min = 0, max = 100, step = 1, disabled = false, showValue = false, style } = props;
   const styles = useStyles();
   const colors = useColors();
+  const labels = useLabels();
   const thumb = useControl().sliderThumb;
-  const range = { min, max, step };
-  const along = fraction(value, range);
+  const rangeSpec = { min, max, step };
+  const isRange = props.range === true;
+  const singleValue = isRange ? min : props.value;
+  const bounds: [number, number] = isRange ? normalizeRange(props.values, rangeSpec) : [min, max];
 
   // The responder is created once, so it reads what changes through refs.
   // Not `useLatest`: a move also writes the value it sent here, ahead of the render that brings
   // it back.
-  const latest = useRef({ value, onChange, range, disabled, thumb });
+  const latest = useRef({
+    props,
+    singleValue,
+    bounds,
+    rangeSpec,
+    disabled,
+    thumb,
+  });
   useLayoutEffect(() => {
-    latest.current = { value, onChange, range, disabled, thumb };
+    latest.current = { props, singleValue, bounds, rangeSpec, disabled, thumb };
   });
   const width = useRef(0);
   const startX = useRef(0);
-  const moveTo = (next: number) => {
-    if (next === latest.current.value) return;
-    // Moves come faster than renders; this keeps a move to the same step from calling twice.
-    latest.current.value = next;
-    latest.current.onChange(next);
-  };
-  const panHandlers = usePanHandlers(() => {
-    const dragTo = (x: number) => {
-      const { thumb, range } = latest.current;
-      moveTo(valueAt(x, width.current, thumb, I18nManager.isRTL, range));
-    };
-    return {
-      onStartShouldSetPanResponder: () => !latest.current.disabled,
-      onMoveShouldSetPanResponder: () => !latest.current.disabled,
-      // A drag that strays up or down still belongs to the slider, not to a scroll view around it.
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: (event) => {
-        // The track and the thumb take no touches, so the point is measured from this view.
-        startX.current = event.nativeEvent.locationX;
-        dragTo(startX.current);
-      },
-      onPanResponderMove: (_, gesture) => dragTo(startX.current + gesture.dx),
-    };
-  });
+  const activeThumb = useRef<0 | 1 | null>(null);
 
-  const adjust = (event: AccessibilityActionEvent) => {
-    if (disabled) return;
+  const moveSingleTo = (next: number) => {
+    const cur = latest.current;
+    if (cur.props.range === true) return;
+    if (next === cur.singleValue) return;
+    // Moves come faster than renders; this keeps a move to the same step from calling twice.
+    cur.singleValue = next;
+    cur.props.onChange(next);
+  };
+
+  const moveRangeTo = (thumbIndex: 0 | 1, target: number) => {
+    const cur = latest.current;
+    if (cur.props.range !== true) return;
+    const next = moveRangeThumb(cur.bounds, thumbIndex, target, cur.rangeSpec);
+    if (next[0] === cur.bounds[0] && next[1] === cur.bounds[1]) return;
+    cur.bounds = next;
+    cur.props.onValuesChange(next);
+  };
+
+  const panHandlers = usePanHandlers(() => ({
+    onStartShouldSetPanResponder: () => !latest.current.disabled,
+    onMoveShouldSetPanResponder: () => !latest.current.disabled,
+    // A drag that strays up or down still belongs to the slider, not to a scroll view around it.
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderGrant: (event) => {
+      // The track and the thumbs take no touches, so the point is measured from this view.
+      startX.current = event.nativeEvent.locationX;
+      const cur = latest.current;
+      if (cur.props.range === true) {
+        const raw = rawValueAt(
+          startX.current,
+          width.current,
+          cur.thumb,
+          I18nManager.isRTL,
+          cur.rangeSpec,
+        );
+        // When both thumbs overlap and the press lands right on them, wait for drag direction.
+        if (
+          cur.bounds[0] === cur.bounds[1] &&
+          Math.abs(raw - cur.bounds[0]) < cur.rangeSpec.step / 2
+        ) {
+          activeThumb.current = null;
+          return;
+        }
+        const picked = nearestThumb(raw, cur.bounds, cur.rangeSpec);
+        activeThumb.current = picked;
+        moveRangeTo(picked, raw);
+        return;
+      }
+      moveSingleTo(
+        valueAt(startX.current, width.current, cur.thumb, I18nManager.isRTL, cur.rangeSpec),
+      );
+    },
+    onPanResponderMove: (_, gesture) => {
+      const x = startX.current + gesture.dx;
+      const cur = latest.current;
+      if (cur.props.range === true) {
+        const raw = rawValueAt(x, width.current, cur.thumb, I18nManager.isRTL, cur.rangeSpec);
+        if (activeThumb.current === null) {
+          if (raw === cur.bounds[0]) return;
+          activeThumb.current = raw < cur.bounds[0] ? 0 : 1;
+        }
+        moveRangeTo(activeThumb.current, raw);
+        return;
+      }
+      moveSingleTo(valueAt(x, width.current, cur.thumb, I18nManager.isRTL, cur.rangeSpec));
+    },
+    onPanResponderRelease: () => {
+      activeThumb.current = null;
+    },
+    onPanResponderTerminate: () => {
+      activeThumb.current = null;
+    },
+  }));
+
+  const adjustSingle = (event: AccessibilityActionEvent) => {
+    const cur = latest.current;
+    if (cur.disabled) return;
     const direction = event.nativeEvent.actionName === "increment" ? 1 : -1;
-    moveTo(snap(value + direction * step, range));
+    moveSingleTo(snap(cur.singleValue + direction * cur.rangeSpec.step, cur.rangeSpec));
+  };
+
+  const adjustRange = (thumbIndex: 0 | 1, event: AccessibilityActionEvent) => {
+    const cur = latest.current;
+    if (cur.disabled) return;
+    const direction = event.nativeEvent.actionName === "increment" ? 1 : -1;
+    moveRangeTo(thumbIndex, cur.bounds[thumbIndex] + direction * cur.rangeSpec.step);
   };
 
   const fill = disabled ? colors.sliderDisabledFill : colors.sliderFill;
-  const shown = formatValue(value, range);
+  const thumbBorder = disabled ? colors.sliderDisabledFill : colors.sliderThumbBorder;
+  const shown = isRange ? formatRangeValue(bounds, rangeSpec) : formatValue(singleValue, rangeSpec);
+  const along = fraction(singleValue, rangeSpec);
+  const startAlong = fraction(bounds[0], rangeSpec);
+  const endAlong = fraction(bounds[1], rangeSpec);
 
   return (
     <View style={[styles.slider, style]}>
@@ -112,45 +196,125 @@ export function Slider({
           </View>
         )}
       </View>
-      <View
-        accessible
-        // Not `role="slider"`: in React Native 0.88 it loses VoiceOver's adjustable trait, and
-        // with it the swipe that changes the value; TalkBack reads out a new value only for this.
-        accessibilityRole="adjustable"
-        aria-label={label}
-        aria-disabled={disabled}
-        aria-valuemin={min}
-        aria-valuemax={max}
-        aria-valuenow={value}
-        // iOS reads a value without text as a percentage of the range, which is not the number
-        // shown unless the range is 0 to 100. Android reads the numbers as they are.
-        {...(Platform.OS === "ios" ? { "aria-valuetext": shown } : {})}
-        accessibilityActions={disabled ? [] : ACTIONS}
-        onAccessibilityAction={adjust}
-        onLayout={(event) => {
-          width.current = event.nativeEvent.layout.width;
-        }}
-        {...panHandlers}
-        style={styles.area}
-      >
-        {/* The rail is where the thumb's center travels: half a thumb in from each end, so the
-            thumb never hangs past the track. The track and the fill reach back out to the ends
-            from it; the fill ends at the thumb's center. */}
-        <View style={styles.rail}>
-          <View style={[styles.track, { backgroundColor: colors.sliderTrack }]} />
-          <View style={[styles.fill, { end: `${(1 - along) * 100}%`, backgroundColor: fill }]} />
-          <View
-            style={[
-              styles.thumb,
-              {
-                start: `${along * 100}%`,
-                backgroundColor: colors.sliderThumb,
-                borderColor: disabled ? colors.sliderDisabledFill : colors.sliderThumbBorder,
-              },
-            ]}
-          />
+      {isRange ? (
+        <View
+          onLayout={(event) => {
+            width.current = event.nativeEvent.layout.width;
+          }}
+          {...panHandlers}
+          style={styles.area}
+        >
+          <View style={styles.rail}>
+            <View style={[styles.track, { backgroundColor: colors.sliderTrack }]} />
+            <View
+              style={[
+                styles.rangeFill,
+                {
+                  start: `${startAlong * 100}%`,
+                  end: `${(1 - endAlong) * 100}%`,
+                  backgroundColor: fill,
+                },
+              ]}
+            />
+            <View
+              style={[
+                styles.thumb,
+                {
+                  start: `${startAlong * 100}%`,
+                  backgroundColor: colors.sliderThumb,
+                  borderColor: thumbBorder,
+                },
+              ]}
+            />
+            <View
+              style={[
+                styles.thumb,
+                {
+                  start: `${endAlong * 100}%`,
+                  backgroundColor: colors.sliderThumb,
+                  borderColor: thumbBorder,
+                },
+              ]}
+            />
+          </View>
+          {/* Separate adjustable accessibility nodes for each bound; pointerEvents="none" keeps
+              touch coordinates measured relative to the outer area. */}
+          <View pointerEvents="none" style={styles.a11yRail}>
+            <View
+              accessible
+              pointerEvents="none"
+              accessibilityRole="adjustable"
+              aria-label={`${label}, ${labels.start}`}
+              aria-disabled={disabled}
+              aria-valuemin={min}
+              aria-valuemax={bounds[1]}
+              aria-valuenow={bounds[0]}
+              {...(Platform.OS === "ios"
+                ? { "aria-valuetext": formatValue(bounds[0], rangeSpec) }
+                : {})}
+              accessibilityActions={disabled ? [] : ACTIONS}
+              onAccessibilityAction={(event) => adjustRange(0, event)}
+              style={[styles.a11yThumb, { start: `${startAlong * 100}%` }]}
+            />
+            <View
+              accessible
+              pointerEvents="none"
+              accessibilityRole="adjustable"
+              aria-label={`${label}, ${labels.end}`}
+              aria-disabled={disabled}
+              aria-valuemin={bounds[0]}
+              aria-valuemax={max}
+              aria-valuenow={bounds[1]}
+              {...(Platform.OS === "ios"
+                ? { "aria-valuetext": formatValue(bounds[1], rangeSpec) }
+                : {})}
+              accessibilityActions={disabled ? [] : ACTIONS}
+              onAccessibilityAction={(event) => adjustRange(1, event)}
+              style={[styles.a11yThumb, { start: `${endAlong * 100}%` }]}
+            />
+          </View>
         </View>
-      </View>
+      ) : (
+        <View
+          accessible
+          // Not `role="slider"`: in React Native 0.88 it loses VoiceOver's adjustable trait, and
+          // with it the swipe that changes the value; TalkBack reads out a new value only for this.
+          accessibilityRole="adjustable"
+          aria-label={label}
+          aria-disabled={disabled}
+          aria-valuemin={min}
+          aria-valuemax={max}
+          aria-valuenow={singleValue}
+          // iOS reads a value without text as a percentage of the range, which is not the number
+          // shown unless the range is 0 to 100. Android reads the numbers as they are.
+          {...(Platform.OS === "ios" ? { "aria-valuetext": shown } : {})}
+          accessibilityActions={disabled ? [] : ACTIONS}
+          onAccessibilityAction={adjustSingle}
+          onLayout={(event) => {
+            width.current = event.nativeEvent.layout.width;
+          }}
+          {...panHandlers}
+          style={styles.area}
+        >
+          {/* The rail is where the thumb's center travels: half a thumb in from each end, so the
+              thumb never hangs past the track. The track and the fill reach back out to the ends
+              from it; the fill ends at the thumb's center. */}
+          <View style={styles.rail}>
+            <View style={[styles.track, { backgroundColor: colors.sliderTrack }]} />
+            <View style={[styles.fill, { end: `${(1 - along) * 100}%`, backgroundColor: fill }]} />
+            <View
+              style={[
+                styles.thumb,
+                {
+                  start: `${along * 100}%`,
+                  backgroundColor: colors.sliderThumb,
+                  borderColor: thumbBorder,
+                },
+              ]}
+            />
+          </View>
+        </View>
+      )}
     </View>
   );
 }
@@ -158,6 +322,7 @@ export function Slider({
 const useStyles = themed(({ border, radius, space, size }) => {
   const control = size.touch;
   const THUMB = control.sliderThumb;
+  const TARGET = control.targetMin;
   return StyleSheet.create({
     slider: {
       alignSelf: "stretch",
@@ -178,7 +343,7 @@ const useStyles = themed(({ border, radius, space, size }) => {
     // As tall as the smallest target, with the track across its middle. The height above the
     // thumb is what separates it from the label, so the column needs no gap.
     area: {
-      height: control.targetMin,
+      height: TARGET,
       justifyContent: "center",
     },
     rail: {
@@ -202,6 +367,12 @@ const useStyles = themed(({ border, radius, space, size }) => {
       start: -THUMB / 2,
       borderRadius: radius.full,
     },
+    rangeFill: {
+      position: "absolute",
+      top: 0,
+      bottom: 0,
+      borderRadius: radius.full,
+    },
     thumb: {
       position: "absolute",
       top: (control.sliderTrack - THUMB) / 2,
@@ -210,6 +381,20 @@ const useStyles = themed(({ border, radius, space, size }) => {
       marginStart: -THUMB / 2,
       borderWidth: border.width.thick,
       borderRadius: radius.full,
+    },
+    a11yRail: {
+      position: "absolute",
+      top: 0,
+      bottom: 0,
+      start: THUMB / 2,
+      end: THUMB / 2,
+    },
+    a11yThumb: {
+      position: "absolute",
+      top: 0,
+      width: TARGET,
+      height: TARGET,
+      marginStart: -TARGET / 2,
     },
   });
 });

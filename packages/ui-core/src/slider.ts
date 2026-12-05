@@ -1,6 +1,7 @@
 import { focusWithoutRing } from "./focus.ts";
+import type { ComponentLabels } from "./labels.ts";
 
-/** Slider's props in every framework, short of `onChange`. */
+/** Slider's props in every framework, short of `onChange` and `onValuesChange`. */
 export type SliderBaseProps = {
   /** Shown above the track, and names the slider for assistive technology. */
   label: string;
@@ -8,6 +9,12 @@ export type SliderBaseProps = {
   value?: number;
   /** The first value of a slider that keeps its own, without `value`. Defaults to `min`. */
   defaultValue?: number;
+  /** Enables two-thumb range selection with `values` in place of `value`. */
+  range?: boolean;
+  /** Lower and upper bounds of a slider with `range`. */
+  values?: readonly [number, number];
+  /** Initial bounds of an uncontrolled slider with `range`. Defaults to `[min, max]`. */
+  defaultValues?: readonly [number, number];
   /** Defaults to 0. */
   min?: number;
   /** Defaults to 100. */
@@ -22,6 +29,32 @@ export type SliderBaseProps = {
   /** Formats the displayed value in a fixed locale (useful for SSR). */
   locale?: string;
 };
+
+/** Clamps and orders a two-thumb slider's bounds within `[min, max]`. */
+export function normalizeSliderRange(
+  values: readonly [number, number] | undefined,
+  min: number,
+  max: number,
+): [number, number] {
+  const high = Math.max(min, max);
+  const a = Math.min(high, Math.max(min, values?.[0] ?? min));
+  const b = Math.min(high, Math.max(min, values?.[1] ?? high));
+  return a <= b ? [a, b] : [b, a];
+}
+
+/** The displayed bounds of a range slider, formatted in the chosen or reader's locale. */
+export function sliderRangeValueText(values: readonly [number, number], locale?: string): string {
+  return `${sliderValueText(values[0], locale)} – ${sliderValueText(values[1], locale)}`;
+}
+
+/** Accessible name of each thumb in a range slider, built from the label and `Labels`. */
+export function sliderThumbLabel(
+  label: string,
+  index: 0 | 1,
+  labels: Pick<ComponentLabels, "start" | "end">,
+): string {
+  return `${label}, ${index === 0 ? labels.start : labels.end}`;
+}
 
 /** The value as it is shown beside the label and read out: a number in the chosen or reader's locale. */
 export function sliderValueText(value: number, locale?: string): string {
@@ -74,4 +107,82 @@ export function focusThumbOnPress(
   thumb: HTMLElement | null | undefined,
 ): void {
   if (event.button === 0) focusWithoutRing(thumb);
+}
+
+/**
+ * Picks which thumb of a range slider Zag will focus on track press and focuses it ahead of
+ * Zag's handler so a pointer press shows no keyboard focus ring. Uses thumb centers and breaks
+ * exact overlap ties toward the upper thumb when pressing to the right of both thumbs.
+ */
+export function focusRangeThumbOnPress(
+  event: { button: number; clientX?: number },
+  thumb0: HTMLElement | null | undefined,
+  thumb1: HTMLElement | null | undefined,
+): void {
+  if (event.button !== 0 || !thumb0 || !thumb1 || event.clientX === undefined) return;
+  const r0 = thumb0.getBoundingClientRect();
+  const r1 = thumb1.getBoundingClientRect();
+  const c0 = r0.left + r0.width / 2;
+  const c1 = r1.left + r1.width / 2;
+  const d0 = Math.abs(event.clientX - c0);
+  const d1 = Math.abs(event.clientX - c1);
+  const target = d0 === d1 ? (event.clientX > c0 ? thumb1 : thumb0) : d0 < d1 ? thumb0 : thumb1;
+  focusWithoutRing(target);
+}
+
+/** Syncs hidden form inputs under a slider root to its current value(s). */
+export function syncSliderInputs(
+  element: Element | null | undefined,
+  values: readonly number[],
+): void {
+  if (!element) return;
+  const inputs = element.querySelectorAll<HTMLInputElement>('input[type="hidden"]');
+  inputs.forEach((input, index) => {
+    const next = String(values[index] ?? "");
+    if (input.value !== next) input.value = next;
+  });
+}
+
+/**
+ * Coordinates native form reset with `@zag-js/slider`'s `trackFormControl` listener: suppresses
+ * Zag's synchronous `onValueChange` during the `reset` event (which otherwise fires with the
+ * mount-time value even when controlled), then restores hidden inputs or resets uncontrolled state.
+ */
+export function onSliderFormReset(
+  element: Element | null | undefined,
+  options: {
+    controlled: () => boolean;
+    onResetting: (resetting: boolean) => void;
+    reset: () => void;
+    sync: () => void;
+  },
+): () => void {
+  const form = element?.closest("form");
+  if (!form) return () => {};
+  const doc = form.ownerDocument;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const capture = (event: Event) => {
+    if (event.target === form) options.onResetting(true);
+  };
+  const bubble = (event: Event) => {
+    const prevented = event.defaultPrevented;
+    timer = setTimeout(() => {
+      options.onResetting(false);
+      if (prevented) return;
+      if (options.controlled()) {
+        options.sync();
+      } else {
+        options.reset();
+        queueMicrotask(() => options.sync());
+      }
+    });
+  };
+  doc.addEventListener("reset", capture, true);
+  form.addEventListener("reset", bubble);
+  return () => {
+    doc.removeEventListener("reset", capture, true);
+    form.removeEventListener("reset", bubble);
+    clearTimeout(timer);
+    options.onResetting(false);
+  };
 }

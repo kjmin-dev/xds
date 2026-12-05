@@ -2,6 +2,7 @@ import { space } from "@acme/tokens";
 import {
   classes,
   contextMenuKey,
+  contextRegionPress,
   firstMenuValue,
   keepListKeys,
   layoutRect,
@@ -16,9 +17,10 @@ import {
   underlayLayerStyle,
 } from "@acme/ui-core";
 import * as menu from "@zag-js/menu";
-import { normalizeProps, useMachine } from "@zag-js/react";
+import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
 import {
   type HTMLAttributes,
+  type KeyboardEvent,
   type MouseEvent,
   memo,
   type PointerEvent,
@@ -113,6 +115,14 @@ export function Menu(props: MenuProps) {
       },
     }),
   );
+  // Zag's style for the region is left out: it keeps a mouse from selecting the region's text,
+  // for the sake of a long press, which the stylesheet sees to for a finger alone.
+  const { style: _style, ...contextTrigger } = api.getContextTriggerProps();
+  const region = mergeProps(contextTrigger, {
+    className: "acme-menu__region",
+    onPointerDown: contextRegionPress,
+    onKeyDown: (event: KeyboardEvent<HTMLElement>) => contextMenuKey(event, align),
+  });
   const positioner = useRef<HTMLDivElement>(null);
   const surface = useRef<HTMLDivElement>(null);
   useModalPopover(api.open, () => positioner.current);
@@ -131,15 +141,13 @@ export function Menu(props: MenuProps) {
   return (
     <>
       {props.triggerMode === "context" ? (
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the context region itself receives keyboard menu requests
         <div
-          {...api.getContextTriggerProps()}
+          {...region}
           role="group"
           aria-label={label}
           aria-keyshortcuts="Shift+F10 ContextMenu"
           // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard users can focus an otherwise static context region
           tabIndex={0}
-          onKeyDown={contextMenuKey}
         >
           {trigger}
         </div>

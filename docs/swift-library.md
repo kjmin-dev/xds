@@ -119,7 +119,7 @@ XdsLabels(ComponentLabels(back: "뒤로", close: "닫기", dismiss: "닫기")) {
 }
 ```
 
-`XdsLabels` supplies the localized names components give their own parts (matching the 23 keys of `labels` in `design/components.json`). A label passed directly to a component wins over `@Environment(\.xdsLabels)`.
+`XdsLabels` supplies the localized names components give their own parts (matching the 31 keys of `labels` in `design/components.json`). A label passed directly to a component wins over `@Environment(\.xdsLabels)`.
 
 ## How the package is built, checked, and published
 

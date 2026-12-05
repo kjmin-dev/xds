@@ -2,10 +2,12 @@
   .acme-splitter {
     background: var(--acme-color-splitter-background);
   }
+  /* A pane shows what fits its share and clips the rest, on the web as on GPUI: what should
+     scroll in a pane brings its own scrolling box, as tall and as wide as the pane. Zag sets the
+     same on the element, where it wins over a stylesheet; a clipped box has no smallest size of
+     its own to hold the pane open. */
   .acme-splitter__panel {
-    overflow: auto;
-    min-width: 0;
-    min-height: 0;
+    overflow: hidden;
   }
   .acme-splitter__handle {
     display: grid;

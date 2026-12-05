@@ -80,11 +80,7 @@ class Menu extends StatelessWidget {
     trigger: (open, show) => Semantics(
       expanded: open,
       child: triggerMode == MenuTriggerMode.context
-          ? GestureDetector(
-              onLongPress: show,
-              onSecondaryTap: show,
-              child: trigger(() {}),
-            )
+          ? _ContextRegion(show: show, child: trigger(() {}))
           : trigger(show),
     ),
     entries: [
@@ -103,6 +99,91 @@ class Menu extends StatelessWidget {
           const _ChoiceEntry.separator(),
     ],
   );
+}
+
+/// What a menu in context mode opens from: a long press or the secondary button on it, and,
+/// since neither is there for a keyboard, Shift+F10 or the ContextMenu key while it or a control
+/// in it has the focus, as on the web. It takes the focus itself too, so that the keys reach a
+/// region with no control in it.
+class _ContextRegion extends StatefulWidget {
+  const _ContextRegion({required this.show, required this.child});
+  final VoidCallback show;
+  final Widget child;
+  @override
+  State<_ContextRegion> createState() => _ContextRegionState();
+}
+
+class _ContextRegionState extends State<_ContextRegion> {
+  final _node = FocusNode(debugLabel: 'context menu region');
+  bool _ring = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _node.addListener(_update);
+    FocusManager.instance.addHighlightModeListener(_modeChanged);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeHighlightModeListener(_modeChanged);
+    _node.removeListener(_update);
+    _node.dispose();
+    super.dispose();
+  }
+
+  void _modeChanged(FocusHighlightMode _) => _update();
+
+  // The ring is the region's own: a control in it that has the focus draws its own, and a press
+  // draws none, as a Pressable's does not.
+  void _update() {
+    final ring =
+        _node.hasPrimaryFocus &&
+        FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+    if (ring != _ring) setState(() => _ring = ring);
+  }
+
+  KeyEventResult _key(FocusNode _, KeyEvent event) {
+    final keys = HardwareKeyboard.instance;
+    if (event is! KeyDownEvent ||
+        keys.isControlPressed ||
+        keys.isAltPressed ||
+        keys.isMetaPressed) {
+      return KeyEventResult.ignored;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.contextMenu ||
+        (keys.isShiftPressed && event.logicalKey == LogicalKeyboardKey.f10)) {
+      widget.show();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = AcmeTheme.of(context);
+    return Focus(
+      focusNode: _node,
+      onKeyEvent: _key,
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          border: _ring
+              ? Border.all(
+                  color: theme.colors.borderFocus,
+                  width: theme.focus.width,
+                  strokeAlign: BorderSide.strokeAlignOutside,
+                )
+              : null,
+        ),
+        child: GestureDetector(
+          onLongPress: widget.show,
+          onSecondaryTap: widget.show,
+          child: widget.child,
+        ),
+      ),
+    );
+  }
 }
 
 class Select<T> extends StatelessWidget {

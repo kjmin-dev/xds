@@ -5,12 +5,19 @@ package acme.ui
 import acme.tokens.Contrast
 import acme.tokens.Input
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.input.key.Key
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 
 /** The platform's input device: pointer on the desktop, touch on Android and iOS. */
 expect val platformInput: Input
+
+/**
+ * The key that asks for a context menu, beside the right Ctrl of a Windows keyboard. Compose has
+ * no one name for it: each platform knows it by a key code of its own.
+ */
+internal expect val contextMenuKey: Key
 
 /** Whether the system is set to reduce motion. False where the platform has no such setting to read. */
 @Composable

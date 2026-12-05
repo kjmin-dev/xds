@@ -16,6 +16,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.LayoutDirection
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+
+/**
+ * Where a [Carousel]'s pager is asked to be: the page of the selected slide, how the pages are
+ * numbered (a loop has a copy of the last slide before the first), how many slides there are,
+ * and a count that every choice raises, so that one the parent does not take is undone.
+ */
+private data class Placement(val page: Int, val offset: Int, val size: Int, val revision: Int)
+
+/** The placement the pager was last brought to, or was left to a finger on the way to. */
+private class Shown(var placement: Placement)
 
 class CarouselItem(val id: String, val label: String, val content: @Composable () -> Unit)
 
@@ -47,22 +60,45 @@ fun Carousel(
         report(next)
         revision++
     }
+    val wanted = Placement(selected + offset, offset, items.size, revision)
+    val latest by rememberUpdatedState(wanted)
+    val shown = remember { Shown(wanted) }
     val settled by rememberUpdatedState<(Int) -> Unit> { page -> choose(logical(page)) }
-    LaunchedEffect(pager, items.size, circular) {
+    // Started once: started again, it would be handed the page the pager already rests on as if
+    // someone had just brought it there.
+    LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }
             .collect { page ->
-                if (items.isNotEmpty() && pager.currentPage == page) {
-                    settled(page)
-                    if (circular && (page == 0 || page == items.size + 1))
-                        pager.scrollToPage(logical(page) + offset)
-                }
+                // Only where the pager comes to rest once it is where it was asked to be is the
+                // person's doing. On its way there, or stopped short by another request, it is not.
+                if (shown.placement == latest && pager.currentPage == page) settled(page)
             }
     }
-    LaunchedEffect(selected, offset, items.size, revision) {
-        if (items.isNotEmpty() && logical(pager.currentPage) != selected) {
-            if (reduced) pager.scrollToPage(selected + offset)
-            else pager.animateScrollToPage(selected + offset)
+    SideEffect {
+        // Slides arrived, or the loop's extra page came or went, so the selected slide is on
+        // another page than the pager holds. Asked for before the pager is measured again, so
+        // that no other slide is drawn in between.
+        val before = shown.placement
+        val page = selected + offset
+        if (items.isNotEmpty() && (before.offset != offset || before.size == 0) && pager.currentPage != page) {
+            pager.requestScrollToPage(page)
         }
+    }
+    LaunchedEffect(pager, wanted) {
+        val page = wanted.page
+        if (items.isNotEmpty() && (pager.currentPage != page || pager.currentPageOffsetFraction != 0f)) {
+            try {
+                // One of a loop's copies at the ends shows the selected slide already: its own
+                // page takes the copy's place unseen.
+                if (reduced || logical(pager.currentPage) == selected) pager.scrollToPage(page)
+                else pager.animateScrollToPage(page)
+            } catch (interrupted: CancellationException) {
+                // Stopped for a newer placement, which starts over from here. Otherwise a finger
+                // took the pager, and where it leaves it is a choice to report.
+                currentCoroutineContext().ensureActive()
+            }
+        }
+        shown.placement = wanted
     }
     val labels = LocalLabels.current
     val c = LocalColors.current

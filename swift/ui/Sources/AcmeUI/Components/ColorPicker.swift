@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 extension PickerHsv {
   fileprivate var color: Color { Color(hue: h / 360, saturation: s, brightness: v) }
@@ -22,11 +23,15 @@ private struct PickerArea: View {
       ZStack {
         LinearGradient(colors: stops, startPoint: .leading, endPoint: .trailing)
         if !hue { LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom) }
+        // A light line inside a dark one: one of the two stands out from any color under it.
         Circle().fill((hue ? PickerHsv(h: model.h, s: 1, v: 1) : model).color)
           .overlay(
-            Circle().stroke(theme.colors.colorPickerBorder, lineWidth: theme.border.widthThick)
+            Circle().strokeBorder(
+              theme.colors.colorPickerThumbLight, lineWidth: theme.border.widthThin)
           )
           .frame(width: theme.space.s4, height: theme.space.s4)
+          .padding(theme.border.widthThin)
+          .background(Circle().fill(theme.colors.colorPickerThumbDark))
           .position(x: fraction * width, y: (hue ? 0.5 : 1 - model.v) * height)
       }.clipShape(RoundedRectangle(cornerRadius: theme.radius.sm)).contentShape(Rectangle())
         .gesture(
@@ -66,7 +71,8 @@ public struct AcmeColorPicker: View {
   @State private var own: PickerHsv
   @State private var open = false
   @State private var draft = ""
-  @FocusState private var editing: Bool
+  @State private var editing = false
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   public init(
     label: String, value: Binding<String>? = nil, swatches: [String] = [],
     description: String? = nil, error: String? = nil, disabled: Bool = false,
@@ -101,6 +107,19 @@ public struct AcmeColorPicker: View {
       draft = model.hex
     }
   }
+  /// Whether a swatch is the color the picker holds, however either was written.
+  nonisolated static func isCurrent(swatch: String, value: String) -> Bool {
+    guard let swatch = normalizedHex(swatch) else { return false }
+    return swatch == normalizedHex(value)
+  }
+  /// The hex code is drawn in the theme's monospaced family where the app has it, and in the
+  /// system's otherwise, at the size of body text.
+  private var hexFont: UIFont {
+    let size = theme.scaledFontSize(theme.typography.body, dynamicTypeSize: dynamicTypeSize)
+    let installed = theme.font.familyMono.first { !UIFont.fontNames(forFamilyName: $0).isEmpty }
+    return installed.flatMap { UIFont(name: $0, size: size) }
+      ?? .monospacedSystemFont(ofSize: size, weight: .regular)
+  }
   private func sample(_ value: PickerHsv) -> some View {
     RoundedRectangle(cornerRadius: theme.radius.sm).fill(value.color).overlay(
       RoundedRectangle(cornerRadius: theme.radius.sm).stroke(
@@ -116,10 +135,12 @@ public struct AcmeColorPicker: View {
       } label: {
         HStack(spacing: theme.space.s2) {
           sample(model)
-          SwiftUI.Text(model.hex)
+          AcmeText(model.hex, variant: .body, tone: .inherit, color: theme.colors.colorPickerText)
         }
         .frame(minHeight: theme.sizes.targetMin)
-      }.accessibilityLabel(label).accessibilityValue(model.hex).disabled(disabled)
+        .contentShape(Rectangle())
+      }.buttonStyle(.plain).accessibilityLabel(label).accessibilityValue(model.hex).disabled(
+        disabled)
       if let note = error ?? description {
         AcmeText(
           note, variant: .detail,
@@ -140,23 +161,29 @@ public struct AcmeColorPicker: View {
                 } label: {
                   sample(.from(hex)).frame(
                     minWidth: theme.sizes.targetMin, minHeight: theme.sizes.targetMin)
-                }.accessibilityLabel(hex)
+                }.buttonStyle(.plain).accessibilityLabel(hex).accessibilityAddTraits(
+                  Self.isCurrent(swatch: hex, value: model.hex) ? .isSelected : [])
               }
             }
           }
           AcmeText(labels.hexColor, variant: .label)
-          SwiftUI.TextField(labels.hexColor, text: $draft).font(
-            .custom(
-              theme.font.familyMono.first ?? "monospace", size: theme.typography.body.fontSize)
+          NativeSingleLineField(
+            text: $draft, placeholder: nil, disabled: false, readOnly: false, maxLength: nil,
+            traits: TextInputTraits(autocapitalization: .allCharacters, autocorrection: .no),
+            font: hexFont, textColor: UIColor(theme.colors.colorPickerText),
+            placeholderColor: UIColor(theme.colors.colorPickerText),
+            tintColor: UIColor(theme.colors.colorPickerFocus), autoFocus: false,
+            onFocusChange: { focused in
+              editing = focused
+              if !focused { finish() }
+            }, onSubmit: finish
           )
-          .textInputAutocapitalization(.characters).autocorrectionDisabled().textFieldStyle(
-            .roundedBorder
-          )
-          .focused($editing).onSubmit {
-            finish()
-            editing = false
-          }
-          .onChange(of: editing) { was, isEditing in if was && !isEditing { finish() } }
+          .accessibilityLabel(labels.hexColor)
+          .padding(theme.space.s2)
+          .frame(minHeight: theme.sizes.targetMin)
+          .overlay(
+            RoundedRectangle(cornerRadius: theme.radius.sm).strokeBorder(
+              theme.colors.colorPickerBorder, lineWidth: theme.border.widthThin))
         }.padding(.horizontal, theme.space.s4)
       }
     ).onChange(of: open) { was, now in if was && !now && editing { finish() } }.onChange(

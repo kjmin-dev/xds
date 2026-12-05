@@ -43,25 +43,96 @@ export function hoverCardOptions(
   };
 }
 
-/** In tab order the portal follows the trigger, even though it lives under the document body. */
-export function enterHoverCard(event: {
+// Whatever Tab can stop on, before what is disabled, hidden or taken out of the order is left out.
+const TAB_STOP =
+  'a[href], button, input:not([type="hidden"]), select, textarea, summary, iframe, [tabindex], [contenteditable]:not([contenteditable="false"])';
+
+/** Tab stops on a group of radios once, on the checked one. */
+function isPassedOverRadio(element: HTMLElement): boolean {
+  if (!(element instanceof HTMLInputElement) || element.type !== "radio") return false;
+  if (element.checked || element.name === "") return false;
+  const radios = (element.form ?? document).querySelectorAll<HTMLInputElement>(
+    `input[type="radio"][name="${CSS.escape(element.name)}"]:checked`,
+  );
+  return [...radios].some((radio) => radio.form === element.form);
+}
+
+function isTabStop(element: HTMLElement): boolean {
+  return (
+    element.tabIndex >= 0 &&
+    !element.matches(":disabled") &&
+    element.closest("[inert]") === null &&
+    element.getClientRects().length > 0 &&
+    getComputedStyle(element).visibility === "visible" &&
+    !isPassedOverRadio(element)
+  );
+}
+
+function tabStops(root: ParentNode): HTMLElement[] {
+  return [...root.querySelectorAll<HTMLElement>(TAB_STOP)].filter(isTabStop);
+}
+
+/** The first stop after `trigger` in the document, not counting what `card` holds. */
+function tabStopAfter(trigger: HTMLElement, card: HTMLElement): HTMLElement | undefined {
+  // Read in document order and tested only from the trigger on: a page may hold thousands.
+  for (const element of document.querySelectorAll<HTMLElement>(TAB_STOP)) {
+    const position = trigger.compareDocumentPosition(element);
+    if (
+      position & Node.DOCUMENT_POSITION_FOLLOWING &&
+      !(position & Node.DOCUMENT_POSITION_CONTAINED_BY) &&
+      !card.contains(element) &&
+      isTabStop(element)
+    )
+      return element;
+  }
+  return undefined;
+}
+
+type TabKey = {
   key: string;
   shiftKey: boolean;
+  defaultPrevented: boolean;
   currentTarget: EventTarget | null;
   preventDefault(): void;
-}) {
-  if (event.key !== "Tab" || event.shiftKey || !(event.currentTarget instanceof HTMLElement))
-    return;
+};
+
+/**
+ * For the trigger's `keydown`. The card is drawn under the document body, after everything else
+ * on the page, but in tab order it follows its trigger: Tab on the trigger goes to the first
+ * stop in the open card.
+ */
+export function enterHoverCard(event: TabKey) {
+  if (event.key !== "Tab" || event.shiftKey || event.defaultPrevented) return;
+  if (!(event.currentTarget instanceof HTMLElement)) return;
   const id = event.currentTarget.getAttribute("aria-controls");
-  const first =
-    id &&
-    document
-      .getElementById(id)
-      ?.querySelector<HTMLElement>(
-        'button:enabled, a[href], input:enabled, select:enabled, textarea:enabled, [tabindex="0"]',
-      );
+  const card = id ? document.getElementById(id) : null;
+  const first = card ? tabStops(card)[0] : undefined;
   if (first) {
     event.preventDefault();
     first.focus();
   }
+}
+
+/**
+ * For the card's `keydown`, the other half of `enterHoverCard`: Shift+Tab on the card's first
+ * stop goes back to the trigger, and Tab on its last goes to what follows the trigger on the
+ * page, as if the card were drawn right after it. The browser would take the first to the last
+ * control of the page and the second out of the document.
+ */
+export function leaveHoverCard(event: TabKey) {
+  if (event.key !== "Tab" || event.defaultPrevented) return;
+  const card = event.currentTarget;
+  if (!(card instanceof HTMLElement) || card.id === "") return;
+  const trigger = document.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(card.id)}"]`);
+  if (!trigger) return;
+  const stops = tabStops(card);
+  const focused = document.activeElement;
+  // The card itself takes the focus from a press on what it holds beside its controls.
+  const edge = event.shiftKey ? stops[0] : stops.at(-1);
+  if (focused !== edge && !(focused === card && (event.shiftKey || stops.length === 0))) return;
+  // Nothing follows the trigger: the browser leaves the page, as it would from the trigger.
+  const next = event.shiftKey ? trigger : tabStopAfter(trigger, card);
+  if (!next) return;
+  event.preventDefault();
+  next.focus();
 }

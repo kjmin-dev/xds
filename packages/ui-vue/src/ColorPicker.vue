@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import {
   type ColorPickerBaseProps,
+  colorPickerEdits,
   colorPickerOptions,
-  commitHex,
   pickerHex,
   pickerSwatches,
 } from "@acme/ui-core";
 import * as picker from "@zag-js/color-picker";
 import { normalizeProps, useMachine } from "@zag-js/vue";
-import { shallowRef, computed, useId, getCurrentInstance } from "vue";
+import { shallowRef, computed, useId, useTemplateRef, getCurrentInstance, watch } from "vue";
 import { useLabels } from "./labels.ts";
 import Portal from "./Portal.vue";
 export type ColorPickerProps = ColorPickerBaseProps;
@@ -18,28 +18,29 @@ const id = useId();
 const instance = getCurrentInstance();
 const labels = useLabels();
 const draft = shallowRef<picker.Color>();
+const field = useTemplateRef<HTMLInputElement>("field");
+const edits = colorPickerEdits();
 const service = useMachine(
   picker.machine,
   computed(() => ({
     id,
     ...colorPickerOptions(props, draft.value, instance?.vnode.props ?? {}),
-    onValueChange: (d: picker.ValueChangeDetails) => {
-      draft.value = d.value;
-      emit("update:value", pickerHex(d.value));
-    },
-    onValueChangeEnd: (d: picker.ValueChangeDetails) => emit("commit", pickerHex(d.value)),
+    ...edits.events({
+      change: (value, hex) => {
+        draft.value = value;
+        emit("update:value", hex);
+      },
+      commit: (hex) => emit("commit", hex),
+    }),
   })),
 );
 const api = computed(() => picker.connect(service, normalizeProps));
 const hex = computed(() => pickerHex(api.value.value));
-function blur(e: FocusEvent) {
-  commitHex(
-    e.currentTarget as HTMLInputElement,
-    hex.value,
-    (v) => api.value.setValue(v),
-    (v) => emit("commit", v),
-  );
-}
+// `draft` changes with each color the picker asks for, taken or not.
+watch([hex, draft], ([value]) => edits.show(value), { immediate: true });
+watch(field, (input, _, onCleanup) => {
+  if (input) onCleanup(edits.field(input, (value) => api.value.setValue(value)));
+});
 </script>
 <template>
   <div v-bind="api.getRootProps()" class="acme-color-picker">
@@ -49,9 +50,14 @@ function blur(e: FocusEvent) {
         v-bind="api.getTriggerProps()"
         type="button"
         class="acme-color-picker__trigger"
+        :aria-label="undefined"
+        :aria-labelledby="id + '-value ' + api.getLabelProps().id"
         :aria-describedby="error || description ? id + '-note' : undefined"
       >
-        <span class="acme-color-picker__sample" :style="{ background: hex }" />{{ hex }}
+        <span class="acme-color-picker__sample" :style="{ background: hex }" /><span
+          :id="id + '-value'"
+          >{{ hex }}</span
+        >
       </button>
     </div>
     <span
@@ -74,6 +80,8 @@ function blur(e: FocusEvent) {
             <div
               v-bind="api.getAreaThumbProps()"
               :aria-label="labels.colorArea"
+              :aria-roledescription="undefined"
+              :aria-valuetext="hex"
               class="acme-color-picker__thumb"
             />
           </div>
@@ -104,18 +112,12 @@ function blur(e: FocusEvent) {
           <label class="acme-color-picker__field"
             >{{ labels.hexColor
             }}<input
-              v-bind="{
-                ...api.getChannelInputProps({ channel: 'hex' }),
-                onBlur: blur,
-                onKeydown: (e: KeyboardEvent) => {
-                  if (e.key === 'Enter' && !e.isComposing) {
-                    e.preventDefault();
-                    (e.currentTarget as HTMLInputElement).blur();
-                  }
-                },
-              }"
+              ref="field"
               :aria-label="labels.hexColor"
+              :aria-invalid="error ? true : undefined"
               type="text"
+              spellcheck="false"
+              autocomplete="off"
           /></label>
         </div></div
     ></Portal>

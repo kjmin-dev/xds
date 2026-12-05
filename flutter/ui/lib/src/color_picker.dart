@@ -1,6 +1,8 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'fields.dart' show FieldInput;
 import 'labels.dart';
 import 'popover.dart';
 import 'pressable.dart';
@@ -34,8 +36,17 @@ class ColorPicker extends StatefulWidget {
 class _ColorPickerState extends State<ColorPicker> {
   bool open = false;
   late PickerHsv own = PickerHsv.from(widget.value ?? '');
-  late final controller = TextEditingController(text: own.hex());
-  final field = FocusNode();
+
+  /// What has been typed in the hex field, with the color the field showed before it. It counts
+  /// only while that is still the picker's color: a color chosen elsewhere since is the newer
+  /// choice. The field listens to it rather than taking it from this widget, because a sheet is
+  /// drawn a frame after the widget that opens it, and the text of that frame would be put back
+  /// over what is being typed.
+  final draft = ValueNotifier<({String text, String from})?>(null);
+
+  /// The color reported last since this was built. An owner that keeps the color gives it back
+  /// only in its next build, and until then the same color again would pass for a change.
+  String? reported;
   PickerHsv get current {
     final hex = widget.value == null
         ? own.hex()
@@ -43,47 +54,35 @@ class _ColorPickerState extends State<ColorPicker> {
     return own.hex() == hex ? own : PickerHsv.from(hex);
   }
 
-  @override
-  void initState() {
-    super.initState();
-    field.addListener(_blur);
-  }
-
-  void _blur() {
-    if (!field.hasFocus) finish();
-  }
-
+  /// Ends the typing in the hex field: what was typed becomes the color when it is one, and the
+  /// field shows the picker's color again either way.
   void finish() {
-    final next = normalizedHex(controller.text);
-    if (next != null && next != current.hex()) {
-      update(PickerHsv.from(next), true);
-    }
-    controller.text = current.hex();
+    final typed = draft.value;
+    draft.value = null;
+    if (typed == null || typed.from != current.hex()) return;
+    final next = normalizedHex(typed.text);
+    if (next != null && next != typed.from) update(PickerHsv.from(next), true);
   }
 
   void update(PickerHsv next, bool end) {
     if (widget.disabled) return;
-    final before = current.hex(), hex = next.hex();
+    final before = reported ?? current.hex(), hex = next.hex();
+    draft.value = null;
     setState(() => own = next);
+    reported = hex;
     if (hex != before) widget.onChanged?.call(hex);
     if (end) widget.onCommit?.call(hex);
-    if (!field.hasFocus) controller.text = hex;
   }
 
   @override
   void didUpdateWidget(ColorPicker old) {
     super.didUpdateWidget(old);
     if (widget.disabled) open = false;
-    if (old.value != widget.value && !field.hasFocus) {
-      controller.text = current.hex();
-    }
   }
 
   @override
   void dispose() {
-    field.removeListener(_blur);
-    field.dispose();
-    controller.dispose();
+    draft.dispose();
     super.dispose();
   }
 
@@ -91,6 +90,7 @@ class _ColorPickerState extends State<ColorPicker> {
   Widget build(BuildContext context) {
     final t = AcmeTheme.of(context), c = t.colors, labels = Labels.of(context);
     final model = current, hex = model.hex();
+    reported = null;
     Widget sample(String hex) => Container(
       width: t.sizes.iconLg,
       height: t.sizes.iconLg,
@@ -126,7 +126,7 @@ class _ColorPickerState extends State<ColorPicker> {
               onPressed: widget.disabled
                   ? null
                   : () {
-                      controller.text = hex;
+                      draft.value = null;
                       show();
                     },
               builder: (_, _) => ConstrainedBox(
@@ -187,36 +187,38 @@ class _ColorPickerState extends State<ColorPicker> {
                 labels.hexColor,
                 style: t.text(t.typography.label, c.colorPickerText),
               ),
-              Container(
-                padding: EdgeInsets.all(t.space.s2),
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: c.colorPickerBorder,
-                    width: t.border.widthThin,
-                  ),
-                  borderRadius: BorderRadius.circular(t.radius.sm),
-                ),
-                child: Semantics(
+              ValueListenableBuilder(
+                valueListenable: draft,
+                builder: (context, typed, _) => FieldInput(
                   label: labels.hexColor,
-                  child: EditableText(
-                    controller: controller,
-                    focusNode: field,
-                    style: t
-                        .text(t.typography.body, c.colorPickerText)
-                        .copyWith(
-                          fontFamily: t.font.familyMono.firstOrNull,
-                          fontFamilyFallback: t.font.familyMono
-                              .skip(1)
-                              .toList(),
-                        ),
-                    cursorColor: c.colorPickerFocus,
-                    backgroundCursorColor: c.colorPickerSurface,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) {
-                      finish();
-                      field.unfocus();
-                    },
+                  value: typed != null && typed.from == hex ? typed.text : hex,
+                  rows: 1,
+                  disabled: false,
+                  // A color's digits are not words to correct or to complete.
+                  autocorrect: false,
+                  style: t
+                      .text(t.typography.body, c.colorPickerText)
+                      .copyWith(
+                        fontFamily: t.font.familyMono.firstOrNull,
+                        fontFamilyFallback: t.font.familyMono.skip(1).toList(),
+                      ),
+                  cursorColor: c.colorPickerFocus,
+                  box: (input) => Container(
+                    padding: EdgeInsets.all(t.space.s2),
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: c.colorPickerBorder,
+                        width: t.border.widthThin,
+                      ),
+                      borderRadius: BorderRadius.circular(t.radius.sm),
+                    ),
+                    child: input,
                   ),
+                  onChanged: (text) => draft.value = (text: text, from: hex),
+                  onSubmit: (_) => finish(),
+                  onFocusChanged: (focused) {
+                    if (!focused) finish();
+                  },
                 ),
               ),
             ],
@@ -233,6 +235,68 @@ class _ColorPickerState extends State<ColorPicker> {
       ],
     );
   }
+}
+
+/// Follows the first pointer that goes down on a color control, from where it goes down, and
+/// takes it at once. A drag that waited to be told from a tap would lose every pointer that
+/// moves up or down to the sheet around the control or to the list that scrolls it, which make
+/// up their minds sooner.
+class _ColorDragRecognizer extends OneSequenceGestureRecognizer {
+  _ColorDragRecognizer({super.debugOwner})
+    : super(allowedButtonsFilter: _primary);
+
+  static bool _primary(int buttons) => buttons == kPrimaryButton;
+
+  ValueChanged<Offset>? onDown, onMove;
+  VoidCallback? onEnd;
+  int? _pointer;
+  Offset _down = Offset.zero;
+  bool _following = false;
+
+  @override
+  bool isPointerAllowed(PointerDownEvent event) =>
+      _pointer == null && super.isPointerAllowed(event);
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    _pointer = event.pointer;
+    _down = event.localPosition;
+    resolve(GestureDisposition.accepted);
+  }
+
+  @override
+  void acceptGesture(int pointer) {
+    if (pointer != _pointer) return;
+    _following = true;
+    onDown?.call(_down);
+  }
+
+  @override
+  void rejectGesture(int pointer) {
+    if (pointer != _pointer) return;
+    _pointer = null;
+    stopTrackingPointer(pointer);
+  }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    if (event.pointer != _pointer || !_following) return;
+    if (event is PointerMoveEvent) {
+      onMove?.call(event.localPosition);
+    } else if (event is PointerUpEvent || event is PointerCancelEvent) {
+      _pointer = null;
+      _following = false;
+      stopTrackingPointer(event.pointer);
+      onEnd?.call();
+    }
+  }
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {}
+
+  @override
+  String get debugDescription => 'color drag';
 }
 
 class _ColorArea extends StatefulWidget {
@@ -288,6 +352,18 @@ class _ColorAreaState extends State<_ColorArea> {
           widget.onChange(next, end);
         }
 
+        void down(Offset position) {
+          focus.requestFocus();
+          at(position, false);
+        }
+
+        // The color is committed where the pointer was last, and once: also for a pointer the
+        // system took away, which has changed the color like any other.
+        void end() {
+          if (last case final next?) widget.onChange(next, true);
+          last = null;
+        }
+
         return Semantics(
           label: widget.label,
           value: m.hex(),
@@ -320,20 +396,20 @@ class _ColorAreaState extends State<_ColorArea> {
               }
               return KeyEventResult.handled;
             },
-            child: GestureDetector(
+            child: RawGestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTapUp: (e) {
-                focus.requestFocus();
-                at(e.localPosition, true);
-              },
-              onPanStart: (e) {
-                focus.requestFocus();
-                at(e.localPosition, false);
-              },
-              onPanUpdate: (e) => at(e.localPosition, false),
-              onPanEnd: (_) {
-                if (last case final next?) widget.onChange(next, true);
-                last = null;
+              // The node around this one has the name, the value and the steps. A tap or a
+              // scroll from a screen reader has no place in the control to give a color for.
+              excludeFromSemantics: true,
+              gestures: {
+                _ColorDragRecognizer:
+                    GestureRecognizerFactoryWithHandlers<_ColorDragRecognizer>(
+                      () => _ColorDragRecognizer(debugOwner: this),
+                      (recognizer) => recognizer
+                        ..onDown = down
+                        ..onMove = ((position) => at(position, false))
+                        ..onEnd = end,
+                    ),
               },
               child: SizedBox(
                 height: height,
@@ -375,15 +451,29 @@ class _ColorAreaState extends State<_ColorArea> {
                     Positioned(
                       left: (rtl ? 1 - x : x) * width - t.space.s2,
                       top: (widget.hue ? 0.5 : 1 - m.v) * height - t.space.s2,
-                      child: Container(
-                        width: t.space.s4,
-                        height: t.space.s4,
+                      // A light line inside a dark one, as on the web: whatever the color
+                      // under the thumb, one of the two shows against it.
+                      child: DecoratedBox(
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: _color(widget.hue ? PickerHsv(m.h, 1, 1) : m),
                           border: Border.all(
-                            color: t.colors.colorPickerBorder,
-                            width: t.border.widthThick,
+                            color: t.colors.colorPickerThumbDark,
+                            width: t.border.widthThin,
+                            strokeAlign: BorderSide.strokeAlignOutside,
+                          ),
+                        ),
+                        child: Container(
+                          width: t.space.s4,
+                          height: t.space.s4,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: _color(
+                              widget.hue ? PickerHsv(m.h, 1, 1) : m,
+                            ),
+                            border: Border.all(
+                              color: t.colors.colorPickerThumbLight,
+                              width: t.border.widthThin,
+                            ),
                           ),
                         ),
                       ),

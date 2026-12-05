@@ -6,6 +6,7 @@ import acme.tokens.Contrast
 import androidx.compose.runtime.remember
 import acme.tokens.Input
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.window.Dialog
@@ -34,6 +35,9 @@ import platform.Foundation.currentLocale
 
 /** A phone or tablet is used with fingers. */
 actual val platformInput: Input = Input.Touch
+
+// The Menu key of a hardware keyboard, where one has it.
+internal actual val contextMenuKey: Key = Key.Menu
 
 @Composable
 internal actual fun systemReducedMotion(): Boolean = remember { UIAccessibilityIsReduceMotionEnabled() }

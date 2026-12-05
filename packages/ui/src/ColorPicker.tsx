@@ -1,15 +1,15 @@
 import {
   classes,
   type ColorPickerBaseProps,
+  colorPickerEdits,
   colorPickerOptions,
-  commitHex,
   pickerHex,
   pickerSwatches,
   rootAttributes,
 } from "@acme/ui-core";
 import * as picker from "@zag-js/color-picker";
 import { normalizeProps, useMachine } from "@zag-js/react";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useLabels } from "./Labels.tsx";
 import { Portal } from "./portal.tsx";
 import { type RootProps } from "./root.ts";
@@ -19,17 +19,22 @@ export function ColorPicker(props: ColorPickerProps) {
   const labels = useLabels();
   const id = useId();
   const [draft, setDraft] = useState<picker.Color>();
+  const [edits] = useState(colorPickerEdits);
   const service = useMachine(picker.machine, {
     id,
     ...colorPickerOptions(props, draft),
-    onValueChange: (d: picker.ValueChangeDetails) => {
-      setDraft(d.value);
-      props.onChange?.(pickerHex(d.value));
-    },
-    onValueChangeEnd: (d: picker.ValueChangeDetails) => props.onCommit?.(pickerHex(d.value)),
+    ...edits.events({
+      change: (value, hex) => {
+        setDraft(value);
+        props.onChange?.(hex);
+      },
+      commit: (hex) => props.onCommit?.(hex),
+    }),
   });
   const api = picker.connect(service, normalizeProps);
   const hex = pickerHex(api.value);
+  // `draft` changes with each color the picker asks for, taken or not.
+  useEffect(() => edits.show(hex), [edits, hex, draft]);
   return (
     <div
       {...api.getRootProps()}
@@ -43,23 +48,24 @@ export function ColorPicker(props: ColorPickerProps) {
           {...api.getTriggerProps()}
           type="button"
           className="acme-color-picker__trigger"
+          aria-label={undefined}
+          aria-labelledby={`${id}-value ${api.getLabelProps().id}`}
           aria-describedby={props.error || props.description ? `${id}-note` : undefined}
         >
           <span className="acme-color-picker__sample" style={{ background: hex }} />
-          {hex}
+          <span id={`${id}-value`}>{hex}</span>
         </button>
       </div>
-      {props.description ||
-        (props.error && (
-          <span
-            id={`${id}-note`}
-            data-invalid={props.error ? "" : undefined}
-            className="acme-color-picker__note"
-          >
-            {props.error ?? props.description}
-          </span>
-        ))}
-      <input {...api.getHiddenInputProps()} />
+      {(props.error || props.description) && (
+        <span
+          id={`${id}-note`}
+          data-invalid={props.error ? "" : undefined}
+          className="acme-color-picker__note"
+        >
+          {props.error ?? props.description}
+        </span>
+      )}
+      <input {...api.getHiddenInputProps()} tabIndex={-1} aria-hidden="true" />
       <input type="hidden" name={props.name} value={hex} disabled={props.disabled} />
       {api.open && (
         <Portal>
@@ -74,6 +80,8 @@ export function ColorPicker(props: ColorPickerProps) {
                 <div
                   {...api.getAreaThumbProps()}
                   aria-label={labels.colorArea}
+                  aria-roledescription={undefined}
+                  aria-valuetext={hex}
                   className="acme-color-picker__thumb"
                 />
               </div>
@@ -105,18 +113,14 @@ export function ColorPicker(props: ColorPickerProps) {
               <label className="acme-color-picker__field">
                 {labels.hexColor}
                 <input
-                  {...api.getChannelInputProps({ channel: "hex" })}
-                  aria-label={labels.hexColor}
-                  type="text"
-                  onBlur={(e) =>
-                    commitHex(e.currentTarget, hex, (value) => api.setValue(value), props.onCommit)
+                  ref={(input) =>
+                    input ? edits.field(input, (value) => api.setValue(value)) : undefined
                   }
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                      e.preventDefault();
-                      e.currentTarget.blur();
-                    }
-                  }}
+                  aria-label={labels.hexColor}
+                  aria-invalid={props.error ? true : undefined}
+                  type="text"
+                  spellCheck={false}
+                  autoComplete="off"
                 />
               </label>
             </div>

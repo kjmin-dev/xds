@@ -165,11 +165,13 @@ pub struct DesignPreview {
     pin_input: pin_input::State,
     selection: selection::State,
     sidebar: sidebar::State,
+    splitter: splitter::State,
     steps: steps::State,
     tabs: tabs::State,
     text_fields: text_fields::State,
     toast: toast::State,
     toggle_group: toggle_group::State,
+    tree_view: tree_view::State,
     // keep-sorted end
     pictures: pictures::Pictures,
     /// The overlay a script asked to see open. See `open_scripted`.
@@ -211,11 +213,13 @@ impl DesignPreview {
             pin_input: pin_input::State::default(),
             selection: selection::State::default(),
             sidebar: sidebar::State::default(),
+            splitter: splitter::State::default(),
             steps: steps::State::default(),
             tabs: tabs::State::default(),
             text_fields: text_fields::State::new(window, cx),
             toast: toast::State::default(),
             toggle_group: toggle_group::State::default(),
+            tree_view: tree_view::State::default(),
             // keep-sorted end
             pictures: pictures::Pictures::new(theme(cx)),
             overlay: None,
@@ -477,8 +481,8 @@ impl Render for DesignPreview {
             .child(list::render(this, look, cx))
             .child(kbd::render(look))
             .child(hover_card::render(this, look))
-            .child(tree_view::render(look))
-            .child(splitter::render(look))
+            .child(tree_view::render(this, look, cx))
+            .child(splitter::render(this, look, cx))
             .child(menu::render(this, look, cx))
             .child(dialog::render(this, look, cx))
             .child(toast::render(this, look, cx))

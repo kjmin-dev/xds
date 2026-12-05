@@ -29,11 +29,14 @@
   {...rootAttributes(props)}
   class={classes("acme-carousel", props.class)}
   role="region"
+  aria-roledescription={undefined}
   aria-label={props.label}
 >
   <div {...api.getItemGroupProps()} class="acme-carousel__slides">
     {#each props.items as item, index (item.id)}<div
         {...api.getItemProps({ index })}
+        aria-roledescription={undefined}
+        inert={!api.isInView(index)}
         class="acme-carousel__slide"
       >
         {#if typeof item.content === "function"}{@render item.content()}{:else}{item.content}{/if}

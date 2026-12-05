@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { enterHoverCard, hoverCardOptions, type HoverCardBaseProps } from "@acme/ui-core";
+import {
+  enterHoverCard,
+  hoverCardOptions,
+  type HoverCardBaseProps,
+  leaveHoverCard,
+} from "@acme/ui-core";
 import * as hoverCard from "@zag-js/hover-card";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, useId, useTemplateRef } from "vue";
@@ -55,13 +60,13 @@ const service = useMachine(
   })),
 );
 const api = computed(() => hoverCard.connect(service, normalizeProps));
-// Added to the control's own class; the trigger looks pressed while it is open.
+// The class is added to the control's own and changes nothing of its look: a hover card opens
+// without a press.
 const trigger = computed(
   () =>
     mergeProps(api.value.getTriggerProps(), {
       class: "acme-hover-card__trigger",
       "aria-controls": appId ?? `${id}:content`,
-      onFocus: () => api.value.setOpen(true, "trigger-focus"),
       onKeydown: enterHoverCard,
     }) as TriggerProps,
 );
@@ -79,7 +84,7 @@ const present = usePresence(
       <div v-bind="api.getPositionerProps()" class="acme-hover-card__positioner">
         <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
         <section
-          v-bind="mergeProps(api.getContentProps(), $attrs)"
+          v-bind="mergeProps(api.getContentProps(), { onKeydown: leaveHoverCard }, $attrs)"
           ref="content"
           :hidden="false"
           class="acme-hover-card"

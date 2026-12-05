@@ -40,6 +40,11 @@ class _RatingState extends State<Rating> {
   double normalize(double n) =>
       ((n.isFinite ? n : 0).clamp(0, count) / step).round() * step;
   double get current => normalize(widget.value ?? own);
+
+  /// What a screen reader says for [n] stars: "3 / 5" and "2.5 / 5", as on the web, where a
+  /// double's own text would read "3.0".
+  String spoken(double n) =>
+      '${n == n.truncateToDouble() ? n.toInt() : n} / $count';
   void choose(double n) {
     final next = normalize(n);
     if (!active || next == current) return;
@@ -70,13 +75,13 @@ class _RatingState extends State<Rating> {
         Text(widget.label, style: t.text(t.typography.label, c.textPrimary)),
         Semantics(
           label: widget.label,
-          value: '$current / $count',
+          value: spoken(current),
           enabled: !widget.disabled,
           increasedValue: active && current < count
-              ? '${normalize(current + step)} / $count'
+              ? spoken(normalize(current + step))
               : null,
           decreasedValue: active && current > 0
-              ? '${normalize(current - step)} / $count'
+              ? spoken(normalize(current - step))
               : null,
           onIncrease: active && current < count
               ? () => choose(current + step)

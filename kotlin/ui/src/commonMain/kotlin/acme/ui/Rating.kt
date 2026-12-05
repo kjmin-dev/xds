@@ -37,6 +37,9 @@ fun Rating(
     var own by remember { mutableFloatStateOf(0f) }
     val current = normalize(value ?: own)
     val interactive = enabled && !readOnly
+    // A half is the only fraction a value has.
+    fun spoken(n: Float) = if (n % 1f == 0f) n.toInt().toString() else "${n.toInt()}.5"
+    val announced = "${spoken(current)} / $count"
     fun change(n: Float) {
         val next = normalize(n)
         if (!interactive || next == current) return
@@ -54,6 +57,9 @@ fun Rating(
         Row(
             Modifier.semantics(mergeDescendants = true) {
                     contentDescription = label
+                    // Without it a screen reader makes a percentage of the range: "70 percent"
+                    // for three and a half stars of five.
+                    stateDescription = announced
                     progressBarRangeInfo =
                         ProgressBarRangeInfo(
                             current,

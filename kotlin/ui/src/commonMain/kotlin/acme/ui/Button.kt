@@ -9,7 +9,6 @@ import acme.tokens.Typography
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -37,6 +36,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -229,16 +229,7 @@ internal fun ButtonFrame(
             .then(if (outline != null) Modifier.border(outlineWidth, outline, shape) else Modifier)
             // No ripple or overlay: the pressed and hover colors are tokens.
             .then(
-                if (menu?.context == true) {
-                    Modifier.combinedClickable(
-                        interactionSource = interactions,
-                        indication = null,
-                        enabled = reacts,
-                        role = Role.Button,
-                        onClick = onClick,
-                        onLongClick = { menu.setOpen(true) },
-                    )
-                } else if (selected != null) {
+                if (selected != null) {
                     // The caller owns the value, so a press only asks for the change.
                     Modifier.toggleable(
                         value = selected,
@@ -264,6 +255,9 @@ internal fun ButtonFrame(
                 if (menu != null) {
                     Modifier.semantics {
                         if (menu.open) collapse { menu.setOpen(false); true } else expand { menu.setOpen(true); true }
+                        // The region around the button takes the long press itself, from a
+                        // finger. This is the one a screen reader offers on the button.
+                        menu.contextLabel?.let { name -> onLongClick(name) { menu.setOpen(true); true } }
                     }
                 } else {
                     Modifier

@@ -46,7 +46,11 @@ export function treeOptions(
   };
 }
 
-/** Zag also supports treegrids. In a single-column tree, forward enters the first child. */
+/**
+ * For a row's `keydown`. Zag also supports treegrids, where the forward arrow goes to a row's
+ * cells. In a tree of one column it enters an open branch, on its first row that can take the
+ * focus.
+ */
 export function enterTreeBranch(event: {
   key: string;
   altKey: boolean;
@@ -79,9 +83,18 @@ export function enterTreeBranch(event: {
   if (row.getAttribute("aria-expanded") !== "true") return;
   if (event.key !== (getComputedStyle(row).direction === "rtl" ? "ArrowLeft" : "ArrowRight"))
     return;
-  const child = row.nextElementSibling;
-  if (child instanceof HTMLElement && child.getAttribute("role") === "treeitem") {
+  // The rows are siblings, each with its level: those of the branch run on until one at the
+  // branch's level or above. A disabled one is passed over, as Zag's own arrows pass over it; it
+  // answers no arrow that would lead back out of it.
+  const level = Number(row.getAttribute("aria-level"));
+  for (
+    let below = row.nextElementSibling;
+    below instanceof HTMLElement && Number(below.getAttribute("aria-level")) > level;
+    below = below.nextElementSibling
+  ) {
+    if (below.getAttribute("aria-disabled") === "true") continue;
     event.preventDefault();
-    child.focus();
+    below.focus();
+    return;
   }
 }

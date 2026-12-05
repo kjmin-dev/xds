@@ -27,6 +27,7 @@
     classes,
     createItemPropsCache,
     contextMenuKey,
+    contextRegionPress,
     firstMenuValue,
     keepListKeys,
     layoutRect,
@@ -120,6 +121,18 @@
       },
     });
   });
+  const region = $derived.by(() => {
+    // Zag's style for the region is left out: it keeps a mouse from selecting the region's text,
+    // for the sake of a long press, which the stylesheet sees to for a finger alone. In the
+    // browser Zag gives the style as an attachment, under a symbol, which is the only one of
+    // these props: the entries are those under names.
+    const named = Object.entries(api.getContextTriggerProps()).filter(([key]) => key !== "style");
+    return mergeProps(Object.fromEntries(named), {
+      class: "acme-menu__region",
+      onpointerdown: contextRegionPress,
+      onkeydown: (event: KeyboardEvent) => contextMenuKey(event, align),
+    });
+  });
   let positioner = $state<HTMLDivElement>();
   let surface = $state<HTMLDivElement>();
   modalPopover(
@@ -147,12 +160,11 @@
 {#if triggerMode === "context"}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex (the context region receives keyboard menu requests) -->
   <div
-    {...api.getContextTriggerProps()}
+    {...region}
     role="group"
     aria-label={label}
     aria-keyshortcuts="Shift+F10 ContextMenu"
     tabindex="0"
-    onkeydown={contextMenuKey}
   >
     {@render trigger()}
   </div>

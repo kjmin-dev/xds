@@ -601,9 +601,9 @@ export const CASES: readonly Case[] = [
         },
       ]),
     ],
-    screen: [{ role: "button", name: "Accent" }],
+    screen: [{ role: "button", name: "#3366CC Accent" }],
     steps: [
-      { click: { role: "button", name: "Accent" } },
+      { click: { role: "button", name: "#3366CC Accent" } },
       { click: { role: "button", name: "#FF9900" } },
       { press: "Escape" },
     ],
@@ -653,9 +653,9 @@ export const CASES: readonly Case[] = [
     name: "toolbar",
     title: "A menu and a tooltip",
     description:
-      "An icon button with a count, a toggle, a menu that opens from a button and sends the item chosen, and a tooltip from the pointer catalog.",
+      "An icon button with a count, a toggle, a menu that opens from a button and sends the item chosen, and a tooltip and a tree from the pointer catalog, the tree writing what is open and chosen to the data model.",
     messages: [
-      surface("toolbar", { pinned: false, unread: 3 }),
+      surface("toolbar", { pinned: false, unread: 3, expanded: [], selected: [] }),
       components("toolbar", [
         row("root", ["inbox", "pin", "share", "menu", "preview", "files"]),
         {
@@ -741,8 +741,12 @@ export const CASES: readonly Case[] = [
       { role: "button", name: "Pin", pressed: false },
       { role: "button", name: "More actions", expanded: false },
       { role: "tooltip", name: "Share", absent: true },
+      { role: "treeitem", name: "Source", expanded: false },
+      { role: "treeitem", name: "Readme", absent: true },
     ],
     steps: [
+      { click: { role: "treeitem", name: "Source" } },
+      { click: { role: "treeitem", name: "Readme" } },
       { click: { role: "button", name: "Pin" } },
       { click: { role: "button", name: "More actions" } },
       { click: { role: "menuitem", name: "Delete" } },
@@ -751,12 +755,14 @@ export const CASES: readonly Case[] = [
     after: [
       { role: "button", name: "Pin", pressed: true },
       { role: "tooltip", name: "Share", exact: false },
+      { role: "treeitem", name: "Source", expanded: true },
+      { role: "treeitem", name: "Readme", selected: true },
     ],
     actions: [
       { name: "pin", context: { pinned: true } },
       { name: "delete", context: {} },
     ],
-    data: { "/pinned": true },
+    data: { "/pinned": true, "/expanded": ["src"], "/selected": ["readme"] },
   },
   {
     name: "confirm",

@@ -58,13 +58,13 @@
     ),
   }));
   const api = $derived(hoverCard.connect(service, normalizeProps));
-  // Added to the control's own class; the trigger looks pressed while it is open.
+  // The class is added to the control's own and changes nothing of its look: a hover card opens
+  // without a press.
   provideTrigger(
     () =>
       mergeProps(api.getTriggerProps(), {
         class: "acme-hover-card__trigger",
         "aria-controls": rest.id ?? `${id}:content`,
-        onfocus: () => api.setOpen(true, "trigger-focus"),
         onkeydown: enterHoverCard,
       }) as TriggerProps,
   );

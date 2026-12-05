@@ -73,6 +73,9 @@
     border-radius: var(--acme-radius-full);
     border: var(--acme-border-width-thin) solid var(--acme-color-color-picker-thumb-light);
     box-shadow: 0 0 0 var(--acme-border-width-thin) var(--acme-color-color-picker-thumb-dark);
+    /* Zag places a thumb by its corner. It moves the area's to its center itself and leaves
+       the hue's to the stylesheet. */
+    transform: translate(-50%, -50%);
   }
   .acme-color-picker__swatches {
     display: flex;

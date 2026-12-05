@@ -41,7 +41,7 @@ export function carouselOptions(
 const reducedMotion = () =>
   globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 const actions = carousel.machine.implementations?.actions;
-const itemGroup = carousel.anatomy.build().itemGroup;
+const { itemGroup, item } = carousel.anatomy.build();
 
 /** Zag also scrolls on external page changes, keyboard navigation and drag release.
  * Apply the motion preference at those scroll actions so all entry points agree.
@@ -50,6 +50,58 @@ export const carouselMachine: carousel.Machine = {
   ...carousel.machine,
   implementations: {
     ...carousel.machine.implementations,
+    effects: {
+      ...carousel.machine.implementations?.effects,
+      // Zag watches the slides that are there as the carousel mounts, by their index. A slide
+      // added later would never count as in view and would stay hidden from assistive
+      // technology, and a slide that took the index of a removed one would keep its state.
+      // So this watches the slides as they come and go, and by element.
+      trackSlideIntersections({ scope, prop, context }) {
+        const group = scope.query<HTMLElement>(scope.selector(itemGroup));
+        if (!group) return;
+        const slides = () => [...group.querySelectorAll<HTMLElement>(`:scope > [${item.attr}]`)];
+        const shown = new Set<Element>();
+        const report = () => {
+          const next = slides().flatMap((slide) => {
+            const index = Number(slide.dataset.index ?? "-1");
+            return shown.has(slide) && index >= 0 ? [index] : [];
+          });
+          const last = context.get("slidesInView");
+          if (next.length !== last.length || next.some((index, at) => index !== last[at]))
+            context.set("slidesInView", next);
+        };
+        const Intersections = scope.getWin().IntersectionObserver;
+        const intersections = new Intersections(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) shown.add(entry.target);
+              else shown.delete(entry.target);
+            }
+            report();
+          },
+          { root: group, threshold: prop("inViewThreshold") },
+        );
+        const watch = () => {
+          const present = slides();
+          // Watching a slide that is already watched changes nothing.
+          for (const slide of present) intersections.observe(slide);
+          for (const slide of shown) {
+            if (present.includes(slide as HTMLElement)) continue;
+            intersections.unobserve(slide);
+            shown.delete(slide);
+          }
+          report();
+        };
+        const Mutations = scope.getWin().MutationObserver;
+        const mutations = new Mutations(watch);
+        mutations.observe(group, { childList: true });
+        watch();
+        return () => {
+          mutations.disconnect();
+          intersections.disconnect();
+        };
+      },
+    },
     actions: {
       ...actions,
       scrollToPage(params) {

@@ -27,12 +27,18 @@ export function Carousel(props: CarouselProps) {
       {...root}
       class={classes("acme-carousel", props.class)}
       role="region"
+      aria-roledescription={undefined}
       aria-label={props.label}
     >
       <div {...api().getItemGroupProps()} class="acme-carousel__slides">
         <For each={props.items}>
           {(item, index) => (
-            <div {...api().getItemProps({ index: index() })} class="acme-carousel__slide">
+            <div
+              {...api().getItemProps({ index: index() })}
+              aria-roledescription={undefined}
+              inert={!api().isInView(index())}
+              class="acme-carousel__slide"
+            >
               {item.content}
             </div>
           )}

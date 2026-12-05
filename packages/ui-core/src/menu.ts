@@ -19,8 +19,13 @@ export type MenuBaseProps = {
   /** Names the menu for assistive technology. */
   label: string;
   items: readonly MenuItem[];
-  /** The edge of the trigger the menu lines up with. */
+  /**
+   * What opens the menu: a press on the trigger, or a request for a context menu on it (a
+   * secondary click, a long press, Shift+F10 or the Menu key), which then is a region, not a
+   * control.
+   */
   triggerMode?: "press" | "context";
+  /** The edge of the trigger the menu lines up with. */
   align?: "start" | "end";
 };
 
@@ -82,16 +87,75 @@ export function firstMenuValue(items: readonly MenuItem[]): string | undefined {
   return first >= 0 ? String(first) : undefined;
 }
 
-/** Anchor keyboard requests to the focused region, including in browsers without a Menu key. */
-export function contextMenuKey(event: {
-  key: string;
-  shiftKey: boolean;
-  ctrlKey: boolean;
-  altKey: boolean;
-  metaKey: boolean;
+/**
+ * For the `pointerdown` of a context region. A finger or a pen asks for the menu with a long
+ * press, which must not select the text under it nor raise iOS's callout meanwhile; a mouse asks
+ * with its secondary button, and selects the region's text as it does any other. The stylesheet
+ * keeps the selection off while the attribute is there.
+ */
+export function contextRegionPress(event: {
+  pointerType: string;
   currentTarget: EventTarget | null;
-  preventDefault(): void;
 }) {
+  if (event.currentTarget instanceof Element)
+    event.currentTarget.toggleAttribute("data-touch", event.pointerType !== "mouse");
+}
+
+let nativeRequest: AbortController | undefined;
+
+/**
+ * Keeps the browser's own menu shut for the rest of a key press that has opened this one.
+ * Chromium on Windows asks for its menu when the Menu key comes up, not when it goes down, and
+ * asks whatever has the focus by then, which is the open menu, outside the region; it does not
+ * ask when the key's release is handled. Until the key is up, a request that still comes is
+ * dropped. A press of a pointer, or the window losing the focus with the key down, ends it, so
+ * that a secondary click is never taken for the key's.
+ */
+function dropNativeRequest(key: string) {
+  nativeRequest?.abort();
+  const controller = new AbortController();
+  nativeRequest = controller;
+  const options = { capture: true, signal: controller.signal };
+  document.addEventListener(
+    "contextmenu",
+    (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    options,
+  );
+  document.addEventListener(
+    "keyup",
+    (event) => {
+      if (event.key !== key) return;
+      event.preventDefault();
+      // The browser asks once the release has been handled, in the same task.
+      setTimeout(() => controller.abort());
+    },
+    options,
+  );
+  document.addEventListener("pointerdown", () => controller.abort(), options);
+  // Not in the capture phase, where the window would hear every element's blur as well.
+  window.addEventListener("blur", () => controller.abort(), { signal: controller.signal });
+}
+
+/**
+ * For the `keydown` of a context region: Shift+F10 and the Menu key open the menu under the
+ * region, at the edge `align` lines it up with, wherever the pointer is, and in the browsers
+ * that have no such key of their own.
+ */
+export function contextMenuKey(
+  event: {
+    key: string;
+    shiftKey: boolean;
+    ctrlKey: boolean;
+    altKey: boolean;
+    metaKey: boolean;
+    currentTarget: EventTarget | null;
+    preventDefault(): void;
+  },
+  align: "start" | "end" = "start",
+) {
   if (
     event.ctrlKey ||
     event.altKey ||
@@ -103,12 +167,18 @@ export function contextMenuKey(event: {
   if (!(region instanceof HTMLElement)) return;
   event.preventDefault();
   const rect = region.getBoundingClientRect();
+  // The menu hangs from a point with its own start or end edge on it, and that edge is its right
+  // one where text runs from right to left. The menu is drawn in the body, whose direction it
+  // takes, whatever the region's is.
+  const rtl = getComputedStyle(document.body).direction === "rtl";
   region.dispatchEvent(
     new MouseEvent("contextmenu", {
       bubbles: true,
       cancelable: true,
-      clientX: rect.left,
+      clientX: (align === "start") === rtl ? rect.right : rect.left,
       clientY: rect.bottom,
     }),
   );
+  // After this one's own request, which is not the browser's.
+  dropNativeRequest(event.key);
 }

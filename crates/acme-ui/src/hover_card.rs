@@ -4,12 +4,14 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
+use gpui_kit::base::active_focus_trap;
 use gpui_kit::base::{ElementExt as _, Placement, Positioner};
+use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    AnyElement, App, Bounds, Context, DispatchPhase, ElementId, Entity, FocusHandle,
-    InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement, Pixels, Refineable as _,
-    RenderOnce, Role, StatefulInteractiveElement as _, StyleRefinement, Styled, Subscription, Task,
-    Window, canvas, deferred, div, px,
+    AnyElement, App, Bounds, Context, ElementId, Entity, FocusHandle, InteractiveElement as _,
+    IntoElement, KeyDownEvent, ParentElement, Pixels, Refineable as _, RenderOnce, Role,
+    StatefulInteractiveElement as _, StyleRefinement, Styled, Subscription, Task, Window, deferred,
+    div, px,
 };
 
 use crate::components::shadow;
@@ -21,6 +23,8 @@ type Handler = Rc<dyn Fn(&bool, &mut Window, &mut App)>;
 struct State {
     bounds: Rc<Cell<Bounds<Pixels>>>,
     focus: FocusHandle,
+    /// Tells the focus in the card from the focus on the trigger.
+    surface: FocusHandle,
     _subscriptions: [Subscription; 2],
     hovered: [bool; 2],
     focused: bool,
@@ -136,6 +140,59 @@ impl Styled for HoverCard {
     }
 }
 
+/// Moves the focus from `from` along the tab order until `accept` holds, and says whether it
+/// did: where no stop is accepted the focus goes back to where it was. GPUI moves along the tab
+/// order but does not list it, and only the focus left at the end is seen by the next frame.
+fn seek(
+    from: &FocusHandle,
+    accept: impl Fn(&Window, &App) -> bool,
+    window: &mut Window,
+    cx: &mut App,
+) -> bool {
+    let origin = window.focused(cx);
+    from.focus(window, cx);
+    let mut seen = Vec::new();
+    loop {
+        window.focus_next(cx);
+        // A dialog that holds the card keeps the focus inside itself.
+        if accept(window, cx)
+            && active_focus_trap(window, cx).is_none_or(|trap| trap.contains_focused(window, cx))
+        {
+            return true;
+        }
+        let stop = window.focused(cx);
+        if stop.is_none() || seen.contains(&stop) {
+            break;
+        }
+        seen.push(stop);
+    }
+    match origin {
+        Some(origin) => origin.focus(window, cx),
+        None => window.blur(cx),
+    }
+    false
+}
+
+/// Whether the focus is on something the card holds.
+fn inside(surface: &FocusHandle, window: &Window, cx: &App) -> bool {
+    surface.contains_focused(window, cx) && !surface.is_focused(window)
+}
+
+/// Puts the focus on the trigger: the first stop of the card's root that the card does not hold.
+fn focus_trigger(
+    root: &FocusHandle,
+    surface: &FocusHandle,
+    window: &mut Window,
+    cx: &mut App,
+) -> bool {
+    seek(
+        root,
+        |window, cx| root.contains_focused(window, cx) && !surface.contains_focused(window, cx),
+        window,
+        cx,
+    )
+}
+
 fn track_hover(state: Entity<State>, part: usize) -> impl Fn(&bool, &mut Window, &mut App) {
     move |hovered, window, cx| {
         state.update(cx, |state, cx| {
@@ -161,6 +218,7 @@ impl RenderOnce for HoverCard {
             });
             State {
                 focus,
+                surface: cx.focus_handle(),
                 _subscriptions: [enter, leave],
                 bounds: Rc::default(),
                 hovered: [false; 2],
@@ -173,19 +231,39 @@ impl RenderOnce for HoverCard {
                 timer: None,
             }
         });
-        let (open, bounds, focus) = state.update(cx, |state, _| {
+        let (open, bounds, focus, inner) = state.update(cx, |state, _| {
             state.controlled = self.open.is_some();
             state.open = self.open.unwrap_or(state.open);
             state.open_delay = self.open_delay.unwrap_or(t.motion.duration_tooltip_delay);
             state.close_delay = self.close_delay.unwrap_or(t.motion.duration_fast);
             state.change = self.change;
-            (state.open, state.bounds.clone(), state.focus.clone())
+            (
+                state.open,
+                state.bounds.clone(),
+                state.focus.clone(),
+                state.surface.clone(),
+            )
         });
+        // The card is drawn after the page, which is where GPUI's tab order puts what it holds:
+        // after every control of the page. The keys that move the focus are bound to these
+        // actions of the window's root, so the trigger and the card answer them first and keep
+        // the card next to its trigger in the order.
+        let tab = cx.build_action("root::Tab", None).ok();
+        let tab_back = cx.build_action("root::TabPrev", None).ok();
         let trigger = div()
             .id((self.id.clone(), "trigger"))
             .flex()
             .flex_none()
             .on_hover(track_hover(state.clone(), 0))
+            .when_some(tab.as_deref().filter(|_| open), |trigger, tab| {
+                let inner = inner.clone();
+                trigger.on_boxed_action(tab, move |_, window, cx| {
+                    // A card that holds nothing to focus is passed by.
+                    if !seek(&inner, |window, cx| inside(&inner, window, cx), window, cx) {
+                        cx.propagate();
+                    }
+                })
+            })
             .children(self.trigger)
             .on_prepaint({
                 let bounds = bounds.clone();
@@ -209,6 +287,42 @@ impl RenderOnce for HoverCard {
         let mut surface = div()
             .id((self.id, "surface"))
             .role(Role::Group)
+            .track_focus(&inner)
+            .when_some(tab.as_deref(), |surface, tab| {
+                let (root, inner) = (focus.clone(), inner.clone());
+                surface.on_boxed_action(tab, move |_, window, cx| {
+                    let origin = window.focused(cx);
+                    window.focus_next(cx);
+                    if inside(&inner, window, cx) {
+                        return;
+                    }
+                    // Past the card's last control the focus goes on from the trigger.
+                    if let Some(origin) = origin {
+                        origin.focus(window, cx);
+                    }
+                    let onward = |window: &Window, cx: &App| !root.contains_focused(window, cx);
+                    if !seek(&root, onward, window, cx) {
+                        cx.propagate();
+                    }
+                })
+            })
+            .when_some(tab_back.as_deref(), |surface, tab_back| {
+                let (root, inner) = (focus.clone(), inner.clone());
+                surface.on_boxed_action(tab_back, move |_, window, cx| {
+                    let origin = window.focused(cx);
+                    window.focus_prev(cx);
+                    if inside(&inner, window, cx) {
+                        return;
+                    }
+                    // Back from the card's first control is its trigger.
+                    if let Some(origin) = origin {
+                        origin.focus(window, cx);
+                    }
+                    if !focus_trigger(&root, &inner, window, cx) {
+                        cx.propagate();
+                    }
+                })
+            })
             .flex()
             .flex_col()
             .gap(px(t.space.s2))
@@ -232,25 +346,25 @@ impl RenderOnce for HoverCard {
             .offset(px(t.space.s1))
             .margin(px(t.space.s1))
             .child(surface);
-        let escape = canvas(
-            |_, _, _| {},
-            move |_, (), window, _| {
-                let state = state.downgrade();
-                window.on_key_event(move |event: &KeyDownEvent, phase, window, cx| {
-                    if phase == DispatchPhase::Bubble && event.keystroke.key == "escape" {
-                        cx.stop_propagation();
-                        let _ = state.update(cx, |state, cx| {
-                            state.timer = None;
-                            state.hovered[1] = false;
-                            state.request(false, window, cx);
-                        });
-                    }
-                });
-            },
-        )
-        .absolute()
-        .size_0();
-        root.child(escape)
-            .child(deferred(placed).with_priority(100))
+        let state = state.downgrade();
+        root.on_key_down(move |event: &KeyDownEvent, window, cx| {
+            if event.keystroke.key != "escape" {
+                return;
+            }
+            cx.stop_propagation();
+            // The focus does not stay in a card that is gone.
+            if inner.contains_focused(window, cx) {
+                focus_trigger(&focus, &inner, window, cx);
+            }
+            let _ = state.update(cx, |state, cx| {
+                state.timer = None;
+                state.hovered[1] = false;
+                // The focus the trigger still has was answered by the dismissal: it opens the
+                // card again only by leaving and coming back.
+                state.focused = false;
+                state.request(false, window, cx);
+            });
+        })
+        .child(deferred(placed).with_priority(100))
     }
 }

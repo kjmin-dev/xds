@@ -75,6 +75,13 @@ export {
 } from "./button.ts";
 export { CARD_PARTS, type CardBaseProps, cardClass, cardMediaClass } from "./card.ts";
 export {
+  type CarouselItem,
+  type CarouselBaseProps,
+  carouselIndex,
+  carouselOptions,
+  carouselMachine,
+} from "./carousel.ts";
+export {
   type CheckboxGroupBaseProps,
   type CheckboxOption,
   checkboxGroupDescription,
@@ -92,6 +99,14 @@ export {
 } from "./checkbox.ts";
 export { type ChipBarBaseProps, chipBarClass } from "./chip-bar.ts";
 export { type ChipBaseProps, chipClass, chipIcon } from "./chip.ts";
+export {
+  type ColorPickerBaseProps,
+  type ColorPickerEmit,
+  colorPickerEdits,
+  colorPickerOptions,
+  pickerHex,
+  pickerSwatches,
+} from "./color-picker.ts";
 export {
   COMBOBOX_PARTS,
   type ComboboxBaseProps,
@@ -176,7 +191,12 @@ export {
   uploadFileFromNative,
 } from "./file-upload.ts";
 export { captureFocusOrigin, focusWithoutRing, trackPointerFocus } from "./focus.ts";
-export { enterHoverCard, type HoverCardBaseProps, hoverCardOptions } from "./hover-card.ts";
+export {
+  enterHoverCard,
+  type HoverCardBaseProps,
+  hoverCardOptions,
+  leaveHoverCard,
+} from "./hover-card.ts";
 export { type IconBaseProps, type IconName, type IconSize, iconClass } from "./icon.ts";
 export { initials } from "./initials.ts";
 export type { KbdBaseProps } from "./kbd.ts";
@@ -206,6 +226,7 @@ export {
 } from "./media-card.ts";
 export {
   contextMenuKey,
+  contextRegionPress,
   firstMenuValue,
   layoutRect,
   type MenuBaseProps,
@@ -256,6 +277,14 @@ export {
   progressRingPercent,
 } from "./progress-ring.ts";
 export type { RadioGroupBaseProps, RadioOption } from "./radio-group.ts";
+export {
+  type RatingSize,
+  type RatingBaseProps,
+  ratingOptions,
+  ratingAtClick,
+  ratingTabIndex,
+  ratingValue,
+} from "./rating.ts";
 export { isControlled, onFormReset, type RootAttributes, rootAttributes } from "./root.ts";
 export { createItemPropsCache, sameItemProps, sameRowProps } from "./rows.ts";
 export { SECTION_HEADER_PARTS, type SectionHeaderBaseProps } from "./section-header.ts";
@@ -304,6 +333,7 @@ export {
   syncSliderInputs,
 } from "./slider.ts";
 export { type SpinnerBaseProps, type SpinnerSize, spinnerClass } from "./spinner.ts";
+export { splitterOptions, type SplitterBaseProps, type SplitterPanel } from "./splitter.ts";
 export {
   type StepItem,
   stepDescribedBy,
@@ -381,8 +411,6 @@ export {
   toggleGroupValues,
 } from "./toggle-group.ts";
 export { type TooltipBaseProps, tooltipEndSide } from "./tooltip.ts";
-// keep-sorted end
-
 export {
   enterTreeBranch,
   treeCollection,
@@ -390,27 +418,4 @@ export {
   type TreeNode,
   type TreeViewBaseProps,
 } from "./tree-view.ts";
-export { splitterOptions, type SplitterBaseProps, type SplitterPanel } from "./splitter.ts";
-
-export {
-  type RatingSize,
-  type RatingBaseProps,
-  ratingOptions,
-  ratingAtClick,
-  ratingValue,
-} from "./rating.ts";
-export {
-  type CarouselItem,
-  type CarouselBaseProps,
-  carouselIndex,
-  carouselOptions,
-  carouselMachine,
-} from "./carousel.ts";
-
-export {
-  type ColorPickerBaseProps,
-  colorPickerOptions,
-  pickerHex,
-  pickerSwatches,
-  commitHex,
-} from "./color-picker.ts";
+// keep-sorted end

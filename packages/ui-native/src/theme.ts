@@ -6,8 +6,14 @@ import {
   useContext,
   useSyncExternalStore,
 } from "react";
-import { AccessibilityInfo, Platform, useColorScheme } from "react-native";
+import {
+  type AccessibilityActionEvent,
+  AccessibilityInfo,
+  Platform,
+  useColorScheme,
+} from "react-native";
 import { type Fonts, themeWithFonts } from "./fonts.ts";
+import { contextMenuActions, opensContextMenu, type TriggerAction } from "./menuTrigger.ts";
 import { ColorSchemeOverride } from "./scheme.ts";
 
 export type { Fonts } from "./fonts.ts";
@@ -193,11 +199,38 @@ export const ContentColor = createContext<string | undefined>(undefined);
 export const InText = createContext(false);
 
 /**
+ * The menu that a long press on a button opens, and its name. A Menu in context mode sets it
+ * around its trigger: a Button and an IconButton take no long press of their own from an app.
+ */
+export const MenuLongPress = createContext<{ label: string; open: () => void } | undefined>(
+  undefined,
+);
+
+/**
+ * What a button spreads on its Pressable for the menu a long press opens, if it is the trigger
+ * of one: the long press, and the action that stands in for it under a screen reader.
+ */
+export function useMenuLongPress(): {
+  onLongPress?: () => void;
+  accessibilityActions?: TriggerAction[];
+  onAccessibilityAction?: (event: AccessibilityActionEvent) => void;
+} {
+  const menu = useContext(MenuLongPress);
+  if (!menu) return {};
+  return {
+    onLongPress: menu.open,
+    accessibilityActions: contextMenuActions(menu.label),
+    onAccessibilityAction: (event) => {
+      if (opensContextMenu(event.nativeEvent.actionName)) menu.open();
+    },
+  };
+}
+
+/**
  * Whether the menu or the popover that a button opens is open. A Menu and a Popover set it
  * around their trigger, and the button says so to a screen reader; outside them a button opens
  * nothing and says nothing.
  */
-export const MenuLongPress = createContext<(() => void) | undefined>(undefined);
 export const MenuOpen = createContext<boolean | undefined>(undefined);
 
 export type Control = Theme["size"]["touch"];

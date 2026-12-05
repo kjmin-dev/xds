@@ -83,6 +83,13 @@ struct State {
     own: f32,
     hover: Option<f32>,
 }
+
+/// Whether the pointer is over star `index`, from the value its target would set: only that
+/// star takes the hover color, and the stars before it stay filled as they were.
+fn under_pointer(hover: Option<f32>, index: usize) -> bool {
+    let start = index as f32;
+    hover.is_some_and(|value| value > start && value <= start + 1.)
+}
 impl RenderOnce for Rating {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = theme(cx);
@@ -178,7 +185,7 @@ impl RenderOnce for Rating {
             let half = (display - start - 0.5).abs() < f32::EPSILON;
             let tint = if self.disabled {
                 c.rating_disabled
-            } else if state.read(cx).hover.is_some() {
+            } else if active && under_pointer(state.read(cx).hover, i) {
                 c.rating_hover
             } else {
                 c.rating_filled
@@ -247,5 +254,22 @@ impl RenderOnce for Rating {
             .child(a11y_disabled(row, self.disabled));
         root.style().refine(&self.style);
         root
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::under_pointer;
+
+    #[test]
+    fn only_the_star_under_the_pointer_is_hovered() {
+        // The pointer on the fourth star would set 4, or 3.5 on its first half.
+        for value in [3.5, 4.0] {
+            let hovered: Vec<_> = (0..5)
+                .filter(|&star| under_pointer(Some(value), star))
+                .collect();
+            assert_eq!(hovered, [3], "{value}");
+        }
+        assert!((0..5).all(|star| !under_pointer(None, star)));
     }
 }

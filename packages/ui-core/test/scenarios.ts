@@ -1,12 +1,12 @@
-// What each scenario of the behavior tests draws. The screens are data in the form of the
-// design preview's (@acme/ui-core/preview), so every web library draws the same labels and
-// options with the renderer of its design preview, and runs behavior.ts against them. They
-// follow the design preview of the web apps.
-
 import type { Screen } from "../src/preview/model.ts";
 import { accessibility } from "./scenarios/accessibility.ts";
 import { accordion } from "./scenarios/accordion.ts";
 import { breadcrumb } from "./scenarios/breadcrumb.ts";
+import { checkboxGroup } from "./scenarios/checkbox-group.ts";
+// What each scenario of the behavior tests draws. The screens are data in the form of the
+// design preview's (@acme/ui-core/preview), so every web library draws the same labels and
+// options with the renderer of its design preview, and runs behavior.ts against them. They
+// follow the design preview of the web apps.
 import { comboboxScreen } from "./scenarios/combobox.ts";
 import { controlled } from "./scenarios/controlled.ts";
 import { customVariants } from "./scenarios/custom-variants.ts";
@@ -14,18 +14,22 @@ import { datePicker } from "./scenarios/date-picker.ts";
 import { dateRangePicker } from "./scenarios/date-range-picker.ts";
 import { defaults } from "./scenarios/defaults.ts";
 import { dialog } from "./scenarios/dialog.ts";
+import { drawer } from "./scenarios/drawer.ts";
 import { focus } from "./scenarios/focus.ts";
 import { indeterminate } from "./scenarios/indeterminate.ts";
 import { labels } from "./scenarios/labels.ts";
 import { link } from "./scenarios/link.ts";
 import { menu } from "./scenarios/menu.ts";
+import { numberField } from "./scenarios/number-field.ts";
 import { pagination } from "./scenarios/pagination.ts";
 import { parts } from "./scenarios/parts.ts";
+import { pinInput } from "./scenarios/pin-input.ts";
 import { popover } from "./scenarios/popover.ts";
 import { radioGroup } from "./scenarios/radio-group.ts";
 import { select } from "./scenarios/select.ts";
 import { selection } from "./scenarios/selection.ts";
 import { slider } from "./scenarios/slider.ts";
+import { steps } from "./scenarios/steps.ts";
 import { table } from "./scenarios/table.ts";
 import { tabs } from "./scenarios/tabs.ts";
 import { timePicker } from "./scenarios/time-picker.ts";
@@ -43,6 +47,7 @@ export const SCREENS = {
   accessibility: accessibility(),
   accordion: accordion(),
   breadcrumb: breadcrumb(),
+  "checkbox-group": checkboxGroup(),
   combobox: comboboxScreen(),
   controlled: controlled(),
   "custom-variants": customVariants(),
@@ -50,18 +55,22 @@ export const SCREENS = {
   "date-range-picker": dateRangePicker(),
   defaults: defaults(),
   dialog: dialog(),
+  drawer: drawer(),
   focus: focus(),
   indeterminate: indeterminate(),
   labels: labels(),
   link: link(),
   menu: menu(),
+  "number-field": numberField(),
   pagination: pagination(),
   parts: parts(),
+  "pin-input": pinInput(),
   popover: popover(),
   "radio-group": radioGroup(),
   select: select(),
   selection: selection(),
   slider: slider(),
+  steps: steps(),
   table: table(),
   tabs: tabs(),
   "time-picker": timePicker(),

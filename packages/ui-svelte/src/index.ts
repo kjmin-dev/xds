@@ -38,6 +38,11 @@ export {
 } from "./Button.svelte";
 export { default as Card, type CardProps } from "./Card.svelte";
 export { default as Checkbox, type CheckboxProps } from "./Checkbox.svelte";
+export {
+  default as CheckboxGroup,
+  type CheckboxGroupProps,
+  type CheckboxOption,
+} from "./CheckboxGroup.svelte";
 export { default as Chip, type ChipProps } from "./Chip.svelte";
 export { default as ChipBar, type ChipBarProps } from "./ChipBar.svelte";
 export { default as Combobox, type ComboboxProps } from "./Combobox.svelte";
@@ -51,6 +56,7 @@ export {
 export { type ComponentDefaults, default as Defaults, type DefaultsProps } from "./Defaults.svelte";
 export { default as Dialog, type DialogProps } from "./Dialog.svelte";
 export { default as Divider, type DividerProps } from "./Divider.svelte";
+export { default as Drawer, type DrawerProps } from "./Drawer.svelte";
 export { default as EmptyState, type EmptyStateProps } from "./EmptyState.svelte";
 export { default as Icon, type IconProps } from "./Icon.svelte";
 export { default as IconButton, type IconButtonProps } from "./IconButton.svelte";
@@ -59,7 +65,9 @@ export { default as Link, type LinkProps } from "./Link.svelte";
 export { default as ListRow, type ListRowProps } from "./ListRow.svelte";
 export { default as MediaCard, type MediaCardProps } from "./MediaCard.svelte";
 export { default as Menu, type MenuItem, type MenuProps } from "./Menu.svelte";
+export { default as NumberField, type NumberFieldProps } from "./NumberField.svelte";
 export { default as Pagination, type PaginationProps } from "./Pagination.svelte";
+export { default as PinInput, type PinInputProps } from "./PinInput.svelte";
 export { default as Popover, type PopoverProps } from "./Popover.svelte";
 export { default as ProgressBar, type ProgressBarProps } from "./ProgressBar.svelte";
 export { default as RadioGroup, type RadioGroupProps, type RadioOption } from "./RadioGroup.svelte";
@@ -76,6 +84,7 @@ export {
 export { default as Skeleton, type SkeletonProps } from "./Skeleton.svelte";
 export { default as Slider, type SliderProps } from "./Slider.svelte";
 export { default as Spinner, type SpinnerProps } from "./Spinner.svelte";
+export { default as Steps, type StepsProps, type StepItem, type StepsLayout } from "./Steps.svelte";
 export { default as Switch, type SwitchProps } from "./Switch.svelte";
 export {
   type SortDirection,

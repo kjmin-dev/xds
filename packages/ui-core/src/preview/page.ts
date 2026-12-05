@@ -12,6 +12,7 @@ export type Overlay =
   | "datepicker"
   | "daterange"
   | "tooltip"
+  | "drawer"
   | "dialog"
   | "toast";
 
@@ -32,6 +33,7 @@ export const OVERLAYS: {
     readonly control?: string;
   };
 } = {
+  drawer: { section: undefined, press: undefined },
   menu: { section: "Menu", press: "click" },
   // The first popover's trigger, after the section's menus.
   popover: { section: "Menu", press: "click", control: '[class*="-popover__trigger"]' },

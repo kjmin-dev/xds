@@ -20,6 +20,11 @@ import {
   type ButtonVariantStyle,
   Card,
   Checkbox,
+  CheckboxGroup,
+  NumberField,
+  PinInput,
+  Steps,
+  Drawer,
   Combobox,
   Chip,
   ChipBar,
@@ -196,6 +201,67 @@ export function createCoreViews(
 }
 
 export const CORE_VIEWS: Views<CoreComponent> = {
+  CheckboxGroup: ({ props }) => (
+    <CheckboxGroup
+      label={props.label ?? ""}
+      options={(props.options ?? []).map((item) => ({
+        value: item.value ?? "",
+        label: item.label ?? "",
+        description: item.description,
+        disabled: item.disabled,
+      }))}
+      values={props.values ?? []}
+      onValuesChange={props.setValues}
+      description={props.description}
+      error={fieldError(props)}
+      disabled={props.disabled}
+    />
+  ),
+  NumberField: ({ props }) => (
+    <NumberField
+      label={props.label ?? ""}
+      value={props.value ?? null}
+      onChange={props.setValue}
+      min={props.min}
+      max={props.max}
+      step={props.step}
+      locale={props.locale}
+      description={props.description}
+      error={fieldError(props)}
+      disabled={props.disabled}
+    />
+  ),
+  PinInput: ({ props }) => (
+    <PinInput
+      label={props.label ?? ""}
+      value={props.value ?? ""}
+      onChange={props.setValue}
+      length={props.length}
+      type={props.type}
+      mask={props.mask}
+      otp={props.otp}
+      description={props.description}
+      error={fieldError(props)}
+      disabled={props.disabled}
+    />
+  ),
+  Steps: ({ props }) => (
+    <Steps
+      label={props.label ?? ""}
+      steps={(props.steps ?? []).map((item) => ({
+        value: item.value ?? "",
+        label: item.label ?? "",
+        description: item.description,
+        completed: item.completed,
+        disabled: item.disabled,
+        error: item.error,
+      }))}
+      value={props.value ?? null}
+      onChange={props.setValue}
+      layout={props.layout}
+      completedLabel={props.completedLabel}
+    />
+  ),
   Button: ({ props }) => (
     <Button
       variant={props.variant}
@@ -652,6 +718,23 @@ export const CORE_VIEWS: Views<CoreComponent> = {
 };
 
 export const POINTER_VIEWS: Views<PointerComponent> = {
+  Drawer: ({ props, buildChild }) => (
+    <Drawer
+      title={props.title ?? ""}
+      open={props.open ?? false}
+      side={props.side}
+      description={props.description}
+      dismissible={props.dismissible}
+      closeLabel={props.closeLabel}
+      actions={children(buildChild, props.actions)}
+      onClose={() => {
+        props.setOpen(false);
+        void props.onClose?.();
+      }}
+    >
+      {children(buildChild, props.children)}
+    </Drawer>
+  ),
   Tooltip: ({ props, buildChild }) => (
     <Tooltip label={props.label ?? ""} shortcut={props.shortcut} placement={props.placement}>
       {child(buildChild, props.children)}

@@ -127,6 +127,11 @@ fun DesignPreviewScreen(
                     "buttons" to { ButtonsSection(extraButtonVariants) },
                     "fields" to { TextFieldsSection() },
                     "selection" to { SelectionSection() },
+                    "checkbox-group" to { CheckboxGroupSection() },
+                    "number-field" to { NumberFieldSection() },
+                    "pin-input" to { PinInputSection() },
+                    "steps" to { StepsSection() },
+
                     "controls" to {
                         ControlsSection(
                             selectOpen = open == PreviewOverlay.Select,

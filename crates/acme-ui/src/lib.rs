@@ -11,6 +11,7 @@ mod a11y;
 mod api_contract;
 mod breadcrumb;
 mod button_variants;
+mod checkbox_group;
 mod combobox;
 mod components;
 mod controls;
@@ -18,13 +19,17 @@ mod date_picker;
 mod date_range_picker;
 mod defaults;
 mod direction;
+mod drawer;
 mod labels;
 mod link;
 mod navigation;
+mod number_field;
 mod overlays;
 mod pagination;
+mod pin_input;
 mod popover;
 mod preview;
+mod steps;
 mod table;
 mod theme;
 mod time_picker;
@@ -36,6 +41,8 @@ pub use button_variants::{
     ButtonRadiusRef, ButtonSelectedStateSpec, ButtonShadowRef, ButtonStateSpec, ButtonVariantStyle,
     CustomButtonVariant,
 };
+pub use checkbox_group::CheckboxGroup;
+pub use checkbox_group::CheckboxOption;
 pub use combobox::Combobox;
 pub use components::{
     Badge, BadgeTone, Banner, BannerTone, Button, ButtonVariant, Card, ControlSize, CountBadge,
@@ -53,19 +60,27 @@ pub use date_range_picker::{DateRange, DateRangePicker};
 pub use defaults::{
     AvatarDefaults, AvatarStackDefaults, BadgeDefaults, BannerDefaults, ButtonDefaults, Defaults,
     IconButtonDefaults, IconDefaults, MediaCardDefaults, SkeletonDefaults, SpinnerDefaults,
-    TextDefaults, ThumbnailDefaults, defaults, set_defaults,
+    StepsDefaults, TextDefaults, ThumbnailDefaults, defaults, set_defaults,
 };
 pub use direction::{Direction, DirectionalExt, direction, set_direction};
+pub use drawer::Drawer;
+pub use drawer::DrawerSide;
 pub use labels::{Labels, labels, set_labels};
 pub use link::Link;
 pub use navigation::{Sidebar, SidebarItem, SidebarSection};
+pub use number_field::NumberField;
 pub use overlays::{
     Dialog, Menu, MenuAlign, MenuItem, Select, SelectOption, Toast, Tooltip, TooltipPlacement,
     take_tooltip_description, tooltip,
 };
 pub use pagination::Pagination;
+pub use pin_input::PinInput;
+pub use pin_input::PinInputType;
 pub use popover::{Popover, PopoverPlacement};
 pub use preview::{DesignPreview, PreviewOverlay};
+pub use steps::StepItem;
+pub use steps::Steps;
+pub use steps::StepsLayout;
 pub use table::{SortDirection, Table, TableColumn, TableRow, TableSort};
 pub use theme::{
     TypographyExt, color, contrast, font, init, mode, palette, set_contrast, set_mode,

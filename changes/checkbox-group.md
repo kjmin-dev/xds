@@ -1,0 +1,1 @@
+- **CheckboxGroup** — Grouped independent choices with a legend, description and error on all nine clients; web forms submit selected values in option order.

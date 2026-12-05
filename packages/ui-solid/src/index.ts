@@ -38,6 +38,7 @@ export {
 } from "./Button.tsx";
 export { Card, type CardProps } from "./Card.tsx";
 export { Checkbox, type CheckboxProps } from "./Checkbox.tsx";
+export { CheckboxGroup, type CheckboxGroupProps, type CheckboxOption } from "./CheckboxGroup.tsx";
 export { Chip, type ChipProps } from "./Chip.tsx";
 export { ChipBar, type ChipBarProps } from "./ChipBar.tsx";
 export { Combobox, type ComboboxProps } from "./Combobox.tsx";
@@ -47,6 +48,7 @@ export { type DateRange, DateRangePicker, type DateRangePickerProps } from "./Da
 export { type ComponentDefaults, Defaults, type DefaultsProps } from "./Defaults.tsx";
 export { Dialog, type DialogProps } from "./Dialog.tsx";
 export { Divider, type DividerProps } from "./Divider.tsx";
+export { Drawer, type DrawerProps } from "./Drawer.tsx";
 export { EmptyState, type EmptyStateProps } from "./EmptyState.tsx";
 export { Icon, type IconProps } from "./Icon.tsx";
 export { IconButton, type IconButtonProps } from "./IconButton.tsx";
@@ -55,7 +57,9 @@ export { Link, type LinkProps } from "./Link.tsx";
 export { ListRow, type ListRowProps } from "./ListRow.tsx";
 export { MediaCard, type MediaCardProps } from "./MediaCard.tsx";
 export { Menu, type MenuItem, type MenuProps } from "./Menu.tsx";
+export { NumberField, type NumberFieldProps } from "./NumberField.tsx";
 export { Pagination, type PaginationProps } from "./Pagination.tsx";
+export { PinInput, type PinInputProps } from "./PinInput.tsx";
 export { Popover, type PopoverProps } from "./Popover.tsx";
 export { ProgressBar, type ProgressBarProps } from "./ProgressBar.tsx";
 export { RadioGroup, type RadioGroupProps, type RadioOption } from "./RadioGroup.tsx";
@@ -67,6 +71,7 @@ export { Sidebar, type SidebarItem, type SidebarProps, type SidebarSection } fro
 export { Skeleton, type SkeletonProps } from "./Skeleton.tsx";
 export { Slider, type SliderProps } from "./Slider.tsx";
 export { Spinner, type SpinnerProps } from "./Spinner.tsx";
+export { Steps, type StepsProps, type StepItem, type StepsLayout } from "./Steps.tsx";
 export { Switch, type SwitchProps } from "./Switch.tsx";
 export {
   type SortDirection,

@@ -285,6 +285,10 @@ Every platform exposes the same component names, variants, sizes, and tones.
 | Card | title, description, actions, media, onPress, selected, flush | Separated from the page by a hairline border and subtle shadow. `flush` removes internal padding when the card wraps a list. `media` runs edge to edge at the top. With `onPress` the whole card is one button and takes no other control. A selected card has a thick accent outline |
 | Divider, Spinner | | A spinner is announced to assistive technologies only when given a label |
 | Switch | checked, label, disabled | Used for settings that take effect immediately. Remains clearly visible when off, with a track that holds 3:1 contrast against the page |
+| CheckboxGroup | label, options, values, description, error, disabled | Independent choices under one legend. Reports unique values in option order. Web `defaultValues` supports uncontrolled forms and reset; `name` submits one entry per checked option |
+| NumberField | label, nullable value, min, max, step, locale, onChange, onCommit | Keeps incomplete text while editing. Blur or Enter clamps a number to the bounds; clearing preserves an empty value. Commit events report a new settled value, and decimal steps avoid floating-point tails. Native editors retain system selection and IME |
+| PinInput | label, string value, length, type: numeric or alphanumeric, mask, otp, onComplete | Preserves leading zeroes and accepts whole-code paste. Web cells have localized position labels; native clients use one real editor to retain selection and autofill. Completing a code does not submit or authenticate it. GPUI has no system OTP autofill |
+| Steps | label, steps, nullable value, layout: horizontal or vertical, onChange | The app explicitly supplies completed and invalid states. Navigation requests a destination; the app owns validation and accepts it by changing `value`. Without a handler the ordered list is read-only |
 | Checkbox | checked, indeterminate, label, disabled | Used for selections that are applied later when submitting a form. `indeterminate` shows a dash and reports the box as mixed, for a checkbox over a group of which some are checked; the app clears it when the box is pressed. GPUI has no indeterminate checkbox |
 | SegmentedControl | options, value, full width | The active segment is raised: a hairline border, a faint shadow, and a darker label set it apart from the track |
 | Avatar | name, src. size: sm, md, lg, xl | Displays a picture, or initials while it loads, when it fails, and when there is none. Assistive technologies get the full name either way |
@@ -343,10 +347,11 @@ Flutter exposes the components through `package:acme_ui/acme_ui.dart` with `Acme
 
 The token build checks glass text on both black and white backdrops in each color mode and theme. The foreground needs 4.5:1 contrast and the sheet handle needs 3:1. The opaque fallback uses `color.glass.fallback`. `glass.blur` is the Gaussian standard deviation in logical pixels, and `glass.saturation` multiplies the blurred backdrop's saturation before tinting.
 
-Two components exist only on the pointer-oriented platforms (the web clients and GPUI):
+Three components exist only on the pointer-oriented platforms (the web clients and GPUI):
 
 | Component | Options | Rule |
 | --- | --- | --- |
+| Drawer | open, title, side: start or end, description, dismissible, closeLabel, actions | A modal side panel. Focus stays inside and returns to its opener; Escape closes inner overlays first. Logical edges follow RTL. BottomSheet is the separate touch counterpart |
 | Tooltip | label, shortcut, placement | Shows after `motion.duration.tooltip-delay` of hover and at once on keyboard focus. It describes a control and never holds anything pressable; the control still needs a name of its own. A touch screen has no hover |
 | Sidebar | sections (title, items: value, label, icon, count), value, label, collapsed, header, footer | The top-level places of an app, the pointer counterpart of TabBar. Rows are compact list rows; the current one is selected and its icon filled. Collapsed, it is a rail of icons, each named by a Tooltip |
 

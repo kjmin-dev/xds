@@ -229,6 +229,10 @@ class FieldInput extends w.StatefulWidget {
     this.maxLength,
     this.autofocus = false,
     this.onFocusChanged,
+    this.keyboardType,
+    this.autofillHints,
+    this.obscureText = false,
+    this.autocorrect = true,
   });
   final String value, label;
   final w.ValueChanged<String> onChanged;
@@ -238,6 +242,9 @@ class FieldInput extends w.StatefulWidget {
   final w.ValueChanged<bool>? onFocusChanged;
   final String? placeholder, error, description;
   final bool search, disabled, autofocus;
+  final TextInputType? keyboardType;
+  final Iterable<String>? autofillHints;
+  final bool obscureText, autocorrect;
   final w.Widget? leading, trailing;
   final int rows;
   final int? maxLength;
@@ -343,9 +350,15 @@ class _InputState extends w.State<FieldInput>
             contextMenuBuilder: (ctx, state) => _editMenu(ctx, state, theme),
             minLines: widget.rows,
             maxLines: widget.rows,
-            keyboardType: widget.rows > 1
-                ? TextInputType.multiline
-                : TextInputType.text,
+            keyboardType:
+                widget.keyboardType ??
+                (widget.rows > 1
+                    ? TextInputType.multiline
+                    : TextInputType.text),
+            autofillHints: widget.autofillHints,
+            obscureText: widget.obscureText,
+            autocorrect: widget.autocorrect,
+            enableSuggestions: widget.autocorrect && !widget.obscureText,
             textInputAction: widget.search
                 ? TextInputAction.search
                 : widget.rows > 1

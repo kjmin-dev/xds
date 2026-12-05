@@ -75,6 +75,12 @@ export {
 } from "./button.ts";
 export { CARD_PARTS, type CardBaseProps, cardClass, cardMediaClass } from "./card.ts";
 export {
+  type CheckboxGroupBaseProps,
+  type CheckboxOption,
+  checkboxGroupDescription,
+  checkboxGroupValues,
+} from "./checkbox-group.ts";
+export {
   CHECKBOX_DASH,
   CHECKBOX_MARK,
   type CheckboxBaseProps,
@@ -146,6 +152,7 @@ export {
 } from "./defaults.ts";
 export type { DialogBaseProps } from "./dialog.ts";
 export { dividerClass } from "./divider.ts";
+export type { DrawerBaseProps } from "./drawer.ts";
 export { EMPTY_STATE_PARTS, type EmptyStateBaseProps } from "./empty-state.ts";
 export { leaveEscapeToFields } from "./escape.ts";
 export { captureFocusOrigin, focusWithoutRing, trackPointerFocus } from "./focus.ts";
@@ -183,6 +190,13 @@ export {
   menuItemClass,
   opensOnPress,
 } from "./menu.ts";
+export {
+  type NumberFieldBaseProps,
+  numberFieldAria,
+  numberFieldMachineProps,
+  onNumberFieldFormReset,
+  syncNumberFieldInputs,
+} from "./number-field.ts";
 export { keepListKeys, pageTarget } from "./page-keys.ts";
 export {
   clampPage,
@@ -193,6 +207,17 @@ export {
   paginationEntries,
 } from "./pagination.ts";
 export { classes, rootPart } from "./parts.ts";
+export {
+  deletePinSlot,
+  hasPinHole,
+  onPinInputFormReset,
+  type PinInputBaseProps,
+  pinInputKeyDown,
+  pinInputMachineProps,
+  pinSlots,
+  restoreInvalidPinCharacter,
+  syncPinInputElements,
+} from "./pin-input.ts";
 export { POPOVER_PARTS, type PopoverBaseProps } from "./popover.ts";
 export {
   type ProgressBarBaseProps,
@@ -243,6 +268,13 @@ export {
   sliderValueText,
 } from "./slider.ts";
 export { type SpinnerBaseProps, type SpinnerSize, spinnerClass } from "./spinner.ts";
+export {
+  type StepItem,
+  stepDescribedBy,
+  type StepsBaseProps,
+  type StepsLayout,
+  stepsMachineProps,
+} from "./steps.ts";
 export {
   PEER_FOCUS,
   type SwitchBaseProps,

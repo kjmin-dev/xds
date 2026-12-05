@@ -10,6 +10,7 @@ import 'button.dart' show ButtonVariantStyle, ControlSize;
 import 'cards.dart' show MediaLayout, ThumbnailRatio;
 import 'icon.dart' show IconSize;
 import 'indicators.dart' show SkeletonShape;
+import 'steps.dart' show StepsLayout;
 import 'text.dart' show TextTone, TextVariant;
 
 /// The defaults of an `Avatar`.
@@ -70,6 +71,12 @@ final class MediaCardDefaults {
   final MediaLayout? layout;
 }
 
+@immutable
+final class StepsDefaults {
+  const StepsDefaults({this.layout});
+  final StepsLayout? layout;
+}
+
 /// The defaults of a `Skeleton`.
 @immutable
 final class SkeletonDefaults {
@@ -113,6 +120,7 @@ final class ComponentDefaults {
     this.icon = const IconDefaults(),
     this.iconButton = const IconButtonDefaults(),
     this.mediaCard = const MediaCardDefaults(),
+    this.steps = const StepsDefaults(),
     this.skeleton = const SkeletonDefaults(),
     this.spinner = const SpinnerDefaults(),
     this.text = const TextDefaults(),
@@ -127,6 +135,7 @@ final class ComponentDefaults {
   final IconDefaults icon;
   final IconButtonDefaults iconButton;
   final MediaCardDefaults mediaCard;
+  final StepsDefaults steps;
   final SkeletonDefaults skeleton;
   final SpinnerDefaults spinner;
   final TextDefaults text;
@@ -149,6 +158,7 @@ final class ComponentDefaults {
       variant: inner.iconButton.variant ?? iconButton.variant,
       size: inner.iconButton.size ?? iconButton.size,
     ),
+    steps: StepsDefaults(layout: inner.steps.layout ?? steps.layout),
     mediaCard: MediaCardDefaults(
       layout: inner.mediaCard.layout ?? mediaCard.layout,
     ),
@@ -205,6 +215,7 @@ bool _same(ComponentDefaults a, ComponentDefaults b) =>
     a.iconButton.variant == b.iconButton.variant &&
     a.iconButton.size == b.iconButton.size &&
     a.mediaCard.layout == b.mediaCard.layout &&
+    a.steps.layout == b.steps.layout &&
     a.skeleton.shape == b.skeleton.shape &&
     a.spinner.size == b.spinner.size &&
     a.text.variant == b.text.variant &&

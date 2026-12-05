@@ -63,6 +63,7 @@ export const catalogId = (name: CatalogName) => `${CATALOG_BASE}${CATALOGS[name]
 type PropType =
   | "string"
   | "number"
+  | "nullableNumber"
   | "boolean"
   | "strings"
   | "date"
@@ -118,6 +119,7 @@ export type Component = {
 const TYPES = new Set<PropType>([
   "string",
   "number",
+  "nullableNumber",
   "boolean",
   "strings",
   "date",
@@ -137,6 +139,7 @@ const TYPES = new Set<PropType>([
 const BINDABLE = new Set<PropType>([
   "string",
   "number",
+  "nullableNumber",
   "boolean",
   "strings",
   "date",
@@ -219,6 +222,11 @@ function propSchema(prop: Prop, defs: Set<string>): Schema {
       return ref("DynamicString", description);
     case "number":
       return ref("DynamicNumber", description);
+    case "nullableNumber":
+      return {
+        anyOf: [ref("DynamicNumber"), { type: "null" }],
+        ...(description ? { description } : {}),
+      };
     case "boolean":
       return ref("DynamicBoolean", description);
     case "strings":
@@ -412,6 +420,8 @@ function resolved(prop: Prop, icon: string): string {
       return "string";
     case "number":
       return "number";
+    case "nullableNumber":
+      return "number | null";
     case "boolean":
       return "boolean";
     case "strings":

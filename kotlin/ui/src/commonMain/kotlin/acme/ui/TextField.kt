@@ -231,10 +231,15 @@ internal fun FieldLabel(label: String, enabled: Boolean, modifier: Modifier = Mo
  * nothing when there is none of them.
  */
 @Composable
-internal fun FieldHelp(error: String?, description: String?, counter: String? = null) {
+internal fun FieldHelp(
+    error: String?,
+    description: String?,
+    counter: String? = null,
+    modifier: Modifier = Modifier,
+) {
     if (error == null && description == null && counter == null) return
     // The counter keeps to the end edge, on the line the help or the error starts.
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.s3)) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(Space.s3)) {
         when {
             error != null -> Text(
                 error,

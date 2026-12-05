@@ -1149,6 +1149,8 @@ struct DialogFocus {
 #[derive(IntoElement)]
 pub struct Dialog {
     style: StyleRefinement,
+    drawer_side: Option<crate::drawer::DrawerSide>,
+    close_label: Option<SharedString>,
     id: ElementId,
     title: SharedString,
     description: Option<SharedString>,
@@ -1163,6 +1165,8 @@ impl Dialog {
     pub fn new(id: impl Into<ElementId>, title: impl Into<SharedString>) -> Self {
         Self {
             style: StyleRefinement::default(),
+            drawer_side: None,
+            close_label: None,
             id: id.into(),
             title: title.into(),
             description: None,
@@ -1172,6 +1176,16 @@ impl Dialog {
             body: Vec::new(),
             actions: Vec::new(),
         }
+    }
+
+    pub(crate) fn with_drawer_layout(
+        mut self,
+        side: crate::drawer::DrawerSide,
+        close_label: Option<SharedString>,
+    ) -> Self {
+        self.drawer_side = Some(side);
+        self.close_label = close_label;
+        self
     }
 
     pub const fn open(mut self, open: bool) -> Self {
@@ -1252,8 +1266,17 @@ impl Dialog {
             return closed();
         }
 
-        let margin = px(t.space.s4);
-        let scrolls = self.description.is_some() || !self.body.is_empty();
+        let side = self.drawer_side;
+        let margin = if side.is_some() {
+            Pixels::ZERO
+        } else {
+            px(t.space.s4)
+        };
+        let close_label = self
+            .close_label
+            .unwrap_or_else(|| crate::labels::labels(cx).close);
+        let close_handler = self.on_close.clone();
+        let scrolls = side.is_some() || self.description.is_some() || !self.body.is_empty();
         let scroll = window
             .use_keyed_state((self.id.clone(), "body"), cx, |_, _| ScrollHandle::new())
             .read(cx)
@@ -1268,6 +1291,7 @@ impl Dialog {
                 .flex_col()
                 .min_h_0()
                 .mr(-gutter)
+                .when(side.is_some(), |body| body.flex_1())
                 .child(
                     div()
                         .id((self.id.clone(), "content"))
@@ -1276,6 +1300,7 @@ impl Dialog {
                         .gap(px(t.space.s4))
                         .min_h_0()
                         .pr(gutter)
+                        .when(side.is_some(), |body| body.flex_1())
                         .overflow_y_scroll()
                         .track_scroll(&scroll)
                         .children(self.description.map(|description| {
@@ -1292,6 +1317,16 @@ impl Dialog {
                 )
                 .vertical_scrollbar(&scroll)
         });
+        let close = (side.is_some() && self.dismissible).then(|| {
+            crate::icon_button((self.id.clone(), "close"), tokens::Icon::X, close_label)
+                .variant(crate::ButtonVariant::Ghost)
+                .control_size(ControlSize::Md)
+                .on_click(move |_, window, cx| {
+                    if let Some(handler) = &close_handler {
+                        handler(&(), window, cx);
+                    }
+                })
+        });
         let popup = DialogPopup::new()
             .flex()
             .flex_col()
@@ -1302,7 +1337,8 @@ impl Dialog {
             // The title and the actions stay; what is between them scrolls.
             .max_h((window.viewport_size().height - margin * 2.0).max(Pixels::ZERO))
             .p(px(t.space.s6))
-            .rounded(px(t.radius.lg))
+            .rounded(px(if side.is_some() { 0.0 } else { t.radius.lg }))
+            .when(side.is_some(), |popup| popup.h_full())
             .border(px(t.border.width_thin))
             .border_color(color(c.dialog_border))
             .bg(color(c.dialog_background))
@@ -1313,15 +1349,25 @@ impl Dialog {
                     .flex_none()
                     .typography(t.typography.title)
                     .text_color(color(c.dialog_title))
+                    .when(side.is_some(), |title| {
+                        title
+                            .flex()
+                            .flex_row_in(dir)
+                            .items_center()
+                            .justify_between()
+                            .gap(px(t.space.s2))
+                    })
                     .child(
                         div()
                             .id((self.id.clone(), "title"))
+                            .when(side.is_some(), |title| title.flex_1().min_w_0())
                             .role(Role::Heading)
                             .aria_level(2)
                             .aria_label(self.title.clone())
                             .aria_value(self.title.clone())
                             .child(self.title.clone()),
-                    ),
+                    )
+                    .children(close),
             )
             .children(body)
             .when(!self.actions.is_empty(), |popup| {
@@ -1367,6 +1413,15 @@ impl Dialog {
             })
             // Never closer than this to an edge of the window.
             .p(margin)
+            .when_some(side, |host, side| {
+                host.flex_row_in(dir).items_stretch().map(|host| {
+                    if side == crate::drawer::DrawerSide::Start {
+                        host.justify_start()
+                    } else {
+                        host.justify_end()
+                    }
+                })
+            })
             .backdrop(scrim)
             .popup(popup)
             .into_any_element()

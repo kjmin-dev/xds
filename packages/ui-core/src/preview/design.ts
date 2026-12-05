@@ -1,28 +1,32 @@
-// The design preview of every web app, at `/design`: every token group and every component in
-// every variant and state. The mobile app has the same screen at `/design`, and the desktop app
-// opens it with `acme --design`.
-
 import type { CustomButtonVariant } from "../button.ts";
 import { type DesignState, el, screen, ui } from "./kit.ts";
 import type { Child, Screen } from "./model.ts";
 import { anchor, openOnLoad, type Overlay, OVERLAYS, overlayParam, scrollToHash } from "./page.ts";
 import { accordion } from "./sections/accordion.ts";
+// The design preview of every web app, at `/design`: every token group and every component in
+// every variant and state. The mobile app has the same screen at `/design`, and the desktop app
+// opens it with `acme --design`.
 import { badges } from "./sections/badges.ts";
 import { banners } from "./sections/banners.ts";
 import { buttons } from "./sections/buttons.ts";
 import { card } from "./sections/card.ts";
+import { checkboxGroup } from "./sections/checkbox-group.ts";
 import { chips } from "./sections/chips.ts";
 import { controls } from "./sections/controls.ts";
 import { dialog } from "./sections/dialog.ts";
+import { drawer } from "./sections/drawer.ts";
 import { emptyState } from "./sections/empty-state.ts";
 import { links } from "./sections/links.ts";
 import { list } from "./sections/list.ts";
 import { media } from "./sections/media.ts";
 import { menu } from "./sections/menu.ts";
 import { navigation } from "./sections/navigation.ts";
+import { numberField } from "./sections/number-field.ts";
+import { pinInput } from "./sections/pin-input.ts";
 import { selection } from "./sections/selection.ts";
 import { sidebar } from "./sections/sidebar.ts";
 import { skeleton } from "./sections/skeleton.ts";
+import { steps } from "./sections/steps.ts";
 import { tabs } from "./sections/tabs.ts";
 import { textFields } from "./sections/text-fields.ts";
 import { toast } from "./sections/toast.ts";
@@ -44,6 +48,12 @@ const sections = [
   ["Text fields", textFields],
   ["Selection", selection],
   ["Controls", controls],
+  ["CheckboxGroup", checkboxGroup],
+  ["NumberField", numberField],
+  ["PinInput", pinInput],
+  ["Steps", steps],
+  ["Drawer", drawer],
+
   ["Chips", chips],
   ["Tabs", tabs],
   ["Navigation", navigation],
@@ -88,15 +98,18 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     archived: 0,
     asking: false,
     bio: "Writes programs for machines that do not exist yet.",
+    checkboxValues: ["email"],
     chosen: "Nothing chosen yet.",
     city: "lisbon",
     confirming: open === "dialog",
     copyName: "Weekly report, my copy",
     country: undefined,
+    currentStep: "delivery",
     deleted: open === "toast",
     delivery: "standard",
     density: "comfortable",
     dismissed: false,
+    drawerOpen: open === "drawer",
     dueDate: "2026-03-10",
     email: "",
     fileSort: { column: "modified", direction: "descending" },
@@ -109,9 +122,11 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     notes:
       "Ship the weekly report on Monday.\nAsk Grace about the numbers for March.\nBook the room.\nSend the agenda.",
     notifications: true,
+    numberValue: 2,
     opened: "Nothing opened yet.",
     page: "overview",
     picked: true,
+    pinCode: "",
     pinned: true,
     place: "messages",
     plan: "team",

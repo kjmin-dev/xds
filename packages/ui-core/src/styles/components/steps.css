@@ -1,0 +1,81 @@
+@layer components {
+  .acme-steps {
+    display: flex;
+    gap: var(--acme-space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--acme-color-text-primary);
+  }
+  .acme-steps[data-layout="horizontal"] {
+    flex-wrap: wrap;
+  }
+  .acme-steps[data-layout="vertical"] {
+    flex-direction: column;
+  }
+  .acme-steps__item {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--acme-space-2);
+    flex: 0 1 auto;
+    max-inline-size: 100%;
+  }
+  .acme-steps__indicator {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: var(--acme-size-control-md);
+    height: var(--acme-size-control-md);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-strong);
+    border-radius: var(--acme-radius-full);
+    font-size: var(--acme-typography-body-size);
+  }
+  .acme-steps__item[data-current] .acme-steps__indicator {
+    border-width: var(--acme-border-width-thick);
+    border-color: var(--acme-color-border-focus);
+    font-weight: var(--acme-typography-label-weight);
+  }
+  .acme-steps__item[data-invalid] .acme-steps__indicator {
+    border-color: var(--acme-color-status-danger);
+    background: var(--acme-color-status-danger-subtle);
+    color: var(--acme-color-status-danger);
+    font-weight: var(--acme-typography-label-weight);
+  }
+  .acme-steps__words {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-1);
+  }
+  .acme-steps__label,
+  .acme-steps__trigger {
+    color: var(--acme-color-text-primary);
+    font-size: var(--acme-typography-label-size);
+    line-height: var(--acme-typography-label-line-height);
+    font-weight: var(--acme-typography-label-weight);
+    text-align: start;
+  }
+  .acme-steps__trigger {
+    min-height: var(--acme-size-target-min);
+    cursor: pointer;
+    border-radius: var(--acme-radius-sm);
+  }
+  .acme-steps__trigger:disabled {
+    cursor: default;
+    color: var(--acme-color-text-disabled);
+  }
+  .acme-steps__trigger:focus-visible {
+    outline: var(--acme-focus-width) solid var(--acme-color-border-focus);
+    outline-offset: var(--acme-focus-offset);
+  }
+  .acme-steps__description,
+  .acme-steps__status,
+  .acme-steps__error {
+    color: var(--acme-color-text-secondary);
+    font-size: var(--acme-typography-detail-size);
+    line-height: var(--acme-typography-detail-line-height);
+  }
+  .acme-steps__error {
+    color: var(--acme-color-status-danger);
+  }
+}

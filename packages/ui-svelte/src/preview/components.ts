@@ -2,6 +2,7 @@ import type { ComponentName, Components, Lacking } from "@acme/ui-core/preview";
 import type { Component, Snippet } from "svelte";
 import {
   // keep-sorted start
+
   Accordion,
   Avatar,
   AvatarStack,
@@ -11,6 +12,7 @@ import {
   Button,
   Card,
   Checkbox,
+  CheckboxGroup,
   Chip,
   ChipBar,
   Combobox,
@@ -20,6 +22,7 @@ import {
   Defaults,
   Dialog,
   Divider,
+  Drawer,
   EmptyState,
   Icon,
   IconButton,
@@ -28,7 +31,9 @@ import {
   ListRow,
   MediaCard,
   Menu,
+  NumberField,
   Pagination,
+  PinInput,
   Popover,
   ProgressBar,
   RadioGroup,
@@ -40,6 +45,7 @@ import {
   Skeleton,
   Slider,
   Spinner,
+  Steps,
   Switch,
   Table,
   Tabs,
@@ -62,6 +68,7 @@ type ComponentTable = { readonly [N in ComponentName]: Component<Components<Snip
  */
 const components = {
   // keep-sorted start
+
   Accordion,
   Avatar,
   AvatarStack,
@@ -71,6 +78,7 @@ const components = {
   Button,
   Card,
   Checkbox,
+  CheckboxGroup,
   Chip,
   ChipBar,
   Combobox,
@@ -80,6 +88,7 @@ const components = {
   Defaults,
   Dialog,
   Divider,
+  Drawer,
   EmptyState,
   Icon,
   IconButton,
@@ -88,7 +97,9 @@ const components = {
   ListRow,
   MediaCard,
   Menu,
+  NumberField,
   Pagination,
+  PinInput,
   Popover,
   ProgressBar,
   RadioGroup,
@@ -100,6 +111,7 @@ const components = {
   Skeleton,
   Slider,
   Spinner,
+  Steps,
   Switch,
   Table,
   Tabs,

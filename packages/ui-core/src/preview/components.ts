@@ -1,18 +1,18 @@
+import type { AccordionBaseProps, AccordionItemBase } from "../accordion.ts";
+import type { AvatarStackBaseProps } from "../avatar-stack.ts";
+import type { AvatarBaseProps } from "../avatar.ts";
+import type { BadgeBaseProps } from "../badge.ts";
+import type { BannerBaseProps } from "../banner.ts";
 // The props of every web component as a screen passes them, whatever the framework: the
 // shared props of ui-core, and the slots and callbacks each library adds to them. `N` is what
 // the framework draws, such as React's ReactNode or Solid's Element. A preview names a
 // component by its key here, and a renderer proves that its library takes these props. `N`
 // appears only as a prop of the component itself, never inside a list item or an object: see
 // model.ts.
-
-import type { AccordionBaseProps, AccordionItemBase } from "../accordion.ts";
-import type { AvatarStackBaseProps } from "../avatar-stack.ts";
-import type { AvatarBaseProps } from "../avatar.ts";
-import type { BadgeBaseProps } from "../badge.ts";
-import type { BannerBaseProps } from "../banner.ts";
 import type { BreadcrumbBaseProps } from "../breadcrumb.ts";
 import type { ButtonBaseProps, IconButtonBaseProps } from "../button.ts";
 import type { CardBaseProps } from "../card.ts";
+import type { CheckboxGroupBaseProps } from "../checkbox-group.ts";
 import type { CheckboxBaseProps } from "../checkbox.ts";
 import type { ChipBarBaseProps } from "../chip-bar.ts";
 import type { ChipBaseProps } from "../chip.ts";
@@ -22,6 +22,7 @@ import type { DatePickerBaseProps, IsoDate } from "../date-picker.ts";
 import type { DateRange, DateRangePickerBaseProps } from "../date-range-picker.ts";
 import type { ComponentDefaults } from "../defaults.ts";
 import type { DialogBaseProps } from "../dialog.ts";
+import type { DrawerBaseProps } from "../drawer.ts";
 import type { EmptyStateBaseProps } from "../empty-state.ts";
 import type { IconBaseProps } from "../icon.ts";
 import type { ComponentLabels } from "../labels.ts";
@@ -29,7 +30,9 @@ import type { LinkBaseProps } from "../link.ts";
 import type { ListRowBaseProps } from "../list-row.ts";
 import type { MediaCardBaseProps } from "../media-card.ts";
 import type { MenuBaseProps } from "../menu.ts";
+import type { NumberFieldBaseProps } from "../number-field.ts";
 import type { PaginationBaseProps } from "../pagination.ts";
+import type { PinInputBaseProps } from "../pin-input.ts";
 import type { PopoverBaseProps } from "../popover.ts";
 import type { ProgressBarBaseProps } from "../progress-bar.ts";
 import type { RadioGroupBaseProps } from "../radio-group.ts";
@@ -41,6 +44,7 @@ import type { SidebarBaseProps } from "../sidebar.ts";
 import type { SkeletonBaseProps } from "../skeleton.ts";
 import type { SliderBaseProps } from "../slider.ts";
 import type { SpinnerBaseProps } from "../spinner.ts";
+import type { StepsBaseProps } from "../steps.ts";
 import type { SwitchBaseProps } from "../switch.ts";
 import type { TableBaseProps, TableSort } from "../table.ts";
 import type { TabsBaseProps } from "../tabs.ts";
@@ -82,6 +86,7 @@ interface Own<N> {
     children?: N;
   };
   Checkbox: CheckboxBaseProps & Focus & { onChange?: (checked: boolean) => void };
+  CheckboxGroup: CheckboxGroupBaseProps & { onValuesChange?: (values: string[]) => void };
   Chip: ChipBaseProps & { onPress?: () => void };
   ChipBar: ChipBarBaseProps & { children: N };
   Combobox: ComboboxBaseProps & { onChange?: (value: string) => void };
@@ -90,6 +95,7 @@ interface Own<N> {
   DateRangePicker: DateRangePickerBaseProps & { onChange: (value: DateRange) => void };
   Dialog: DialogBaseProps & { onClose: () => void; actions?: N; children?: N };
   Divider: Record<never, never>;
+  Drawer: DrawerBaseProps & { onClose: () => void; actions?: N; children?: N };
   EmptyState: EmptyStateBaseProps & { action?: N };
   Icon: IconBaseProps & { class?: string };
   IconButton: IconButtonBaseProps & Focus & { onPress?: () => void };
@@ -97,7 +103,15 @@ interface Own<N> {
   ListRow: ListRowBaseProps & { leading?: N; trailing?: N; onPress?: () => void };
   MediaCard: MediaCardBaseProps & { leading?: N; action?: N; onPress?: () => void };
   Menu: MenuBaseProps & { trigger: N };
+  NumberField: NumberFieldBaseProps & {
+    onChange?: (value: number | null) => void;
+    onCommit?: (value: number | null) => void;
+  };
   Pagination: PaginationBaseProps & { onChange?: (value: number) => void };
+  PinInput: PinInputBaseProps & {
+    onChange?: (value: string) => void;
+    onComplete?: (value: string) => void;
+  };
   Popover: PopoverBaseProps & { trigger: N; onOpenChange?: (open: boolean) => void; children?: N };
   ProgressBar: ProgressBarBaseProps;
   RadioGroup: RadioGroupBaseProps & { onChange?: (value: string) => void };
@@ -116,6 +130,7 @@ interface Own<N> {
   Skeleton: SkeletonBaseProps;
   Slider: SliderBaseProps & { onChange?: (value: number) => void };
   Spinner: SpinnerBaseProps;
+  Steps: StepsBaseProps & { onChange?: (value: string) => void };
   Switch: SwitchBaseProps & Focus & { onChange?: (checked: boolean) => void };
   Table: TableBaseProps & { onSortChange?: (sort: TableSort) => void };
   Tabs: TabsBaseProps<string> & { onChange?: (value: string) => void };
@@ -182,6 +197,7 @@ export const NODE_PROPS = {
   // keep-sorted start
   Card: ["actions", "media"],
   Dialog: ["actions"],
+  Drawer: ["actions"],
   EmptyState: ["action"],
   ListRow: ["leading", "trailing"],
   MediaCard: ["leading", "action"],

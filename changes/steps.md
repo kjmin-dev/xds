@@ -1,0 +1,1 @@
+- **Steps** — Horizontal and vertical flow indicators with explicit completion, per-step errors and app-controlled navigation on all nine clients.

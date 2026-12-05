@@ -23,6 +23,7 @@ import {
 } from "react";
 import {
   // keep-sorted start
+
   Accordion,
   Avatar,
   AvatarStack,
@@ -32,6 +33,7 @@ import {
   Button,
   Card,
   Checkbox,
+  CheckboxGroup,
   Chip,
   ChipBar,
   Combobox,
@@ -41,6 +43,7 @@ import {
   Defaults,
   Dialog,
   Divider,
+  Drawer,
   EmptyState,
   Icon,
   IconButton,
@@ -49,7 +52,9 @@ import {
   ListRow,
   MediaCard,
   Menu,
+  NumberField,
   Pagination,
+  PinInput,
   Popover,
   ProgressBar,
   RadioGroup,
@@ -61,6 +66,7 @@ import {
   Skeleton,
   Slider,
   Spinner,
+  Steps,
   Switch,
   Table,
   Tabs,
@@ -88,6 +94,7 @@ type Given<N extends ComponentName> = Omit<Components<ReactNode>[N], "class"> &
 // that the app's own screens load too.
 const COMPONENTS = {
   // keep-sorted start
+
   Accordion,
   Avatar,
   AvatarStack,
@@ -97,6 +104,7 @@ const COMPONENTS = {
   Button,
   Card,
   Checkbox,
+  CheckboxGroup,
   Chip,
   ChipBar,
   Combobox,
@@ -106,6 +114,7 @@ const COMPONENTS = {
   Defaults,
   Dialog,
   Divider,
+  Drawer,
   EmptyState,
   Icon,
   IconButton,
@@ -114,7 +123,9 @@ const COMPONENTS = {
   ListRow,
   MediaCard,
   Menu,
+  NumberField,
   Pagination,
+  PinInput,
   Popover,
   ProgressBar,
   RadioGroup,
@@ -126,6 +137,7 @@ const COMPONENTS = {
   Skeleton,
   Slider,
   Spinner,
+  Steps,
   Switch,
   Table,
   Tabs,

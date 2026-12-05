@@ -1,18 +1,3 @@
-// The design preview: every token and every component in every variant and state. The home
-// screen links here; the web app has the same page at `/design`, and the desktop app opens it
-// with `acme --design`.
-//
-// `/design?section=navigation` starts at the section with that key, and `/design?from=3` at the
-// third section, for taking screenshots from a script, which can neither scroll nor tap. For the
-// same reason `/design?sheet=1` opens the bottom sheet, `?menu=1` the menu, `?popover=1` the
-// first popover, `?select=1` the select's list, `?datepicker=1` the calendar of the first date
-// picker, `?daterange=1` the calendar of the first date range picker, `?dialog=1` the dialog and
-// `?toast=1` the toast, which then stays.
-//
-// Each section is a component of its own in src/design (not here: Expo Router makes a route of
-// every file in app/), with its own state and fixtures. This screen keeps what the address
-// decides, the overlays any section can open, and the order of the sections.
-
 import {
   // keep-sorted start case=no ignore_prefixes=type
   AcmeTheme,
@@ -31,12 +16,27 @@ import {
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
+// The design preview: every token and every component in every variant and state. The home
+// screen links here; the web app has the same page at `/design`, and the desktop app opens it
+// with `acme --design`.
+//
+// `/design?section=navigation` starts at the section with that key, and `/design?from=3` at the
+// third section, for taking screenshots from a script, which can neither scroll nor tap. For the
+// same reason `/design?sheet=1` opens the bottom sheet, `?menu=1` the menu, `?popover=1` the
+// first popover, `?select=1` the select's list, `?datepicker=1` the calendar of the first date
+// picker, `?daterange=1` the calendar of the first date range picker, `?dialog=1` the dialog and
+// `?toast=1` the toast, which then stays.
+//
+// Each section is a component of its own in src/design (not here: Expo Router makes a route of
+// every file in app/), with its own state and fixtures. This screen keeps what the address
+// decides, the overlays any section can open, and the order of the sections.
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AccordionSection } from "../src/design/AccordionSection.tsx";
 import { BadgesSection } from "../src/design/BadgesSection.tsx";
 import { BannersSection } from "../src/design/BannersSection.tsx";
 import { ButtonsSection } from "../src/design/ButtonsSection.tsx";
 import { CardSection } from "../src/design/CardSection.tsx";
+import { CheckboxGroupSection } from "../src/design/CheckboxGroupSection.tsx";
 import { ChipsSection } from "../src/design/ChipsSection.tsx";
 import { ColorsSection } from "../src/design/ColorsSection.tsx";
 import { ControlsSection } from "../src/design/ControlsSection.tsx";
@@ -49,9 +49,12 @@ import { ListSection } from "../src/design/ListSection.tsx";
 import { MediaSection } from "../src/design/MediaSection.tsx";
 import { MenuSection } from "../src/design/MenuSection.tsx";
 import { NavigationSection } from "../src/design/NavigationSection.tsx";
+import { NumberFieldSection } from "../src/design/NumberFieldSection.tsx";
+import { PinInputSection } from "../src/design/PinInputSection.tsx";
 import { SelectionSection } from "../src/design/SelectionSection.tsx";
 import { SizesSection } from "../src/design/SizesSection.tsx";
 import { SkeletonSection } from "../src/design/SkeletonSection.tsx";
+import { StepsSection } from "../src/design/StepsSection.tsx";
 import { TabsSection } from "../src/design/TabsSection.tsx";
 import { TextSection } from "../src/design/TextSection.tsx";
 import { ToastSection } from "../src/design/ToastSection.tsx";
@@ -98,6 +101,11 @@ function Design() {
 
   const sections = [
     <ColorsSection key="colors" />,
+    <CheckboxGroupSection key="checkbox-group" />,
+    <NumberFieldSection key="number-field" />,
+    <PinInputSection key="pin-input" />,
+    <StepsSection key="steps" />,
+
     <TextSection key="text" />,
     <SizesSection key="sizes" />,
     <IconsSection key="icons" />,

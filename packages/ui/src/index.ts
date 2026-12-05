@@ -14,7 +14,24 @@ export { AvatarStack, type AvatarStackProps } from "./AvatarStack.tsx";
 export { Badge, type BadgeProps, type BadgeTone } from "./Badge.tsx";
 export { Banner, type BannerProps, type BannerTone } from "./Banner.tsx";
 export { Breadcrumb, type BreadcrumbItem, type BreadcrumbProps } from "./Breadcrumb.tsx";
-export { Button, type ButtonProps, type ButtonVariant, type ControlSize } from "./Button.tsx";
+export {
+  Button,
+  type ButtonAppearanceSpec,
+  type ButtonBorderWidthRef,
+  type ButtonColorRef,
+  type ButtonDisabledStateSpec,
+  type ButtonProps,
+  type ButtonRadiusRef,
+  type ButtonSelectedStateSpec,
+  type ButtonShadowRef,
+  type ButtonStateSpec,
+  type ButtonVariant,
+  type ButtonVariantStyle,
+  type ControlSize,
+  type CustomButtonVariant,
+  defineButtonVariant,
+  isCustomButtonVariant,
+} from "./Button.tsx";
 export { Card, type CardProps } from "./Card.tsx";
 export { Checkbox, type CheckboxProps } from "./Checkbox.tsx";
 export { Chip, type ChipProps } from "./Chip.tsx";

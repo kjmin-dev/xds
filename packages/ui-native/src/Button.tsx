@@ -9,6 +9,12 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
+import {
+  type ButtonShadowRef,
+  type ButtonVariant,
+  type ButtonVariantStyle,
+  resolveButtonAppearance,
+} from "./button-variants.ts";
 import { useDefaults } from "./defaults.ts";
 import { Icon, type IconName, type IconSize } from "./Icon.tsx";
 import { useSpring } from "./motion.ts";
@@ -19,11 +25,27 @@ import {
   MenuOpen,
   themed,
   useColors,
+  useContrast,
   useControl,
+  useScheme,
   useTheme,
 } from "./theme.ts";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+export {
+  type ButtonAppearanceSpec,
+  type ButtonBorderWidthRef,
+  type ButtonColorRef,
+  type ButtonDisabledStateSpec,
+  type ButtonRadiusRef,
+  type ButtonSelectedStateSpec,
+  type ButtonShadowRef,
+  type ButtonStateSpec,
+  type ButtonVariant,
+  type ButtonVariantStyle,
+  type CustomButtonVariant,
+  defineButtonVariant,
+  isCustomButtonVariant,
+} from "./button-variants.ts";
 
 type Look = { background: string; pressed: string; text: string };
 
@@ -63,8 +85,9 @@ export type ButtonProps = {
   /**
    * `primary` is the one action a screen is for; use it once per screen. `secondary` is any
    * other action, `ghost` an action that should stay out of the way, `danger` one that destroys.
+   * Also accepts a typed `CustomButtonVariant` exported by `xds export-variants`.
    */
-  variant?: ButtonVariant;
+  variant?: ButtonVariantStyle;
   size?: ControlSize;
   disabled?: boolean;
   /**
@@ -122,47 +145,63 @@ export function Button({
   const size = givenSize ?? defaults.size ?? "md";
 
   const styles = useStyles();
-  const { border, motion, space, typography } = useTheme();
+  const theme = useTheme();
+  const { border, motion, space, typography } = theme;
   const control = useControl();
   const colors = useColors();
+  const scheme = useScheme();
+  const contrast = useContrast();
   const menuOpen = useContext(MenuOpen);
-  // Only the quiet variants have a look of their own for "on": a filled button already is one.
-  const on = selected === true && !disabled && (variant === "secondary" || variant === "ghost");
-  const { background, pressed, text } = on
-    ? {
-        background: colors.buttonSelectedBackground,
-        pressed: colors.buttonSelectedBackgroundPressed,
-        text: colors.buttonSelectedText,
-      }
-    : look(colors, variant);
   // A press shrinks the button a little, on a spring: feedback that does not depend on color.
   const [held, setHeld] = useState(false);
   const scale = useSpring(held ? motion.pressScale : 1, motion.spring.fast);
   const height = controlHeight(control, size);
   // A small button still reacts to a press anywhere in the minimum target around it.
   const slop = Math.max(0, (control.targetMin - height) / 2);
-  const labelColor = disabled ? colors.buttonDisabledText : text;
-  const fill = disabled
-    ? variant === "ghost"
-      ? "transparent"
-      : colors.buttonDisabledBackground
-    : background;
-  // Outlined when on, so the state does not rest on the tint alone; a secondary button is
-  // outlined anyway, so it sits quietly beside a primary one.
-  const outline = disabled
-    ? undefined
-    : on
-      ? colors.buttonSelectedBorder
-      : variant === "secondary"
-        ? colors.buttonSecondaryBorder
-        : undefined;
-  // A ghost button has no outline until it is on. The padding gives up the room the outline
-  // takes, so the button is as wide on as off.
-  const sidePadding = { sm: space[3], md: space[4], lg: space[6] }[size];
-  const padding = sidePadding - (outline && variant === "ghost" ? border.width.thin : 0);
 
-  // Filled buttons carry the same trace of shadow as the outlined one, so none looks flatter.
-  const raised = variant !== "ghost" && !disabled;
+  const resolved = resolveButtonAppearance(
+    variant,
+    "secondary",
+    colors,
+    theme,
+    scheme,
+    contrast,
+    control.buttonRadius,
+    height,
+  );
+  const selectedSpec = resolved.selected;
+  const on = selected === true && !disabled && selectedSpec !== null;
+  const fillIcon = on && selectedSpec.fillIcon;
+
+  const baseBackground = on ? selectedSpec.background : resolved.background;
+  const pressedBackground = on ? selectedSpec.pressedBackground : resolved.pressedBackground;
+  const baseForeground = on ? selectedSpec.foreground : resolved.foreground;
+  const labelColor = disabled ? resolved.disabledForeground : baseForeground;
+  const fill = disabled ? resolved.disabledBackground : baseBackground;
+
+  const outline = disabled
+    ? resolved.disabledBorderColor
+    : on
+      ? selectedSpec.borderColor
+      : resolved.borderColor;
+  const outlineWidth =
+    outline === undefined ? 0 : resolved.borderWidth > 0 ? resolved.borderWidth : border.width.thin;
+
+  // A variant with no rest outline gives up padding when selected so its width does not jump.
+  const sidePadding = { sm: space[3], md: space[4], lg: space[6] }[size];
+  const padding =
+    sidePadding -
+    (outline !== undefined && resolved.reserveBorderWhenSelectable ? outlineWidth : 0);
+
+  const shadowRef: ButtonShadowRef = disabled ? "none" : on ? selectedSpec.shadow : resolved.shadow;
+  const shadowStyle =
+    shadowRef === "subtle"
+      ? styles.shadowSubtle
+      : shadowRef === "raised"
+        ? styles.shadowRaised
+        : shadowRef === "overlay"
+          ? styles.shadowOverlay
+          : undefined;
 
   return (
     <Animated.View style={[fullWidth && styles.fullWidth, style, { transform: [{ scale }] }]}>
@@ -184,12 +223,11 @@ export function Button({
             height,
             minWidth: Math.max(height, control.targetMin),
             paddingHorizontal: padding,
-            // A capsule where fingers are used. React Native wants half the height, not "full".
-            borderRadius: Math.min(control.buttonRadius, height / 2),
-            backgroundColor: state.pressed ? pressed : fill,
+            borderRadius: resolved.radius,
+            backgroundColor: state.pressed ? pressedBackground : fill,
           },
-          raised && styles.raised,
-          outline && { borderWidth: border.width.thin, borderColor: outline },
+          shadowStyle,
+          outline !== undefined && { borderWidth: outlineWidth, borderColor: outline },
         ]}
       >
         {loading ? (
@@ -205,7 +243,9 @@ export function Button({
             <ActivityIndicator size="small" color={labelColor} />
           )
         ) : (
-          iconStart && <Icon name={iconStart} size={ICON[size]} color={labelColor} filled={on} />
+          iconStart && (
+            <Icon name={iconStart} size={ICON[size]} color={labelColor} filled={fillIcon} />
+          )
         )}
         {label !== undefined && (
           <Text
@@ -235,11 +275,23 @@ const useStyles = themed(({ shadow, space }) =>
     spinner: {
       alignItems: "center",
     },
-    raised: {
+    shadowSubtle: {
       // The token color carries the alpha.
       shadowColor: shadow.subtle.color,
       shadowOffset: { width: shadow.subtle.offsetX, height: shadow.subtle.offsetY },
       shadowRadius: shadow.subtle.blur,
+      shadowOpacity: 1,
+    },
+    shadowRaised: {
+      shadowColor: shadow.raised.color,
+      shadowOffset: { width: shadow.raised.offsetX, height: shadow.raised.offsetY },
+      shadowRadius: shadow.raised.blur,
+      shadowOpacity: 1,
+    },
+    shadowOverlay: {
+      shadowColor: shadow.overlay.color,
+      shadowOffset: { width: shadow.overlay.offsetX, height: shadow.overlay.offsetY },
+      shadowRadius: shadow.overlay.blur,
       shadowOpacity: 1,
     },
     fullWidth: { alignSelf: "stretch" },

@@ -24,7 +24,7 @@ export { createPicture } from "./picture.svelte.ts";
 export { createPresence } from "./presence.svelte.ts";
 export type { RootProps } from "./root.ts";
 export { provideTrigger, resetTrigger, type TriggerProps, withTrigger } from "./trigger.svelte.ts";
-export { type IconName, icons, motion, space } from "@acme/tokens";
+export { type ColorName, type IconName, icons, motion, space } from "@acme/tokens";
 export {
   AVATAR_SIZE,
   type AvatarSize,

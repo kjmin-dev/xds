@@ -1,13 +1,36 @@
-import { BUTTON_ICON, type ButtonBaseProps, buttonClass, classes, isHeld } from "@acme/ui-core";
+import {
+  BUTTON_ICON,
+  type ButtonBaseProps,
+  buttonClass,
+  buttonStyle,
+  buttonVariantAttributes,
+  classes,
+  isHeld,
+} from "@acme/ui-core";
 import type { JSX } from "@solidjs/web";
 import { children, createMemo, type Element, Show } from "solid-js";
 import { useDefaults } from "./Defaults.tsx";
 import { Icon } from "./Icon.tsx";
-import { type RootProps, rootAttributes } from "./root.ts";
+import { layStyle, type RootProps, rootAttributes } from "./root.ts";
 import { Spinner } from "./Spinner.tsx";
 import { withTrigger } from "./trigger.ts";
 
-export type { ButtonVariant, ControlSize } from "@acme/ui-core";
+export {
+  type ButtonAppearanceSpec,
+  type ButtonBorderWidthRef,
+  type ButtonColorRef,
+  type ButtonDisabledStateSpec,
+  type ButtonRadiusRef,
+  type ButtonSelectedStateSpec,
+  type ButtonShadowRef,
+  type ButtonStateSpec,
+  type ButtonVariant,
+  type ButtonVariantStyle,
+  type ControlSize,
+  type CustomButtonVariant,
+  defineButtonVariant,
+  isCustomButtonVariant,
+} from "@acme/ui-core";
 
 export type ButtonProps = ButtonBaseProps &
   RootProps & {
@@ -35,6 +58,7 @@ export function Button(props: ButtonProps) {
     isHeld({ variant: variant(), selected: props.selected, disabled: props.disabled });
   const attributes = withTrigger(
     createMemo((): JSX.ButtonHTMLAttributes<HTMLButtonElement> => ({
+      ...buttonVariantAttributes(variant()),
       type: props.type ?? "button",
       // Its root part, `acme-button`, is in the recipe.
       class: classes(
@@ -47,7 +71,7 @@ export function Button(props: ButtonProps) {
         }),
         props.class,
       ),
-      style: props.style,
+      style: layStyle(buttonStyle(variant()) as JSX.CSSProperties | undefined, props.style),
       disabled: props.disabled,
       // Loading keeps the button focusable, so focus is not lost while it waits.
       "aria-disabled": props.loading ? "true" : undefined,

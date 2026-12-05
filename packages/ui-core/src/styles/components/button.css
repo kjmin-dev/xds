@@ -128,11 +128,52 @@
     box-shadow: var(--acme-shadow-subtle);
   }
 
+  /* Project-defined custom variants bind `--button-rest-*` / `--button-selected-*` /
+     `--button-disabled-*` input variables so state selectors below never fight inline styles. */
+  .acme-button--custom {
+    --button-bg: var(--button-rest-bg, transparent);
+    --button-bg-hover: var(--button-rest-bg-hover, var(--button-bg));
+    --button-bg-pressed: var(--button-rest-bg-pressed, var(--button-bg-hover));
+    --button-fg: var(--button-rest-fg, currentColor);
+    --button-fg-hover: var(--button-rest-fg-hover, var(--button-fg));
+    --button-fg-pressed: var(--button-rest-fg-pressed, var(--button-fg-hover));
+    --button-border-color: var(--button-rest-border-color, transparent);
+    --button-border-color-hover: var(--button-rest-border-color-hover, var(--button-border-color));
+    --button-border-color-pressed: var(
+      --button-rest-border-color-pressed,
+      var(--button-border-color-hover)
+    );
+    --button-shadow: var(--button-rest-shadow, none);
+    --button-shadow-hover: var(--button-rest-shadow-hover, var(--button-shadow));
+    --button-shadow-pressed: var(--button-rest-shadow-pressed, var(--button-shadow-hover));
+
+    border: var(--button-rest-border-width, 0px) solid var(--button-border-color);
+    border-radius: var(--button-rest-radius, var(--acme-size-button-radius));
+    box-shadow: var(--button-shadow);
+  }
+
+  .acme-button--custom:active {
+    background-color: var(--button-bg-pressed);
+    color: var(--button-fg-pressed);
+    border-color: var(--button-border-color-pressed);
+    box-shadow: var(--button-shadow-pressed);
+  }
+
+  @media (hover: hover) {
+    .acme-button--custom:hover {
+      background-color: var(--button-bg-hover);
+      color: var(--button-fg-hover);
+      border-color: var(--button-border-color-hover);
+      box-shadow: var(--button-shadow-hover);
+    }
+  }
+
   /* ------------------------------------------------------------ toggles */
 
   /* A ghost toggle has its outline before it is selected, transparent, so that selecting it
      does not change its width. */
-  .acme-button--ghost[aria-pressed] {
+  .acme-button--ghost[aria-pressed],
+  .acme-button--custom[data-reserve-border][aria-pressed] {
     border: var(--acme-border-width-thin) solid transparent;
   }
 
@@ -147,6 +188,21 @@
     border-color: var(--acme-color-button-selected-border);
     /* Held down, so nothing lifts it off the page. */
     box-shadow: none;
+  }
+
+  .acme-button--custom[data-holdable][aria-pressed="true"] {
+    --button-bg: var(--button-selected-bg);
+    --button-bg-hover: var(--button-selected-bg-hover);
+    --button-bg-pressed: var(--button-selected-bg-pressed);
+    --button-fg: var(--button-selected-fg);
+    --button-fg-hover: var(--button-selected-fg);
+    --button-fg-pressed: var(--button-selected-fg);
+    --button-border-color: var(--button-selected-border-color, transparent);
+    --button-border-color-hover: var(--button-selected-border-color, transparent);
+    --button-border-color-pressed: var(--button-selected-border-color, transparent);
+    --button-shadow: var(--button-selected-shadow, none);
+    --button-shadow-hover: var(--button-selected-shadow, none);
+    --button-shadow-pressed: var(--button-selected-shadow, none);
   }
 
   /* ------------------------------------------------------------ disabled and loading */
@@ -177,6 +233,23 @@
   .acme-button--ghost[aria-disabled="true"]:not([data-pending]) {
     --button-bg: transparent;
     border-color: transparent;
+  }
+
+  .acme-button--custom:disabled:not([data-pending]),
+  .acme-button--custom[aria-disabled="true"]:not([data-pending]) {
+    --button-bg: var(--button-disabled-bg, var(--acme-color-button-disabled-background));
+    --button-bg-hover: var(--button-disabled-bg, var(--acme-color-button-disabled-background));
+    --button-bg-pressed: var(--button-disabled-bg, var(--acme-color-button-disabled-background));
+    --button-fg: var(--button-disabled-fg, var(--acme-color-button-disabled-text));
+    --button-fg-hover: var(--button-disabled-fg, var(--acme-color-button-disabled-text));
+    --button-fg-pressed: var(--button-disabled-fg, var(--acme-color-button-disabled-text));
+    --button-border-color: var(--button-disabled-border-color, transparent);
+    --button-border-color-hover: var(--button-disabled-border-color, transparent);
+    --button-border-color-pressed: var(--button-disabled-border-color, transparent);
+    --button-shadow: none;
+    --button-shadow-hover: none;
+    --button-shadow-pressed: none;
+    box-shadow: none;
   }
 
   /* While loading the label stays, so the button keeps its width, and so do the colors: the

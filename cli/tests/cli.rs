@@ -36,6 +36,8 @@ fn every_command_has_help() {
         vec!["theme", "--help"],
         vec!["check-theme", "--help"],
         vec!["export-theme", "--help"],
+        vec!["check-variants", "--help"],
+        vec!["export-variants", "--help"],
         vec!["tokens", "--help"],
         vec!["components", "--help"],
         vec!["contrast", "--help"],
@@ -56,6 +58,8 @@ fn every_command_has_help() {
         "--targets",
         "--wrap",
         "--theme",
+        "--theme-file",
+        "--variants-file",
         "--yes",
         "--dry-run",
         "--force",
@@ -641,6 +645,7 @@ fn mcp_serves_the_tools_over_stdio() {
             "a2ui_catalog",
             "add",
             "check_theme",
+            "check_variants",
             "component",
             "components",
             "contrast",
@@ -649,6 +654,7 @@ fn mcp_serves_the_tools_over_stdio() {
             "eject",
             "ejected",
             "export_theme",
+            "export_variants",
             "list",
             "remove",
             "self_update",
@@ -750,6 +756,70 @@ fn mcp_serves_the_tools_over_stdio() {
         serde_json::json!({ "file": theme, "format": "swiftui" }),
     ));
     assert_eq!(answer(44)["result"]["isError"], true);
+
+    // Visual variants are checked and exported (dry-run unless `write: true`), and can extend A2UI.
+    let variants = temp.path().join("xds.variants.json");
+    fs::write(&variants, sample_variants_manifest().to_string()).expect("a variants file");
+    send(call(
+        45,
+        "check_variants",
+        serde_json::json!({ "file": variants }),
+    ));
+    let checked_variants = result(&answer(45));
+    assert_eq!(checked_variants["ok"], true, "{checked_variants}");
+    assert_eq!(checked_variants["variants"][0]["name"], "promotion");
+
+    let variants_ts = temp.path().join("variants.ts");
+    send(call(
+        46,
+        "export_variants",
+        serde_json::json!({ "file": variants, "format": "web", "out": variants_ts, "write": false }),
+    ));
+    let planned_variants = result(&answer(46));
+    assert!(
+        planned_variants["typescript"]
+            .as_str()
+            .expect("ts")
+            .contains("promotionButton"),
+        "{planned_variants}"
+    );
+    assert_eq!(planned_variants["needsCss"], true);
+    assert_eq!(
+        planned_variants["would_write"],
+        variants_ts.to_str().expect("a path")
+    );
+    assert!(!variants_ts.exists());
+
+    send(call(
+        47,
+        "export_variants",
+        serde_json::json!({ "file": variants, "format": "web", "out": variants_ts, "write": true }),
+    ));
+    assert_eq!(
+        result(&answer(47))["out"],
+        variants_ts.to_str().expect("a path")
+    );
+    assert!(variants_ts.is_file());
+
+    send(call(
+        48,
+        "a2ui_catalog",
+        serde_json::json!({
+            "variants": variants,
+            "catalog_id": "https://shop.example.com/a2ui/v1/catalog.json"
+        }),
+    ));
+    let extended_catalog = result(&answer(48));
+    assert_eq!(
+        extended_catalog["catalogId"],
+        "https://shop.example.com/a2ui/v1/catalog.json"
+    );
+    assert!(
+        extended_catalog["x-xds-extension"]["variants"]["Button"]
+            .as_array()
+            .expect("variants")
+            .contains(&serde_json::json!("promotion"))
+    );
 
     // A tool that writes does nothing until it is told to.
     let directory = temp.path().join("project");
@@ -1324,4 +1394,356 @@ fn checks_a_theme_from_a_project_or_the_embedded_release_without_applying_it() {
         serde_json::from_str::<Value>(&stderr).unwrap()["error"]["kind"],
         "error"
     );
+}
+
+fn srgb(hex: &str) -> Value {
+    let digits = hex.strip_prefix('#').expect("hex color");
+    let r = f64::from(u8::from_str_radix(&digits[0..2], 16).unwrap()) / 255.0;
+    let g = f64::from(u8::from_str_radix(&digits[2..4], 16).unwrap()) / 255.0;
+    let b = f64::from(u8::from_str_radix(&digits[4..6], 16).unwrap()) / 255.0;
+    serde_json::json!({
+        "colorSpace": "srgb",
+        "components": [r, g, b],
+        "alpha": 1.0,
+        "hex": hex,
+    })
+}
+
+fn sample_variants_manifest() -> Value {
+    let version = env!("CARGO_PKG_VERSION");
+    serde_json::json!({
+        "schemaVersion": 1,
+        "contractVersion": version,
+        "extensionId": "example-shop",
+        "tokens": {
+            "light": {
+                "color.promo.background": {
+                    "$value": srgb("#b45309"),
+                    "$description": "Promotional fill in light mode."
+                },
+                "color.promo.background-hover": { "$value": srgb("#92400e") },
+                "color.promo.background-pressed": { "$value": srgb("#78350f") },
+                "color.promo.text": { "$value": srgb("#ffffff") }
+            },
+            "dark": {
+                "color.promo.background": { "$value": srgb("#fbbf24") },
+                "color.promo.background-hover": { "$value": srgb("#f59e0b") },
+                "color.promo.background-pressed": { "$value": srgb("#d97706") },
+                "color.promo.text": { "$value": srgb("#111827") }
+            },
+            "darkContrast": {
+                "color.promo.background": { "$value": srgb("#fde047") },
+                "color.promo.background-hover": { "$value": srgb("#facc15") },
+                "color.promo.background-pressed": { "$value": srgb("#eab308") }
+            }
+        },
+        "components": {
+            "Button": {
+                "variants": {
+                    "promotion": {
+                        "description": "High-emphasis promotional action.",
+                        "extends": "primary",
+                        "appearance": {
+                            "background": "{color.promo.background}",
+                            "foreground": "{color.promo.text}",
+                            "states": {
+                                "hover": { "background": "{color.promo.background-hover}" },
+                                "pressed": { "background": "{color.promo.background-pressed}" }
+                            }
+                        }
+                    },
+                    "ghost-danger": {
+                        "description": "Low-emphasis destructive action.",
+                        "extends": "ghost",
+                        "appearance": {
+                            "foreground": "{color.status.danger}",
+                            "states": {
+                                "hover": { "background": "{color.status.danger-subtle}" },
+                                "pressed": { "background": "{color.status.danger-subtle}" }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    })
+}
+
+#[test]
+fn checks_and_exports_visual_variants_across_all_formats_and_clients() {
+    let temp = TempDir::new().unwrap();
+    let manifest_path = temp.path().join("xds.variants.json");
+    fs::write(&manifest_path, sample_variants_manifest().to_string()).unwrap();
+
+    // 1. Validate against all built-in presets outside a project.
+    let (output, stdout, stderr) = run(xds()
+        .current_dir(temp.path())
+        .args(["--json", "check-variants", "--all-presets"])
+        .arg(&manifest_path));
+    assert!(output.status.success(), "{stdout}{stderr}");
+    let checked: Value = serde_json::from_str(&stdout).unwrap();
+    assert_eq!(checked["source"], "template");
+    assert_eq!(checked["ok"], true);
+    assert_eq!(checked["variants"].as_array().unwrap().len(), 2);
+
+    // 2. Export all 8 formats outside a project (published library targets).
+    let (output, stdout, stderr) = run(xds()
+        .current_dir(temp.path())
+        .args(["export-variants", "--format", "web", "--library", "svelte"])
+        .arg(&manifest_path));
+    assert!(output.status.success(), "{stderr}");
+    assert!(
+        stdout.contains("import type { CustomButtonVariant } from \"@xds/svelte\";"),
+        "{stdout}"
+    );
+    assert!(stdout.contains("export const promotionButton:"), "{stdout}");
+    assert!(!stdout.contains("acme"), "{stdout}");
+
+    let (output, stdout, stderr) = run(xds()
+        .current_dir(temp.path())
+        .args(["export-variants", "--format", "css"])
+        .arg(&manifest_path));
+    assert!(output.status.success(), "{stderr}");
+    assert!(stdout.contains("@layer xds.variants {"), "{stdout}");
+    assert!(
+        stdout.contains("--xds-ext-color-promo-background:"),
+        "{stdout}"
+    );
+    assert!(stdout.contains("[data-contrast=\"more\"]"), "{stdout}");
+    assert!(!stdout.contains("acme"), "{stdout}");
+
+    let (output, stdout, stderr) = run(xds()
+        .current_dir(temp.path())
+        .args(["export-variants", "--format", "react-native"])
+        .arg(&manifest_path));
+    assert!(output.status.success(), "{stderr}");
+    assert!(
+        stdout.contains("import type { CustomButtonVariant } from \"@xds/react-native\";"),
+        "{stdout}"
+    );
+
+    let (output, stdout, stderr) = run(xds()
+        .current_dir(temp.path())
+        .args([
+            "export-variants",
+            "--format",
+            "compose",
+            "--package",
+            "com.example.shop",
+        ])
+        .arg(&manifest_path));
+    assert!(output.status.success(), "{stderr}");
+    assert!(stdout.contains("package com.example.shop\n"), "{stdout}");
+    assert!(
+        stdout.contains("import xds.tokens.ColorToken\n"),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains("import xds.ui.CustomButtonVariant\n"),
+        "{stdout}"
+    );
+    assert!(stdout.contains("object XdsVariants {"), "{stdout}");
+
+    let (output, stdout, stderr) = run(xds()
+        .current_dir(temp.path())
+        .args(["export-variants", "--format", "flutter"])
+        .arg(&manifest_path));
+    assert!(output.status.success(), "{stderr}");
+    assert!(
+        stdout.contains("import 'package:xds_ui/tokens.dart';"),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains("import 'package:xds_ui/xds_ui.dart';"),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains("abstract final class XdsVariants {"),
+        "{stdout}"
+    );
+
+    let (output, stdout, stderr) = run(xds()
+        .current_dir(temp.path())
+        .args(["export-variants", "--format", "gpui"])
+        .arg(&manifest_path));
+    assert!(output.status.success(), "{stderr}");
+    assert!(
+        stdout.contains("use xds_ui::tokens::ColorToken;"),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains("use xds_ui::CustomButtonVariant;"),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains("pub const PROMOTION: CustomButtonVariant"),
+        "{stdout}"
+    );
+
+    let (output, stdout, stderr) = run(xds()
+        .current_dir(temp.path())
+        .args(["export-variants", "--format", "swift"])
+        .arg(&manifest_path));
+    assert!(output.status.success(), "{stderr}");
+    assert!(stdout.contains("import XdsUI\n"), "{stdout}");
+    assert!(
+        stdout.contains("static let promotion = CustomButtonVariant("),
+        "{stdout}"
+    );
+    assert!(stdout.contains("public enum XdsVariants {"), "{stdout}");
+
+    // 3. A2UI extended catalog requires a non-xds catalog ID and extends Button + IconButton.
+    let (output, _, stderr) = run(xds()
+        .current_dir(temp.path())
+        .args(["a2ui", "catalog", "--variants"])
+        .arg(&manifest_path)
+        .args([
+            "--catalog-id",
+            "https://xds.studiocyf.app/a2ui/v1/custom.json",
+        ]));
+    assert_eq!(output.status.code(), Some(1));
+    assert!(stderr.contains("built-in catalog namespace"), "{stderr}");
+
+    let (output, stdout, stderr) = run(xds()
+        .current_dir(temp.path())
+        .args(["--json", "a2ui", "catalog", "--variants"])
+        .arg(&manifest_path)
+        .args([
+            "--catalog-id",
+            "https://shop.example.com/a2ui/v1/catalog.json",
+        ]));
+    assert!(output.status.success(), "{stderr}");
+    let catalog: Value = serde_json::from_str(&stdout).unwrap();
+    assert_eq!(
+        catalog["catalogId"],
+        "https://shop.example.com/a2ui/v1/catalog.json"
+    );
+    assert_eq!(
+        catalog["x-xds-extension"]["variants"]["IconButton"],
+        serde_json::json!(["promotion", "ghost-danger"])
+    );
+
+    // 4. Inspect commands (`tokens`, `contrast`, `components`) read manifest extensions cleanly.
+    let (output, stdout, stderr) = run(xds()
+        .current_dir(temp.path())
+        .args(["--json", "tokens", "--tier", "extension", "--variants"])
+        .arg(&manifest_path));
+    assert!(output.status.success(), "{stderr}");
+    let ext_tokens: Value = serde_json::from_str(&stdout).unwrap();
+    assert_eq!(ext_tokens["tokens"].as_array().unwrap().len(), 4);
+    assert_eq!(ext_tokens["tokens"][0]["tier"], "extension");
+
+    let (output, stdout, stderr) = run(xds()
+        .current_dir(temp.path())
+        .args([
+            "--json",
+            "contrast",
+            "color.promo.text",
+            "color.promo.background",
+            "--min",
+            "4.5",
+            "--variants",
+        ])
+        .arg(&manifest_path));
+    assert!(output.status.success(), "{stdout}{stderr}");
+    let contrast: Value = serde_json::from_str(&stdout).unwrap();
+    assert_eq!(contrast["ok"], true);
+
+    let (output, stdout, stderr) = run(xds()
+        .current_dir(temp.path())
+        .args(["--json", "components", "Button", "--variants"])
+        .arg(&manifest_path));
+    assert!(output.status.success(), "{stderr}");
+    let comp: Value = serde_json::from_str(&stdout).unwrap();
+    assert_eq!(
+        comp["component"]["options"]["variant"],
+        serde_json::json!(["primary", "secondary", "ghost", "danger"])
+    );
+    assert_eq!(
+        comp["component"]["extensions"]["variants"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+
+    // 5. `check-theme --variants` catches a theme change that breaks custom variant contrast.
+    let bad_theme = temp.path().join("bad-theme.json");
+    fs::write(
+        &bad_theme,
+        serde_json::json!({
+            "version": env!("CARGO_PKG_VERSION"),
+            "preset": "indigo",
+            "light": {
+                "color.status.danger": srgb("#fee2e2"),
+                "color.status.danger-subtle": srgb("#fee2e2")
+            }
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let (output, stdout, _) = run(xds()
+        .current_dir(temp.path())
+        .args(["--json", "check-theme", "--variants"])
+        .arg(&manifest_path)
+        .arg(&bad_theme));
+    assert_eq!(output.status.code(), Some(1));
+    let theme_report: Value = serde_json::from_str(&stdout).unwrap();
+    assert_eq!(theme_report["ok"], false);
+    assert!(
+        theme_report["failures"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|msg| msg.as_str().unwrap().contains("Button.ghost-danger")),
+        "{theme_report}"
+    );
+}
+
+#[test]
+fn create_with_variants_file_writes_manifest_and_doctor_verifies_it() {
+    let temp = TempDir::new().unwrap();
+    let manifest_path = temp.path().join("variants.json");
+    fs::write(&manifest_path, sample_variants_manifest().to_string()).unwrap();
+
+    let project = temp.path().join("orbit-app");
+    let (output, stdout, stderr) = run(xds()
+        .arg("create")
+        .arg(&project)
+        .args([
+            "--name",
+            "orbit",
+            "--targets",
+            "web-react",
+            "--yes",
+            "--variants-file",
+        ])
+        .arg(&manifest_path));
+    assert!(output.status.success(), "{stdout}{stderr}");
+    assert!(project.join("design/variants.json").is_file());
+
+    // Inside the project, doctor validates design/variants.json and export uses project names.
+    let (output, stdout, stderr) = run(xds().current_dir(&project).args(["--json", "doctor"]));
+    assert!(output.status.success(), "{stdout}{stderr}");
+    let report: Value = serde_json::from_str(&stdout).unwrap();
+    let check = report["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["name"] == "variants")
+        .expect("variants check");
+    assert_eq!(check["status"], "ok", "{report}");
+
+    let (output, stdout, stderr) = run(xds().current_dir(&project).args([
+        "export-variants",
+        "--format",
+        "css",
+        "design/variants.json",
+    ]));
+    assert!(output.status.success(), "{stderr}");
+    assert!(
+        stdout.contains("--orbit-ext-color-promo-background:"),
+        "{stdout}"
+    );
+    assert!(!stdout.contains("@layer"), "{stdout}");
 }

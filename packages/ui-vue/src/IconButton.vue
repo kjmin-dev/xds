@@ -3,7 +3,15 @@
 // tall as a Button of its size, and its pressable area is never smaller than the minimum
 // target, even when the square is. Like Button, it opens a Menu or a Tooltip it is the trigger
 // of.
-import { buttonClass, ICON_BUTTON_BOX, type IconButtonBaseProps, isHeld } from "@acme/ui-core";
+import {
+  type ButtonVariantAttributes,
+  buttonClass,
+  buttonStyle,
+  buttonVariantAttributes,
+  ICON_BUTTON_BOX,
+  type IconButtonBaseProps,
+  isHeld,
+} from "@acme/ui-core";
 import { type ButtonHTMLAttributes, useTemplateRef } from "vue";
 import { focusable } from "./controlled.ts";
 import { useDefaults } from "./defaults.ts";
@@ -38,9 +46,11 @@ const options = useDefaults("IconButton", () => ({ variant, size }), {
 });
 
 const attributes = useTrigger(
-  (): ButtonHTMLAttributes & { "data-pending"?: "" } => ({
+  (): ButtonHTMLAttributes & ButtonVariantAttributes & { "data-pending"?: "" } => ({
+    ...buttonVariantAttributes(options.value.variant),
     type: "button",
     class: buttonClass({ ...options.value, iconButton: true }),
+    style: buttonStyle(options.value.variant),
     disabled,
     "aria-disabled": loading ? "true" : undefined,
     "aria-busy": loading ? "true" : undefined,

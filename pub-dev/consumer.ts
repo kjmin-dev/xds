@@ -67,6 +67,7 @@ const work = join(tmpdir(), "xds-pub-dev-consumer");
 const out = join(tmpdir(), "xds-pub-dev-consumer-compare");
 const dist = join(root, "pub-dev/dist");
 const themeFile = join(root, "npm/web/consumer/brand.json");
+const variantsFile = join(root, "npm/web/consumer/variants.json");
 const RENDERER = "test_render/render_preview.dart";
 const HARNESS = "test/preview_harness.dart";
 
@@ -151,6 +152,20 @@ dev_dependencies:
     ],
     work,
   );
+  run(
+    xds,
+    [
+      "export-variants",
+      variantsFile,
+      "--name",
+      "consumer",
+      "--format",
+      "flutter",
+      "--out",
+      join(dir, "lib/variants.dart"),
+    ],
+    work,
+  );
   await writeFile(
     join(dir, "lib/main.dart"),
     `import 'package:flutter_localizations/flutter_localizations.dart';
@@ -204,6 +219,54 @@ void main() => runApp(
     `import 'package:${PACKAGE}/${PACKAGE}.dart';\nimport 'package:xds_consumer/brand.dart';\n`,
   );
   await writeFile(join(dir, HARNESS), harness);
+  await writeFile(
+    join(dir, "test/variants_consumer_test.dart"),
+    `import 'package:flutter_test/flutter_test.dart';
+import 'package:${PACKAGE}/${PACKAGE}.dart';
+import 'package:xds_consumer/variants.dart';
+
+void main() {
+  testWidgets('exported custom variants render across light, dark, and more-contrast modes', (
+    tester,
+  ) async {
+    Future<Color?> backgroundFor(Brightness brightness, Contrast contrast) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: XdsTheme(
+            brightness: brightness,
+            contrast: contrast,
+            input: Input.pointer,
+            child: Defaults(
+              value: const ComponentDefaults(
+                button: ButtonDefaults(variant: ConsumerVariants.promotion),
+              ),
+              child: Column(
+                children: [
+                  Button(label: 'Upgrade', onPressed: () {}),
+                  IconButton(
+                    icon: IconName.trash,
+                    label: 'Delete',
+                    variant: ConsumerVariants.ghostDanger,
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      final container = tester.widget<Container>(find.byType(Container).first);
+      return (container.decoration! as BoxDecoration).color;
+    }
+
+    expect(await backgroundFor(Brightness.light, Contrast.standard), const Color(0xFFB45309));
+    expect(await backgroundFor(Brightness.dark, Contrast.standard), const Color(0xFFFBBF24));
+    expect(await backgroundFor(Brightness.dark, Contrast.more), const Color(0xFFFDE047));
+  });
+}
+`,
+  );
   run(flutter(), ["pub", "get"], dir);
   return dir;
 }
@@ -321,6 +384,7 @@ if (platforms.has("render")) {
   }
   await writeFile(tokensFile, defaultTokens);
   checkThemed(drawn);
+  run(flutter(), ["test", "--no-pub", "test/variants_consumer_test.dart"], consumer);
 }
 
 // The app shows the design preview in the custom theme: building it compiles the package's Dart

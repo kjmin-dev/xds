@@ -25,6 +25,7 @@ const PLACES: Record<string, RegExp[]> = {
   "docs/gpui-library.md": [/^xds-ui = "([^"]+)"$/gm, /dist\/unpacked\/xds-(?:ui|tokens)-([^"]+)"/g],
   "docs/swift-library.md": [/xds-swift\.git", from: "([^"]+)"/g],
   "npm/web/consumer/brand.json": [/^ {2}"version": "([^"]+)"/m],
+  "npm/web/consumer/variants.json": [/^ {2}"contractVersion": "([^"]+)"/m],
 };
 
 /** Writes `version` into each place, as `[path, content]` pairs of the token build. */

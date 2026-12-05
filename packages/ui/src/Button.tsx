@@ -2,18 +2,35 @@ import {
   BUTTON_ICON,
   type ButtonBaseProps,
   buttonClass,
+  buttonStyle,
+  buttonVariantAttributes,
   classes,
   isHeld,
   rootAttributes,
 } from "@acme/ui-core";
-import type { FocusEvent, MouseEvent, ReactNode, Ref } from "react";
+import type { CSSProperties, FocusEvent, MouseEvent, ReactNode, Ref } from "react";
 import { useDefaults } from "./Defaults.tsx";
 import { Icon } from "./Icon.tsx";
 import type { RootProps } from "./root.ts";
 import { Spinner } from "./Spinner.tsx";
 import { useTrigger } from "./trigger.ts";
 
-export type { ButtonVariant, ControlSize } from "@acme/ui-core";
+export {
+  type ButtonAppearanceSpec,
+  type ButtonBorderWidthRef,
+  type ButtonColorRef,
+  type ButtonDisabledStateSpec,
+  type ButtonRadiusRef,
+  type ButtonSelectedStateSpec,
+  type ButtonShadowRef,
+  type ButtonStateSpec,
+  type ButtonVariant,
+  type ButtonVariantStyle,
+  type ControlSize,
+  type CustomButtonVariant,
+  defineButtonVariant,
+  isCustomButtonVariant,
+} from "@acme/ui-core";
 
 export type ButtonProps = ButtonBaseProps &
   RootProps & {
@@ -52,8 +69,10 @@ export function Button(props: ButtonProps) {
   const variant = props.variant ?? defaults.variant ?? "secondary";
   const size = props.size ?? defaults.size ?? "md";
   const icon = BUTTON_ICON[size];
+  const variantStyle = buttonStyle(variant);
   const attributes = useTrigger(
     {
+      ...buttonVariantAttributes(variant),
       ...rootAttributes(props),
       // The recipe's first class is the root part, `acme-button`.
       className: classes(
@@ -65,7 +84,7 @@ export function Button(props: ButtonProps) {
         }),
         className,
       ),
-      style,
+      style: variantStyle ? { ...(variantStyle as CSSProperties), ...style } : style,
       disabled,
       // Loading keeps the button focusable, so focus is not lost while it waits.
       "aria-disabled": loading || undefined,

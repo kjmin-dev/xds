@@ -126,8 +126,9 @@ export const RULES: Record<string, Need[] | typeof ALL> = {
     ...FRAMEWORKS.map((framework) => `library-web:${framework}` as const),
     "a2ui-react",
   ],
-  // The custom theme the consumer checks of every library apply.
+  // The custom theme and visual variants the consumer checks of every library apply.
   "npm/web/consumer/brand.json": ["js", ...LIBRARIES],
+  "npm/web/consumer/variants.json": ["js", ...LIBRARIES],
   "npm/react-native": ["js", "library-react-native"],
   // Read only by the token build, to write the release's version into the guides and the theme
   // file above: those paths run their own jobs when it changes them.

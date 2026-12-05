@@ -103,7 +103,8 @@ An app reaches for the first layer that does what it needs. Each layer is narrow
 | 3. Foundation | The scales every component reads: corner radius, type families and type scale, density (control heights and spacing), motion durations and easing, elevation | Token values | Parity between clients. Legibility at extreme values is the app's to check |
 | 4. Semantic colors | Individual color roles (surface, text, border, status colors) in either mode | Token values | Parity. Contrast only if the theme is checked again |
 | 5. Component tokens | One component's own colors and sizes | Token values | Parity. Contrast only if checked again |
-| 6. Component defaults | Which variant, size or tone a component takes when the app passes none, and the names it gives its own parts (`Labels`), in the app's language | A setting per component, or per label | All |
+| 5b. Visual variants | Project-defined visual variants for `Button` and `IconButton` declared in a manifest (`design/variants.json` or `xds.variants.json`) | Token-driven appearance specs, optional custom color tokens (`color.*`), and state inheritance | Parity across all nine clients, interaction/accessibility semantics, and WCAG contrast (light, dark, and more-contrast) once validated by `xds check-variants` |
+| 6. Component defaults | Which variant, size or tone a component takes when the app passes none (including custom button variants), and the names it gives its own parts (`Labels`), in the app's language | A setting per component, or per label | All |
 | 7. Instance | Layout around a component, and the platform's own styling hook on a component or one of its parts | Per use | The component's behavior and accessibility. The look is the app's |
 | 8. Eject | Anything in one component | `xds eject <component>`: its sources in the app | None for that component: the app owns its sources. The other components keep theirs |
 
@@ -112,9 +113,25 @@ Rules that make the layers hold together:
 - **A theme is data.** Layers 1 to 5 are all expressed as one theme value: a full set of tokens, or a partial set laid over a preset. The same theme file drives every channel, so an app family with a web app and a phone app writes its brand once.
 - **A theme can be scoped.** A theme or a mode may apply to a subtree as well as to the whole app, for a dark panel in a light app or a second brand in one screen.
 - **Themes can change while the app runs.** Switching mode or theme does not need a rebuild or a restart.
+- **Visual variants are a versioned extension, separate from themes.** A variant manifest (`design/variants.json` in a scaffolded project, `xds.variants.json` in a library app) composes with any preset or custom theme (`--theme` / `--variants`) without altering the built-in component or theme contracts. Each custom variant extends an existing built-in or project variant and sets only constrained token-driven visual properties (background, foreground, border color/width, shadow, radius, and hover/pressed/selected/disabled states). Optional manifest-owned custom color tokens (`color.*`) must define symmetric light and dark values (plus optional `lightContrast` / `darkContrast`), may not collide with built-in contract tokens or reference raw `{palette.*}` ramps, and are checked with the same WCAG contrast rules as built-in tokens. On the web, custom variants style themselves through two-layer CSS custom properties (`--button-rest-*` / `--button-bg`) and optional `--xds-ext-color-*` token variables in `@layer xds.variants`, with zero `.xds-button` selector coupling so they continue working seamlessly after `xds eject`.
 - **Parts are the stable handle.** Layer 7 addresses a component through its documented parts and states. What is not a documented part is internal and may change in any release.
-- **Not offered inside the library:** new variants, sizes or tones for an existing component, and changes to a component's structure or behavior. An app wraps the component, or ejects. Keeping these out is what lets the contract promise the same component on every client.
+- **What stays outside the library's customization layers:** structural DOM/tree changes, new component behaviors, new sizes, arbitrary layout/CSS injection, and custom variants on components that do not opt into visual variant extension. An app wraps the component, or ejects. Keeping structural changes out is what lets the contract promise the same accessible behavior on every client.
 - **System-drawn pieces stay the system's.** Where the platform draws a piece, the theme reaches only as far as the platform lets it, and the contract's differences say so.
+
+### Visual variants scope and roadmap
+
+Visual variants use a bounded extension boundary so the core component contract stays predictable across all nine clients:
+
+| Scope | Components | Why |
+| --- | --- | --- |
+| **Supported (v1)** | `Button`, `IconButton` | Visual-only surface variants (`primary`, `secondary`, `ghost`, `danger`) with uniform state and contrast rules across all nine clients |
+| **Planned (Phase 2)** | `Badge`, `Banner`, `Text` | Existing visual tone/variant axes that map cleanly to token-driven appearance specs |
+| **Future candidates (Phase 3)** | `Card`, `Chip`, `Tooltip` | Surface components that would introduce a new visual variant axis |
+| **Out of scope** | Form controls, navigation, overlays, and structural data display (`TextField`, `Select`, `Dialog`, `BottomSheet`, `Table`, `Sidebar`, `TopBar`, `TabBar`, etc.) | Structure, focus management, platform-native chrome, and interaction semantics are contract-owned; compose a wrapper or `xds eject` instead |
+
+**Choosing between layers:** use **theme tokens (Layers 1–5)** when restyling existing roles across the whole brand; use **visual variants (Layer 5b)** when adding a reusable semantic look (such as `promotion`, `ghost-danger`, or `on-inverse`) that must share one WCAG-verified definition across web and native clients without ejecting; use **composition or `xds eject` (Layer 8)** when changing component structure, slots, or behavior.
+
+**Versioning:** a variant manifest declares `"schemaVersion": 1` and `"contractVersion"` matching the release train's SemVer major (and `<=` the running CLI version). Built-in component enums (`ButtonVariant`, `options.variant`, and published A2UI catalogs under `https://xds.studiocyf.app/a2ui/`) remain immutable; project variants are additive, typed values (`CustomButtonVariant`) exported by `xds export-variants`.
 
 ### Eject
 
@@ -154,12 +171,12 @@ The aim is to offer no less than the systems apps already know, short of changin
 | Per-component tokens | Yes | Yes (recipes) | Yes | No | Yes (component defaults) | Layer 5 |
 | Default props per component | Yes | Yes | Yes | No | No | Layer 6 |
 | Style hook on parts | Yes (slots) | Yes | Yes | Class name | Modifier, style | Layer 7 |
-| New variants in the theme | Yes | Yes | Yes | No | No | No: wrap or eject |
+| New visual variants across clients | Yes (web only) | Yes (web only) | Yes (web only) | No | No | Layer 5b (`Button` / `IconButton`, contrast-checked) |
 | One theme across web and native | No | No | No | No | Per toolkit | Yes |
 | Contrast checked for a custom theme | No | No | No | Built-in scales only | No | Yes, by the checker |
 | Take the sources | No | No | No | No | No | Layer 8 |
 
-The one deliberate gap is new variants declared in the theme. It is the feature that makes two apps' "Button" differ in ways a shared contract cannot describe.
+Visual variants (Layer 5b) stay strictly bounded to token-driven appearance properties on opt-in components (`Button` and `IconButton` in v1) so that accessibility, interaction behavior, and cross-client parity remain contract-guaranteed without ejecting.
 
 ## Extensions
 

@@ -11,7 +11,7 @@
 // is used by no copy.
 // @endif
 
-export { type IconName, icons, motion, space } from "@acme/tokens";
+export { type ColorName, type IconName, icons, motion, space } from "@acme/tokens";
 export {
   AVATAR_SIZE,
   type AvatarSize,

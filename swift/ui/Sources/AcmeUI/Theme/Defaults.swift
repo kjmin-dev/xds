@@ -40,9 +40,49 @@ public struct BannerDefaults: Sendable, Equatable {
 public struct ButtonDefaults: Sendable, Equatable {
     public var variant: ButtonVariant?
     public var size: ControlSize?
+    internal var customVariant: CustomButtonVariant?
+
+    public func resolvedVariant() -> ButtonVariantStyle? {
+        if let customVariant { return .custom(customVariant) }
+        return variant.map(ButtonVariantStyle.builtIn)
+    }
+
     public init(variant: ButtonVariant? = nil, size: ControlSize? = nil) {
         self.variant = variant
         self.size = size
+        self.customVariant = nil
+    }
+
+    public init(variant: CustomButtonVariant, size: ControlSize? = nil) {
+        self.variant = nil
+        self.size = size
+        self.customVariant = variant
+    }
+
+    public init(variant: ButtonVariantStyle, size: ControlSize? = nil) {
+        switch variant {
+        case .builtIn(let builtIn):
+            self.variant = builtIn
+            self.customVariant = nil
+        case .custom(let custom):
+            self.variant = nil
+            self.customVariant = custom
+        }
+        self.size = size
+    }
+
+    internal func merging(_ inner: ButtonDefaults) -> ButtonDefaults {
+        let mergedSize = inner.size ?? size
+        if let custom = inner.customVariant {
+            return ButtonDefaults(variant: custom, size: mergedSize)
+        }
+        if let builtIn = inner.variant {
+            return ButtonDefaults(variant: builtIn, size: mergedSize)
+        }
+        if let outerCustom = customVariant {
+            return ButtonDefaults(variant: outerCustom, size: mergedSize)
+        }
+        return ButtonDefaults(variant: variant, size: mergedSize)
     }
 }
 
@@ -58,9 +98,49 @@ public struct IconDefaults: Sendable, Equatable {
 public struct IconButtonDefaults: Sendable, Equatable {
     public var variant: ButtonVariant?
     public var size: ControlSize?
+    internal var customVariant: CustomButtonVariant?
+
+    public func resolvedVariant() -> ButtonVariantStyle? {
+        if let customVariant { return .custom(customVariant) }
+        return variant.map(ButtonVariantStyle.builtIn)
+    }
+
     public init(variant: ButtonVariant? = nil, size: ControlSize? = nil) {
         self.variant = variant
         self.size = size
+        self.customVariant = nil
+    }
+
+    public init(variant: CustomButtonVariant, size: ControlSize? = nil) {
+        self.variant = nil
+        self.size = size
+        self.customVariant = variant
+    }
+
+    public init(variant: ButtonVariantStyle, size: ControlSize? = nil) {
+        switch variant {
+        case .builtIn(let builtIn):
+            self.variant = builtIn
+            self.customVariant = nil
+        case .custom(let custom):
+            self.variant = nil
+            self.customVariant = custom
+        }
+        self.size = size
+    }
+
+    internal func merging(_ inner: IconButtonDefaults) -> IconButtonDefaults {
+        let mergedSize = inner.size ?? size
+        if let custom = inner.customVariant {
+            return IconButtonDefaults(variant: custom, size: mergedSize)
+        }
+        if let builtIn = inner.variant {
+            return IconButtonDefaults(variant: builtIn, size: mergedSize)
+        }
+        if let outerCustom = customVariant {
+            return IconButtonDefaults(variant: outerCustom, size: mergedSize)
+        }
+        return IconButtonDefaults(variant: variant, size: mergedSize)
     }
 }
 
@@ -161,15 +241,9 @@ public struct ComponentDefaults: Sendable, Equatable {
             avatarStack: AvatarStackDefaults(size: inner.avatarStack.size ?? avatarStack.size),
             badge: BadgeDefaults(tone: inner.badge.tone ?? badge.tone),
             banner: BannerDefaults(tone: inner.banner.tone ?? banner.tone),
-            button: ButtonDefaults(
-                variant: inner.button.variant ?? button.variant,
-                size: inner.button.size ?? button.size
-            ),
+            button: button.merging(inner.button),
             icon: IconDefaults(size: inner.icon.size ?? icon.size),
-            iconButton: IconButtonDefaults(
-                variant: inner.iconButton.variant ?? iconButton.variant,
-                size: inner.iconButton.size ?? iconButton.size
-            ),
+            iconButton: iconButton.merging(inner.iconButton),
             mediaCard: MediaCardDefaults(layout: inner.mediaCard.layout ?? mediaCard.layout),
             skeleton: SkeletonDefaults(shape: inner.skeleton.shape ?? skeleton.shape),
             spinner: SpinnerDefaults(size: inner.spinner.size ?? spinner.size),

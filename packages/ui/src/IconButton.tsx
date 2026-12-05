@@ -1,12 +1,14 @@
 import {
   buttonClass,
+  buttonStyle,
+  buttonVariantAttributes,
   classes,
   ICON_BUTTON_BOX,
   type IconButtonBaseProps,
   isHeld,
   rootAttributes,
 } from "@acme/ui-core";
-import type { FocusEvent, Ref } from "react";
+import type { CSSProperties, FocusEvent, Ref } from "react";
 import { useDefaults } from "./Defaults.tsx";
 import { Icon } from "./Icon.tsx";
 import type { RootProps } from "./root.ts";
@@ -45,12 +47,14 @@ export function IconButton(props: IconButtonProps) {
   } = props;
   const variant = props.variant ?? defaults.variant ?? "ghost";
   const size = props.size ?? defaults.size ?? "md";
+  const variantStyle = buttonStyle(variant);
   const attributes = useTrigger(
     {
+      ...buttonVariantAttributes(variant),
       ...rootAttributes(props),
       // The recipe gives the root part, `acme-icon-button`.
       className: classes(buttonClass({ variant, size, iconButton: true }), className),
-      style,
+      style: variantStyle ? { ...(variantStyle as CSSProperties), ...style } : style,
       disabled,
       "aria-disabled": loading || undefined,
       "aria-busy": loading || undefined,

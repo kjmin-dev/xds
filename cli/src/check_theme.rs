@@ -18,6 +18,9 @@ use crate::{render, say, template, theme};
 pub struct Args {
     /// A full theme, overrides on a preset, or an accent and neutral palette file
     pub(crate) file: PathBuf,
+    /// Also check a visual variant manifest against this theme
+    #[arg(long, value_name = "FILE")]
+    pub(crate) variants: Option<PathBuf>,
     /// The project to read tokens from [default: the current directory, or the embedded template]
     #[arg(long)]
     pub(crate) project: Option<PathBuf>,
@@ -49,6 +52,9 @@ pub struct ExportArgs {
     /// The Kotlin file's package, with `--format compose` [default: `<prefix>.themes`]
     #[arg(long)]
     pub(crate) package: Option<String>,
+    /// Also check a visual variant manifest against this theme before writing
+    #[arg(long, value_name = "FILE")]
+    pub(crate) variants: Option<PathBuf>,
     /// Where to write it [default: standard output]
     #[arg(long, short)]
     pub(crate) out: Option<PathBuf>,
@@ -111,17 +117,17 @@ struct Export {
 }
 
 /// The token tools in a temporary directory, and the directory holding the design data.
-struct Checker {
+pub(crate) struct Checker {
     work: TempDir,
-    location: Location,
+    pub(crate) location: Location,
 }
 
 impl Checker {
-    fn new(project: Option<&Path>) -> Result<Self> {
+    pub(crate) fn new(project: Option<&Path>) -> Result<Self> {
         Self::at(Location::find(project)?)
     }
 
-    fn at(location: Location) -> Result<Self> {
+    pub(crate) fn at(location: Location) -> Result<Self> {
         theme::check_node()?;
         let work = tempdir().context("creating a temporary directory for the theme checker")?;
         // The binary supplies the code even when the user points at another project's data.
@@ -137,6 +143,10 @@ impl Checker {
             "src/emit.ts",
             "src/icons.ts",
             "src/export-theme.ts",
+            "src/variants.ts",
+            "src/emit-variants.ts",
+            "src/check-variants.ts",
+            "src/export-variants.ts",
         ] {
             let path = format!("{SCRIPT_DIR}/{file}");
             render::write_file(work.path(), &path, &template.files[&path])?;
@@ -151,14 +161,18 @@ impl Checker {
         Ok(Self { work, location })
     }
 
-    fn root(&self) -> &Path {
+    pub(crate) fn work_path(&self) -> &Path {
+        self.work.path()
+    }
+
+    pub(crate) fn root(&self) -> &Path {
         match &self.location {
             Location::Project(root) => root.as_path(),
             Location::Embedded => self.work.path(),
         }
     }
 
-    fn run(&self, script: &str, arguments: &[&OsStr]) -> Result<Output> {
+    pub(crate) fn run(&self, script: &str, arguments: &[&OsStr]) -> Result<Output> {
         Command::new("node")
             .arg(self.work.path().join(SCRIPT_DIR).join("src").join(script))
             .arg(self.root())
@@ -179,7 +193,7 @@ fn is_design_file(path: &str) -> bool {
 }
 
 /// The checker's JSON, or the error it printed instead.
-fn report<T: for<'a> Deserialize<'a>>(file: &Path, output: &Output) -> Result<T> {
+pub(crate) fn report<T: for<'a> Deserialize<'a>>(file: &Path, output: &Output) -> Result<T> {
     if output.stdout.is_empty() {
         return Err(format!(
             "{}: {}",
@@ -194,10 +208,12 @@ fn report<T: for<'a> Deserialize<'a>>(file: &Path, output: &Output) -> Result<T>
 pub fn run(args: &Args, out: Out) -> Result<Value> {
     let checker = Checker::new(args.project.as_deref())?;
     let version = env!("CARGO_PKG_VERSION");
-    let output = checker.run(
-        "check-theme.ts",
-        &[args.file.as_os_str(), OsStr::new(version)],
-    )?;
+    let mut arguments: Vec<&OsStr> = vec![args.file.as_os_str(), OsStr::new(version)];
+    if let Some(variants) = &args.variants {
+        arguments.push(OsStr::new("--variants"));
+        arguments.push(variants.as_os_str());
+    }
+    let output = checker.run("check-theme.ts", &arguments)?;
     let report: Report = report(&args.file, &output)?;
     if output.status.success() != report.ok {
         return Err("the theme checker exited with an inconsistent result".into());
@@ -226,7 +242,7 @@ pub fn run(args: &Args, out: Out) -> Result<Value> {
 }
 
 /// The name a theme gets from its file: `Brand Theme.json` is `brand-theme`.
-fn default_name(file: &Path) -> String {
+pub(crate) fn default_name(file: &Path) -> String {
     let stem = file.file_stem().unwrap_or_default().to_string_lossy();
     let mut name = String::new();
     for character in stem.chars() {
@@ -305,17 +321,19 @@ pub fn export(args: &ExportArgs, out: Out) -> Result<Value> {
         Format::Swift => (swift_module.as_str(), ""),
     };
     let version = env!("CARGO_PKG_VERSION");
-    let output = checker.run(
-        "export-theme.ts",
-        &[
-            args.file.as_os_str(),
-            OsStr::new(version),
-            OsStr::new(&name),
-            OsStr::new(args.format.field_format()),
-            OsStr::new(first),
-            OsStr::new(second),
-        ],
-    )?;
+    let mut arguments: Vec<&OsStr> = vec![
+        args.file.as_os_str(),
+        OsStr::new(version),
+        OsStr::new(&name),
+        OsStr::new(args.format.field_format()),
+        OsStr::new(first),
+        OsStr::new(second),
+    ];
+    if let Some(variants) = &args.variants {
+        arguments.push(OsStr::new("--variants"));
+        arguments.push(variants.as_os_str());
+    }
+    let output = checker.run("export-theme.ts", &arguments)?;
     let export: Export = report(&args.file, &output)?;
     if output.status.success() != export.ok {
         return Err("the theme checker exited with an inconsistent result".into());
@@ -435,7 +453,7 @@ fn rust_value(name: &str) -> String {
 }
 
 /// The project's theme composable without its `Theme`: `Orbit` for `OrbitTheme`.
-fn theme_identifier(name: &str, title: &str) -> String {
+pub(crate) fn theme_identifier(name: &str, title: &str) -> String {
     crate::rename::Names::new(name, Some(title)).map_or_else(
         |_| crate::rename::capitalize(name),
         |names| names.identifier().to_owned(),

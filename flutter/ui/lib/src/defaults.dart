@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import 'avatars.dart' show AvatarSize;
 import 'badges.dart' show BadgeTone, BannerTone;
-import 'button.dart' show ButtonVariant, ControlSize;
+import 'button.dart' show ButtonVariantStyle, ControlSize;
 import 'cards.dart' show MediaLayout, ThumbnailRatio;
 import 'icon.dart' show IconSize;
 import 'indicators.dart' show SkeletonShape;
@@ -44,7 +44,7 @@ final class BannerDefaults {
 @immutable
 final class ButtonDefaults {
   const ButtonDefaults({this.variant, this.size});
-  final ButtonVariant? variant;
+  final ButtonVariantStyle? variant;
   final ControlSize? size;
 }
 
@@ -59,7 +59,7 @@ final class IconDefaults {
 @immutable
 final class IconButtonDefaults {
   const IconButtonDefaults({this.variant, this.size});
-  final ButtonVariant? variant;
+  final ButtonVariantStyle? variant;
   final ControlSize? size;
 }
 

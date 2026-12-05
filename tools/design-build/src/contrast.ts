@@ -2,7 +2,7 @@
 
 import { colorAt, MODES, type Mode, type Model, type Rgba } from "./model.ts";
 
-type Pair = {
+export type ContrastPair = {
   foreground: string;
   /** A surface, or its layers in drawing order from the backdrop to the foreground. */
   background: string | string[];
@@ -15,14 +15,16 @@ type Pair = {
   over?: Rgba[];
 };
 
-const WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 };
-const BLACK: Rgba = { r: 0, g: 0, b: 0, a: 1 };
+type Pair = ContrastPair;
+
+export const WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 };
+export const BLACK: Rgba = { r: 0, g: 0, b: 0, a: 1 };
 
 /** Body text needs 4.5:1 (WCAG 1.4.3); interface parts and focus rings need 3:1 (1.4.11). */
-const TEXT = 4.5;
-const PART = 3;
+export const TEXT = 4.5;
+export const PART = 3;
 
-const SURFACES = ["background.base", "background.surface", "background.raised"];
+export const SURFACES = ["background.base", "background.surface", "background.raised"];
 const STATES = ["default", "hover", "pressed"];
 const STATUSES = ["danger", "success", "warning", "info"];
 
@@ -435,11 +437,11 @@ export function floor2(ratio: number): string {
 }
 
 /**
- * Returns one message per failing pair. An empty list means every pair passes, in each mode and
- * at both contrasts: at more contrast a pair needs its minimum too, and no less contrast than it
- * has at the standard one, since that is what the person asked for.
+ * Returns one message per failing pair among `pairs`. An empty list means every pair passes, in
+ * each mode and at both contrasts: at more contrast a pair needs its minimum too, and no less
+ * contrast than it has at the standard one, since that is what the person asked for.
  */
-export function checkContrast(model: Model): string[] {
+export function checkContrastPairs(model: Model, pairs: ContrastPair[]): string[] {
   const byPath = new Map(model.colors.map((token) => [token.path.join("."), token]));
   const color = (path: string, mode: Mode, more: boolean): Rgba => {
     const token = byPath.get(path);
@@ -448,7 +450,7 @@ export function checkContrast(model: Model): string[] {
   };
 
   const failures: string[] = [];
-  for (const pair of PAIRS) {
+  for (const pair of pairs) {
     const layers = typeof pair.background === "string" ? [pair.background] : pair.background;
     for (const mode of MODES) {
       for (const backdrop of pair.over ?? [WHITE]) {
@@ -464,7 +466,8 @@ export function checkContrast(model: Model): string[] {
         };
         const [standard, more] = [ratio(false), ratio(true)];
         const where = pair.over ? ` over rgb(${backdrop.r} ${backdrop.g} ${backdrop.b})` : "";
-        const name = `${pair.foreground} on ${layers.toReversed().join(" over ")}${where}`;
+        const surface = layers.length > 0 ? layers.toReversed().join(" over ") : "transparent";
+        const name = `${pair.foreground} on ${surface}${where}`;
         if (standard < pair.minimum) {
           failures.push(`${name} (${mode}): ${floor2(standard)}:1, needs ${pair.minimum}:1`);
         }
@@ -482,4 +485,11 @@ export function checkContrast(model: Model): string[] {
     }
   }
   return failures;
+}
+
+/**
+ * Returns one message per failing built-in pair.
+ */
+export function checkContrast(model: Model): string[] {
+  return checkContrastPairs(model, PAIRS);
 }

@@ -21,6 +21,7 @@ mod style;
 mod template;
 mod theme;
 mod upgrade;
+mod variants;
 
 #[cfg(test)]
 mod tests;
@@ -86,6 +87,10 @@ enum Command {
     CheckTheme(check_theme::Args),
     /// Check a theme file, then write it for a client: a stylesheet for the web, or a theme value for Compose, React Native, GPUI or Flutter
     ExportTheme(check_theme::ExportArgs),
+    /// Check a visual variant manifest against the token contract and WCAG contrast requirements
+    CheckVariants(variants::CheckArgs),
+    /// Check a visual variant manifest, then write typed variant definitions for a client or an extended A2UI catalog
+    ExportVariants(variants::ExportArgs),
     /// Check a project: its record, its tokens, and whether the generated files are current
     Doctor(DoctorArgs),
     /// Copy components from the app's @xds/react, @xds/solid, @xds/vue or @xds/svelte into the
@@ -142,6 +147,8 @@ fn main() -> ExitCode {
         Command::Contrast(args) => inspect::contrast(args, out),
         Command::CheckTheme(args) => check_theme::run(args, out),
         Command::ExportTheme(args) => check_theme::export(args, out),
+        Command::CheckVariants(args) => variants::check(args, out),
+        Command::ExportVariants(args) => variants::export(args, out),
         Command::Doctor(args) => inspect::doctor(args, out),
         Command::Upgrade(args) => upgrade::upgrade(args, out),
         Command::Diff(args) => upgrade::diff(args, out),

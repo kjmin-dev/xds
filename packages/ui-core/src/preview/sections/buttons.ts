@@ -1,4 +1,4 @@
-import type { ButtonVariant, ControlSize } from "../../button.ts";
+import type { ButtonVariant, ControlSize, CustomButtonVariant } from "../../button.ts";
 import { el, row, toggle, ui } from "../kit.ts";
 import type { Overlay } from "../page.ts";
 
@@ -32,7 +32,10 @@ const tooltips = () =>
   );
 
 // With `?open=tooltip` the tooltip row comes first, so that its tooltip is at the top of the page.
-export const buttons = (open: Overlay | undefined) => [
+export const buttons = (
+  open: Overlay | undefined,
+  extraVariants: readonly CustomButtonVariant[] = [],
+) => [
   ...(open === "tooltip" ? [tooltips()] : []),
   ...VARIANTS.map((variant) =>
     row(
@@ -40,6 +43,17 @@ export const buttons = (open: Overlay | undefined) => [
       ...SIZES.map((size) => ui.Button({ variant, size }, "Save")),
       ui.Button({ variant, disabled: true }, "Disabled"),
       ui.Button({ variant, loading: true }, "Saving"),
+    ),
+  ),
+  ...extraVariants.map((variant) =>
+    row(
+      variant.name,
+      ...SIZES.map((size) => ui.Button({ variant, size }, "Save")),
+      ui.Button({ variant, disabled: true }, "Disabled"),
+      ui.Button({ variant, loading: true }, "Saving"),
+      ...(variant.appearance.states.selected !== null
+        ? [ui.Button({ variant, iconStart: "star", selected: true }, "Selected")]
+        : []),
     ),
   ),
   row(
@@ -96,6 +110,21 @@ export const buttons = (open: Overlay | undefined) => [
       ),
       ui.IconButton({ icon: "settings", label: "Disabled", variant, disabled: true }),
       ui.IconButton({ icon: "settings", label: "Loading", variant, loading: true }),
+    ),
+  ),
+  ...extraVariants.map((variant) =>
+    row(
+      `icon, ${variant.name}`,
+      ...SIZES.map((size) =>
+        ui.IconButton({ icon: "settings", label: `${variant.name}, ${size}`, variant, size }),
+      ),
+      ui.IconButton({
+        icon: "settings",
+        label: `${variant.name} disabled`,
+        variant,
+        disabled: true,
+      }),
+      ui.IconButton({ icon: "settings", label: `${variant.name} loading`, variant, loading: true }),
     ),
   ),
   row(

@@ -1,0 +1,131 @@
+import { describe, expect, test } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import type { Mount } from "../behavior.ts";
+
+export function describeCustomVariants(mount: Mount) {
+  describe("Custom button variants", () => {
+    test("applies custom variant appearance, theme switching, states, and preserves interaction semantics", async () => {
+      await mount("custom-variants");
+      const upgrade = page.getByRole("button", { name: "Upgrade" }).element() as HTMLButtonElement;
+      expect(upgrade.className).toContain("acme-button--custom");
+      expect(upgrade.dataset.variant).toBe("promotion");
+      expect(upgrade.dataset.baseVariant).toBe("primary");
+      expect(upgrade.dataset.holdable).toBeUndefined();
+
+      // Light mode resolves #b45309 -> rgb(180, 83, 9) and white text.
+      document.documentElement.dataset.theme = "light";
+      await expect.poll(() => getComputedStyle(upgrade).backgroundColor).toBe("rgb(180, 83, 9)");
+      await expect.poll(() => getComputedStyle(upgrade).color).toBe("rgb(255, 255, 255)");
+
+      // Switching to dark mode dynamically resolves #fbbf24 -> rgb(251, 191, 36) and #18181c text.
+      document.documentElement.dataset.theme = "dark";
+      await expect.poll(() => getComputedStyle(upgrade).backgroundColor).toBe("rgb(251, 191, 36)");
+      await expect.poll(() => getComputedStyle(upgrade).color).toBe("rgb(24, 24, 28)");
+      delete document.documentElement.dataset.theme;
+
+      // Press and keyboard activation still work identically to built-in buttons.
+      const clicks = () => document.getElementById("custom-variant-clicks")?.textContent;
+      await userEvent.click(upgrade);
+      expect(clicks()).toBe("1");
+      upgrade.focus();
+      await userEvent.keyboard("{Enter}");
+      expect(clicks()).toBe("2");
+
+      // IconButton custom variant works identically.
+      const iconBtn = page.getByRole("button", { name: "Promote icon" }).element();
+      expect(iconBtn.className).toContain("acme-icon-button");
+      expect(iconBtn.className).toContain("acme-button--custom");
+      expect(iconBtn.getAttribute("data-variant")).toBe("promotion");
+      await userEvent.click(iconBtn);
+      expect(clicks()).toBe("3");
+
+      // Disabled custom variant recolors and ignores presses; transparent disabled stays transparent.
+      const promoDisabled = page
+        .getByRole("button", { name: "Promo disabled" })
+        .element() as HTMLButtonElement;
+      expect(promoDisabled.disabled).toBe(true);
+      expect(getComputedStyle(promoDisabled).backgroundColor).not.toBe("rgb(180, 83, 9)");
+
+      const ghostDangerDisabled = page
+        .getByRole("button", { name: "Ghost danger disabled" })
+        .element() as HTMLButtonElement;
+      expect(ghostDangerDisabled.disabled).toBe(true);
+      expect(getComputedStyle(ghostDangerDisabled).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+
+      // Loading keeps variant look, sets aria-busy/aria-disabled/data-pending, and blocks clicks.
+      const promoLoading = page
+        .getByRole("button", { name: "Promo loading" })
+        .element() as HTMLButtonElement;
+      expect(promoLoading.getAttribute("aria-busy")).toBe("true");
+      expect(promoLoading.getAttribute("aria-disabled")).toBe("true");
+      expect(promoLoading.hasAttribute("data-pending")).toBe(true);
+      expect(promoLoading.disabled).toBe(false);
+      document.documentElement.dataset.theme = "light";
+      await expect
+        .poll(() => getComputedStyle(promoLoading).backgroundColor)
+        .toBe("rgb(180, 83, 9)");
+      delete document.documentElement.dataset.theme;
+      promoLoading.focus();
+      await userEvent.keyboard("{Enter}");
+      expect(clicks()).toBe("3");
+    });
+
+    test("handles selected state inheritance and border reservation without layout shift", async () => {
+      await mount("custom-variants");
+      const deleteToggle = page
+        .getByRole("button", { name: "Delete toggle" })
+        .element() as HTMLButtonElement;
+      expect(deleteToggle.dataset.holdable).toBe("");
+      expect(deleteToggle.dataset.reserveBorder).toBe("");
+      expect(deleteToggle.getAttribute("aria-pressed")).toBe("false");
+      const widthBefore = deleteToggle.getBoundingClientRect().width;
+      expect(getComputedStyle(deleteToggle).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+
+      await userEvent.click(deleteToggle);
+      expect(deleteToggle.getAttribute("aria-pressed")).toBe("true");
+      await expect
+        .poll(() => getComputedStyle(deleteToggle).backgroundColor)
+        .not.toBe("rgba(0, 0, 0, 0)");
+      expect(Math.abs(deleteToggle.getBoundingClientRect().width - widthBefore)).toBeLessThan(0.5);
+
+      // Variant extending primary keeps rest appearance when selected while reporting aria-pressed.
+      // Activate via keyboard so a lingering mouse pointer does not keep :hover active in WebKit.
+      const promoToggle = page
+        .getByRole("button", { name: "Promo toggle" })
+        .element() as HTMLButtonElement;
+      document.documentElement.dataset.theme = "light";
+      expect(promoToggle.getAttribute("aria-pressed")).toBe("false");
+      promoToggle.focus();
+      await userEvent.keyboard("{Enter}");
+      expect(promoToggle.getAttribute("aria-pressed")).toBe("true");
+      await expect
+        .poll(() => getComputedStyle(promoToggle).backgroundColor)
+        .toBe("rgb(180, 83, 9)");
+      delete document.documentElement.dataset.theme;
+    });
+
+    test("applies custom variants via Defaults while keeping explicit props and internal parts intact", async () => {
+      await mount("custom-variants");
+      const defaultPromo = page.getByRole("button", { name: "Default promo" }).element();
+      expect(defaultPromo.className).toContain("acme-button--custom");
+      expect(defaultPromo.getAttribute("data-variant")).toBe("promotion");
+
+      const explicitPrimary = page.getByRole("button", { name: "Explicit primary" }).element();
+      expect(explicitPrimary.className).toContain("acme-button--primary");
+      expect(explicitPrimary.getAttribute("data-variant")).toBeNull();
+
+      const defaultIcon = page.getByRole("button", { name: "Default icon" }).element();
+      expect(defaultIcon.className).toContain("acme-button--custom");
+      expect(defaultIcon.getAttribute("data-variant")).toBe("ghost-danger");
+
+      // Banner's internal action and dismiss controls keep their explicit built-in variants.
+      const bannerRetry = page.getByRole("button", { name: "Banner retry" }).element();
+      expect(bannerRetry.className).toContain("acme-button--secondary");
+      expect(bannerRetry.getAttribute("data-variant")).toBeNull();
+
+      const dismiss = page.getByRole("button", { name: "Dismiss" }).element();
+      expect(dismiss.className).toContain("acme-button--ghost");
+      expect(dismiss.getAttribute("data-variant")).toBeNull();
+    });
+  });
+}

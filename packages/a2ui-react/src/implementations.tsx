@@ -17,6 +17,7 @@ import {
   Badge,
   Banner,
   Button,
+  type ButtonVariantStyle,
   Card,
   Checkbox,
   Combobox,
@@ -156,6 +157,43 @@ const toggle =
     if (props.selected !== undefined) props.setSelected(!props.selected);
     void props.onPress?.();
   };
+
+export function createCoreViews(
+  resolveButtonVariant: (name: string | undefined) => ButtonVariantStyle | undefined = (name) =>
+    name as ButtonVariantStyle | undefined,
+): Views<CoreComponent> {
+  return {
+    ...CORE_VIEWS,
+    Button: ({ props }) => (
+      <Button
+        variant={resolveButtonVariant(props.variant)}
+        size={props.size}
+        iconStart={props.iconStart}
+        iconEnd={props.iconEnd}
+        disabled={blocked(props)}
+        loading={props.loading}
+        fullWidth={props.fullWidth}
+        selected={props.selected}
+        onPress={toggle(props)}
+      >
+        {props.label}
+      </Button>
+    ),
+    IconButton: ({ props }) =>
+      props.icon === undefined ? null : (
+        <IconButton
+          icon={props.icon}
+          label={props.label ?? ""}
+          variant={resolveButtonVariant(props.variant)}
+          size={props.size}
+          selected={props.selected}
+          disabled={blocked(props)}
+          loading={props.loading}
+          onPress={toggle(props)}
+        />
+      ),
+  };
+}
 
 export const CORE_VIEWS: Views<CoreComponent> = {
   Button: ({ props }) => (

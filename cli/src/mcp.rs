@@ -22,6 +22,9 @@ use crate::output::Out;
 use crate::self_update;
 use crate::style::Style;
 use crate::upgrade::{self, UpgradeArgs};
+use crate::variants::{
+    self, CheckArgs as CheckVariantsArgs, ExportArgs as ExportVariantsArgs, Format as VariantFormat,
+};
 
 /// What a tool sends back: the command's JSON result, or its error message.
 fn reply(result: crate::error::Result<Value>) -> CallToolResult {
@@ -46,8 +49,10 @@ const fn out() -> Out {
 struct TokensRequest {
     /// Part of a token path, such as `button` or `color.text`. Omit for every token.
     query: Option<String>,
-    /// One of: palette, semantic, component, base.
+    /// One of: palette, semantic, component, base, extension.
     tier: Option<String>,
+    /// Visual variant manifest file to include custom color tokens from.
+    variants: Option<PathBuf>,
     /// Project directory. Defaults to the working directory, else the built-in template.
     project: Option<PathBuf>,
 }
@@ -60,6 +65,8 @@ struct ComponentsRequest {
     /// Return every component's full contract instead of the compact summary list.
     #[serde(default)]
     full: bool,
+    /// Visual variant manifest file to attach under `extensions.variants`.
+    variants: Option<PathBuf>,
     project: Option<PathBuf>,
 }
 
@@ -72,6 +79,8 @@ struct ComponentRequest {
     /// Include the source code on each client.
     #[serde(default)]
     code: bool,
+    /// Visual variant manifest file to attach under `extensions.variants`.
+    variants: Option<PathBuf>,
     project: Option<PathBuf>,
 }
 
@@ -83,6 +92,8 @@ struct ContrastRequest {
     background: String,
     /// Required ratio: 4.5 for text, 3 for large text and UI parts.
     min: Option<f64>,
+    /// Visual variant manifest file to resolve custom color tokens from.
+    variants: Option<PathBuf>,
     project: Option<PathBuf>,
 }
 
@@ -104,6 +115,8 @@ struct CreateRequest {
     theme: Option<String>,
     /// A theme file, as `xds check-theme` takes it, instead of `theme`: the project starts with it.
     theme_file: Option<PathBuf>,
+    /// A visual variant manifest file (`design/variants.json`), checked against the theme before writing.
+    variants_file: Option<PathBuf>,
     /// Display name. Defaults to the name, capitalized.
     title: Option<String>,
     /// Write the files. Without it this is a dry run.
@@ -183,12 +196,20 @@ struct EjectRequest {
 struct A2uiCatalogRequest {
     /// `core` (every client's components, the default), `pointer` or `touch`.
     name: Option<String>,
+    /// Extend the core catalog with project-defined visual variants from this manifest.
+    variants: Option<PathBuf>,
+    /// Application-owned A2UI catalog URI, required when `variants` is set.
+    catalog_id: Option<String>,
+    /// Project directory to read tokens from when validating `variants`.
+    project: Option<PathBuf>,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 struct CheckThemeRequest {
     /// A theme file: a full theme, overrides on a preset, or an accent and neutral palette.
     file: PathBuf,
+    /// Also check a visual variant manifest against this theme.
+    variants: Option<PathBuf>,
     project: Option<PathBuf>,
 }
 
@@ -202,7 +223,55 @@ struct ExportThemeRequest {
     name: Option<String>,
     /// The Kotlin file's package, with the compose format.
     package: Option<String>,
+    /// Also check a visual variant manifest against this theme before writing.
+    variants: Option<PathBuf>,
     /// Where to write it. Without it, or without `write`, the theme comes back in the result.
+    out: Option<PathBuf>,
+    /// Write the file at `out`. Without it this is a dry run.
+    #[serde(default)]
+    write: bool,
+    project: Option<PathBuf>,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct CheckVariantsRequest {
+    /// Visual variant manifest file (`design/variants.json` or `xds.variants.json`).
+    file: PathBuf,
+    /// Check against a custom theme file instead of the project or default theme.
+    theme: Option<PathBuf>,
+    /// Check against a named built-in theme preset.
+    preset: Option<String>,
+    /// Check against every built-in theme preset.
+    #[serde(default)]
+    all_presets: bool,
+    /// Treat warnings as failures.
+    #[serde(default)]
+    strict: bool,
+    project: Option<PathBuf>,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct ExportVariantsRequest {
+    /// Visual variant manifest file (`design/variants.json` or `xds.variants.json`).
+    file: PathBuf,
+    /// Output format: web (default), css, react-native, compose, flutter, gpui, swift, or a2ui.
+    format: Option<String>,
+    /// Name for generated wrapper types (`<Name>Variants`).
+    name: Option<String>,
+    /// Web library for the `web` format: react, solid, vue, svelte, or core.
+    library: Option<String>,
+    /// Kotlin package name for the `compose` format.
+    package: Option<String>,
+    /// Application-owned A2UI catalog URI, required for the `a2ui` format.
+    catalog_id: Option<String>,
+    /// Check against a custom theme file before writing.
+    theme: Option<PathBuf>,
+    /// Check against a named built-in theme preset before writing.
+    preset: Option<String>,
+    /// Treat warnings as failures.
+    #[serde(default)]
+    strict: bool,
+    /// Where to write it. Without it, or without `write`, the output comes back in the result.
     out: Option<PathBuf>,
     /// Write the file at `out`. Without it this is a dry run.
     #[serde(default)]
@@ -241,6 +310,7 @@ impl Server {
             &TokensArgs {
                 query: request.query,
                 tier: request.tier,
+                variants: request.variants,
                 project: request.project,
             },
             out(),
@@ -258,6 +328,7 @@ impl Server {
                 code: false,
                 full: request.full,
                 client: request.client,
+                variants: request.variants,
                 project: request.project,
             },
             out(),
@@ -272,6 +343,7 @@ impl Server {
                 code: request.code,
                 full: false,
                 client: request.client,
+                variants: request.variants,
                 project: request.project,
             },
             out(),
@@ -285,6 +357,7 @@ impl Server {
                 foreground: request.foreground,
                 background: request.background,
                 min: request.min,
+                variants: request.variants,
                 project: request.project,
             },
             out(),
@@ -295,7 +368,15 @@ impl Server {
         description = "The A2UI catalog of the xds components: the document an agent writes A2UI messages from."
     )]
     fn a2ui_catalog(&self, Parameters(request): Parameters<A2uiCatalogRequest>) -> CallToolResult {
-        reply(a2ui::catalog(&CatalogArgs { name: request.name }, out()))
+        reply(a2ui::catalog(
+            &CatalogArgs {
+                name: request.name,
+                variants: request.variants,
+                catalog_id: request.catalog_id,
+                project: request.project,
+            },
+            out(),
+        ))
     }
 
     #[tool(
@@ -306,6 +387,7 @@ impl Server {
         reply(check_theme::run(
             &check_theme::Args {
                 file: request.file,
+                variants: request.variants,
                 project: request.project,
             },
             out(),
@@ -336,12 +418,79 @@ impl Server {
                 name: request.name,
                 format,
                 package: request.package,
+                variants: request.variants,
                 out: request.out.filter(|_| request.write),
                 project: request.project,
             },
             out(),
         );
         // A dry run says where it would have written, beside the theme it returns.
+        reply(result.map(|mut value| {
+            if let Some(path) = planned {
+                value["would_write"] = serde_json::json!(path);
+            }
+            value
+        }))
+    }
+
+    #[tool(
+        description = "Check a visual variant manifest against the token contract and WCAG \
+                       contrast pairings in light, dark, and more-contrast modes."
+    )]
+    fn check_variants(
+        &self,
+        Parameters(request): Parameters<CheckVariantsRequest>,
+    ) -> CallToolResult {
+        reply(variants::check(
+            &CheckVariantsArgs {
+                file: request.file,
+                theme: request.theme,
+                preset: request.preset,
+                all_presets: request.all_presets,
+                strict: request.strict,
+                project: request.project,
+            },
+            out(),
+        ))
+    }
+
+    #[tool(
+        description = "Check a visual variant manifest and write typed variant definitions for \
+                       web, css, react-native, compose, flutter, gpui, swift, or an extended a2ui \
+                       catalog. Returns it, and writes to `out` only when `write` is true."
+    )]
+    fn export_variants(
+        &self,
+        Parameters(request): Parameters<ExportVariantsRequest>,
+    ) -> CallToolResult {
+        let format = match request.format.as_deref().map(|name| {
+            <VariantFormat as clap::ValueEnum>::from_str(name, true).map_err(|_| {
+                format!(
+                    "no variant format \"{name}\": web, css, react-native, compose, flutter, gpui, swift or a2ui"
+                )
+            })
+        }) {
+            None => VariantFormat::Web,
+            Some(Ok(format)) => format,
+            Some(Err(message)) => return reply(Err(Error::Message(message))),
+        };
+        let planned = request.out.clone().filter(|_| !request.write);
+        let result = variants::export(
+            &ExportVariantsArgs {
+                file: request.file,
+                name: request.name,
+                format,
+                library: request.library,
+                package: request.package,
+                catalog_id: request.catalog_id,
+                theme: request.theme,
+                preset: request.preset,
+                strict: request.strict,
+                out: request.out.filter(|_| request.write),
+                project: request.project,
+            },
+            out(),
+        );
         reply(result.map(|mut value| {
             if let Some(path) = planned {
                 value["would_write"] = serde_json::json!(path);
@@ -371,6 +520,7 @@ impl Server {
                 targets: Some(request.targets),
                 theme: request.theme,
                 theme_file: request.theme_file,
+                variants_file: request.variants_file,
                 yes: true,
                 dry_run: !request.write,
                 force: request.force,
@@ -506,12 +656,12 @@ impl ServerHandler for Server {
             .with_server_info(Implementation::new("xds", env!("CARGO_PKG_VERSION")))
             .with_instructions(
                 "One design system across different stacks (React, Solid, Vue, Svelte, GPUI, \
-                 React Native, Compose Multiplatform, and Flutter). Inspects tokens, components, \
-                 themes, contrast, and A2UI catalogs; validates and exports custom themes or \
-                 ejects web components for apps using published libraries; and scaffolds or \
-                 updates template repositories. Tools read the project in the working directory, \
-                 or the template built into xds. Tools that write are dry runs unless `write` is \
-                 true.",
+                 React Native, Compose Multiplatform, Flutter, and SwiftUI). Inspects tokens, \
+                 components, themes, contrast, custom visual variants, and A2UI catalogs; \
+                 validates and exports custom themes or project visual variants, or ejects web \
+                 components for apps using published libraries; and scaffolds or updates template \
+                 repositories. Tools read the project in the working directory, or the template \
+                 built into xds. Tools that write are dry runs unless `write` is true.",
             )
     }
 }

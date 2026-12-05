@@ -8,9 +8,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 
 @Composable
-internal fun ButtonsSection() {
+internal fun ButtonsSection(extraVariants: List<CustomButtonVariant> = emptyList()) {
     Section("Buttons") {
         for (variant in ButtonVariant.entries) {
+            Samples {
+                for (size in ControlSize.entries) {
+                    Button("Save", onClick = {}, variant = variant, size = size)
+                }
+                Button("Off", onClick = {}, variant = variant, enabled = false)
+                Button("Saving", onClick = {}, variant = variant, loading = true)
+            }
+        }
+        for (variant in extraVariants) {
             Samples {
                 for (size in ControlSize.entries) {
                     Button("Save", onClick = {}, variant = variant, size = size)
@@ -53,6 +62,15 @@ internal fun ButtonsSection() {
                 }
                 IconButton(IconName.Pencil, "Edit, disabled", onClick = {}, variant = variant, enabled = false)
                 IconButton(IconName.Pencil, "Saving", onClick = {}, variant = variant, loading = true)
+            }
+        }
+        for (variant in extraVariants) {
+            Samples {
+                for (size in ControlSize.entries) {
+                    IconButton(IconName.Pencil, "${variant.name}, ${size.name.lowercase()}", onClick = {}, variant = variant, size = size)
+                }
+                IconButton(IconName.Pencil, "${variant.name}, disabled", onClick = {}, variant = variant, enabled = false)
+                IconButton(IconName.Pencil, "${variant.name}, saving", onClick = {}, variant = variant, loading = true)
             }
         }
         var muted by remember { mutableStateOf(true) }

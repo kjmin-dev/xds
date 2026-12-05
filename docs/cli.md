@@ -113,7 +113,8 @@ Themes
 
 ```text
 xds create <directory> [--name <name>] [--title <title>] [--targets <a,b|all>]
-                       [--theme <theme> | --theme-file <file>] [--yes] [--dry-run] [--force]
+                       [--theme <theme> | --theme-file <file>] [--variants-file <file>]
+                       [--yes] [--dry-run] [--force]
 ```
 
 When run interactively in a terminal, `xds create my-app` prompts for any options not supplied via flags:
@@ -156,6 +157,7 @@ Run
 | `--targets` | Comma-separated target IDs, or `all` for every target |
 | `--theme` | Theme name. Defaults to `indigo` |
 | `--theme-file` | A [theme file](#xds-check-theme-file) to start the project with, in place of `--theme`. See below |
+| `--variants-file` | A [visual variant manifest](#xds-check-variants-file) validated against the project's theme and written to `design/variants.json` |
 | `--yes`, `-y` | Skip interactive prompts and use defaults for any omitted flags: the project name comes from the directory name, the targets are the default targets (`web-react`, marked `(default)` in `xds list`), and the theme defaults to `indigo` |
 | `--dry-run` | Print the file paths that would be written without writing anything to disk |
 | `--force` | Allow scaffolding into a non-empty directory. Existing files at matching paths are overwritten, while unrelated files are left untouched |
@@ -315,7 +317,8 @@ Lists the design tokens and their resolved values: per color mode for colors, an
 ```sh
 xds tokens                      # every token
 xds tokens button.primary       # tokens whose path contains this
-xds tokens --tier semantic      # palette, semantic, component, or base
+xds tokens --tier semantic      # palette, semantic, component, base, or extension
+xds tokens --tier extension --variants xds.variants.json
 ```
 
 ```text
@@ -337,6 +340,7 @@ xds components --full --json                # full contract for every component
 xds components Button                       # options, states, tokens, and the source file per client
 xds components Button --client web-react    # one client only
 xds components Button --code                # with the source code
+xds components Button --variants xds.variants.json  # attach project variants under extensions.variants
 ```
 
 Without a component name, `--json` returns compact summary entries (`name`, `purpose`, `clients`, and optional `reach`) so agent sessions do not pull the entire component contract into context. Pass `--full` for the complete contract array, or name a single component (`xds components Button --json`) for all of its fields.
@@ -352,6 +356,7 @@ Computes the WCAG 2 contrast ratio between two colors. Each argument can be a he
 ```sh
 xds contrast text.secondary background.surface
 xds contrast '#84848f' '#ffffff' --min 4.5
+xds contrast color.promo.text color.promo.background --variants xds.variants.json
 ```
 
 ```text
@@ -378,6 +383,7 @@ For example, save this as `brand.json`. It inherits the ocean preset, uses the p
 
 ```sh
 xds check-theme brand.json
+xds check-theme brand.json --variants xds.variants.json
 xds check-theme brand.json --json
 xds check-theme design/themes/forest.json
 ```
@@ -407,7 +413,55 @@ The theme name defaults to the slugified filename (`Brand Theme.json` -> `brand-
 - **GPUI (`--format gpui`):** Declares `pub const <NAME>_THEME: Theme` (for example, `BRAND_THEME`) and its colors at more contrast, `pub const <NAME>_MORE_CONTRAST: MoreContrast`. References `xds_ui::tokens` from [the GPUI library](gpui-library.md) outside a project (`xds_ui::set_theme(&brand::BRAND_THEME, cx)`, then `xds_ui::set_more_contrast(&brand::BRAND_MORE_CONTRAST, cx)`), or `<name>_ui::tokens` inside a project.
 - **Flutter (`--format flutter`):** Declares `const <name>Theme = ThemeTokens(…)` (for example, `brandTheme`). Imports `package:xds_ui/tokens.dart` from [the Flutter library](flutter-library.md) outside a project (`XdsTheme(theme: brandTheme)`), or `package:<name>_ui/tokens.dart` inside a project.
 
-If any contrast check fails, nothing is written; the command exits with code 1 and prints the same failure report as `check-theme`.
+If any contrast check fails, nothing is written; the command exits with code 1 and prints the same failure report as `check-theme`. Pass `--variants <file>` (or keep `design/variants.json` in a scaffolded project) to verify that the theme preserves contrast for project-defined visual variants as well.
+
+### `xds check-variants <file>`
+
+Validates a project-defined visual variant manifest (`design/variants.json` in a scaffolded project, or `xds.variants.json` in an app using published libraries) against the token contract and WCAG contrast requirements across light, dark, and more-contrast modes.
+
+```sh
+xds check-variants xds.variants.json
+xds check-variants xds.variants.json --preset ocean
+xds check-variants xds.variants.json --theme brand.json
+xds check-variants xds.variants.json --all-presets --strict
+```
+
+| Flag | Meaning |
+| --- | --- |
+| `--theme <file>` | Check against a custom theme file instead of the project or default theme |
+| `--preset <name>` | Check against a named built-in theme preset |
+| `--all-presets` | Check against every built-in theme preset |
+| `--strict` | Fail on warnings (such as overriding `rest.background` without overriding `hover`/`pressed` backgrounds) |
+| `--project <dir>` | Project directory to read tokens from |
+
+A manifest sets `"schemaVersion": 1`, `"contractVersion"` (matching the release train's SemVer major), optional `"extensionId"`, optional `"tokens"` (`light`, `dark`, and optional `lightContrast` / `darkContrast` for custom `color.*` DTCG tokens or `{color.*}` contract aliases — never colliding with built-in tokens or referencing `{palette.*}`), and `"components.Button.variants"` (each extending a built-in or earlier custom variant and applying to both `Button` and `IconButton`). If a variant overrides `rest.background` without specifying `states.hover.background` or `states.pressed.background`, those states safely fall back to the new `rest.background` and emit a warning (failing under `--strict`).
+
+### `xds export-variants <file>`
+
+Validates a variant manifest as `xds check-variants` does and emits typed `CustomButtonVariant` definitions for any client or an opt-in extended A2UI catalog.
+
+```sh
+xds export-variants xds.variants.json --format web --library react -o src/variants.ts
+xds export-variants xds.variants.json --format css -o src/variants.css
+xds export-variants xds.variants.json --format react-native -o src/variants.ts
+xds export-variants xds.variants.json --format compose --package com.example.shop -o ShopVariants.kt
+xds export-variants xds.variants.json --format flutter -o lib/variants.dart
+xds export-variants xds.variants.json --format gpui -o src/variants.rs
+xds export-variants xds.variants.json --format swift -o ShopVariants.swift
+xds export-variants xds.variants.json --format a2ui --catalog-id https://shop.example.com/a2ui/v1/catalog.json -o catalog.json
+```
+
+| Flag | Meaning |
+| --- | --- |
+| `--format` | `web` (default), `css`, `react-native`, `compose`, `flutter`, `gpui`, `swift`, or `a2ui` |
+| `--name` | Prefix for generated wrapper types (`<Name>Variants` in Kotlin, Dart, and Swift) |
+| `--library` | Web library package with `--format web`: `react` (default outside a project), `solid`, `vue`, `svelte`, or `core` |
+| `--package` | Kotlin package name with `--format compose` |
+| `--catalog-id` | Application-owned A2UI catalog URI, required with `--format a2ui` (must not use `https://xds.studiocyf.app/a2ui/`) |
+| `--theme`, `--preset`, `--strict` | Validate against a custom theme, preset, or strict warning policy before writing |
+| `--out`, `-o` | Output file path (defaults to stdout, or JSON payload field with `--json`) |
+
+When a manifest declares custom color tokens (`needsCss: true` in `--json`), also export `--format css` on the web (`@layer xds.variants` outside a project) and import it once so `--xds-ext-color-*` custom properties respond to light, dark, and more-contrast modes.
 
 ### `xds doctor`
 
@@ -422,6 +476,7 @@ Runs a set of health checks on a project and reports each one as `ok`, `warning`
 | `api` | Every component's `api` block (`props`, `events`, types, and per-client `names`) in `design/components.json` is complete and matches its `options` |
 | `node` | A Node version capable of running the token generator is available on `PATH` |
 | `generated` | The generated platform token files are up to date with the token sources |
+| `variants` | `design/variants.json`, when present, passes schema and WCAG contrast validation |
 
 The command exits with code 1 if any check fails. Warnings do not affect the exit code.
 
@@ -463,9 +518,10 @@ Describes one of the [A2UI](https://a2ui.org/) catalogs, the documents an agent 
 ```sh
 xds a2ui catalog
 xds a2ui catalog pointer --json > pointer.json
+xds a2ui catalog --variants xds.variants.json --catalog-id https://shop.example.com/a2ui/v1/catalog.json --json > catalog.json
 ```
 
-The catalogs are compiled into `xds` and are the documents served at their IDs, so the command reads no project and needs no network. [A2UI for React](a2ui-react.md) says how an app draws what an agent sends.
+The built-in catalogs are compiled into `xds` and are the documents served at their IDs, so without `--variants` the command reads no project and needs no network. Passing `--variants` and `--catalog-id` extends `Button` and `IconButton` on the `core` catalog under your application's own catalog URI (rejecting any URI under `https://xds.studiocyf.app/a2ui/`). [A2UI for React](a2ui-react.md) says how an app draws what an agent sends.
 
 ### `xds self-update`
 
@@ -508,7 +564,7 @@ Errors are written to stderr as a single JSON document:
 { "error": { "kind": "error", "message": "There is no theme \"nope\". Themes: forest, indigo, ocean, plum, sunset" } }
 ```
 
-`kind` is `error`, `usage` (for invalid arguments), or `cancelled`. A failing check (`doctor`, `check-theme`, `export-theme` or `contrast --min`) is treated as a normal result rather than an error: it is written to stdout with `"ok": false`.
+`kind` is `error`, `usage` (for invalid arguments), or `cancelled`. A failing check (`doctor`, `check-theme`, `export-theme`, `check-variants`, `export-variants` or `contrast --min`) is treated as a normal result rather than an error: it is written to stdout with `"ok": false`.
 
 ### Exit codes
 
@@ -572,12 +628,14 @@ claude mcp add xds -- npx -y @xds/cli@latest mcp
 | `create`, `add`, `remove`, `theme` | Scaffolds a project, adds or removes targets, or applies a theme |
 | `upgrade` | Brings a project to the server's version of xds, as `xds upgrade` does; its report lists what would change |
 | `eject`, `ejected` | Copies web components from an app's `@xds/react`, `@xds/solid`, `@xds/vue`, or `@xds/svelte` into the app, or lists what was ejected |
-| `check_theme` | Checks a theme file against the token contract and every contrast pairing, as `xds check-theme` does |
-| `export_theme` | Checks a theme file and returns it for a client, in `format` `css`, `compose`, `react-native`, `gpui` or `flutter`, as `xds export-theme` does; it writes the file at `out` only with `"write": true` |
-| `a2ui_catalog` | Returns an A2UI catalog of the components, `core`, `pointer` or `touch`, as the document an agent writes messages from |
+| `check_theme` | Checks a theme file against the token contract and every contrast pairing, as `xds check-theme` does (accepts optional `variants`) |
+| `export_theme` | Checks a theme file and returns it for a client, in `format` `css`, `compose`, `react-native`, `gpui`, `flutter` or `swift`, as `xds export-theme` does; writes to `out` only with `"write": true` |
+| `check_variants` | Checks a visual variant manifest against the token contract and WCAG contrast rules, as `xds check-variants` does |
+| `export_variants` | Checks a visual variant manifest and exports `web`, `css`, `react-native`, `compose`, `flutter`, `gpui`, `swift`, or `a2ui`, as `xds export-variants` does; writes to `out` only with `"write": true` |
+| `a2ui_catalog` | Returns an A2UI catalog of the components (`core`, `pointer` or `touch`), or an application-owned extended catalog when `variants` and `catalog_id` are supplied |
 | `self_update` | Checks whether a newer release of the `xds` CLI and MCP server is available, and updates it when `"write": true` (setting `restartRequired: true` so the client knows to restart the server) |
 
-Each tool returns the same JSON payload as the corresponding CLI command with `--json`. `create`, `add`, `remove`, `upgrade`, `theme`, `eject`, `export_theme` and `self_update` run in dry-run mode unless `"write": true` is passed. The read-only tools accept an optional `project` directory; when omitted, they inspect the server's working directory, or fall back to the embedded template if the working directory is not a project.
+Each tool returns the same JSON payload as the corresponding CLI command with `--json`. `create`, `add`, `remove`, `upgrade`, `theme`, `eject`, `export_theme`, `export_variants` and `self_update` run in dry-run mode unless `"write": true` is passed. The read-only tools accept an optional `project` directory; when omitted, they inspect the server's working directory, or fall back to the embedded template if the working directory is not a project.
 
 Agents with shell access do not need the MCP server; running the CLI commands with `--json` produces identical output.
 

@@ -72,6 +72,29 @@ The touch catalog is for clients with a touch screen. Its BottomSheet has no web
 - **Checks.** A field shows the message of a failing check as its error, and a Button with checks is disabled while one fails, as A2UI's own Button is.
 - **Theme.** The components take the app's theme, its mode and its `Defaults`, as everywhere else: an agent chooses a variant, never a color.
 
+### Project-defined button variants
+
+The published `xdsCatalog` (`https://xds.studiocyf.app/a2ui/v1/catalog.json`) never changes its built-in variant enum. When an app exports custom `Button` / `IconButton` variants with `xds export-variants`, create an application-owned extended catalog with `extendXdsCatalog`:
+
+```tsx
+import { MessageProcessor } from "@a2ui/web_core";
+import { basicCatalog } from "@a2ui/web_core/catalogs/basic/v1";
+import { extendXdsCatalog, xdsPointerCatalog } from "@xds/a2ui-react";
+import { buttonVariants } from "./variants";
+
+const shopCatalog = extendXdsCatalog({
+  catalogId: "https://shop.example.com/a2ui/v1/catalog.json",
+  extensionId: "shop",
+  variants: buttonVariants,
+});
+
+const processor = new MessageProcessor([basicCatalog, shopCatalog.catalog, xdsPointerCatalog], (action) =>
+  agent.send(action),
+);
+```
+
+Export the matching catalog JSON for the agent with `xds a2ui catalog --variants xds.variants.json --catalog-id https://shop.example.com/a2ui/v1/catalog.json --json`. Built-in catalog IDs under `https://xds.studiocyf.app/a2ui/` are rejected so agents never confuse an extended catalog with the shared xds catalog.
+
 ## An agent that knows only the basic catalog
 
 An agent written for A2UI's basic catalog names its components, `Button`, `TextField` or `ChoicePicker`, under the basic catalog's ID, and knows nothing of xds. `xdsBasicCatalog` is that catalog, with the same ID, document and functions, with its components drawn by the xds components wherever xds has one. The agent's messages and the checks they pass do not change; only what draws them does. Register it in place of `basicCatalog`, never beside it, since both have the basic catalog's ID:

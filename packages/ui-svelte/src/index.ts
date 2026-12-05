@@ -20,9 +20,21 @@ export {
 } from "./Breadcrumb.svelte";
 export {
   default as Button,
+  type ButtonAppearanceSpec,
+  type ButtonBorderWidthRef,
+  type ButtonColorRef,
+  type ButtonDisabledStateSpec,
   type ButtonProps,
+  type ButtonRadiusRef,
+  type ButtonSelectedStateSpec,
+  type ButtonShadowRef,
+  type ButtonStateSpec,
   type ButtonVariant,
+  type ButtonVariantStyle,
   type ControlSize,
+  type CustomButtonVariant,
+  defineButtonVariant,
+  isCustomButtonVariant,
 } from "./Button.svelte";
 export { default as Card, type CardProps } from "./Card.svelte";
 export { default as Checkbox, type CheckboxProps } from "./Checkbox.svelte";

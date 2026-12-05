@@ -1,0 +1,490 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { test } from "node:test";
+import {
+  emitDartVariants,
+  emitExtendedA2uiCatalog,
+  emitKotlinVariants,
+  emitReactNativeVariants,
+  emitRustVariants,
+  emitSwiftVariants,
+  emitVariantsCss,
+  emitWebVariants,
+} from "./emit-variants.ts";
+import { loadModel } from "./model.ts";
+import { readContract, themeModel } from "./theme-contract.ts";
+import { checkVariants, resolveVariantManifest } from "./variants.ts";
+
+const root = join(import.meta.dirname, "../../..");
+const tokens = join(root, "design/tokens");
+const contract = await readContract(root);
+const model = await loadModel(tokens);
+const { version } = contract;
+
+const PROMO_MANIFEST = {
+  schemaVersion: 1,
+  contractVersion: version,
+  extensionId: "acme-shop",
+  tokens: {
+    light: {
+      "color.promo.background": {
+        $type: "color",
+        $value: { colorSpace: "srgb", components: [0.706, 0.325, 0.035], alpha: 1, hex: "#b45309" },
+      },
+      "color.promo.background-hover": {
+        $type: "color",
+        $value: { colorSpace: "srgb", components: [0.573, 0.251, 0.055], alpha: 1, hex: "#92400e" },
+      },
+      "color.promo.background-pressed": {
+        $type: "color",
+        $value: { colorSpace: "srgb", components: [0.471, 0.208, 0.059], alpha: 1, hex: "#78350f" },
+      },
+      "color.promo.text": {
+        $type: "color",
+        $value: "{color.text.on-accent}",
+      },
+    },
+    dark: {
+      "color.promo.background": {
+        $type: "color",
+        $value: { colorSpace: "srgb", components: [0.984, 0.749, 0.141], alpha: 1, hex: "#fbbf24" },
+      },
+      "color.promo.background-hover": {
+        $type: "color",
+        $value: { colorSpace: "srgb", components: [0.961, 0.62, 0.043], alpha: 1, hex: "#f59e0b" },
+      },
+      "color.promo.background-pressed": {
+        $type: "color",
+        $value: { colorSpace: "srgb", components: [0.851, 0.467, 0.024], alpha: 1, hex: "#d97706" },
+      },
+      "color.promo.text": {
+        $type: "color",
+        $value: { colorSpace: "srgb", components: [0.094, 0.094, 0.11], alpha: 1, hex: "#18181c" },
+      },
+    },
+    lightContrast: {
+      "color.promo.background": {
+        $type: "color",
+        $value: { colorSpace: "srgb", components: [0.573, 0.251, 0.055], alpha: 1, hex: "#92400e" },
+      },
+    },
+    darkContrast: {
+      "color.promo.background": {
+        $type: "color",
+        $value: { colorSpace: "srgb", components: [0.992, 0.878, 0.278], alpha: 1, hex: "#fde047" },
+      },
+    },
+  },
+  components: {
+    Button: {
+      variants: {
+        promotion: {
+          description: "High-emphasis promotional CTA.",
+          extends: "primary",
+          appearance: {
+            background: "{color.promo.background}",
+            foreground: "{color.promo.text}",
+            shadow: "{shadow.raised}",
+            states: {
+              hover: { background: "{color.promo.background-hover}" },
+              pressed: { background: "{color.promo.background-pressed}" },
+            },
+          },
+        },
+        "promotion-pill": {
+          description: "Pill-shaped promotional CTA.",
+          extends: "promotion",
+          appearance: {
+            radius: "{radius.full}",
+          },
+        },
+        "ghost-danger": {
+          description: "Low-emphasis destructive action.",
+          extends: "ghost",
+          appearance: {
+            foreground: "{color.status.danger}",
+            states: {
+              hover: { background: "{color.status.danger-subtle}" },
+              pressed: { background: "{color.status.danger-subtle}" },
+            },
+          },
+        },
+      },
+    },
+  },
+};
+
+test("validates a multi-variant manifest with custom tokens, chained inheritance, and contrast", () => {
+  const { result, manifest } = checkVariants(PROMO_MANIFEST, model, contract);
+  assert.equal(result.ok, true, result.failures.join("\n"));
+  assert.deepEqual(result.warnings, []);
+  assert.equal(manifest.buttonVariants.length, 3);
+
+  const [promo, pill, ghostDanger] = manifest.buttonVariants;
+  assert.equal(promo?.base, "primary");
+  assert.deepEqual(promo?.chain, ["primary"]);
+  assert.equal(promo?.appearance.states.selected, null);
+
+  assert.equal(pill?.base, "primary");
+  assert.deepEqual(pill?.chain, ["promotion", "primary"]);
+  assert.equal(pill?.appearance.radius, "full");
+  assert.equal(pill?.appearance.shadow, "raised");
+
+  assert.equal(ghostDanger?.base, "ghost");
+  assert.equal(ghostDanger?.appearance.background.kind, "transparent");
+  assert.equal(ghostDanger?.appearance.states.disabled.background.kind, "transparent");
+  assert.equal(ghostDanger?.appearance.reserveBorderWhenSelectable, true);
+  assert.deepEqual(ghostDanger?.appearance.states.hover.foreground, {
+    kind: "token",
+    path: "status.danger",
+  });
+});
+
+test("pure contract aliases in custom tokens compile to live token references", () => {
+  const { manifest } = resolveVariantManifest(
+    {
+      schemaVersion: 1,
+      contractVersion: version,
+      tokens: {
+        light: { "color.brand.ink": { $type: "color", $value: "{color.text.primary}" } },
+        dark: { "color.brand.ink": { $type: "color", $value: "{color.text.primary}" } },
+      },
+      components: {
+        Button: {
+          variants: {
+            quiet: {
+              extends: "ghost",
+              appearance: { foreground: "{color.brand.ink}" },
+            },
+          },
+        },
+      },
+    },
+    model,
+    contract,
+  );
+  assert.equal(manifest.customTokens[0]?.aliasOf, "text.primary");
+  assert.deepEqual(manifest.buttonVariants[0]?.appearance.foreground, {
+    kind: "token",
+    path: "text.primary",
+  });
+});
+
+test("overriding rest.background without hover/pressed falls back to rest and warns (errors in strict)", () => {
+  const input = {
+    schemaVersion: 1,
+    contractVersion: version,
+    components: {
+      Button: {
+        variants: {
+          inverse: {
+            extends: "primary",
+            appearance: {
+              background: "{color.background.inverse}",
+              foreground: "{color.text.on-inverse}",
+            },
+          },
+        },
+      },
+    },
+  };
+  const { result, manifest } = checkVariants(input, model, contract);
+  assert.equal(result.ok, true, result.failures.join("\n"));
+  assert.equal(result.warnings.length, 2);
+  assert.match(result.warnings[0] ?? "", /states\.hover\.background/);
+  assert.match(result.warnings[1] ?? "", /states\.pressed\.background/);
+  assert.deepEqual(manifest.buttonVariants[0]?.appearance.states.hover.background, {
+    kind: "token",
+    path: "background.inverse",
+  });
+
+  const strict = checkVariants(input, model, contract, { strict: true });
+  assert.equal(strict.result.ok, false);
+  assert.equal(strict.result.failures.length, 2);
+});
+
+test("rejects unknown properties, unsupported components, raw values, cycles, collisions, and bad tokens", () => {
+  const cases: [object, RegExp][] = [
+    [{ schemaVersion: 2, contractVersion: version, components: {} }, /schemaVersion/],
+    [{ schemaVersion: 1, contractVersion: "9.0.0", components: {} }, /incompatible/],
+    [{ schemaVersion: 1, contractVersion: "1.99.0", components: {} }, /newer xds/],
+    [{ schemaVersion: 1, contractVersion: version, components: { Card: {} } }, /does not support/],
+    [
+      {
+        schemaVersion: 1,
+        contractVersion: version,
+        components: { Button: { variants: { primary: { extends: "secondary" } } } },
+      },
+      /collides/,
+    ],
+    [
+      {
+        schemaVersion: 1,
+        contractVersion: version,
+        components: {
+          Button: {
+            variants: {
+              a: { extends: "b" },
+              b: { extends: "a" },
+            },
+          },
+        },
+      },
+      /inheritance cycle.*a -> b -> a/,
+    ],
+    [
+      {
+        schemaVersion: 1,
+        contractVersion: version,
+        components: {
+          Button: {
+            variants: {
+              promo: { extends: "primary", appearance: { padding: "{space.4}" } },
+            },
+          },
+        },
+      },
+      /unknown key "padding"/,
+    ],
+    [
+      {
+        schemaVersion: 1,
+        contractVersion: version,
+        components: {
+          Button: {
+            variants: {
+              promo: { extends: "primary", appearance: { background: "#ff0000" } },
+            },
+          },
+        },
+      },
+      /raw value "#ff0000"/,
+    ],
+    [
+      {
+        schemaVersion: 1,
+        contractVersion: version,
+        components: {
+          Button: {
+            variants: {
+              promo: { extends: "primary", appearance: { background: "{palette.accent.500}" } },
+            },
+          },
+        },
+      },
+      /private palette token/,
+    ],
+    [
+      {
+        schemaVersion: 1,
+        contractVersion: version,
+        components: {
+          Button: {
+            variants: {
+              promo: { extends: "primary", appearance: { background: "{color.does.not.exist}" } },
+            },
+          },
+        },
+      },
+      /unknown color token/,
+    ],
+    [
+      {
+        schemaVersion: 1,
+        contractVersion: version,
+        components: {
+          Button: {
+            variants: {
+              promo: { extends: "primary", clients: ["unknown-stack"] },
+            },
+          },
+        },
+      },
+      /unknown client/,
+    ],
+    [
+      {
+        schemaVersion: 1,
+        contractVersion: version,
+        tokens: {
+          light: { "color.text.primary": { $value: "{color.accent.default}" } },
+          dark: { "color.text.primary": { $value: "{color.accent.default}" } },
+        },
+        components: {},
+      },
+      /collides with built-in contract token/,
+    ],
+    [
+      {
+        schemaVersion: 1,
+        contractVersion: version,
+        tokens: {
+          light: {
+            "color.only.light": { $value: "{color.accent.default}" },
+          },
+          dark: {},
+        },
+        components: {},
+      },
+      /missing custom token/,
+    ],
+  ];
+
+  for (const [bad, pattern] of cases) {
+    assert.throws(() => checkVariants(bad, model, contract), pattern);
+  }
+});
+
+test("catches low contrast, transparent surface assumptions, and more-contrast regressions", () => {
+  // White text on transparent fails on standard light surfaces, passes when declared for inverse surface.
+  const onInverse = {
+    schemaVersion: 1,
+    contractVersion: version,
+    components: {
+      Button: {
+        variants: {
+          "on-inverse": {
+            extends: "ghost",
+            appearance: {
+              foreground: "{color.text.on-inverse}",
+              states: {
+                hover: { background: "transparent" },
+                pressed: { background: "transparent" },
+                selected: null,
+              },
+            },
+          },
+        },
+      },
+    },
+  };
+  assert.equal(checkVariants(onInverse, model, contract).result.ok, false);
+
+  const declared = {
+    ...onInverse,
+    components: {
+      Button: {
+        variants: {
+          "on-inverse": {
+            ...onInverse.components.Button.variants["on-inverse"],
+            contrast: { surfaces: ["{color.background.inverse}"] },
+          },
+        },
+      },
+    },
+  };
+  assert.equal(checkVariants(declared, model, contract).result.ok, true);
+
+  // More-contrast lowering contrast below standard fails.
+  const regressed = structuredClone(PROMO_MANIFEST);
+  regressed.tokens.lightContrast["color.promo.background"] = {
+    $type: "color",
+    $value: { colorSpace: "srgb", components: [0.851, 0.467, 0.024], alpha: 1, hex: "#d97706" },
+  };
+  const regResult = checkVariants(regressed, model, contract).result;
+  assert.equal(regResult.ok, false);
+  assert.ok(regResult.failures.some((line) => line.includes("more contrast")));
+});
+
+test("works against other theme presets", async () => {
+  const ocean = await themeModel(root, { version, preset: "ocean" }, contract);
+  const { result } = checkVariants(PROMO_MANIFEST, ocean, contract);
+  assert.equal(result.ok, true, result.failures.join("\n"));
+});
+
+test("emits all 8 target formats cleanly and protects built-in A2UI catalog IDs", async () => {
+  const { manifest } = resolveVariantManifest(PROMO_MANIFEST, model, contract);
+
+  const webTs = emitWebVariants(manifest, { source: "variants.json", importFrom: "@xds/core" });
+  assert.match(webTs, /export const promotionButton: CustomButtonVariant<"promotion">/);
+  assert.match(webTs, /export const ghostDangerButton: CustomButtonVariant<"ghost-danger">/);
+  assert.match(webTs, /token: "statusDanger"/);
+
+  const css = emitVariantsCss(manifest, {
+    source: "variants.json",
+    prefix: "xds",
+    layer: "xds.variants",
+  });
+  assert.match(css, /@layer xds\.variants/);
+  assert.match(css, /--xds-ext-color-promo-background: light-dark\(#b45309, #fbbf24\)/);
+  assert.match(css, /@media \(prefers-contrast: more\)/);
+  assert.doesNotMatch(css, /\.xds-button/);
+
+  const rnTs = emitReactNativeVariants(manifest, {
+    source: "variants.json",
+    importFrom: "@xds/react-native",
+  });
+  assert.match(rnTs, /from "@xds\/react-native"/);
+
+  const kt = emitKotlinVariants(manifest, {
+    name: "shop",
+    source: "variants.json",
+    packageName: "com.shop.ui",
+    tokensPackage: "xds.tokens",
+    uiPackage: "xds.ui",
+  });
+  assert.match(kt, /object ShopVariants/);
+  assert.match(kt, /val Promotion = CustomButtonVariant/);
+  assert.match(kt, /ColorToken\.StatusDanger/);
+
+  const dart = emitDartVariants(manifest, {
+    name: "shop",
+    source: "variants.json",
+    tokensLibrary: "package:xds_ui/tokens.dart",
+    uiLibrary: "package:xds_ui/xds_ui.dart",
+  });
+  assert.match(dart, /abstract final class ShopVariants/);
+  assert.match(dart, /static const promotion = CustomButtonVariant/);
+  assert.match(dart, /ColorToken\.statusDanger/);
+
+  const rust = emitRustVariants(manifest, {
+    source: "variants.json",
+    tokensPath: "xds_ui::tokens",
+    uiPath: "xds_ui",
+  });
+  assert.match(rust, /pub const PROMOTION: CustomButtonVariant/);
+  assert.match(rust, /ColorToken::StatusDanger/);
+
+  const swift = emitSwiftVariants(manifest, {
+    name: "shop",
+    source: "variants.json",
+    uiModule: "XdsUI",
+  });
+  assert.match(swift, /public extension CustomButtonVariant/);
+  assert.match(swift, /static let promotion = CustomButtonVariant/);
+  assert.match(swift, /\.token\(\.statusDanger\)/);
+
+  const baseCatalog = JSON.parse(
+    await readFile(join(root, "a2ui/generated/v1/catalog.json"), "utf8"),
+  );
+  assert.throws(
+    () =>
+      emitExtendedA2uiCatalog(
+        baseCatalog,
+        manifest,
+        "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+      ),
+    /cannot reuse the built-in catalog namespace/,
+  );
+
+  const extended = JSON.parse(
+    emitExtendedA2uiCatalog(baseCatalog, manifest, "https://shop.example.com/a2ui/v1/catalog.json"),
+  );
+  assert.equal(extended.catalogId, "https://shop.example.com/a2ui/v1/catalog.json");
+  assert.deepEqual(extended["x-xds-extension"].variants.Button, [
+    "promotion",
+    "promotion-pill",
+    "ghost-danger",
+  ]);
+  const btnEnum = extended.components.Button.allOf[1].properties.variant.enum;
+  assert.deepEqual(btnEnum, [
+    "primary",
+    "secondary",
+    "ghost",
+    "danger",
+    "promotion",
+    "promotion-pill",
+    "ghost-danger",
+  ]);
+});

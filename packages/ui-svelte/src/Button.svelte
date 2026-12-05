@@ -11,7 +11,22 @@
   import type { FocusEventHandler } from "svelte/elements";
   import type { RootProps } from "./root.ts";
 
-  export type { ButtonVariant, ControlSize } from "@acme/ui-core";
+  export {
+    type ButtonAppearanceSpec,
+    type ButtonBorderWidthRef,
+    type ButtonColorRef,
+    type ButtonDisabledStateSpec,
+    type ButtonRadiusRef,
+    type ButtonSelectedStateSpec,
+    type ButtonShadowRef,
+    type ButtonStateSpec,
+    type ButtonVariant,
+    type ButtonVariantStyle,
+    type ControlSize,
+    type CustomButtonVariant,
+    defineButtonVariant,
+    isCustomButtonVariant,
+  } from "@acme/ui-core";
 
   export type ButtonProps = ButtonBaseProps &
     RootProps & {
@@ -24,7 +39,15 @@
 </script>
 
 <script lang="ts">
-  import { BUTTON_ICON, buttonClass, classes, isHeld, rootAttributes } from "@acme/ui-core";
+  import {
+    BUTTON_ICON,
+    buttonClass,
+    buttonStyleString,
+    buttonVariantAttributes,
+    classes,
+    isHeld,
+    rootAttributes,
+  } from "@acme/ui-core";
   import type { HTMLButtonAttributes } from "svelte/elements";
   import { useDefaults } from "./defaults.svelte.ts";
   import Icon from "./Icon.svelte";
@@ -59,6 +82,7 @@
   const held = $derived(isHeld({ variant, selected, disabled }));
   const attributes = withTrigger(
     (): HTMLButtonAttributes => ({
+      ...buttonVariantAttributes(variant),
       type,
       // The recipe gives the root part, `acme-button`.
       class: classes(
@@ -70,7 +94,7 @@
         }),
         className,
       ),
-      style,
+      style: buttonStyleString(variant, style),
       disabled,
       // Loading keeps the button focusable, so focus is not lost while it waits.
       "aria-disabled": loading ? "true" : undefined,

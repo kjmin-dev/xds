@@ -20,7 +20,15 @@
 </script>
 
 <script lang="ts">
-  import { buttonClass, classes, ICON_BUTTON_BOX, isHeld, rootAttributes } from "@acme/ui-core";
+  import {
+    buttonClass,
+    buttonStyleString,
+    buttonVariantAttributes,
+    classes,
+    ICON_BUTTON_BOX,
+    isHeld,
+    rootAttributes,
+  } from "@acme/ui-core";
   import type { HTMLButtonAttributes } from "svelte/elements";
   import { useDefaults } from "./defaults.svelte.ts";
   import Icon from "./Icon.svelte";
@@ -49,10 +57,11 @@
 
   const attributes = withTrigger(
     (): HTMLButtonAttributes => ({
+      ...buttonVariantAttributes(variant),
       type: "button",
       // The recipe gives the root part, `acme-icon-button`.
       class: classes(buttonClass({ variant, size, iconButton: true }), className),
-      style,
+      style: buttonStyleString(variant, style),
       disabled,
       "aria-disabled": loading ? "true" : undefined,
       "aria-busy": loading ? "true" : undefined,

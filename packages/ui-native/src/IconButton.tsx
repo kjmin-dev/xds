@@ -7,7 +7,11 @@ import {
   StyleSheet,
   type ViewStyle,
 } from "react-native";
-import { type ButtonVariant, look } from "./Button.tsx";
+import {
+  type ButtonShadowRef,
+  type ButtonVariantStyle,
+  resolveButtonAppearance,
+} from "./button-variants.ts";
 import { useDefaults } from "./defaults.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 import { useSpring } from "./motion.ts";
@@ -17,7 +21,9 @@ import {
   MenuOpen,
   themed,
   useColors,
+  useContrast,
   useControl,
+  useScheme,
   useTheme,
 } from "./theme.ts";
 
@@ -26,7 +32,7 @@ export type IconButtonProps = {
   /** What a screen reader says: the button shows no text, so this is its only name. */
   label: string;
   /** As Button's. An icon alone is quiet by default, so it starts as `ghost`. */
-  variant?: ButtonVariant;
+  variant?: ButtonVariantStyle;
   size?: ControlSize;
   /**
    * Makes the button a toggle that says whether it is on. A `secondary` or `ghost` button that
@@ -61,41 +67,57 @@ export function IconButton({
   const size = givenSize ?? defaults.size ?? "md";
 
   const styles = useStyles();
-  const { border, motion } = useTheme();
+  const theme = useTheme();
+  const { border, motion } = theme;
   const control = useControl();
   const colors = useColors();
+  const scheme = useScheme();
+  const contrast = useContrast();
   const menuOpen = useContext(MenuOpen);
-  // Only the quiet variants have a look of their own for "on": a filled button already is one.
-  const on = selected === true && !disabled && (variant === "secondary" || variant === "ghost");
-  const { background, pressed, text } = on
-    ? {
-        background: colors.buttonSelectedBackground,
-        pressed: colors.buttonSelectedBackgroundPressed,
-        text: colors.buttonSelectedText,
-      }
-    : look(colors, variant);
   // A press shrinks the button a little, on a spring: feedback that does not depend on color.
   const [held, setHeld] = useState(false);
   const scale = useSpring(held ? motion.pressScale : 1, motion.spring.fast);
   const side = controlHeight(control, size);
   // A small button still reacts to a press anywhere in the minimum target around it.
   const slop = Math.max(0, (control.targetMin - side) / 2);
-  const iconColor = disabled ? colors.buttonDisabledText : text;
-  const fill = disabled
-    ? variant === "ghost"
-      ? "transparent"
-      : colors.buttonDisabledBackground
-    : background;
-  // Outlined when on, so the state does not rest on the tint alone. The outline is drawn inside
-  // the square, so the button is the same size on as off.
+
+  const resolved = resolveButtonAppearance(
+    variant,
+    "ghost",
+    colors,
+    theme,
+    scheme,
+    contrast,
+    control.buttonRadius,
+    side,
+  );
+  const selectedSpec = resolved.selected;
+  const on = selected === true && !disabled && selectedSpec !== null;
+  const fillIcon = on && selectedSpec.fillIcon;
+
+  const baseBackground = on ? selectedSpec.background : resolved.background;
+  const pressedBackground = on ? selectedSpec.pressedBackground : resolved.pressedBackground;
+  const baseForeground = on ? selectedSpec.foreground : resolved.foreground;
+  const iconColor = disabled ? resolved.disabledForeground : baseForeground;
+  const fill = disabled ? resolved.disabledBackground : baseBackground;
+
   const outline = disabled
-    ? undefined
+    ? resolved.disabledBorderColor
     : on
-      ? colors.buttonSelectedBorder
-      : variant === "secondary"
-        ? colors.buttonSecondaryBorder
-        : undefined;
-  const raised = variant !== "ghost" && !disabled;
+      ? selectedSpec.borderColor
+      : resolved.borderColor;
+  const outlineWidth =
+    outline === undefined ? 0 : resolved.borderWidth > 0 ? resolved.borderWidth : border.width.thin;
+
+  const shadowRef: ButtonShadowRef = disabled ? "none" : on ? selectedSpec.shadow : resolved.shadow;
+  const shadowStyle =
+    shadowRef === "subtle"
+      ? styles.shadowSubtle
+      : shadowRef === "raised"
+        ? styles.shadowRaised
+        : shadowRef === "overlay"
+          ? styles.shadowOverlay
+          : undefined;
 
   return (
     <Animated.View style={[style, { transform: [{ scale }] }]}>
@@ -116,18 +138,17 @@ export function IconButton({
           {
             width: side,
             height: side,
-            // A circle where fingers are used. React Native wants half the side, not "full".
-            borderRadius: Math.min(control.buttonRadius, side / 2),
-            backgroundColor: state.pressed ? pressed : fill,
+            borderRadius: resolved.radius,
+            backgroundColor: state.pressed ? pressedBackground : fill,
           },
-          raised && styles.raised,
-          outline && { borderWidth: border.width.thin, borderColor: outline },
+          shadowStyle,
+          outline !== undefined && { borderWidth: outlineWidth, borderColor: outline },
         ]}
       >
         {loading ? (
           <ActivityIndicator size="small" color={iconColor} />
         ) : (
-          <Icon name={icon} size={size} color={iconColor} filled={on} />
+          <Icon name={icon} size={size} color={iconColor} filled={fillIcon} />
         )}
       </Pressable>
     </Animated.View>
@@ -140,11 +161,23 @@ const useStyles = themed(({ shadow }) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    raised: {
+    shadowSubtle: {
       // The token color carries the alpha.
       shadowColor: shadow.subtle.color,
       shadowOffset: { width: shadow.subtle.offsetX, height: shadow.subtle.offsetY },
       shadowRadius: shadow.subtle.blur,
+      shadowOpacity: 1,
+    },
+    shadowRaised: {
+      shadowColor: shadow.raised.color,
+      shadowOffset: { width: shadow.raised.offsetX, height: shadow.raised.offsetY },
+      shadowRadius: shadow.raised.blur,
+      shadowOpacity: 1,
+    },
+    shadowOverlay: {
+      shadowColor: shadow.overlay.color,
+      shadowOffset: { width: shadow.overlay.offsetX, height: shadow.overlay.offsetY },
+      shadowRadius: shadow.overlay.blur,
       shadowOpacity: 1,
     },
   }),

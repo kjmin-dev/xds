@@ -284,6 +284,7 @@ class _ModalState extends State<_Modal> {
     _pendingContent = AcmeTheme(
       brightness: theme.brightness,
       input: theme.input,
+      contrast: theme.contrast,
       theme: theme.tokens,
       fontFamily: theme.fontFamily,
       child: Defaults(

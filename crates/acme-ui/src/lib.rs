@@ -10,6 +10,7 @@ mod a11y;
 #[cfg(test)]
 mod api_contract;
 mod breadcrumb;
+mod button_variants;
 mod combobox;
 mod components;
 mod controls;
@@ -30,6 +31,11 @@ mod time_picker;
 mod toast_queue;
 
 pub use breadcrumb::{Breadcrumb, BreadcrumbItem};
+pub use button_variants::{
+    ButtonAppearanceSpec, ButtonBorderWidthRef, ButtonColorRef, ButtonDisabledStateSpec,
+    ButtonRadiusRef, ButtonSelectedStateSpec, ButtonShadowRef, ButtonStateSpec, ButtonVariantStyle,
+    CustomButtonVariant,
+};
 pub use combobox::Combobox;
 pub use components::{
     Badge, BadgeTone, Banner, BannerTone, Button, ButtonVariant, Card, ControlSize, CountBadge,

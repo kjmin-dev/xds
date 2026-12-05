@@ -54,6 +54,7 @@ const work = join(tmpdir(), "xds-crates-io-consumer");
 const out = join(tmpdir(), "xds-crates-io-consumer-compare");
 const dist = join(root, "crates-io/dist");
 const themeFile = join(root, "npm/web/consumer/brand.json");
+const variantsFile = join(root, "npm/web/consumer/variants.json");
 const RENDERER = "crates/xds-ui/examples/render_preview.rs";
 
 // ----------------------------------------------------------------------------- the consumer
@@ -74,11 +75,16 @@ function consumerProgram(renderer: string): string {
     `${init}
         if std::env::var("XDS_CONSUMER_THEME").as_deref() == Ok("brand") {
             xds_ui::set_theme(&brand::BRAND_THEME, cx);
-        }`,
+        }
+        let _promo = xds_ui::button("promo", "Upgrade").variant(&variants::PROMOTION);
+        let _ghost_danger = xds_ui::icon_button("del", xds_ui::tokens::Icon::Trash, "Delete")
+            .variant(&variants::GHOST_DANGER);
+        let _defaults = xds_ui::ButtonDefaults::custom(&variants::PROMOTION);
+        assert_eq!(variants::BUTTON_VARIANTS.len(), 2);`,
   );
   // The module goes after the program's own documentation, which only a file's start may hold.
   const start = program.match(/^(?:\/\/!.*\n)*\n?/)?.[0].length ?? 0;
-  return `${program.slice(0, start)}mod brand;\n\n${program.slice(start)}`;
+  return `${program.slice(0, start)}mod brand;\nmod variants;\n\n${program.slice(start)}`;
 }
 
 /**
@@ -143,6 +149,11 @@ ${profiles}`,
       "--out",
       join(dir, "src/brand.rs"),
     ],
+    work,
+  );
+  run(
+    xds,
+    ["export-variants", variantsFile, "--format", "gpui", "--out", join(dir, "src/variants.rs")],
     work,
   );
   return dir;

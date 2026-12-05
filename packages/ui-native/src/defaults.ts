@@ -6,7 +6,7 @@ import { createContext, createElement, type ReactNode, useContext, useMemo } fro
 import type { AvatarSize } from "./Avatar.tsx";
 import type { BadgeTone } from "./Badge.tsx";
 import type { BannerTone } from "./Banner.tsx";
-import type { ButtonVariant } from "./Button.tsx";
+import type { ButtonVariantStyle } from "./Button.tsx";
 import type { IconSize } from "./Icon.tsx";
 import type { MediaCardProps } from "./MediaCard.tsx";
 import type { SkeletonProps } from "./Skeleton.tsx";
@@ -40,9 +40,9 @@ export type ComponentDefaults = {
   AvatarStack?: { size?: AvatarSize };
   Badge?: { tone?: BadgeTone };
   Banner?: { tone?: BannerTone };
-  Button?: { variant?: ButtonVariant; size?: ControlSize };
+  Button?: { variant?: ButtonVariantStyle; size?: ControlSize };
   Icon?: { size?: IconSize };
-  IconButton?: { variant?: ButtonVariant; size?: ControlSize };
+  IconButton?: { variant?: ButtonVariantStyle; size?: ControlSize };
   MediaCard?: { layout?: NonNullable<MediaCardProps["layout"]> };
   Skeleton?: { shape?: NonNullable<SkeletonProps["shape"]> };
   Spinner?: { size?: SpinnerSize };
@@ -64,7 +64,11 @@ export function mergeDefaults(
   if (!inner) return outer;
   const merged: Record<string, object> = { ...outer };
   for (const [name, options] of Object.entries(inner)) {
-    if (options) merged[name] = { ...merged[name], ...options };
+    if (!options) continue;
+    const defined = Object.fromEntries(
+      Object.entries(options).filter(([, value]) => value !== undefined),
+    );
+    merged[name] = { ...merged[name], ...defined };
   }
   return merged as ComponentDefaults;
 }

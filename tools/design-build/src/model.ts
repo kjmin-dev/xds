@@ -118,7 +118,7 @@ function toHex(channels: number[]): string {
   return `#${channels.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
 }
 
-function parseColor(path: string[], value: unknown): Rgba {
+export function parseColor(path: string[], value: unknown): Rgba {
   if (!isRecord(value)) fail(path, "a color must be a DTCG color object");
   // GPUI and React Native only take sRGB, so wide-gamut tokens would silently differ per platform.
   if (value.colorSpace !== "srgb") {

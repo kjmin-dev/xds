@@ -37,7 +37,10 @@ import androidx.compose.ui.unit.Dp
 
 /** Shows every token and every component. [onBack] is called by the back mark in its top bar. */
 @Composable
-fun DesignPreview(onBack: () -> Unit) = DesignPreview(null, null, false, onBack = onBack)
+fun DesignPreview(
+    onBack: () -> Unit,
+    extraButtonVariants: List<CustomButtonVariant> = emptyList(),
+) = DesignPreview(null, null, false, onBack = onBack, extraButtonVariants = extraButtonVariants)
 
 @Composable
 fun DesignPreview(
@@ -45,6 +48,7 @@ fun DesignPreview(
     glass: String?,
     autoscroll: Boolean,
     sheet: Boolean = false,
+    extraButtonVariants: List<CustomButtonVariant> = emptyList(),
     onBack: () -> Unit,
 ) {
     DesignPreviewScreen(
@@ -54,6 +58,7 @@ fun DesignPreview(
         from = section,
         glass = glass,
         autoscroll = autoscroll,
+        extraButtonVariants = extraButtonVariants,
     )
 }
 
@@ -70,7 +75,15 @@ enum class PreviewOverlay { Sheet, Menu, Popover, Select, DatePicker, DateRange,
  *   The sections above it are left out, so that one can be drawn at the top of a phone's screen.
  */
 @Composable
-fun DesignPreviewScreen(onBack: () -> Unit, scrolls: Boolean, open: PreviewOverlay?, from: String? = null, glass: String? = null, autoscroll: Boolean = false) {
+fun DesignPreviewScreen(
+    onBack: () -> Unit,
+    scrolls: Boolean,
+    open: PreviewOverlay?,
+    from: String? = null,
+    glass: String? = null,
+    autoscroll: Boolean = false,
+    extraButtonVariants: List<CustomButtonVariant> = emptyList(),
+) {
     val ambient = LocalMode.current
     // The switch in the top bar pins a mode for this screen only. Until it is used, the screen
     // follows the theme around it.
@@ -111,7 +124,7 @@ fun DesignPreviewScreen(onBack: () -> Unit, scrolls: Boolean, open: PreviewOverl
                     "text" to { TypographySection() },
                     "sizes" to { SizesSection(colors) },
                     "icons" to { IconsSection() },
-                    "buttons" to { ButtonsSection() },
+                    "buttons" to { ButtonsSection(extraButtonVariants) },
                     "fields" to { TextFieldsSection() },
                     "selection" to { SelectionSection() },
                     "controls" to {

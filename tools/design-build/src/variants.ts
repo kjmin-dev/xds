@@ -1,0 +1,1565 @@
+// Project-defined visual variant manifest parser, validator, inheritance resolver, and contrast
+// checker. Keeps the built-in component and theme contracts untouched while validating project
+// extensions against the exact same DTCG color parser and WCAG contrast engine.
+
+import {
+  BLACK,
+  type ContrastPair,
+  PART,
+  SURFACES,
+  TEXT,
+  WHITE,
+  checkContrastPairs,
+} from "./contrast.ts";
+import {
+  type ColorToken,
+  MODES,
+  type Model,
+  type Rgba,
+  TokenError,
+  colorAt,
+  isRecord,
+  parseColor,
+} from "./model.ts";
+import type { Contract } from "./theme-contract.ts";
+
+export const VARIANT_SCHEMA_VERSION = 1;
+
+export const BUILT_IN_BUTTON_VARIANTS = ["primary", "secondary", "ghost", "danger"] as const;
+export type BuiltInButtonVariant = (typeof BUILT_IN_BUTTON_VARIANTS)[number];
+
+export const KNOWN_CLIENTS = [
+  "web-react",
+  "web-solid",
+  "web-vue",
+  "web-svelte",
+  "desktop-gpui",
+  "mobile-react-native",
+  "kotlin-compose",
+  "dart-flutter",
+  "ios-swiftui",
+] as const;
+export type ClientId = (typeof KNOWN_CLIENTS)[number];
+
+export const BORDER_WIDTH_TOKENS = {
+  "border.width.thin": "thin",
+  "border.width.thick": "thick",
+} as const;
+export type BorderWidthRef = "none" | "thin" | "thick";
+
+export const SHADOW_TOKENS = {
+  "shadow.subtle": "subtle",
+  "shadow.raised": "raised",
+  "shadow.overlay": "overlay",
+} as const;
+export type ShadowRef = "none" | "subtle" | "raised" | "overlay";
+
+export const RADIUS_TOKENS = {
+  "size.button-radius": "inherit",
+  "radius.sm": "sm",
+  "radius.md": "md",
+  "radius.lg": "lg",
+  "radius.xl": "xl",
+  "radius.full": "full",
+} as const;
+export type RadiusRef = "inherit" | "sm" | "md" | "lg" | "xl" | "full";
+
+export type ColorRef =
+  | { kind: "transparent" }
+  | { kind: "none" }
+  | {
+      kind: "token";
+      /** Color token path without leading `color.` (e.g. `"accent.subtle"`). */
+      path: string;
+    }
+  | {
+      kind: "custom";
+      /** Manifest custom token path without leading `color.` (e.g. `"promo.background"`). */
+      name: string;
+      light: Rgba;
+      dark: Rgba;
+      lightMore: Rgba;
+      darkMore: Rgba;
+      hasMore: boolean;
+    };
+
+export type ResolvedButtonState = {
+  background: ColorRef;
+  foreground: ColorRef;
+  borderColor: ColorRef;
+  shadow: ShadowRef;
+};
+
+export type ResolvedButtonSelectedState = {
+  background: ColorRef;
+  backgroundHover: ColorRef;
+  backgroundPressed: ColorRef;
+  foreground: ColorRef;
+  borderColor: ColorRef;
+  shadow: ShadowRef;
+  fillIcon: boolean;
+};
+
+export type ResolvedButtonDisabledState = {
+  background: ColorRef;
+  foreground: ColorRef;
+  borderColor: ColorRef;
+};
+
+export type ResolvedButtonAppearance = {
+  background: ColorRef;
+  foreground: ColorRef;
+  borderColor: ColorRef;
+  borderWidth: BorderWidthRef;
+  shadow: ShadowRef;
+  radius: RadiusRef;
+  states: {
+    hover: ResolvedButtonState;
+    pressed: ResolvedButtonState;
+    selected: ResolvedButtonSelectedState | null;
+    disabled: ResolvedButtonDisabledState;
+  };
+  /** True when rest has no border while selected has one, so toggles reserve border space. */
+  reserveBorderWhenSelectable: boolean;
+};
+
+export type ResolvedCustomToken = {
+  /** Path without leading `color.` (e.g. `"promo.background"`). */
+  name: string;
+  description?: string;
+  /** Present when every mode/contrast resolves to the exact same built-in contract token. */
+  aliasOf?: string;
+  light: Rgba;
+  dark: Rgba;
+  lightMore: Rgba;
+  darkMore: Rgba;
+  hasMore: boolean;
+};
+
+export type ResolvedButtonVariant = {
+  name: string;
+  description?: string;
+  /** Immediate parent named by `extends`. */
+  extends: string;
+  /** Built-in ancestor at the root of the inheritance chain. */
+  base: BuiltInButtonVariant;
+  /** Full inheritance chain from immediate parent to built-in base. */
+  chain: string[];
+  appliesTo: ["Button", "IconButton"];
+  clients: ClientId[];
+  appearance: ResolvedButtonAppearance;
+  contrastSurfaces: string[];
+  checkBorder: boolean;
+  referencedTokens: string[];
+};
+
+export type ResolvedVariantManifest = {
+  schemaVersion: 1;
+  contractVersion: string;
+  extensionId?: string;
+  customTokens: ResolvedCustomToken[];
+  buttonVariants: ResolvedButtonVariant[];
+  warnings: string[];
+};
+
+export type VariantCheckResult = {
+  version: string;
+  schemaVersion: number;
+  extensionId?: string;
+  ok: boolean;
+  variants: Array<{
+    component: "Button";
+    appliesTo: ["Button", "IconButton"];
+    name: string;
+    description?: string;
+    extends: string;
+    base: BuiltInButtonVariant;
+    chain: string[];
+    clients: ClientId[];
+    tokens: string[];
+    contrastSurfaces: string[];
+    hasSelectedState: boolean;
+  }>;
+  customTokens: Array<{
+    path: string;
+    aliasOf?: string;
+    hasMoreContrast: boolean;
+  }>;
+  failures: string[];
+  warnings: string[];
+};
+
+const SLUG = /^[a-z][a-z0-9-]*$/;
+const CUSTOM_COLOR_PATH = /^color\.[a-z0-9-]+(?:\.[a-z0-9-]+)*$/;
+const ALIAS = /^\{([^{}]+)\}$/;
+
+const RESERVED_VARIANT_NAMES = new Set<string>([
+  ...BUILT_IN_BUTTON_VARIANTS,
+  "default",
+  "none",
+  "custom",
+  "built-in",
+  "builtin",
+  "inherit",
+  "class",
+  "type",
+  "in",
+  "is",
+  "as",
+  "self",
+  "super",
+  "match",
+  "switch",
+  "case",
+  "var",
+  "val",
+  "let",
+  "const",
+  "fn",
+  "fun",
+  "func",
+  "struct",
+  "enum",
+  "static",
+  "public",
+  "private",
+  "internal",
+  "return",
+  "true",
+  "false",
+  "null",
+  "nil",
+]);
+
+function fail(message: string): never {
+  throw new TokenError(message);
+}
+
+function asObject(value: unknown, label: string): Record<string, unknown> {
+  if (!isRecord(value)) fail(`${label} must be an object`);
+  return value;
+}
+
+function checkAllowedKeys(obj: Record<string, unknown>, allowed: readonly string[], label: string) {
+  for (const key of Object.keys(obj)) {
+    if (!allowed.includes(key)) {
+      fail(`${label}: unknown key "${key}" (allowed: ${allowed.join(", ")})`);
+    }
+  }
+}
+
+function parseSemver(version: string): [major: number, minor: number, patch: number] {
+  const match = /^(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.exec(version);
+  if (!match) fail(`invalid semantic version "${version}"`);
+  return [Number(match[1]), Number(match[2]), Number(match[3])];
+}
+
+function checkContractCompatibility(manifestVersion: string, contractVersion: string) {
+  const [mMaj, mMin, mPat] = parseSemver(manifestVersion);
+  const [cMaj, cMin, cPat] = parseSemver(contractVersion);
+  if (mMaj !== cMaj) {
+    fail(
+      `variants.contractVersion "${manifestVersion}" is incompatible with xds contract "${contractVersion}" (different major version)`,
+    );
+  }
+  if (mMin > cMin || (mMin === cMin && mPat > cPat)) {
+    fail(
+      `variants.contractVersion "${manifestVersion}" requires a newer xds release than "${contractVersion}"`,
+    );
+  }
+}
+
+function tokenRef(path: string): ColorRef {
+  return { kind: "token", path };
+}
+
+function rgbaEqual(a: Rgba, b: Rgba): boolean {
+  return a.r === b.r && a.g === b.g && a.b === b.b && a.a === b.a;
+}
+
+/** Exact built-in Button appearances matching all nine client implementations. */
+export const BUILT_IN_BUTTON_APPEARANCES: Record<BuiltInButtonVariant, ResolvedButtonAppearance> = {
+  primary: {
+    background: tokenRef("button.primary.background"),
+    foreground: tokenRef("button.primary.text"),
+    borderColor: { kind: "none" },
+    borderWidth: "none",
+    shadow: "subtle",
+    radius: "inherit",
+    states: {
+      hover: {
+        background: tokenRef("button.primary.background-hover"),
+        foreground: tokenRef("button.primary.text"),
+        borderColor: { kind: "none" },
+        shadow: "subtle",
+      },
+      pressed: {
+        background: tokenRef("button.primary.background-pressed"),
+        foreground: tokenRef("button.primary.text"),
+        borderColor: { kind: "none" },
+        shadow: "subtle",
+      },
+      selected: null,
+      disabled: {
+        background: tokenRef("button.disabled.background"),
+        foreground: tokenRef("button.disabled.text"),
+        borderColor: { kind: "none" },
+      },
+    },
+    reserveBorderWhenSelectable: false,
+  },
+  secondary: {
+    background: tokenRef("button.secondary.background"),
+    foreground: tokenRef("button.secondary.text"),
+    borderColor: tokenRef("button.secondary.border"),
+    borderWidth: "thin",
+    shadow: "subtle",
+    radius: "inherit",
+    states: {
+      hover: {
+        background: tokenRef("button.secondary.background-hover"),
+        foreground: tokenRef("button.secondary.text"),
+        borderColor: tokenRef("button.secondary.border"),
+        shadow: "subtle",
+      },
+      pressed: {
+        background: tokenRef("button.secondary.background-pressed"),
+        foreground: tokenRef("button.secondary.text"),
+        borderColor: tokenRef("button.secondary.border"),
+        shadow: "subtle",
+      },
+      selected: {
+        background: tokenRef("button.selected.background"),
+        backgroundHover: tokenRef("button.selected.background-hover"),
+        backgroundPressed: tokenRef("button.selected.background-pressed"),
+        foreground: tokenRef("button.selected.text"),
+        borderColor: tokenRef("button.selected.border"),
+        shadow: "none",
+        fillIcon: true,
+      },
+      disabled: {
+        background: tokenRef("button.disabled.background"),
+        foreground: tokenRef("button.disabled.text"),
+        borderColor: { kind: "none" },
+      },
+    },
+    reserveBorderWhenSelectable: false,
+  },
+  ghost: {
+    background: { kind: "transparent" },
+    foreground: tokenRef("button.ghost.text"),
+    borderColor: { kind: "none" },
+    borderWidth: "none",
+    shadow: "none",
+    radius: "inherit",
+    states: {
+      hover: {
+        background: tokenRef("button.ghost.background-hover"),
+        foreground: tokenRef("button.ghost.text"),
+        borderColor: { kind: "none" },
+        shadow: "none",
+      },
+      pressed: {
+        background: tokenRef("button.ghost.background-pressed"),
+        foreground: tokenRef("button.ghost.text"),
+        borderColor: { kind: "none" },
+        shadow: "none",
+      },
+      selected: {
+        background: tokenRef("button.selected.background"),
+        backgroundHover: tokenRef("button.selected.background-hover"),
+        backgroundPressed: tokenRef("button.selected.background-pressed"),
+        foreground: tokenRef("button.selected.text"),
+        borderColor: tokenRef("button.selected.border"),
+        shadow: "none",
+        fillIcon: true,
+      },
+      disabled: {
+        background: { kind: "transparent" },
+        foreground: tokenRef("button.disabled.text"),
+        borderColor: { kind: "none" },
+      },
+    },
+    reserveBorderWhenSelectable: true,
+  },
+  danger: {
+    background: tokenRef("button.danger.background"),
+    foreground: tokenRef("button.danger.text"),
+    borderColor: { kind: "none" },
+    borderWidth: "none",
+    shadow: "subtle",
+    radius: "inherit",
+    states: {
+      hover: {
+        background: tokenRef("button.danger.background-hover"),
+        foreground: tokenRef("button.danger.text"),
+        borderColor: { kind: "none" },
+        shadow: "subtle",
+      },
+      pressed: {
+        background: tokenRef("button.danger.background-pressed"),
+        foreground: tokenRef("button.danger.text"),
+        borderColor: { kind: "none" },
+        shadow: "subtle",
+      },
+      selected: null,
+      disabled: {
+        background: tokenRef("button.disabled.background"),
+        foreground: tokenRef("button.disabled.text"),
+        borderColor: { kind: "none" },
+      },
+    },
+    reserveBorderWhenSelectable: false,
+  },
+};
+
+type RawCustomTokenEntry = {
+  $value: unknown;
+  $description?: string;
+};
+
+function parseCustomTokenSection(
+  raw: unknown,
+  label: string,
+  contract: Contract,
+): Map<string, RawCustomTokenEntry> {
+  const section = asObject(raw, label);
+  const result = new Map<string, RawCustomTokenEntry>();
+  for (const [key, entry] of Object.entries(section)) {
+    if (!CUSTOM_COLOR_PATH.test(key)) {
+      fail(
+        `${label}.${key}: custom token path must start with "color." and use lowercase kebab-case segments`,
+      );
+    }
+    if (Object.hasOwn(contract.colors, key)) {
+      fail(
+        `${label}.${key}: collides with built-in contract token "${key}"; override built-in tokens in a theme file instead`,
+      );
+    }
+    const obj = asObject(entry, `${label}.${key}`);
+    checkAllowedKeys(obj, ["$type", "$value", "$description"], `${label}.${key}`);
+    if (obj.$type !== undefined && obj.$type !== "color") {
+      fail(`${label}.${key}: only "$type": "color" is supported for custom variant tokens`);
+    }
+    if (!Object.hasOwn(obj, "$value")) {
+      fail(`${label}.${key}: missing "$value"`);
+    }
+    if (obj.$description !== undefined && typeof obj.$description !== "string") {
+      fail(`${label}.${key}.$description must be a string`);
+    }
+    result.set(key, {
+      $value: obj.$value,
+      ...(typeof obj.$description === "string" ? { $description: obj.$description } : {}),
+    });
+  }
+  return result;
+}
+
+function resolveCustomTokens(
+  rawTokens: unknown,
+  model: Model,
+  contract: Contract,
+  warnings: string[],
+): {
+  tokens: ResolvedCustomToken[];
+  byFullPath: Map<string, ResolvedCustomToken>;
+  modelColors: ColorToken[];
+} {
+  if (rawTokens === undefined) {
+    return { tokens: [], byFullPath: new Map(), modelColors: [] };
+  }
+  const section = asObject(rawTokens, "tokens");
+  checkAllowedKeys(section, ["light", "dark", "lightContrast", "darkContrast"], "tokens");
+
+  const light =
+    section.light !== undefined
+      ? parseCustomTokenSection(section.light, "tokens.light", contract)
+      : new Map();
+  const dark =
+    section.dark !== undefined
+      ? parseCustomTokenSection(section.dark, "tokens.dark", contract)
+      : new Map();
+  const lightContrast =
+    section.lightContrast !== undefined
+      ? parseCustomTokenSection(section.lightContrast, "tokens.lightContrast", contract)
+      : new Map();
+  const darkContrast =
+    section.darkContrast !== undefined
+      ? parseCustomTokenSection(section.darkContrast, "tokens.darkContrast", contract)
+      : new Map();
+
+  for (const key of light.keys()) {
+    if (!dark.has(key)) fail(`tokens.dark: missing custom token "${key}" declared in tokens.light`);
+  }
+  for (const key of dark.keys()) {
+    if (!light.has(key))
+      fail(`tokens.light: missing custom token "${key}" declared in tokens.dark`);
+  }
+  for (const key of lightContrast.keys()) {
+    if (!light.has(key)) {
+      fail(`tokens.lightContrast.${key}: must override a token declared in tokens.light`);
+    }
+  }
+  for (const key of darkContrast.keys()) {
+    if (!dark.has(key)) {
+      fail(`tokens.darkContrast.${key}: must override a token declared in tokens.dark`);
+    }
+  }
+
+  const builtInByFullPath = new Map(
+    model.colors.map((token) => [`color.${token.path.join(".")}`, token]),
+  );
+
+  function resolveValue(
+    key: string,
+    mode: "light" | "dark",
+    more: boolean,
+    trail: string[] = [],
+  ): { rgba: Rgba; contractTarget?: string } {
+    if (trail.includes(key)) {
+      fail(`tokens.${mode}.${key}: circular reference (${[...trail, key].join(" -> ")})`);
+    }
+    const modeMap = mode === "light" ? light : dark;
+    const moreMap = mode === "light" ? lightContrast : darkContrast;
+    const entry = (more && moreMap.get(key)) || modeMap.get(key);
+    if (!entry) fail(`tokens.${mode}.${key}: missing token definition`);
+
+    const val = entry.$value;
+    if (typeof val === "string") {
+      const match = ALIAS.exec(val);
+      if (!match) {
+        fail(
+          `tokens.${mode}.${key}: color value must be a DTCG sRGB object or token alias "{color.*}", got "${val}"`,
+        );
+      }
+      const target = match[1] as string;
+      if (target.startsWith("palette.")) {
+        fail(
+          `tokens.${mode}.${key}: cannot reference private palette token "{${target}}"; reference a contract color token "{color.*}" or define an explicit sRGB color`,
+        );
+      }
+      if (!target.startsWith("color.")) {
+        fail(`tokens.${mode}.${key}: color alias "{${target}}" must reference a color token`);
+      }
+      const builtIn = builtInByFullPath.get(target);
+      if (builtIn) {
+        if (contract.deprecated && Object.hasOwn(contract.deprecated, target)) {
+          const note = contract.deprecated[target];
+          warnings.push(
+            note
+              ? `tokens.${mode}.${key} references deprecated token ${target}: ${note}`
+              : `tokens.${mode}.${key} references deprecated token ${target}`,
+          );
+        }
+        return {
+          rgba: colorAt(builtIn, mode, more),
+          contractTarget: target.slice("color.".length),
+        };
+      }
+      if (modeMap.has(target)) {
+        return resolveValue(target, mode, more, [...trail, key]);
+      }
+      fail(`tokens.${mode}.${key}: unknown color token reference "{${target}}"`);
+    }
+    return { rgba: parseColor(["tokens", mode, key], val) };
+  }
+
+  const tokens: ResolvedCustomToken[] = [];
+  const byFullPath = new Map<string, ResolvedCustomToken>();
+  const modelColors: ColorToken[] = [];
+
+  for (const key of light.keys()) {
+    const lStd = resolveValue(key, "light", false);
+    const dStd = resolveValue(key, "dark", false);
+    const lMore = resolveValue(key, "light", true);
+    const dMore = resolveValue(key, "dark", true);
+
+    const aliasOf =
+      lStd.contractTarget &&
+      lStd.contractTarget === dStd.contractTarget &&
+      lStd.contractTarget === lMore.contractTarget &&
+      lStd.contractTarget === dMore.contractTarget
+        ? lStd.contractTarget
+        : undefined;
+
+    const hasMore = !rgbaEqual(lStd.rgba, lMore.rgba) || !rgbaEqual(dStd.rgba, dMore.rgba);
+    const name = key.slice("color.".length);
+    const description = light.get(key)?.$description ?? dark.get(key)?.$description;
+    const resolved: ResolvedCustomToken = {
+      name,
+      ...(description ? { description } : {}),
+      ...(aliasOf ? { aliasOf } : {}),
+      light: lStd.rgba,
+      dark: dStd.rgba,
+      lightMore: lMore.rgba,
+      darkMore: dMore.rgba,
+      hasMore,
+    };
+    tokens.push(resolved);
+    byFullPath.set(key, resolved);
+    modelColors.push({
+      path: name.split("."),
+      ...(description ? { description } : {}),
+      light: lStd.rgba,
+      dark: dStd.rgba,
+      ...(hasMore ? { more: { light: lMore.rgba, dark: dMore.rgba } } : {}),
+    });
+  }
+
+  return { tokens, byFullPath, modelColors };
+}
+
+function parseColorRef(
+  value: unknown,
+  label: string,
+  allow: { transparent?: boolean; none?: boolean },
+  contract: Contract,
+  customTokens: Map<string, ResolvedCustomToken>,
+  referencedTokens: Set<string>,
+  warnings: string[],
+): ColorRef {
+  if (typeof value !== "string") {
+    fail(
+      `${label}: must be a color token reference "{color.*}"${allow.transparent ? ' or "transparent"' : ""}${allow.none ? ' or "none"' : ""}`,
+    );
+  }
+  if (allow.transparent && value === "transparent") return { kind: "transparent" };
+  if (allow.none && value === "none") return { kind: "none" };
+  const match = ALIAS.exec(value);
+  if (!match) {
+    fail(
+      `${label}: raw value "${value}" is not allowed; reference a color token "{color.*}"${allow.transparent ? ' or "transparent"' : ""}${allow.none ? ' or "none"' : ""}`,
+    );
+  }
+  const target = match[1] as string;
+  if (target.startsWith("palette.")) {
+    fail(
+      `${label}: cannot reference private palette token "{${target}}"; use a contract token "{color.*}" or a manifest custom token`,
+    );
+  }
+  if (!target.startsWith("color.")) {
+    fail(`${label}: token "{${target}}" is not a color token`);
+  }
+  if (Object.hasOwn(contract.colors, target)) {
+    referencedTokens.add(target);
+    if (contract.deprecated && Object.hasOwn(contract.deprecated, target)) {
+      const note = contract.deprecated[target];
+      warnings.push(
+        note
+          ? `${label} references deprecated token ${target}: ${note}`
+          : `${label} references deprecated token ${target}`,
+      );
+    }
+    return { kind: "token", path: target.slice("color.".length) };
+  }
+  const custom = customTokens.get(target);
+  if (custom) {
+    referencedTokens.add(target);
+    if (custom.aliasOf) {
+      return { kind: "token", path: custom.aliasOf };
+    }
+    return {
+      kind: "custom",
+      name: custom.name,
+      light: custom.light,
+      dark: custom.dark,
+      lightMore: custom.lightMore,
+      darkMore: custom.darkMore,
+      hasMore: custom.hasMore,
+    };
+  }
+  fail(`${label}: unknown color token reference "{${target}}"`);
+}
+
+function parseBorderWidthRef(
+  value: unknown,
+  label: string,
+  referencedTokens: Set<string>,
+): BorderWidthRef {
+  if (value === "none") return "none";
+  if (typeof value === "string") {
+    const match = ALIAS.exec(value);
+    if (match) {
+      const target = match[1] as string;
+      if (Object.hasOwn(BORDER_WIDTH_TOKENS, target)) {
+        referencedTokens.add(target);
+        return BORDER_WIDTH_TOKENS[target as keyof typeof BORDER_WIDTH_TOKENS];
+      }
+    }
+  }
+  fail(
+    `${label}: must be "none" or one of ${Object.keys(BORDER_WIDTH_TOKENS)
+      .map((k) => `"{${k}}"`)
+      .join(", ")}`,
+  );
+}
+
+function parseShadowRef(value: unknown, label: string, referencedTokens: Set<string>): ShadowRef {
+  if (value === "none") return "none";
+  if (typeof value === "string") {
+    const match = ALIAS.exec(value);
+    if (match) {
+      const target = match[1] as string;
+      if (Object.hasOwn(SHADOW_TOKENS, target)) {
+        referencedTokens.add(target);
+        return SHADOW_TOKENS[target as keyof typeof SHADOW_TOKENS];
+      }
+    }
+  }
+  fail(
+    `${label}: must be "none" or one of ${Object.keys(SHADOW_TOKENS)
+      .map((k) => `"{${k}}"`)
+      .join(", ")}`,
+  );
+}
+
+function parseRadiusRef(value: unknown, label: string, referencedTokens: Set<string>): RadiusRef {
+  if (value === "inherit") return "inherit";
+  if (typeof value === "string") {
+    const match = ALIAS.exec(value);
+    if (match) {
+      const target = match[1] as string;
+      if (Object.hasOwn(RADIUS_TOKENS, target)) {
+        referencedTokens.add(target);
+        return RADIUS_TOKENS[target as keyof typeof RADIUS_TOKENS];
+      }
+    }
+  }
+  fail(
+    `${label}: must be "inherit" or one of ${Object.keys(RADIUS_TOKENS)
+      .map((k) => `"{${k}}"`)
+      .join(", ")}`,
+  );
+}
+
+function parseClients(value: unknown, label: string): ClientId[] {
+  if (value === undefined) return [...KNOWN_CLIENTS];
+  if (!Array.isArray(value) || value.length === 0) {
+    fail(`${label}: must be a non-empty array of client IDs`);
+  }
+  const seen = new Set<ClientId>();
+  const out: ClientId[] = [];
+  for (const item of value) {
+    if (typeof item !== "string" || !(KNOWN_CLIENTS as readonly string[]).includes(item)) {
+      fail(`${label}: unknown client "${String(item)}" (known: ${KNOWN_CLIENTS.join(", ")})`);
+    }
+    const id = item as ClientId;
+    if (!seen.has(id)) {
+      seen.add(id);
+      out.push(id);
+    }
+  }
+  return out;
+}
+
+function parseContrastSurfaces(
+  rawContrast: unknown,
+  label: string,
+  contract: Contract,
+  customTokens: Map<string, ResolvedCustomToken>,
+  referencedTokens: Set<string>,
+): { surfaces: string[]; checkBorder: boolean } {
+  if (rawContrast === undefined) {
+    return { surfaces: [...SURFACES], checkBorder: false };
+  }
+  const contrast = asObject(rawContrast, label);
+  checkAllowedKeys(contrast, ["surfaces", "checkBorder"], label);
+  let surfaces = [...SURFACES];
+  if (contrast.surfaces !== undefined) {
+    if (!Array.isArray(contrast.surfaces) || contrast.surfaces.length === 0) {
+      fail(`${label}.surfaces must be a non-empty array of color token references or "any"`);
+    }
+    surfaces = contrast.surfaces.map((entry, idx) => {
+      if (entry === "any") return "any";
+      if (typeof entry !== "string") {
+        fail(`${label}.surfaces[${idx}] must be a color token reference "{color.*}" or "any"`);
+      }
+      const match = ALIAS.exec(entry);
+      if (!match) {
+        fail(
+          `${label}.surfaces[${idx}]: expected token reference "{color.*}" or "any", got "${entry}"`,
+        );
+      }
+      const target = match[1] as string;
+      if (Object.hasOwn(contract.colors, target) || customTokens.has(target)) {
+        referencedTokens.add(target);
+        return target.slice("color.".length);
+      }
+      return fail(`${label}.surfaces[${idx}]: unknown color token "{${target}}"`);
+    });
+  }
+  if (contrast.checkBorder !== undefined && typeof contrast.checkBorder !== "boolean") {
+    fail(`${label}.checkBorder must be a boolean`);
+  }
+  return { surfaces, checkBorder: contrast.checkBorder === true };
+}
+
+function isBuiltIn(name: string): name is BuiltInButtonVariant {
+  return (BUILT_IN_BUTTON_VARIANTS as readonly string[]).includes(name);
+}
+
+function colorRefPath(ref: ColorRef): string | null {
+  if (ref.kind === "token") return ref.path;
+  if (ref.kind === "custom") return ref.name;
+  return null;
+}
+
+function collectAppearanceTokens(appearance: ResolvedButtonAppearance, out: Set<string>) {
+  const addColor = (ref: ColorRef) => {
+    const path = colorRefPath(ref);
+    if (path) out.add(`color.${path}`);
+  };
+  addColor(appearance.background);
+  addColor(appearance.foreground);
+  addColor(appearance.borderColor);
+  if (appearance.borderWidth !== "none") out.add(`border.width.${appearance.borderWidth}`);
+  if (appearance.shadow !== "none") out.add(`shadow.${appearance.shadow}`);
+  if (appearance.radius === "inherit") out.add("size.button-radius");
+  else out.add(`radius.${appearance.radius}`);
+  for (const st of [appearance.states.hover, appearance.states.pressed]) {
+    addColor(st.background);
+    addColor(st.foreground);
+    addColor(st.borderColor);
+    if (st.shadow !== "none") out.add(`shadow.${st.shadow}`);
+  }
+  if (appearance.states.selected) {
+    const sel = appearance.states.selected;
+    addColor(sel.background);
+    addColor(sel.backgroundHover);
+    addColor(sel.backgroundPressed);
+    addColor(sel.foreground);
+    addColor(sel.borderColor);
+    if (sel.shadow !== "none") out.add(`shadow.${sel.shadow}`);
+  }
+  addColor(appearance.states.disabled.background);
+  addColor(appearance.states.disabled.foreground);
+  addColor(appearance.states.disabled.borderColor);
+}
+
+/**
+ * Parses, validates, and resolves a variant manifest against the active token model and contract.
+ */
+export function resolveVariantManifest(
+  input: unknown,
+  model: Model,
+  contract: Contract,
+): { manifest: ResolvedVariantManifest; combinedModel: Model } {
+  const root = asObject(input, "variants");
+  checkAllowedKeys(
+    root,
+    [
+      "$schema",
+      "$description",
+      "schemaVersion",
+      "contractVersion",
+      "extensionId",
+      "tokens",
+      "components",
+    ],
+    "variants",
+  );
+
+  if (root.schemaVersion !== VARIANT_SCHEMA_VERSION) {
+    fail(
+      `variants.schemaVersion must be ${VARIANT_SCHEMA_VERSION} (got ${JSON.stringify(root.schemaVersion)})`,
+    );
+  }
+  if (typeof root.contractVersion !== "string" || !root.contractVersion) {
+    fail("variants.contractVersion must be a semver string");
+  }
+  checkContractCompatibility(root.contractVersion, contract.version);
+
+  let extensionId: string | undefined;
+  if (root.extensionId !== undefined) {
+    if (typeof root.extensionId !== "string" || !SLUG.test(root.extensionId)) {
+      fail(
+        "variants.extensionId must be lowercase letters, digits, and hyphens starting with a letter",
+      );
+    }
+    extensionId = root.extensionId;
+  }
+
+  const warnings: string[] = [];
+  const custom = resolveCustomTokens(root.tokens, model, contract, warnings);
+  const combinedModel: Model = {
+    ...model,
+    colors: [...model.colors, ...custom.modelColors],
+  };
+
+  const components = asObject(root.components, "variants.components");
+  for (const compName of Object.keys(components)) {
+    if (compName !== "Button") {
+      fail(
+        `variants.components.${compName}: component "${compName}" does not support visual variant extensions in schemaVersion ${VARIANT_SCHEMA_VERSION}. Supported components: Button (applies to Button and IconButton).`,
+      );
+    }
+  }
+
+  const buttonGroup =
+    components.Button !== undefined
+      ? asObject(components.Button, "variants.components.Button")
+      : {};
+  checkAllowedKeys(buttonGroup, ["variants"], "variants.components.Button");
+  const rawVariants =
+    buttonGroup.variants !== undefined
+      ? asObject(buttonGroup.variants, "variants.components.Button.variants")
+      : {};
+
+  // Pre-validate names so extends targets are known before DFS resolution.
+  for (const name of Object.keys(rawVariants)) {
+    if (!SLUG.test(name)) {
+      fail(
+        `variants.components.Button.variants.${name}: variant name must match /^[a-z][a-z0-9-]*$/`,
+      );
+    }
+    if (RESERVED_VARIANT_NAMES.has(name)) {
+      fail(
+        `variants.components.Button.variants.${name}: collides with built-in or reserved name "${name}"`,
+      );
+    }
+  }
+
+  const resolvedMap = new Map<string, ResolvedButtonVariant>();
+
+  function resolveOne(name: string, trail: string[]): ResolvedButtonVariant {
+    const existing = resolvedMap.get(name);
+    if (existing) return existing;
+    if (trail.includes(name)) {
+      fail(
+        `variants.components.Button.variants.${name}: inheritance cycle detected (${[...trail, name].join(" -> ")})`,
+      );
+    }
+
+    const label = `variants.components.Button.variants.${name}`;
+    const entry = asObject(rawVariants[name], label);
+    checkAllowedKeys(
+      entry,
+      ["description", "extends", "appliesTo", "clients", "appearance", "contrast"],
+      label,
+    );
+
+    if (entry.description !== undefined && typeof entry.description !== "string") {
+      fail(`${label}.description must be a string`);
+    }
+    if (typeof entry.extends !== "string" || !entry.extends) {
+      fail(
+        `${label}.extends must name a built-in Button variant (${BUILT_IN_BUTTON_VARIANTS.join(", ")}) or another variant in this manifest`,
+      );
+    }
+
+    // Validate appliesTo if provided (Button and IconButton share the Button variant family).
+    if (entry.appliesTo !== undefined) {
+      if (
+        !Array.isArray(entry.appliesTo) ||
+        entry.appliesTo.length !== 2 ||
+        !entry.appliesTo.includes("Button") ||
+        !entry.appliesTo.includes("IconButton")
+      ) {
+        fail(
+          `${label}.appliesTo must be ["Button", "IconButton"] (Button and IconButton share the Button variant family)`,
+        );
+      }
+    }
+
+    const clients = parseClients(entry.clients, `${label}.clients`);
+
+    let parentAppearance: ResolvedButtonAppearance;
+    let base: BuiltInButtonVariant;
+    let chain: string[];
+    if (isBuiltIn(entry.extends)) {
+      parentAppearance = BUILT_IN_BUTTON_APPEARANCES[entry.extends];
+      base = entry.extends;
+      chain = [entry.extends];
+    } else if (Object.hasOwn(rawVariants, entry.extends)) {
+      const parent = resolveOne(entry.extends, [...trail, name]);
+      parentAppearance = parent.appearance;
+      base = parent.base;
+      chain = [entry.extends, ...parent.chain];
+    } else {
+      fail(
+        `${label}.extends: unknown base variant "${entry.extends}" (expected one of ${BUILT_IN_BUTTON_VARIANTS.join(", ")} or another declared variant)`,
+      );
+    }
+
+    const referenced = new Set<string>();
+    const rawAppearance =
+      entry.appearance !== undefined ? asObject(entry.appearance, `${label}.appearance`) : {};
+    checkAllowedKeys(
+      rawAppearance,
+      ["background", "foreground", "borderColor", "borderWidth", "shadow", "radius", "states"],
+      `${label}.appearance`,
+    );
+
+    const bgOverridden = Object.hasOwn(rawAppearance, "background");
+    const fgOverridden = Object.hasOwn(rawAppearance, "foreground");
+    const borderColorOverridden = Object.hasOwn(rawAppearance, "borderColor");
+    const shadowOverridden = Object.hasOwn(rawAppearance, "shadow");
+
+    const background = bgOverridden
+      ? parseColorRef(
+          rawAppearance.background,
+          `${label}.appearance.background`,
+          { transparent: true },
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.background;
+
+    const foreground = fgOverridden
+      ? parseColorRef(
+          rawAppearance.foreground,
+          `${label}.appearance.foreground`,
+          {},
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.foreground;
+
+    const borderColor = borderColorOverridden
+      ? parseColorRef(
+          rawAppearance.borderColor,
+          `${label}.appearance.borderColor`,
+          { none: true },
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.borderColor;
+
+    let borderWidth: BorderWidthRef;
+    if (Object.hasOwn(rawAppearance, "borderWidth")) {
+      borderWidth = parseBorderWidthRef(
+        rawAppearance.borderWidth,
+        `${label}.appearance.borderWidth`,
+        referenced,
+      );
+      if (borderColor.kind === "none" && borderWidth !== "none") {
+        fail(
+          `${label}.appearance.borderWidth cannot be "${borderWidth}" when borderColor is "none"`,
+        );
+      }
+    } else if (borderColor.kind === "none") {
+      borderWidth = "none";
+    } else {
+      borderWidth = parentAppearance.borderWidth === "none" ? "thin" : parentAppearance.borderWidth;
+    }
+
+    const shadow = shadowOverridden
+      ? parseShadowRef(rawAppearance.shadow, `${label}.appearance.shadow`, referenced)
+      : parentAppearance.shadow;
+
+    const radius = Object.hasOwn(rawAppearance, "radius")
+      ? parseRadiusRef(rawAppearance.radius, `${label}.appearance.radius`, referenced)
+      : parentAppearance.radius;
+
+    const rawStates =
+      rawAppearance.states !== undefined
+        ? asObject(rawAppearance.states, `${label}.appearance.states`)
+        : {};
+    checkAllowedKeys(
+      rawStates,
+      ["hover", "pressed", "selected", "disabled"],
+      `${label}.appearance.states`,
+    );
+
+    const resolveInteractive = (
+      stateName: "hover" | "pressed",
+      parentState: ResolvedButtonState,
+    ): ResolvedButtonState => {
+      const stateLabel = `${label}.appearance.states.${stateName}`;
+      const rawState =
+        rawStates[stateName] !== undefined ? asObject(rawStates[stateName], stateLabel) : {};
+      checkAllowedKeys(rawState, ["background", "foreground", "borderColor", "shadow"], stateLabel);
+
+      let stateBg: ColorRef;
+      if (Object.hasOwn(rawState, "background")) {
+        stateBg = parseColorRef(
+          rawState.background,
+          `${stateLabel}.background`,
+          { transparent: true },
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        );
+      } else if (bgOverridden) {
+        // Never inherit a stale hover/pressed fill from a base whose rest fill was replaced.
+        stateBg = background;
+        warnings.push(
+          `Button.${name}: rest background was overridden without states.${stateName}.background; falling back to rest background`,
+        );
+      } else {
+        stateBg = parentState.background;
+      }
+
+      const stateFg = Object.hasOwn(rawState, "foreground")
+        ? parseColorRef(
+            rawState.foreground,
+            `${stateLabel}.foreground`,
+            {},
+            contract,
+            custom.byFullPath,
+            referenced,
+            warnings,
+          )
+        : fgOverridden
+          ? foreground
+          : parentState.foreground;
+
+      const stateBorder = Object.hasOwn(rawState, "borderColor")
+        ? parseColorRef(
+            rawState.borderColor,
+            `${stateLabel}.borderColor`,
+            { none: true },
+            contract,
+            custom.byFullPath,
+            referenced,
+            warnings,
+          )
+        : borderColorOverridden
+          ? borderColor
+          : parentState.borderColor;
+
+      const stateShadow = Object.hasOwn(rawState, "shadow")
+        ? parseShadowRef(rawState.shadow, `${stateLabel}.shadow`, referenced)
+        : shadowOverridden
+          ? shadow
+          : parentState.shadow;
+
+      return {
+        background: stateBg,
+        foreground: stateFg,
+        borderColor: stateBorder,
+        shadow: stateShadow,
+      };
+    };
+
+    const hover = resolveInteractive("hover", parentAppearance.states.hover);
+    const pressed = resolveInteractive("pressed", parentAppearance.states.pressed);
+
+    let selected: ResolvedButtonSelectedState | null;
+    if (!Object.hasOwn(rawStates, "selected")) {
+      selected = parentAppearance.states.selected;
+    } else if (rawStates.selected === null) {
+      selected = null;
+    } else {
+      const selLabel = `${label}.appearance.states.selected`;
+      const rawSel = asObject(rawStates.selected, selLabel);
+      checkAllowedKeys(
+        rawSel,
+        [
+          "background",
+          "backgroundHover",
+          "backgroundPressed",
+          "foreground",
+          "borderColor",
+          "shadow",
+          "fillIcon",
+        ],
+        selLabel,
+      );
+      const baseSel = parentAppearance.states.selected;
+      if (
+        !baseSel &&
+        (!Object.hasOwn(rawSel, "background") || !Object.hasOwn(rawSel, "foreground"))
+      ) {
+        fail(
+          `${selLabel}: base variant "${entry.extends}" has no selected appearance; specify at least "background" and "foreground"`,
+        );
+      }
+      const selBgOverridden = Object.hasOwn(rawSel, "background");
+      const selBg = selBgOverridden
+        ? parseColorRef(
+            rawSel.background,
+            `${selLabel}.background`,
+            { transparent: true },
+            contract,
+            custom.byFullPath,
+            referenced,
+            warnings,
+          )
+        : (baseSel as ResolvedButtonSelectedState).background;
+      const selBgHover = Object.hasOwn(rawSel, "backgroundHover")
+        ? parseColorRef(
+            rawSel.backgroundHover,
+            `${selLabel}.backgroundHover`,
+            { transparent: true },
+            contract,
+            custom.byFullPath,
+            referenced,
+            warnings,
+          )
+        : selBgOverridden
+          ? selBg
+          : (baseSel as ResolvedButtonSelectedState).backgroundHover;
+      const selBgPressed = Object.hasOwn(rawSel, "backgroundPressed")
+        ? parseColorRef(
+            rawSel.backgroundPressed,
+            `${selLabel}.backgroundPressed`,
+            { transparent: true },
+            contract,
+            custom.byFullPath,
+            referenced,
+            warnings,
+          )
+        : selBgOverridden
+          ? selBg
+          : (baseSel as ResolvedButtonSelectedState).backgroundPressed;
+      const selFg = Object.hasOwn(rawSel, "foreground")
+        ? parseColorRef(
+            rawSel.foreground,
+            `${selLabel}.foreground`,
+            {},
+            contract,
+            custom.byFullPath,
+            referenced,
+            warnings,
+          )
+        : (baseSel as ResolvedButtonSelectedState).foreground;
+      const selBorder = Object.hasOwn(rawSel, "borderColor")
+        ? parseColorRef(
+            rawSel.borderColor,
+            `${selLabel}.borderColor`,
+            { none: true },
+            contract,
+            custom.byFullPath,
+            referenced,
+            warnings,
+          )
+        : baseSel
+          ? baseSel.borderColor
+          : { kind: "none" as const };
+      const selShadow = Object.hasOwn(rawSel, "shadow")
+        ? parseShadowRef(rawSel.shadow, `${selLabel}.shadow`, referenced)
+        : baseSel
+          ? baseSel.shadow
+          : "none";
+      if (rawSel.fillIcon !== undefined && typeof rawSel.fillIcon !== "boolean") {
+        fail(`${selLabel}.fillIcon must be a boolean`);
+      }
+      const fillIcon =
+        rawSel.fillIcon !== undefined ? rawSel.fillIcon : baseSel ? baseSel.fillIcon : true;
+      selected = {
+        background: selBg,
+        backgroundHover: selBgHover,
+        backgroundPressed: selBgPressed,
+        foreground: selFg,
+        borderColor: selBorder,
+        shadow: selShadow,
+        fillIcon,
+      };
+    }
+
+    const disLabel = `${label}.appearance.states.disabled`;
+    const rawDis = rawStates.disabled !== undefined ? asObject(rawStates.disabled, disLabel) : {};
+    checkAllowedKeys(rawDis, ["background", "foreground", "borderColor"], disLabel);
+
+    let disabledBg: ColorRef;
+    if (Object.hasOwn(rawDis, "background")) {
+      disabledBg = parseColorRef(
+        rawDis.background,
+        `${disLabel}.background`,
+        { transparent: true },
+        contract,
+        custom.byFullPath,
+        referenced,
+        warnings,
+      );
+    } else if (bgOverridden) {
+      disabledBg =
+        background.kind === "transparent"
+          ? { kind: "transparent" }
+          : tokenRef("button.disabled.background");
+    } else {
+      disabledBg = parentAppearance.states.disabled.background;
+    }
+    const disabledFg = Object.hasOwn(rawDis, "foreground")
+      ? parseColorRef(
+          rawDis.foreground,
+          `${disLabel}.foreground`,
+          {},
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.states.disabled.foreground;
+    const disabledBorder = Object.hasOwn(rawDis, "borderColor")
+      ? parseColorRef(
+          rawDis.borderColor,
+          `${disLabel}.borderColor`,
+          { none: true },
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.states.disabled.borderColor;
+
+    const appearance: ResolvedButtonAppearance = {
+      background,
+      foreground,
+      borderColor,
+      borderWidth,
+      shadow,
+      radius,
+      states: {
+        hover,
+        pressed,
+        selected,
+        disabled: {
+          background: disabledBg,
+          foreground: disabledFg,
+          borderColor: disabledBorder,
+        },
+      },
+      reserveBorderWhenSelectable:
+        borderColor.kind === "none" && selected !== null && selected.borderColor.kind !== "none",
+    };
+
+    const { surfaces, checkBorder } = parseContrastSurfaces(
+      entry.contrast,
+      `${label}.contrast`,
+      contract,
+      custom.byFullPath,
+      referenced,
+    );
+
+    collectAppearanceTokens(appearance, referenced);
+
+    const resolved: ResolvedButtonVariant = {
+      name,
+      ...(typeof entry.description === "string" ? { description: entry.description } : {}),
+      extends: entry.extends,
+      base,
+      chain,
+      appliesTo: ["Button", "IconButton"],
+      clients,
+      appearance,
+      contrastSurfaces: surfaces,
+      checkBorder,
+      referencedTokens: [...referenced].sort(),
+    };
+    resolvedMap.set(name, resolved);
+    return resolved;
+  }
+
+  const buttonVariants = Object.keys(rawVariants).map((name) => resolveOne(name, []));
+
+  return {
+    manifest: {
+      schemaVersion: VARIANT_SCHEMA_VERSION,
+      contractVersion: root.contractVersion,
+      ...(extensionId ? { extensionId } : {}),
+      customTokens: custom.tokens,
+      buttonVariants,
+      warnings,
+    },
+    combinedModel,
+  };
+}
+
+function isTranslucent(model: Model, path: string): boolean {
+  const token = model.colors.find((entry) => entry.path.join(".") === path);
+  if (!token) return false;
+  return MODES.some(
+    (mode) => colorAt(token, mode, false).a < 1 || colorAt(token, mode, true).a < 1,
+  );
+}
+
+function pairsForForegroundOnBg(
+  model: Model,
+  foregroundPath: string,
+  backgroundRef: ColorRef,
+  surfaces: string[],
+  minimum: number,
+): ContrastPair[] {
+  if (backgroundRef.kind === "transparent" || backgroundRef.kind === "none") {
+    return surfaces.map((surface) =>
+      surface === "any"
+        ? { foreground: foregroundPath, background: [], minimum, over: [WHITE, BLACK] }
+        : { foreground: foregroundPath, background: surface, minimum },
+    );
+  }
+  const bgPath = colorRefPath(backgroundRef);
+  if (!bgPath) return [];
+  if (isTranslucent(model, bgPath)) {
+    return surfaces.map((surface) =>
+      surface === "any"
+        ? { foreground: foregroundPath, background: [bgPath], minimum, over: [WHITE, BLACK] }
+        : { foreground: foregroundPath, background: [surface, bgPath], minimum },
+    );
+  }
+  return [{ foreground: foregroundPath, background: bgPath, minimum }];
+}
+
+/**
+ * Checks WCAG contrast of every resolved custom variant across rest, hover, pressed, selected
+ * (including selected border at 3:1), and optional decorative border checks in light, dark, and
+ * more-contrast modes.
+ */
+export function checkVariantContrast(
+  manifest: ResolvedVariantManifest,
+  combinedModel: Model,
+): string[] {
+  const failures: string[] = [];
+
+  for (const variant of manifest.buttonVariants) {
+    const { appearance, contrastSurfaces, checkBorder, name } = variant;
+    const run = (stateLabel: string, pairs: ContrastPair[]) => {
+      for (const failure of checkContrastPairs(combinedModel, pairs)) {
+        failures.push(`Button.${name} (${stateLabel}): ${failure}`);
+      }
+    };
+
+    const restFg = colorRefPath(appearance.foreground);
+    if (restFg) {
+      run(
+        "rest",
+        pairsForForegroundOnBg(
+          combinedModel,
+          restFg,
+          appearance.background,
+          contrastSurfaces,
+          TEXT,
+        ),
+      );
+    }
+
+    const hoverFg = colorRefPath(appearance.states.hover.foreground);
+    if (hoverFg) {
+      run(
+        "hover",
+        pairsForForegroundOnBg(
+          combinedModel,
+          hoverFg,
+          appearance.states.hover.background,
+          contrastSurfaces,
+          TEXT,
+        ),
+      );
+    }
+
+    const pressedFg = colorRefPath(appearance.states.pressed.foreground);
+    if (pressedFg) {
+      run(
+        "pressed",
+        pairsForForegroundOnBg(
+          combinedModel,
+          pressedFg,
+          appearance.states.pressed.background,
+          contrastSurfaces,
+          TEXT,
+        ),
+      );
+    }
+
+    if (checkBorder) {
+      const restBorder = colorRefPath(appearance.borderColor);
+      if (restBorder) {
+        run(
+          "border",
+          pairsForForegroundOnBg(
+            combinedModel,
+            restBorder,
+            { kind: "transparent" },
+            contrastSurfaces,
+            PART,
+          ),
+        );
+      }
+    }
+
+    if (appearance.states.selected) {
+      const sel = appearance.states.selected;
+      const selFg = colorRefPath(sel.foreground);
+      if (selFg) {
+        run(
+          "selected",
+          pairsForForegroundOnBg(combinedModel, selFg, sel.background, contrastSurfaces, TEXT),
+        );
+        run(
+          "selected hover",
+          pairsForForegroundOnBg(combinedModel, selFg, sel.backgroundHover, contrastSurfaces, TEXT),
+        );
+        run(
+          "selected pressed",
+          pairsForForegroundOnBg(
+            combinedModel,
+            selFg,
+            sel.backgroundPressed,
+            contrastSurfaces,
+            TEXT,
+          ),
+        );
+      }
+      const selBorder = colorRefPath(sel.borderColor);
+      if (selBorder) {
+        run("selected border", [
+          ...pairsForForegroundOnBg(
+            combinedModel,
+            selBorder,
+            sel.background,
+            contrastSurfaces,
+            PART,
+          ),
+          ...pairsForForegroundOnBg(
+            combinedModel,
+            selBorder,
+            { kind: "transparent" },
+            contrastSurfaces,
+            PART,
+          ),
+        ]);
+      }
+    }
+  }
+
+  return failures;
+}
+
+/** Validates a variant manifest and checks all contrast pairs (with optional strict warnings). */
+export function checkVariants(
+  input: unknown,
+  model: Model,
+  contract: Contract,
+  options?: { strict?: boolean },
+): { result: VariantCheckResult; manifest: ResolvedVariantManifest } {
+  const { manifest, combinedModel } = resolveVariantManifest(input, model, contract);
+  const failures = checkVariantContrast(manifest, combinedModel);
+  if (options?.strict && manifest.warnings.length > 0) {
+    failures.push(...manifest.warnings.map((warning) => `strict warning: ${warning}`));
+  }
+  const result: VariantCheckResult = {
+    version: contract.version,
+    schemaVersion: manifest.schemaVersion,
+    ...(manifest.extensionId ? { extensionId: manifest.extensionId } : {}),
+    ok: failures.length === 0,
+    variants: manifest.buttonVariants.map((variant) => ({
+      component: "Button",
+      appliesTo: variant.appliesTo,
+      name: variant.name,
+      ...(variant.description ? { description: variant.description } : {}),
+      extends: variant.extends,
+      base: variant.base,
+      chain: variant.chain,
+      clients: variant.clients,
+      tokens: variant.referencedTokens,
+      contrastSurfaces: variant.contrastSurfaces,
+      hasSelectedState: variant.appearance.states.selected !== null,
+    })),
+    customTokens: manifest.customTokens.map((token) => ({
+      path: `color.${token.name}`,
+      ...(token.aliasOf ? { aliasOf: `color.${token.aliasOf}` } : {}),
+      hasMoreContrast: token.hasMore,
+    })),
+    failures,
+    warnings: manifest.warnings,
+  };
+  return { result, manifest };
+}

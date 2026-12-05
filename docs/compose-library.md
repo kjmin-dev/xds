@@ -51,7 +51,8 @@ The layers below follow [Customization](library.md#customization). Each one appl
 | 0. Mode | `XdsTheme(mode = Mode.Dark)`. Without `mode`, it follows the system, or the `XdsTheme` around it. `input = Input.Touch` picks the touch sizes instead of the platform's |
 | 1. Preset | `XdsTheme(theme = OceanTheme)`, from `xds.themes`. Presets: `ForestTheme`, `IndigoTheme` (the default), `OceanTheme`, `PlumTheme`, `SunsetTheme` |
 | 2 to 5. Theme file | Write a [theme file](cli.md#xds-check-theme-file), then run `xds export-theme brand.json --format compose --package com.example.app.theme -o BrandTheme.kt`. It checks the file like `xds check-theme` and writes `val BrandTheme: Theme`. Pass it as `XdsTheme(theme = BrandTheme)` |
-| 6. Component defaults | `Defaults(ComponentDefaults(button = ButtonDefaults(variant = ButtonVariant.Primary))) { … }` gives the components inside it a variant, size, tone, shape, ratio or layout when the app passes none |
+| 5b. Visual variants | Write a [variant manifest](cli.md#xds-check-variants-file), run `xds export-variants xds.variants.json --format compose --package com.example.app.variants -o AppVariants.kt`, and pass `CustomButtonVariant` values (implementing `ButtonVariantStyle`) to `Button`, `IconButton`, `ButtonDefaults`, or `DesignPreview(extraButtonVariants = ...)` |
+| 6. Component defaults | `Defaults(ComponentDefaults(button = ButtonDefaults(variant = ButtonVariant.Primary))) { … }` gives the components inside it a variant (built-in `ButtonVariant` or `CustomButtonVariant`), size, tone, shape, ratio or layout when the app passes none |
 | 7. Instance | Every component takes a `Modifier`, which it puts on its root, and slots where the contract has them (`leading`, `trailing`, `action`) |
 
 ```kotlin
@@ -66,6 +67,25 @@ XdsTheme(theme = OceanTheme) {
 ```
 
 A theme is a value of `xds.tokens.Theme`: the colors of both modes (`Colors`), the sizes of both input devices (`Sizes`) and one class per group of shared values (`SpaceTokens`, `RadiusTokens`, `TypographyTokens`, …). `DefaultTheme` is the library's own. A theme written by `xds export-theme` sets every token, so a theme inside another inherits nothing from it. The components read the theme in effect through `LocalColors`, `LocalSizes` and one property per group, such as `Space.s4` or `Typography.body`, which an app's own composables can read too. The font families of a theme file name fonts for the web, which Compose cannot load by name, so the components draw with the platform's font unless the app gives them a family it bundles: `XdsTheme(fontFamily = FontFamily(Font(Res.font.inter_regular), Font(Res.font.inter_bold, FontWeight.Bold)))`. Every type role is drawn in it, in the role's weight, so the family needs a face for each weight the roles use (400, 500, 600 and 700). A theme inside another keeps the family of the one around it unless it is given one of its own.
+
+### Visual variants
+
+`enum class ButtonVariant` implements `sealed interface ButtonVariantStyle` alongside `CustomButtonVariant`, so existing `ButtonVariant.*` call sites remain source-compatible while accepting exported custom variants in `Button`, `IconButton`, `ButtonDefaults`, and `IconButtonDefaults`. (If upgrading compiled bytecode from an older pre-`ButtonVariantStyle` artifact, recompile calling modules.)
+
+```kotlin
+import com.example.app.variants.AppVariants
+import xds.tokens.IconName
+import xds.ui.Button
+import xds.ui.ButtonDefaults
+import xds.ui.ComponentDefaults
+import xds.ui.Defaults
+import xds.ui.IconButton
+
+Defaults(ComponentDefaults(button = ButtonDefaults(variant = AppVariants.Promotion))) {
+    Button("Upgrade", onClick = ::upgrade)
+    IconButton(icon = IconName.Trash, label = "Delete", variant = AppVariants.GhostDanger, onClick = ::remove)
+}
+```
 
 ### Defaults
 

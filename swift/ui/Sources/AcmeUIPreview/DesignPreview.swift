@@ -43,6 +43,7 @@ public struct DesignPreview: View {
     private let scrolls: Bool
     private let onBack: (() -> Void)?
     private let onToggleTheme: (() -> Void)?
+    private let extraButtonVariants: [CustomButtonVariant]
 
     @Environment(\.acmeTheme) private var theme
     @State private var previewMonth = CalendarDate(
@@ -57,13 +58,15 @@ public struct DesignPreview: View {
         openOverlay: DesignPreviewOverlay? = nil,
         scrolls: Bool = true,
         onBack: (() -> Void)? = nil,
-        onToggleTheme: (() -> Void)? = nil
+        onToggleTheme: (() -> Void)? = nil,
+        extraButtonVariants: [CustomButtonVariant] = []
     ) {
         self.section = section
         self.openOverlay = openOverlay
         self.scrolls = scrolls
         self.onBack = onBack
         self.onToggleTheme = onToggleTheme
+        self.extraButtonVariants = extraButtonVariants
     }
 
     public var body: some View {
@@ -108,7 +111,7 @@ public struct DesignPreview: View {
                 ColorsSection()
                 TypographySection()
                 SizesSection()
-                ButtonsSection()
+                ButtonsSection(extraVariants: extraButtonVariants)
                 ControlsSection()
                 FieldsSection()
                 FeedbackSection()
@@ -128,7 +131,7 @@ public struct DesignPreview: View {
         case .colors: ColorsSection()
         case .typography: TypographySection()
         case .sizes: SizesSection()
-        case .buttons: ButtonsSection()
+        case .buttons: ButtonsSection(extraVariants: extraButtonVariants)
         case .controls: ControlsSection()
         case .fields: FieldsSection()
         case .feedback: FeedbackSection()

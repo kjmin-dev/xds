@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "contractVersion": "1.2.0",
+  "extensionId": "xds-consumer",
+  "tokens": {
+    "light": {
+      "color.promo.background": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.706, 0.325, 0.035],
+          "alpha": 1,
+          "hex": "#b45309"
+        },
+        "$description": "Promotional button fill in light mode."
+      },
+      "color.promo.background-hover": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.573, 0.251, 0.055],
+          "alpha": 1,
+          "hex": "#92400e"
+        }
+      },
+      "color.promo.background-pressed": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.471, 0.208, 0.059],
+          "alpha": 1,
+          "hex": "#78350f"
+        }
+      },
+      "color.promo.text": {
+        "$type": "color",
+        "$value": "{color.text.on-accent}"
+      }
+    },
+    "dark": {
+      "color.promo.background": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.984, 0.749, 0.141],
+          "alpha": 1,
+          "hex": "#fbbf24"
+        },
+        "$description": "Promotional button fill in dark mode."
+      },
+      "color.promo.background-hover": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.961, 0.62, 0.043],
+          "alpha": 1,
+          "hex": "#f59e0b"
+        }
+      },
+      "color.promo.background-pressed": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.851, 0.467, 0.024],
+          "alpha": 1,
+          "hex": "#d97706"
+        }
+      },
+      "color.promo.text": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.094, 0.094, 0.11],
+          "alpha": 1,
+          "hex": "#18181c"
+        }
+      }
+    },
+    "darkContrast": {
+      "color.promo.background": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.992, 0.878, 0.278],
+          "alpha": 1,
+          "hex": "#fde047"
+        }
+      },
+      "color.promo.background-hover": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.98, 0.8, 0.082],
+          "alpha": 1,
+          "hex": "#facc15"
+        }
+      },
+      "color.promo.background-pressed": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.918, 0.702, 0.031],
+          "alpha": 1,
+          "hex": "#eab308"
+        }
+      }
+    }
+  },
+  "components": {
+    "Button": {
+      "variants": {
+        "promotion": {
+          "description": "High-emphasis promotional action.",
+          "extends": "primary",
+          "appearance": {
+            "background": "{color.promo.background}",
+            "foreground": "{color.promo.text}",
+            "shadow": "{shadow.raised}",
+            "states": {
+              "hover": { "background": "{color.promo.background-hover}" },
+              "pressed": { "background": "{color.promo.background-pressed}" }
+            }
+          }
+        },
+        "ghost-danger": {
+          "description": "Low-emphasis destructive action.",
+          "extends": "ghost",
+          "appearance": {
+            "foreground": "{color.status.danger}",
+            "states": {
+              "hover": { "background": "{color.status.danger-subtle}" },
+              "pressed": { "background": "{color.status.danger-subtle}" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

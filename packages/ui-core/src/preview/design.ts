@@ -2,6 +2,7 @@
 // every variant and state. The mobile app has the same screen at `/design`, and the desktop app
 // opens it with `acme --design`.
 
+import type { CustomButtonVariant } from "../button.ts";
 import { type DesignState, el, screen, ui } from "./kit.ts";
 import type { Child, Screen } from "./model.ts";
 import { anchor, openOnLoad, type Overlay, OVERLAYS, overlayParam, scrollToHash } from "./page.ts";
@@ -71,6 +72,8 @@ export type DesignPreviewOptions = {
   links?: readonly { label: string; href: string }[];
   /** The query of the page's address, which `?open=` is read from. */
   search?: string;
+  /** Project-defined custom Button/IconButton variants to render in the Buttons section. */
+  extraButtonVariants?: readonly CustomButtonVariant[];
 };
 
 export function designPreview(options: DesignPreviewOptions = {}): Screen {
@@ -187,7 +190,9 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
         "section",
         { id: anchor(title), class: "flex scroll-mt-20 flex-col gap-4" },
         ui.Text({ variant: "title", as: "h2" }, title),
-        ...content(open),
+        ...(title === "Buttons" && options.extraButtonVariants?.length
+          ? buttons(open, options.extraButtonVariants)
+          : content(open)),
       ),
     ),
   );

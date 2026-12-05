@@ -1,7 +1,15 @@
 <script setup lang="ts">
 // A native button. It also opens a Menu or a Tooltip it is the trigger of: their props reach
 // it through provide and inject.
-import { BUTTON_ICON, type ButtonBaseProps, buttonClass, isHeld } from "@acme/ui-core";
+import {
+  BUTTON_ICON,
+  type ButtonBaseProps,
+  type ButtonVariantAttributes,
+  buttonClass,
+  buttonStyle,
+  buttonVariantAttributes,
+  isHeld,
+} from "@acme/ui-core";
 import { type ButtonHTMLAttributes, computed, useTemplateRef } from "vue";
 import { focusable } from "./controlled.ts";
 import { useDefaults } from "./defaults.ts";
@@ -48,7 +56,8 @@ const options = useDefaults("Button", () => ({ variant, size }), {
 const icon = computed(() => BUTTON_ICON[options.value.size]);
 const held = computed(() => isHeld({ variant: options.value.variant, selected, disabled }));
 const attributes = useTrigger(
-  (): ButtonHTMLAttributes & { "data-pending"?: "" } => ({
+  (): ButtonHTMLAttributes & ButtonVariantAttributes & { "data-pending"?: "" } => ({
+    ...buttonVariantAttributes(options.value.variant),
     type,
     class: buttonClass({
       variant: options.value.variant,
@@ -56,6 +65,7 @@ const attributes = useTrigger(
       iconOnly: !slots.default && (iconStart !== undefined || iconEnd !== undefined),
       fullWidth,
     }),
+    style: buttonStyle(options.value.variant),
     disabled,
     // Loading keeps the button focusable, so focus is not lost while it waits.
     "aria-disabled": loading ? "true" : undefined,

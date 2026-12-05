@@ -3,9 +3,19 @@
 //   node src/build.ts           write the generated files
 //   node src/build.ts --check   fail if the committed files are out of date (used by CI)
 
+import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { checkContrast } from "./contrast.ts";
+import {
+  emitDartVariants,
+  emitKotlinVariants,
+  emitReactNativeVariants,
+  emitRustVariants,
+  emitSwiftVariants,
+  emitVariantsCss,
+  emitWebVariants,
+} from "./emit-variants.ts";
 import {
   emitCss,
   emitDart,
@@ -17,7 +27,8 @@ import {
 } from "./emit.ts";
 import { loadIcons } from "./icons.ts";
 import { loadModel, type Model, TokenError } from "./model.ts";
-import { themeContract } from "./theme-contract.ts";
+import { readContract, themeContract } from "./theme-contract.ts";
+import { checkVariants } from "./variants.ts";
 
 const root = join(import.meta.dirname, "../../..");
 const check = process.argv.includes("--check");
@@ -49,6 +60,7 @@ async function main(): Promise<number> {
   const config = JSON.parse(await readFile(join(root, "design/build.json"), "utf8")) as {
     contractVersion?: string;
     outputs: Record<string, string>;
+    variantOutputs?: Record<string, string>;
   };
   const outputs: [path: string, content: string][] = [];
   // @if template
@@ -67,6 +79,89 @@ async function main(): Promise<number> {
   if (config.contractVersion) {
     const contract = themeContract(model, config.contractVersion);
     outputs.push(["design/theme-contract.json", `${JSON.stringify(contract, null, 2)}\n`]);
+  }
+  const variantsPath = join(root, "design/variants.json");
+  if (existsSync(variantsPath)) {
+    const contract = config.contractVersion
+      ? themeContract(model, config.contractVersion)
+      : await readContract(root);
+    const variantInput: unknown = JSON.parse(await readFile(variantsPath, "utf8"));
+    const { result, manifest } = checkVariants(variantInput, model, contract);
+    if (!result.ok) {
+      console.error("Project variants contrast check failed:");
+      for (const failure of result.failures) console.error(`  ${failure}`);
+      return 1;
+    }
+    for (const warning of result.warnings) console.warn(`  warning: ${warning}`);
+    if (config.variantOutputs) {
+      const recordPath = join(root, ".xds.json");
+      const record = existsSync(recordPath)
+        ? (JSON.parse(await readFile(recordPath, "utf8")) as { name?: string; title?: string })
+        : {};
+      const projName = record.name ?? "acme";
+      const projTitle = (record.title ?? "Acme").replaceAll(/\s+/g, "");
+      for (const [kind, outPath] of Object.entries(config.variantOutputs)) {
+        let emitted: string;
+        switch (kind) {
+          case "web":
+            emitted = emitWebVariants(manifest, {
+              source: "design/variants.json",
+              importFrom: `@${projName}/ui-core`,
+            });
+            break;
+          case "css":
+            emitted = emitVariantsCss(manifest, {
+              source: "design/variants.json",
+              prefix: projName,
+            });
+            break;
+          case "react-native":
+            emitted = emitReactNativeVariants(manifest, {
+              source: "design/variants.json",
+              importFrom: `@${projName}/ui-native`,
+            });
+            break;
+          case "compose": {
+            const pkg =
+              dirname(outPath).split("/kotlin/").at(-1)?.replaceAll("/", ".") ?? `${projName}.ui`;
+            emitted = emitKotlinVariants(manifest, {
+              name: projName,
+              source: "design/variants.json",
+              packageName: pkg,
+              tokensPackage: `${projName}.tokens`,
+              uiPackage: `${projName}.ui`,
+            });
+            break;
+          }
+          case "flutter":
+            emitted = emitDartVariants(manifest, {
+              name: projName,
+              source: "design/variants.json",
+              tokensLibrary: `package:${projName}_ui/tokens.dart`,
+              uiLibrary: `package:${projName}_ui/${projName}_ui.dart`,
+            });
+            break;
+          case "gpui":
+            emitted = emitRustVariants(manifest, {
+              source: "design/variants.json",
+              tokensPath: `${projName}_ui::tokens`,
+              uiPath: `${projName}_ui`,
+            });
+            break;
+          case "swift":
+            emitted = emitSwiftVariants(manifest, {
+              name: projName,
+              source: "design/variants.json",
+              uiModule: `${projTitle}UI`,
+            });
+            break;
+          default:
+            console.error(`design/build.json: unknown variantOutputs kind "${kind}"`);
+            return 1;
+        }
+        outputs.push([outPath, emitted]);
+      }
+    }
   }
   for (const [kind, path] of Object.entries(config.outputs)) {
     const emit = EMITTERS[kind];

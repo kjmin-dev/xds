@@ -49,12 +49,28 @@ export {
 } from "./breadcrumb.ts";
 export {
   BUTTON_ICON,
+  type ButtonAppearanceSpec,
   type ButtonBaseProps,
+  type ButtonBorderWidthRef,
+  type ButtonColorRef,
+  type ButtonDisabledStateSpec,
+  type ButtonRadiusRef,
+  type ButtonSelectedStateSpec,
+  type ButtonShadowRef,
+  type ButtonStateSpec,
   type ButtonVariant,
+  type ButtonVariantAttributes,
+  type ButtonVariantStyle,
   buttonClass,
+  buttonStyle,
+  buttonStyleString,
+  buttonVariantAttributes,
   type ControlSize,
+  type CustomButtonVariant,
+  defineButtonVariant,
   ICON_BUTTON_BOX,
   type IconButtonBaseProps,
+  isCustomButtonVariant,
   isHeld,
 } from "./button.ts";
 export { CARD_PARTS, type CardBaseProps, cardClass, cardMediaClass } from "./card.ts";

@@ -69,8 +69,22 @@ The layers below follow [Customization](library.md#customization). Each layer ap
 | 0. Mode | `XdsTheme(colorScheme: .dark)` or `.xdsTheme(colorScheme: .dark)`. Without one, it inherits from the enclosing `XdsTheme`, or the system. `contrast: .more` pins high contrast; `input: .pointer` selects pointer control sizes |
 | 1. Preset | `XdsTheme(theme: .ocean)`, from `XdsThemes`. Presets: `.forest`, `.indigo` (default), `.ocean`, `.plum`, `.sunset` |
 | 2 to 5. Theme file | Write a [theme file](cli.md#xds-check-theme-file), then run `xds export-theme brand.json --format swift -o BrandTheme.swift`. Pass `brandTheme` or `.brand` to `XdsTheme(theme: .brand)` |
-| 6. Component defaults | `XdsDefaults(ComponentDefaults(button: ButtonDefaults(variant: .primary))) { … }` or `.xdsDefaults(…)` |
+| 5b. Visual variants | Write a [variant manifest](cli.md#xds-check-variants-file), run `xds export-variants xds.variants.json --format swift -o AppVariants.swift`, and pass `.promotion` to `XdsButton`, `XdsIconButton`, `ButtonDefaults(variant: .promotion)`, or `DesignPreview(extraButtonVariants: AppVariants.buttonVariants)` |
+| 6. Component defaults | `XdsDefaults(ComponentDefaults(button: ButtonDefaults(variant: .primary))) { … }` or `.xdsDefaults(…)` (accepts built-in `ButtonVariant` or `CustomButtonVariant`) |
 | 7. Instance | Standard SwiftUI modifiers (`.padding()`, `.frame()`, `.disabled()`) around a component, plus component slots (`leading`, `trailing`, `actions`) |
+
+### Visual variants
+
+`xds export-variants --format swift` generates `public extension CustomButtonVariant` static properties (such as `.promotion` and `.ghostDanger`) plus `<Name>Variants.buttonVariants`, so call sites keep ergonomic Swift dot-syntax across SwiftUI and `XdsHostingController` while following nested `XdsTheme`, color scheme, and Increase Contrast automatically:
+
+```swift
+XdsDefaults(ComponentDefaults(button: ButtonDefaults(variant: .promotion))) {
+    HStack {
+        XdsButton("Upgrade", variant: .promotion) { upgrade() }
+        XdsIconButton(icon: .trash, label: "Delete", variant: .ghostDanger) { remove() }
+    }
+}
+```
 
 ### Defaults
 

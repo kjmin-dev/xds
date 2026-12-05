@@ -530,6 +530,7 @@ const libraryLinks: [RegExp, string][] = [
   // A design that is not built is read in the repository, not on the site.
   [/\]\(a2ui\.md(#[^)]+)?\)/g, `](${REPO}/docs/a2ui.md$1)`],
   [/\]\(cli\.md#xds-check-theme-file\)/g, "](/cli/commands/#xds-check-theme-file)"],
+  [/\]\(cli\.md#xds-check-variants-file\)/g, "](/cli/commands/#xds-check-variants-file)"],
   [/\]\(cli\.md#rehearsing-a-release\)/g, "](/cli/releasing/#rehearsing-a-release)"],
   [/\]\(cli\.md\)/g, "](/cli/commands/)"],
   [/\]\(design-system\.md#how-it-fits-together\)/g, "](/design-system/overview/)"],
@@ -566,7 +567,7 @@ await guide(
       path: "commands",
       title: "Commands",
       description:
-        "Reference for xds list, create, add, remove, upgrade, diff, themes, theme, tokens, components, contrast, check-theme, export-theme, doctor, eject, a2ui catalog, self-update, and mcp.",
+        "Reference for xds list, create, add, remove, upgrade, diff, themes, theme, tokens, components, contrast, check-theme, export-theme, check-variants, export-variants, doctor, eject, a2ui catalog, self-update, and mcp.",
       take: ["Commands"],
     },
     {

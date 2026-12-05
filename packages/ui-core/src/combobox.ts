@@ -1,6 +1,7 @@
+import type { ComponentLabels } from "./labels.ts";
 import type { SelectOption } from "./select.ts";
 
-/** Combobox's props in every framework, short of `onChange`. */
+/** Combobox's props in every framework, short of `onChange` and `onValuesChange`. */
 export type ComboboxBaseProps<Value extends string = string> = {
   /** Always visible, like a TextField's. */
   label: string;
@@ -14,6 +15,15 @@ export type ComboboxBaseProps<Value extends string = string> = {
   value?: Value | undefined;
   /** The first choice of a combobox that keeps its own, without `value`. */
   defaultValue?: Value | undefined;
+  /**
+   * Lets the person choose any number of options shown as removable tags, with `values` in place
+   * of `value`. Choosing an option toggles it, clears the search query, and keeps the list open.
+   */
+  multiple?: boolean;
+  /** The chosen options of a combobox with `multiple`. */
+  values?: readonly Value[] | undefined;
+  /** Initial selection of an uncontrolled combobox with `multiple`. */
+  defaultValues?: readonly Value[] | undefined;
   /** Shown in the field while it is empty. */
   placeholder?: string;
   /** Help shown under the field. Replaced by `error` while there is one. */
@@ -33,6 +43,10 @@ export type ComboboxBaseProps<Value extends string = string> = {
 export const COMBOBOX_PARTS = {
   label: "acme-combobox__label",
   control: "acme-combobox__control",
+  tags: "acme-combobox__tags",
+  tag: "acme-combobox__tag",
+  tagLabel: "acme-combobox__tag-label",
+  tagRemove: "acme-combobox__tag-remove",
   input: "acme-combobox__input",
   icon: "acme-combobox__icon",
   footer: "acme-combobox__footer",
@@ -47,6 +61,53 @@ export const COMBOBOX_PARTS = {
   itemDescription: "acme-combobox__item-description",
   empty: "acme-combobox__empty",
 } as const;
+
+/** Selected values ordered to follow `options`, deduplicated and filtered to known values. */
+export function comboboxOrderedValues<Value extends string>(
+  options: readonly SelectOption<Value>[],
+  values: readonly Value[],
+): Value[] {
+  const chosen = new Set(values);
+  return options.map((option) => option.value).filter((value) => chosen.has(value));
+}
+
+/** Selected options in `options` order, used to render removable tags for `multiple`. */
+export function comboboxSelectedOptions<Value extends string>(
+  options: readonly SelectOption<Value>[],
+  values: readonly Value[],
+): SelectOption<Value>[] {
+  const chosen = new Set(values);
+  return options.filter((option) => chosen.has(option.value));
+}
+
+/** Accessible label for a removable tag button inside a multi-select combobox. */
+export function comboboxRemoveTagLabel(
+  labels: Pick<ComponentLabels, "removeItem">,
+  optionLabel: string,
+): string {
+  return labels.removeItem.replaceAll("{name}", optionLabel);
+}
+
+/** Whether a keydown event on an empty multi-select combobox input should remove the last tag. */
+export function shouldRemoveLastComboboxTag(event: {
+  key: string;
+  isComposing?: boolean;
+  nativeEvent?: { isComposing?: boolean };
+  altKey?: boolean;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+}): boolean {
+  if (event.key !== "Backspace") return false;
+  if (event.isComposing || event.nativeEvent?.isComposing) return false;
+  if (event.altKey || event.ctrlKey || event.metaKey) return false;
+  return true;
+}
+
+/** Syncs a combobox's visible `<input>` text after native form reset on controlled fields. */
+export function syncComboboxInput(element: Element | null | undefined, label: string): void {
+  const input = element?.querySelector<HTMLInputElement>("input.acme-combobox__input");
+  if (input && input.value !== label) input.value = label;
+}
 
 /**
  * Text as a combobox compares it: in lower case, without accents and with runs of white space

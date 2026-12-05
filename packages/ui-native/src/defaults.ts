@@ -9,6 +9,7 @@ import type { BannerTone } from "./Banner.tsx";
 import type { ButtonVariantStyle } from "./Button.tsx";
 import type { IconSize } from "./Icon.tsx";
 import type { MediaCardProps } from "./MediaCard.tsx";
+import type { ProgressRingSize } from "./ProgressRing.tsx";
 import type { SkeletonProps } from "./Skeleton.tsx";
 import type { SpinnerSize } from "./Spinner.tsx";
 import type { TextTone, TextVariant } from "./Text.tsx";
@@ -28,11 +29,13 @@ export const DEFAULT_OPTIONS = {
   Icon: ["size"],
   IconButton: ["variant", "size"],
   MediaCard: ["layout"],
+  ProgressRing: ["size"],
   Skeleton: ["shape"],
   Spinner: ["size"],
   Steps: ["layout"],
   Text: ["variant", "tone"],
   Thumbnail: ["ratio"],
+  ToggleGroup: ["size"],
 } as const;
 
 /** What each component takes when the app passes nothing for an option. */
@@ -45,11 +48,13 @@ export type ComponentDefaults = {
   Icon?: { size?: IconSize };
   IconButton?: { variant?: ButtonVariantStyle; size?: ControlSize };
   MediaCard?: { layout?: NonNullable<MediaCardProps["layout"]> };
+  ProgressRing?: { size?: ProgressRingSize };
   Skeleton?: { shape?: NonNullable<SkeletonProps["shape"]> };
   Spinner?: { size?: SpinnerSize };
   Steps?: { layout?: "horizontal" | "vertical" };
   Text?: { variant?: TextVariant; tone?: TextTone };
   Thumbnail?: { ratio?: ThumbnailRatio };
+  ToggleGroup?: { size?: ControlSize };
 };
 
 // The type and the list name the same options, so neither can gain one alone.

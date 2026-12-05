@@ -16,6 +16,7 @@ import { describeDateRangePicker } from "./behavior/date-range-picker.ts";
 import { describeDefaults } from "./behavior/defaults.ts";
 import { describeDialog } from "./behavior/dialog.ts";
 import { describeDrawer } from "./behavior/drawer.ts";
+import { describeFileUpload } from "./behavior/file-upload.ts";
 import { describeFocusAndReadOnly } from "./behavior/focus-and-read-only.ts";
 import { describeLabels } from "./behavior/labels.ts";
 import { describeLink } from "./behavior/link.ts";
@@ -24,6 +25,7 @@ import { describeNumberField } from "./behavior/number-field.ts";
 import { describePagination } from "./behavior/pagination.ts";
 import { describePinInput } from "./behavior/pin-input.ts";
 import { describePopover } from "./behavior/popover.ts";
+import { describeProgressRing } from "./behavior/progress-ring.ts";
 import { describeRadioGroup } from "./behavior/radio-group.ts";
 import { describeRootParts } from "./behavior/root-parts.ts";
 import { describeSelect } from "./behavior/select.ts";
@@ -35,6 +37,7 @@ import { describeTabs } from "./behavior/tabs.ts";
 import { describeTimePicker } from "./behavior/time-picker.ts";
 import { describeToastQueue } from "./behavior/toast-queue.ts";
 import { describeToast } from "./behavior/toast.ts";
+import { describeToggleGroup } from "./behavior/toggle-group.ts";
 import { describeTooltip } from "./behavior/tooltip.ts";
 import { describeUncontrolled } from "./behavior/uncontrolled.ts";
 import type { Scenario } from "./scenarios.ts";
@@ -61,6 +64,7 @@ export function describeBehavior(mount: Mount) {
   describeDefaults(mount);
   describeDialog(mount);
   describeDrawer(mount);
+  describeFileUpload(mount);
   describeFocusAndReadOnly(mount);
   describeLabels(mount);
   describeLink(mount);
@@ -69,6 +73,7 @@ export function describeBehavior(mount: Mount) {
   describePagination(mount);
   describePinInput(mount);
   describePopover(mount);
+  describeProgressRing(mount);
   describeRadioGroup(mount);
   describeRootParts(mount);
   describeSelect(mount);
@@ -80,6 +85,7 @@ export function describeBehavior(mount: Mount) {
   describeTimePicker(mount);
   describeToast(mount);
   describeToastQueue(mount);
+  describeToggleGroup(mount);
   describeTooltip(mount);
   describeUncontrolled(mount);
   // keep-sorted end

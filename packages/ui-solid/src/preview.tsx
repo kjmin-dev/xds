@@ -52,6 +52,7 @@ import {
   Divider,
   Drawer,
   EmptyState,
+  FileUpload,
   Icon,
   IconButton,
   Labels,
@@ -64,6 +65,7 @@ import {
   PinInput,
   Popover,
   ProgressBar,
+  ProgressRing,
   RadioGroup,
   SearchField,
   SectionHeader,
@@ -83,6 +85,7 @@ import {
   TimePicker,
   Toast,
   ToastQueue,
+  ToggleGroup,
   Tooltip,
   // keep-sorted end
 } from "./index.ts";
@@ -116,6 +119,7 @@ const COMPONENTS = {
   Divider,
   Drawer,
   EmptyState,
+  FileUpload,
   Icon,
   IconButton,
   Labels,
@@ -128,6 +132,7 @@ const COMPONENTS = {
   PinInput,
   Popover,
   ProgressBar,
+  ProgressRing,
   RadioGroup,
   SearchField,
   SectionHeader,
@@ -147,6 +152,7 @@ const COMPONENTS = {
   TimePicker,
   Toast,
   ToastQueue,
+  ToggleGroup,
   Tooltip,
   // keep-sorted end
 } satisfies { [N in ComponentName]: Component<Components<Element>[N]> };

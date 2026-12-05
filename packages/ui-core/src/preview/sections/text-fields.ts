@@ -33,7 +33,7 @@ export const textFields = () => [
     }),
     ui.TextField({
       label: "Password",
-      type: (state) => (state.revealed ? "text" : "password"),
+      secure: (state) => !state.revealed,
       leading: ui.Icon({ name: "lock", size: "sm" }),
       trailing: ui.Button({
         variant: "ghost",

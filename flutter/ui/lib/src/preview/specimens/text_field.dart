@@ -10,6 +10,7 @@ class TextFieldSpecimen extends StatefulWidget {
 
 class _TextFieldSpecimenState extends State<TextFieldSpecimen> {
   String field = '';
+  String password = 'secret';
 
   void edit(String value) => setState(() => field = value);
 
@@ -21,6 +22,13 @@ class _TextFieldSpecimenState extends State<TextFieldSpecimen> {
       placeholder: 'Full name',
       description: 'Shown on your profile.',
       onChanged: edit,
+    ),
+    TextField(
+      label: 'Password',
+      value: password,
+      secure: true,
+      placeholder: 'Enter password',
+      onChanged: (next) => setState(() => password = next),
     ),
     TextField(
       label: 'Notes',

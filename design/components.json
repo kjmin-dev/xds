@@ -1755,19 +1755,21 @@
     },
     {
       "name": "Combobox",
-      "purpose": "A field for choosing one option from a long list by typing part of its name: the options whose label holds what was typed open under it, those that start with it first. Only an option can be chosen; text that names none goes back to the chosen option's label when the field is left.",
+      "purpose": "A field for choosing one option, or with `multiple` any number of them shown as removable tags, from a long list by typing part of its name: the options whose label holds what was typed open under it, those that start with it first. Only an option can be chosen; text that names none goes back to the chosen option's label (or clears the search query with `multiple`) when the field is left.",
       "options": {
         "fields": [
           "label",
           "options",
           "value",
+          "values",
           "placeholder",
           "description",
           "error",
           "emptyLabel"
         ],
         "flags": [
-          "disabled"
+          "disabled",
+          "multiple"
         ]
       },
       "api": {
@@ -1785,6 +1787,12 @@
           },
           "defaultValue": {
             "type": "string"
+          },
+          "values": {
+            "type": "string[]"
+          },
+          "defaultValues": {
+            "type": "string[]"
           },
           "placeholder": {
             "type": "string"
@@ -1804,6 +1812,9 @@
           "disabled": {
             "type": "boolean"
           },
+          "multiple": {
+            "type": "boolean"
+          },
           "defaultOpen": {
             "type": "boolean"
           }
@@ -1811,6 +1822,9 @@
         "events": {
           "onChange": {
             "type": "(value: string) => void"
+          },
+          "onValuesChange": {
+            "type": "(values: string[]) => void"
           }
         }
       },
@@ -1819,10 +1833,11 @@
         "disabled",
         "invalid"
       ],
-      "accessibility": "The field is a combo box that says it controls a list box, whether the list is open and which option is highlighted. The focus stays in the field while the arrow keys move the highlight, and Enter chooses the highlighted option, the first match as the person types. The chosen option is selected and checked. When nothing matches, the list says so (`noMatches` from the labels, or `emptyLabel`) as a polite status.",
+      "accessibility": "The field is a combo box that says it controls a list box, whether the list is open and which option is highlighted. The focus stays in the field while the arrow keys move the highlight, and Enter chooses the highlighted option, the first match as the person types. The chosen option is selected and checked. With `multiple`, the list box says that several can be chosen, choosing one toggles it and leaves the list open, and each chosen tag carries a labelled remove button (`removeItem` from the labels). When nothing matches, the list says so (`noMatches` from the labels, or `emptyLabel`) as a polite status.",
       "tokens": [
         "color.field",
         "color.menu",
+        "color.chip",
         "size.control"
       ],
       "clients": {
@@ -1907,6 +1922,41 @@
           ],
           "kind": "only",
           "note": "Starts with the options sheet open for previews and screenshot captures."
+        },
+        {
+          "option": "multiple",
+          "clients": [
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui"
+          ],
+          "kind": "adapts",
+          "note": "Not a flag beside `value`: Compose and SwiftUI take several through the overload of `Combobox` that takes `values`, and Flutter through `Combobox.multiple`, so the types say which of the two the combobox reports."
+        },
+        {
+          "option": "multiple",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native",
+            "dart-flutter",
+            "desktop-gpui"
+          ],
+          "kind": "only",
+          "note": "Enables multi-selection with removable tags (`Combobox.multiple` in Flutter, `Combobox::multiple` in GPUI). Compose and SwiftUI select multi-selection through the overload taking `values`."
+        },
+        {
+          "option": "defaultValues",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Initial selection for an uncontrolled multi-select web combobox, restored on form reset."
         }
       ],
       "a2ui": {
@@ -1952,9 +2002,16 @@
           "emptyLabel": {
             "type": "string",
             "description": "Said in the list when no option matches what was typed, in place of the labels' `noMatches`."
+          },
+          "values": {
+            "type": "strings",
+            "description": "The values of the chosen options of a combobox with `multiple`, in the options' order. Bind it to a path, which the combobox writes."
           }
         },
-        "value": "value",
+        "value": [
+          "value",
+          "values"
+        ],
         "checks": "error"
       }
     },
@@ -2968,6 +3025,178 @@
       }
     },
     {
+      "name": "FileUpload",
+      "purpose": "Lets a person choose one or more files, inspect their names and sizes, and remove them. Pointer clients draw a drop zone with a picker button; touch clients draw a picker trigger with the chosen file list.",
+      "options": {
+        "fields": [
+          "label",
+          "files",
+          "accept",
+          "maxFiles",
+          "maxFileSize",
+          "description",
+          "error"
+        ],
+        "flags": [
+          "multiple",
+          "disabled"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "files": {
+            "type": "UploadFile[]"
+          },
+          "defaultFiles": {
+            "type": "UploadFile[]"
+          },
+          "accept": {
+            "type": "string"
+          },
+          "multiple": {
+            "type": "boolean"
+          },
+          "maxFiles": {
+            "type": "number"
+          },
+          "maxFileSize": {
+            "type": "number"
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "browseLabel": {
+            "type": "string"
+          },
+          "dropLabel": {
+            "type": "string"
+          },
+          "removeLabel": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "onFilesChange": {
+            "type": "(files: UploadFile[]) => void",
+            "names": {
+              "dart-flutter": "onChanged"
+            }
+          },
+          "onPick": {
+            "type": "() => Promise<UploadFile[] | null | undefined> | void"
+          }
+        }
+      },
+      "states": [
+        "hover",
+        "focus",
+        "disabled",
+        "invalid"
+      ],
+      "accessibility": "The label names the upload region and the picker button is a native focusable button described by the help or error message. Each chosen file lists its name, formatted size, and a labelled remove button (`removeItem` from the labels or `removeLabel`).",
+      "tokens": [
+        "color.field",
+        "color.button",
+        "color.text",
+        "size.control"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/FileUpload.tsx",
+          "symbol": "FileUpload"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/FileUpload.tsx",
+          "symbol": "FileUpload"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/FileUpload.vue",
+          "symbol": "FileUpload"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/FileUpload.svelte",
+          "symbol": "FileUpload"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/file_upload.rs",
+          "symbol": "FileUpload"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/FileUpload.tsx",
+          "symbol": "FileUpload"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/FileUpload.kt",
+          "symbol": "FileUpload"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/file_upload.dart",
+          "symbol": "FileUpload"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/FileUpload.swift",
+          "symbol": "AcmeFileUpload"
+        }
+      },
+      "differences": [
+        {
+          "input": "touch",
+          "kind": "adapts",
+          "note": "Draws a picker button and file list rather than a drag-and-drop zone. Uses an optional platform picker (`expo-document-picker` when installed on React Native, `.fileImporter` natively on SwiftUI, `java.awt.FileDialog` / `UIDocumentPickerViewController` on Compose desktop and iOS) or the app's `onPick` handler, and degrades cleanly when neither is present."
+        },
+        {
+          "option": "defaultFiles",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Initial files for an uncontrolled web file upload, restored on form reset."
+        },
+        {
+          "option": "name",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "HTML file input name for native form submission on the web."
+        },
+        {
+          "option": "dropLabel",
+          "input": "pointer",
+          "kind": "only",
+          "note": "Overrides the drop zone instruction (`dropFiles` from the labels) on pointer clients."
+        },
+        {
+          "option": "onPick",
+          "input": "touch",
+          "kind": "only",
+          "note": "Optional custom picker callback on touch clients, overriding or standing in for an optional platform picker such as `expo-document-picker` or `file_selector`."
+        }
+      ],
+      "a2ui": {
+        "omit": "File uploads read local files from the person's device and transfer binary data through the app, not through an agent's data model."
+      }
+    },
+    {
       "name": "Icon",
       "purpose": "A drawing from design/icons, in the color of the text around it. `filled` marks a selected state on an icon made of closed shapes.",
       "options": {
@@ -3845,6 +4074,111 @@
       }
     },
     {
+      "name": "NavigationRail",
+      "purpose": "Vertical top-level navigation along the leading edge of a tablet or unfolded foldable screen, between TabBar on phones and Sidebar on pointer clients. Touch clients only.",
+      "options": {
+        "fields": [
+          "items",
+          "value",
+          "label",
+          "header",
+          "footer"
+        ],
+        "surface": [
+          "solid",
+          "glass"
+        ]
+      },
+      "api": {
+        "props": {
+          "items": {
+            "type": "NavigationRailItem[]",
+            "required": true
+          },
+          "value": {
+            "type": "string",
+            "required": true,
+            "names": {
+              "kotlin-compose": "selected"
+            }
+          },
+          "label": {
+            "type": "string"
+          },
+          "header": {
+            "type": "node"
+          },
+          "footer": {
+            "type": "node"
+          },
+          "surface": {
+            "type": "enum"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(value: string) => void",
+            "names": {
+              "kotlin-compose": "onSelect"
+            }
+          }
+        }
+      },
+      "states": [
+        "pressed",
+        "selected"
+      ],
+      "accessibility": "A vertical tab list named by `label`. The selected destination sits in a pill indicator so selection does not depend on color, and every item meets the minimum touch target.",
+      "tokens": [
+        "color.tab-bar",
+        "size.sidebar-rail",
+        "color.glass",
+        "glass.blur",
+        "glass.saturation"
+      ],
+      "clients": {
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/NavigationRail.tsx",
+          "symbol": "NavigationRail"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/NavigationRail.kt",
+          "symbol": "NavigationRail"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/navigation.dart",
+          "symbol": "NavigationRail"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/NavigationRail.swift",
+          "symbol": "AcmeNavigationRail"
+        }
+      },
+      "differences": [
+        {
+          "option": "surface",
+          "value": "glass",
+          "clients": [
+            "mobile-react-native"
+          ],
+          "kind": "system",
+          "note": "On iOS 26 and later, the content sits inside a system Liquid Glass view when transparency is allowed. Earlier iOS and Android 33 or later can blur the marked backdrop. Power saving, accessibility settings, low-memory Android devices and an unmarked backdrop use the opaque fallback."
+        },
+        {
+          "option": "surface",
+          "value": "glass",
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "system",
+          "note": "Uses UIKit UIBlurEffect with the glass tint, highlight, border, and shadow tokens rather than a custom blur sigma and saturation filter, and falls back to glass.fallback when Reduce Transparency, Increase Contrast, or Low Power Mode is enabled."
+        }
+      ],
+      "a2ui": {
+        "omit": "The navigation rail is the app's own navigation, beside every surface an agent draws."
+      }
+    },
+    {
       "name": "NumberField",
       "purpose": "A numeric field with increment and decrement actions. Empty is null; editing preserves incomplete text until blur or Enter commits a bounded number.",
       "options": {
@@ -4583,6 +4917,104 @@
         "ios-swiftui": {
           "source": "swift/ui/Sources/AcmeUI/Components/ProgressBar.swift",
           "symbol": "AcmeProgressBar"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "value": {
+            "type": "number",
+            "description": "From 0 to 1.",
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "description": "Says what is progressing.",
+            "required": true
+          }
+        }
+      }
+    },
+    {
+      "name": "ProgressRing",
+      "purpose": "A determinate circular progress indicator, from 0 to 1, for uploads, downloads and timers.",
+      "options": {
+        "size": [
+          "sm",
+          "md",
+          "lg"
+        ],
+        "fields": [
+          "value",
+          "label"
+        ],
+        "flags": [
+          "showValue"
+        ]
+      },
+      "api": {
+        "props": {
+          "value": {
+            "type": "number",
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "size": {
+            "type": "enum",
+            "names": {
+              "desktop-gpui": "ring_size"
+            }
+          },
+          "showValue": {
+            "type": "boolean"
+          }
+        },
+        "events": {}
+      },
+      "states": [],
+      "accessibility": "A progress bar named by `label` and read with its clamped whole percentage. When `showValue` is true, the percentage is drawn centered inside `md` and `lg` rings and beside `sm` rings without being announced twice.",
+      "tokens": [
+        "color.progress",
+        "size.progress-ring"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/ProgressRing.tsx",
+          "symbol": "ProgressRing"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/ProgressRing.tsx",
+          "symbol": "ProgressRing"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/ProgressRing.vue",
+          "symbol": "ProgressRing"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/ProgressRing.svelte",
+          "symbol": "ProgressRing"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/progress_ring.rs",
+          "symbol": "ProgressRing"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/ProgressRing.tsx",
+          "symbol": "ProgressRing"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/ProgressRing.kt",
+          "symbol": "ProgressRing"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/progress_ring.dart",
+          "symbol": "ProgressRing"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/ProgressRing.swift",
+          "symbol": "AcmeProgressRing"
         }
       },
       "a2ui": {
@@ -5666,18 +6098,20 @@
     },
     {
       "name": "Slider",
-      "purpose": "Picks a number in a range by dragging, or with the arrow keys.",
+      "purpose": "Picks a number, or with `range` a lower and upper bound with two thumbs, by dragging or with the arrow keys.",
       "options": {
         "fields": [
           "label",
           "value",
+          "values",
           "min",
           "max",
           "step"
         ],
         "flags": [
           "disabled",
-          "showValue"
+          "showValue",
+          "range"
         ]
       },
       "api": {
@@ -5691,6 +6125,12 @@
           },
           "defaultValue": {
             "type": "number"
+          },
+          "values": {
+            "type": "[number, number]"
+          },
+          "defaultValues": {
+            "type": "[number, number]"
           },
           "min": {
             "type": "number"
@@ -5707,6 +6147,9 @@
           "showValue": {
             "type": "boolean"
           },
+          "range": {
+            "type": "boolean"
+          },
           "name": {
             "type": "string"
           },
@@ -5717,6 +6160,9 @@
         "events": {
           "onChange": {
             "type": "(value: number) => void"
+          },
+          "onValuesChange": {
+            "type": "(values: [number, number]) => void"
           }
         }
       },
@@ -5724,7 +6170,7 @@
         "focus",
         "disabled"
       ],
-      "accessibility": "A slider named by its label, with its value, minimum and maximum. Each key press moves it one step.",
+      "accessibility": "A slider named by its label, with its value, minimum and maximum. Each key press moves it one step. With `range`, two independently adjustable thumbs are named with the label and `start`/`end` from the labels, and neither thumb crosses the other.",
       "tokens": [
         "color.slider",
         "size.slider-track",
@@ -5808,6 +6254,41 @@
           ],
           "kind": "only",
           "note": "Fixes the BCP 47 locale used to format the displayed value on the web."
+        },
+        {
+          "option": "range",
+          "clients": [
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui"
+          ],
+          "kind": "adapts",
+          "note": "Not a flag beside `value`: Compose and SwiftUI take a range through the overload of `Slider` that takes `values`, and Flutter through `Slider.range`, so the types distinguish a single number from a pair of bounds."
+        },
+        {
+          "option": "range",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native",
+            "dart-flutter",
+            "desktop-gpui"
+          ],
+          "kind": "only",
+          "note": "Enables two-thumb range selection (`Slider.range` in Flutter, `Slider::range` in GPUI). Compose and SwiftUI select range mode through the overload taking `values`."
+        },
+        {
+          "option": "defaultValues",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Initial bounds for an uncontrolled web range slider, restored on form reset."
         }
       ],
       "a2ui": {
@@ -5818,8 +6299,7 @@
           },
           "value": {
             "type": "number",
-            "description": "Bind it to a path, which the slider writes.",
-            "required": true
+            "description": "The number of a single-thumb slider. Bind it to a path, which the slider writes."
           },
           "min": {
             "type": "number",
@@ -5832,9 +6312,16 @@
           "step": {
             "type": "number",
             "description": "1 unless given."
+          },
+          "values": {
+            "type": "numberRange",
+            "description": "The lower and upper bounds of a range slider with `range`. Bind it to a path, which the slider writes."
           }
         },
-        "value": "value"
+        "value": [
+          "value",
+          "values"
+        ]
       }
     },
     {
@@ -6857,7 +7344,7 @@
     },
     {
       "name": "TextField",
-      "purpose": "A labelled text field with an optional description and error message. One line, or several with `multiline`.",
+      "purpose": "A labelled text field with an optional description, error message, and password masking (`secure`). One line, or several with `multiline`.",
       "options": {
         "fields": [
           "label",
@@ -6872,7 +7359,8 @@
         "flags": [
           "disabled",
           "multiline",
-          "readOnly"
+          "readOnly",
+          "secure"
         ]
       },
       "api": {
@@ -7131,7 +7619,7 @@
             "web-svelte"
           ],
           "kind": "only",
-          "note": "HTML input `type` (`text`, `email`, `password`, `search`, `tel`, `url`, `number`, etc.) on one-line web fields."
+          "note": "HTML input `type` (`text`, `email`, `password`, `search`, `tel`, `url`, `number`, etc.) on one-line web fields. Setting `secure` masks the input as `password`."
         },
         {
           "option": "inputMode",
@@ -7209,7 +7697,7 @@
             "mobile-react-native"
           ],
           "kind": "only",
-          "note": "Masks typed characters for passwords in React Native (`type=\"password\"` on the web, `secure` in Compose; Flutter and GPUI do not yet expose a password mask option)."
+          "note": "Passed through to React Native's `TextInput` for passwords (the contract's `secure` flag also masks typed characters across every client)."
         },
         {
           "option": "textContentType",
@@ -7218,14 +7706,6 @@
           ],
           "kind": "only",
           "note": "Passed through to React Native's `TextInput` for iOS autofill hints."
-        },
-        {
-          "option": "secure",
-          "clients": [
-            "kotlin-compose"
-          ],
-          "kind": "only",
-          "note": "Masks typed characters for passwords in Compose (`type=\"password\"` on the web, `secureTextEntry` in React Native; Flutter and GPUI do not yet expose a password mask option)."
         },
         {
           "option": "keyboardOptions",
@@ -7797,6 +8277,178 @@
       }
     },
     {
+      "name": "ToggleGroup",
+      "purpose": "A group of related toggle buttons with roving focus, for formatting toolbars and view toggles. Unlike SegmentedControl, which is a single-choice radio pill where one view is always chosen, ToggleGroup supports deselecting all items, multiple active choices, optional icons and per-item disabled states.",
+      "options": {
+        "size": [
+          "sm",
+          "md",
+          "lg"
+        ],
+        "fields": [
+          "label",
+          "options",
+          "values"
+        ],
+        "flags": [
+          "multiple",
+          "disabled"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "options": {
+            "type": "ToggleGroupOption[]",
+            "required": true
+          },
+          "values": {
+            "type": "string[]"
+          },
+          "defaultValues": {
+            "type": "string[]"
+          },
+          "multiple": {
+            "type": "boolean"
+          },
+          "size": {
+            "type": "enum",
+            "names": {
+              "desktop-gpui": "control_size"
+            }
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "onValuesChange": {
+            "type": "(values: string[]) => void",
+            "names": {
+              "dart-flutter": "onChanged"
+            }
+          }
+        }
+      },
+      "states": [
+        "hover",
+        "pressed",
+        "focus",
+        "selected",
+        "disabled"
+      ],
+      "accessibility": "A group named by `label` with roving keyboard focus (arrow keys, Home and End). Each item is a toggle button exposing its pressed state, outlined as well as tinted when active; icon-only items keep `label` as their accessible name.",
+      "tokens": [
+        "color.button",
+        "size.control"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/ToggleGroup.tsx",
+          "symbol": "ToggleGroup"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/ToggleGroup.tsx",
+          "symbol": "ToggleGroup"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/ToggleGroup.vue",
+          "symbol": "ToggleGroup"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/ToggleGroup.svelte",
+          "symbol": "ToggleGroup"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/toggle_group.rs",
+          "symbol": "ToggleGroup"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/ToggleGroup.tsx",
+          "symbol": "ToggleGroup"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/ToggleGroup.kt",
+          "symbol": "ToggleGroup"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/toggle_group.dart",
+          "symbol": "ToggleGroup"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/ToggleGroup.swift",
+          "symbol": "AcmeToggleGroup"
+        }
+      },
+      "differences": [
+        {
+          "option": "defaultValues",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Initial pressed items of an uncontrolled web toggle group, restored on form reset."
+        },
+        {
+          "option": "name",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "HTML name for repeated hidden form inputs, one per pressed item."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "description": "Names the toggle group for assistive technology.",
+            "required": true
+          },
+          "options": {
+            "type": "list",
+            "item": {
+              "value": {
+                "type": "key",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "required": true
+              },
+              "icon": {
+                "type": "icon"
+              },
+              "iconOnly": {
+                "type": "boolean"
+              },
+              "disabled": {
+                "type": "boolean"
+              }
+            },
+            "required": true
+          },
+          "values": {
+            "type": "strings",
+            "description": "The values of the pressed items, in the options' order. Bind it to a path, which the toggle group writes."
+          }
+        },
+        "value": "values"
+      }
+    },
+    {
       "name": "Tooltip",
       "purpose": "Names a control when the pointer rests on it or the keyboard focuses it. Pointer clients only: there is no hover on a touch screen.",
       "options": {
@@ -7984,6 +8636,12 @@
         "Breadcrumb"
       ]
     },
+    "browseFiles": {
+      "default": "Choose files",
+      "components": [
+        "FileUpload"
+      ]
+    },
     "clear": {
       "default": "Clear",
       "components": [
@@ -8021,10 +8679,17 @@
         "DateRangePicker"
       ]
     },
+    "dropFiles": {
+      "default": "Drop files here",
+      "components": [
+        "FileUpload"
+      ]
+    },
     "end": {
       "default": "End",
       "components": [
-        "DateRangePicker"
+        "DateRangePicker",
+        "Slider"
       ]
     },
     "increment": {
@@ -8077,6 +8742,13 @@
         "Pagination"
       ]
     },
+    "removeItem": {
+      "default": "Remove {name}",
+      "components": [
+        "Combobox",
+        "FileUpload"
+      ]
+    },
     "sortedAscending": {
       "default": "Sorted ascending",
       "components": [
@@ -8092,7 +8764,8 @@
     "start": {
       "default": "Start",
       "components": [
-        "DateRangePicker"
+        "DateRangePicker",
+        "Slider"
       ]
     },
     "stepCompleted": {

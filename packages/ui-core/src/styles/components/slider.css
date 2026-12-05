@@ -65,7 +65,8 @@
   }
 
   /* Zag sizes the fill from the start of the inset band; the padding reaches back over the
-     inset, so the fill starts where the line does. */
+     inset, so the fill starts where the line does. A range slider draws the fill strictly
+     between its two thumbs, so it drops the start-edge overhang. */
   .acme-slider__range {
     top: 50%;
     box-sizing: content-box;
@@ -76,6 +77,11 @@
     border-radius: var(--acme-radius-full);
     background: var(--acme-color-slider-fill);
     pointer-events: none;
+  }
+
+  .acme-slider[data-range] .acme-slider__range {
+    margin-inline-start: 0;
+    padding-inline-start: 0;
   }
 
   /* Zag centers the thumb on the value across; this centers it on the line. */

@@ -24,6 +24,7 @@ import type { ComponentDefaults } from "../defaults.ts";
 import type { DialogBaseProps } from "../dialog.ts";
 import type { DrawerBaseProps } from "../drawer.ts";
 import type { EmptyStateBaseProps } from "../empty-state.ts";
+import type { FileUploadBaseProps, UploadFile } from "../file-upload.ts";
 import type { IconBaseProps } from "../icon.ts";
 import type { ComponentLabels } from "../labels.ts";
 import type { LinkBaseProps } from "../link.ts";
@@ -35,6 +36,7 @@ import type { PaginationBaseProps } from "../pagination.ts";
 import type { PinInputBaseProps } from "../pin-input.ts";
 import type { PopoverBaseProps } from "../popover.ts";
 import type { ProgressBarBaseProps } from "../progress-bar.ts";
+import type { ProgressRingBaseProps } from "../progress-ring.ts";
 import type { RadioGroupBaseProps } from "../radio-group.ts";
 import type { RootAttributes } from "../root.ts";
 import type { SectionHeaderBaseProps } from "../section-header.ts";
@@ -54,6 +56,7 @@ import type { ThumbnailBaseProps } from "../thumbnail.ts";
 import type { IsoTime, TimePickerBaseProps } from "../time-picker.ts";
 import type { QueuedToast, ToastQueueBaseProps } from "../toast-queue.ts";
 import type { ToastBaseProps } from "../toast.ts";
+import type { ToggleGroupBaseProps } from "../toggle-group.ts";
 import type { TooltipBaseProps } from "../tooltip.ts";
 
 /** A small action drawn as a link or a button, such as a banner's "Try again". */
@@ -89,7 +92,10 @@ interface Own<N> {
   CheckboxGroup: CheckboxGroupBaseProps & { onValuesChange?: (values: string[]) => void };
   Chip: ChipBaseProps & { onPress?: () => void };
   ChipBar: ChipBarBaseProps & { children: N };
-  Combobox: ComboboxBaseProps & { onChange?: (value: string) => void };
+  Combobox: ComboboxBaseProps & {
+    onChange?: (value: string) => void;
+    onValuesChange?: (values: string[]) => void;
+  };
   CountBadge: CountBadgeBaseProps & { children?: N };
   DatePicker: DatePickerBaseProps & { onChange: (value: IsoDate) => void };
   DateRangePicker: DateRangePickerBaseProps & { onChange: (value: DateRange) => void };
@@ -97,6 +103,7 @@ interface Own<N> {
   Divider: Record<never, never>;
   Drawer: DrawerBaseProps & { onClose: () => void; actions?: N; children?: N };
   EmptyState: EmptyStateBaseProps & { action?: N };
+  FileUpload: FileUploadBaseProps & { onFilesChange?: (files: UploadFile[]) => void };
   Icon: IconBaseProps & { class?: string };
   IconButton: IconButtonBaseProps & Focus & { onPress?: () => void };
   Link: LinkBaseProps & Focus & { onPress?: () => void; children: N };
@@ -114,6 +121,7 @@ interface Own<N> {
   };
   Popover: PopoverBaseProps & { trigger: N; onOpenChange?: (open: boolean) => void; children?: N };
   ProgressBar: ProgressBarBaseProps;
+  ProgressRing: ProgressRingBaseProps;
   RadioGroup: RadioGroupBaseProps & { onChange?: (value: string) => void };
   SearchField: SearchFieldBaseProps &
     Focus & {
@@ -128,7 +136,10 @@ interface Own<N> {
   };
   Sidebar: SidebarBaseProps & { onChange: (value: string) => void; header?: N; footer?: N };
   Skeleton: SkeletonBaseProps;
-  Slider: SliderBaseProps & { onChange?: (value: number) => void };
+  Slider: SliderBaseProps & {
+    onChange?: (value: number) => void;
+    onValuesChange?: (values: [number, number]) => void;
+  };
   Spinner: SpinnerBaseProps;
   Steps: StepsBaseProps & { onChange?: (value: string) => void };
   Switch: SwitchBaseProps & Focus & { onChange?: (checked: boolean) => void };
@@ -149,6 +160,7 @@ interface Own<N> {
     toasts: readonly Omit<QueuedToast, "action">[];
     onClose: (id: QueuedToast["id"]) => void;
   };
+  ToggleGroup: ToggleGroupBaseProps & { onValuesChange?: (values: string[]) => void };
   Tooltip: TooltipBaseProps & { children: N };
   // keep-sorted end
 }

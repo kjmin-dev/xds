@@ -5,7 +5,7 @@
 //
 // An invalid field blocks its form from being submitted, so `error` has to be cleared as soon as
 // the person edits the value.
-import type { TextFieldBaseProps } from "@acme/ui-core";
+import { type TextFieldBaseProps, textFieldInputType } from "@acme/ui-core";
 import { computed, onMounted, useId, useTemplateRef, watch } from "vue";
 import { focusable, keepValue, useControllable, useFormReset } from "./controlled.ts";
 
@@ -29,6 +29,7 @@ const {
   rows = 3,
   maxLength,
   name,
+  secure = false,
   type = "text",
   inputMode,
   autoComplete: autocomplete,
@@ -140,7 +141,7 @@ function settle(event: CompositionEvent) {
       <input
         v-else
         ref="input"
-        :type="type"
+        :type="textFieldInputType(type, secure)"
         v-bind="shared"
         @input="edit"
         @compositionend="settle"
@@ -157,7 +158,14 @@ function settle(event: CompositionEvent) {
       @input="edit"
       @compositionend="settle"
     />
-    <input v-else ref="input" :type="type" v-bind="shared" @input="edit" @compositionend="settle" />
+    <input
+      v-else
+      ref="input"
+      :type="textFieldInputType(type, secure)"
+      v-bind="shared"
+      @input="edit"
+      @compositionend="settle"
+    />
     <!-- One line under the box: the help or the error at the start edge, the count at the end.
          The error is a live region, so it is announced when it appears. -->
     <div class="acme-text-field__footer">

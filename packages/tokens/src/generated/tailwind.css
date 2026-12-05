@@ -324,6 +324,9 @@
   --spacing-acme-tab: var(--acme-size-tab);
   --spacing-acme-count-badge: var(--acme-size-count-badge);
   --spacing-acme-progress: var(--acme-size-progress);
+  --spacing-acme-progress-ring-sm: var(--acme-size-progress-ring-sm);
+  --spacing-acme-progress-ring-md: var(--acme-size-progress-ring-md);
+  --spacing-acme-progress-ring-lg: var(--acme-size-progress-ring-lg);
   --spacing-acme-slider-track: var(--acme-size-slider-track);
   --spacing-acme-slider-thumb: var(--acme-size-slider-thumb);
   --spacing-acme-spinner-sm: var(--acme-size-spinner-sm);

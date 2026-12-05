@@ -1,6 +1,7 @@
 // The state of the design preview, and the functions its sections are written with.
 
 import type { DateRange } from "../date-range-picker.ts";
+import type { UploadFile } from "../file-upload.ts";
 import type { TableSort } from "../table.ts";
 import type { QueuedToast } from "../toast-queue.ts";
 import { builder, type Child } from "./model.ts";
@@ -10,12 +11,15 @@ export type DesignState = {
   // One slot to a line, sorted: the sections add theirs here without touching each other's.
   // keep-sorted start block=yes
   agreed: boolean;
+  align: readonly string[];
   // How many reports the Toast section's queue has archived.
   archived: number;
   asking: boolean;
+  attachments: readonly UploadFile[];
   bio: string;
   checkboxValues: readonly string[];
   chosen: string;
+  cities: readonly string[];
   city: string | undefined;
   confirming: boolean;
   copyName: string;
@@ -31,6 +35,7 @@ export type DesignState = {
   fileSort: TableSort;
   filters: readonly string[];
   fontSize: number;
+  formatting: readonly string[];
   leave: DateRange | undefined;
   liked: boolean;
   linked: string;
@@ -47,6 +52,7 @@ export type DesignState = {
   place: string;
   plan: string;
   preferences: readonly string[];
+  priceRange: readonly [number, number];
   query: string;
   question: readonly string[];
   // The toasts the queue shows in turn.

@@ -16,6 +16,7 @@ use crate::ControlSize;
 use crate::CustomButtonVariant;
 use crate::IconSize;
 use crate::MediaCardLayout;
+use crate::ProgressRingSize;
 use crate::SkeletonShape;
 use crate::SpinnerSize;
 use crate::StepsLayout;
@@ -117,6 +118,12 @@ pub struct MediaCardDefaults {
     pub layout: Option<MediaCardLayout>,
 }
 
+/// The defaults of a [`ProgressRing`](crate::ProgressRing).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ProgressRingDefaults {
+    pub size: Option<ProgressRingSize>,
+}
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct StepsDefaults {
     pub layout: Option<StepsLayout>,
@@ -147,6 +154,12 @@ pub struct ThumbnailDefaults {
     pub ratio: Option<ThumbnailRatio>,
 }
 
+/// The defaults of a [`ToggleGroup`](crate::ToggleGroup).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ToggleGroupDefaults {
+    pub size: Option<ControlSize>,
+}
+
 /// What the components take for an option they are given no value for. An option left `None`
 /// keeps the component's own default. Register them with [`set_defaults`]:
 ///
@@ -172,11 +185,13 @@ pub struct Defaults {
     pub icon: IconDefaults,
     pub icon_button: IconButtonDefaults,
     pub media_card: MediaCardDefaults,
+    pub progress_ring: ProgressRingDefaults,
     pub steps: StepsDefaults,
     pub skeleton: SkeletonDefaults,
     pub spinner: SpinnerDefaults,
     pub text: TextDefaults,
     pub thumbnail: ThumbnailDefaults,
+    pub toggle_group: ToggleGroupDefaults,
 }
 
 impl Global for Defaults {}
@@ -199,8 +214,9 @@ mod tests {
 
     use super::{
         AvatarDefaults, AvatarStackDefaults, BadgeDefaults, BannerDefaults, ButtonDefaults,
-        Defaults, IconButtonDefaults, IconDefaults, MediaCardDefaults, SkeletonDefaults,
-        SpinnerDefaults, StepsDefaults, TextDefaults, ThumbnailDefaults,
+        Defaults, IconButtonDefaults, IconDefaults, MediaCardDefaults, ProgressRingDefaults,
+        SkeletonDefaults, SpinnerDefaults, StepsDefaults, TextDefaults, ThumbnailDefaults,
+        ToggleGroupDefaults,
     };
 
     /// An option whose values the contract lists one by one, short of `surface`, which only the
@@ -229,6 +245,7 @@ mod tests {
                     size: _,
                 },
             media_card: MediaCardDefaults { layout: _ },
+            progress_ring: ProgressRingDefaults { size: _ },
             steps: StepsDefaults { layout: _ },
             skeleton: SkeletonDefaults { shape: _ },
             spinner: SpinnerDefaults { size: _ },
@@ -237,6 +254,7 @@ mod tests {
                 tone: _,
             },
             thumbnail: ThumbnailDefaults { ratio: _ },
+            toggle_group: ToggleGroupDefaults { size: _ },
         } = Defaults::default();
         BTreeMap::from([
             ("Avatar", vec!["size"]),
@@ -247,11 +265,13 @@ mod tests {
             ("Icon", vec!["size"]),
             ("IconButton", vec!["size", "variant"]),
             ("MediaCard", vec!["layout"]),
+            ("ProgressRing", vec!["size"]),
             ("Skeleton", vec!["shape"]),
             ("Spinner", vec!["size"]),
             ("Steps", vec!["layout"]),
             ("Text", vec!["tone", "variant"]),
             ("Thumbnail", vec!["ratio"]),
+            ("ToggleGroup", vec!["size"]),
         ])
     }
 

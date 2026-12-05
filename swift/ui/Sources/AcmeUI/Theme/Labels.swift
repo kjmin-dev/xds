@@ -9,11 +9,13 @@ public struct ComponentLabels: Sendable, Equatable {
     // keep-sorted start
     public var back: String?
     public var breadcrumb: String?
+    public var browseFiles: String?
     public var clear: String?
     public var close: String?
     public var decrement: String?
     public var dismiss: String?
     public var done: String?
+    public var dropFiles: String?
     public var end: String?
     public var increment: String?
     public var nextMonth: String?
@@ -23,6 +25,7 @@ public struct ComponentLabels: Sendable, Equatable {
     public var pinDigit: String?
     public var previousMonth: String?
     public var previousPage: String?
+    public var removeItem: String?
     public var sortedAscending: String?
     public var sortedDescending: String?
     public var start: String?
@@ -33,11 +36,13 @@ public struct ComponentLabels: Sendable, Equatable {
         // keep-sorted start
         back: String? = nil,
         breadcrumb: String? = nil,
+        browseFiles: String? = nil,
         clear: String? = nil,
         close: String? = nil,
         decrement: String? = nil,
         dismiss: String? = nil,
         done: String? = nil,
+        dropFiles: String? = nil,
         end: String? = nil,
         increment: String? = nil,
         nextMonth: String? = nil,
@@ -47,6 +52,7 @@ public struct ComponentLabels: Sendable, Equatable {
         pinDigit: String? = nil,
         previousMonth: String? = nil,
         previousPage: String? = nil,
+        removeItem: String? = nil,
         sortedAscending: String? = nil,
         sortedDescending: String? = nil,
         start: String? = nil,
@@ -54,25 +60,28 @@ public struct ComponentLabels: Sendable, Equatable {
         // keep-sorted end
     ) {
         self.back = back
-        self.decrement = decrement
-        self.increment = increment
-        self.pinDigit = pinDigit
-        self.stepCompleted = stepCompleted
         self.breadcrumb = breadcrumb
+        self.browseFiles = browseFiles
         self.clear = clear
         self.close = close
+        self.decrement = decrement
         self.dismiss = dismiss
         self.done = done
+        self.dropFiles = dropFiles
         self.end = end
+        self.increment = increment
         self.nextMonth = nextMonth
         self.nextPage = nextPage
         self.noMatches = noMatches
         self.pagination = pagination
+        self.pinDigit = pinDigit
         self.previousMonth = previousMonth
         self.previousPage = previousPage
+        self.removeItem = removeItem
         self.sortedAscending = sortedAscending
         self.sortedDescending = sortedDescending
         self.start = start
+        self.stepCompleted = stepCompleted
     }
 }
 
@@ -81,11 +90,13 @@ public struct BuiltInLabels: Sendable, Equatable {
     // keep-sorted start
     public let back: String
     public let breadcrumb: String
+    public let browseFiles: String
     public let clear: String
     public let close: String
     public let decrement: String
     public let dismiss: String
     public let done: String
+    public let dropFiles: String
     public let end: String
     public let increment: String
     public let nextMonth: String
@@ -95,6 +106,7 @@ public struct BuiltInLabels: Sendable, Equatable {
     public let pinDigit: String
     public let previousMonth: String
     public let previousPage: String
+    public let removeItem: String
     public let sortedAscending: String
     public let sortedDescending: String
     public let start: String
@@ -105,11 +117,13 @@ public struct BuiltInLabels: Sendable, Equatable {
         // keep-sorted start
         back: String,
         breadcrumb: String,
+        browseFiles: String,
         clear: String,
         close: String,
         decrement: String,
         dismiss: String,
         done: String,
+        dropFiles: String,
         end: String,
         increment: String,
         nextMonth: String,
@@ -119,6 +133,7 @@ public struct BuiltInLabels: Sendable, Equatable {
         pinDigit: String,
         previousMonth: String,
         previousPage: String,
+        removeItem: String,
         sortedAscending: String,
         sortedDescending: String,
         start: String,
@@ -126,36 +141,41 @@ public struct BuiltInLabels: Sendable, Equatable {
         // keep-sorted end
     ) {
         self.back = back
-        self.decrement = decrement
-        self.increment = increment
-        self.pinDigit = pinDigit
-        self.stepCompleted = stepCompleted
         self.breadcrumb = breadcrumb
+        self.browseFiles = browseFiles
         self.clear = clear
         self.close = close
+        self.decrement = decrement
         self.dismiss = dismiss
         self.done = done
+        self.dropFiles = dropFiles
         self.end = end
+        self.increment = increment
         self.nextMonth = nextMonth
         self.nextPage = nextPage
         self.noMatches = noMatches
         self.pagination = pagination
+        self.pinDigit = pinDigit
         self.previousMonth = previousMonth
         self.previousPage = previousPage
+        self.removeItem = removeItem
         self.sortedAscending = sortedAscending
         self.sortedDescending = sortedDescending
         self.start = start
+        self.stepCompleted = stepCompleted
     }
 
     public static let english = BuiltInLabels(
         // keep-sorted start
         back: "Back",
         breadcrumb: "Breadcrumb",
+        browseFiles: "Choose files",
         clear: "Clear",
         close: "Close",
         decrement: "Decrease",
         dismiss: "Dismiss",
         done: "Done",
+        dropFiles: "Drop files here",
         end: "End",
         increment: "Increase",
         nextMonth: "Next month",
@@ -165,6 +185,7 @@ public struct BuiltInLabels: Sendable, Equatable {
         pinDigit: "Digit {index} of {length}",
         previousMonth: "Previous month",
         previousPage: "Previous page",
+        removeItem: "Remove {name}",
         sortedAscending: "Sorted ascending",
         sortedDescending: "Sorted descending",
         start: "Start",
@@ -172,17 +193,24 @@ public struct BuiltInLabels: Sendable, Equatable {
         // keep-sorted end
     )
 
+    /// Formats `removeItem` replacing `{name}` with `name`.
+    public func formatRemoveItem(_ name: String) -> String {
+        removeItem.replacingOccurrences(of: "{name}", with: name)
+    }
+
     /// The labels keyed by their names in `design/components.json`.
     public var dictionary: [String: String] {
         [
             // keep-sorted start
             "back": back,
             "breadcrumb": breadcrumb,
+            "browseFiles": browseFiles,
             "clear": clear,
             "close": close,
             "decrement": decrement,
             "dismiss": dismiss,
             "done": done,
+            "dropFiles": dropFiles,
             "end": end,
             "increment": increment,
             "nextMonth": nextMonth,
@@ -192,6 +220,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             "pinDigit": pinDigit,
             "previousMonth": previousMonth,
             "previousPage": previousPage,
+            "removeItem": removeItem,
             "sortedAscending": sortedAscending,
             "sortedDescending": sortedDescending,
             "start": start,
@@ -205,11 +234,13 @@ public struct BuiltInLabels: Sendable, Equatable {
             // keep-sorted start
             back: inner.back ?? back,
             breadcrumb: inner.breadcrumb ?? breadcrumb,
+            browseFiles: inner.browseFiles ?? browseFiles,
             clear: inner.clear ?? clear,
             close: inner.close ?? close,
             decrement: inner.decrement ?? decrement,
             dismiss: inner.dismiss ?? dismiss,
             done: inner.done ?? done,
+            dropFiles: inner.dropFiles ?? dropFiles,
             end: inner.end ?? end,
             increment: inner.increment ?? increment,
             nextMonth: inner.nextMonth ?? nextMonth,
@@ -219,6 +250,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             pinDigit: inner.pinDigit ?? pinDigit,
             previousMonth: inner.previousMonth ?? previousMonth,
             previousPage: inner.previousPage ?? previousPage,
+            removeItem: inner.removeItem ?? removeItem,
             sortedAscending: inner.sortedAscending ?? sortedAscending,
             sortedDescending: inner.sortedDescending ?? sortedDescending,
             start: inner.start ?? start,

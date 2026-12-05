@@ -3,27 +3,35 @@ import {
   COMBOBOX_PARTS as PARTS,
   type ComboboxBaseProps,
   classes,
+  comboboxOrderedValues,
+  comboboxRemoveTagLabel,
+  comboboxSelectedOptions,
   isControlled,
   keepMatchedHighlight,
   matchOptions,
+  onFormReset,
   readCssPx,
   rootAttributes,
   type SelectOption,
   sameRowProps,
   selectOptionIds,
+  shouldRemoveLastComboboxTag,
+  syncComboboxInput,
 } from "@acme/ui-core";
 import * as combobox from "@zag-js/combobox";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
 import {
   type HTMLAttributes,
+  type KeyboardEvent,
   memo,
+  useEffect,
   useId,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
-import { useControllable, useFormReset } from "./controllable.ts";
+import { useControllable } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import { Portal } from "./portal.tsx";
@@ -33,20 +41,12 @@ import type { RootProps } from "./root.ts";
 export type ComboboxProps<Value extends string = string> = ComboboxBaseProps<Value> &
   RootProps & {
     onChange?: (value: Value) => void;
+    onValuesChange?: (values: Value[]) => void;
   };
 
 /**
- * A field for choosing one option from a list by typing part of its name. Closed, it looks like
- * a TextField with the chevrons of a Select; as the person types, the options whose label holds
- * what was typed open under it, those that start with it first, and the first is highlighted,
- * so Enter chooses it. Choosing an option calls `onChange`, puts its label in the field and
- * closes the list. Only an option can be chosen: text that names none goes back to the chosen
- * option's label when the field is left.
- *
- * The field is a combo box that says it controls a list box, whether the list is open and which
- * option is highlighted, and the focus stays in it while the arrow keys move the highlight. When
- * nothing matches, the list says so (`noMatches` from the closest Labels). Without `value` it
- * keeps its own choice, from `defaultValue`.
+ * A field for choosing one option, or with `multiple` any number of options shown as removable
+ * tags, from a list by typing part of its name.
  */
 export function Combobox<Value extends string = string>(props: ComboboxProps<Value>) {
   const {
@@ -55,6 +55,10 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
     value: given,
     defaultValue,
     onChange,
+    multiple = false,
+    values: givenValues,
+    defaultValues,
+    onValuesChange,
     placeholder,
     description,
     error,
@@ -65,17 +69,31 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
     style,
   } = props;
   const labels = useLabels();
-  const controlled = isControlled(props, "value");
-  const [value, setValue, reset] = useControllable<Value | undefined>(
-    controlled,
+  const singleControlled = isControlled(props, "value");
+  const multiControlled = isControlled(props, "values");
+  const [value, setValue, resetSingle] = useControllable<Value | undefined>(
+    singleControlled,
     given,
     defaultValue,
     (next) => {
       if (next !== undefined) onChange?.(next);
     },
   );
+  const [values, setValues, resetMulti] = useControllable<readonly Value[]>(
+    multiControlled,
+    givenValues ?? [],
+    defaultValues ?? [],
+    (next) => onValuesChange?.([...next]),
+  );
   const rootRef = useRef<HTMLDivElement>(null);
-  useFormReset(rootRef, controlled, reset);
+  const ordered = useMemo(
+    () => (multiple ? comboboxOrderedValues(options, values) : []),
+    [multiple, options, values],
+  );
+  const selectedTags = useMemo(
+    () => (multiple ? comboboxSelectedOptions(options, ordered) : []),
+    [multiple, options, ordered],
+  );
   // What the person typed, which narrows the list. Choosing an option puts its label in the
   // field without narrowing it, so the list opens on every option again.
   const [query, setQuery] = useState("");
@@ -96,8 +114,15 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
   const service = useMachine(combobox.machine, {
     id,
     collection,
-    value: value === undefined ? [] : [value],
+    multiple,
+    closeOnSelect: !multiple,
+    value: multiple ? [...ordered] : value === undefined ? [] : [value],
     onValueChange: (details) => {
+      if (multiple) {
+        setValues(comboboxOrderedValues(options, details.value as Value[]));
+        setQuery("");
+        return;
+      }
       const next = details.value[0];
       if (next !== undefined) setValue(next as Value);
     },
@@ -109,11 +134,11 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
     },
     // The first match is highlighted as the person types, so Enter chooses it.
     inputBehavior: "autohighlight",
-    selectionBehavior: "replace",
+    selectionBehavior: multiple ? "clear" : "replace",
     openOnClick: true,
     disabled,
     invalid,
-    placeholder,
+    placeholder: multiple && selectedTags.length > 0 ? undefined : placeholder,
     positioning: {
       placement: "bottom-start",
       gutter: readCssPx(null, "--acme-space-1", space[1]),
@@ -125,13 +150,68 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
   useLayoutEffect(() => keepMatchedHighlight(api, shown), [api, shown]);
   // Zag puts the chosen label back only when the list closes by a press outside; after Escape,
   // text that names no option would stay in a field that has left it.
-  const chosenLabel = options.find((option) => option.value === value)?.label ?? "";
+  const chosenLabel = multiple
+    ? ""
+    : (options.find((option) => option.value === value)?.label ?? "");
+  const resetLatestRef = useRef({
+    controlled: multiple ? multiControlled : singleControlled,
+    multiple,
+    reset: multiple ? resetMulti : resetSingle,
+    chosenLabel,
+  });
+  useLayoutEffect(() => {
+    resetLatestRef.current = {
+      controlled: multiple ? multiControlled : singleControlled,
+      multiple,
+      reset: multiple ? resetMulti : resetSingle,
+      chosenLabel,
+    };
+  });
+  useEffect(
+    () =>
+      onFormReset(rootRef.current, () => {
+        const latest = resetLatestRef.current;
+        setQuery("");
+        if (!latest.controlled) {
+          latest.reset();
+          if (latest.multiple) {
+            combobox.connect(service, normalizeProps).setInputValue("", "script");
+          }
+        } else {
+          syncComboboxInput(rootRef.current, latest.chosenLabel);
+          if (latest.multiple) {
+            combobox.connect(service, normalizeProps).setInputValue("", "script");
+          }
+        }
+      }),
+    [service],
+  );
   const input = mergeProps(api.getInputProps(), {
     onBlur: () => {
       const now = combobox.connect(service, normalizeProps);
       if (now.inputValue !== chosenLabel) now.setInputValue(chosenLabel, "script");
+      if (multiple) setQuery("");
+    },
+    onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
+      if (
+        multiple &&
+        !disabled &&
+        shouldRemoveLastComboboxTag(event) &&
+        event.currentTarget.value === "" &&
+        ordered.length > 0
+      ) {
+        setValues(ordered.slice(0, -1));
+      }
     },
   });
+  const inputElement = (
+    <input
+      {...input}
+      aria-describedby={invalid ? errorId : description ? descriptionId : undefined}
+      className={PARTS.input}
+    />
+  );
+
   return (
     <div
       {...mergeProps(api.getRootProps(), {
@@ -145,11 +225,32 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
         {label}
       </label>
       <div {...api.getControlProps()} className={PARTS.control}>
-        <input
-          {...input}
-          aria-describedby={invalid ? errorId : description ? descriptionId : undefined}
-          className={PARTS.input}
-        />
+        {multiple ? (
+          <div className={PARTS.tags}>
+            {selectedTags.map((option) => (
+              <span key={option.value} className={PARTS.tag}>
+                <span className={PARTS.tagLabel}>{option.label}</span>
+                <button
+                  type="button"
+                  disabled={disabled}
+                  aria-label={comboboxRemoveTagLabel(labels, option.label)}
+                  onClick={() => {
+                    setValues(ordered.filter((item) => item !== option.value));
+                    rootRef.current
+                      ?.querySelector<HTMLInputElement>("input.acme-combobox__input")
+                      ?.focus();
+                  }}
+                  className={PARTS.tagRemove}
+                >
+                  <Icon name="x" size="xs" />
+                </button>
+              </span>
+            ))}
+            {inputElement}
+          </div>
+        ) : (
+          inputElement
+        )}
         <Icon name="chevrons-up-down" size="sm" className={PARTS.icon} />
       </div>
       <div className={PARTS.footer}>
@@ -162,8 +263,13 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
           {error}
         </span>
       </div>
-      {/* What a form submits: the option's value, where the field holds its label. */}
-      {name !== undefined && <input type="hidden" name={name} value={value ?? ""} />}
+      {/* What a form submits: the option's value(s), where the field holds labels. */}
+      {name !== undefined &&
+        (multiple ? (
+          ordered.map((item) => <input key={item} type="hidden" name={name} value={item} />)
+        ) : (
+          <input type="hidden" name={name} value={value ?? ""} />
+        ))}
       <Portal>
         <div {...api.getPositionerProps()} className={PARTS.positioner}>
           {/* Zag hides it while closed. It goes at once, with no animation out: it comes and
@@ -174,7 +280,12 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
             <div {...api.getEmptyProps()} className={shown.length === 0 ? PARTS.empty : "sr-only"}>
               {shown.length === 0 ? (emptyLabel ?? labels.noMatches) : ""}
             </div>
-            <div {...api.getListProps()} hidden={shown.length === 0} className={PARTS.list}>
+            <div
+              {...api.getListProps()}
+              aria-multiselectable={multiple || undefined}
+              hidden={shown.length === 0}
+              className={PARTS.list}
+            >
               {shown.map((option, index) => {
                 const ids = selectOptionIds(id, index);
                 return (

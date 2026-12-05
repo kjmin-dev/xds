@@ -43,14 +43,17 @@ import { ControlsSection } from "../src/design/ControlsSection.tsx";
 import { DialogSection } from "../src/design/DialogSection.tsx";
 import { EmptySection } from "../src/design/EmptySection.tsx";
 import { FieldsSection } from "../src/design/FieldsSection.tsx";
+import { FileUploadSection } from "../src/design/FileUploadSection.tsx";
 import { GlassSection } from "../src/design/GlassSection.tsx";
 import { IconsSection } from "../src/design/IconsSection.tsx";
 import { ListSection } from "../src/design/ListSection.tsx";
 import { MediaSection } from "../src/design/MediaSection.tsx";
 import { MenuSection } from "../src/design/MenuSection.tsx";
+import { NavigationRailSection } from "../src/design/NavigationRailSection.tsx";
 import { NavigationSection } from "../src/design/NavigationSection.tsx";
 import { NumberFieldSection } from "../src/design/NumberFieldSection.tsx";
 import { PinInputSection } from "../src/design/PinInputSection.tsx";
+import { ProgressRingSection } from "../src/design/ProgressRingSection.tsx";
 import { SelectionSection } from "../src/design/SelectionSection.tsx";
 import { SizesSection } from "../src/design/SizesSection.tsx";
 import { SkeletonSection } from "../src/design/SkeletonSection.tsx";
@@ -58,6 +61,7 @@ import { StepsSection } from "../src/design/StepsSection.tsx";
 import { TabsSection } from "../src/design/TabsSection.tsx";
 import { TextSection } from "../src/design/TextSection.tsx";
 import { ToastSection } from "../src/design/ToastSection.tsx";
+import { ToggleGroupSection } from "../src/design/ToggleGroupSection.tsx";
 import { GlassPreview } from "../src/GlassPreview.tsx";
 
 /** `?contrast=more` or `?contrast=standard` draws the screen at that contrast, whatever the system's. */
@@ -111,11 +115,13 @@ function Design() {
     <IconsSection key="icons" />,
     <ButtonsSection key="buttons" />,
     <FieldsSection key="fields" />,
+    <FileUploadSection key="file-upload" />,
     <SelectionSection
       key="selection"
       notifications={notifications}
       onNotificationsChange={setNotifications}
     />,
+    <ToggleGroupSection key="toggle-group" />,
     <ControlsSection
       key="controls"
       openSelect={params.select === "1"}
@@ -126,6 +132,7 @@ function Design() {
     <TabsSection key="tabs" />,
     <BadgesSection key="badges" />,
     <BannersSection key="banners" />,
+    <ProgressRingSection key="progress-ring" />,
     <CardSection key="card" />,
     <MediaSection key="media" />,
     <ListSection
@@ -134,6 +141,7 @@ function Design() {
       onNotificationsChange={setNotifications}
     />,
     <NavigationSection key="navigation" onOpenSheet={() => setSheet(true)} />,
+    <NavigationRailSection key="navigation-rail" />,
     <MenuSection key="menu" openMenu={params.menu === "1"} openPopover={params.popover === "1"} />,
     <DialogSection key="dialog" onOpenDialog={() => setDialog(true)} />,
     <ToastSection

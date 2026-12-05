@@ -1,8 +1,12 @@
 import { CheckboxGroupPage } from "./component-pages/CheckboxGroup.ts";
 import { DrawerPage } from "./component-pages/Drawer.ts";
+import { FileUploadPage } from "./component-pages/FileUpload.ts";
+import { NavigationRailPage } from "./component-pages/NavigationRail.ts";
 import { NumberFieldPage } from "./component-pages/NumberField.ts";
 import { PinInputPage } from "./component-pages/PinInput.ts";
+import { ProgressRingPage } from "./component-pages/ProgressRing.ts";
 import { StepsPage } from "./component-pages/Steps.ts";
+import { ToggleGroupPage } from "./component-pages/ToggleGroup.ts";
 // What the component pages say. The prop tables describe the web components in packages/ui;
 // the other platforms take the same options under their own naming. Which clients have a
 // component, their source files, and how they differ come from design/components.json, the
@@ -39,9 +43,13 @@ export const COMPONENTS: Component[] = [
   // keep-sorted start
   CheckboxGroupPage,
   DrawerPage,
+  FileUploadPage,
+  NavigationRailPage,
   NumberFieldPage,
   PinInputPage,
+  ProgressRingPage,
   StepsPage,
+  ToggleGroupPage,
   // keep-sorted end
   {
     slug: "button",
@@ -174,6 +182,11 @@ export const COMPONENTS: Component[] = [
         name: "maxLength",
         type: "number",
         description: "The most characters the field takes. Shows a count such as `12/80`.",
+      },
+      {
+        name: "secure",
+        type: "boolean",
+        description: "Masks typed characters for passwords on one-line fields.",
       },
       { name: "type", type: "HTMLInputTypeAttribute", description: "Defaults to `text`." },
       {
@@ -1551,6 +1564,22 @@ const archive = (report: Report) =>
           "The chosen option. Leave it out for a combobox that keeps its own, from `defaultValue`.",
       },
       { name: "onChange", type: "(value: Value) => void", description: "" },
+      {
+        name: "multiple",
+        type: "boolean",
+        description:
+          "Enables multi-selection with removable tags; choosing options keeps the list open.",
+      },
+      {
+        name: "values",
+        type: "readonly Value[]",
+        description: "Chosen option values when `multiple` is enabled.",
+      },
+      {
+        name: "onValuesChange",
+        type: "(values: Value[]) => void",
+        description: "Called with chosen values in `options` order when `multiple` is enabled.",
+      },
       { name: "placeholder", type: "string", description: "Shown while the field is empty." },
       {
         name: "description",
@@ -1815,8 +1844,23 @@ const archive = (report: Report) =>
     exampleLanguage: "tsx",
     props: [
       { name: "label", type: "string", description: "Required. Shown above the track." },
-      { name: "value", type: "number", description: "Required." },
-      { name: "onChange", type: "(value: number) => void", description: "Required." },
+      { name: "value", type: "number", description: "Single-thumb value." },
+      {
+        name: "onChange",
+        type: "(value: number) => void",
+        description: "Called when the single thumb moves.",
+      },
+      { name: "range", type: "boolean", description: "Enables two-thumb range selection." },
+      {
+        name: "values",
+        type: "readonly [number, number]",
+        description: "Lower and upper bounds when `range` is enabled.",
+      },
+      {
+        name: "onValuesChange",
+        type: "(values: [number, number]) => void",
+        description: "Called with `[start, end]` bounds when `range` is enabled.",
+      },
       { name: "min", type: "number", description: "Defaults to 0." },
       { name: "max", type: "number", description: "Defaults to 100." },
       { name: "step", type: "number", description: "Defaults to 1." },

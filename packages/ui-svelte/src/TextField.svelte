@@ -31,7 +31,7 @@
 </script>
 
 <script lang="ts">
-  import { classes, rootAttributes } from "@acme/ui-core";
+  import { classes, rootAttributes, textFieldInputType } from "@acme/ui-core";
   import { untrack } from "svelte";
   import type { Attachment } from "svelte/attachments";
   import { controllable, followFormReset } from "./controllable.svelte.ts";
@@ -49,6 +49,7 @@
     rows = 3,
     maxLength,
     name,
+    secure = false,
     type = "text",
     inputMode,
     autoComplete,
@@ -155,7 +156,7 @@
     <input
       {@attach settle}
       {@attach syncValidity}
-      {type}
+      type={textFieldInputType(type, secure)}
       {id}
       class={box ? "acme-text-field__input acme-text-field__control" : "acme-text-field__input"}
       bind:this={input}

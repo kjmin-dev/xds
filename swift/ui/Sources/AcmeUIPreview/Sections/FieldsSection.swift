@@ -4,12 +4,14 @@ import SwiftUI
 public struct FieldsSection: View {
     @Environment(\.acmeTheme) private var theme
     @State private var name = "Kyoungjun"
+    @State private var password = "correct-horse-battery"
     @State private var invalid = "bad@"
     @State private var notes = "Multiline note with token chrome."
     @State private var search = "SwiftUI"
     @State private var selectedCountry: String? = "kr"
     @State private var selectedTags: Set<String> = ["ios", "swift"]
     @State private var comboValue: String? = "seoul"
+    @State private var comboValues: [String] = ["seoul", "tokyo"]
     @State private var pickedDate: CalendarDate? = previewReferenceDate
     @State private var pickedRange: CalendarDateRange? = CalendarDateRange(
         start: previewReferenceDate,
@@ -28,6 +30,12 @@ public struct FieldsSection: View {
                     placeholder: "Enter name",
                     description: "Shown on your profile.",
                     maxLength: 32
+                )
+                AcmeTextField(
+                    label: "Password",
+                    value: $password,
+                    placeholder: "Enter password",
+                    secure: true
                 )
                 AcmeTextField(
                     label: "Email",
@@ -76,6 +84,16 @@ public struct FieldsSection: View {
                         SelectOption(value: "sanfrancisco", label: "San Francisco"),
                     ],
                     value: $comboValue
+                )
+                AcmeCombobox(
+                    label: "Cities",
+                    options: [
+                        SelectOption(value: "seoul", label: "Seoul"),
+                        SelectOption(value: "busan", label: "Busan"),
+                        SelectOption(value: "tokyo", label: "Tokyo"),
+                        SelectOption(value: "sanfrancisco", label: "San Francisco"),
+                    ],
+                    values: $comboValues
                 )
                 AcmeDatePicker(label: "Release date", value: $pickedDate, today: previewReferenceDate)
                 AcmeDateRangePicker(label: "Sprint window", value: $pickedRange, today: previewReferenceDate)

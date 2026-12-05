@@ -1,0 +1,1 @@
+- **Slider, Combobox, and TextField** — Added two-thumb range mode (`range` / `values`) on Slider, multi-selection with removable tags (`multiple` / `values`) on Combobox, and the cross-client password masking flag (`secure`) on TextField.

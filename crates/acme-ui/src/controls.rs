@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use acme_tokens as tokens;
 use gpui_kit::base::animation::cubic_bezier;
-use gpui_kit::base::slider::{SliderEvent, SliderState};
+use gpui_kit::base::slider::{SliderEvent, SliderState, SliderValue};
 use gpui_kit::base::{
     Accordion as BaseAccordion, AccordionHeader, AccordionItem as BaseAccordionItem,
     AccordionPanel, AccordionTrigger, MotionReveal, Radio as BaseRadio,
@@ -24,18 +24,19 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    Animation, AnimationExt as _, AnyElement, App, AppContext as _, Axis, BoxShadow, ClickEvent,
-    Div, ElementId, Entity, FocusHandle, FontFeatures, Hsla, ImageSource, InteractiveElement as _,
-    IntoElement, KeyDownEvent, Length, MouseButton, ObjectFit, ParentElement, Radians,
-    Refineable as _, RenderOnce, Rgba, Role, SharedString, Stateful,
-    StatefulInteractiveElement as _, StyleRefinement, Styled, StyledImage as _, Subscription,
-    Toggled, Window, accesskit, div, img, percentage, point, px, relative,
+    AccessibleAction, Animation, AnimationExt as _, AnyElement, App, AppContext as _, Axis,
+    BoxShadow, ClickEvent, Div, ElementId, Entity, FocusHandle, FontFeatures, Hsla, ImageSource,
+    InteractiveElement as _, IntoElement, KeyDownEvent, Length, MouseButton, ObjectFit,
+    Orientation, ParentElement, Radians, Refineable as _, RenderOnce, Rgba, Role, SharedString,
+    Stateful, StatefulInteractiveElement as _, StyleRefinement, Styled, StyledImage as _,
+    Subscription, Toggled, Window, accesskit, div, img, percentage, point, px, relative,
 };
 
 use crate::a11y::{NodeFlags, a11y_disabled, a11y_flags, a11y_live, caller_id};
 use crate::components::{ControlSize, field_label, shadow};
 use crate::defaults::defaults;
 use crate::direction::{DirectionalExt as _, LineScroll, along_line, along_line_key, direction};
+use crate::labels::labels;
 use crate::overlays::described;
 use crate::theme::{TypographyExt as _, color, palette, theme};
 
@@ -1714,25 +1715,98 @@ impl RenderOnce for ProgressBar {
 // ---------------------------------------------------------------- slider
 
 type NumberHandler = Rc<dyn Fn(&f32, &mut Window, &mut App)>;
+type RangeHandler = Rc<dyn Fn(&(f32, f32), &mut Window, &mut App)>;
+
+/// Sanitizes slider bounds and step so `min <= max` and all three are finite, falling back to
+/// the slider's defaults (`0.0`, `100.0`, `1.0`).
+const fn normalize_slider_bounds(min: f32, max: f32, step: f32) -> (f32, f32, f32) {
+    let min = if min.is_finite() { min } else { 0.0 };
+    let max = if max.is_finite() {
+        if max >= min { max } else { min }
+    } else if 100.0 >= min {
+        100.0
+    } else {
+        min
+    };
+    let step = if step.is_finite() && step >= 0.0 {
+        step
+    } else {
+        1.0
+    };
+    (min, max, step)
+}
+
+/// Clamps a single slider value within finite `min..=max`, falling back to `min` when non-finite.
+const fn normalize_single(value: f32, min: f32, max: f32) -> f32 {
+    let (min, max, _) = normalize_slider_bounds(min, max, 1.0);
+    if value.is_finite() {
+        value.clamp(min, max)
+    } else {
+        min
+    }
+}
+
+/// Clamps and orders a two-thumb range within finite `min..=max`, falling back to `(min, max)`
+/// for non-finite bounds.
+const fn normalize_range(values: (f32, f32), min: f32, max: f32) -> (f32, f32) {
+    let (min, max, _) = normalize_slider_bounds(min, max, 1.0);
+    let a = if values.0.is_finite() {
+        values.0.clamp(min, max)
+    } else {
+        min
+    };
+    let b = if values.1.is_finite() {
+        values.1.clamp(min, max)
+    } else {
+        max
+    };
+    if a <= b { (a, b) } else { (b, a) }
+}
+
+/// `value` as a `0.0..=1.0` position along `min..=max`, guarded against zero or overflowing spans.
+const fn slider_fraction(value: f32, min: f32, max: f32) -> f32 {
+    let span = max - min;
+    if span > 0.0 && span.is_finite() {
+        let fraction = (value - min) / span;
+        if fraction.is_finite() {
+            fraction.clamp(0.0, 1.0)
+        } else {
+            0.0
+        }
+    } else {
+        0.0
+    }
+}
 
 /// `value` on the nearest step counted from `min`, inside the range. A step that is not a
 /// positive number leaves the value where it is.
 fn snap(value: f32, min: f32, max: f32, step: f32) -> f32 {
-    let value = if step > 0.0 && step.is_finite() {
-        min + ((value - min) / step).round() * step
+    let (min, max, step) = normalize_slider_bounds(min, max, step);
+    if !value.is_finite() {
+        return min;
+    }
+    let value = if step > 0.0 {
+        let snapped = min + ((value - min) / step).round() * step;
+        if snapped.is_finite() { snapped } else { value }
     } else {
         value
     };
-    value.min(max).max(min)
+    value.clamp(min, max)
 }
 
 /// How far one press of an arrow key moves: one step, or a hundredth of the range for a
 /// slider without steps.
-fn key_step(min: f32, max: f32, step: f32) -> f32 {
-    if step > 0.0 && step.is_finite() {
+const fn key_step(min: f32, max: f32, step: f32) -> f32 {
+    let (min, max, step) = normalize_slider_bounds(min, max, step);
+    if step > 0.0 {
         step
     } else {
-        (max - min) / 100.0
+        let span = max - min;
+        if span.is_finite() {
+            span / 100.0
+        } else {
+            (max / 100.0) - (min / 100.0)
+        }
     }
 }
 
@@ -1748,15 +1822,22 @@ fn decimals(step: f32) -> usize {
 }
 
 /// What a slider keeps from frame to frame: GPUI Base's state, which its track and thumb
-/// move, and the latest handler, which hears of the moves.
+/// move, and the latest handlers, which hear of the moves.
 struct SliderWatch {
     state: Entity<SliderState>,
     handler: Option<NumberHandler>,
+    range_handler: Option<RangeHandler>,
     _subscription: Subscription,
 }
 
-/// Picks a number in a range by dragging, by pressing the track, or with the arrow keys, Home
-/// and End.
+#[derive(Clone, Copy)]
+enum SliderMode {
+    Single(f32),
+    Range(f32, f32),
+}
+
+/// Picks a number, or with [`Slider::range`] a lower and upper bound with two thumbs, by dragging,
+/// by pressing the track, or with the arrow keys, Home and End.
 ///
 /// GPUI Base's unstyled slider pieces give it the dragging, the pressing and its role and
 /// value for assistive technology; the track and the thumb are drawn here, because GPUI
@@ -1767,13 +1848,14 @@ pub struct Slider {
     style: StyleRefinement,
     id: ElementId,
     label: SharedString,
-    value: f32,
+    mode: SliderMode,
     min: f32,
     max: f32,
     step: f32,
     disabled: bool,
     show_value: bool,
     on_change: Option<NumberHandler>,
+    on_values_change: Option<RangeHandler>,
 }
 
 impl Slider {
@@ -1784,13 +1866,37 @@ impl Slider {
             style: StyleRefinement::default(),
             id: id.into(),
             label: label.into(),
-            value,
+            mode: SliderMode::Single(value),
             min: 0.0,
             max: 100.0,
             step: 1.0,
             disabled: false,
             show_value: false,
             on_change: None,
+            on_values_change: None,
+        }
+    }
+
+    /// A two-thumb range slider selecting lower and upper bounds in `min..=max`. Neither thumb
+    /// crosses the other; each thumb is named with `label` and `start`/`end` from
+    /// [`Labels`](crate::Labels).
+    pub fn range(
+        id: impl Into<ElementId>,
+        label: impl Into<SharedString>,
+        values: (f32, f32),
+    ) -> Self {
+        Self {
+            style: StyleRefinement::default(),
+            id: id.into(),
+            label: label.into(),
+            mode: SliderMode::Range(values.0, values.1),
+            min: 0.0,
+            max: 100.0,
+            step: 1.0,
+            disabled: false,
+            show_value: false,
+            on_change: None,
+            on_values_change: None,
         }
     }
 
@@ -1815,17 +1921,26 @@ impl Slider {
         self
     }
 
-    /// Shows the value at the end of the label's row.
+    /// Shows the value (or `"{start} – {end}"` for a range slider) at the end of the label's row.
     pub const fn show_value(mut self, show_value: bool) -> Self {
         self.show_value = show_value;
         self
     }
 
-    /// Called with each new value while the thumb moves. The slider does not move by itself:
-    /// the handler decides. Takes a reference, like the handlers of GPUI Component, so
-    /// `cx.listener` fits.
+    /// Called with each new value while the thumb of a single slider moves. The slider does not
+    /// move by itself: the handler decides. Takes a reference, like the handlers of GPUI
+    /// Component, so `cx.listener` fits.
     pub fn on_change(mut self, handler: impl Fn(&f32, &mut Window, &mut App) + 'static) -> Self {
         self.on_change = Some(Rc::new(handler));
+        self
+    }
+
+    /// Called with the new `(start, end)` bounds while either thumb of a range slider moves.
+    pub fn on_values_change(
+        mut self,
+        handler: impl Fn(&(f32, f32), &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_values_change = Some(Rc::new(handler));
         self
     }
 }
@@ -1835,59 +1950,71 @@ impl Slider {
         let t = theme(cx);
         let c = palette(cx);
         let disabled = self.disabled;
-        let (min, step) = (self.min, self.step);
-        let max = self.max.max(min);
-        let value = self.value.clamp(min, max);
+        let (min, max, step) = normalize_slider_bounds(self.min, self.max, self.step);
+        let target = match self.mode {
+            SliderMode::Single(raw) => SliderValue::Single(normalize_single(raw, min, max)),
+            SliderMode::Range(a, b) => {
+                let (start, end) = normalize_range((a, b), min, max);
+                SliderValue::Range(start, end)
+            }
+        };
 
         let watch = window.use_keyed_state((self.id.clone(), "slider"), cx, |window, cx| {
             let state = cx.new(|_| SliderState::new());
             let subscription = cx.subscribe_in(
                 &state,
                 window,
-                |watch: &mut SliderWatch, _, event: &SliderEvent, window, cx| {
-                    if let SliderEvent::Change(value) = event
-                        && let Some(handler) = watch.handler.clone()
-                    {
-                        handler(&value.end(), window, cx);
+                |watch: &mut SliderWatch, _, event: &SliderEvent, window, cx| match event {
+                    SliderEvent::Change(SliderValue::Single(value)) => {
+                        if let Some(handler) = watch.handler.clone() {
+                            handler(value, window, cx);
+                        }
                     }
+                    SliderEvent::Change(SliderValue::Range(start, end)) => {
+                        if let Some(handler) = watch.range_handler.clone() {
+                            handler(&(*start, *end), window, cx);
+                        }
+                    }
+                    SliderEvent::Release(_) => {}
                 },
             );
             SliderWatch {
                 state,
                 handler: None,
+                range_handler: None,
                 _subscription: subscription,
             }
         });
-        // The handler is new every frame; the subscription calls the latest.
+        // The handlers are new every frame; the subscription calls the latest.
         let state = watch.update(cx, |watch, _| {
             watch.handler.clone_from(&self.on_change);
+            watch.range_handler.clone_from(&self.on_values_change);
             watch.state.clone()
         });
         // GPUI Base's state follows the value given here, and is only touched when it differs,
         // since touching it asks for another frame.
         state.update(cx, |state, cx| {
-            if state.min_value() != min || state.max_value() != max || state.step_value() != step {
+            if state.min_value() != min
+                || state.max_value() != max
+                || state.step_value() != step
+                || state.value().is_range() != target.is_range()
+            {
                 *state = SliderState::new()
                     .min(min)
                     .max(max)
                     .step(step)
-                    .default_value(value);
+                    .default_value(target);
                 cx.notify();
-            } else if state.value().end() != value {
-                state.set_value(value, window, cx);
+            } else if state.value() != target {
+                state.set_value(target, window, cx);
             }
         });
 
-        let fraction = if max > min {
-            (value - min) / (max - min)
-        } else {
-            0.0
-        };
-        let thumb = px(t.pointer.slider_thumb);
+        let thumb_size = px(t.pointer.slider_thumb);
         let track = px(t.pointer.slider_track);
         // The thumb's center travels from end to end of the track, so the track reaches half
         // a thumb past the range on each side, and the thumb stays inside the slider.
-        let half = thumb / 2.0;
+        let half = thumb_size / 2.0;
         let mark = if disabled {
             c.slider_disabled_fill
         } else {
@@ -1898,68 +2025,11 @@ impl Slider {
         } else {
             c.slider_thumb_border
         };
-        let focus = focus_handle(&self.id, window, cx);
-        // A press focuses the slider for the arrow keys; the ring is for the keyboard.
-        let ring = !disabled && focus.is_focused(window) && window.last_input_was_keyboard();
-
-        let indicator = SliderIndicator::new(&state)
-            .relative()
-            .w_full()
-            .h(track)
-            .child(
-                div()
-                    .absolute()
-                    .top_0()
-                    .bottom_0()
-                    .left(-half)
-                    .right(-half)
-                    .rounded_full()
-                    .bg(color(c.slider_track)),
-            )
-            .child(
-                div()
-                    .absolute()
-                    .top_0()
-                    .bottom_0()
-                    .left(-half)
-                    .right(relative(1.0 - fraction))
-                    .rounded_full()
-                    .bg(color(mark)),
-            )
-            .child(
-                SliderThumb::new(&state)
-                    .disabled(disabled)
-                    .absolute()
-                    .top((track - thumb) / 2.0)
-                    .left(relative(fraction))
-                    .ml(-half)
-                    .size(thumb)
-                    .rounded_full()
-                    .border(px(t.border.width_thick))
-                    .border_color(color(thumb_border))
-                    .bg(color(c.slider_thumb))
-                    .when(ring, |thumb| thumb.focus_ring_style(window, cx)),
-            );
-        let slider = BaseSlider::new(&state)
-            .disabled(disabled)
-            .accessibility_label(self.label.clone())
-            .when(!disabled, |slider| {
-                slider.track_focus(&focus.clone().tab_index(0).tab_stop(true))
-            })
-            .flex()
-            .w_full()
-            .child(
-                // The whole height that takes a press, which a pointer can hit.
-                SliderTrack::new(&state)
-                    .disabled(disabled)
-                    .flex()
-                    .items_center()
-                    .w_full()
-                    .h(px(t.pointer.target_min))
-                    .px(half)
-                    .child(indicator),
-            );
-
+        let places = decimals(step);
+        let value_text: SharedString = match target {
+            SliderValue::Single(value) => format!("{value:.places$}").into(),
+            SliderValue::Range(start, end) => format!("{start:.places$} – {end:.places$}").into(),
+        };
         let shown = self.show_value.then(|| {
             div()
                 .flex_none()
@@ -1967,55 +2037,326 @@ impl Slider {
                 .text_color(color(c.text_secondary))
                 // Figures of one width, so the label row does not shift as the value changes.
                 .font_features(FontFeatures(Arc::new(vec![("tnum".into(), 1)])))
-                .child(format!("{value:.0$}", decimals(step)))
+                .child(value_text)
         });
-        let on_change = self.on_change;
-        div()
+        let header = div()
             .flex()
-            .flex_col()
-            .gap(px(t.space.s1))
-            .w_full()
-            .child(
-                // The label row follows the direction; the slider itself does not (see
-                // `differences` in design/components.json).
+            .flex_row_in(direction(cx))
+            .items_center()
+            .justify_between()
+            .gap(px(t.space.s3))
+            .child(field_label(self.label.clone(), disabled, t, c))
+            .children(shown);
+
+        match target {
+            SliderValue::Single(value) => {
+                let fraction = slider_fraction(value, min, max);
+                let focus = focus_handle(&self.id, window, cx);
+                // A press focuses the slider for the arrow keys; the ring is for the keyboard.
+                let ring =
+                    !disabled && focus.is_focused(window) && window.last_input_was_keyboard();
+
+                let indicator = SliderIndicator::new(&state)
+                    .relative()
+                    .w_full()
+                    .h(track)
+                    .child(
+                        div()
+                            .absolute()
+                            .top_0()
+                            .bottom_0()
+                            .left(-half)
+                            .right(-half)
+                            .rounded_full()
+                            .bg(color(c.slider_track)),
+                    )
+                    .child(
+                        div()
+                            .absolute()
+                            .top_0()
+                            .bottom_0()
+                            .left(-half)
+                            .right(relative(1.0 - fraction))
+                            .rounded_full()
+                            .bg(color(mark)),
+                    )
+                    .child(
+                        SliderThumb::new(&state)
+                            .disabled(disabled)
+                            .absolute()
+                            .top((track - thumb_size) / 2.0)
+                            .left(relative(fraction))
+                            .ml(-half)
+                            .size(thumb_size)
+                            .rounded_full()
+                            .border(px(t.border.width_thick))
+                            .border_color(color(thumb_border))
+                            .bg(color(c.slider_thumb))
+                            .when(ring, |thumb| thumb.focus_ring_style(window, cx)),
+                    );
+                let slider = BaseSlider::new(&state)
+                    .disabled(disabled)
+                    .accessibility_label(self.label)
+                    .when(!disabled, |slider| {
+                        slider.track_focus(&focus.clone().tab_index(0).tab_stop(true))
+                    })
+                    .flex()
+                    .w_full()
+                    .child(
+                        // The whole height that takes a press, which a pointer can hit.
+                        SliderTrack::new(&state)
+                            .disabled(disabled)
+                            .flex()
+                            .items_center()
+                            .w_full()
+                            .h(px(t.pointer.target_min))
+                            .px(half)
+                            .child(indicator),
+                    );
+                let on_change = self.on_change;
                 div()
                     .flex()
-                    .flex_row_in(direction(cx))
-                    .items_center()
-                    .justify_between()
-                    .gap(px(t.space.s3))
-                    .child(field_label(self.label, disabled, t, c))
-                    .children(shown),
-            )
-            .child(slider)
-            .when(!disabled, |root| {
-                root
-                    // The thumb keeps its press from the slider, so the focus is taken
-                    // before either hears of it.
-                    .capture_any_mouse_down(move |_, window, cx| focus.focus(window, cx))
-                    .on_key_down(move |event: &KeyDownEvent, window, cx| {
-                        if event.keystroke.modifiers.modified() {
-                            return;
-                        }
-                        let by = key_step(min, max, step);
-                        let next = match event.keystroke.key.as_str() {
-                            "left" | "down" => value - by,
-                            "right" | "up" => value + by,
-                            "pagedown" => value - by * 10.0,
-                            "pageup" => value + by * 10.0,
-                            "home" => min,
-                            "end" => max,
-                            _ => return,
-                        };
-                        cx.stop_propagation();
-                        let next = snap(next, min, max, step);
-                        if next != value
-                            && let Some(on_change) = &on_change
-                        {
-                            on_change(&next, window, cx);
-                        }
+                    .flex_col()
+                    .gap(px(t.space.s1))
+                    .w_full()
+                    .child(header)
+                    .child(slider)
+                    .when(!disabled, |root| {
+                        root
+                            // The thumb keeps its press from the slider, so the focus is taken
+                            // before either hears of it.
+                            .capture_any_mouse_down(move |_, window, cx| focus.focus(window, cx))
+                            .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                                if event.keystroke.modifiers.modified() {
+                                    return;
+                                }
+                                let by = key_step(min, max, step);
+                                let next = match event.keystroke.key.as_str() {
+                                    "left" | "down" => value - by,
+                                    "right" | "up" => value + by,
+                                    "pagedown" => value - by * 10.0,
+                                    "pageup" => value + by * 10.0,
+                                    "home" => min,
+                                    "end" => max,
+                                    _ => return,
+                                };
+                                cx.stop_propagation();
+                                let next = snap(next, min, max, step);
+                                if next != value
+                                    && let Some(on_change) = &on_change
+                                {
+                                    on_change(&next, window, cx);
+                                }
+                            })
                     })
-            })
+            }
+            SliderValue::Range(start, end) => {
+                let start_fraction = slider_fraction(start, min, max);
+                let end_fraction = slider_fraction(end, min, max);
+                let current_labels = labels(cx);
+                let start_label: SharedString =
+                    format!("{}, {}", self.label, current_labels.start).into();
+                let end_label: SharedString =
+                    format!("{}, {}", self.label, current_labels.end).into();
+                let start_focus = focus_handle(&(self.id.clone(), "start").into(), window, cx);
+                let end_focus = focus_handle(&(self.id.clone(), "end").into(), window, cx);
+                let step_a11y = f64::from(key_step(min, max, step));
+                let on_values_change = self.on_values_change;
+
+                let build_thumb = |is_start: bool,
+                                   fraction: f32,
+                                   current: f32,
+                                   bound_min: f32,
+                                   bound_max: f32,
+                                   thumb_label: SharedString,
+                                   thumb_focus: FocusHandle,
+                                   window: &Window,
+                                   cx: &App| {
+                    let ring = !disabled
+                        && thumb_focus.is_focused(window)
+                        && window.last_input_was_keyboard();
+                    let state_inc = state.clone();
+                    let state_dec = state.clone();
+                    let handler = on_values_change.clone();
+                    let focus_for_click = thumb_focus.clone();
+                    SliderThumb::new(&state)
+                        .start(is_start)
+                        .disabled(disabled)
+                        .role(Role::Slider)
+                        .aria_label(thumb_label)
+                        .aria_numeric_value(f64::from(current))
+                        .aria_min_numeric_value(f64::from(bound_min))
+                        .aria_max_numeric_value(f64::from(bound_max))
+                        .aria_numeric_value_step(step_a11y)
+                        .aria_orientation(Orientation::Horizontal)
+                        .when(!disabled, |thumb| {
+                            thumb
+                                .track_focus(&thumb_focus.tab_index(0).tab_stop(true))
+                                .on_a11y_action(
+                                    AccessibleAction::Increment,
+                                    move |_, window, cx| {
+                                        state_inc.update(cx, |state, cx| {
+                                            state.step_thumb(
+                                                is_start,
+                                                state.accessibility_step(),
+                                                window,
+                                                cx,
+                                            );
+                                        });
+                                    },
+                                )
+                                .on_a11y_action(
+                                    AccessibleAction::Decrement,
+                                    move |_, window, cx| {
+                                        state_dec.update(cx, |state, cx| {
+                                            state.step_thumb(
+                                                is_start,
+                                                -state.accessibility_step(),
+                                                window,
+                                                cx,
+                                            );
+                                        });
+                                    },
+                                )
+                                .capture_any_mouse_down(move |_, window, cx| {
+                                    focus_for_click.focus(window, cx);
+                                })
+                                .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                                    if event.keystroke.modifiers.modified() {
+                                        return;
+                                    }
+                                    let by = key_step(min, max, step);
+                                    let candidate = match event.keystroke.key.as_str() {
+                                        "left" | "down" => current - by,
+                                        "right" | "up" => current + by,
+                                        "pagedown" => current - by * 10.0,
+                                        "pageup" => current + by * 10.0,
+                                        "home" => bound_min,
+                                        "end" => bound_max,
+                                        _ => return,
+                                    };
+                                    cx.stop_propagation();
+                                    let next_val =
+                                        snap(candidate, min, max, step).clamp(bound_min, bound_max);
+                                    let next_pair = if is_start {
+                                        (next_val, end)
+                                    } else {
+                                        (start, next_val)
+                                    };
+                                    if next_pair != (start, end)
+                                        && let Some(handler) = &handler
+                                    {
+                                        handler(&next_pair, window, cx);
+                                    }
+                                })
+                        })
+                        .absolute()
+                        .top((track - thumb_size) / 2.0)
+                        .left(relative(fraction))
+                        .ml(-half)
+                        .size(thumb_size)
+                        .rounded_full()
+                        .border(px(t.border.width_thick))
+                        .border_color(color(thumb_border))
+                        .bg(color(c.slider_thumb))
+                        .when(ring, |thumb| thumb.focus_ring_style(window, cx))
+                };
+
+                let start_thumb = build_thumb(
+                    true,
+                    start_fraction,
+                    start,
+                    min,
+                    end,
+                    start_label,
+                    start_focus,
+                    window,
+                    cx,
+                );
+                let end_thumb = build_thumb(
+                    false,
+                    end_fraction,
+                    end,
+                    start,
+                    max,
+                    end_label,
+                    end_focus,
+                    window,
+                    cx,
+                );
+                // When both thumbs meet at the maximum end, paint the start thumb on top so it
+                // can still be dragged back left.
+                let start_on_top = start == end && start == max;
+                let mut indicator = SliderIndicator::new(&state)
+                    .relative()
+                    .w_full()
+                    .h(track)
+                    .child(
+                        div()
+                            .absolute()
+                            .top_0()
+                            .bottom_0()
+                            .left(-half)
+                            .right(-half)
+                            .rounded_full()
+                            .bg(color(c.slider_track)),
+                    )
+                    .child(
+                        div()
+                            .absolute()
+                            .top_0()
+                            .bottom_0()
+                            .left(relative(start_fraction))
+                            .right(relative(1.0 - end_fraction))
+                            .rounded_full()
+                            .bg(color(mark)),
+                    );
+                indicator = if start_on_top {
+                    indicator.child(end_thumb).child(start_thumb)
+                } else {
+                    indicator.child(start_thumb).child(end_thumb)
+                };
+
+                let group = div()
+                    .id((self.id, "group"))
+                    .role(Role::Group)
+                    .aria_label(self.label)
+                    .flex()
+                    .w_full()
+                    .when(!disabled, |group| {
+                        group
+                            .on_mouse_up(
+                                MouseButton::Left,
+                                window.listener_for(&state, |state, _, _, cx| {
+                                    state.handle_release(cx);
+                                }),
+                            )
+                            .on_mouse_up_out(
+                                MouseButton::Left,
+                                window.listener_for(&state, |state, _, _, cx| {
+                                    state.handle_release(cx);
+                                }),
+                            )
+                    })
+                    .child(
+                        SliderTrack::new(&state)
+                            .disabled(disabled)
+                            .flex()
+                            .items_center()
+                            .w_full()
+                            .h(px(t.pointer.target_min))
+                            .px(half)
+                            .child(indicator),
+                    );
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(t.space.s1))
+                    .w_full()
+                    .child(header)
+                    .child(a11y_disabled(group, disabled))
+            }
+        }
     }
 }
 
@@ -2685,8 +3026,8 @@ mod tests {
     use gpui_kit::SharedString;
 
     use super::{
-        Step, decimals, initials, key_step, move_index, overflow, progress, pulse, snap,
-        toggle_expanded,
+        Slider, Step, decimals, initials, key_step, move_index, normalize_range, normalize_single,
+        normalize_slider_bounds, overflow, progress, pulse, snap, toggle_expanded,
     };
 
     #[test]
@@ -2776,5 +3117,149 @@ mod tests {
         assert_eq!(initials("김 민준", 2), "김민");
         assert_eq!(initials("Ada Lovelace", 1), "A");
         assert_eq!(initials("", 2), "");
+    }
+
+    #[test]
+    fn range_slider_clamps_and_orders_bounds() {
+        assert_eq!(normalize_range((20.0, 80.0), 0.0, 100.0), (20.0, 80.0));
+        assert_eq!(normalize_range((80.0, 20.0), 0.0, 100.0), (20.0, 80.0));
+        assert_eq!(normalize_range((-10.0, 150.0), 0.0, 100.0), (0.0, 100.0));
+    }
+
+    #[test]
+    fn slider_guards_against_non_finite_values_and_bounds() {
+        assert_eq!(
+            normalize_slider_bounds(f32::NAN, f32::INFINITY, f32::NAN),
+            (0.0, 100.0, 1.0)
+        );
+        assert_eq!(
+            normalize_slider_bounds(f32::NEG_INFINITY, -20.0, -5.0),
+            (0.0, 0.0, 1.0)
+        );
+        assert_eq!(
+            normalize_slider_bounds(200.0, f32::NAN, f32::INFINITY),
+            (200.0, 200.0, 1.0)
+        );
+        assert_eq!(normalize_slider_bounds(10.0, 50.0, 0.0), (10.0, 50.0, 0.0));
+
+        assert_eq!(normalize_single(f32::NAN, 10.0, 50.0), 10.0);
+        assert_eq!(normalize_single(f32::INFINITY, 10.0, 50.0), 10.0);
+        assert_eq!(normalize_single(f32::NEG_INFINITY, 10.0, 50.0), 10.0);
+        assert_eq!(normalize_single(f32::NAN, f32::NAN, f32::INFINITY), 0.0);
+        assert_eq!(normalize_single(30.0, 50.0, 10.0), 50.0);
+
+        assert_eq!(
+            normalize_range((f32::NAN, f32::NAN), 10.0, 50.0),
+            (10.0, 50.0)
+        );
+        assert_eq!(normalize_range((f32::NAN, 30.0), 10.0, 50.0), (10.0, 30.0));
+        assert_eq!(normalize_range((30.0, f32::NAN), 10.0, 50.0), (30.0, 50.0));
+        assert_eq!(
+            normalize_range((f32::NEG_INFINITY, f32::INFINITY), 10.0, 50.0),
+            (10.0, 50.0)
+        );
+        assert_eq!(
+            normalize_range((f32::INFINITY, f32::NEG_INFINITY), 10.0, 50.0),
+            (10.0, 50.0)
+        );
+        assert_eq!(
+            normalize_range((f32::NAN, f32::INFINITY), f32::NAN, f32::NEG_INFINITY),
+            (0.0, 100.0)
+        );
+        assert_eq!(snap(f32::NAN, 10.0, 50.0, 1.0), 10.0);
+        assert_eq!(snap(f32::INFINITY, 10.0, 50.0, f32::NAN), 10.0);
+    }
+
+    #[gpui_kit::test]
+    fn non_finite_sliders_render_without_panicking(cx: &mut gpui_kit::TestAppContext) {
+        use gpui_kit::{
+            Context, IntoElement, ParentElement as _, Render, Styled as _, Window, div,
+        };
+
+        use crate::theme::init;
+
+        struct NonFiniteHarness;
+
+        impl Render for NonFiniteHarness {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                div()
+                    .size_full()
+                    .child(
+                        Slider::new("single-nan", "Volume", f32::NAN)
+                            .min(f32::NAN)
+                            .max(f32::INFINITY)
+                            .step(f32::NAN)
+                            .show_value(true),
+                    )
+                    .child(
+                        Slider::range("range-nan", "Budget", (f32::NAN, f32::INFINITY))
+                            .min(f32::NEG_INFINITY)
+                            .max(f32::NAN)
+                            .step(f32::INFINITY)
+                            .show_value(true),
+                    )
+            }
+        }
+
+        cx.update(init);
+        let (_, window) = cx.add_window_view(|_, _| NonFiniteHarness);
+        let mut window = window.clone();
+        // Drawing multiple frames must succeed cleanly without panicking or looping.
+        window.update(|window, cx| {
+            let _ = window.draw(cx);
+        });
+        window.update(|window, cx| {
+            let _ = window.draw(cx);
+        });
+    }
+
+    #[gpui_kit::test]
+    fn range_slider_thumbs_step_independently_without_crossing(cx: &mut gpui_kit::TestAppContext) {
+        use std::cell::RefCell;
+        use std::rc::Rc;
+
+        use gpui_kit::{
+            Context, IntoElement, ParentElement as _, Render, Styled as _, Window, div,
+        };
+
+        use crate::theme::init;
+
+        struct RangeHarness {
+            values: (f32, f32),
+            history: Rc<RefCell<Vec<(f32, f32)>>>,
+        }
+
+        impl Render for RangeHarness {
+            fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+                div().size_full().child(
+                    Slider::range("budget", "Budget", self.values)
+                        .min(0.0)
+                        .max(100.0)
+                        .step(10.0)
+                        .show_value(true)
+                        .on_values_change(cx.listener(|this, values: &(f32, f32), _, cx| {
+                            this.values = *values;
+                            this.history.borrow_mut().push(*values);
+                            cx.notify();
+                        })),
+                )
+            }
+        }
+
+        cx.update(init);
+        let history = Rc::new(RefCell::new(Vec::new()));
+        let (_, window) = cx.add_window_view(|_, _| RangeHarness {
+            values: (40.0, 50.0),
+            history: history.clone(),
+        });
+        let mut window = window.clone();
+        // Focus start thumb: right arrow moves 40 -> 50, second right arrow stops at end (50).
+        window.update(|window, cx| window.focus_next(cx));
+        window.simulate_keystrokes("right right");
+        assert_eq!(*history.borrow(), vec![(50.0, 50.0)]);
+        // Tab to end thumb: left arrow stops at start (50), right arrow moves 50 -> 60.
+        window.update(|window, cx| window.focus_next(cx));
+        window.simulate_keystrokes("left right");
+        assert_eq!(*history.borrow(), vec![(50.0, 50.0), (50.0, 60.0)]);
     }
 }

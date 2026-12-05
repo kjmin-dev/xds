@@ -19,11 +19,13 @@ class ComponentLabels(
     // keep-sorted start
     val back: String? = null,
     val breadcrumb: String? = null,
+    val browseFiles: String? = null,
     val clear: String? = null,
     val close: String? = null,
     val decrement: String? = null,
     val dismiss: String? = null,
     val done: String? = null,
+    val dropFiles: String? = null,
     val end: String? = null,
     val increment: String? = null,
     val nextMonth: String? = null,
@@ -33,6 +35,7 @@ class ComponentLabels(
     val pinDigit: String? = null,
     val previousMonth: String? = null,
     val previousPage: String? = null,
+    val removeItem: String? = null,
     val sortedAscending: String? = null,
     val sortedDescending: String? = null,
     val start: String? = null,
@@ -49,11 +52,13 @@ internal class ResolvedLabels(
     // keep-sorted start
     val back: String,
     val breadcrumb: String,
+    val browseFiles: String,
     val clear: String,
     val close: String,
     val decrement: String,
     val dismiss: String,
     val done: String,
+    val dropFiles: String,
     val end: String,
     val increment: String,
     val nextMonth: String,
@@ -63,6 +68,7 @@ internal class ResolvedLabels(
     val pinDigit: String,
     val previousMonth: String,
     val previousPage: String,
+    val removeItem: String,
     val sortedAscending: String,
     val sortedDescending: String,
     val start: String,
@@ -74,11 +80,13 @@ internal class ResolvedLabels(
         // keep-sorted start
         back = inner.back ?: back,
         breadcrumb = inner.breadcrumb ?: breadcrumb,
+        browseFiles = inner.browseFiles ?: browseFiles,
         clear = inner.clear ?: clear,
         close = inner.close ?: close,
         decrement = inner.decrement ?: decrement,
         dismiss = inner.dismiss ?: dismiss,
         done = inner.done ?: done,
+        dropFiles = inner.dropFiles ?: dropFiles,
         end = inner.end ?: end,
         increment = inner.increment ?: increment,
         nextMonth = inner.nextMonth ?: nextMonth,
@@ -88,6 +96,7 @@ internal class ResolvedLabels(
         pinDigit = inner.pinDigit ?: pinDigit,
         previousMonth = inner.previousMonth ?: previousMonth,
         previousPage = inner.previousPage ?: previousPage,
+        removeItem = inner.removeItem ?: removeItem,
         sortedAscending = inner.sortedAscending ?: sortedAscending,
         sortedDescending = inner.sortedDescending ?: sortedDescending,
         start = inner.start ?: start,
@@ -100,11 +109,13 @@ internal class ResolvedLabels(
             // keep-sorted start
             back = "Back",
             breadcrumb = "Breadcrumb",
+            browseFiles = "Choose files",
             clear = "Clear",
             close = "Close",
             decrement = "Decrease",
             dismiss = "Dismiss",
             done = "Done",
+            dropFiles = "Drop files here",
             end = "End",
             increment = "Increase",
             nextMonth = "Next month",
@@ -114,6 +125,7 @@ internal class ResolvedLabels(
             pinDigit = "Digit {index} of {length}",
             previousMonth = "Previous month",
             previousPage = "Previous page",
+            removeItem = "Remove {name}",
             sortedAscending = "Sorted ascending",
             sortedDescending = "Sorted descending",
             start = "Start",
@@ -137,3 +149,7 @@ fun Labels(value: ComponentLabels, content: @Composable () -> Unit) {
     val merged = remember(outer, value) { outer.with(value) }
     CompositionLocalProvider(LocalLabels provides merged, content = content)
 }
+
+/** Substitutes `{name}` in a `removeItem` label template with the item's label. */
+internal fun formatRemoveItemLabel(template: String, name: String): String =
+    template.replace("{name}", name)

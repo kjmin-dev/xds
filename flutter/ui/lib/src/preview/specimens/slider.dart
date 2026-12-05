@@ -10,6 +10,7 @@ class SliderSpecimen extends StatefulWidget {
 
 class _SliderSpecimenState extends State<SliderSpecimen> {
   double volume = 40;
+  SliderRange price = const SliderRange(20, 75);
 
   @override
   Widget build(BuildContext context) => specimenColumn(context, [
@@ -21,6 +22,15 @@ class _SliderSpecimenState extends State<SliderSpecimen> {
       step: 5,
       showValue: true,
       onChanged: (v) => setState(() => volume = v),
+    ),
+    Slider.range(
+      label: 'Price range',
+      values: price,
+      min: 0,
+      max: 100,
+      step: 5,
+      showValue: true,
+      onValuesChanged: (next) => setState(() => price = next),
     ),
     Slider(
       label: 'Managed volume',

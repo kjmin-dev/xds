@@ -1348,6 +1348,9 @@ final class SizeTokens {
     required this.tab,
     required this.countBadge,
     required this.progress,
+    required this.progressRingSm,
+    required this.progressRingMd,
+    required this.progressRingLg,
     required this.sliderTrack,
     required this.sliderThumb,
     required this.spinnerSm,
@@ -1403,6 +1406,9 @@ final class SizeTokens {
   final double countBadge;
   /// The thickness of a progress bar.
   final double progress;
+  final double progressRingSm;
+  final double progressRingMd;
+  final double progressRingLg;
   /// The thickness of a slider's track.
   final double sliderTrack;
   /// The thumb, not the pressable area.
@@ -2719,6 +2725,9 @@ const defaultTheme = ThemeTokens(
     tab: 40,
     countBadge: 18,
     progress: 8,
+    progressRingSm: 24,
+    progressRingMd: 48,
+    progressRingLg: 64,
     sliderTrack: 4,
     sliderThumb: 16,
     spinnerSm: 16,
@@ -2757,6 +2766,9 @@ const defaultTheme = ThemeTokens(
     tab: 48,
     countBadge: 20,
     progress: 8,
+    progressRingSm: 24,
+    progressRingMd: 48,
+    progressRingLg: 64,
     sliderTrack: 4,
     sliderThumb: 24,
     spinnerSm: 16,

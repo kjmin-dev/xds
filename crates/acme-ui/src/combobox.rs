@@ -1,27 +1,51 @@
 //! The combobox: a field that finds an option of a long list by part of its name.
 
 use std::cell::Cell;
+use std::collections::HashSet;
 use std::rc::Rc;
 
 use acme_tokens as tokens;
 use gpui_kit::base::ElementExt as _;
-use gpui_kit::component::input::{Enter, Escape, InputEvent, InputState, MoveDown, MoveUp};
+use gpui_kit::component::ThemeStyled as _;
+use gpui_kit::component::input::{
+    Backspace, Enter, Escape, Input, InputEvent, InputState, MoveDown, MoveUp,
+};
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    App, AppContext as _, Bounds, Context, ElementId, Entity, InteractiveElement as _, IntoElement,
-    MouseButton, ParentElement as _, Pixels, Point, Refineable as _, RenderOnce, Role,
-    ScrollHandle, SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled,
-    Subscription, Window, accesskit, anchored, deferred, div, px,
+    App, AppContext as _, Bounds, Context, ElementId, Entity, Focusable as _,
+    InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Pixels, Point,
+    Refineable as _, RenderOnce, Role, ScrollHandle, SharedString, StatefulInteractiveElement as _,
+    StyleRefinement, Styled, Subscription, Window, accesskit, anchored, deferred, div, px,
 };
 
+use crate::a11y::NodeFlags;
+use crate::a11y::a11y_disabled;
+use crate::a11y::a11y_flags;
 use crate::a11y::a11y_live;
-use crate::components::{TextField, shadow};
-use crate::controls::{IconSize, Step, ValueHandler, icon, move_index};
-use crate::direction::{DirectionalExt as _, direction};
+use crate::components::ControlSize;
+use crate::components::TextField;
+use crate::components::field_frame;
+use crate::components::field_label;
+use crate::components::field_note;
+use crate::components::field_outline;
+use crate::components::shadow;
+use crate::controls::IconSize;
+use crate::controls::Step;
+use crate::controls::ValueHandler;
+use crate::controls::focus_handle;
+use crate::controls::icon;
+use crate::controls::move_index;
+use crate::direction::DirectionalExt as _;
+use crate::direction::direction;
 use crate::labels::labels;
 use crate::overlays::SelectOption;
-use crate::theme::{TypographyExt as _, color, palette, theme};
+use crate::theme::TypographyExt as _;
+use crate::theme::color;
+use crate::theme::palette;
+use crate::theme::theme;
+
+type ValuesHandler = Rc<dyn Fn(&[SharedString], &mut Window, &mut App)>;
 
 /// How many rows the list shows before it scrolls, as a select's does.
 const ROWS: f32 = 8.0;
@@ -71,6 +95,39 @@ pub(crate) fn match_options(options: &[SelectOption], query: &str) -> Vec<usize>
         .collect()
 }
 
+/// Selected values normalized to `options` order, deduplicated and filtered to known options.
+fn ordered_values(options: &[SelectOption], values: &[SharedString]) -> Vec<SharedString> {
+    if values.is_empty() {
+        return Vec::new();
+    }
+    let chosen: HashSet<&SharedString> = values.iter().collect();
+    options
+        .iter()
+        .filter(|option| chosen.contains(&option.value))
+        .map(|option| option.value.clone())
+        .collect()
+}
+
+/// Toggles `value` inside `values`, returning the updated selection in `options` order.
+fn toggle_value(
+    options: &[SelectOption],
+    values: &[SharedString],
+    value: &SharedString,
+) -> Vec<SharedString> {
+    let had = values.contains(value);
+    let mut chosen: HashSet<&SharedString> = values.iter().collect();
+    if had {
+        chosen.remove(value);
+    } else {
+        chosen.insert(value);
+    }
+    options
+        .iter()
+        .filter(|option| chosen.contains(&option.value))
+        .map(|option| option.value.clone())
+        .collect()
+}
+
 /// What a combobox keeps from frame to frame: its input, and what the person is doing with it.
 struct ComboState {
     input: Entity<InputState>,
@@ -112,13 +169,15 @@ impl ComboState {
     }
 }
 
-/// A field for choosing one option from a long list by typing part of its name. As the person
-/// types, the options whose label holds what was typed open under the field, those that start
-/// with it first, and the first is highlighted, so Enter chooses it; the arrow keys move the
-/// highlight while the focus stays in the field. Choosing an option calls `on_change`, puts its
-/// label in the field and closes the list. Escape closes the list, and leaving the field puts
-/// back the chosen option's label: only an option can be chosen. When nothing matches, the list
-/// says so, with `no_matches` from the registered labels unless given `.empty_label`.
+/// A field for choosing one option, or with [`Combobox::multiple`] any number of options shown as
+/// removable tags, from a long list by typing part of its name. As the person types, the options
+/// whose label holds what was typed open under the field, those that start with it first, and the
+/// first is highlighted, so Enter chooses it; the arrow keys move the highlight while the focus
+/// stays in the field. Choosing an option calls `on_change` (or toggles it via `on_values_change`
+/// in multiple mode, clearing the search query and keeping the list open). Escape closes the list,
+/// and leaving the field puts back the chosen option's label (or clears the search query in
+/// multiple mode): only an option can be chosen. When nothing matches, the list says so, with
+/// `no_matches` from the registered labels unless given `.empty_label`.
 ///
 /// The combobox keeps its own input state, keyed by its id.
 #[derive(IntoElement)]
@@ -128,12 +187,15 @@ pub struct Combobox {
     label: SharedString,
     options: Vec<SelectOption>,
     value: Option<SharedString>,
+    values: Vec<SharedString>,
+    multiple: bool,
     placeholder: Option<SharedString>,
     description: Option<SharedString>,
     error: Option<SharedString>,
     empty_label: Option<SharedString>,
     disabled: bool,
     on_change: Option<ValueHandler>,
+    on_values_change: Option<ValuesHandler>,
 }
 
 impl Combobox {
@@ -149,18 +211,39 @@ impl Combobox {
             label: label.into(),
             options: options.into_iter().collect(),
             value: None,
+            values: Vec::new(),
+            multiple: false,
             placeholder: None,
             description: None,
             error: None,
             empty_label: None,
             disabled: false,
             on_change: None,
+            on_values_change: None,
         }
+    }
+
+    /// Lets the person choose any number of options shown as removable tags, reported by
+    /// [`on_values_change`](Self::on_values_change) in the options' order.
+    pub fn multiple(
+        id: impl Into<ElementId>,
+        label: impl Into<SharedString>,
+        options: impl IntoIterator<Item = SelectOption>,
+    ) -> Self {
+        let mut combo = Self::new(id, label, options);
+        combo.multiple = true;
+        combo
     }
 
     /// The value of the chosen option. Nothing is chosen unless this is set.
     pub fn value(mut self, value: impl Into<SharedString>) -> Self {
         self.value = Some(value.into());
+        self
+    }
+
+    /// The values of the chosen options of a combobox created with [`Combobox::multiple`].
+    pub fn values(mut self, values: impl IntoIterator<Item = impl Into<SharedString>>) -> Self {
+        self.values = values.into_iter().map(Into::into).collect();
         self
     }
 
@@ -202,6 +285,16 @@ impl Combobox {
         self.on_change = Some(Rc::new(handler));
         self
     }
+
+    /// Called with the chosen option values, in the options' order, whenever an option is toggled
+    /// or a tag is removed on a combobox created with [`Combobox::multiple`].
+    pub fn on_values_change(
+        mut self,
+        handler: impl Fn(&[SharedString], &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_values_change = Some(Rc::new(handler));
+        self
+    }
 }
 
 impl Styled for Combobox {
@@ -219,11 +312,17 @@ impl RenderOnce for Combobox {
         let t = theme(cx);
         let dir = direction(cx);
         let c = palette(cx);
-        let chosen: SharedString = self
-            .value
-            .as_ref()
-            .and_then(|value| self.options.iter().find(|option| &option.value == value))
-            .map_or_default(|option| option.label.clone());
+        let current_labels = labels(cx);
+        let multiple = self.multiple;
+        let selected_values = Rc::new(ordered_values(&self.options, &self.values));
+        let chosen: SharedString = if multiple {
+            SharedString::default()
+        } else {
+            self.value
+                .as_ref()
+                .and_then(|value| self.options.iter().find(|option| &option.value == value))
+                .map_or_default(|option| option.label.clone())
+        };
         let placeholder = self.placeholder.clone().unwrap_or_default();
         let state = window.use_keyed_state((self.id.clone(), "combobox"), cx, |window, cx| {
             let input = cx.new(|cx| {
@@ -234,9 +333,9 @@ impl RenderOnce for Combobox {
             let subscription = cx.subscribe_in(
                 &input,
                 window,
-                |state: &mut ComboState, _, event: &InputEvent, window, cx| match event {
+                |state: &mut ComboState, input, event: &InputEvent, window, cx| match event {
                     InputEvent::Change => {
-                        state.typing = true;
+                        state.typing = !input.read(cx).value().is_empty();
                         state.open = true;
                         state.highlighted = None;
                         // The first match, which Enter chooses, in view.
@@ -277,26 +376,51 @@ impl RenderOnce for Combobox {
         let options = Rc::new(self.options);
         let (shown, active) = state.read(cx).rows(&options, cx);
         let on_change = self.on_change.clone();
+        let on_values_change = self.on_values_change.clone();
         let choose = {
-            let (state, options, on_change) = (state.clone(), options.clone(), on_change);
+            let (state, options, selected_values, on_change, on_values_change) = (
+                state.clone(),
+                options.clone(),
+                selected_values.clone(),
+                on_change,
+                on_values_change.clone(),
+            );
             Rc::new(move |row: usize, window: &mut Window, cx: &mut App| {
                 let (shown, _) = state.read(cx).rows(&options, cx);
                 let Some(option) = shown.get(row).and_then(|index| options.get(*index)) else {
                     return;
                 };
-                if let Some(on_change) = &on_change {
-                    on_change(&option.value, window, cx);
+                if multiple {
+                    let next = toggle_value(&options, &selected_values, &option.value);
+                    if let Some(on_values_change) = &on_values_change {
+                        on_values_change(&next, window, cx);
+                    }
+                    state.update(cx, |state, cx| {
+                        state.typing = false;
+                        state.highlighted = None;
+                        state.open = true;
+                        state
+                            .input
+                            .update(cx, |input, cx| input.set_value("", window, cx));
+                        cx.notify();
+                    });
+                } else {
+                    if let Some(on_change) = &on_change {
+                        on_change(&option.value, window, cx);
+                    }
+                    let label = option.label.clone();
+                    state.update(cx, |state, cx| {
+                        state.chosen = label;
+                        state.restore(window, cx);
+                    });
                 }
-                let label = option.label.clone();
-                state.update(cx, |state, cx| {
-                    state.chosen = label;
-                    state.restore(window, cx);
-                });
             })
         };
 
         let list = (open && !self.disabled).then(|| {
-            let empty_label = self.empty_label.unwrap_or_else(|| labels(cx).no_matches);
+            let empty_label = self
+                .empty_label
+                .unwrap_or_else(|| current_labels.no_matches.clone());
             let chosen_value = self.value.clone();
             let scroll = state.read(cx).scroll.clone();
             let surface = div()
@@ -319,7 +443,7 @@ impl RenderOnce for Combobox {
                 .shadow(shadow(t.shadow.raised))
                 .text_start_in(dir)
                 // A press anywhere but on the list or the field closes it and puts the chosen
-                // label back.
+                // label back (or clears the search query in multiple mode).
                 .on_mouse_down_out({
                     let (state, field) = (state.clone(), field.clone());
                     move |event, window, cx| {
@@ -345,7 +469,11 @@ impl RenderOnce for Combobox {
                 })
                 .children(shown.iter().enumerate().map(|(row, index)| {
                     let option = &options[*index];
-                    let selected = chosen_value.as_ref() == Some(&option.value);
+                    let selected = if multiple {
+                        selected_values.contains(&option.value)
+                    } else {
+                        chosen_value.as_ref() == Some(&option.value)
+                    };
                     let highlighted = active == Some(row);
                     let choose = choose.clone();
                     div()
@@ -399,6 +527,13 @@ impl RenderOnce for Combobox {
                         })
                         .into_any_element()
                 }));
+            let surface = a11y_flags(
+                surface,
+                NodeFlags {
+                    multiselectable: multiple,
+                    ..NodeFlags::default()
+                },
+            );
             deferred(
                 anchored()
                     .snap_to_window_with_margin(px(t.space.s3))
@@ -414,17 +549,183 @@ impl RenderOnce for Combobox {
             .with_priority(1)
         });
 
-        let field_element = TextField::new(self.label.clone(), &input)
-            .role(Role::ComboBox)
-            .when_some(self.description, TextField::description)
-            .error(self.error)
-            .disabled(self.disabled)
-            .trailing(
-                icon(tokens::Icon::ChevronsUpDown)
-                    .icon_size(IconSize::Sm)
-                    .text_color(color(c.field_placeholder)),
-            )
-            .when_some(list, TextField::below);
+        let field_element = if multiple {
+            let invalid = self.error.is_some();
+            let help = self.error.clone().or_else(|| self.description.clone());
+            let radius = px(t.radius.md);
+            let line = px(t.typography.body.line_height_px());
+            let focus = input.read(cx).focus_handle(cx);
+            let focused = !self.disabled && focus.is_focused(window);
+            let disabled = self.disabled;
+            let tags = options
+                .iter()
+                .filter(|option| selected_values.contains(&option.value))
+                .map(|option| {
+                    let remove_id: ElementId =
+                        (self.id.clone(), format!("remove-{}", option.value)).into();
+                    let remove_focus = focus_handle(&remove_id, window, cx);
+                    let remove_focused = !disabled && remove_focus.is_focused(window);
+                    let remove_label: SharedString = current_labels
+                        .remove_item
+                        .replace("{name}", option.label.as_ref())
+                        .into();
+                    let options_for_remove = options.clone();
+                    let values_for_remove = selected_values.clone();
+                    let value_to_remove = option.value.clone();
+                    let handler = on_values_change.clone();
+                    let remove_btn = div()
+                        .id(remove_id)
+                        .role(Role::Button)
+                        .aria_label(remove_label)
+                        .flex()
+                        .flex_none()
+                        .items_center()
+                        .justify_center()
+                        .size(px(t.pointer.target_min))
+                        .rounded_full()
+                        .when(!disabled, |btn| {
+                            btn.cursor_pointer()
+                                .track_focus(&remove_focus.tab_index(0).tab_stop(true))
+                                .hover(|btn| btn.bg(color(c.chip_background_hover)))
+                                .active(|btn| btn.bg(color(c.chip_background_pressed)))
+                                .on_mouse_down(MouseButton::Left, |_, window, cx| {
+                                    window.prevent_default();
+                                    cx.stop_propagation();
+                                })
+                                .on_click(move |_, window, cx| {
+                                    let next = toggle_value(
+                                        &options_for_remove,
+                                        &values_for_remove,
+                                        &value_to_remove,
+                                    );
+                                    if let Some(handler) = &handler {
+                                        handler(&next, window, cx);
+                                    }
+                                })
+                        })
+                        .when(remove_focused, |btn| btn.focus_ring_style(window, cx))
+                        .child(icon(tokens::Icon::X).icon_size(IconSize::Sm));
+                    div()
+                        .flex()
+                        .flex_row_in(dir)
+                        .flex_none()
+                        .items_center()
+                        .gap(px(t.space.s1))
+                        .ps_in(dir, px(t.space.s2))
+                        .pe_in(dir, px(t.space.s1))
+                        .py(px(t.space.s0_5))
+                        .rounded_full()
+                        .bg(color(if disabled {
+                            c.chip_disabled_background
+                        } else {
+                            c.chip_background
+                        }))
+                        .text_color(color(if disabled {
+                            c.chip_disabled_text
+                        } else {
+                            c.chip_text
+                        }))
+                        .typography(t.typography.footnote)
+                        .child(option.label.clone())
+                        .child(a11y_disabled(remove_btn, disabled))
+                })
+                .collect::<Vec<_>>();
+            let input_control = Input::new(&input)
+                .text_start_in(dir)
+                .appearance(false)
+                .aria_label(self.label.clone())
+                .disabled(disabled)
+                .flex_1()
+                .min_w(px(t.pointer.control_lg * 2.0))
+                .px(px(t.space.s1))
+                .py(px(0.0))
+                .typography(t.typography.body);
+            let input_control = Styled::h(input_control, line);
+            let input_for_focus = input;
+            // GPUI Component's Input does not expose invalid or aria_description on its inner
+            // editor node, so the field frame carries Role::ComboBox with those states while the
+            // inner Input stays a named Role::TextInput for editing and keyboard focus.
+            let frame = field_frame(invalid, disabled, focused, radius, window, cx)
+                .id((self.id.clone(), "field"))
+                .role(Role::ComboBox)
+                .aria_label(self.label.clone())
+                .aria_expanded(open && !disabled)
+                .when_some(help, |frame, help| frame.aria_description(help))
+                .min_h(ControlSize::Md.height(t))
+                .px(px(t.space.s2))
+                .py(px(t.space.s1))
+                .items_center()
+                .gap(px(t.space.s2))
+                .when(!disabled, |frame| {
+                    frame.on_mouse_down(MouseButton::Left, move |_, window, cx| {
+                        if window.default_prevented() {
+                            return;
+                        }
+                        input_for_focus.update(cx, |state, cx| state.focus(window, cx));
+                        window.prevent_default();
+                    })
+                })
+                .child(
+                    div()
+                        .flex()
+                        .flex_row_in(dir)
+                        .flex_wrap()
+                        .flex_1()
+                        .min_w_0()
+                        .items_center()
+                        .gap(px(t.space.s1))
+                        .children(tags)
+                        .child(input_control),
+                )
+                .child(
+                    icon(tokens::Icon::ChevronsUpDown)
+                        .icon_size(IconSize::Sm)
+                        .text_color(color(c.field_placeholder)),
+                );
+            let frame = a11y_flags(
+                frame,
+                NodeFlags {
+                    disabled,
+                    invalid,
+                    has_popup: Some(accesskit::HasPopup::Listbox),
+                    ..NodeFlags::default()
+                },
+            );
+            let note = field_note(
+                (self.id.clone(), "note").into(),
+                self.error,
+                self.description,
+                t,
+                c,
+            );
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(t.space.s1))
+                .child(field_label(self.label, disabled, t, c))
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .child(field_outline(invalid, radius, t, c, frame))
+                        .children(list.map(|below| div().h_0().child(below))),
+                )
+                .children(note)
+                .into_any_element()
+        } else {
+            TextField::new(self.label.clone(), &input)
+                .role(Role::ComboBox)
+                .when_some(self.description, TextField::description)
+                .error(self.error)
+                .disabled(self.disabled)
+                .trailing(
+                    icon(tokens::Icon::ChevronsUpDown)
+                        .icon_size(IconSize::Sm)
+                        .text_color(color(c.field_placeholder)),
+                )
+                .when_some(list, TextField::below)
+                .into_any_element()
+        };
         let keys = div()
             .id((self.id.clone(), "keys"))
             .w_full()
@@ -485,6 +786,22 @@ impl RenderOnce for Combobox {
                     match combo.rows(&options, cx).1 {
                         Some(row) if combo.open => choose(row, window, cx),
                         _ => cx.propagate(),
+                    }
+                }
+            })
+            .capture_action({
+                let disabled = self.disabled;
+                move |_: &Backspace, window, cx| {
+                    if multiple
+                        && !disabled
+                        && state.read(cx).input.read(cx).value().is_empty()
+                        && let Some((_, rest)) = selected_values.split_last()
+                    {
+                        if let Some(handler) = &on_values_change {
+                            handler(rest, window, cx);
+                        }
+                    } else {
+                        cx.propagate();
                     }
                 }
             })
@@ -612,5 +929,54 @@ mod tests {
         window.simulate_input("sa");
         window.simulate_keystrokes("escape enter");
         assert!(chosen.borrow().is_empty(), "{:?}", chosen.borrow());
+    }
+
+    struct MultiPicker {
+        values: Vec<SharedString>,
+        history: Rc<RefCell<Vec<Vec<SharedString>>>>,
+    }
+
+    impl Render for MultiPicker {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            div().size_full().child(
+                Combobox::multiple("cities", "Cities", cities())
+                    .values(self.values.clone())
+                    .on_values_change(cx.listener(|this, values: &[SharedString], _, cx| {
+                        this.values = values.to_vec();
+                        this.history.borrow_mut().push(values.to_vec());
+                        cx.notify();
+                    })),
+            )
+        }
+    }
+
+    #[gpui_kit::test]
+    fn multiple_mode_toggles_in_option_order_and_backspace_removes_last_tag(
+        cx: &mut TestAppContext,
+    ) {
+        cx.update(init);
+        let history = Rc::new(RefCell::new(Vec::new()));
+        let (_, window) = cx.add_window_view(|_, _| MultiPicker {
+            values: Vec::new(),
+            history: history.clone(),
+        });
+        let mut window = window.clone();
+        window.update(|window, cx| window.focus_next(cx));
+        // Type "os" -> matches "Osaka", Enter chooses it and keeps list open with cleared query.
+        window.simulate_input("os");
+        window.simulate_keystrokes("enter");
+        // Type "se" -> matches "Seoul", Enter adds it before "Osaka" (in `cities()` order).
+        window.simulate_input("se");
+        window.simulate_keystrokes("enter");
+        // Backspace on the now-empty input removes the last tag ("Osaka").
+        window.simulate_keystrokes("backspace");
+        assert_eq!(
+            *history.borrow(),
+            vec![
+                vec![SharedString::from("Osaka")],
+                vec![SharedString::from("Seoul"), SharedString::from("Osaka")],
+                vec![SharedString::from("Seoul")],
+            ]
+        );
     }
 }

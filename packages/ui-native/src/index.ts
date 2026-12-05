@@ -43,6 +43,12 @@ export { DatePicker, type DatePickerProps, type IsoDate } from "./DatePicker.tsx
 export { type DateRange, DateRangePicker, type DateRangePickerProps } from "./DateRangePicker.tsx";
 export { Dialog, type DialogProps } from "./Dialog.tsx";
 export { EmptyState, type EmptyStateProps } from "./EmptyState.tsx";
+export {
+  FileUpload,
+  type FileUploadProps,
+  formatFileSize,
+  type UploadFile,
+} from "./FileUpload.tsx";
 export type { Surface } from "./Glass";
 export { Icon, type IconName, type IconProps, type IconSize } from "./Icon.tsx";
 export { IconButton, type IconButtonProps } from "./IconButton.tsx";
@@ -50,11 +56,17 @@ export { Link, type LinkProps } from "./Link.tsx";
 export { ListRow, type ListRowProps } from "./ListRow.tsx";
 export { MediaCard, type MediaCardProps } from "./MediaCard.tsx";
 export { Menu, type MenuItem, type MenuProps } from "./Menu.tsx";
+export {
+  NavigationRail,
+  type NavigationRailItem,
+  type NavigationRailProps,
+} from "./NavigationRail.tsx";
 export { NumberField, type NumberFieldProps } from "./NumberField.tsx";
 export { Pagination, type PaginationProps } from "./Pagination.tsx";
 export { PinInput, type PinInputProps } from "./PinInput.tsx";
 export { Popover, type PopoverProps } from "./Popover.tsx";
 export { ProgressBar } from "./ProgressBar.tsx";
+export { ProgressRing, type ProgressRingProps, type ProgressRingSize } from "./ProgressRing.tsx";
 export { RadioGroup, type RadioGroupProps, type RadioOption } from "./RadioGroup.tsx";
 export { SearchField, type SearchFieldProps } from "./SearchField.tsx";
 export { SectionHeader, type SectionHeaderProps } from "./SectionHeader.tsx";
@@ -81,6 +93,7 @@ export { Thumbnail, type ThumbnailProps, type ThumbnailRatio } from "./Thumbnail
 export { type IsoTime, TimePicker, type TimePickerProps } from "./TimePicker.tsx";
 export { Toast, type ToastProps } from "./Toast.tsx";
 export { ToastQueue, type ToastQueueProps } from "./ToastQueue.tsx";
+export { ToggleGroup, type ToggleGroupOption, type ToggleGroupProps } from "./ToggleGroup.tsx";
 export { TopBar, type TopBarProps } from "./TopBar.tsx";
 export { type ComponentDefaults, Defaults } from "./defaults.ts";
 export { type ComponentLabels, Labels } from "./labels.ts";

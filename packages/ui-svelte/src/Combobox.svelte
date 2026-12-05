@@ -1,11 +1,11 @@
 <!--
   @component
-  A field for choosing one option from a list by typing part of its name. As the person types, the
-  options whose label holds what was typed open under it, those that start with it first, and the
-  first is highlighted, so Enter chooses it. Choosing an option calls `onChange`, puts its label in
-  the field and closes the list. Text that names no option goes back to the chosen option's label
-  when the field is left. When nothing matches, the list says so. Without `value` it keeps its own
-  choice, from `defaultValue`.
+  A field for choosing one option, or with `multiple` any number of options shown as removable
+  tags, from a list by typing part of its name. As the person types, the options whose label holds
+  what was typed open under it, those that start with it first, and the first is highlighted, so
+  Enter chooses it. Text that names no option goes back to the chosen option's label (or empties
+  for `multiple`) when the field is left. When nothing matches, the list says so. Without `value`
+  (or `values`) it keeps its own choice, from `defaultValue` (or `defaultValues`).
 -->
 <script module lang="ts">
   import type { ComboboxBaseProps } from "@acme/ui-core";
@@ -14,6 +14,7 @@
   export type ComboboxProps<Value extends string = string> = ComboboxBaseProps<Value> &
     RootProps & {
       onChange?: (value: Value) => void;
+      onValuesChange?: (values: Value[]) => void;
     };
 </script>
 
@@ -22,32 +23,42 @@
   import {
     COMBOBOX_PARTS as PARTS,
     classes,
+    comboboxOrderedValues,
+    comboboxRemoveTagLabel,
+    comboboxSelectedOptions,
     createItemPropsCache,
     keepMatchedHighlight,
     matchOptions,
+    onFormReset,
     readCssPx,
     rootAttributes,
     type SelectOption,
     selectOptionIds,
+    shouldRemoveLastComboboxTag,
+    syncComboboxInput,
   } from "@acme/ui-core";
   import * as combobox from "@zag-js/combobox";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
   import { untrack } from "svelte";
-  import { controllable, followFormReset } from "./controllable.svelte.ts";
+  import { controllable } from "./controllable.svelte.ts";
   import Icon from "./Icon.svelte";
   import { useLabels } from "./labels.svelte.ts";
   import Portal from "./Portal.svelte";
 
+  // `value` and `values` stay in the rest, where whether they are given at all can be asked.
   let {
     label,
     options,
     defaultValue,
+    multiple = false,
+    defaultValues,
     placeholder,
     description,
     error,
     name,
-    disabled,
+    disabled = false,
     onChange,
+    onValuesChange,
     emptyLabel,
     class: className,
     style,
@@ -55,16 +66,25 @@
   }: ComboboxProps<Value> = $props();
 
   const labels = useLabels();
-  const control = controllable<Value | undefined, Value>(
+  const singleControl = controllable<Value | undefined, Value>(
     () => rest,
     "value",
     () => rest.value,
     () => defaultValue,
     () => onChange,
   );
-  const value = $derived(control.current);
+  const multiControl = controllable<readonly Value[], Value[]>(
+    () => rest,
+    "values",
+    () => rest.values ?? [],
+    () => defaultValues ?? [],
+    () => onValuesChange,
+  );
+  const value = $derived(singleControl.current);
   let root = $state<HTMLDivElement>();
-  followFormReset(() => root, control);
+
+  const ordered = $derived(multiple ? comboboxOrderedValues(options, multiControl.current) : []);
+  const selectedTags = $derived(multiple ? comboboxSelectedOptions(options, ordered) : []);
 
   const id = $props.id();
   const descriptionId = `${id}-description`;
@@ -83,11 +103,19 @@
   );
   const service = useMachine(combobox.machine, () => ({
     id,
+    ids: rest.id !== undefined ? { root: rest.id } : undefined,
     collection,
-    value: value === undefined ? [] : [value],
+    multiple,
+    closeOnSelect: !multiple,
+    value: multiple ? [...ordered] : value === undefined ? [] : [value],
     onValueChange: (details: combobox.ValueChangeDetails<SelectOption<Value>>) => {
+      if (multiple) {
+        multiControl.set(comboboxOrderedValues(options, details.value as Value[]));
+        query = "";
+        return;
+      }
       const next = details.value[0];
-      if (next !== undefined) control.set(next as Value);
+      if (next !== undefined) singleControl.set(next as Value);
     },
     onInputValueChange: (details: combobox.InputValueChangeDetails) => {
       if (details.reason === "input-change") query = details.inputValue;
@@ -97,11 +125,11 @@
     },
     // The first match is highlighted as the person types, so Enter chooses it.
     inputBehavior: "autohighlight" as const,
-    selectionBehavior: "replace" as const,
+    selectionBehavior: multiple ? ("clear" as const) : ("replace" as const),
     openOnClick: true,
     disabled,
     invalid,
-    placeholder,
+    placeholder: multiple && selectedTags.length > 0 ? undefined : placeholder,
     positioning: {
       placement: "bottom-start" as const,
       gutter: readCssPx(null, "--acme-space-1", space[1]),
@@ -121,16 +149,59 @@
   const keep = createItemPropsCache();
   // Zag puts the chosen label back only when the list closes by a press outside; after Escape,
   // text that names no option would stay in a field that has left it.
+  const chosenLabel = $derived(
+    multiple ? "" : (options.find((option) => option.value === value)?.label ?? ""),
+  );
+  $effect(() =>
+    onFormReset(root, () => {
+      query = "";
+      const isControlledField = multiple ? multiControl.controlled : singleControl.controlled;
+      if (!isControlledField) {
+        if (multiple) {
+          multiControl.reset();
+          combobox.connect(service, normalizeProps).setInputValue("", "script");
+        } else {
+          singleControl.reset();
+        }
+      } else {
+        syncComboboxInput(root, chosenLabel);
+        if (multiple) combobox.connect(service, normalizeProps).setInputValue("", "script");
+      }
+    }),
+  );
   const input = $derived(
     mergeProps(api.getInputProps(), {
       onblur: () => {
-        const chosen = options.find((option) => option.value === value)?.label ?? "";
         const now = combobox.connect(service, normalizeProps);
-        if (now.inputValue !== chosen) now.setInputValue(chosen, "script");
+        if (now.inputValue !== chosenLabel) now.setInputValue(chosenLabel, "script");
+        if (multiple) query = "";
+      },
+      onkeydown: (event: KeyboardEvent) => {
+        if (
+          multiple &&
+          !disabled &&
+          shouldRemoveLastComboboxTag(event) &&
+          (event.currentTarget as HTMLInputElement | null)?.value === "" &&
+          ordered.length > 0
+        ) {
+          multiControl.set(ordered.slice(0, -1));
+        }
       },
     }),
   );
+  function removeTag(itemValue: Value) {
+    multiControl.set(ordered.filter((item) => item !== itemValue));
+    root?.querySelector<HTMLInputElement>("input.acme-combobox__input")?.focus();
+  }
 </script>
+
+{#snippet inputElement()}
+  <input
+    {...input}
+    aria-describedby={invalid ? errorId : description ? descriptionId : undefined}
+    class={PARTS.input}
+  />
+{/snippet}
 
 <!-- Merged, so that the app's style joins any the machine writes on the root. -->
 <div
@@ -143,11 +214,27 @@
 >
   <label {...api.getLabelProps()} class={PARTS.label}>{label}</label>
   <div {...api.getControlProps()} class={PARTS.control}>
-    <input
-      {...input}
-      aria-describedby={invalid ? errorId : description ? descriptionId : undefined}
-      class={PARTS.input}
-    />
+    {#if multiple}
+      <div class={PARTS.tags}>
+        {#each selectedTags as option (option.value)}
+          <span class={PARTS.tag}>
+            <span class={PARTS.tagLabel}>{option.label}</span>
+            <button
+              type="button"
+              {disabled}
+              aria-label={comboboxRemoveTagLabel(labels(), option.label)}
+              onclick={() => removeTag(option.value)}
+              class={PARTS.tagRemove}
+            >
+              <Icon name="x" size="xs" />
+            </button>
+          </span>
+        {/each}
+        {@render inputElement()}
+      </div>
+    {:else}
+      {@render inputElement()}
+    {/if}
     <Icon name="chevrons-up-down" size="sm" class={PARTS.icon} />
   </div>
   <div class={PARTS.footer}>
@@ -156,9 +243,15 @@
     {/if}
     <span id={errorId} class={PARTS.error} aria-live="polite">{error}</span>
   </div>
-  <!-- What a form submits: the option's value, where the field holds its label. -->
+  <!-- What a form submits: the option's value(s), where the field holds labels. -->
   {#if name !== undefined}
-    <input type="hidden" {name} value={value ?? ""} />
+    {#if multiple}
+      {#each ordered as item (item)}
+        <input type="hidden" {name} value={item} />
+      {/each}
+    {:else}
+      <input type="hidden" {name} value={value ?? ""} />
+    {/if}
   {/if}
   <Portal>
     <div {...api.getPositionerProps()} class={PARTS.positioner}>
@@ -170,7 +263,12 @@
         <div {...api.getEmptyProps()} class={shown.length === 0 ? PARTS.empty : "sr-only"}>
           {shown.length === 0 ? (emptyLabel ?? labels().noMatches) : ""}
         </div>
-        <div {...api.getListProps()} hidden={shown.length === 0} class={PARTS.list}>
+        <div
+          {...api.getListProps()}
+          aria-multiselectable={multiple || undefined}
+          hidden={shown.length === 0}
+          class={PARTS.list}
+        >
           {#each shown as option, index (option.value)}
             {@const ids = selectOptionIds(id, index)}
             <div

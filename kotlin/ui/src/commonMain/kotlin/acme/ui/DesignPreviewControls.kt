@@ -103,6 +103,15 @@ internal fun ControlsSection(selectOpen: Boolean, datePickerOpen: Boolean, dateR
             placeholder = "Search cities",
             description = "Type a few letters to find it.",
         )
+        var destinations by remember { mutableStateOf(listOf("lisbon", "seoul")) }
+        Combobox(
+            label = "Destinations",
+            options = Cities,
+            values = destinations,
+            onValuesChange = { destinations = it },
+            placeholder = "Add destinations",
+            description = "Choose several cities; remove any tag to clear it.",
+        )
         Select(
             label = "Currency",
             options = listOf(SelectOption("krw", "Korean won")),
@@ -212,5 +221,15 @@ internal fun ControlsSection(selectOpen: Boolean, datePickerOpen: Boolean, dateR
             showValue = true,
         )
         Slider(label = "Brightness", value = 70f, onValueChange = {}, enabled = false)
+        var priceRange by remember { mutableStateOf(20f..80f) }
+        Slider(
+            label = "Price range",
+            values = priceRange,
+            onValuesChange = { priceRange = it },
+            min = 0f,
+            max = 100f,
+            step = 5f,
+            showValue = true,
+        )
     }
 }

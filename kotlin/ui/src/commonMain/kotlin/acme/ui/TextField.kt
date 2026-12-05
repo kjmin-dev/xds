@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.maxTextLength
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
@@ -149,6 +150,9 @@ internal fun FieldFrame(
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
     val lines = if (multiline) rows.coerceAtLeast(1) else 1
+    // Password masking applies only to single-line inputs.
+    val masked = secure && !multiline
+    val effectiveKeyboardOptions = resolveFieldKeyboardOptions(masked, keyboardOptions)
     // One line of text, which grows with the system's text size.
     val line = with(LocalDensity.current) { Typography.body.lineHeight.toDp() }
     // What centers a single line in the box. A text area keeps it above its first line and
@@ -181,8 +185,8 @@ internal fun FieldFrame(
             maxLines = lines,
             textStyle = Typography.body.resolved(if (enabled) colors.fieldText else colors.textDisabled),
             cursorBrush = SolidColor(colors.fieldText),
-            visualTransformation = if (secure) PasswordVisualTransformation() else VisualTransformation.None,
-            keyboardOptions = keyboardOptions,
+            visualTransformation = if (masked) PasswordVisualTransformation() else VisualTransformation.None,
+            keyboardOptions = effectiveKeyboardOptions,
             // Without `onSubmit` the return key keeps what the system does with it.
             keyboardActions = if (onSubmit != null) KeyboardActions(onAny = { onSubmit() }) else KeyboardActions.Default,
             interactionSource = interactions,
@@ -318,6 +322,26 @@ private fun Slot(line: Dp, multiline: Boolean, content: @Composable () -> Unit) 
             content()
         }
     }
+}
+
+/**
+ * Disables autocorrect on masked single-line inputs even when the caller supplied a custom
+ * [KeyboardType], and defaults unspecified keyboard types to [KeyboardType.Password].
+ */
+internal fun resolveFieldKeyboardOptions(
+    masked: Boolean,
+    keyboardOptions: KeyboardOptions,
+): KeyboardOptions = if (masked) {
+    keyboardOptions.copy(
+        autoCorrectEnabled = false,
+        keyboardType = if (keyboardOptions.keyboardType == KeyboardType.Unspecified) {
+            KeyboardType.Password
+        } else {
+            keyboardOptions.keyboardType
+        },
+    )
+} else {
+    keyboardOptions
 }
 
 /**

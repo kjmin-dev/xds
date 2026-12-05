@@ -93,6 +93,25 @@ describe("TabBar", () => {
   });
 });
 
+describe("NavigationRail", () => {
+  test("its destinations are tabs, and clicking updates selection and screen heading", async () => {
+    mount("navigation-rail");
+    const home = page.getByRole("tab", { name: "Home" });
+    const search = page.getByRole("tab", { name: "Search" });
+    const navigation = page.getByRole("navigation", { name: "Main navigation" });
+    await expect.element(navigation).toBeVisible();
+    await expect.element(navigation.getByRole("tablist")).toBeVisible();
+    await expect.element(page.getByRole("tab")).toHaveLength(3);
+    await expect.element(home).toHaveAttribute("aria-selected", "true");
+    await expect.element(search).toHaveAttribute("aria-selected", "false");
+
+    await search.click();
+    await expect.element(search).toHaveAttribute("aria-selected", "true");
+    await expect.element(home).toHaveAttribute("aria-selected", "false");
+    await expect.element(page.getByRole("heading", { name: "Search" })).toBeVisible();
+  });
+});
+
 describe("BottomSheet", () => {
   test("Enter on the trigger opens a modal dialog that keeps focus inside it", async () => {
     mount("bottom-sheet");

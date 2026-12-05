@@ -23,6 +23,7 @@ import { DialogDemo } from "./DialogDemo.tsx";
 import { DividerDemo } from "./DividerDemo.tsx";
 import { DrawerDemo } from "./DrawerDemo.tsx";
 import { EmptyStateDemo } from "./EmptyStateDemo.tsx";
+import { FileUploadDemo } from "./FileUploadDemo.tsx";
 import { IconButtonDemo } from "./IconButtonDemo.tsx";
 import { IconDemo } from "./IconDemo.tsx";
 import { LinkDemo } from "./LinkDemo.tsx";
@@ -34,6 +35,7 @@ import { PaginationDemo } from "./PaginationDemo.tsx";
 import { PinInputDemo } from "./PinInputDemo.tsx";
 import { PopoverDemo } from "./PopoverDemo.tsx";
 import { ProgressBarDemo } from "./ProgressBarDemo.tsx";
+import { ProgressRingDemo } from "./ProgressRingDemo.tsx";
 import { RadioGroupDemo } from "./RadioGroupDemo.tsx";
 import { SearchFieldDemo } from "./SearchFieldDemo.tsx";
 import { SectionHeaderDemo } from "./SectionHeaderDemo.tsx";
@@ -53,6 +55,7 @@ import { ThumbnailDemo } from "./ThumbnailDemo.tsx";
 import { TimePickerDemo } from "./TimePickerDemo.tsx";
 import { ToastDemo } from "./ToastDemo.tsx";
 import { ToastQueueDemo } from "./ToastQueueDemo.tsx";
+import { ToggleGroupDemo } from "./ToggleGroupDemo.tsx";
 import { TooltipDemo } from "./TooltipDemo.tsx";
 
 // Sorted, one to a line: the order is nobody's, since each name is a page of its own.
@@ -79,6 +82,7 @@ const DEMOS = {
   divider: DividerDemo,
   drawer: DrawerDemo,
   "empty-state": EmptyStateDemo,
+  "file-upload": FileUploadDemo,
   icon: IconDemo,
   "icon-button": IconButtonDemo,
   link: LinkDemo,
@@ -90,6 +94,7 @@ const DEMOS = {
   "pin-input": PinInputDemo,
   popover: PopoverDemo,
   "progress-bar": ProgressBarDemo,
+  "progress-ring": ProgressRingDemo,
   "radio-group": RadioGroupDemo,
   "search-field": SearchFieldDemo,
   "section-header": SectionHeaderDemo,
@@ -109,6 +114,7 @@ const DEMOS = {
   "time-picker": TimePickerDemo,
   toast: ToastDemo,
   "toast-queue": ToastQueueDemo,
+  "toggle-group": ToggleGroupDemo,
   tooltip: TooltipDemo,
   // keep-sorted end
 } as const;

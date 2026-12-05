@@ -1,4 +1,4 @@
-import { classes, isControlled, type TextFieldBaseProps } from "@acme/ui-core";
+import { classes, isControlled, type TextFieldBaseProps, textFieldInputType } from "@acme/ui-core";
 import type { JSX } from "@solidjs/web";
 import { children, createEffect, createUniqueId, type Element, onSettled, Show } from "solid-js";
 import { composeRefs, createControllable, resetWithForm } from "./controllable.ts";
@@ -106,7 +106,7 @@ export function TextField(props: TextFieldProps) {
     props.multiline ? (
       <textarea ref={ref} rows={props.rows ?? 3} {...shared(box)} />
     ) : (
-      <input ref={ref} type={props.type ?? "text"} {...shared(box)} />
+      <input ref={ref} type={textFieldInputType(props.type, props.secure)} {...shared(box)} />
     );
 
   return (

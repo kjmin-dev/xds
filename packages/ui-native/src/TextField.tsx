@@ -107,6 +107,8 @@ export type TextFieldProps = {
   rows?: number;
   /** The field takes no more characters than this, and shows how many are used. */
   maxLength?: number;
+  /** Masks typed characters, as for a password. Ignored on a `multiline` field. */
+  secure?: boolean;
   /** Called when the person presses the keyboard's return key. */
   onSubmit?: () => void;
   /** Put on the component's root view, after its own style. */
@@ -136,8 +138,10 @@ export function TextField({
   multiline = false,
   rows = 3,
   maxLength,
+  secure = false,
   onSubmit,
   style,
+  secureTextEntry,
   ...input
 }: TextFieldProps) {
   const styles = useStyles();
@@ -197,6 +201,7 @@ export function TextField({
           aria-invalid={invalid}
           editable={!disabled}
           multiline={multiline}
+          secureTextEntry={!multiline && (secure || Boolean(secureTextEntry))}
           {...(maxLength === undefined ? {} : { maxLength })}
           value={value}
           onChangeText={onChange}

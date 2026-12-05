@@ -126,6 +126,7 @@ JSON 출력 형식과 종료 코드에 대한 자세한 내용은 [CLI 문서](d
   Dialog,
   Divider,
   EmptyState,
+  FileUpload,
   Icon,
   IconButton,
   Link,
@@ -137,6 +138,7 @@ JSON 출력 형식과 종료 코드에 대한 자세한 내용은 [CLI 문서](d
   PinInput,
   Popover,
   ProgressBar,
+  ProgressRing,
   RadioGroup,
   SearchField,
   SectionHeader,
@@ -154,7 +156,8 @@ JSON 출력 형식과 종료 코드에 대한 자세한 내용은 [CLI 문서](d
   Thumbnail,
   TimePicker,
   Toast,
-  ToastQueue. <!-- /components -->
+  ToastQueue,
+  ToggleGroup. <!-- /components -->
   터치 기반의 네 클라이언트(React Native, Compose, Flutter, SwiftUI)에는 TopBar, TabBar, BottomSheet가, 포인터 기반의 클라이언트(네 웹 클라이언트와 GPUI)에는 Drawer, Tooltip, Sidebar가 추가로 포함됩니다.
 - 각 앱에는 모든 토큰과 컴포넌트를 한 화면에서 확인할 수 있는 디자인 프리뷰 화면이 포함되어 있습니다. 웹 앱들은 하나의 프리뷰를 공유합니다. 프리뷰는 `packages/ui-core`에 타입이 있는 데이터로 한 번만 정의되어 있고, 각 웹 라이브러리의 작은 렌더러가 이를 그립니다.
 

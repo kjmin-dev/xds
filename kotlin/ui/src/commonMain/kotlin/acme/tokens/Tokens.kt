@@ -1128,6 +1128,9 @@ class Sizes(
     val countBadge: Dp,
     /** The thickness of a progress bar. */
     val progress: Dp,
+    val progressRingSm: Dp,
+    val progressRingMd: Dp,
+    val progressRingLg: Dp,
     /** The thickness of a slider's track. */
     val sliderTrack: Dp,
     /** The thumb, not the pressable area. */
@@ -1343,6 +1346,9 @@ val DefaultTheme: Theme = Theme(
         tab = 40.dp,
         countBadge = 18.dp,
         progress = 8.dp,
+        progressRingSm = 24.dp,
+        progressRingMd = 48.dp,
+        progressRingLg = 64.dp,
         sliderTrack = 4.dp,
         sliderThumb = 16.dp,
         spinnerSm = 16.dp,
@@ -1381,6 +1387,9 @@ val DefaultTheme: Theme = Theme(
         tab = 48.dp,
         countBadge = 20.dp,
         progress = 8.dp,
+        progressRingSm = 24.dp,
+        progressRingMd = 48.dp,
+        progressRingLg = 64.dp,
         sliderTrack = 4.dp,
         sliderThumb = 24.dp,
         spinnerSm = 16.dp,

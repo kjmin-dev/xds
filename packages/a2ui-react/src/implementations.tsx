@@ -43,6 +43,7 @@ import {
   Pagination,
   Popover,
   ProgressBar,
+  ProgressRing,
   RadioGroup,
   SearchField,
   SectionHeader,
@@ -57,6 +58,7 @@ import {
   TextField,
   Thumbnail,
   TimePicker,
+  ToggleGroup,
   Tooltip,
 } from "@acme/ui";
 import { Fragment, type ReactNode } from "react";
@@ -292,6 +294,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
       disabled={props.disabled}
       multiline={props.multiline}
       readOnly={props.readOnly}
+      secure={props.secure}
     />
   ),
   Text: ({ props }) => (
@@ -384,6 +387,31 @@ export const CORE_VIEWS: Views<CoreComponent> = {
     />
   ),
   ProgressBar: ({ props }) => <ProgressBar value={props.value ?? 0} label={props.label ?? ""} />,
+  ProgressRing: ({ props }) => (
+    <ProgressRing
+      value={props.value ?? 0}
+      label={props.label ?? ""}
+      size={props.size}
+      showValue={props.showValue}
+    />
+  ),
+  ToggleGroup: ({ props }) => (
+    <ToggleGroup
+      label={props.label ?? ""}
+      options={(props.options ?? []).map((option) => ({
+        value: option.value ?? "",
+        label: option.label ?? "",
+        icon: option.icon,
+        iconOnly: option.iconOnly,
+        disabled: option.disabled,
+      }))}
+      values={props.values ?? []}
+      onValuesChange={props.setValues}
+      multiple={props.multiple}
+      size={props.size}
+      disabled={props.disabled}
+    />
+  ),
   Icon: ({ props }) =>
     props.name === undefined ? null : (
       <Icon name={props.name} label={props.label} size={props.size} filled={props.filled} />
@@ -583,6 +611,9 @@ export const CORE_VIEWS: Views<CoreComponent> = {
       }))}
       value={props.value}
       onChange={props.setValue}
+      multiple={props.multiple}
+      values={props.values}
+      onValuesChange={props.setValues}
       placeholder={props.placeholder}
       description={props.description}
       error={fieldError(props)}
@@ -643,18 +674,31 @@ export const CORE_VIEWS: Views<CoreComponent> = {
       />
     );
   },
-  Slider: ({ props }) => (
-    <Slider
-      label={props.label ?? ""}
-      value={props.value ?? props.min ?? 0}
-      onChange={props.setValue}
-      min={props.min}
-      max={props.max}
-      step={props.step}
-      disabled={props.disabled}
-      showValue={props.showValue}
-    />
-  ),
+  Slider: ({ props }) =>
+    props.range ? (
+      <Slider
+        label={props.label ?? ""}
+        range
+        values={[props.values?.start ?? props.min ?? 0, props.values?.end ?? props.max ?? 100]}
+        onValuesChange={([start, end]) => props.setValues({ start, end })}
+        min={props.min}
+        max={props.max}
+        step={props.step}
+        disabled={props.disabled}
+        showValue={props.showValue}
+      />
+    ) : (
+      <Slider
+        label={props.label ?? ""}
+        value={props.value ?? props.min ?? 0}
+        onChange={props.setValue}
+        min={props.min}
+        max={props.max}
+        step={props.step}
+        disabled={props.disabled}
+        showValue={props.showValue}
+      />
+    ),
   Thumbnail: ({ props }) => (
     <Thumbnail
       src={sanitizeMediaUrl(props.src)}

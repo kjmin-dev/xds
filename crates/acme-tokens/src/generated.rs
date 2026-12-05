@@ -1128,6 +1128,9 @@ pub struct Sizes {
     pub count_badge: f32,
     /// The thickness of a progress bar.
     pub progress: f32,
+    pub progress_ring_sm: f32,
+    pub progress_ring_md: f32,
+    pub progress_ring_lg: f32,
     /// The thickness of a slider's track.
     pub slider_track: f32,
     /// The thumb, not the pressable area.
@@ -1830,6 +1833,9 @@ pub const DEFAULT_THEME: Theme = Theme {
         tab: 40.0,
         count_badge: 18.0,
         progress: 8.0,
+        progress_ring_sm: 24.0,
+        progress_ring_md: 48.0,
+        progress_ring_lg: 64.0,
         slider_track: 4.0,
         slider_thumb: 16.0,
         spinner_sm: 16.0,
@@ -1868,6 +1874,9 @@ pub const DEFAULT_THEME: Theme = Theme {
         tab: 48.0,
         count_badge: 20.0,
         progress: 8.0,
+        progress_ring_sm: 24.0,
+        progress_ring_md: 48.0,
+        progress_ring_lg: 64.0,
         slider_track: 4.0,
         slider_thumb: 24.0,
         spinner_sm: 16.0,

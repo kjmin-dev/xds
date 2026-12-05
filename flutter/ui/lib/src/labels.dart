@@ -12,11 +12,13 @@ final class ComponentLabels {
     // keep-sorted start
     this.back,
     this.breadcrumb,
+    this.browseFiles,
     this.clear,
     this.close,
     this.decrement,
     this.dismiss,
     this.done,
+    this.dropFiles,
     this.end,
     this.increment,
     this.nextMonth,
@@ -26,6 +28,7 @@ final class ComponentLabels {
     this.pinDigit,
     this.previousMonth,
     this.previousPage,
+    this.removeItem,
     this.sortedAscending,
     this.sortedDescending,
     this.start,
@@ -36,11 +39,13 @@ final class ComponentLabels {
   // keep-sorted start
   final String? back;
   final String? breadcrumb;
+  final String? browseFiles;
   final String? clear;
   final String? close;
   final String? decrement;
   final String? dismiss;
   final String? done;
+  final String? dropFiles;
   final String? end;
   final String? increment;
   final String? nextMonth;
@@ -50,11 +55,108 @@ final class ComponentLabels {
   final String? pinDigit;
   final String? previousMonth;
   final String? previousPage;
+  final String? removeItem;
   final String? sortedAscending;
   final String? sortedDescending;
   final String? start;
   final String? stepCompleted;
   // keep-sorted end
+
+  List<String?> get _values => [
+    // keep-sorted start
+    back,
+    breadcrumb,
+    browseFiles,
+    clear,
+    close,
+    decrement,
+    dismiss,
+    done,
+    dropFiles,
+    end,
+    increment,
+    nextMonth,
+    nextPage,
+    noMatches,
+    pagination,
+    pinDigit,
+    previousMonth,
+    previousPage,
+    removeItem,
+    sortedAscending,
+    sortedDescending,
+    start,
+    stepCompleted,
+    // keep-sorted end
+  ];
+
+  ComponentLabels copyWith({
+    // keep-sorted start
+    String? back,
+    String? breadcrumb,
+    String? browseFiles,
+    String? clear,
+    String? close,
+    String? decrement,
+    String? dismiss,
+    String? done,
+    String? dropFiles,
+    String? end,
+    String? increment,
+    String? nextMonth,
+    String? nextPage,
+    String? noMatches,
+    String? pagination,
+    String? pinDigit,
+    String? previousMonth,
+    String? previousPage,
+    String? removeItem,
+    String? sortedAscending,
+    String? sortedDescending,
+    String? start,
+    String? stepCompleted,
+    // keep-sorted end
+  }) => ComponentLabels(
+    // keep-sorted start
+    back: back ?? this.back,
+    breadcrumb: breadcrumb ?? this.breadcrumb,
+    browseFiles: browseFiles ?? this.browseFiles,
+    clear: clear ?? this.clear,
+    close: close ?? this.close,
+    decrement: decrement ?? this.decrement,
+    dismiss: dismiss ?? this.dismiss,
+    done: done ?? this.done,
+    dropFiles: dropFiles ?? this.dropFiles,
+    end: end ?? this.end,
+    increment: increment ?? this.increment,
+    nextMonth: nextMonth ?? this.nextMonth,
+    nextPage: nextPage ?? this.nextPage,
+    noMatches: noMatches ?? this.noMatches,
+    pagination: pagination ?? this.pagination,
+    pinDigit: pinDigit ?? this.pinDigit,
+    previousMonth: previousMonth ?? this.previousMonth,
+    previousPage: previousPage ?? this.previousPage,
+    removeItem: removeItem ?? this.removeItem,
+    sortedAscending: sortedAscending ?? this.sortedAscending,
+    sortedDescending: sortedDescending ?? this.sortedDescending,
+    start: start ?? this.start,
+    stepCompleted: stepCompleted ?? this.stepCompleted,
+    // keep-sorted end
+  );
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! ComponentLabels) return false;
+    final a = _values, b = other._values;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode => Object.hashAll(_values);
 }
 
 /// The labels in effect, every one of them given: what [Labels.of] returns. `labels` in
@@ -66,11 +168,13 @@ final class BuiltInLabels {
     // keep-sorted start
     required this.back,
     required this.breadcrumb,
+    required this.browseFiles,
     required this.clear,
     required this.close,
     required this.decrement,
     required this.dismiss,
     required this.done,
+    required this.dropFiles,
     required this.end,
     required this.increment,
     required this.nextMonth,
@@ -80,6 +184,7 @@ final class BuiltInLabels {
     required this.pinDigit,
     required this.previousMonth,
     required this.previousPage,
+    required this.removeItem,
     required this.sortedAscending,
     required this.sortedDescending,
     required this.start,
@@ -91,11 +196,13 @@ final class BuiltInLabels {
     // keep-sorted start
     back: 'Back',
     breadcrumb: 'Breadcrumb',
+    browseFiles: 'Choose files',
     clear: 'Clear',
     close: 'Close',
     decrement: 'Decrease',
     dismiss: 'Dismiss',
     done: 'Done',
+    dropFiles: 'Drop files here',
     end: 'End',
     increment: 'Increase',
     nextMonth: 'Next month',
@@ -105,6 +212,7 @@ final class BuiltInLabels {
     pinDigit: 'Digit {index} of {length}',
     previousMonth: 'Previous month',
     previousPage: 'Previous page',
+    removeItem: 'Remove {name}',
     sortedAscending: 'Sorted ascending',
     sortedDescending: 'Sorted descending',
     start: 'Start',
@@ -115,11 +223,13 @@ final class BuiltInLabels {
   // keep-sorted start
   final String back;
   final String breadcrumb;
+  final String browseFiles;
   final String clear;
   final String close;
   final String decrement;
   final String dismiss;
   final String done;
+  final String dropFiles;
   final String end;
   final String increment;
   final String nextMonth;
@@ -129,22 +239,28 @@ final class BuiltInLabels {
   final String pinDigit;
   final String previousMonth;
   final String previousPage;
+  final String removeItem;
   final String sortedAscending;
   final String sortedDescending;
   final String start;
   final String stepCompleted;
   // keep-sorted end
 
+  /// Formats [removeItem] for a specific item [name].
+  String formatRemoveItem(String name) => removeItem.replaceAll('{name}', name);
+
   /// The labels by key, as the contract lists them.
   Map<String, String> toMap() => {
     // keep-sorted start
     'back': back,
     'breadcrumb': breadcrumb,
+    'browseFiles': browseFiles,
     'clear': clear,
     'close': close,
     'decrement': decrement,
     'dismiss': dismiss,
     'done': done,
+    'dropFiles': dropFiles,
     'end': end,
     'increment': increment,
     'nextMonth': nextMonth,
@@ -154,6 +270,7 @@ final class BuiltInLabels {
     'pinDigit': pinDigit,
     'previousMonth': previousMonth,
     'previousPage': previousPage,
+    'removeItem': removeItem,
     'sortedAscending': sortedAscending,
     'sortedDescending': sortedDescending,
     'start': start,
@@ -161,16 +278,74 @@ final class BuiltInLabels {
     // keep-sorted end
   };
 
+  BuiltInLabels copyWith({
+    // keep-sorted start
+    String? back,
+    String? breadcrumb,
+    String? browseFiles,
+    String? clear,
+    String? close,
+    String? decrement,
+    String? dismiss,
+    String? done,
+    String? dropFiles,
+    String? end,
+    String? increment,
+    String? nextMonth,
+    String? nextPage,
+    String? noMatches,
+    String? pagination,
+    String? pinDigit,
+    String? previousMonth,
+    String? previousPage,
+    String? removeItem,
+    String? sortedAscending,
+    String? sortedDescending,
+    String? start,
+    String? stepCompleted,
+    // keep-sorted end
+  }) => merge(
+    ComponentLabels(
+      // keep-sorted start
+      back: back,
+      breadcrumb: breadcrumb,
+      browseFiles: browseFiles,
+      clear: clear,
+      close: close,
+      decrement: decrement,
+      dismiss: dismiss,
+      done: done,
+      dropFiles: dropFiles,
+      end: end,
+      increment: increment,
+      nextMonth: nextMonth,
+      nextPage: nextPage,
+      noMatches: noMatches,
+      pagination: pagination,
+      pinDigit: pinDigit,
+      previousMonth: previousMonth,
+      previousPage: previousPage,
+      removeItem: removeItem,
+      sortedAscending: sortedAscending,
+      sortedDescending: sortedDescending,
+      start: start,
+      stepCompleted: stepCompleted,
+      // keep-sorted end
+    ),
+  );
+
   /// These labels with every one [inner] gives in place of this one's.
   BuiltInLabels merge(ComponentLabels inner) => BuiltInLabels(
     // keep-sorted start
     back: inner.back ?? back,
     breadcrumb: inner.breadcrumb ?? breadcrumb,
+    browseFiles: inner.browseFiles ?? browseFiles,
     clear: inner.clear ?? clear,
     close: inner.close ?? close,
     decrement: inner.decrement ?? decrement,
     dismiss: inner.dismiss ?? dismiss,
     done: inner.done ?? done,
+    dropFiles: inner.dropFiles ?? dropFiles,
     end: inner.end ?? end,
     increment: inner.increment ?? increment,
     nextMonth: inner.nextMonth ?? nextMonth,
@@ -180,12 +355,24 @@ final class BuiltInLabels {
     pinDigit: inner.pinDigit ?? pinDigit,
     previousMonth: inner.previousMonth ?? previousMonth,
     previousPage: inner.previousPage ?? previousPage,
+    removeItem: inner.removeItem ?? removeItem,
     sortedAscending: inner.sortedAscending ?? sortedAscending,
     sortedDescending: inner.sortedDescending ?? sortedDescending,
     start: inner.start ?? start,
     stepCompleted: inner.stepCompleted ?? stepCompleted,
     // keep-sorted end
   );
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! BuiltInLabels) return false;
+    final a = toMap(), b = other.toMap();
+    return a.keys.every((key) => a[key] == b[key]);
+  }
+
+  @override
+  int get hashCode => Object.hashAll(toMap().values);
 }
 
 /// Gives the components inside it the names of their own parts:

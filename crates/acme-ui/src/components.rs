@@ -639,6 +639,7 @@ pub struct TextField {
     trailing: Option<AnyElement>,
     rows: usize,
     max_length: Option<usize>,
+    secure: Option<bool>,
     label_hidden: bool,
     pill: bool,
     role: Option<Role>,
@@ -667,6 +668,7 @@ impl TextField {
             trailing: None,
             rows: 3,
             max_length: None,
+            secure: None,
             label_hidden: false,
             pill: false,
             role: None,
@@ -735,6 +737,12 @@ impl TextField {
         self.max_length = Some(max_length);
         self
     }
+
+    /// Masks typed characters as a password field on a one-line input.
+    pub const fn secure(mut self, secure: bool) -> Self {
+        self.secure = Some(secure);
+        self
+    }
 }
 
 impl TextField {
@@ -753,6 +761,13 @@ impl TextField {
 
         match &self.state {
             FieldState::Line(state) => {
+                // Only touch the input entity when `secure` was explicitly set and differs, so
+                // render never schedules extra frames or clobbers states masked by `PinInput`.
+                if let Some(secure) = self.secure
+                    && state.read(cx).presentation().is_masked() != secure
+                {
+                    state.update(cx, |state, cx| state.set_masked(secure, window, cx));
+                }
                 let watch =
                     window.use_keyed_state(("text-field-max", state.entity_id()), cx, |_, _| {
                         MaxLengthWatch {
@@ -2654,5 +2669,63 @@ mod tests {
         assert_eq!(count_text(99, 99), "99");
         assert_eq!(count_text(120, 99), "99+");
         assert_eq!(count_text(12, 9), "9+");
+    }
+
+    #[gpui_kit::test]
+    fn text_field_secure_syncs_input_masking_without_clobbering_unset_fields(
+        cx: &mut gpui_kit::TestAppContext,
+    ) {
+        use gpui_kit::component::input::InputState;
+        use gpui_kit::{
+            AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
+            Window, div,
+        };
+
+        use super::TextField;
+        use crate::theme::init;
+
+        struct PasswordView {
+            input: Entity<InputState>,
+            secure: Option<bool>,
+        }
+
+        impl Render for PasswordView {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                let mut field = TextField::new("Password", &self.input);
+                if let Some(secure) = self.secure {
+                    field = field.secure(secure);
+                }
+                div().size_full().child(field)
+            }
+        }
+
+        cx.update(init);
+        let (view, window) = cx.add_window_view(|window, cx| {
+            let input = cx.new(|cx| InputState::new(window, cx).default_value("secret"));
+            PasswordView {
+                input,
+                secure: Some(true),
+            }
+        });
+        let mut window = window.clone();
+        assert!(window.read(|cx| view.read(cx).input.read(cx).presentation().is_masked()));
+
+        // Leaving `secure` unset preserves the masked state already on `InputState`.
+        window.update(|_, cx| {
+            view.update(cx, |this, cx| {
+                this.secure = None;
+                cx.notify();
+            });
+        });
+        assert!(window.read(|cx| view.read(cx).input.read(cx).presentation().is_masked()));
+
+        // Explicitly setting `.secure(false)` unmasks the input.
+        window.update(|_, cx| {
+            view.update(cx, |this, cx| {
+                this.secure = Some(false);
+                cx.notify();
+            });
+        });
+        assert!(!window.read(|cx| view.read(cx).input.read(cx).presentation().is_masked()));
     }
 }

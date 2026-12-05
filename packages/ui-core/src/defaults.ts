@@ -4,6 +4,7 @@ import type { BannerTone } from "./banner.ts";
 import type { ButtonVariantStyle, ControlSize } from "./button.ts";
 import type { IconSize } from "./icon.ts";
 import type { MediaCardLayout } from "./media-card.ts";
+import type { ProgressRingSize } from "./progress-ring.ts";
 import type { SkeletonShape } from "./skeleton.ts";
 import type { SpinnerSize } from "./spinner.ts";
 import type { TextTone, TextVariant } from "./text.ts";
@@ -23,11 +24,13 @@ export const DEFAULT_OPTIONS = {
   Icon: ["size"],
   IconButton: ["variant", "size"],
   MediaCard: ["layout"],
+  ProgressRing: ["size"],
   Skeleton: ["shape"],
   Spinner: ["size"],
   Steps: ["layout"],
   Text: ["variant", "tone"],
   Thumbnail: ["ratio"],
+  ToggleGroup: ["size"],
 } as const;
 
 /**
@@ -44,11 +47,13 @@ export type ComponentDefaults = {
   Icon?: { size?: IconSize };
   IconButton?: { variant?: ButtonVariantStyle; size?: ControlSize };
   MediaCard?: { layout?: MediaCardLayout };
+  ProgressRing?: { size?: ProgressRingSize };
   Skeleton?: { shape?: SkeletonShape };
   Spinner?: { size?: SpinnerSize };
   Steps?: { layout?: "horizontal" | "vertical" };
   Text?: { variant?: TextVariant; tone?: TextTone };
   Thumbnail?: { ratio?: ThumbnailRatio };
+  ToggleGroup?: { size?: ControlSize };
 };
 
 // The type and the list name the same options, so neither can gain one alone.

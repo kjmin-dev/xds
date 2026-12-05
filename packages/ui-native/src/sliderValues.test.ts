@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatValue, fraction, snap, valueAt } from "./sliderValues.ts";
+import {
+  formatRangeValue,
+  formatValue,
+  fraction,
+  moveRangeThumb,
+  nearestThumb,
+  normalizeRange,
+  rawValueAt,
+  snap,
+  valueAt,
+} from "./sliderValues.ts";
 
 const PERCENT = { min: 0, max: 100, step: 1 };
 
@@ -62,4 +72,36 @@ test("formatValue shows as many decimals as the steps have", () => {
   assert.equal(formatValue(40, PERCENT), "40");
   assert.equal(formatValue(1, { min: 0.5, max: 2, step: 0.25 }), "1.00");
   assert.equal(formatValue(0.3, { min: 0, max: 1, step: 0.1 }), "0.3");
+});
+
+test("normalizeRange snaps, clamps, and orders range bounds", () => {
+  assert.deepEqual(normalizeRange([80, 20], PERCENT), [20, 80]);
+  assert.deepEqual(normalizeRange([-10, 130], PERCENT), [0, 100]);
+  assert.deepEqual(normalizeRange([0.2, 1.8], { min: 0.5, max: 2, step: 0.25 }), [0.5, 1.75]);
+});
+
+test("nearestThumb chooses the closer thumb and breaks ties away from blocked bounds", () => {
+  assert.equal(nearestThumb(25, [20, 80], PERCENT), 0);
+  assert.equal(nearestThumb(75, [20, 80], PERCENT), 1);
+  // Overlapping thumbs at max must move start downward; at min must move end upward.
+  assert.equal(nearestThumb(100, [100, 100], PERCENT), 0);
+  assert.equal(nearestThumb(0, [0, 0], PERCENT), 1);
+  assert.equal(nearestThumb(30, [50, 50], PERCENT), 0);
+  assert.equal(nearestThumb(70, [50, 50], PERCENT), 1);
+});
+
+test("moveRangeThumb prevents thumbs from crossing each other", () => {
+  assert.deepEqual(moveRangeThumb([20, 80], 0, 95, PERCENT), [80, 80]);
+  assert.deepEqual(moveRangeThumb([20, 80], 1, 10, PERCENT), [20, 20]);
+  assert.deepEqual(moveRangeThumb([20, 80], 0, 35.4, PERCENT), [35, 80]);
+  assert.deepEqual(moveRangeThumb([20, 80], 1, 64.6, PERCENT), [20, 65]);
+});
+
+test("rawValueAt preserves unsnapped position along the track", () => {
+  assert.equal(rawValueAt(62, 224, 24, false, { min: 0, max: 100, step: 10 }), 25);
+});
+
+test("formatRangeValue formats both bounds with an en-dash", () => {
+  assert.equal(formatRangeValue([20, 80], PERCENT), "20 – 80");
+  assert.equal(formatRangeValue([0.75, 1.5], { min: 0.5, max: 2, step: 0.25 }), "0.75 – 1.50");
 });

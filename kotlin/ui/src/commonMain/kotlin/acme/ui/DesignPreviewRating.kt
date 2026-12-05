@@ -3,7 +3,7 @@ package acme.ui
 import androidx.compose.runtime.Composable
 
 @Composable
-internal fun RatingSection(){
+internal fun RatingSection() {
     Section("Rating") {
         Rating("Review", allowHalf = true)
         Rating("Average", value = 3.5f, allowHalf = true, readOnly = true, size = ControlSize.Sm)

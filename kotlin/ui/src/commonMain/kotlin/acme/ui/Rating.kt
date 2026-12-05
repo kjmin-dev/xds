@@ -32,7 +32,8 @@ fun Rating(
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val count = max.coerceAtLeast(1)
     val step = if (allowHalf) 0.5f else 1f
-    fun normalize(n: Float) = ((if (n.isFinite()) n else 0f).coerceIn(0f, count.toFloat()) / step).roundToInt() * step
+    fun normalize(n: Float) =
+        ((if (n.isFinite()) n else 0f).coerceIn(0f, count.toFloat()) / step).roundToInt() * step
     var own by remember { mutableFloatStateOf(0f) }
     val current = normalize(value ?: own)
     val interactive = enabled && !readOnly
@@ -42,41 +43,88 @@ fun Rating(
         if (value == null) own = next
         onValueChange(next)
     }
-    val iconSize = when (size ?: LocalComponentDefaults.current.rating.size ?: ControlSize.Md) {
-        ControlSize.Sm -> IconSize.Sm
-        ControlSize.Md -> IconSize.Md
-        ControlSize.Lg -> IconSize.Lg
-    }
+    val iconSize =
+        when (size ?: LocalComponentDefaults.current.rating.size ?: ControlSize.Md) {
+            ControlSize.Sm -> IconSize.Sm
+            ControlSize.Md -> IconSize.Md
+            ControlSize.Lg -> IconSize.Lg
+        }
     Column(modifier) {
         Text(label, style = Typography.label)
-        Row(Modifier.semantics(mergeDescendants = true) {
-            contentDescription = label
-            progressBarRangeInfo = ProgressBarRangeInfo(current, 0f..count.toFloat(), (count / step).toInt() - 1)
-            if (!enabled) disabled()
-            if (interactive) setProgress { change(it); true }
-        }.onPreviewKeyEvent {
-            if (!interactive || it.type != KeyEventType.KeyDown || it.isAltPressed || it.isCtrlPressed || it.isMetaPressed) false
-            else {
-                when (it.key) {
-                    Key.DirectionRight -> change(current + if (rtl) -step else step)
-                    Key.DirectionLeft -> change(current + if (rtl) step else -step)
-                    Key.MoveHome -> change(0f)
-                    Key.MoveEnd -> change(count.toFloat())
-                    else -> return@onPreviewKeyEvent false
-                }
-                true
-            }
-        }.focusable(interactive)) {
-            repeat(count) { i ->
-                Box(Modifier.sizeIn(minWidth=sizes.targetMin,minHeight=sizes.targetMin)
-                    .pointerInput(i,interactive,current,rtl,allowHalf,value,onValueChange) {
-                        if (interactive) detectTapGestures { pos ->
-                            val leading = (pos.x < this.size.width / 2f) != rtl
-                            change(i + if (allowHalf && leading) 0.5f else 1f)
+        Row(
+            Modifier.semantics(mergeDescendants = true) {
+                    contentDescription = label
+                    progressBarRangeInfo =
+                        ProgressBarRangeInfo(
+                            current,
+                            0f..count.toFloat(),
+                            (count / step).toInt() - 1,
+                        )
+                    if (!enabled) disabled()
+                    if (interactive)
+                        setProgress {
+                            change(it)
+                            true
                         }
-                    }, contentAlignment=Alignment.Center) {
-                    Icon(IconName.Star, size=iconSize, filled=current>=i+1, color=if(!enabled) colors.ratingDisabled else if(current>=i+1) colors.ratingFilled else colors.ratingEmpty)
-                    if(current==i+0.5f) Icon(IconName.StarHalf, size=iconSize, filled=true,directional=true,color=if(enabled) colors.ratingFilled else colors.ratingDisabled)
+                }
+                .onPreviewKeyEvent {
+                    if (
+                        !interactive ||
+                            it.type != KeyEventType.KeyDown ||
+                            it.isAltPressed ||
+                            it.isCtrlPressed ||
+                            it.isMetaPressed
+                    )
+                        false
+                    else {
+                        when (it.key) {
+                            Key.DirectionRight -> change(current + if (rtl) -step else step)
+                            Key.DirectionLeft -> change(current + if (rtl) step else -step)
+                            Key.MoveHome -> change(0f)
+                            Key.MoveEnd -> change(count.toFloat())
+                            else -> return@onPreviewKeyEvent false
+                        }
+                        true
+                    }
+                }
+                .focusable(interactive)
+        ) {
+            repeat(count) { i ->
+                Box(
+                    Modifier.sizeIn(minWidth = sizes.targetMin, minHeight = sizes.targetMin)
+                        .pointerInput(
+                            i,
+                            interactive,
+                            current,
+                            rtl,
+                            allowHalf,
+                            value,
+                            onValueChange,
+                        ) {
+                            if (interactive)
+                                detectTapGestures { pos ->
+                                    val leading = (pos.x < this.size.width / 2f) != rtl
+                                    change(i + if (allowHalf && leading) 0.5f else 1f)
+                                }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        IconName.Star,
+                        size = iconSize,
+                        filled = current >= i + 1,
+                        color =
+                            if (!enabled) colors.ratingDisabled
+                            else if (current >= i + 1) colors.ratingFilled else colors.ratingEmpty,
+                    )
+                    if (current == i + 0.5f)
+                        Icon(
+                            IconName.StarHalf,
+                            size = iconSize,
+                            filled = true,
+                            directional = true,
+                            color = if (enabled) colors.ratingFilled else colors.ratingDisabled,
+                        )
                 }
             }
         }

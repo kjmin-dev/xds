@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 public struct CarouselItem: Identifiable {
   public let id: String
@@ -10,6 +11,146 @@ public struct CarouselItem: Identifiable {
     self.content = AnyView(content())
   }
 }
+/// Each neighbor is a separate controller, even when a two-slide loop puts the same slide
+/// on both sides. UIKit owns the interactive transition and reports its settled destination.
+private struct SlidePager: UIViewControllerRepresentable {
+  let items: [CarouselItem]
+  let index: Int
+  let loop: Bool
+  let reduced: Bool
+  // A controlled owner can keep its old index after a swipe. Refresh the native
+  // controller in that case too, so it returns to the accepted page.
+  let revision: Int
+  let minimumHeight: CGFloat
+  let change: (Int) -> Void
+
+  final class Page: UIHostingController<AnyView> {
+    let slideID: String
+    init(_ item: CarouselItem, environment: EnvironmentValues) {
+      slideID = item.id
+      super.init(rootView: AnyView(item.content.environment(\.self, environment)))
+      safeAreaRegions = []
+      view.backgroundColor = .clear
+    }
+    @MainActor required dynamic init?(coder: NSCoder) { return nil }
+  }
+
+  @MainActor
+  final class Coordinator: NSObject, UIPageViewControllerDataSource, UIPageViewControllerDelegate {
+    var owner: SlidePager
+    var environment: EnvironmentValues
+    private var animating = false
+    private var gestureOrigin: String?
+
+    init(owner: SlidePager, environment: EnvironmentValues) {
+      self.owner = owner
+      self.environment = environment
+    }
+
+    func sync(_ controller: UIPageViewController) {
+      guard !animating, gestureOrigin == nil, owner.items.indices.contains(owner.index) else {
+        return
+      }
+      let item = owner.items[owner.index]
+      let displayed = controller.viewControllers?.first as? Page
+      if displayed?.slideID == item.id {
+        displayed?.rootView = AnyView(item.content.environment(\.self, environment))
+        return
+      }
+      let old = owner.items.firstIndex { $0.id == displayed?.slideID } ?? owner.index
+      var forward = owner.index >= old
+      if owner.loop && abs(owner.index - old) > 1 {
+        if old == 0 && owner.index == owner.items.count - 1 { forward = false }
+        if owner.index == 0 && old == owner.items.count - 1 { forward = true }
+      }
+      if environment.layoutDirection == .rightToLeft { forward.toggle() }
+      animating = true
+      controller.setViewControllers(
+        [Page(item, environment: environment)], direction: forward ? .forward : .reverse,
+        animated: displayed != nil && !owner.reduced && controller.view.window != nil
+      ) { [weak self, weak controller] _ in
+        guard let self, let controller else { return }
+        self.animating = false
+        if self.owner.items.indices.contains(self.owner.index)
+          && self.owner.items[self.owner.index].id != item.id
+        {
+          self.sync(controller)
+        }
+      }
+    }
+
+    private func neighbor(_ view: UIViewController, by delta: Int) -> UIViewController? {
+      guard owner.items.count > 1, let page = view as? Page,
+        let i = owner.items.firstIndex(where: { $0.id == page.slideID })
+      else { return nil }
+      let next = i + (environment.layoutDirection == .rightToLeft ? -delta : delta)
+      if !owner.loop && !owner.items.indices.contains(next) { return nil }
+      return Page(
+        owner.items[(next + owner.items.count) % owner.items.count], environment: environment)
+    }
+    func pageViewController(
+      _ pageViewController: UIPageViewController,
+      viewControllerBefore viewController: UIViewController
+    ) -> UIViewController? {
+      neighbor(viewController, by: -1)
+    }
+    func pageViewController(
+      _ pageViewController: UIPageViewController,
+      viewControllerAfter viewController: UIViewController
+    ) -> UIViewController? {
+      neighbor(viewController, by: 1)
+    }
+    func pageViewController(
+      _ pageViewController: UIPageViewController,
+      willTransitionTo pendingViewControllers: [UIViewController]
+    ) {
+      gestureOrigin = (pageViewController.viewControllers?.first as? Page)?.slideID
+    }
+    func pageViewController(
+      _ pageViewController: UIPageViewController, didFinishAnimating finished: Bool,
+      previousViewControllers: [UIViewController], transitionCompleted completed: Bool
+    ) {
+      let origin = gestureOrigin
+      gestureOrigin = nil
+      guard completed, owner.items.indices.contains(owner.index),
+        owner.items[owner.index].id == origin,
+        let page = pageViewController.viewControllers?.first as? Page,
+        let next = owner.items.firstIndex(where: { $0.id == page.slideID })
+      else {
+        sync(pageViewController)
+        return
+      }
+      owner.change(next)
+    }
+  }
+
+  func makeCoordinator() -> Coordinator {
+    Coordinator(owner: self, environment: EnvironmentValues())
+  }
+  func makeUIViewController(context: Context) -> UIPageViewController {
+    let pager = UIPageViewController(transitionStyle: .scroll, navigationOrientation: .horizontal)
+    pager.view.backgroundColor = .clear
+    pager.view.semanticContentAttribute = .forceLeftToRight
+    pager.delegate = context.coordinator
+    return pager
+  }
+  func updateUIViewController(_ controller: UIPageViewController, context: Context) {
+    context.coordinator.owner = self
+    context.coordinator.environment = context.environment
+    controller.dataSource = items.count > 1 ? context.coordinator : nil
+    context.coordinator.sync(controller)
+  }
+  func sizeThatFits(
+    _ proposal: ProposedViewSize, uiViewController: UIPageViewController, context: Context
+  ) -> CGSize? {
+    guard let width = proposal.width, width.isFinite,
+      let page = uiViewController.viewControllers?.first as? Page
+    else { return nil }
+    let measure = page.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude))
+    return CGSize(width: width, height: max(minimumHeight, measure.height))
+  }
+}
+
 public struct AcmeCarousel: View {
   private let label: String
   private let items: [CarouselItem]
@@ -19,8 +160,7 @@ public struct AcmeCarousel: View {
   private let showIndicators: Bool
   private let onIndexChange: ((Int) -> Void)?
   @State private var own = 0
-  @State private var position: Int?
-  @State private var requestedPosition: Int?
+  @State private var revision = 0
   @Environment(\.acmeTheme) private var theme
   @Environment(\.acmeLabels) private var labels
   @Environment(\.accessibilityReduceMotion) private var reduced
@@ -36,61 +176,25 @@ public struct AcmeCarousel: View {
     self.showControls = showControls
     self.showIndicators = showIndicators
     self.onIndexChange = onIndexChange
-    _position = State(initialValue: items.isEmpty ? nil : min(items.count - 1, max(0, index ?? 0)))
   }
   private var last: Int { max(0, items.count - 1) }
   private var current: Int { min(last, max(0, index ?? own)) }
-  private var circular: Bool { loop && items.count > 1 }
-  private func align(_ page: Int, animated: Bool) {
-    guard position != page else { return }
-    requestedPosition = page
-    if reduced || !animated {
-      position = page
-    } else {
-      withAnimation(theme.defaultSpring) { position = page }
-    }
-  }
   private func choose(_ n: Int) {
     guard !items.isEmpty else { return }
     let next = loop ? (n + items.count) % items.count : min(last, max(0, n))
     guard next != current else { return }
     if index == nil { own = next }
     onIndexChange?(next)
+    revision &+= 1
   }
   public var body: some View {
     VStack(spacing: theme.space.s2) {
-      ScrollView(.horizontal) {
-        HStack(spacing: 0) {
-          if circular, let lastItem = items.last {
-            lastItem.content.containerRelativeFrame(.horizontal).id(-1).accessibilityHidden(true)
-          }
-          ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
-            item.content.containerRelativeFrame(.horizontal).id(i)
-          }
-          if circular, let firstItem = items.first {
-            firstItem.content.containerRelativeFrame(.horizontal).id(items.count)
-              .accessibilityHidden(true)
-          }
-        }.scrollTargetLayout()
-      }
-      .scrollIndicators(.hidden)
-      .scrollTargetBehavior(.paging)
-      .scrollPosition(id: $position)
-      .onChange(of: current, initial: true) { _, n in
-        align(n, animated: true)
-      }
-      .onChange(of: position) { _, n in
-        guard let n, !items.isEmpty else { return }
-        if requestedPosition == n {
-          requestedPosition = nil
-          return
-        }
-        requestedPosition = nil
-        let destination = circular ? (n + items.count) % items.count : min(last, max(0, n))
-        choose(destination)
-        if index != nil || n != destination {
-          align(index == nil ? destination : current, animated: false)
-        }
+      if !items.isEmpty {
+        SlidePager(
+          items: items, index: current, loop: loop, reduced: reduced, revision: revision,
+          minimumHeight: theme.sizes.targetMin, change: choose
+        )
+        .frame(maxWidth: .infinity)
       }
       if showControls {
         HStack {

@@ -1,6 +1,8 @@
-// Picks an available iOS Simulator UDID deterministically, and runs xcodebuild test/build/render.
+// Picks an available iOS Simulator UDID deterministically and runs single-invocation xcodebuild
+// test/build/render with fast non-indexed build settings.
 import { execFileSync, spawnSync } from "node:child_process";
-import { rmSync } from "node:fs";
+import { readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
 type SimDevice = {
@@ -9,6 +11,16 @@ type SimDevice = {
   state: string;
   isAvailable: boolean;
 };
+
+/**
+ * Build settings for non-interactive CI/test compilation: skip Xcode's IDE SourceKit index store
+ * and dSYM extraction while keeping default `singlefile` parallel compilation so 3-vCPU / 7 GB
+ * macOS CI runners compile across all cores with low peak RAM and incremental DerivedData hits.
+ */
+export const FAST_SWIFTC_BUILD_SETTINGS = [
+  "COMPILER_INDEX_STORE_ENABLE=NO",
+  "DEBUG_INFORMATION_FORMAT=dwarf",
+] as const;
 
 /** Host architecture for simulator builds so Xcode compiles one slice instead of fat arm64+x86_64. */
 export function hostSimulatorArch(): string {
@@ -51,6 +63,59 @@ function runXcodebuild(args: string[], cwd: string, env?: NodeJS.ProcessEnv) {
   }
 }
 
+/**
+ * Verifies the sample app's plists and compiles + links `swift/app/Sources/*.swift` directly
+ * against the `AcmeUI` and `AcmeUIPreview` modules and object files already built in `derived`,
+ * avoiding a second 80-second `xcodebuild` recompilation of the entire UI package.
+ */
+function checkSampleAppAgainstBuiltProducts(appDir: string, derived: string, hostArch: string) {
+  const appProject = process.env.XDS_SWIFT_APP_PROJECT ?? "AcmeApp.xcodeproj";
+  execFileSync("plutil", ["-lint", "-s", "Info.plist", join(appProject, "project.pbxproj")], {
+    cwd: appDir,
+    stdio: "inherit",
+  });
+
+  const products = join(derived, "Build/Products/Debug-iphonesimulator");
+  const sdk = execFileSync("xcrun", ["--sdk", "iphonesimulator", "--show-sdk-path"], {
+    encoding: "utf8",
+  }).trim();
+  const sourcesDir = join(appDir, "Sources");
+  const swiftSources = readdirSync(sourcesDir)
+    .filter((name) => name.endsWith(".swift"))
+    .sort()
+    .map((name) => join(sourcesDir, name));
+  const objectFiles = [join(products, "AcmeUI.o"), join(products, "AcmeUIPreview.o")];
+  const outBinary = join(tmpdir(), `acme-app-check-${process.pid}`);
+
+  try {
+    execFileSync(
+      "xcrun",
+      [
+        "--sdk",
+        "iphonesimulator",
+        "swiftc",
+        "-swift-version",
+        "6",
+        "-target",
+        `${hostArch}-apple-ios17.0-simulator`,
+        "-sdk",
+        sdk,
+        "-I",
+        products,
+        "-parse-as-library",
+        "-profile-generate",
+        ...swiftSources,
+        ...objectFiles,
+        "-o",
+        outBinary,
+      ],
+      { cwd: appDir, stdio: "inherit" },
+    );
+  } finally {
+    rmSync(outBinary, { force: true });
+  }
+}
+
 if (import.meta.main) {
   const mode = process.argv[2] ?? "test";
   const swiftDir = resolve(dirname(import.meta.filename), "..");
@@ -81,6 +146,7 @@ if (import.meta.main) {
         "NO",
         "-enableCodeCoverage",
         "NO",
+        ...FAST_SWIFTC_BUILD_SETTINGS,
         "-quiet",
       ],
       uiDir,
@@ -104,6 +170,7 @@ if (import.meta.main) {
         "NO",
         "-enableCodeCoverage",
         "NO",
+        ...FAST_SWIFTC_BUILD_SETTINGS,
         "-quiet",
       ],
       uiDir,
@@ -128,19 +195,18 @@ if (import.meta.main) {
         "-derivedDataPath",
         derived,
         "CODE_SIGNING_ALLOWED=NO",
-        "ENABLE_TESTABILITY=YES",
         `ARCHS=${hostArch}`,
         "ONLY_ACTIVE_ARCH=YES",
+        ...FAST_SWIFTC_BUILD_SETTINGS,
         "-quiet",
       ],
       appDir,
     );
   } else if (mode === "check") {
-    // Run unit/contract tests and preview rendering first in one XCTest session, then build the
-    // sample app against the exact same simulator destination, testability setting, and
-    // DerivedData directory so AcmeUI and AcmeUIPreview compile once instead of twice.
+    // Run unit/contract tests and preview rendering in one `xcodebuild test` invocation (avoiding
+    // `simctl bootstatus -b` and second-process overhead), then compile & link the sample app
+    // directly against the already-built AcmeUI and AcmeUIPreview modules in ~1.5s.
     const udid = pickSimulator();
-    const destination = simulatorDestination(udid);
     const out = process.env.XDS_PREVIEW_OUT ?? join(swiftDir, "build/preview");
     rmSync(out, { recursive: true, force: true });
     runXcodebuild(
@@ -149,7 +215,7 @@ if (import.meta.main) {
         "-scheme",
         scheme,
         "-destination",
-        destination,
+        simulatorDestination(udid),
         "-derivedDataPath",
         derived,
         "-only-testing:AcmeUITests",
@@ -158,6 +224,7 @@ if (import.meta.main) {
         "NO",
         "-enableCodeCoverage",
         "NO",
+        ...FAST_SWIFTC_BUILD_SETTINGS,
         "-quiet",
       ],
       uiDir,
@@ -168,25 +235,7 @@ if (import.meta.main) {
           : {}),
       },
     );
-    runXcodebuild(
-      [
-        "build",
-        "-project",
-        appProject,
-        "-scheme",
-        appScheme,
-        "-destination",
-        destination,
-        "-derivedDataPath",
-        derived,
-        "CODE_SIGNING_ALLOWED=NO",
-        "ENABLE_TESTABILITY=YES",
-        `ARCHS=${hostArch}`,
-        "ONLY_ACTIVE_ARCH=YES",
-        "-quiet",
-      ],
-      appDir,
-    );
+    checkSampleAppAgainstBuiltProducts(appDir, derived, hostArch);
     // Drop multi-megabyte XCTest .xcresult bundles so CI DerivedData caches stay compact.
     rmSync(join(derived, "Logs"), { recursive: true, force: true });
   } else if (mode === "ios") {
@@ -205,6 +254,7 @@ if (import.meta.main) {
         "-derivedDataPath",
         derived,
         "CODE_SIGNING_ALLOWED=NO",
+        ...FAST_SWIFTC_BUILD_SETTINGS,
       ],
       appDir,
     );

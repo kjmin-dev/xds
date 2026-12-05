@@ -104,10 +104,10 @@ export function Carousel({
               <View
                 key={
                   page < 0
-                    ? "before:" + item.id
+                    ? `before:${item.id}`
                     : page >= count
-                      ? "after:" + item.id
-                      : "slide:" + item.id
+                      ? `after:${item.id}`
+                      : `slide:${item.id}`
                 }
                 accessibilityElementsHidden={page !== current}
                 importantForAccessibility={page === current ? "auto" : "no-hide-descendants"}

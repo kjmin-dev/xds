@@ -212,6 +212,9 @@
   --acme-color-slider-thumb: light-dark(#ffffff, #222228);
   --acme-color-slider-thumb-border: light-dark(#4f46e5, #a5b4fc);
   --acme-color-slider-disabled-fill: light-dark(#a9a9b4, #5c5c66);
+  --acme-color-splitter-handle: #84848f;
+  --acme-color-splitter-background: light-dark(#f5f5f7, #0e0e11);
+  --acme-color-splitter-focus: light-dark(#4f46e5, #818cf8);
   --acme-color-switch-track: #84848f;
   --acme-color-switch-track-on: light-dark(#4f46e5, #5b5ef0);
   --acme-color-switch-thumb: #ffffff;
@@ -244,6 +247,12 @@
   --acme-color-top-bar-text: light-dark(#18181c, #f5f5f7);
   --acme-color-top-bar-action: light-dark(#4f46e5, #a5b4fc);
   --acme-color-top-bar-action-background: light-dark(#ececf0, #2c2c33);
+  --acme-color-tree-text: light-dark(#18181c, #f5f5f7);
+  --acme-color-tree-background: light-dark(#f5f5f7, #0e0e11);
+  --acme-color-tree-selected-text: light-dark(#18181c, #f5f5f7);
+  --acme-color-tree-selected-background: light-dark(#ffffff, #18181c);
+  --acme-color-tree-border: light-dark(#4f46e5, #818cf8);
+  --acme-color-tree-disabled: light-dark(#5c5c66, #a9a9b4);
 
   --acme-space-1: 4px;
   --acme-space-2: 8px;
@@ -492,6 +501,8 @@
     --acme-color-slider-fill: light-dark(#4338ca, #c7d2fe);
     --acme-color-slider-thumb-border: light-dark(#4338ca, #c7d2fe);
     --acme-color-slider-disabled-fill: #84848f;
+    --acme-color-splitter-handle: light-dark(#44444c, #c9c9d1);
+    --acme-color-splitter-focus: light-dark(#4338ca, #a5b4fc);
     --acme-color-switch-track: light-dark(#44444c, #84848f);
     --acme-color-switch-track-on: light-dark(#4338ca, #5b5ef0);
     --acme-color-switch-disabled-thumb: #84848f;
@@ -505,6 +516,8 @@
     --acme-color-tabs-indicator: light-dark(#4338ca, #5b5ef0);
     --acme-color-thumbnail-icon: light-dark(#44444c, #c9c9d1);
     --acme-color-top-bar-action: light-dark(#4338ca, #c7d2fe);
+    --acme-color-tree-border: light-dark(#4338ca, #a5b4fc);
+    --acme-color-tree-disabled: light-dark(#44444c, #e2e2e8);
   }
 }
 
@@ -575,6 +588,8 @@
   --acme-color-slider-fill: light-dark(#4338ca, #c7d2fe);
   --acme-color-slider-thumb-border: light-dark(#4338ca, #c7d2fe);
   --acme-color-slider-disabled-fill: #84848f;
+  --acme-color-splitter-handle: light-dark(#44444c, #c9c9d1);
+  --acme-color-splitter-focus: light-dark(#4338ca, #a5b4fc);
   --acme-color-switch-track: light-dark(#44444c, #84848f);
   --acme-color-switch-track-on: light-dark(#4338ca, #5b5ef0);
   --acme-color-switch-disabled-thumb: #84848f;
@@ -588,6 +603,8 @@
   --acme-color-tabs-indicator: light-dark(#4338ca, #5b5ef0);
   --acme-color-thumbnail-icon: light-dark(#44444c, #c9c9d1);
   --acme-color-top-bar-action: light-dark(#4338ca, #c7d2fe);
+  --acme-color-tree-border: light-dark(#4338ca, #a5b4fc);
+  --acme-color-tree-disabled: light-dark(#44444c, #e2e2e8);
 }
 
 [data-contrast="standard"] {
@@ -657,6 +674,8 @@
   --acme-color-slider-fill: light-dark(#4f46e5, #a5b4fc);
   --acme-color-slider-thumb-border: light-dark(#4f46e5, #a5b4fc);
   --acme-color-slider-disabled-fill: light-dark(#a9a9b4, #5c5c66);
+  --acme-color-splitter-handle: #84848f;
+  --acme-color-splitter-focus: light-dark(#4f46e5, #818cf8);
   --acme-color-switch-track: #84848f;
   --acme-color-switch-track-on: light-dark(#4f46e5, #5b5ef0);
   --acme-color-switch-disabled-thumb: light-dark(#a9a9b4, #5c5c66);
@@ -670,6 +689,8 @@
   --acme-color-tabs-indicator: light-dark(#4f46e5, #5b5ef0);
   --acme-color-thumbnail-icon: light-dark(#6e6e79, #84848f);
   --acme-color-top-bar-action: light-dark(#4f46e5, #a5b4fc);
+  --acme-color-tree-border: light-dark(#4f46e5, #818cf8);
+  --acme-color-tree-disabled: light-dark(#5c5c66, #a9a9b4);
 }
 
 /* Set data-theme to override the system color scheme, on the root element for the whole

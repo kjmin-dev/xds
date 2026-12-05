@@ -6,6 +6,8 @@
 @import "./components/combobox.css";
 @import "./components/date-picker.css";
 @import "./components/dialog.css";
+@import "./components/tree-view.css";
+@import "./components/splitter.css";
 @import "./components/hover-card.css";
 @import "./components/kbd.css";
 @import "./components/link.css";

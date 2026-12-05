@@ -32,10 +32,12 @@
     "@zag-js/remove-scroll": "catalog:",
     "@zag-js/select": "catalog:",
     "@zag-js/slider": "catalog:",
+    "@zag-js/splitter": "catalog:",
     "@zag-js/steps": "catalog:",
     "@zag-js/tabs": "catalog:",
     "@zag-js/toggle-group": "catalog:",
-    "@zag-js/tooltip": "catalog:"
+    "@zag-js/tooltip": "catalog:",
+    "@zag-js/tree-view": "catalog:"
   },
   "peerDependencies": {
     "react": "catalog:",

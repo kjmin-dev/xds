@@ -248,6 +248,9 @@ catalogs:
     '@zag-js/solid':
       specifier: 2.0.0-next.4
       version: 2.0.0-next.4
+    '@zag-js/splitter':
+      specifier: 2.0.0-next.4
+      version: 2.0.0-next.4
     '@zag-js/steps':
       specifier: 2.0.0-next.4
       version: 2.0.0-next.4
@@ -261,6 +264,9 @@ catalogs:
       specifier: 2.0.0-next.4
       version: 2.0.0-next.4
     '@zag-js/tooltip':
+      specifier: 2.0.0-next.4
+      version: 2.0.0-next.4
+    '@zag-js/tree-view':
       specifier: 2.0.0-next.4
       version: 2.0.0-next.4
     '@zag-js/vue':
@@ -871,6 +877,9 @@ importers:
       '@zag-js/slider':
         specifier: 'catalog:'
         version: 2.0.0-next.4
+      '@zag-js/splitter':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/steps':
         specifier: 'catalog:'
         version: 2.0.0-next.4
@@ -881,6 +890,9 @@ importers:
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/tooltip':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
+      '@zag-js/tree-view':
         specifier: 'catalog:'
         version: 2.0.0-next.4
     devDependencies:
@@ -956,10 +968,16 @@ importers:
       '@zag-js/progress':
         specifier: 'catalog:'
         version: 2.0.0-next.4
+      '@zag-js/splitter':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/steps':
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/toggle-group':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
+      '@zag-js/tree-view':
         specifier: 'catalog:'
         version: 2.0.0-next.4
     devDependencies:
@@ -1084,6 +1102,9 @@ importers:
       '@zag-js/solid':
         specifier: 'catalog:'
         version: 2.0.0-next.4(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
+      '@zag-js/splitter':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/steps':
         specifier: 'catalog:'
         version: 2.0.0-next.4
@@ -1094,6 +1115,9 @@ importers:
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/tooltip':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
+      '@zag-js/tree-view':
         specifier: 'catalog:'
         version: 2.0.0-next.4
     devDependencies:
@@ -1184,6 +1208,9 @@ importers:
       '@zag-js/slider':
         specifier: 'catalog:'
         version: 2.0.0-next.4
+      '@zag-js/splitter':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/steps':
         specifier: 'catalog:'
         version: 2.0.0-next.4
@@ -1197,6 +1224,9 @@ importers:
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/tooltip':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
+      '@zag-js/tree-view':
         specifier: 'catalog:'
         version: 2.0.0-next.4
     devDependencies:
@@ -1287,6 +1317,9 @@ importers:
       '@zag-js/slider':
         specifier: 'catalog:'
         version: 2.0.0-next.4
+      '@zag-js/splitter':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/steps':
         specifier: 'catalog:'
         version: 2.0.0-next.4
@@ -1297,6 +1330,9 @@ importers:
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/tooltip':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
+      '@zag-js/tree-view':
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/vue':
@@ -4448,6 +4484,9 @@ packages:
       '@solidjs/web': '>=2.0.0-rc.19'
       solid-js: '>=2.0.0-rc.19'
 
+  '@zag-js/splitter@2.0.0-next.4':
+    resolution: {integrity: sha512-GrT278c44MJA/7uEWR8qMa9+DxzMoGLgqgjUEnYnooyazQ3Ouxw4BQAz6myJr36UkMEd7ujVkfI3hFamiJdVwQ==}
+
   '@zag-js/steps@2.0.0-next.4':
     resolution: {integrity: sha512-Ume6PY/Jr5FSkMHXDiJdHB2g09TnBquG7Ggke2tkuBx+Ek3ACJ+RyK7LTPGUUQ4VEZY4vTK0NF6hvnVzLcU/Cg==}
 
@@ -4464,6 +4503,9 @@ packages:
 
   '@zag-js/tooltip@2.0.0-next.4':
     resolution: {integrity: sha512-gBj45S3pwrKlDOaXzIpl5tM+rKlDOiubcUwKLfbWfh/gLtDhqS6xmJ515y7VKox+Me/7X3Aq0EOXjDVQGrZ82g==}
+
+  '@zag-js/tree-view@2.0.0-next.4':
+    resolution: {integrity: sha512-Pog9y7zgS8IWbeRJUEp3y55LlLK0qdenYQ+ghGNEz0OleGQ4ByZkvpH4uyipTtWZKb7iVo3AGWj6UZRPY1mFBA==}
 
   '@zag-js/types@2.0.0-next.4':
     resolution: {integrity: sha512-kA/gdHvljyV4HpZmLBtx5Imfebt7BSk7Seh5pSek+oIPlRu3SBWjPNy+g05YBVxgyhg1l1VHemmPr5nLraLF/w==}
@@ -11116,6 +11158,14 @@ snapshots:
       '@zag-js/utils': 2.0.0-next.4
       solid-js: 2.0.4
 
+  '@zag-js/splitter@2.0.0-next.4':
+    dependencies:
+      '@zag-js/anatomy': 2.0.0-next.4
+      '@zag-js/core': 2.0.0-next.4
+      '@zag-js/dom-query': 2.0.0-next.4
+      '@zag-js/types': 2.0.0-next.4
+      '@zag-js/utils': 2.0.0-next.4
+
   '@zag-js/steps@2.0.0-next.4':
     dependencies:
       '@zag-js/anatomy': 2.0.0-next.4
@@ -11155,6 +11205,15 @@ snapshots:
       '@zag-js/focus-visible': 2.0.0-next.4
       '@zag-js/popper': 2.0.0-next.4
       '@zag-js/safe-area': 2.0.0-next.4
+      '@zag-js/types': 2.0.0-next.4
+      '@zag-js/utils': 2.0.0-next.4
+
+  '@zag-js/tree-view@2.0.0-next.4':
+    dependencies:
+      '@zag-js/anatomy': 2.0.0-next.4
+      '@zag-js/collection': 2.0.0-next.4
+      '@zag-js/core': 2.0.0-next.4
+      '@zag-js/dom-query': 2.0.0-next.4
       '@zag-js/types': 2.0.0-next.4
       '@zag-js/utils': 2.0.0-next.4
 

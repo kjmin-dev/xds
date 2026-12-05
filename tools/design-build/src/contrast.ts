@@ -443,6 +443,10 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ...on("slider.fill", ["slider.track", ...SURFACES], PART),
     ...on("slider.thumb-border", ["slider.track", "slider.thumb", ...SURFACES], PART),
   ],
+  splitter: [
+    ...on("splitter.handle", ["splitter.background"], PART),
+    ...on("splitter.focus", ["splitter.background"], PART),
+  ],
   steps: [
     ...["text.primary", "text.secondary", "status.danger", "button.ghost.text"].flatMap((text) =>
       on(text, SURFACES, TEXT),
@@ -507,6 +511,12 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ...on("top-bar.text", ["top-bar.background"], TEXT),
     ...on("top-bar.action", ["top-bar.background"], TEXT),
     ...on("top-bar.action", ["top-bar.action-background"], PART),
+  ],
+  tree: [
+    ...on("tree.disabled", ["tree.background", "tree.selected-background"], TEXT),
+    ...on("tree.border", ["tree.background", "tree.selected-background"], PART),
+    ...on("tree.text", ["tree.background"], TEXT),
+    ...on("tree.selected-text", ["tree.selected-background"], TEXT),
   ],
   // keep-sorted end
 };

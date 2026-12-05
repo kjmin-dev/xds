@@ -41,6 +41,7 @@ const COMPONENT_COLORS: &[&str] = &[
     "sidebar-",
     "skeleton-",
     "slider-",
+    "splitter-",
     "switch-",
     "tab-bar-",
     "tabs-",
@@ -48,6 +49,7 @@ const COMPONENT_COLORS: &[&str] = &[
     "toast-",
     "tooltip-",
     "top-bar-",
+    "tree-",
     // keep-sorted end
 ];
 

@@ -21,8 +21,10 @@
     "@zag-js/number-input": "catalog:",
     "@zag-js/pin-input": "catalog:",
     "@zag-js/progress": "catalog:",
+    "@zag-js/splitter": "catalog:",
     "@zag-js/steps": "catalog:",
-    "@zag-js/toggle-group": "catalog:"
+    "@zag-js/toggle-group": "catalog:",
+    "@zag-js/tree-view": "catalog:"
   },
   "peerDependencies": {
     "tailwindcss": "^4.3.5",

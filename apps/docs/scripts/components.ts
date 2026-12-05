@@ -7,8 +7,10 @@ import { NavigationRailPage } from "./component-pages/NavigationRail.ts";
 import { NumberFieldPage } from "./component-pages/NumberField.ts";
 import { PinInputPage } from "./component-pages/PinInput.ts";
 import { ProgressRingPage } from "./component-pages/ProgressRing.ts";
+import { SplitterPage } from "./component-pages/Splitter.ts";
 import { StepsPage } from "./component-pages/Steps.ts";
 import { ToggleGroupPage } from "./component-pages/ToggleGroup.ts";
+import { TreeViewPage } from "./component-pages/TreeView.ts";
 // What the component pages say. The prop tables describe the web components in packages/ui;
 // the other platforms take the same options under their own naming. Which clients have a
 // component, their source files, and how they differ come from design/components.json, the
@@ -52,8 +54,10 @@ export const COMPONENTS: Component[] = [
   NumberFieldPage,
   PinInputPage,
   ProgressRingPage,
+  SplitterPage,
   StepsPage,
   ToggleGroupPage,
+  TreeViewPage,
   // keep-sorted end
   {
     slug: "button",

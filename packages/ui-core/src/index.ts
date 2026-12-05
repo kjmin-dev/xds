@@ -382,3 +382,12 @@ export {
 } from "./toggle-group.ts";
 export { type TooltipBaseProps, tooltipEndSide } from "./tooltip.ts";
 // keep-sorted end
+
+export {
+  enterTreeBranch,
+  treeCollection,
+  treeOptions,
+  type TreeNode,
+  type TreeViewBaseProps,
+} from "./tree-view.ts";
+export { splitterOptions, type SplitterBaseProps, type SplitterPanel } from "./splitter.ts";

@@ -48,6 +48,7 @@ import type { SidebarBaseProps } from "../sidebar.ts";
 import type { SkeletonBaseProps } from "../skeleton.ts";
 import type { SliderBaseProps } from "../slider.ts";
 import type { SpinnerBaseProps } from "../spinner.ts";
+import type { SplitterBaseProps } from "../splitter.ts";
 import type { StepsBaseProps } from "../steps.ts";
 import type { SwitchBaseProps } from "../switch.ts";
 import type { TableBaseProps, TableSort } from "../table.ts";
@@ -60,6 +61,7 @@ import type { QueuedToast, ToastQueueBaseProps } from "../toast-queue.ts";
 import type { ToastBaseProps } from "../toast.ts";
 import type { ToggleGroupBaseProps } from "../toggle-group.ts";
 import type { TooltipBaseProps } from "../tooltip.ts";
+import type { TreeViewBaseProps } from "../tree-view.ts";
 
 /** A small action drawn as a link or a button, such as a banner's "Try again". */
 type Action = { label: string; onPress: () => void };
@@ -149,6 +151,7 @@ interface Own<N> {
     onValuesChange?: (values: [number, number]) => void;
   };
   Spinner: SpinnerBaseProps;
+  Splitter: SplitterBaseProps<string> & { onSizesChange?: (sizes: number[]) => void };
   Steps: StepsBaseProps & { onChange?: (value: string) => void };
   Switch: SwitchBaseProps & Focus & { onChange?: (checked: boolean) => void };
   Table: TableBaseProps & { onSortChange?: (sort: TableSort) => void };
@@ -170,6 +173,10 @@ interface Own<N> {
   };
   ToggleGroup: ToggleGroupBaseProps & { onValuesChange?: (values: string[]) => void };
   Tooltip: TooltipBaseProps & { children: N };
+  TreeView: TreeViewBaseProps & {
+    onExpandedChange?: (ids: string[]) => void;
+    onSelectedChange?: (ids: string[]) => void;
+  };
   // keep-sorted end
 }
 

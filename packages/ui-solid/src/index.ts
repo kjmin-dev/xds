@@ -75,6 +75,7 @@ export { Sidebar, type SidebarItem, type SidebarProps, type SidebarSection } fro
 export { Skeleton, type SkeletonProps } from "./Skeleton.tsx";
 export { Slider, type SliderProps } from "./Slider.tsx";
 export { Spinner, type SpinnerProps } from "./Spinner.tsx";
+export { Splitter, type SplitterProps } from "./Splitter.tsx";
 export { Steps, type StepsProps, type StepItem, type StepsLayout } from "./Steps.tsx";
 export { Switch, type SwitchProps } from "./Switch.tsx";
 export {
@@ -94,5 +95,6 @@ export { Toast, type ToastProps } from "./Toast.tsx";
 export { type QueuedToast, queueToast, ToastQueue, type ToastQueueProps } from "./ToastQueue.tsx";
 export { ToggleGroup, type ToggleGroupOption, type ToggleGroupProps } from "./ToggleGroup.tsx";
 export { Tooltip, type TooltipProps } from "./Tooltip.tsx";
+export { TreeView, type TreeViewProps } from "./TreeView.tsx";
 export type { IconName, IconSize, TextTone, TextVariant } from "@acme/ui-core";
 // keep-sorted end

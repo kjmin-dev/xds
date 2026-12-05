@@ -303,6 +303,9 @@ pub struct Colors {
     /// The outline that makes the thumb visible on the page and on the track.
     pub slider_thumb_border: Color,
     pub slider_disabled_fill: Color,
+    pub splitter_handle: Color,
+    pub splitter_background: Color,
+    pub splitter_focus: Color,
     /// Off. It holds 3:1 against the page, so the control is visible before it is on.
     pub switch_track: Color,
     pub switch_track_on: Color,
@@ -349,6 +352,12 @@ pub struct Colors {
     pub top_bar_action: Color,
     /// The round fill behind the back button.
     pub top_bar_action_background: Color,
+    pub tree_text: Color,
+    pub tree_background: Color,
+    pub tree_selected_text: Color,
+    pub tree_selected_background: Color,
+    pub tree_border: Color,
+    pub tree_disabled: Color,
 }
 
 /// Named references to every color token in [`Colors`].
@@ -564,6 +573,9 @@ pub enum ColorToken {
     SliderThumb,
     SliderThumbBorder,
     SliderDisabledFill,
+    SplitterHandle,
+    SplitterBackground,
+    SplitterFocus,
     SwitchTrack,
     SwitchTrackOn,
     SwitchThumb,
@@ -596,6 +608,12 @@ pub enum ColorToken {
     TopBarText,
     TopBarAction,
     TopBarActionBackground,
+    TreeText,
+    TreeBackground,
+    TreeSelectedText,
+    TreeSelectedBackground,
+    TreeBorder,
+    TreeDisabled,
 }
 
 impl Colors {
@@ -811,6 +829,9 @@ impl Colors {
             ColorToken::SliderThumb => self.slider_thumb,
             ColorToken::SliderThumbBorder => self.slider_thumb_border,
             ColorToken::SliderDisabledFill => self.slider_disabled_fill,
+            ColorToken::SplitterHandle => self.splitter_handle,
+            ColorToken::SplitterBackground => self.splitter_background,
+            ColorToken::SplitterFocus => self.splitter_focus,
             ColorToken::SwitchTrack => self.switch_track,
             ColorToken::SwitchTrackOn => self.switch_track_on,
             ColorToken::SwitchThumb => self.switch_thumb,
@@ -843,11 +864,17 @@ impl Colors {
             ColorToken::TopBarText => self.top_bar_text,
             ColorToken::TopBarAction => self.top_bar_action,
             ColorToken::TopBarActionBackground => self.top_bar_action_background,
+            ColorToken::TreeText => self.tree_text,
+            ColorToken::TreeBackground => self.tree_background,
+            ColorToken::TreeSelectedText => self.tree_selected_text,
+            ColorToken::TreeSelectedBackground => self.tree_selected_background,
+            ColorToken::TreeBorder => self.tree_border,
+            ColorToken::TreeDisabled => self.tree_disabled,
         }
     }
 
     /// Every color with its token name, in token order. For screens that list the colors.
-    pub const fn entries(&self) -> [(&'static str, Color); 241] {
+    pub const fn entries(&self) -> [(&'static str, Color); 250] {
         [
             ("scrim", self.scrim),
             ("background-base", self.background_base),
@@ -1058,6 +1085,9 @@ impl Colors {
             ("slider-thumb", self.slider_thumb),
             ("slider-thumb-border", self.slider_thumb_border),
             ("slider-disabled-fill", self.slider_disabled_fill),
+            ("splitter-handle", self.splitter_handle),
+            ("splitter-background", self.splitter_background),
+            ("splitter-focus", self.splitter_focus),
             ("switch-track", self.switch_track),
             ("switch-track-on", self.switch_track_on),
             ("switch-thumb", self.switch_thumb),
@@ -1090,6 +1120,12 @@ impl Colors {
             ("top-bar-text", self.top_bar_text),
             ("top-bar-action", self.top_bar_action),
             ("top-bar-action-background", self.top_bar_action_background),
+            ("tree-text", self.tree_text),
+            ("tree-background", self.tree_background),
+            ("tree-selected-text", self.tree_selected_text),
+            ("tree-selected-background", self.tree_selected_background),
+            ("tree-border", self.tree_border),
+            ("tree-disabled", self.tree_disabled),
         ]
     }
 }
@@ -1549,6 +1585,9 @@ pub const DEFAULT_THEME: Theme = Theme {
         slider_thumb: Color::rgba(255, 255, 255, 1.0),
         slider_thumb_border: Color::rgba(79, 70, 229, 1.0),
         slider_disabled_fill: Color::rgba(169, 169, 180, 1.0),
+        splitter_handle: Color::rgba(132, 132, 143, 1.0),
+        splitter_background: Color::rgba(245, 245, 247, 1.0),
+        splitter_focus: Color::rgba(79, 70, 229, 1.0),
         switch_track: Color::rgba(132, 132, 143, 1.0),
         switch_track_on: Color::rgba(79, 70, 229, 1.0),
         switch_thumb: Color::rgba(255, 255, 255, 1.0),
@@ -1581,6 +1620,12 @@ pub const DEFAULT_THEME: Theme = Theme {
         top_bar_text: Color::rgba(24, 24, 28, 1.0),
         top_bar_action: Color::rgba(79, 70, 229, 1.0),
         top_bar_action_background: Color::rgba(236, 236, 240, 1.0),
+        tree_text: Color::rgba(24, 24, 28, 1.0),
+        tree_background: Color::rgba(245, 245, 247, 1.0),
+        tree_selected_text: Color::rgba(24, 24, 28, 1.0),
+        tree_selected_background: Color::rgba(255, 255, 255, 1.0),
+        tree_border: Color::rgba(79, 70, 229, 1.0),
+        tree_disabled: Color::rgba(92, 92, 102, 1.0),
     },
     dark: Colors {
         scrim: Color::rgba(0, 0, 0, 0.5),
@@ -1792,6 +1837,9 @@ pub const DEFAULT_THEME: Theme = Theme {
         slider_thumb: Color::rgba(34, 34, 40, 1.0),
         slider_thumb_border: Color::rgba(165, 180, 252, 1.0),
         slider_disabled_fill: Color::rgba(92, 92, 102, 1.0),
+        splitter_handle: Color::rgba(132, 132, 143, 1.0),
+        splitter_background: Color::rgba(14, 14, 17, 1.0),
+        splitter_focus: Color::rgba(129, 140, 248, 1.0),
         switch_track: Color::rgba(132, 132, 143, 1.0),
         switch_track_on: Color::rgba(91, 94, 240, 1.0),
         switch_thumb: Color::rgba(255, 255, 255, 1.0),
@@ -1824,6 +1872,12 @@ pub const DEFAULT_THEME: Theme = Theme {
         top_bar_text: Color::rgba(245, 245, 247, 1.0),
         top_bar_action: Color::rgba(165, 180, 252, 1.0),
         top_bar_action_background: Color::rgba(44, 44, 51, 1.0),
+        tree_text: Color::rgba(245, 245, 247, 1.0),
+        tree_background: Color::rgba(14, 14, 17, 1.0),
+        tree_selected_text: Color::rgba(245, 245, 247, 1.0),
+        tree_selected_background: Color::rgba(24, 24, 28, 1.0),
+        tree_border: Color::rgba(129, 140, 248, 1.0),
+        tree_disabled: Color::rgba(169, 169, 180, 1.0),
     },
     pointer: Sizes {
         control_sm: 28.0,
@@ -2060,6 +2114,8 @@ pub const DEFAULT_MORE_CONTRAST: MoreContrast = MoreContrast {
         slider_fill: Color::rgba(67, 56, 202, 1.0),
         slider_thumb_border: Color::rgba(67, 56, 202, 1.0),
         slider_disabled_fill: Color::rgba(132, 132, 143, 1.0),
+        splitter_handle: Color::rgba(68, 68, 76, 1.0),
+        splitter_focus: Color::rgba(67, 56, 202, 1.0),
         switch_track: Color::rgba(68, 68, 76, 1.0),
         switch_track_on: Color::rgba(67, 56, 202, 1.0),
         switch_disabled_thumb: Color::rgba(132, 132, 143, 1.0),
@@ -2073,6 +2129,8 @@ pub const DEFAULT_MORE_CONTRAST: MoreContrast = MoreContrast {
         tabs_indicator: Color::rgba(67, 56, 202, 1.0),
         thumbnail_icon: Color::rgba(68, 68, 76, 1.0),
         top_bar_action: Color::rgba(67, 56, 202, 1.0),
+        tree_border: Color::rgba(67, 56, 202, 1.0),
+        tree_disabled: Color::rgba(68, 68, 76, 1.0),
         ..DEFAULT_THEME.light
     },
     dark: Colors {
@@ -2142,6 +2200,8 @@ pub const DEFAULT_MORE_CONTRAST: MoreContrast = MoreContrast {
         slider_fill: Color::rgba(199, 210, 254, 1.0),
         slider_thumb_border: Color::rgba(199, 210, 254, 1.0),
         slider_disabled_fill: Color::rgba(132, 132, 143, 1.0),
+        splitter_handle: Color::rgba(201, 201, 209, 1.0),
+        splitter_focus: Color::rgba(165, 180, 252, 1.0),
         switch_track: Color::rgba(132, 132, 143, 1.0),
         switch_track_on: Color::rgba(91, 94, 240, 1.0),
         switch_disabled_thumb: Color::rgba(132, 132, 143, 1.0),
@@ -2155,6 +2215,8 @@ pub const DEFAULT_MORE_CONTRAST: MoreContrast = MoreContrast {
         tabs_indicator: Color::rgba(91, 94, 240, 1.0),
         thumbnail_icon: Color::rgba(201, 201, 209, 1.0),
         top_bar_action: Color::rgba(199, 210, 254, 1.0),
+        tree_border: Color::rgba(165, 180, 252, 1.0),
+        tree_disabled: Color::rgba(226, 226, 232, 1.0),
         ..DEFAULT_THEME.dark
     },
 };

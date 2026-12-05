@@ -31,6 +31,7 @@ import { describeRadioGroup } from "./behavior/radio-group.ts";
 import { describeRootParts } from "./behavior/root-parts.ts";
 import { describeSelect } from "./behavior/select.ts";
 import { describeSlider } from "./behavior/slider.ts";
+import { describeSplitter } from "./behavior/splitter.ts";
 import { describeSteps } from "./behavior/steps.ts";
 import { describeSwitchAndCheckbox } from "./behavior/switch-and-checkbox.ts";
 import { describeTable } from "./behavior/table.ts";
@@ -40,6 +41,7 @@ import { describeToastQueue } from "./behavior/toast-queue.ts";
 import { describeToast } from "./behavior/toast.ts";
 import { describeToggleGroup } from "./behavior/toggle-group.ts";
 import { describeTooltip } from "./behavior/tooltip.ts";
+import { describeTreeView } from "./behavior/tree-view.ts";
 import { describeUncontrolled } from "./behavior/uncontrolled.ts";
 import type { Scenario } from "./scenarios.ts";
 
@@ -80,6 +82,7 @@ export function describeBehavior(mount: Mount) {
   describeRootParts(mount);
   describeSelect(mount);
   describeSlider(mount);
+  describeSplitter(mount);
   describeSteps(mount);
   describeSwitchAndCheckbox(mount);
   describeTable(mount);
@@ -89,6 +92,7 @@ export function describeBehavior(mount: Mount) {
   describeToastQueue(mount);
   describeToggleGroup(mount);
   describeTooltip(mount);
+  describeTreeView(mount);
   describeUncontrolled(mount);
   // keep-sorted end
 }

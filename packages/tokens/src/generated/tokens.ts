@@ -212,6 +212,9 @@ export const colors = {
     "sliderThumb": "#ffffff",
     "sliderThumbBorder": "#4f46e5",
     "sliderDisabledFill": "#a9a9b4",
+    "splitterHandle": "#84848f",
+    "splitterBackground": "#f5f5f7",
+    "splitterFocus": "#4f46e5",
     "switchTrack": "#84848f",
     "switchTrackOn": "#4f46e5",
     "switchThumb": "#ffffff",
@@ -243,7 +246,13 @@ export const colors = {
     "topBarBackground": "#f5f5f7",
     "topBarText": "#18181c",
     "topBarAction": "#4f46e5",
-    "topBarActionBackground": "#ececf0"
+    "topBarActionBackground": "#ececf0",
+    "treeText": "#18181c",
+    "treeBackground": "#f5f5f7",
+    "treeSelectedText": "#18181c",
+    "treeSelectedBackground": "#ffffff",
+    "treeBorder": "#4f46e5",
+    "treeDisabled": "#5c5c66"
   },
   "dark": {
     "scrim": "rgba(0, 0, 0, 0.5)",
@@ -455,6 +464,9 @@ export const colors = {
     "sliderThumb": "#222228",
     "sliderThumbBorder": "#a5b4fc",
     "sliderDisabledFill": "#5c5c66",
+    "splitterHandle": "#84848f",
+    "splitterBackground": "#0e0e11",
+    "splitterFocus": "#818cf8",
     "switchTrack": "#84848f",
     "switchTrackOn": "#5b5ef0",
     "switchThumb": "#ffffff",
@@ -486,7 +498,13 @@ export const colors = {
     "topBarBackground": "#0e0e11",
     "topBarText": "#f5f5f7",
     "topBarAction": "#a5b4fc",
-    "topBarActionBackground": "#2c2c33"
+    "topBarActionBackground": "#2c2c33",
+    "treeText": "#f5f5f7",
+    "treeBackground": "#0e0e11",
+    "treeSelectedText": "#f5f5f7",
+    "treeSelectedBackground": "#18181c",
+    "treeBorder": "#818cf8",
+    "treeDisabled": "#a9a9b4"
   },
   "more": {
     "light": {
@@ -556,6 +574,8 @@ export const colors = {
       "sliderFill": "#4338ca",
       "sliderThumbBorder": "#4338ca",
       "sliderDisabledFill": "#84848f",
+      "splitterHandle": "#44444c",
+      "splitterFocus": "#4338ca",
       "switchTrack": "#44444c",
       "switchTrackOn": "#4338ca",
       "switchDisabledThumb": "#84848f",
@@ -568,7 +588,9 @@ export const colors = {
       "tabsText": "#44444c",
       "tabsIndicator": "#4338ca",
       "thumbnailIcon": "#44444c",
-      "topBarAction": "#4338ca"
+      "topBarAction": "#4338ca",
+      "treeBorder": "#4338ca",
+      "treeDisabled": "#44444c"
     },
     "dark": {
       "textSecondary": "#e2e2e8",
@@ -637,6 +659,8 @@ export const colors = {
       "sliderFill": "#c7d2fe",
       "sliderThumbBorder": "#c7d2fe",
       "sliderDisabledFill": "#84848f",
+      "splitterHandle": "#c9c9d1",
+      "splitterFocus": "#a5b4fc",
       "switchTrack": "#84848f",
       "switchTrackOn": "#5b5ef0",
       "switchDisabledThumb": "#84848f",
@@ -649,7 +673,9 @@ export const colors = {
       "tabsText": "#e2e2e8",
       "tabsIndicator": "#5b5ef0",
       "thumbnailIcon": "#c9c9d1",
-      "topBarAction": "#c7d2fe"
+      "topBarAction": "#c7d2fe",
+      "treeBorder": "#a5b4fc",
+      "treeDisabled": "#e2e2e8"
     }
   }
 } as const;

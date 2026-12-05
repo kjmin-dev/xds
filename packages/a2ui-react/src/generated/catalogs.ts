@@ -12,6 +12,8 @@ export type CatalogDocument = Record<string, unknown> & {
  */
 export type ChildList = readonly (string | { id: string; basePath: string })[];
 
+export type CatalogTreeNode = { id: string; label: string; icon?: CatalogIcon; disabled?: boolean; children?: readonly CatalogTreeNode[] };
+
 /** The icons the catalogs name. */
 export type CatalogIcon = "arrow-down" | "arrow-left" | "arrow-right" | "arrow-up" | "arrow-up-down" | "ban" | "bell" | "bell-off" | "bell-ring" | "bookmark" | "bug" | "calendar" | "camera" | "captions" | "cast" | "chart-column" | "check" | "check-check" | "chevron-down" | "chevron-first" | "chevron-last" | "chevron-left" | "chevron-right" | "chevron-up" | "chevrons-up-down" | "circle-alert" | "circle-check" | "circle-help" | "circle-minus" | "circle-plus" | "circle-user" | "circle-x" | "clapperboard" | "clock" | "cloud-upload" | "compass" | "copy" | "credit-card" | "download" | "ellipsis" | "ellipsis-vertical" | "external-link" | "eye" | "eye-off" | "fast-forward" | "file-text" | "flag" | "folder" | "gamepad-2" | "globe" | "graduation-cap" | "grip-vertical" | "heart" | "heart-off" | "history" | "house" | "image" | "info" | "keyboard" | "laptop" | "layout-grid" | "lightbulb" | "link" | "list" | "list-filter" | "list-plus" | "list-video" | "list-x" | "lock" | "lock-open" | "log-out" | "mail" | "map-pin" | "maximize" | "megaphone" | "menu" | "message-square" | "mic" | "minus" | "music" | "newspaper" | "palette" | "paperclip" | "pause" | "pencil" | "phone" | "picture-in-picture-2" | "pin" | "play" | "plus" | "podcast" | "printer" | "qr-code" | "radio" | "repeat" | "repeat-1" | "rewind" | "rotate-ccw" | "rotate-cw" | "scissors" | "search" | "send" | "settings" | "share-2" | "shield" | "shirt" | "shopping-bag" | "shopping-cart" | "shuffle" | "skip-back" | "skip-forward" | "sliders-horizontal" | "smartphone" | "smile" | "sparkles" | "square" | "square-check" | "star" | "star-half" | "star-off" | "sun-moon" | "tag" | "thumbs-down" | "thumbs-up" | "timer" | "trash" | "trending-up" | "triangle-alert" | "trophy" | "tv" | "undo-2" | "upload" | "user" | "user-check" | "user-plus" | "user-x" | "users" | "video" | "volume" | "volume-1" | "volume-2" | "volume-x" | "x";
 
@@ -2561,7 +2563,7 @@ export const POINTER_CATALOG: CatalogDocument = {
   "title": "xds for a pointer",
   "description": "The xds components that only clients with a mouse or a trackpad have: the web and the desktop.",
   "catalogId": "https://xds.studiocyf.app/a2ui/v1/pointer.json",
-  "instructions": "These are the xds components that only clients with a pointer have, beside those of the xds catalog. The app draws them in its own theme, in light and dark mode, so a component takes no colors, fonts or sizes: choose among its variants, sizes and tones instead.\n\nLay them out with Row, Column and List from A2UI's basic catalog, which has no xds counterpart. A surface mixes catalogs: create it with the xds catalog (https://xds.studiocyf.app/a2ui/v1/catalog.json) as its default, give Row, Column and List `\"@catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`, and give a function call, such as `required` in a check or `formatString`, `\"catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`. Give each component of this catalog `\"@catalogId\": \"https://xds.studiocyf.app/a2ui/v1/pointer.json\"`. Leave out a component's options to take the app's defaults.\n\nA component that a person changes (a field, a switch, a select) reads its value from a path in the data model and writes it back there: bind `value`, or `checked`, `selected`, `open` or `expanded`, with `{\"@path\": ...}`. An action, such as a Button's `onPress`, sends an event to the agent; put the paths it needs in the event's `context`. A field shows the message of a failing check in `@checks` as its error, and a Button with checks is disabled while one fails.\n\n## Accessibility\n\n- Drawer: A modal dialog. Focus enters the panel, stays inside and returns to the opener. Escape dismisses the innermost overlay first. Escape, scrim and the labelled close action are disabled when dismissible is false.\n- HoverCard: Remains open while the pointer or focus is in its content. Escape dismisses it.\n- Kbd: Readable key names, marked as keyboard input on the web.\n- Tooltip: Describes the control; it is not the control's name, which the control still needs.",
+  "instructions": "These are the xds components that only clients with a pointer have, beside those of the xds catalog. The app draws them in its own theme, in light and dark mode, so a component takes no colors, fonts or sizes: choose among its variants, sizes and tones instead.\n\nLay them out with Row, Column and List from A2UI's basic catalog, which has no xds counterpart. A surface mixes catalogs: create it with the xds catalog (https://xds.studiocyf.app/a2ui/v1/catalog.json) as its default, give Row, Column and List `\"@catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`, and give a function call, such as `required` in a check or `formatString`, `\"catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`. Give each component of this catalog `\"@catalogId\": \"https://xds.studiocyf.app/a2ui/v1/pointer.json\"`. Leave out a component's options to take the app's defaults.\n\nA component that a person changes (a field, a switch, a select) reads its value from a path in the data model and writes it back there: bind `value`, or `checked`, `selected`, `open` or `expanded`, with `{\"@path\": ...}`. An action, such as a Button's `onPress`, sends an event to the agent; put the paths it needs in the event's `context`. A field shows the message of a failing check in `@checks` as its error, and a Button with checks is disabled while one fails.\n\n## Accessibility\n\n- Drawer: A modal dialog. Focus enters the panel, stays inside and returns to the opener. Escape dismisses the innermost overlay first. Escape, scrim and the labelled close action are disabled when dismissible is false.\n- HoverCard: Remains open while the pointer or focus is in its content. Escape dismisses it.\n- Kbd: Readable key names, marked as keyboard input on the web.\n- Tooltip: Describes the control; it is not the control's name, which the control still needs.\n- TreeView: Tree items expose their depth, expansion and selection. Arrow keys move through the hierarchy, Home and End jump to the ends, and typing finds a label.",
   "components": {
     "Drawer": {
       "type": "object",
@@ -2695,6 +2697,38 @@ export const POINTER_CATALOG: CatalogDocument = {
         "children"
       ],
       "description": "Names a control when the pointer rests on it or the keyboard focuses it. Pointer clients only: there is no hover on a touch screen."
+    },
+    "TreeView": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "TreeView"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TreeNode"
+          }
+        },
+        "expanded": {
+          "$ref": "common_types.json#/$defs/DynamicStringList"
+        },
+        "selected": {
+          "$ref": "common_types.json#/$defs/DynamicStringList"
+        },
+        "multiple": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "nodes"
+      ],
+      "description": "A navigable hierarchy of selectable items."
     }
   },
   "$defs": {
@@ -2711,6 +2745,9 @@ export const POINTER_CATALOG: CatalogDocument = {
         },
         {
           "$ref": "#/components/Tooltip"
+        },
+        {
+          "$ref": "#/components/TreeView"
         }
       ],
       "discriminator": {
@@ -2719,6 +2756,183 @@ export const POINTER_CATALOG: CatalogDocument = {
     },
     "anyFunction": {
       "not": {}
+    },
+    "IconName": {
+      "type": "string",
+      "enum": [
+        "arrow-down",
+        "arrow-left",
+        "arrow-right",
+        "arrow-up",
+        "arrow-up-down",
+        "ban",
+        "bell",
+        "bell-off",
+        "bell-ring",
+        "bookmark",
+        "bug",
+        "calendar",
+        "camera",
+        "captions",
+        "cast",
+        "chart-column",
+        "check",
+        "check-check",
+        "chevron-down",
+        "chevron-first",
+        "chevron-last",
+        "chevron-left",
+        "chevron-right",
+        "chevron-up",
+        "chevrons-up-down",
+        "circle-alert",
+        "circle-check",
+        "circle-help",
+        "circle-minus",
+        "circle-plus",
+        "circle-user",
+        "circle-x",
+        "clapperboard",
+        "clock",
+        "cloud-upload",
+        "compass",
+        "copy",
+        "credit-card",
+        "download",
+        "ellipsis",
+        "ellipsis-vertical",
+        "external-link",
+        "eye",
+        "eye-off",
+        "fast-forward",
+        "file-text",
+        "flag",
+        "folder",
+        "gamepad-2",
+        "globe",
+        "graduation-cap",
+        "grip-vertical",
+        "heart",
+        "heart-off",
+        "history",
+        "house",
+        "image",
+        "info",
+        "keyboard",
+        "laptop",
+        "layout-grid",
+        "lightbulb",
+        "link",
+        "list",
+        "list-filter",
+        "list-plus",
+        "list-video",
+        "list-x",
+        "lock",
+        "lock-open",
+        "log-out",
+        "mail",
+        "map-pin",
+        "maximize",
+        "megaphone",
+        "menu",
+        "message-square",
+        "mic",
+        "minus",
+        "music",
+        "newspaper",
+        "palette",
+        "paperclip",
+        "pause",
+        "pencil",
+        "phone",
+        "picture-in-picture-2",
+        "pin",
+        "play",
+        "plus",
+        "podcast",
+        "printer",
+        "qr-code",
+        "radio",
+        "repeat",
+        "repeat-1",
+        "rewind",
+        "rotate-ccw",
+        "rotate-cw",
+        "scissors",
+        "search",
+        "send",
+        "settings",
+        "share-2",
+        "shield",
+        "shirt",
+        "shopping-bag",
+        "shopping-cart",
+        "shuffle",
+        "skip-back",
+        "skip-forward",
+        "sliders-horizontal",
+        "smartphone",
+        "smile",
+        "sparkles",
+        "square",
+        "square-check",
+        "star",
+        "star-half",
+        "star-off",
+        "sun-moon",
+        "tag",
+        "thumbs-down",
+        "thumbs-up",
+        "timer",
+        "trash",
+        "trending-up",
+        "triangle-alert",
+        "trophy",
+        "tv",
+        "undo-2",
+        "upload",
+        "user",
+        "user-check",
+        "user-plus",
+        "user-x",
+        "users",
+        "video",
+        "volume",
+        "volume-1",
+        "volume-2",
+        "volume-x",
+        "x"
+      ],
+      "description": "The name of an icon of the design system."
+    },
+    "TreeNode": {
+      "type": "object",
+      "required": [
+        "id",
+        "label"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "icon": {
+          "$ref": "#/$defs/IconName"
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TreeNode"
+          }
+        }
+      },
+      "additionalProperties": false
     }
   }
 };
@@ -3306,6 +3520,15 @@ export type ResolvedProps = {
     placement?: "top" | "bottom";
     children?: string;
   };
+  TreeView: {
+    label?: string;
+    nodes?: readonly CatalogTreeNode[];
+    expanded?: string[];
+    selected?: string[];
+    multiple?: boolean;
+    setExpanded: (value: string[]) => void;
+    setSelected: (value: string[]) => void;
+  };
   BottomSheet: {
     title?: string;
     content?: ChildList;
@@ -3316,5 +3539,5 @@ export type ResolvedProps = {
 };
 
 export type CoreComponent = "Accordion" | "Avatar" | "AvatarStack" | "Badge" | "Banner" | "Button" | "Card" | "Checkbox" | "CheckboxGroup" | "Chip" | "ChipBar" | "Combobox" | "CountBadge" | "DatePicker" | "DateRangePicker" | "Dialog" | "Divider" | "EmptyState" | "Icon" | "IconButton" | "Link" | "ListRow" | "MediaCard" | "Menu" | "NumberField" | "Pagination" | "PinInput" | "Popover" | "ProgressBar" | "ProgressRing" | "RadioGroup" | "SearchField" | "SectionHeader" | "SegmentedControl" | "Select" | "Slider" | "Spinner" | "Steps" | "Switch" | "Table" | "Tabs" | "Text" | "TextField" | "Thumbnail" | "TimePicker" | "ToggleGroup";
-export type PointerComponent = "Drawer" | "HoverCard" | "Kbd" | "Tooltip";
+export type PointerComponent = "Drawer" | "HoverCard" | "Kbd" | "Tooltip" | "TreeView";
 export type TouchComponent = "BottomSheet";

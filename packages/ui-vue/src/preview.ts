@@ -83,6 +83,7 @@ import {
   Skeleton,
   Slider,
   Spinner,
+  Splitter,
   Steps,
   Switch,
   Table,
@@ -95,6 +96,7 @@ import {
   ToastQueue,
   ToggleGroup,
   Tooltip,
+  TreeView,
   // keep-sorted end
 } from "./index.ts";
 
@@ -210,6 +212,7 @@ const COMPONENTS = {
   Skeleton,
   Slider,
   Spinner,
+  Splitter,
   Steps,
   Switch,
   Table,
@@ -222,6 +225,7 @@ const COMPONENTS = {
   ToastQueue,
   ToggleGroup,
   Tooltip,
+  TreeView,
   // keep-sorted end
 };
 

@@ -69,6 +69,7 @@ type PropType =
   | "date"
   | "time"
   | "dateRange"
+  | "treeNodes"
   | "numberRange"
   | "icon"
   | "key"
@@ -126,6 +127,7 @@ const TYPES = new Set<PropType>([
   "date",
   "time",
   "dateRange",
+  "treeNodes",
   "numberRange",
   "icon",
   "key",
@@ -275,6 +277,10 @@ function propSchema(prop: Prop, defs: Set<string>): Schema {
         ...(description ? { description } : {}),
       };
     }
+    case "treeNodes":
+      defs.add("TreeNode");
+      defs.add("IconName");
+      return { type: "array", items: { $ref: "#/$defs/TreeNode" } };
     case "list":
       return {
         type: "array",
@@ -391,6 +397,20 @@ function document(name: CatalogName, components: Component[], icons: string[]) {
       description: "The name of an icon of the design system.",
     };
   }
+  if (defs.has("TreeNode")) {
+    $defs.TreeNode = {
+      type: "object",
+      required: ["id", "label"],
+      properties: {
+        id: { type: "string" },
+        label: { type: "string" },
+        icon: { $ref: "#/$defs/IconName" },
+        disabled: { type: "boolean" },
+        children: { type: "array", items: { $ref: "#/$defs/TreeNode" } },
+      },
+      additionalProperties: false,
+    };
+  }
   if (defs.has("DateRange")) {
     $defs.DateRange = {
       type: "object",
@@ -454,6 +474,8 @@ function resolved(prop: Prop, icon: string): string {
       return "string";
     case "children":
       return "ChildList";
+    case "treeNodes":
+      return "readonly CatalogTreeNode[]";
     case "action":
       return "() => Promise<void>";
     case "enum":
@@ -497,6 +519,8 @@ function typeScript(
     " * model it reads from when the list is a template over a list there.",
     " */",
     "export type ChildList = readonly (string | { id: string; basePath: string })[];",
+    "",
+    "export type CatalogTreeNode = { id: string; label: string; icon?: CatalogIcon; disabled?: boolean; children?: readonly CatalogTreeNode[] };",
     "",
     `/** The icons the catalogs name. */`,
     `export type CatalogIcon = ${icons.map((icon) => JSON.stringify(icon)).join(" | ")};`,

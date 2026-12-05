@@ -100,6 +100,10 @@ fun main(args: Array<String>) {
  */
 private fun captures(directory: File) {
     val screens = listOf(
+        Triple("checkbox-group", "checkbox-group", null),
+        Triple("number-field", "number-field", null),
+        Triple("pin-input", "pin-input", null),
+        Triple("steps", "steps", null),
         Triple("navigation", "navigation", null),
         Triple("sheet", "navigation", PreviewOverlay.Sheet),
         Triple("datepicker", "controls", PreviewOverlay.DatePicker),

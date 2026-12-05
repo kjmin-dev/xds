@@ -1,0 +1,155 @@
+import 'package:acme_ui/src/components.dart' as ui;
+import 'package:acme_ui/tokens.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Widget screen(Widget child) => WidgetsApp(
+  color: defaultTheme.light.backgroundBase,
+  pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+    settings: settings,
+    pageBuilder: (context, first, second) => builder(context),
+  ),
+  home: ui.AcmeTheme(
+    input: Input.touch,
+    child: Align(
+      alignment: Alignment.topLeft,
+      child: SizedBox(width: 340, child: child),
+    ),
+  ),
+);
+void main() {
+  testWidgets(
+    'checkbox group reports stable order and disables individual choices',
+    (tester) async {
+      var values = <String>[];
+      await tester.pumpWidget(
+        screen(
+          StatefulBuilder(
+            builder: (_, setState) => ui.CheckboxGroup(
+              label: 'Channels',
+              options: const [
+                ui.ChoiceOption('a', 'Alpha'),
+                ui.ChoiceOption('b', 'Beta'),
+                ui.ChoiceOption('c', 'Locked', disabled: true),
+              ],
+              values: values,
+              onChanged: (next) => setState(() => values = next),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Beta'));
+      await tester.pump();
+      await tester.tap(find.text('Alpha'));
+      await tester.pump();
+      expect(values, ['a', 'b']);
+      await tester.tap(find.text('Locked'));
+      await tester.pump();
+      expect(values, ['a', 'b']);
+    },
+  );
+  testWidgets('number input is localized, nullable and clamps at commit', (
+    tester,
+  ) async {
+    double? value = 1.5;
+    double? committed;
+    await tester.pumpWidget(
+      screen(
+        StatefulBuilder(
+          builder: (_, setState) => ui.NumberField(
+            label: 'Quantity',
+            value: value,
+            onChanged: (next) => setState(() => value = next),
+            onCommit: (next) => committed = next,
+            min: 0,
+            max: 3,
+            step: .1,
+            locale: 'de-DE',
+          ),
+        ),
+      ),
+    );
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+      '1,5',
+    );
+    await tester.enterText(find.byType(EditableText), '8');
+    await tester.pump();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(value, 3);
+    expect(committed, 3);
+    await tester.enterText(find.byType(EditableText), '');
+    await tester.pump();
+    expect(value, isNull);
+  });
+  testWidgets('a controlled number owner can reject a change', (tester) async {
+    await tester.pumpWidget(
+      screen(ui.NumberField(label: 'Fixed', value: 2, onChanged: (_) {})),
+    );
+    await tester.enterText(find.byType(EditableText), '7');
+    await tester.pump();
+    await tester.pump();
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+      '2',
+    );
+  });
+  testWidgets('code paste preserves zeroes and completes once per edit', (
+    tester,
+  ) async {
+    var code = '';
+    var completed = 0;
+    await tester.pumpWidget(
+      screen(
+        StatefulBuilder(
+          builder: (_, setState) => ui.PinInput(
+            label: 'Code',
+            value: code,
+            onChanged: (next) => setState(() => code = next),
+            length: 4,
+            onComplete: (_) => completed++,
+          ),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(EditableText), '0a123');
+    await tester.pump();
+    expect(code, '0123');
+    expect(completed, 1);
+    await tester.pump();
+    expect(completed, 1);
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).autofillHints,
+      contains(AutofillHints.oneTimeCode),
+    );
+  });
+  testWidgets(
+    'steps expose completion and keep disabled destinations inactive',
+    (tester) async {
+      String? requested;
+      await tester.pumpWidget(
+        screen(
+          ui.Steps(
+            label: 'Flow',
+            steps: const [
+              ui.StepItem(value: 'a', label: 'Account', completed: true),
+              ui.StepItem(value: 'b', label: 'Delivery'),
+              ui.StepItem(value: 'c', label: 'Locked', disabled: true),
+            ],
+            value: 'a',
+            onChanged: (next) => requested = next,
+          ),
+        ),
+      );
+      expect(find.text('Completed'), findsOneWidget);
+      await tester.tap(find.text('Delivery'));
+      await tester.pump();
+      expect(requested, 'b');
+      await tester.tap(find.text('Locked'));
+      await tester.pump();
+      expect(requested, 'b');
+    },
+  );
+}

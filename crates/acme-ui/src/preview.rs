@@ -41,21 +41,26 @@ mod badges;
 mod banners;
 mod buttons;
 mod card;
+mod checkbox_group;
 mod chips;
 mod colors;
 mod controls;
 mod dialog;
+mod drawer;
 mod empty_state;
 mod icons;
 mod list;
 mod media;
 mod menu;
 mod navigation;
+mod number_field;
 mod pictures;
+mod pin_input;
 mod selection;
 mod sidebar;
 mod skeleton;
 mod space;
+mod steps;
 mod tabs;
 mod text_fields;
 mod toast;
@@ -71,18 +76,20 @@ pub enum PreviewOverlay {
     DatePicker,
     DateRange,
     Dialog,
+    Drawer,
     Toast,
     Tooltip,
 }
 
 impl PreviewOverlay {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Menu,
         Self::Popover,
         Self::Select,
         Self::DatePicker,
         Self::DateRange,
         Self::Dialog,
+        Self::Drawer,
         Self::Toast,
         Self::Tooltip,
     ];
@@ -96,6 +103,7 @@ impl PreviewOverlay {
             Self::DatePicker => "datepicker",
             Self::DateRange => "daterange",
             Self::Dialog => "dialog",
+            Self::Drawer => "drawer",
             Self::Toast => "toast",
             Self::Tooltip => "tooltip",
         }
@@ -126,15 +134,20 @@ pub struct DesignPreview {
     banners: banners::State,
     buttons: buttons::State,
     card: card::State,
+    checkbox_group: checkbox_group::State,
     chips: chips::State,
     controls: controls::State,
     dialog: dialog::State,
+    drawer: drawer::State,
     list: list::State,
     media: media::State,
     menu: menu::State,
     navigation: navigation::State,
+    number_field: number_field::State,
+    pin_input: pin_input::State,
     selection: selection::State,
     sidebar: sidebar::State,
+    steps: steps::State,
     tabs: tabs::State,
     text_fields: text_fields::State,
     toast: toast::State,
@@ -164,15 +177,20 @@ impl DesignPreview {
             banners: banners::State::default(),
             buttons: buttons::State::default(),
             card: card::State::default(),
+            checkbox_group: checkbox_group::State::default(),
             chips: chips::State::default(),
             controls: controls::State::default(),
             dialog: dialog::State::new(window, cx),
+            drawer: drawer::State::default(),
             list: list::State::default(),
             media: media::State::default(),
             menu: menu::State::default(),
             navigation: navigation::State::default(),
+            number_field: number_field::State::default(),
+            pin_input: pin_input::State::default(),
             selection: selection::State::default(),
             sidebar: sidebar::State::default(),
+            steps: steps::State::default(),
             tabs: tabs::State::default(),
             text_fields: text_fields::State::new(window, cx),
             toast: toast::State::default(),
@@ -247,6 +265,7 @@ impl DesignPreview {
         let mut preview = Self::new(window, cx);
         preview.start_at = (offset > 0.0).then_some(offset);
         preview.overlay = overlay;
+        preview.drawer.open = overlay == Some(PreviewOverlay::Drawer);
         preview.dialog.confirming = overlay == Some(PreviewOverlay::Dialog);
         preview.menu.sharing = overlay == Some(PreviewOverlay::Popover);
         preview.toast.open = overlay == Some(PreviewOverlay::Toast);
@@ -413,6 +432,11 @@ impl Render for DesignPreview {
             .child(buttons::render(this, look, cx))
             .child(text_fields::render(this, look, cx))
             .child(controls::render(this, look, cx))
+            .child(checkbox_group::render(this, look, cx))
+            .child(number_field::render(this, look, cx))
+            .child(pin_input::render(this, look, cx))
+            .child(steps::render(this, look, cx))
+            .child(drawer::render(this, look, cx))
             .child(selection::render(this, look, cx))
             .child(chips::render(this, look, cx))
             .child(tabs::render(this, look, cx))

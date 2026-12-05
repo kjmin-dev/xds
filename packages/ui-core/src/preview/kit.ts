@@ -14,15 +14,18 @@ export type DesignState = {
   archived: number;
   asking: boolean;
   bio: string;
+  checkboxValues: readonly string[];
   chosen: string;
   city: string | undefined;
   confirming: boolean;
   copyName: string;
   country: string | undefined;
+  currentStep: string | null;
   deleted: boolean;
   delivery: string;
   density: string;
   dismissed: boolean;
+  drawerOpen: boolean;
   dueDate: string;
   email: string;
   fileSort: TableSort;
@@ -35,9 +38,11 @@ export type DesignState = {
   notes: string;
   // Also the switch in the List section: the same setting.
   notifications: boolean;
+  numberValue: number | null;
   opened: string;
   page: string;
   picked: boolean;
+  pinCode: string;
   pinned: boolean;
   place: string;
   plan: string;

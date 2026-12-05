@@ -1,0 +1,136 @@
+package acme.ui
+
+import acme.tokens.IconName
+import acme.tokens.Radius
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+
+@Composable
+fun NumberField(
+    label: String,
+    value: Double?,
+    onValueChange: (Double?) -> Unit,
+    modifier: Modifier = Modifier,
+    onCommit: ((Double?) -> Unit)? = null,
+    min: Double? = null,
+    max: Double? = null,
+    step: Double = 1.0,
+    locale: String = "en-US",
+    description: String? = null,
+    error: String? = null,
+    enabled: Boolean = true,
+    incrementLabel: String? = null,
+    decrementLabel: String? = null,
+) {
+    require(
+        (value == null || value.isFinite()) &&
+            step.isFinite() &&
+            step > 0 &&
+            (min == null || min.isFinite()) &&
+            (max == null || max.isFinite()) &&
+            (min == null || max == null || min <= max)
+    )
+    var draft by
+        remember(value, locale) {
+            mutableStateOf(value?.let { formatFieldNumber(it, locale) } ?: "")
+        }
+    var source by remember { mutableStateOf(value) }
+    if (source != value) {
+        source = value
+        draft = value?.let { formatFieldNumber(it, locale) } ?: ""
+    }
+    var focused by remember { mutableStateOf(false) }
+    val labels = LocalLabels.current
+    var committed by remember { mutableStateOf(value) }
+    val notifyCommit: (Double?) -> Unit = { next ->
+        if (next != committed) {
+            committed = next
+            onCommit?.invoke(next)
+        }
+    }
+    val commit = {
+        val parsed = if (draft.isBlank()) null else parseFieldNumber(draft, locale) ?: value
+        val next =
+            parsed?.coerceIn(min ?: Double.NEGATIVE_INFINITY, max ?: Double.POSITIVE_INFINITY)
+        draft = next?.let { formatFieldNumber(it, locale) } ?: ""
+        source = next
+        if (next != value) onValueChange(next)
+        notifyCommit(next)
+        Unit
+    }
+    val move: (Int) -> Unit = { direction ->
+        val next = stepFieldNumber(value, direction, step, min, max)
+        draft = formatFieldNumber(next, locale)
+        source = next
+        if (next != value) onValueChange(next)
+        notifyCommit(next)
+    }
+    FieldFrame(
+        label,
+        draft,
+        { text ->
+            draft = text
+            if (text.isBlank()) {
+                source = null
+                onValueChange(null)
+            } else
+                parseFieldNumber(text, locale)?.let {
+                    source = it
+                    if (it != value) onValueChange(it)
+                }
+        },
+        modifier,
+        labelShown = true,
+        shape = RoundedCornerShape(Radius.md),
+        description = description,
+        error = error,
+        placeholder = null,
+        enabled = enabled,
+        secure = false,
+        keyboardOptions =
+            KeyboardOptions(
+                // Decimal keyboards do not consistently offer a minus key across platforms.
+                keyboardType =
+                    if (min == null || min < 0) KeyboardType.Ascii else KeyboardType.Decimal,
+                imeAction = ImeAction.Done,
+            ),
+        onSubmit = commit,
+        leading = {
+            IconButton(
+                IconName.Minus,
+                decrementLabel ?: labels.decrement,
+                { move(-1) },
+                variant = ButtonVariant.Ghost,
+                size = ControlSize.Md,
+                enabled = enabled && (value == null || min == null || value > min),
+            )
+        },
+        trailing = {
+            IconButton(
+                IconName.Plus,
+                incrementLabel ?: labels.increment,
+                { move(1) },
+                variant = ButtonVariant.Ghost,
+                size = ControlSize.Md,
+                enabled = enabled && (value == null || max == null || value < max),
+            )
+        },
+        multiline = false,
+        rows = 1,
+        maxLength = null,
+        inputModifier =
+            Modifier.onFocusChanged {
+                if (focused && !it.isFocused) commit()
+                focused = it.isFocused
+            },
+    )
+}

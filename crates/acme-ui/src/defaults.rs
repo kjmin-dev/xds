@@ -18,6 +18,7 @@ use crate::IconSize;
 use crate::MediaCardLayout;
 use crate::SkeletonShape;
 use crate::SpinnerSize;
+use crate::StepsLayout;
 use crate::TextTone;
 use crate::TextVariant;
 use crate::ThumbnailRatio;
@@ -116,6 +117,11 @@ pub struct MediaCardDefaults {
     pub layout: Option<MediaCardLayout>,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct StepsDefaults {
+    pub layout: Option<StepsLayout>,
+}
+
 /// The defaults of a [`Skeleton`](crate::Skeleton).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct SkeletonDefaults {
@@ -166,6 +172,7 @@ pub struct Defaults {
     pub icon: IconDefaults,
     pub icon_button: IconButtonDefaults,
     pub media_card: MediaCardDefaults,
+    pub steps: StepsDefaults,
     pub skeleton: SkeletonDefaults,
     pub spinner: SpinnerDefaults,
     pub text: TextDefaults,
@@ -193,7 +200,7 @@ mod tests {
     use super::{
         AvatarDefaults, AvatarStackDefaults, BadgeDefaults, BannerDefaults, ButtonDefaults,
         Defaults, IconButtonDefaults, IconDefaults, MediaCardDefaults, SkeletonDefaults,
-        SpinnerDefaults, TextDefaults, ThumbnailDefaults,
+        SpinnerDefaults, StepsDefaults, TextDefaults, ThumbnailDefaults,
     };
 
     /// An option whose values the contract lists one by one, short of `surface`, which only the
@@ -222,6 +229,7 @@ mod tests {
                     size: _,
                 },
             media_card: MediaCardDefaults { layout: _ },
+            steps: StepsDefaults { layout: _ },
             skeleton: SkeletonDefaults { shape: _ },
             spinner: SpinnerDefaults { size: _ },
             text: TextDefaults {
@@ -241,6 +249,7 @@ mod tests {
             ("MediaCard", vec!["layout"]),
             ("Skeleton", vec!["shape"]),
             ("Spinner", vec!["size"]),
+            ("Steps", vec!["layout"]),
             ("Text", vec!["tone", "variant"]),
             ("Thumbnail", vec!["ratio"]),
         ])

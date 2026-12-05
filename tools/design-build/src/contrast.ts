@@ -180,6 +180,14 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ...on("checkbox.background-checked", SURFACES, PART),
     ...on("checkbox.mark", ["checkbox.background-checked"], PART),
   ],
+  "checkbox-group": [
+    ...on("checkbox.border", SURFACES, PART),
+    ...on("checkbox.background-checked", SURFACES, PART),
+    ...on("checkbox.mark", ["checkbox.background-checked"], PART),
+    ...["text.primary", "text.secondary", "status.danger"].flatMap((text) =>
+      on(text, SURFACES, TEXT),
+    ),
+  ],
   chip: [
     ...on(
       "chip.text",
@@ -255,6 +263,17 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     // A dialog's actions are buttons on its surface; the ghost one has no fill of its own.
     ...on("button.ghost.text", ["dialog.background"], TEXT),
     ...on("field.border", ["dialog.background"], PART),
+  ],
+  drawer: [
+    ...[
+      "dialog.title",
+      "dialog.text",
+      "text.primary",
+      "text.secondary",
+      "button.ghost.text",
+    ].flatMap((text) => on(text, ["dialog.background"], TEXT)),
+    ...on("field.border", ["dialog.background"], PART),
+    ...on("border.focus", ["dialog.background"], PART),
   ],
   "empty-state": [...on("empty-state.icon", SURFACES, PART)],
   field: [
@@ -332,6 +351,20 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ...on("menu.danger-text", ["sheet.background"], TEXT),
     ...on("menu.icon", ["sheet.background"], PART),
   ],
+  "number-field": [
+    ...on("field.text", ["field.background", "button.ghost.background-hover"], TEXT),
+    ...on(
+      "button.ghost.text",
+      ["field.background", "button.ghost.background-hover", "button.ghost.background-pressed"],
+      TEXT,
+    ),
+    ...["field.border", "field.border-focus", "field.border-invalid"].flatMap((border) =>
+      on(border, ["field.background", ...SURFACES], PART),
+    ),
+    ...["text.primary", "text.secondary", "status.danger"].flatMap((text) =>
+      on(text, SURFACES, TEXT),
+    ),
+  ],
   pagination: [
     ...on(
       "pagination.text",
@@ -341,6 +374,15 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ...on("pagination.text-current", ["pagination.background-current"], TEXT),
     ...on("pagination.border-current", ["pagination.background-current", ...SURFACES], PART),
     ...on("pagination.gap", SURFACES, TEXT),
+  ],
+  "pin-input": [
+    ...on("field.text", ["field.background"], TEXT),
+    ...["field.border", "field.border-focus", "field.border-invalid"].flatMap((border) =>
+      on(border, ["field.background", ...SURFACES], PART),
+    ),
+    ...["text.primary", "text.secondary", "status.danger"].flatMap((text) =>
+      on(text, SURFACES, TEXT),
+    ),
   ],
   popover: [
     ...on("popover.title", ["popover.background"], TEXT),
@@ -368,6 +410,12 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
   slider: [
     ...on("slider.fill", ["slider.track", ...SURFACES], PART),
     ...on("slider.thumb-border", ["slider.track", "slider.thumb", ...SURFACES], PART),
+  ],
+  steps: [
+    ...["text.primary", "text.secondary", "status.danger", "button.ghost.text"].flatMap((text) =>
+      on(text, SURFACES, TEXT),
+    ),
+    ...["border.strong", "border.focus"].flatMap((border) => on(border, SURFACES, PART)),
   ],
   switch: [
     ...on("switch.track", SURFACES, PART),

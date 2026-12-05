@@ -9,7 +9,7 @@ import { type Accessor, createEffect, createSignal, untrack } from "solid-js";
  * is a plain value, never a function, which a signal would take for an update.
  */
 export function createControllable<
-  T extends string | number | boolean | undefined | readonly string[],
+  T extends string | number | boolean | null | undefined | readonly string[],
 >(options: {
   controlled: Accessor<boolean>;
   value: Accessor<T>;

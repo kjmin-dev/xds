@@ -116,6 +116,7 @@ See the [CLI documentation](docs/cli.md#for-scripts-and-agents) for details on t
   Button,
   Card,
   Checkbox,
+  CheckboxGroup,
   Chip,
   ChipBar,
   Combobox,
@@ -131,7 +132,9 @@ See the [CLI documentation](docs/cli.md#for-scripts-and-agents) for details on t
   ListRow,
   MediaCard,
   Menu,
+  NumberField,
   Pagination,
+  PinInput,
   Popover,
   ProgressBar,
   RadioGroup,
@@ -142,6 +145,7 @@ See the [CLI documentation](docs/cli.md#for-scripts-and-agents) for details on t
   Skeleton,
   Slider,
   Spinner,
+  Steps,
   Switch,
   Table,
   Tabs,
@@ -151,7 +155,7 @@ See the [CLI documentation](docs/cli.md#for-scripts-and-agents) for details on t
   TimePicker,
   Toast,
   and ToastQueue. <!-- /components -->
-  The three touch clients (React Native, Compose, and Flutter) also provide TopBar, TabBar, and BottomSheet, and the pointer clients (the four web clients and GPUI) provide Tooltip and Sidebar.
+  The four touch clients (React Native, Compose, Flutter, and SwiftUI) also provide TopBar, TabBar, and BottomSheet, and the pointer clients (the four web clients and GPUI) provide Drawer, Tooltip, and Sidebar.
 - Each app includes a design preview screen that renders every token and component in a single view. The web apps share one, defined once as typed data in `packages/ui-core` and drawn by a small renderer in each web library.
 
 See the [design system documentation](docs/design-system.md) for the rationale behind this structure and the conventions it adopts from current open-source design systems.

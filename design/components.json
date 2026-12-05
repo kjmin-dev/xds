@@ -1399,6 +1399,173 @@
       }
     },
     {
+      "name": "CheckboxGroup",
+      "purpose": "Independent choices with a shared legend, help and error. Changes follow the order of the options.",
+      "options": {
+        "fields": [
+          "label",
+          "options",
+          "values",
+          "description",
+          "error"
+        ],
+        "flags": [
+          "disabled"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "options": {
+            "type": "CheckboxOption[]",
+            "required": true
+          },
+          "values": {
+            "type": "string[]"
+          },
+          "defaultValues": {
+            "type": "string[]"
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "onValuesChange": {
+            "type": "(values: string[]) => void",
+            "names": {
+              "dart-flutter": "onChanged"
+            }
+          }
+        }
+      },
+      "states": [
+        "focus",
+        "disabled",
+        "invalid"
+      ],
+      "accessibility": "A fieldset and legend with native checkboxes on the web. Each choice is independently focusable and names its description and the group error.",
+      "tokens": [
+        "color.checkbox",
+        "color.text",
+        "color.field",
+        "size.checkbox"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/CheckboxGroup.tsx",
+          "symbol": "CheckboxGroup"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/CheckboxGroup.tsx",
+          "symbol": "CheckboxGroup"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/CheckboxGroup.vue",
+          "symbol": "CheckboxGroup"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/CheckboxGroup.svelte",
+          "symbol": "CheckboxGroup"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/checkbox_group.rs",
+          "symbol": "CheckboxGroup"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/CheckboxGroup.tsx",
+          "symbol": "CheckboxGroup"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/CheckboxGroup.kt",
+          "symbol": "CheckboxGroup"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/checkbox_group.dart",
+          "symbol": "CheckboxGroup"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/CheckboxGroup.swift",
+          "symbol": "AcmeCheckboxGroup"
+        }
+      },
+      "differences": [
+        {
+          "option": "defaultValues",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Initial selection of an uncontrolled web group, restored on form reset."
+        },
+        {
+          "option": "name",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "HTML name for repeated form entries, one per checked option."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "options": {
+            "type": "list",
+            "item": {
+              "value": {
+                "type": "key",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "required": true
+              },
+              "description": {
+                "type": "string"
+              },
+              "disabled": {
+                "type": "boolean"
+              }
+            },
+            "required": true
+          },
+          "values": {
+            "type": "strings"
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "value": "values",
+        "checks": "error"
+      }
+    },
+    {
       "name": "Chip",
       "purpose": "A choice that filters what is shown. Unlike a Badge it is pressed; a selected chip is tinted, outlined and marked with a check.",
       "options": {
@@ -2588,6 +2755,125 @@
       }
     },
     {
+      "name": "Drawer",
+      "purpose": "A modal side panel for details and filters on pointer clients, paired with BottomSheet on touch clients. Logical start and end edges follow the writing direction.",
+      "options": {
+        "fields": [
+          "title",
+          "description",
+          "children",
+          "actions",
+          "side"
+        ],
+        "flags": [
+          "open",
+          "dismissible"
+        ]
+      },
+      "api": {
+        "props": {
+          "open": {
+            "type": "boolean",
+            "required": true
+          },
+          "title": {
+            "type": "string",
+            "required": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "children": {
+            "type": "node"
+          },
+          "actions": {
+            "type": "node",
+            "names": {
+              "desktop-gpui": "action"
+            }
+          },
+          "side": {
+            "type": "\"start\" | \"end\""
+          },
+          "dismissible": {
+            "type": "boolean"
+          },
+          "closeLabel": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "onClose": {
+            "type": "() => void"
+          }
+        }
+      },
+      "states": [],
+      "accessibility": "A modal dialog. Focus enters the panel, stays inside and returns to the opener. Escape dismisses the innermost overlay first. Escape, scrim and the labelled close action are disabled when dismissible is false.",
+      "tokens": [
+        "color.dialog",
+        "color.scrim",
+        "size.dialog",
+        "shadow.overlay"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Drawer.tsx",
+          "symbol": "Drawer"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Drawer.tsx",
+          "symbol": "Drawer"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Drawer.vue",
+          "symbol": "Drawer"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Drawer.svelte",
+          "symbol": "Drawer"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/drawer.rs",
+          "symbol": "Drawer"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "title": {
+            "type": "string",
+            "required": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "children": {
+            "type": "children",
+            "description": "What the dialog holds, under its description."
+          },
+          "actions": {
+            "type": "children",
+            "description": "The dialog's buttons, at its foot."
+          },
+          "onClose": {
+            "type": "action",
+            "description": "Sent when the dialog closes, after a bound `open` has become false."
+          },
+          "side": {
+            "type": "enum",
+            "values": [
+              "start",
+              "end"
+            ]
+          },
+          "closeLabel": {
+            "type": "string"
+          }
+        },
+        "value": "open"
+      }
+    },
+    {
       "name": "EmptyState",
       "purpose": "What a screen says when it has nothing to show, and the one thing to do about it.",
       "options": {
@@ -3559,6 +3845,197 @@
       }
     },
     {
+      "name": "NumberField",
+      "purpose": "A numeric field with increment and decrement actions. Empty is null; editing preserves incomplete text until blur or Enter commits a bounded number.",
+      "options": {
+        "fields": [
+          "label",
+          "value",
+          "min",
+          "max",
+          "step",
+          "locale",
+          "description",
+          "error"
+        ],
+        "flags": [
+          "disabled"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "number | null"
+          },
+          "defaultValue": {
+            "type": "number | null"
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "step": {
+            "type": "number"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "incrementLabel": {
+            "type": "string"
+          },
+          "decrementLabel": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(value: number | null) => void"
+          },
+          "onCommit": {
+            "type": "(value: number | null) => void",
+            "names": {
+              "kotlin-compose": "onCommit",
+              "dart-flutter": "onCommit"
+            }
+          }
+        }
+      },
+      "states": [
+        "focus",
+        "disabled",
+        "invalid"
+      ],
+      "accessibility": "An editable spinbutton on the web and a native text editor with labelled increment/decrement buttons on native clients. Arrow keys step on the web and GPUI. Typed values are clamped on blur or Enter; clearing keeps the field empty.",
+      "tokens": [
+        "color.field",
+        "color.text",
+        "size.control-md",
+        "color.button"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/NumberField.tsx",
+          "symbol": "NumberField"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/NumberField.tsx",
+          "symbol": "NumberField"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/NumberField.vue",
+          "symbol": "NumberField"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/NumberField.svelte",
+          "symbol": "NumberField"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/number_field.rs",
+          "symbol": "NumberField"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/NumberField.tsx",
+          "symbol": "NumberField"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/NumberField.kt",
+          "symbol": "NumberField"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/number_field.dart",
+          "symbol": "NumberField"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/NumberField.swift",
+          "symbol": "AcmeNumberField"
+        }
+      },
+      "differences": [
+        {
+          "option": "defaultValue",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Initial value of an uncontrolled web field, restored on form reset."
+        },
+        {
+          "option": "name",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "A hidden input submits the canonical number, independently of its localized display."
+        },
+        {
+          "clients": [
+            "desktop-gpui",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui"
+          ],
+          "kind": "adapts",
+          "note": "A native text editor with a numeric keyboard and accessible increment/decrement buttons. The platform provides text selection and IME; the buttons provide bounded stepping."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "nullableNumber"
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "step": {
+            "type": "number"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "value": "value",
+        "checks": "error"
+      }
+    },
+    {
       "name": "Pagination",
       "purpose": "Moves through a list split into pages: a step back, the first and the last pages, the page shown, and a step on. For results or records that come a page at a time; a list that grows as it scrolls needs none.",
       "options": {
@@ -3688,6 +4165,217 @@
           "note": "Initial page number for an uncontrolled web pagination control."
         }
       ]
+    },
+    {
+      "name": "PinInput",
+      "purpose": "A fixed-length code kept as text, including leading zeroes. Supports paste, masking and optional one-time-code autofill hints; completing the code requests no submission on its own.",
+      "options": {
+        "fields": [
+          "label",
+          "value",
+          "length",
+          "description",
+          "error"
+        ],
+        "flags": [
+          "mask",
+          "otp",
+          "disabled"
+        ],
+        "type": [
+          "numeric",
+          "alphanumeric"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "string"
+          },
+          "defaultValue": {
+            "type": "string"
+          },
+          "length": {
+            "type": "number"
+          },
+          "type": {
+            "type": "enum",
+            "names": {
+              "desktop-gpui": "input_type"
+            }
+          },
+          "mask": {
+            "type": "boolean"
+          },
+          "otp": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "digitLabel": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(value: string) => void"
+          },
+          "onComplete": {
+            "type": "(value: string) => void",
+            "names": {
+              "kotlin-compose": "onComplete",
+              "dart-flutter": "onComplete"
+            }
+          }
+        }
+      },
+      "states": [
+        "focus",
+        "disabled",
+        "invalid",
+        "complete"
+      ],
+      "accessibility": "The group has a visible label. Web cells have localized position labels and share the help or error. Native clients use one real text input to preserve selection and autofill. Completion fires on user changes that fill every position, not on mounting or rerendering.",
+      "tokens": [
+        "color.field",
+        "color.text",
+        "size.control-md"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/PinInput.tsx",
+          "symbol": "PinInput"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/PinInput.tsx",
+          "symbol": "PinInput"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/PinInput.vue",
+          "symbol": "PinInput"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/PinInput.svelte",
+          "symbol": "PinInput"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/pin_input.rs",
+          "symbol": "PinInput"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/PinInput.tsx",
+          "symbol": "PinInput"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/PinInput.kt",
+          "symbol": "PinInput"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/pin_input.dart",
+          "symbol": "PinInput"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/PinInput.swift",
+          "symbol": "AcmePinInput"
+        }
+      },
+      "differences": [
+        {
+          "option": "defaultValue",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Initial code of an uncontrolled web input, restored on form reset."
+        },
+        {
+          "option": "name",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "HTML name for the joined code submitted through a hidden input."
+        },
+        {
+          "option": "digitLabel",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Template for cell names, replacing `{index}` and `{length}`; defaults to Labels.pinDigit."
+        },
+        {
+          "option": "otp",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui"
+          ],
+          "kind": "only",
+          "note": "Requests the system one-time-code autofill hint where supported. GPUI has no system code autofill integration."
+        },
+        {
+          "clients": [
+            "desktop-gpui",
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui"
+          ],
+          "kind": "adapts",
+          "note": "One native text input rather than separate cells, preserving platform selection, IME and code autofill where available."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "string"
+          },
+          "length": {
+            "type": "number"
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "value": "value",
+        "checks": "error"
+      }
     },
     {
       "name": "Popover",
@@ -5248,6 +5936,149 @@
             "description": "Says what is loading, for assistive technology."
           }
         }
+      }
+    },
+    {
+      "name": "Steps",
+      "purpose": "An ordered flow with an explicit current step, completion and per-step errors. Optional navigation requests a change; the app owns validation and progression.",
+      "options": {
+        "fields": [
+          "label",
+          "steps",
+          "value"
+        ],
+        "layout": [
+          "horizontal",
+          "vertical"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "steps": {
+            "type": "StepItem[]",
+            "required": true
+          },
+          "value": {
+            "type": "string | null",
+            "required": true
+          },
+          "layout": {
+            "type": "enum"
+          },
+          "completedLabel": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(value: string) => void"
+          }
+        }
+      },
+      "states": [
+        "current",
+        "completed",
+        "disabled",
+        "invalid"
+      ],
+      "accessibility": "An ordered list named by its label. The active item reports its current or selected state. Completed and invalid steps have text as well as a distinct indicator. Without a change handler the list has no buttons.",
+      "tokens": [
+        "color.text",
+        "color.border",
+        "size.control-md",
+        "color.button"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Steps.tsx",
+          "symbol": "Steps"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Steps.tsx",
+          "symbol": "Steps"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Steps.vue",
+          "symbol": "Steps"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Steps.svelte",
+          "symbol": "Steps"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/steps.rs",
+          "symbol": "Steps"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Steps.tsx",
+          "symbol": "Steps"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Steps.kt",
+          "symbol": "Steps"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/steps.dart",
+          "symbol": "Steps"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Steps.swift",
+          "symbol": "AcmeSteps"
+        }
+      },
+      "differences": [
+        {
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "adapts",
+          "note": "The horizontal list scrolls when it does not fit, preserving labels at larger system text sizes."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "steps": {
+            "type": "list",
+            "required": true,
+            "item": {
+              "value": {
+                "type": "key",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "required": true
+              },
+              "description": {
+                "type": "string"
+              },
+              "completed": {
+                "type": "boolean"
+              },
+              "disabled": {
+                "type": "boolean"
+              },
+              "error": {
+                "type": "string"
+              }
+            }
+          },
+          "value": {
+            "type": "string"
+          },
+          "completedLabel": {
+            "type": "string"
+          }
+        },
+        "value": "value"
       }
     },
     {
@@ -7163,12 +7994,19 @@
       "default": "Close",
       "components": [
         "BottomSheet",
-        "Dialog",
-        "Select",
-        "Menu",
         "DatePicker",
         "DateRangePicker",
-        "Popover"
+        "Dialog",
+        "Drawer",
+        "Menu",
+        "Popover",
+        "Select"
+      ]
+    },
+    "decrement": {
+      "default": "Decrease",
+      "components": [
+        "NumberField"
       ]
     },
     "dismiss": {
@@ -7187,6 +8025,12 @@
       "default": "End",
       "components": [
         "DateRangePicker"
+      ]
+    },
+    "increment": {
+      "default": "Increase",
+      "components": [
+        "NumberField"
       ]
     },
     "nextMonth": {
@@ -7212,6 +8056,12 @@
       "default": "Pagination",
       "components": [
         "Pagination"
+      ]
+    },
+    "pinDigit": {
+      "default": "Digit {index} of {length}",
+      "components": [
+        "PinInput"
       ]
     },
     "previousMonth": {
@@ -7243,6 +8093,12 @@
       "default": "Start",
       "components": [
         "DateRangePicker"
+      ]
+    },
+    "stepCompleted": {
+      "default": "Completed",
+      "components": [
+        "Steps"
       ]
     }
   }

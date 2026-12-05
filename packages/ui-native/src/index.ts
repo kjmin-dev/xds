@@ -34,6 +34,7 @@ export {
 } from "./Button.tsx";
 export { Card, type CardProps, Divider } from "./Card.tsx";
 export { Checkbox, type CheckboxProps } from "./Checkbox.tsx";
+export { CheckboxGroup, type CheckboxGroupProps, type CheckboxOption } from "./CheckboxGroup.tsx";
 export { Chip, type ChipProps } from "./Chip.tsx";
 export { ChipBar, type ChipBarProps } from "./ChipBar.tsx";
 export { Combobox, type ComboboxProps } from "./Combobox.tsx";
@@ -49,7 +50,9 @@ export { Link, type LinkProps } from "./Link.tsx";
 export { ListRow, type ListRowProps } from "./ListRow.tsx";
 export { MediaCard, type MediaCardProps } from "./MediaCard.tsx";
 export { Menu, type MenuItem, type MenuProps } from "./Menu.tsx";
+export { NumberField, type NumberFieldProps } from "./NumberField.tsx";
 export { Pagination, type PaginationProps } from "./Pagination.tsx";
+export { PinInput, type PinInputProps } from "./PinInput.tsx";
 export { Popover, type PopoverProps } from "./Popover.tsx";
 export { ProgressBar } from "./ProgressBar.tsx";
 export { RadioGroup, type RadioGroupProps, type RadioOption } from "./RadioGroup.tsx";
@@ -60,6 +63,7 @@ export { Select, type SelectOption, type SelectProps } from "./Select.tsx";
 export { Skeleton, type SkeletonProps } from "./Skeleton.tsx";
 export { Slider, type SliderProps } from "./Slider.tsx";
 export { Spinner, type SpinnerSize } from "./Spinner.tsx";
+export { Steps, type StepsProps, type StepsLayout, type StepItem } from "./Steps.tsx";
 export { Switch, type SwitchProps } from "./Switch.tsx";
 export { TabBar, type TabBarItem, type TabBarProps } from "./TabBar.tsx";
 export {

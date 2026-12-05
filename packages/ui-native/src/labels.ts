@@ -14,18 +14,22 @@ export const DEFAULT_LABELS = {
   breadcrumb: "Breadcrumb",
   clear: "Clear",
   close: "Close",
+  decrement: "Decrease",
   dismiss: "Dismiss",
   done: "Done",
   end: "End",
+  increment: "Increase",
   nextMonth: "Next month",
   nextPage: "Next page",
   noMatches: "No matches",
   pagination: "Pagination",
+  pinDigit: "Digit {index} of {length}",
   previousMonth: "Previous month",
   previousPage: "Previous page",
   sortedAscending: "Sorted ascending",
   sortedDescending: "Sorted descending",
   start: "Start",
+  stepCompleted: "Completed",
   // keep-sorted end
 } as const;
 

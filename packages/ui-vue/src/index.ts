@@ -24,6 +24,11 @@ export { type BreadcrumbItem, type BreadcrumbProps, default as Breadcrumb } from
 export { default as Button, type ButtonProps } from "./Button.vue";
 export { default as Card, type CardProps } from "./Card.vue";
 export { default as Checkbox, type CheckboxProps } from "./Checkbox.vue";
+export {
+  default as CheckboxGroup,
+  type CheckboxGroupProps,
+  type CheckboxOption,
+} from "./CheckboxGroup.vue";
 export { default as Chip, type ChipProps } from "./Chip.vue";
 export { default as ChipBar, type ChipBarProps } from "./ChipBar.vue";
 export { default as Combobox, type ComboboxProps } from "./Combobox.vue";
@@ -37,6 +42,7 @@ export {
 export { default as Defaults, type DefaultsProps } from "./Defaults.vue";
 export { default as Dialog, type DialogProps } from "./Dialog.vue";
 export { default as Divider, type DividerProps } from "./Divider.vue";
+export { default as Drawer, type DrawerProps } from "./Drawer.vue";
 export { default as EmptyState, type EmptyStateProps } from "./EmptyState.vue";
 export { default as Icon, type IconProps } from "./Icon.vue";
 export { default as IconButton, type IconButtonProps } from "./IconButton.vue";
@@ -45,7 +51,9 @@ export { default as Link, type LinkProps } from "./Link.vue";
 export { default as ListRow, type ListRowProps } from "./ListRow.vue";
 export { default as MediaCard, type MediaCardProps } from "./MediaCard.vue";
 export { default as Menu, type MenuItem, type MenuProps } from "./Menu.vue";
+export { default as NumberField, type NumberFieldProps } from "./NumberField.vue";
 export { default as Pagination, type PaginationProps } from "./Pagination.vue";
+export { default as PinInput, type PinInputProps } from "./PinInput.vue";
 export { default as Popover, type PopoverProps } from "./Popover.vue";
 export { default as ProgressBar, type ProgressBarProps } from "./ProgressBar.vue";
 export { default as RadioGroup, type RadioGroupProps, type RadioOption } from "./RadioGroup.vue";
@@ -62,6 +70,7 @@ export {
 export { default as Skeleton, type SkeletonProps } from "./Skeleton.vue";
 export { default as Slider, type SliderProps } from "./Slider.vue";
 export { default as Spinner, type SpinnerProps } from "./Spinner.vue";
+export { default as Steps, type StepsProps, type StepItem, type StepsLayout } from "./Steps.vue";
 export { default as Switch, type SwitchProps } from "./Switch.vue";
 export {
   type SortDirection,

@@ -1,30 +1,34 @@
+import { describeAccessibility } from "./behavior/accessibility.ts";
+import { describeAccordion } from "./behavior/accordion.ts";
+import { describeBreadcrumb } from "./behavior/breadcrumb.ts";
+import { describeCheckboxGroup } from "./behavior/checkbox-group.ts";
+import { describeCombobox } from "./behavior/combobox.ts";
 // How the interactive components behave, checked the way a person meets them: through roles,
 // accessible names, ARIA state, the keyboard and the pointer. Nothing here knows which
 // framework drew the component, so every web component library runs the same checks: its
 // test/behavior.test.tsx mounts each scenario of scenarios.ts with its own components and calls
 // describeBehavior, imported from @acme/ui-core/test/behavior. The checks of each component are
 // a file of behavior/, and what the checks of more than one use is behavior/helpers.ts.
-
-import { describeAccessibility } from "./behavior/accessibility.ts";
-import { describeAccordion } from "./behavior/accordion.ts";
-import { describeBreadcrumb } from "./behavior/breadcrumb.ts";
-import { describeCombobox } from "./behavior/combobox.ts";
 import { describeControlledValues } from "./behavior/controlled-values.ts";
 import { describeCustomVariants } from "./behavior/custom-variants.ts";
 import { describeDatePicker } from "./behavior/date-picker.ts";
 import { describeDateRangePicker } from "./behavior/date-range-picker.ts";
 import { describeDefaults } from "./behavior/defaults.ts";
 import { describeDialog } from "./behavior/dialog.ts";
+import { describeDrawer } from "./behavior/drawer.ts";
 import { describeFocusAndReadOnly } from "./behavior/focus-and-read-only.ts";
 import { describeLabels } from "./behavior/labels.ts";
 import { describeLink } from "./behavior/link.ts";
 import { describeMenu } from "./behavior/menu.ts";
+import { describeNumberField } from "./behavior/number-field.ts";
 import { describePagination } from "./behavior/pagination.ts";
+import { describePinInput } from "./behavior/pin-input.ts";
 import { describePopover } from "./behavior/popover.ts";
 import { describeRadioGroup } from "./behavior/radio-group.ts";
 import { describeRootParts } from "./behavior/root-parts.ts";
 import { describeSelect } from "./behavior/select.ts";
 import { describeSlider } from "./behavior/slider.ts";
+import { describeSteps } from "./behavior/steps.ts";
 import { describeSwitchAndCheckbox } from "./behavior/switch-and-checkbox.ts";
 import { describeTable } from "./behavior/table.ts";
 import { describeTabs } from "./behavior/tabs.ts";
@@ -48,6 +52,7 @@ export function describeBehavior(mount: Mount) {
   describeAccessibility(mount);
   describeAccordion(mount);
   describeBreadcrumb(mount);
+  describeCheckboxGroup(mount);
   describeCombobox(mount);
   describeControlledValues(mount);
   describeCustomVariants(mount);
@@ -55,16 +60,20 @@ export function describeBehavior(mount: Mount) {
   describeDateRangePicker(mount);
   describeDefaults(mount);
   describeDialog(mount);
+  describeDrawer(mount);
   describeFocusAndReadOnly(mount);
   describeLabels(mount);
   describeLink(mount);
   describeMenu(mount);
+  describeNumberField(mount);
   describePagination(mount);
+  describePinInput(mount);
   describePopover(mount);
   describeRadioGroup(mount);
   describeRootParts(mount);
   describeSelect(mount);
   describeSlider(mount);
+  describeSteps(mount);
   describeSwitchAndCheckbox(mount);
   describeTable(mount);
   describeTabs(mount);

@@ -215,6 +215,12 @@ catalogs:
     '@zag-js/menu':
       specifier: 2.0.0-next.4
       version: 2.0.0-next.4
+    '@zag-js/number-input':
+      specifier: 2.0.0-next.4
+      version: 2.0.0-next.4
+    '@zag-js/pin-input':
+      specifier: 2.0.0-next.4
+      version: 2.0.0-next.4
     '@zag-js/popover':
       specifier: 2.0.0-next.4
       version: 2.0.0-next.4
@@ -231,6 +237,9 @@ catalogs:
       specifier: 2.0.0-next.4
       version: 2.0.0-next.4
     '@zag-js/solid':
+      specifier: 2.0.0-next.4
+      version: 2.0.0-next.4
+    '@zag-js/steps':
       specifier: 2.0.0-next.4
       version: 2.0.0-next.4
     '@zag-js/svelte':
@@ -820,6 +829,12 @@ importers:
       '@zag-js/menu':
         specifier: 'catalog:'
         version: 2.0.0-next.4
+      '@zag-js/number-input':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
+      '@zag-js/pin-input':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/popover':
         specifier: 'catalog:'
         version: 2.0.0-next.4
@@ -833,6 +848,9 @@ importers:
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/slider':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
+      '@zag-js/steps':
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/tabs':
@@ -902,6 +920,15 @@ importers:
       '@zag-js/date-picker':
         specifier: 'catalog:'
         version: 2.0.0-next.4(@internationalized/date@3.12.4)
+      '@zag-js/number-input':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
+      '@zag-js/pin-input':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
+      '@zag-js/steps':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
     devDependencies:
       '@types/node':
         specifier: ^26.0.0
@@ -994,6 +1021,12 @@ importers:
       '@zag-js/menu':
         specifier: 'catalog:'
         version: 2.0.0-next.4
+      '@zag-js/number-input':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
+      '@zag-js/pin-input':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/popover':
         specifier: 'catalog:'
         version: 2.0.0-next.4
@@ -1009,6 +1042,9 @@ importers:
       '@zag-js/solid':
         specifier: 'catalog:'
         version: 2.0.0-next.4(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
+      '@zag-js/steps':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/tabs':
         specifier: 'catalog:'
         version: 2.0.0-next.4
@@ -1076,6 +1112,12 @@ importers:
       '@zag-js/menu':
         specifier: 'catalog:'
         version: 2.0.0-next.4
+      '@zag-js/number-input':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
+      '@zag-js/pin-input':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/popover':
         specifier: 'catalog:'
         version: 2.0.0-next.4
@@ -1086,6 +1128,9 @@ importers:
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/slider':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
+      '@zag-js/steps':
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/svelte':
@@ -1158,6 +1203,12 @@ importers:
       '@zag-js/menu':
         specifier: 'catalog:'
         version: 2.0.0-next.4
+      '@zag-js/number-input':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
+      '@zag-js/pin-input':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
       '@zag-js/popover':
         specifier: 'catalog:'
         version: 2.0.0-next.4
@@ -1168,6 +1219,9 @@ importers:
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/slider':
+        specifier: 'catalog:'
+        version: 2.0.0-next.4
+      '@zag-js/steps':
         specifier: 'catalog:'
         version: 2.0.0-next.4
       '@zag-js/tabs':
@@ -2681,6 +2735,9 @@ packages:
 
   '@internationalized/date@3.12.4':
     resolution: {integrity: sha512-M1dEn4c1U1HsSlaVR8upZtSqvXrTkHDfv18H01uCSJyjVLDxnBR38v/fMxecmlwXKR4i9HeZcmgQAPE6A+aGJQ==}
+
+  '@internationalized/number@3.6.9':
+    resolution: {integrity: sha512-GgWy2caO/+hV9sT/oCTWGHvbjmJMPT9kkXzoKRLnkEq7adghhR7UprhvY9sXrKfrp3NcDfhF6QQHXR1KfQbB8g==}
 
   '@isaacs/fs-minipass@4.0.1':
     resolution: {integrity: sha512-wgm9Ehl2jpeqP3zw/7mo3kRHFp5MEDhqAdwy1fTGkHAwnkGOVsgpvQhL8B5n1qlb01jV3n/bI0ZfZp5lWA1k4w==}
@@ -4268,6 +4325,12 @@ packages:
   '@zag-js/menu@2.0.0-next.4':
     resolution: {integrity: sha512-QK88VJO8AN7ptopeSphmgUVa8Cu+SLKzM4hndTiMvtEK2BBVg188cGkidLUkqoZbigEODznsarbeaUz0aROwEg==}
 
+  '@zag-js/number-input@2.0.0-next.4':
+    resolution: {integrity: sha512-aS2HEJ0XhE5isAYIPDUy8WfoHriOcmgJnJ30HhyUfJ22s4L97dq4CPNkw/x9jZ2hLQTNUBItsdbir041rfkCHA==}
+
+  '@zag-js/pin-input@2.0.0-next.4':
+    resolution: {integrity: sha512-NXJstMooHRsttbvmOA/fDCzc62hnHRQK15gtRPSE8aMuUGqKMDGp6S3OEYRY6PrAtNVVA/fewmhZTtT0voThPA==}
+
   '@zag-js/popover@2.0.0-next.4':
     resolution: {integrity: sha512-I+ns03aQmSb3g5JvMKow1HAdnpsk9076jV7X+TNq2JgDwDjSg+Buw720sEQNv2BV3p7ciKfsd0/srEQyGe7Frw==}
 
@@ -4300,6 +4363,9 @@ packages:
     peerDependencies:
       '@solidjs/web': '>=2.0.0-rc.19'
       solid-js: '>=2.0.0-rc.19'
+
+  '@zag-js/steps@2.0.0-next.4':
+    resolution: {integrity: sha512-Ume6PY/Jr5FSkMHXDiJdHB2g09TnBquG7Ggke2tkuBx+Ek3ACJ+RyK7LTPGUUQ4VEZY4vTK0NF6hvnVzLcU/Cg==}
 
   '@zag-js/svelte@2.0.0-next.4':
     resolution: {integrity: sha512-sLKc/wraBTsgouqvfum0VVEFBfjek+1FiL5YIDuDRgtOYo1zhhcZUZptErzTmbhbfIqBh3a1SgWIV+/zMmC93Q==}
@@ -9393,6 +9459,10 @@ snapshots:
     dependencies:
       '@swc/helpers': 0.5.24
 
+  '@internationalized/number@3.6.9':
+    dependencies:
+      '@swc/helpers': 0.5.24
+
   '@isaacs/fs-minipass@4.0.1':
     dependencies:
       minipass: 7.1.3
@@ -10837,6 +10907,23 @@ snapshots:
       '@zag-js/types': 2.0.0-next.4
       '@zag-js/utils': 2.0.0-next.4
 
+  '@zag-js/number-input@2.0.0-next.4':
+    dependencies:
+      '@internationalized/number': 3.6.9
+      '@zag-js/anatomy': 2.0.0-next.4
+      '@zag-js/core': 2.0.0-next.4
+      '@zag-js/dom-query': 2.0.0-next.4
+      '@zag-js/types': 2.0.0-next.4
+      '@zag-js/utils': 2.0.0-next.4
+
+  '@zag-js/pin-input@2.0.0-next.4':
+    dependencies:
+      '@zag-js/anatomy': 2.0.0-next.4
+      '@zag-js/core': 2.0.0-next.4
+      '@zag-js/dom-query': 2.0.0-next.4
+      '@zag-js/types': 2.0.0-next.4
+      '@zag-js/utils': 2.0.0-next.4
+
   '@zag-js/popover@2.0.0-next.4':
     dependencies:
       '@zag-js/anatomy': 2.0.0-next.4
@@ -10902,6 +10989,14 @@ snapshots:
       '@zag-js/types': 2.0.0-next.4
       '@zag-js/utils': 2.0.0-next.4
       solid-js: 2.0.4
+
+  '@zag-js/steps@2.0.0-next.4':
+    dependencies:
+      '@zag-js/anatomy': 2.0.0-next.4
+      '@zag-js/core': 2.0.0-next.4
+      '@zag-js/dom-query': 2.0.0-next.4
+      '@zag-js/types': 2.0.0-next.4
+      '@zag-js/utils': 2.0.0-next.4
 
   '@zag-js/svelte@2.0.0-next.4(svelte@5.60.0)':
     dependencies:

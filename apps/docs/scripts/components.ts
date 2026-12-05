@@ -1,3 +1,8 @@
+import { CheckboxGroupPage } from "./component-pages/CheckboxGroup.ts";
+import { DrawerPage } from "./component-pages/Drawer.ts";
+import { NumberFieldPage } from "./component-pages/NumberField.ts";
+import { PinInputPage } from "./component-pages/PinInput.ts";
+import { StepsPage } from "./component-pages/Steps.ts";
 // What the component pages say. The prop tables describe the web components in packages/ui;
 // the other platforms take the same options under their own naming. Which clients have a
 // component, their source files, and how they differ come from design/components.json, the
@@ -31,6 +36,13 @@ export type Component = {
 };
 
 export const COMPONENTS: Component[] = [
+  // keep-sorted start
+  CheckboxGroupPage,
+  DrawerPage,
+  NumberFieldPage,
+  PinInputPage,
+  StepsPage,
+  // keep-sorted end
   {
     slug: "button",
     name: "Button",

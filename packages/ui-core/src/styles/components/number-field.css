@@ -1,0 +1,68 @@
+@layer components {
+  .acme-number-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-1);
+  }
+  .acme-number-field__label {
+    font-size: var(--acme-typography-label-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-label-line-height);
+    color: var(--acme-color-text-primary);
+  }
+  .acme-number-field__control {
+    display: flex;
+    min-height: var(--acme-size-control-md);
+    border: var(--acme-border-width-thin) solid var(--acme-color-field-border);
+    border-radius: var(--acme-radius-md);
+    background: var(--acme-color-field-background);
+    color: var(--acme-color-field-text);
+    overflow: hidden;
+  }
+  .acme-number-field__control:focus-within {
+    border-color: var(--acme-color-field-border-focus);
+    outline: var(--acme-focus-width) solid var(--acme-color-border-focus);
+    outline-offset: var(--acme-focus-offset);
+  }
+  .acme-number-field[data-invalid] .acme-number-field__control {
+    border-color: var(--acme-color-field-border-invalid);
+    box-shadow: inset 0 0 0 var(--acme-border-width-thin) var(--acme-color-field-border-invalid);
+  }
+  .acme-number-field__input {
+    min-width: 0;
+    width: 100%;
+    background: transparent;
+    border: 0;
+    outline: none;
+    color: inherit;
+    font-size: var(--acme-typography-body-size);
+    line-height: var(--acme-typography-body-line-height);
+    padding-inline: var(--acme-space-3);
+    text-align: center;
+  }
+  .acme-number-field__button {
+    flex-shrink: 0;
+    min-inline-size: max(var(--acme-size-control-md), var(--acme-size-target-min));
+    color: var(--acme-color-field-text);
+    cursor: pointer;
+    font-size: var(--acme-typography-body-size);
+    touch-action: manipulation;
+  }
+  .acme-number-field__button:hover {
+    background: var(--acme-color-button-ghost-background-hover);
+  }
+  .acme-number-field__button:disabled,
+  .acme-number-field__input:disabled {
+    color: var(--acme-color-text-disabled);
+    cursor: default;
+  }
+  .acme-number-field__description,
+  .acme-number-field__error {
+    font-size: var(--acme-typography-detail-size);
+    line-height: var(--acme-typography-detail-line-height);
+    color: var(--acme-color-text-secondary);
+  }
+  .acme-number-field__error {
+    color: var(--acme-color-status-danger);
+  }
+}

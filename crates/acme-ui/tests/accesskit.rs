@@ -918,6 +918,26 @@ fn check_preview_overlays(harness: &mut Harness) {
                     "Dialog description must be exposed in AccessKit"
                 );
             }
+            PreviewOverlay::Drawer => {
+                assert!(
+                    nodes
+                        .iter()
+                        .any(|node| node.role() == accesskit::Role::Dialog
+                            && node.label().as_deref() == Some("Project details"))
+                );
+                assert!(
+                    nodes
+                        .iter()
+                        .any(|node| node.role() == accesskit::Role::Button
+                            && node.label().as_deref() == Some("Close"))
+                );
+                assert!(
+                    nodes
+                        .iter()
+                        .any(|node| node.role() == accesskit::Role::Button
+                            && node.label().as_deref() == Some("Done"))
+                );
+            }
             PreviewOverlay::Toast => {
                 assert!(
                     nodes.iter().any(|n| n.role() == accesskit::Role::Status

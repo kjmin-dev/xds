@@ -16,7 +16,10 @@
   "dependencies": {
     "@acme/tokens": "workspace:*",
     "@internationalized/date": "catalog:",
-    "@zag-js/date-picker": "catalog:"
+    "@zag-js/date-picker": "catalog:",
+    "@zag-js/number-input": "catalog:",
+    "@zag-js/pin-input": "catalog:",
+    "@zag-js/steps": "catalog:"
   },
   "peerDependencies": {
     "tailwindcss": "^4.3.5",

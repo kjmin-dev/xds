@@ -152,6 +152,13 @@ public struct MediaCardDefaults: Sendable, Equatable {
     }
 }
 
+public struct StepsDefaults: Sendable, Equatable {
+    public var layout: StepsLayout?
+    public init(layout: StepsLayout? = nil) {
+        self.layout = layout
+    }
+}
+
 /// The defaults of an `AcmeSkeleton`.
 public struct SkeletonDefaults: Sendable, Equatable {
     public var shape: SkeletonShape?
@@ -200,6 +207,7 @@ public struct ComponentDefaults: Sendable, Equatable {
     public var mediaCard: MediaCardDefaults
     public var skeleton: SkeletonDefaults
     public var spinner: SpinnerDefaults
+    public var steps: StepsDefaults
     public var text: TextDefaults
     public var thumbnail: ThumbnailDefaults
     // keep-sorted end
@@ -216,6 +224,7 @@ public struct ComponentDefaults: Sendable, Equatable {
         mediaCard: MediaCardDefaults = MediaCardDefaults(),
         skeleton: SkeletonDefaults = SkeletonDefaults(),
         spinner: SpinnerDefaults = SpinnerDefaults(),
+        steps: StepsDefaults = StepsDefaults(),
         text: TextDefaults = TextDefaults(),
         thumbnail: ThumbnailDefaults = ThumbnailDefaults()
         // keep-sorted end
@@ -228,6 +237,7 @@ public struct ComponentDefaults: Sendable, Equatable {
         self.icon = icon
         self.iconButton = iconButton
         self.mediaCard = mediaCard
+        self.steps = steps
         self.skeleton = skeleton
         self.spinner = spinner
         self.text = text
@@ -247,6 +257,7 @@ public struct ComponentDefaults: Sendable, Equatable {
             mediaCard: MediaCardDefaults(layout: inner.mediaCard.layout ?? mediaCard.layout),
             skeleton: SkeletonDefaults(shape: inner.skeleton.shape ?? skeleton.shape),
             spinner: SpinnerDefaults(size: inner.spinner.size ?? spinner.size),
+            steps: StepsDefaults(layout: inner.steps.layout ?? steps.layout),
             text: TextDefaults(
                 variant: inner.text.variant ?? text.variant,
                 tone: inner.text.tone ?? text.tone

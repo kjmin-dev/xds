@@ -259,6 +259,14 @@ const LANGUAGE_DEFAULTS: [(&str, &str); 14] = [
 ];
 
 impl CalendarLocale {
+    /// Numeric fields use the same language-only and region fallback as calendar fields.
+    pub(crate) const fn number_separators(self) -> (&'static str, &'static str) {
+        (
+            pure_rust_locales::locale_match!(self.locale => LC_NUMERIC::DECIMAL_POINT),
+            pure_rust_locales::locale_match!(self.locale => LC_NUMERIC::THOUSANDS_SEP),
+        )
+    }
+
     /// The locale the system runs in, read once.
     pub(crate) fn system() -> Self {
         static SYSTEM: OnceLock<CalendarLocale> = OnceLock::new();

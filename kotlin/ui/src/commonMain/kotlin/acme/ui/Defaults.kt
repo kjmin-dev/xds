@@ -43,6 +43,9 @@ class IconButtonDefaults(val variant: ButtonVariantStyle? = null, val size: Cont
 @Immutable
 class MediaCardDefaults(val layout: MediaCardLayout? = null)
 
+@Immutable
+class StepsDefaults(val layout: StepsLayout? = null)
+
 /** The defaults of a [Skeleton]. */
 @Immutable
 class SkeletonDefaults(val shape: SkeletonShape? = null)
@@ -77,6 +80,7 @@ class ComponentDefaults(
     val icon: IconDefaults = IconDefaults(),
     val iconButton: IconButtonDefaults = IconButtonDefaults(),
     val mediaCard: MediaCardDefaults = MediaCardDefaults(),
+    val steps: StepsDefaults = StepsDefaults(),
     val skeleton: SkeletonDefaults = SkeletonDefaults(),
     val spinner: SpinnerDefaults = SpinnerDefaults(),
     val text: TextDefaults = TextDefaults(),
@@ -92,6 +96,7 @@ class ComponentDefaults(
         icon = IconDefaults(inner.icon.size ?: icon.size),
         iconButton = IconButtonDefaults(inner.iconButton.variant ?: iconButton.variant, inner.iconButton.size ?: iconButton.size),
         mediaCard = MediaCardDefaults(inner.mediaCard.layout ?: mediaCard.layout),
+        steps = StepsDefaults(inner.steps.layout ?: steps.layout),
         skeleton = SkeletonDefaults(inner.skeleton.shape ?: skeleton.shape),
         spinner = SpinnerDefaults(inner.spinner.size ?: spinner.size),
         text = TextDefaults(inner.text.style ?: text.style, inner.text.tone ?: text.tone),

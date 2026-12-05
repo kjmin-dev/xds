@@ -1,3 +1,7 @@
+import 'specimens/steps.dart';
+import 'specimens/pin_input.dart';
+import 'specimens/number_field.dart';
+import 'specimens/checkbox_group.dart';
 import '../../acme_ui.dart';
 
 // keep-sorted start
@@ -74,6 +78,7 @@ class ComponentSpecimen extends StatelessWidget {
     'Button' => const ButtonSpecimen(),
     'Card' => const CardSpecimen(),
     'Checkbox' => const CheckboxSpecimen(),
+    'CheckboxGroup' => const CheckboxGroupSpecimen(),
     'Chip' => const ChipSpecimen(),
     'ChipBar' => const ChipBarSpecimen(),
     'Combobox' => const ComboboxSpecimen(),
@@ -89,7 +94,9 @@ class ComponentSpecimen extends StatelessWidget {
     'ListRow' => const ListRowSpecimen(),
     'MediaCard' => const MediaCardSpecimen(),
     'Menu' => MenuSpecimen(initiallyOpen: initiallyOpen),
+    'NumberField' => const NumberFieldSpecimen(),
     'Pagination' => const PaginationSpecimen(),
+    'PinInput' => const PinInputSpecimen(),
     'Popover' => PopoverSpecimen(initiallyOpen: initiallyOpen),
     'ProgressBar' => const ProgressBarSpecimen(),
     'RadioGroup' => const RadioGroupSpecimen(),
@@ -100,6 +107,7 @@ class ComponentSpecimen extends StatelessWidget {
     'Skeleton' => const SkeletonSpecimen(),
     'Slider' => const SliderSpecimen(),
     'Spinner' => const SpinnerSpecimen(),
+    'Steps' => const StepsSpecimen(),
     'Switch' => const SwitchSpecimen(),
     'TabBar' => const TabBarSpecimen(),
     'Table' => const TableSpecimen(),

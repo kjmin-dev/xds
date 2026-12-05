@@ -1,18 +1,18 @@
-// The live examples on the component pages: the real components from @acme/ui, not pictures.
-// Each one is shown by `/demo/<name>/`, which a component page embeds in a frame of its own so
-// the design system's stylesheet and the site's stay apart. Each example is a file of its own
-// beside this one, with the options only it uses; DEMOS names them by the path they are shown at.
-
 import { A2uiDemo } from "./A2uiDemo.tsx";
 import { AccordionDemo } from "./AccordionDemo.tsx";
 import { AvatarDemo } from "./AvatarDemo.tsx";
 import { AvatarStackDemo } from "./AvatarStackDemo.tsx";
 import { BadgeDemo } from "./BadgeDemo.tsx";
+// The live examples on the component pages: the real components from @acme/ui, not pictures.
+// Each one is shown by `/demo/<name>/`, which a component page embeds in a frame of its own so
+// the design system's stylesheet and the site's stay apart. Each example is a file of its own
+// beside this one, with the options only it uses; DEMOS names them by the path they are shown at.
 import { BannerDemo } from "./BannerDemo.tsx";
 import { BreadcrumbDemo } from "./BreadcrumbDemo.tsx";
 import { ButtonDemo } from "./ButtonDemo.tsx";
 import { CardDemo } from "./CardDemo.tsx";
 import { CheckboxDemo } from "./CheckboxDemo.tsx";
+import { CheckboxGroupDemo } from "./CheckboxGroupDemo.tsx";
 import { ChipBarDemo } from "./ChipBarDemo.tsx";
 import { ChipDemo } from "./ChipDemo.tsx";
 import { ComboboxDemo } from "./ComboboxDemo.tsx";
@@ -21,6 +21,7 @@ import { DatePickerDemo } from "./DatePickerDemo.tsx";
 import { DateRangePickerDemo } from "./DateRangePickerDemo.tsx";
 import { DialogDemo } from "./DialogDemo.tsx";
 import { DividerDemo } from "./DividerDemo.tsx";
+import { DrawerDemo } from "./DrawerDemo.tsx";
 import { EmptyStateDemo } from "./EmptyStateDemo.tsx";
 import { IconButtonDemo } from "./IconButtonDemo.tsx";
 import { IconDemo } from "./IconDemo.tsx";
@@ -28,7 +29,9 @@ import { LinkDemo } from "./LinkDemo.tsx";
 import { ListRowDemo } from "./ListRowDemo.tsx";
 import { MediaCardDemo } from "./MediaCardDemo.tsx";
 import { MenuDemo } from "./MenuDemo.tsx";
+import { NumberFieldDemo } from "./NumberFieldDemo.tsx";
 import { PaginationDemo } from "./PaginationDemo.tsx";
+import { PinInputDemo } from "./PinInputDemo.tsx";
 import { PopoverDemo } from "./PopoverDemo.tsx";
 import { ProgressBarDemo } from "./ProgressBarDemo.tsx";
 import { RadioGroupDemo } from "./RadioGroupDemo.tsx";
@@ -40,6 +43,7 @@ import { SidebarDemo } from "./SidebarDemo.tsx";
 import { SkeletonDemo } from "./SkeletonDemo.tsx";
 import { SliderDemo } from "./SliderDemo.tsx";
 import { SpinnerDemo } from "./SpinnerDemo.tsx";
+import { StepsDemo } from "./StepsDemo.tsx";
 import { SwitchDemo } from "./SwitchDemo.tsx";
 import { TableDemo } from "./TableDemo.tsx";
 import { TabsDemo } from "./TabsDemo.tsx";
@@ -64,6 +68,7 @@ const DEMOS = {
   button: ButtonDemo,
   card: CardDemo,
   checkbox: CheckboxDemo,
+  "checkbox-group": CheckboxGroupDemo,
   chip: ChipDemo,
   "chip-bar": ChipBarDemo,
   combobox: ComboboxDemo,
@@ -72,6 +77,7 @@ const DEMOS = {
   "date-range-picker": DateRangePickerDemo,
   dialog: DialogDemo,
   divider: DividerDemo,
+  drawer: DrawerDemo,
   "empty-state": EmptyStateDemo,
   icon: IconDemo,
   "icon-button": IconButtonDemo,
@@ -79,7 +85,9 @@ const DEMOS = {
   "list-row": ListRowDemo,
   "media-card": MediaCardDemo,
   menu: MenuDemo,
+  "number-field": NumberFieldDemo,
   pagination: PaginationDemo,
+  "pin-input": PinInputDemo,
   popover: PopoverDemo,
   "progress-bar": ProgressBarDemo,
   "radio-group": RadioGroupDemo,
@@ -91,6 +99,7 @@ const DEMOS = {
   skeleton: SkeletonDemo,
   slider: SliderDemo,
   spinner: SpinnerDemo,
+  steps: StepsDemo,
   switch: SwitchDemo,
   table: TableDemo,
   tabs: TabsDemo,

@@ -14,18 +14,22 @@ final class ComponentLabels {
     this.breadcrumb,
     this.clear,
     this.close,
+    this.decrement,
     this.dismiss,
     this.done,
     this.end,
+    this.increment,
     this.nextMonth,
     this.nextPage,
     this.noMatches,
     this.pagination,
+    this.pinDigit,
     this.previousMonth,
     this.previousPage,
     this.sortedAscending,
     this.sortedDescending,
     this.start,
+    this.stepCompleted,
     // keep-sorted end
   });
 
@@ -34,18 +38,22 @@ final class ComponentLabels {
   final String? breadcrumb;
   final String? clear;
   final String? close;
+  final String? decrement;
   final String? dismiss;
   final String? done;
   final String? end;
+  final String? increment;
   final String? nextMonth;
   final String? nextPage;
   final String? noMatches;
   final String? pagination;
+  final String? pinDigit;
   final String? previousMonth;
   final String? previousPage;
   final String? sortedAscending;
   final String? sortedDescending;
   final String? start;
+  final String? stepCompleted;
   // keep-sorted end
 }
 
@@ -60,18 +68,22 @@ final class BuiltInLabels {
     required this.breadcrumb,
     required this.clear,
     required this.close,
+    required this.decrement,
     required this.dismiss,
     required this.done,
     required this.end,
+    required this.increment,
     required this.nextMonth,
     required this.nextPage,
     required this.noMatches,
     required this.pagination,
+    required this.pinDigit,
     required this.previousMonth,
     required this.previousPage,
     required this.sortedAscending,
     required this.sortedDescending,
     required this.start,
+    required this.stepCompleted,
     // keep-sorted end
   });
 
@@ -81,18 +93,22 @@ final class BuiltInLabels {
     breadcrumb: 'Breadcrumb',
     clear: 'Clear',
     close: 'Close',
+    decrement: 'Decrease',
     dismiss: 'Dismiss',
     done: 'Done',
     end: 'End',
+    increment: 'Increase',
     nextMonth: 'Next month',
     nextPage: 'Next page',
     noMatches: 'No matches',
     pagination: 'Pagination',
+    pinDigit: 'Digit {index} of {length}',
     previousMonth: 'Previous month',
     previousPage: 'Previous page',
     sortedAscending: 'Sorted ascending',
     sortedDescending: 'Sorted descending',
     start: 'Start',
+    stepCompleted: 'Completed',
     // keep-sorted end
   );
 
@@ -101,18 +117,22 @@ final class BuiltInLabels {
   final String breadcrumb;
   final String clear;
   final String close;
+  final String decrement;
   final String dismiss;
   final String done;
   final String end;
+  final String increment;
   final String nextMonth;
   final String nextPage;
   final String noMatches;
   final String pagination;
+  final String pinDigit;
   final String previousMonth;
   final String previousPage;
   final String sortedAscending;
   final String sortedDescending;
   final String start;
+  final String stepCompleted;
   // keep-sorted end
 
   /// The labels by key, as the contract lists them.
@@ -122,18 +142,22 @@ final class BuiltInLabels {
     'breadcrumb': breadcrumb,
     'clear': clear,
     'close': close,
+    'decrement': decrement,
     'dismiss': dismiss,
     'done': done,
     'end': end,
+    'increment': increment,
     'nextMonth': nextMonth,
     'nextPage': nextPage,
     'noMatches': noMatches,
     'pagination': pagination,
+    'pinDigit': pinDigit,
     'previousMonth': previousMonth,
     'previousPage': previousPage,
     'sortedAscending': sortedAscending,
     'sortedDescending': sortedDescending,
     'start': start,
+    'stepCompleted': stepCompleted,
     // keep-sorted end
   };
 
@@ -144,18 +168,22 @@ final class BuiltInLabels {
     breadcrumb: inner.breadcrumb ?? breadcrumb,
     clear: inner.clear ?? clear,
     close: inner.close ?? close,
+    decrement: inner.decrement ?? decrement,
     dismiss: inner.dismiss ?? dismiss,
     done: inner.done ?? done,
     end: inner.end ?? end,
+    increment: inner.increment ?? increment,
     nextMonth: inner.nextMonth ?? nextMonth,
     nextPage: inner.nextPage ?? nextPage,
     noMatches: inner.noMatches ?? noMatches,
     pagination: inner.pagination ?? pagination,
+    pinDigit: inner.pinDigit ?? pinDigit,
     previousMonth: inner.previousMonth ?? previousMonth,
     previousPage: inner.previousPage ?? previousPage,
     sortedAscending: inner.sortedAscending ?? sortedAscending,
     sortedDescending: inner.sortedDescending ?? sortedDescending,
     start: inner.start ?? start,
+    stepCompleted: inner.stepCompleted ?? stepCompleted,
     // keep-sorted end
   );
 }

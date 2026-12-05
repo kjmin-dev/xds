@@ -25,6 +25,7 @@ export const DEFAULT_OPTIONS = {
   MediaCard: ["layout"],
   Skeleton: ["shape"],
   Spinner: ["size"],
+  Steps: ["layout"],
   Text: ["variant", "tone"],
   Thumbnail: ["ratio"],
 } as const;
@@ -45,6 +46,7 @@ export type ComponentDefaults = {
   MediaCard?: { layout?: MediaCardLayout };
   Skeleton?: { shape?: SkeletonShape };
   Spinner?: { size?: SpinnerSize };
+  Steps?: { layout?: "horizontal" | "vertical" };
   Text?: { variant?: TextVariant; tone?: TextTone };
   Thumbnail?: { ratio?: ThumbnailRatio };
 };

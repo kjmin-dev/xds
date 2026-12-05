@@ -1,0 +1,1 @@
+- **PinInput** — Fixed-length numeric and alphanumeric codes with leading zeroes, masking, paste and native code autofill hints where supported.

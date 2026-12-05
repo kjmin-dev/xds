@@ -1,0 +1,152 @@
+/*
+ * Drawer: Zag's dialog machine, rendered into the body only while open or animating out.
+ *
+ * Parts: `.acme-drawer__backdrop` (the scrim), `.acme-drawer__positioner` (fills the window and places
+ * the panel at its logical edge), `.acme-drawer` (the dialog itself), `__title`, `__description`, `__body`, `__actions`.
+ * States: `[data-state="closed"]` on the backdrop and the dialog while they animate out.
+ * The backdrop and the positioner stack by `--acme-layer-overlay` and Zag's `--layer-index`.
+ */
+@layer components {
+  .acme-drawer__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--acme-layer-overlay) + var(--layer-index, 0));
+    background: var(--acme-color-scrim);
+    /* Zag turns pointer events off on the body while the dialog is open, and the backdrop would
+       inherit that. It takes a press beside the dialog itself, so the component can keep the
+       focus in the dialog. */
+    pointer-events: auto;
+    animation: acme-drawer-enter var(--acme-motion-duration-normal) var(--acme-motion-easing-enter);
+  }
+
+  /* The host spans the viewport so the panel can stay at either logical edge. */
+  .acme-drawer__positioner {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--acme-layer-overlay) + var(--layer-index, 0));
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-end;
+    padding: 0;
+    /* A press beside the dialog reaches the backdrop, which is outside the dialog. */
+    pointer-events: none;
+    animation: acme-drawer-enter var(--acme-motion-duration-normal) var(--acme-motion-easing-enter);
+  }
+
+  /* After the rules above, which they replace. The positioner follows the dialog's state, as
+     Zag gives the positioner none; a closing dialog takes no more presses. */
+  .acme-drawer__backdrop[data-state="closed"] {
+    animation: acme-fade-out var(--acme-motion-duration-fast) var(--acme-motion-easing-exit)
+      forwards;
+  }
+
+  .acme-drawer__positioner:has(> .acme-drawer[data-state="closed"]) {
+    animation: acme-overlay-exit var(--acme-motion-duration-fast) var(--acme-motion-easing-exit)
+      forwards;
+  }
+
+  .acme-drawer[data-state="closed"] {
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .acme-drawer__backdrop,
+    .acme-drawer__positioner,
+    .acme-drawer__backdrop[data-state="closed"],
+    .acme-drawer__positioner:has(> .acme-drawer[data-state="closed"]) {
+      animation: none;
+    }
+  }
+
+  .acme-drawer {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-4);
+    width: 100%;
+    max-width: var(--acme-size-dialog);
+    max-height: 100%;
+    min-height: 0;
+    height: 100%;
+    margin-block: 0;
+    padding: var(--acme-space-6);
+    overflow: clip;
+    border: var(--acme-border-width-thin) solid var(--acme-color-dialog-border);
+    border-radius: 0;
+    background: var(--acme-color-dialog-background);
+    box-shadow: var(--acme-shadow-overlay);
+    outline: none;
+    pointer-events: auto;
+  }
+
+  .acme-drawer__title {
+    font-size: var(--acme-typography-title-size);
+    font-weight: var(--acme-typography-title-weight);
+    line-height: var(--acme-typography-title-line-height);
+    letter-spacing: var(--acme-typography-title-letter-spacing);
+    color: var(--acme-color-dialog-title);
+  }
+
+  .acme-drawer__description {
+    font-size: var(--acme-typography-body-size);
+    font-weight: var(--acme-typography-body-weight);
+    line-height: var(--acme-typography-body-line-height);
+    letter-spacing: var(--acme-typography-body-letter-spacing);
+    color: var(--acme-color-dialog-text);
+  }
+
+  /* The body scrolls, which clips whatever is drawn outside it. The inset leaves room for
+     the focus ring of a field inside, and the negative margin takes it back, so the text
+     still lines up with the title. */
+  .acme-drawer__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-4);
+    flex: 1;
+    min-height: 0;
+    margin: calc(-1 * (var(--acme-focus-width) + var(--acme-focus-offset)));
+    padding: calc(var(--acme-focus-width) + var(--acme-focus-offset));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    font-size: var(--acme-typography-body-size);
+    line-height: var(--acme-typography-body-line-height);
+    color: var(--acme-color-dialog-text);
+  }
+
+  /* Buttons, in a row at the end edge. */
+  .acme-drawer__actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--acme-space-2);
+  }
+}
+
+@layer components {
+  .acme-drawer__positioner:has(> .acme-drawer[data-side="start"]) {
+    justify-content: flex-start;
+  }
+  .acme-drawer__title {
+    padding-inline-end: var(--acme-size-control-md);
+  }
+  .acme-drawer__close {
+    position: absolute;
+    inset-block-start: var(--acme-space-4);
+    inset-inline-end: var(--acme-space-4);
+    inline-size: max(var(--acme-size-control-md), var(--acme-size-target-min));
+    block-size: max(var(--acme-size-control-md), var(--acme-size-target-min));
+    border-radius: var(--acme-radius-md);
+    color: var(--acme-color-dialog-title);
+    cursor: pointer;
+    font-size: var(--acme-typography-title-size);
+  }
+  .acme-drawer__close:focus-visible {
+    outline: var(--acme-focus-width) solid var(--acme-color-border-focus);
+    outline-offset: var(--acme-focus-offset);
+  }
+}
+@keyframes acme-drawer-enter {
+  from {
+    opacity: 0;
+  }
+}

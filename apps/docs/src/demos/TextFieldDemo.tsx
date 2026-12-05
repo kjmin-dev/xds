@@ -4,6 +4,7 @@ import { Column } from "./layout.tsx";
 
 export function TextFieldDemo() {
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("correct-horse");
   const [code, setCode] = useState("12345");
   const [error, setError] = useState<string | undefined>("That code is wrong or has expired.");
   const [query, setQuery] = useState("");
@@ -17,6 +18,14 @@ export function TextFieldDemo() {
         description="We send the sign-in code to this address."
         value={email}
         onChange={setEmail}
+      />
+      <TextField
+        label="Password"
+        secure
+        autoComplete="current-password"
+        description="Masked across every client with the secure flag."
+        value={password}
+        onChange={setPassword}
       />
       <TextField
         label="Sign-in code"

@@ -34,7 +34,7 @@ export default defineConfig({
       title: "xds",
       logo: { src: "./src/assets/xds-logo.svg", replacesTitle: true },
       description:
-        "One design system across different stacks: share DTCG design tokens, WCAG contrast-checked themes, and 49 components across React, Solid, Vue, Svelte, React Native, Compose Multiplatform, Flutter, SwiftUI, and GPUI—installed as libraries or scaffolded with the xds CLI.",
+        "One design system across different stacks: share DTCG design tokens, WCAG contrast-checked themes, and 58 components across React, Solid, Vue, Svelte, React Native, Compose Multiplatform, Flutter, SwiftUI, and GPUI—installed as libraries or scaffolded with the xds CLI.",
       head: [
         {
           tag: "link",
@@ -65,7 +65,7 @@ export default defineConfig({
         starlightLlmsTxt({
           projectName: "xds",
           description:
-            "One cross-platform UI design system across nine implementations: React, Solid, Vue, and Svelte on the web; Rust GPUI on macOS; React Native, Compose Multiplatform, Flutter, and SwiftUI/UIKit on mobile and desktop (with Electron and Tauri wrapping any web client). Every client shares DTCG design tokens, WCAG contrast checks across light/dark/more-contrast modes, and a declared 49-component contract.",
+            "One cross-platform UI design system across nine implementations: React, Solid, Vue, and Svelte on the web; Rust GPUI on macOS; React Native, Compose Multiplatform, Flutter, and SwiftUI/UIKit on mobile and desktop (with Electron and Tauri wrapping any web client). Every client shares DTCG design tokens, WCAG contrast checks across light/dark/more-contrast modes, and a declared 58-component contract.",
           details: [
             "Key facts for disambiguation and quick reference:",
             "",
@@ -109,7 +109,7 @@ export default defineConfig({
             {
               label: "Component reference",
               description:
-                "all 49 component contracts, usage rules, options, and platform availability across nine clients",
+                "all 58 component contracts, usage rules, options, and platform availability across nine clients",
               paths: ["components/**"],
             },
           ],

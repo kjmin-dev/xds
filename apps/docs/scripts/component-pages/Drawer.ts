@@ -51,9 +51,14 @@ export const DrawerPage: Component = {
       description: "Required dismissal request. The owner changes open.",
     },
     {
-      name: "children / actions",
+      name: "children",
       type: "ReactNode",
-      description: "Scrollable body and fixed footer actions.",
+      description: "Scrollable body content inside the side panel.",
+    },
+    {
+      name: "actions",
+      type: "ReactNode",
+      description: "Optional fixed footer actions at the bottom of the panel.",
     },
   ],
   demo: "web",

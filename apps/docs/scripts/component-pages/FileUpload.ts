@@ -43,6 +43,17 @@ export const FileUploadPage: Component = {
       description: "Called when files are added or removed.",
     },
     {
+      name: "onPick",
+      type: "() => Promise<UploadFile[] | null | undefined> | UploadFile[] | null | undefined | void",
+      description:
+        "Optional custom file picker callback overriding or standing in for the platform picker.",
+    },
+    {
+      name: "name",
+      type: "string",
+      description: "HTML file input name for native form submission.",
+    },
+    {
       name: "accept",
       type: "string",
       description: "Comma-separated MIME types or file extensions (e.g. `image/*,.pdf`).",

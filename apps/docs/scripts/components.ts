@@ -133,6 +133,7 @@ export const COMPONENTS: Component[] = [
       "`leading` and `trailing` place an icon, unit, or compact control inside the input without changing its height; they inherit the placeholder color unless styled otherwise.",
       "`multiline` renders a textarea sized to `rows` lines that scrolls past that height. Slots align with the first line.",
       "`maxLength` caps input length and displays a character counter on the trailing edge opposite the description or error.",
+      "`secure` masks typed characters for single-line password entry across every client while preserving platform-specific escape hatches such as `type` or `secureTextEntry`.",
     ],
     example: `import { Icon, TextField } from "@acme/ui";
 
@@ -144,6 +145,13 @@ export const COMPONENTS: Component[] = [
   onChange={setEmail}
 />
 <TextField
+  label="Password"
+  secure
+  autoComplete="current-password"
+  value={password}
+  onChange={setPassword}
+/>
+<TextField
   label="Search"
   leading={<Icon name="search" size="sm" />}
   value={query}
@@ -153,8 +161,17 @@ export const COMPONENTS: Component[] = [
     exampleLanguage: "tsx",
     props: [
       { name: "label", type: "string", description: "Required. Always visible." },
-      { name: "value", type: "string", description: "Required." },
-      { name: "onChange", type: "(value: string) => void", description: "Required." },
+      { name: "value", type: "string", description: "Controlled text value." },
+      {
+        name: "defaultValue",
+        type: "string",
+        description: "Initial uncontrolled value, restored on form reset.",
+      },
+      {
+        name: "onChange",
+        type: "(value: string) => void",
+        description: "Called when text changes.",
+      },
       {
         name: "description",
         type: "string",
@@ -1531,9 +1548,10 @@ const archive = (report: Report) =>
       "When closed, it matches `TextField`, with the chevrons of `Select` at its end. Pressing it opens every option.",
       "As the person types, the list narrows to the options whose label holds what was typed, those that start with it first. Case, accents and runs of spaces do not matter, so “sao paulo” finds “São Paulo”.",
       "The first match is highlighted, so Enter chooses it; the arrow keys move the highlight while the focus stays in the field. Choosing calls `onChange`, puts the option's label in the field and closes the list.",
+      "With `multiple`, chosen options render as removable chip-styled tags (`Labels.removeItem`), toggling an option clears the search query and keeps the list open, values are reported in `options` order, and Backspace on an empty web input removes the last tag.",
       "Only an option can be chosen: text that names none goes back to the chosen option's label when the field is left. Escape closes the list.",
       "When nothing matches, the list says so as a polite status, with `noMatches` from the closest `Labels` unless `emptyLabel` is given.",
-      "On touch (React Native, Compose on a phone, Flutter on touch) a tap opens a bottom sheet with a search field over the options instead, as `Select` does.",
+      "On touch (React Native, Compose on a phone, Flutter on touch, SwiftUI) a tap opens a bottom sheet with a search field over the options instead, as `Select` does.",
       "For a list short enough to read, use `Select`; to search a collection rather than choose a value, `SearchField`.",
     ],
     example: `import { Combobox } from "@acme/ui";
@@ -1548,6 +1566,14 @@ const archive = (report: Report) =>
   ]}
   value={city}
   onChange={setCity}
+/>
+<Combobox
+  label="Offices"
+  placeholder="Add an office"
+  multiple
+  options={cities}
+  values={offices}
+  onValuesChange={setOffices}
 />`,
     exampleLanguage: "tsx",
     props: [
@@ -1563,6 +1589,11 @@ const archive = (report: Report) =>
         description:
           "The chosen option. Leave it out for a combobox that keeps its own, from `defaultValue`.",
       },
+      {
+        name: "defaultValue",
+        type: "Value | undefined",
+        description: "Initial uncontrolled choice, restored on form reset.",
+      },
       { name: "onChange", type: "(value: Value) => void", description: "" },
       {
         name: "multiple",
@@ -1574,6 +1605,12 @@ const archive = (report: Report) =>
         name: "values",
         type: "readonly Value[]",
         description: "Chosen option values when `multiple` is enabled.",
+      },
+      {
+        name: "defaultValues",
+        type: "readonly Value[]",
+        description:
+          "Initial uncontrolled selection when `multiple` is enabled, restored on form reset.",
       },
       {
         name: "onValuesChange",
@@ -1832,19 +1869,35 @@ const archive = (report: Report) =>
     name: "Slider",
     summary: "Range control for picking a numeric value along a track.",
     guidance: [
-      "Use when relative position matters more than an exact figure (such as volume). For precise numeric input, use `TextField`.",
+      "Use when relative position matters more than an exact figure (such as volume). For precise numeric input, use `NumberField` or `TextField`.",
       "Clicking the track jumps the thumb to that position; values snap to `step`.",
-      "`showValue` displays the current numeric value at the trailing end of the label row.",
+      "Set `range` with `values` and `onValuesChange` for two-thumb lower and upper bounds that never cross; each thumb is named using `Labels.start` and `Labels.end`.",
+      "`showValue` displays the current value or formatted range at the trailing end of the label row.",
       "Exposes slider ARIA attributes (`min`, `max`, `value`), with arrow keys adjusting by one step.",
     ],
     example: `import { Slider } from "@acme/ui";
 
 <Slider label="Volume" value={volume} onChange={setVolume} showValue />
-<Slider label="Font size" min={12} max={24} step={2} value={size} onChange={setSize} />`,
+<Slider label="Font size" min={12} max={24} step={2} value={size} onChange={setSize} />
+<Slider
+  label="Price range"
+  range
+  min={0}
+  max={100}
+  step={5}
+  values={price}
+  onValuesChange={setPrice}
+  showValue
+/>`,
     exampleLanguage: "tsx",
     props: [
       { name: "label", type: "string", description: "Required. Shown above the track." },
       { name: "value", type: "number", description: "Single-thumb value." },
+      {
+        name: "defaultValue",
+        type: "number",
+        description: "Initial uncontrolled single-thumb value, restored on form reset.",
+      },
       {
         name: "onChange",
         type: "(value: number) => void",
@@ -1857,6 +1910,11 @@ const archive = (report: Report) =>
         description: "Lower and upper bounds when `range` is enabled.",
       },
       {
+        name: "defaultValues",
+        type: "readonly [number, number]",
+        description: "Initial uncontrolled bounds when `range` is enabled, restored on form reset.",
+      },
+      {
         name: "onValuesChange",
         type: "(values: [number, number]) => void",
         description: "Called with `[start, end]` bounds when `range` is enabled.",
@@ -1864,6 +1922,16 @@ const archive = (report: Report) =>
       { name: "min", type: "number", description: "Defaults to 0." },
       { name: "max", type: "number", description: "Defaults to 100." },
       { name: "step", type: "number", description: "Defaults to 1." },
+      {
+        name: "name",
+        type: "string",
+        description: "HTML form field name for hidden slider input(s).",
+      },
+      {
+        name: "locale",
+        type: "string",
+        description: "Locale tag for formatting the displayed value deterministically.",
+      },
       { name: "disabled", type: "boolean", description: "" },
       {
         name: "showValue",

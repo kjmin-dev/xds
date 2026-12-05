@@ -5,11 +5,13 @@ const FORMAT = [
   { value: "bold", label: "Bold" },
   { value: "italic", label: "Italic" },
   { value: "underline", label: "Underline" },
+  { value: "locked", label: "Locked", disabled: true },
 ];
 
 const VIEW = [
   { value: "list", label: "List", icon: "list" as const, iconOnly: true },
   { value: "grid", label: "Grid", icon: "layout-grid" as const, iconOnly: true },
+  { value: "calendar", label: "Calendar", icon: "calendar" as const, iconOnly: true },
 ];
 
 export function ToggleGroupDemo() {

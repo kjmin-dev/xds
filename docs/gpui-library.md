@@ -183,10 +183,12 @@ An option passed to the component wins over the defaults. `set_defaults` replace
 | `Badge`, `Banner` | `tone` | `.tone` |
 | `Avatar`, `AvatarStack` | `size` | `.avatar_size` |
 | `icon` | `size` | `.icon_size` |
+| `ProgressRing` | `size` | `.ring_size` |
 | `spinner` | `size` | `.spinner_size` |
+| `ToggleGroup` | `size` | `.control_size` |
 | `Skeleton` | `shape` | `.shape` |
 | `Thumbnail` | `ratio` | `.ratio` |
-| `MediaCard` | `layout` | `.layout` |
+| `MediaCard`, `Steps` | `layout` | `.layout` |
 
 A size is set with a method named for the component, because `Styled::size` sets a width and a height.
 
@@ -199,7 +201,7 @@ set_labels(
 );
 ```
 
-`set_labels` gives the components the names of their own parts in the app's language, for the whole app as the theme and the defaults are: a Banner's dismiss button, a SearchField's clear button, the date pickers' month buttons, the ends of a range the name of a Breadcrumb's trail, and a Pagination's name and steps. A label passed to a component wins. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client, in snake case here (`previous_month`, `next_month`).
+`set_labels` gives the components the names of their own parts in the app's language, for the whole app as the theme and the defaults are: a Banner's dismiss button, a SearchField's clear button, NumberField step buttons, Steps completion labels, FileUpload prompts and remove buttons, Combobox tag removal, the date pickers' month buttons, Slider range and DateRangePicker ends, a Breadcrumb's trail, and a Pagination's name and steps. A label passed to a component wins. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client, in snake case here (`previous_month`, `next_month`, `browse_files`, `drop_files`, `remove_item`, `step_completed`).
 
 ### Right to left
 

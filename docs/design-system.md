@@ -4,7 +4,7 @@ A single set of token files serves as the source of truth, and each platform ren
 
 - Platforms share design decisions rather than component code. Token names and values are shared across targets, along with each component's variants, sizes, and tones, while each platform implements the rendering natively in its own stack.
 - Color tokens are organized into three tiers: a raw palette, semantic colors tied to UI roles, and component-specific colors. Application screens never reference the raw palette directly.
-- Accessibility contrast is verified at build time. Every token build checks 249 color pairings across both light and dark modes.
+- Accessibility contrast is verified at build time. Every token build checks 468 color pairings across both light and dark modes.
 - Control heights scale with the input device (mouse pointer vs. touch) rather than screen width.
 - Applications import only the design system package, never the underlying UI libraries directly (Zag.js on the web clients, GPUI Component on desktop, React Native primitives on mobile, Compose foundation in Kotlin, and Flutter widgets in Dart).
 - Accent and neutral colors are defined as themes. Five themes ship with the template, and switching between them swaps two color ramps in the palette without changing anything else.
@@ -24,6 +24,7 @@ flowchart TD
   BUILD --> DART["tokens.g.dart<br/>Flutter values"]
   DART --> FLUTTER["flutter/ui<br/>Flutter widgets"]
   BUILD --> KT["Tokens.kt<br/>Compose values"]
+  BUILD --> SWIFT["Tokens.swift<br/>Swift values"]
 
   CSS --> CORE["@acme/ui-core<br/>classes and CSS of the web components"]
   TW --> CORE
@@ -34,6 +35,7 @@ flowchart TD
   TS --> RN["@acme/ui-native<br/>React Native components"]
   RS --> UI["acme-ui<br/>GPUI components"]
   KT --> CMP["kotlin/ui<br/>Compose components"]
+  SWIFT --> SWUI["swift/ui<br/>SwiftUI / UIKit components"]
 ```
 
 `design/build.json` configures which output files the generator writes and where they are placed. A project scaffolded with a subset of clients lists only the outputs it needs.
@@ -277,7 +279,7 @@ Every platform exposes the same component names, variants, sizes, and tones.
 | Component | Options | Rule |
 | --- | --- | --- |
 | Button | variant: primary, secondary, ghost, danger. size: sm, md, lg. iconStart, iconEnd, selected, disabled, loading | Use at most one primary button per view, with a verb for the label. Secondary buttons are outlined. Renders as a rounded rectangle for pointer input and a capsule for touch. With `selected` it is a toggle: a selected secondary or ghost button gets a tinted fill, an accent outline, and a filled start icon |
-| TextField | label, description, error, leading, trailing, multiline, rows, maxLength, disabled | Always display a visible label; placeholder text is not a substitute for a label. `leading` and `trailing` are slots inside the box. `maxLength` shows a counter under the end edge |
+| TextField | label, description, error, leading, trailing, multiline, rows, maxLength, secure, disabled | Always display a visible label; placeholder text is not a substitute for a label. `leading` and `trailing` are slots inside the box. `maxLength` shows a counter under the end edge. `secure` masks single-line password input across every client |
 | Text | variant: the type roles. tone: primary, secondary, accent, danger, success, warning | Choose the semantic element for the document outline and set its visual style with `variant` |
 | Badge | tone: neutral, accent, success, warning, danger, overlay. dot, icon | Pill-shaped. The text label carries the meaning, while color reinforces it. `overlay` is for a badge on a picture |
 | CountBadge | count, max, label, child | A count on the top end corner of an icon, an avatar, or a button. Draws nothing for zero, and `99+` above `max` |
@@ -377,14 +379,14 @@ Clearing the error state on edit avoids a common web form trap: when an invalid 
 
 ### Platform implementations
 
-| | Web (React) | Web (Solid) | Web (Vue) | Web (Svelte) | Desktop | Mobile | Kotlin | Flutter |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Package | `@acme/ui` on `@acme/ui-core` | `@acme/ui-solid` on `@acme/ui-core` | `@acme/ui-vue` on `@acme/ui-core` | `@acme/ui-svelte` on `@acme/ui-core` | `acme-ui` | `@acme/ui-native` | `kotlin/ui` | `acme_ui` |
-| Built on | Zag.js state machines and native inputs | Zag.js state machines and native inputs | Zag.js state machines and native inputs | Zag.js state machines and native inputs | GPUI Component | React Native primitives | Compose foundation | Flutter widgets |
-| Runs on | Browsers | Browsers | Browsers | Browsers | macOS | iOS, Android | Android, iOS, desktop (JVM) | iOS, Android |
-| Tokens arrive as | CSS custom properties and a Tailwind theme | CSS custom properties and a Tailwind theme | CSS custom properties and a Tailwind theme | CSS custom properties and a Tailwind theme | Rust values in a `Theme` that the app registers (`set_theme`) | TypeScript values in a `Theme` that `AcmeTheme` provides | Compose values (`Color`, `Dp`, `TextStyle`) in a `Theme` that `AcmeTheme` provides | Dart values (`Color`, `TextStyle`, `Duration`) in a `ThemeTokens` that `AcmeTheme` provides |
-| Sizes | Follow the input device | Follow the input device | Follow the input device | Follow the input device | Pointer | Touch | Touch on phones, pointer on desktop | Touch |
-| Design preview | `/design` | `/design` | `/design` | `/design` | `acme --design` | `/design` | The button on the home screen | The button on the home screen or `/design` |
+| | Web (React) | Web (Solid) | Web (Vue) | Web (Svelte) | Desktop | Mobile | Kotlin | Flutter | Swift |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Package | `@acme/ui` on `@acme/ui-core` | `@acme/ui-solid` on `@acme/ui-core` | `@acme/ui-vue` on `@acme/ui-core` | `@acme/ui-svelte` on `@acme/ui-core` | `acme-ui` | `@acme/ui-native` | `kotlin/ui` | `acme_ui` | `AcmeUI` |
+| Built on | Zag.js state machines and native inputs | Zag.js state machines and native inputs | Zag.js state machines and native inputs | Zag.js state machines and native inputs | GPUI Component | React Native primitives | Compose foundation | Flutter widgets | SwiftUI and UIKit |
+| Runs on | Browsers | Browsers | Browsers | Browsers | macOS | iOS, Android | Android, iOS, desktop (JVM) | iOS, Android | iOS |
+| Tokens arrive as | CSS custom properties and a Tailwind theme | CSS custom properties and a Tailwind theme | CSS custom properties and a Tailwind theme | CSS custom properties and a Tailwind theme | Rust values in a `Theme` that the app registers (`set_theme`) | TypeScript values in a `Theme` that `AcmeTheme` provides | Compose values (`Color`, `Dp`, `TextStyle`) in a `Theme` that `AcmeTheme` provides | Dart values (`Color`, `TextStyle`, `Duration`) in a `ThemeTokens` that `AcmeTheme` provides | Swift values (`Color`, `CGFloat`, `Font`) in `AcmeTheme` |
+| Sizes | Follow the input device | Follow the input device | Follow the input device | Follow the input device | Pointer | Touch | Touch on phones, pointer on desktop | Touch | Touch |
+| Design preview | `/design` | `/design` | `/design` | `/design` | `acme --design` | `/design` | The button on the home screen | The button on the home screen or `/design` | `AcmeApp` / `mise run //swift:render` |
 
 On the web, React (`@acme/ui`), Solid (`@acme/ui-solid`), Vue (`@acme/ui-vue`), and Svelte (`@acme/ui-svelte`) share the framework-free core `@acme/ui-core` so all four render and behave identically. `@acme/ui-core` owns shared prop types, Tailwind class recipes, pure DOM helpers (overlay exit transitions, accordion panel heights, list keyboard paging), and component stylesheets scoped to part classes, native pseudo-classes, `aria-*` attributes, and Zag.js state attributes. Interactive overlays and composite controls (`Dialog`, `Menu`, `Select`, `Slider`, `Tabs`, `Tooltip`, `Accordion`) use Zag.js state machines through each framework's adapter; selection controls and inputs (`Switch`, `Checkbox`, `RadioGroup`, `SegmentedControl`, `TextField`, `SearchField`) wrap native HTML inputs for built-in form and screen-reader support; remaining components are styled HTML elements. Additional web frameworks can be built on the same core.
 
@@ -419,8 +421,9 @@ The web apps share a single design preview defined as typed data in `packages/ui
 | Mobile | The `/design` screen | The button on the home screen | Follows the system |
 | Kotlin | `mise run //kotlin:design` on desktop; the home screen button elsewhere | The button on the home screen | Follows the system. Includes an in-app mode switch |
 | Flutter | `mise run //flutter:ios` or `mise run //flutter:android` (`mise run //flutter:render` renders the screens off screen) | The button on the home screen, or `/design` | Follows the system. Includes an in-app mode switch, or `?theme=light` and `?theme=dark` |
+| Swift | `mise run //swift:ios` (`mise run //swift:render` renders the preview PNGs in the iOS Simulator) | The button on the home screen | Follows the system. Includes an in-app mode switch |
 
-To support automated screenshot scripts that cannot scroll or tap interactively: web sections expose URL hash anchors (`/design#buttons`) and `?open=<overlay>`, the desktop binary accepts `--scroll <pixels>` and `--open <overlay>`, and the mobile preview accepts `?section=<key>` (such as `navigation`), `?from=<section number>`, `?sheet=1`, `?menu=1`, `?popover=1`, `?select=1`, `?datepicker=1`, `?daterange=1`, `?dialog=1`, and `?toast=1`. The overlays are `menu`, `popover`, `select`, `dialog`, `toast`, and, on the pointer clients, `tooltip`; the web previews and the desktop binary also open `datepicker` and `daterange` (the first date range picker with its calendar).
+To support automated screenshot scripts that cannot scroll or tap interactively: web sections expose URL hash anchors (`/design#buttons`) and `?open=<overlay>`, the desktop binary accepts `--scroll <pixels>` and `--open <overlay>`, and the mobile preview accepts `?section=<key>` (such as `navigation`), `?from=<section number>`, `?sheet=1`, `?menu=1`, `?popover=1`, `?select=1`, `?datepicker=1`, `?daterange=1`, `?dialog=1`, and `?toast=1`. The overlays are `menu`, `popover`, `select`, `dialog`, `toast`, and, on the pointer clients, `drawer` and `tooltip`; the web previews and the desktop binary also open `datepicker` and `daterange` (the first date range picker with its calendar).
 
 On the web, the preview code is lazy-loaded only when navigating to `/design`. Static file hosts must be configured to serve `index.html` for `/design`.
 
@@ -449,7 +452,7 @@ Two intentional departures from those systems:
 | --- | --- | --- |
 | Token values | Generated files are committed, and CI regenerates and diffs them | Automated |
 | Contrast | The token build verifies every foreground/background pairing in both modes | Automated |
-| Component APIs | `design/components.json` declares every component's props, flags, events, types, and platform naming rules; per-client tests (`packages/ui-core/src/api.test.ts`, `packages/ui-native/src/api.test.ts`, `ApiContractTest.kt`, `api_contract_test.dart`, `crates/acme-ui/src/api_contract.rs`) verify each client's signatures in both directions and `xds doctor` validates the contract | Automated |
+| Component APIs | `design/components.json` declares every component's props, flags, events, types, and platform naming rules; per-client tests (`packages/ui-core/src/api.test.ts`, `packages/ui-native/src/api.test.ts`, `ApiContractTest.kt`, `api_contract_test.dart`, `crates/acme-ui/src/api_contract.rs`, `ApiContractTests.swift`) verify each client's signatures in both directions and `xds doctor` validates the contract | Automated |
 | Visual appearance | Compare the design preview screens visually across platforms. The web apps draw one preview from shared data, and `mise run compare:previews` compares them pixel by pixel; it is not part of CI | Manual; web on demand |
 
 ## Known limitations

@@ -4,6 +4,7 @@ import {
   type ComboboxBaseProps,
   classes,
   isControlled,
+  keepMatchedHighlight,
   matchOptions,
   readCssPx,
   rootAttributes,
@@ -13,7 +14,15 @@ import {
 } from "@acme/ui-core";
 import * as combobox from "@zag-js/combobox";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
-import { type HTMLAttributes, memo, useId, useMemo, useRef, useState } from "react";
+import {
+  type HTMLAttributes,
+  memo,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useControllable, useFormReset } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
@@ -113,6 +122,7 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
     },
   });
   const api = combobox.connect(service, normalizeProps);
+  useLayoutEffect(() => keepMatchedHighlight(api, shown), [api, shown]);
   // Zag puts the chosen label back only when the list closes by a press outside; after Escape,
   // text that names no option would stay in a field that has left it.
   const chosenLabel = options.find((option) => option.value === value)?.label ?? "";
@@ -159,28 +169,27 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
           {/* Zag hides it while closed. It goes at once, with no animation out: it comes and
               goes as the person types. */}
           <div {...api.getContentProps()} className={PARTS.content}>
-            {shown.length === 0 ? (
-              <div {...api.getEmptyProps()} className={PARTS.empty}>
-                {emptyLabel ?? labels.noMatches}
-              </div>
-            ) : (
-              <div {...api.getListProps()} className={PARTS.list}>
-                {shown.map((option, index) => {
-                  const ids = selectOptionIds(id, index);
-                  return (
-                    <ComboboxRow
-                      key={option.value}
-                      option={option}
-                      labelId={ids.label}
-                      descriptionId={ids.description}
-                      itemProps={api.getItemProps({ item: option })}
-                      textProps={api.getItemTextProps({ item: option })}
-                      selected={api.getItemState({ item: option }).selected}
-                    />
-                  );
-                })}
-              </div>
-            )}
+            {/* Keep the live region mounted so screen readers announce "No matches" when the
+                filter empties, and keep the listbox mounted so aria-controls never dangles. */}
+            <div {...api.getEmptyProps()} className={shown.length === 0 ? PARTS.empty : "sr-only"}>
+              {shown.length === 0 ? (emptyLabel ?? labels.noMatches) : ""}
+            </div>
+            <div {...api.getListProps()} hidden={shown.length === 0} className={PARTS.list}>
+              {shown.map((option, index) => {
+                const ids = selectOptionIds(id, index);
+                return (
+                  <ComboboxRow
+                    key={option.value}
+                    option={option}
+                    labelId={ids.label}
+                    descriptionId={ids.description}
+                    itemProps={api.getItemProps({ item: option })}
+                    textProps={api.getItemTextProps({ item: option })}
+                    selected={api.getItemState({ item: option }).selected}
+                  />
+                );
+              })}
+            </div>
           </div>
         </div>
       </Portal>

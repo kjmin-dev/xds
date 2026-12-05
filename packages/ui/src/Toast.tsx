@@ -57,7 +57,14 @@ export function Toast(props: ToastProps) {
   }, [open, held, duration, message]);
 
   return (
-    <div ref={region} role="status" popover="manual" className={TOAST_PARTS.region}>
+    <div
+      ref={region}
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      popover="manual"
+      className={TOAST_PARTS.region}
+    >
       {open && (
         // No role: hover and focus only pause the timer, and the action inside is a real button.
         // The root: the region around it only places it, and spans the window.

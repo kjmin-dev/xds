@@ -11,9 +11,10 @@ use gpui_kit::{
     StatefulInteractiveElement as _, StyleRefinement, Styled, Window, div, px,
 };
 
+use crate::a11y::a11y_disabled;
 use crate::controls::{ClickHandler, IconSize, focus_handle, icon};
-use crate::date_picker::a11y_disabled;
 use crate::direction::{DirectionalExt as _, direction};
+use crate::overlays::described;
 use crate::theme::{color, palette, theme};
 
 /// Text that takes the person somewhere: another view of the app, a page or a site. It is
@@ -150,7 +151,7 @@ impl RenderOnce for Link {
             .when(focused, |link| link.focus_ring_style(window, cx));
         // GPUI has no setter for it, so a disabled link would be reported as one that can be
         // pressed.
-        a11y_disabled(link, self.disabled)
+        described(a11y_disabled(link, self.disabled), cx)
     }
 }
 

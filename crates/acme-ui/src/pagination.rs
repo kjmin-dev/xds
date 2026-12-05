@@ -9,11 +9,12 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     App, Div, ElementId, FontFeatures, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement as _, Refineable as _, RenderOnce, Role, SharedString, Stateful,
-    StatefulInteractiveElement as _, StyleRefinement, Styled, Window, div, px, transparent_black,
+    StatefulInteractiveElement as _, StyleRefinement, Styled, Window, accesskit, div, px,
+    transparent_black,
 };
 
+use crate::a11y::{NodeFlags, a11y_flags};
 use crate::controls::{IconSize, focus_handle, icon};
-use crate::date_picker::{NodeFlags, a11y_flags};
 use crate::direction::{DirectionalExt as _, along_line, direction};
 use crate::labels::labels;
 use crate::theme::{TypographyExt as _, color, palette, theme};
@@ -278,7 +279,7 @@ impl RenderOnce for Pagination {
                         cell.draw(&id, on_change, window, cx)
                             .child(number.to_string()),
                         NodeFlags {
-                            current_page: current,
+                            current: current.then_some(accesskit::AriaCurrent::Page),
                             ..NodeFlags::default()
                         },
                     )

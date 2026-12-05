@@ -24,9 +24,16 @@
 </script>
 
 <script lang="ts">
-  import { classes, leaveEscapeToFields, rootAttributes } from "@acme/ui-core";
+  import {
+    captureFocusOrigin,
+    classes,
+    leaveEscapeToFields,
+    rootAttributes,
+    trackPointerFocus,
+  } from "@acme/ui-core";
   import * as dialog from "@zag-js/dialog";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
+  import { untrack } from "svelte";
   import Portal from "./Portal.svelte";
   import { createPresence } from "./presence.svelte.ts";
   import { resetTrigger } from "./trigger.svelte.ts";
@@ -48,6 +55,13 @@
   let backdrop = $state<HTMLDivElement>();
   let positioner = $state<HTMLDivElement>();
   let content = $state<HTMLElement>();
+  let opener: HTMLElement | null = null;
+  let wasOpen = false;
+  $effect.pre(() => {
+    trackPointerFocus();
+    if (open && !wasOpen) opener = untrack(() => captureFocusOrigin(content));
+    wasOpen = open;
+  });
   const service = useMachine(dialog.machine, () => ({
     id,
     // The app's id names the dialog, and what Zag points at it points there.
@@ -62,6 +76,9 @@
     // The dialog itself rather than its first field or button: a screen reader then reads the
     // title and the description first.
     initialFocusEl: () => content ?? null,
+    // In WebKit a pointer click on a button leaves focus on document.body, so Zag would have
+    // nothing to return to on close unless we supply the control that opened the dialog.
+    finalFocusEl: () => (opener?.isConnected ? opener : null),
   }));
   const api = $derived(dialog.connect(service, normalizeProps));
   const present = createPresence(

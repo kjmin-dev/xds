@@ -53,7 +53,14 @@ function press(run: () => void) {
 </script>
 
 <template>
-  <div ref="region" v-bind="popover" role="status" :class="TOAST_PARTS.region">
+  <div
+    ref="region"
+    v-bind="popover"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+    :class="TOAST_PARTS.region"
+  >
     <!-- Hover and focus only pause the timer; the action inside is a real button. -->
     <div
       v-if="open"

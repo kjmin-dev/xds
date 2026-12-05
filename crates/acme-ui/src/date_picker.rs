@@ -25,11 +25,13 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    Anchor, AnyElement, App, Bounds, Div, Element, ElementId, Entity, FocusHandle, GlobalElementId,
-    InspectorElementId, InteractiveElement as _, IntoElement, KeyDownEvent, LayoutId, MouseButton,
-    ParentElement as _, Pixels, Refineable as _, RenderOnce, Role, SharedString,
-    StatefulInteractiveElement as _, StyleRefinement, Styled, Window, accesskit, div, px,
+    Anchor, AnyElement, App, Div, ElementId, Entity, FocusHandle, InteractiveElement as _,
+    IntoElement, KeyDownEvent, MouseButton, ParentElement as _, Refineable as _, RenderOnce, Role,
+    SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, Window, accesskit, div,
+    px,
 };
+
+use crate::a11y::{NodeFlags, a11y_flags};
 
 use crate::components::{
     ButtonVariant, ControlSize, field_frame, field_label, field_note, field_outline, icon_button,
@@ -424,132 +426,6 @@ impl CalendarLocale {
     }
 }
 
-// ---------------------------------------------------------------- accessibility
-
-/// What an accessibility node says that GPUI has no setter for: that it is disabled, that it is
-/// a grid where more than one day can be selected, that it is read out when it changes, and that
-/// it is the current page of a trail.
-/// GPUI Base keeps its own wrapper to itself.
-#[derive(Debug, Clone, Copy, Default)]
-pub(crate) struct NodeFlags {
-    pub(crate) disabled: bool,
-    pub(crate) multiselectable: bool,
-    pub(crate) polite: bool,
-    pub(crate) current_page: bool,
-    /// The order of the rows, on the header of the column a table is sorted by.
-    pub(crate) sort: Option<accesskit::SortDirection>,
-}
-
-/// An element with [`NodeFlags`] written onto its node. It adds no layout node, focus stop or
-/// node of its own.
-pub(crate) struct Flagged<E> {
-    inner: E,
-    flags: NodeFlags,
-}
-
-pub(crate) const fn a11y_flags<E: Element>(inner: E, flags: NodeFlags) -> Flagged<E> {
-    Flagged { inner, flags }
-}
-
-pub(crate) fn a11y_disabled<E: Element>(inner: E, disabled: bool) -> Flagged<E> {
-    a11y_flags(
-        inner,
-        NodeFlags {
-            disabled,
-            ..NodeFlags::default()
-        },
-    )
-}
-
-impl<E: Element> IntoElement for Flagged<E> {
-    type Element = Self;
-
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
-impl<E: Element> Element for Flagged<E> {
-    type RequestLayoutState = E::RequestLayoutState;
-    type PrepaintState = E::PrepaintState;
-
-    fn id(&self) -> Option<ElementId> {
-        self.inner.id()
-    }
-
-    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
-        self.inner.source_location()
-    }
-
-    fn request_layout(
-        &mut self,
-        id: Option<&GlobalElementId>,
-        inspector: Option<&InspectorElementId>,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> (LayoutId, Self::RequestLayoutState) {
-        self.inner.request_layout(id, inspector, window, cx)
-    }
-
-    fn prepaint(
-        &mut self,
-        id: Option<&GlobalElementId>,
-        inspector: Option<&InspectorElementId>,
-        bounds: Bounds<Pixels>,
-        layout: &mut Self::RequestLayoutState,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> Self::PrepaintState {
-        self.inner
-            .prepaint(id, inspector, bounds, layout, window, cx)
-    }
-
-    fn paint(
-        &mut self,
-        id: Option<&GlobalElementId>,
-        inspector: Option<&InspectorElementId>,
-        bounds: Bounds<Pixels>,
-        layout: &mut Self::RequestLayoutState,
-        prepaint: &mut Self::PrepaintState,
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        self.inner
-            .paint(id, inspector, bounds, layout, prepaint, window, cx);
-    }
-
-    fn a11y_role(&self) -> Option<Role> {
-        self.inner.a11y_role()
-    }
-
-    fn write_a11y_info(&self, node: &mut accesskit::Node) {
-        self.inner.write_a11y_info(node);
-        if self.flags.disabled {
-            node.set_disabled();
-        }
-        if self.flags.multiselectable {
-            node.set_multiselectable();
-        }
-        if self.flags.polite {
-            node.set_live(accesskit::Live::Polite);
-        }
-        if self.flags.current_page {
-            node.set_aria_current(accesskit::AriaCurrent::Page);
-        }
-        if let Some(sort) = self.flags.sort {
-            node.set_sort_direction(sort);
-        }
-    }
-
-    fn a11y_synthetic_children(
-        &mut self,
-        prepaint: &mut Self::PrepaintState,
-        builder: &mut gpui_kit::A11ySubtreeBuilder,
-    ) {
-        self.inner.a11y_synthetic_children(prepaint, builder);
-    }
-}
-
 // ---------------------------------------------------------------- date picker
 
 pub(crate) type DateHandler = Rc<dyn Fn(&NaiveDate, &mut Window, &mut App)>;
@@ -753,7 +629,15 @@ impl RenderOnce for DateField {
             radius,
             t,
             c,
-            a11y_disabled(frame, self.disabled),
+            a11y_flags(
+                frame,
+                NodeFlags {
+                    disabled: self.disabled,
+                    invalid: self.invalid,
+                    has_popup: Some(accesskit::HasPopup::Dialog),
+                    ..NodeFlags::default()
+                },
+            ),
         )
         .w_full()
     }
@@ -1138,7 +1022,9 @@ impl Calendar {
                 div()
                     .id((self.id.clone(), format!("heading-{key}")))
                     .role(Role::Heading)
+                    .aria_level(2)
                     .aria_label(heading.clone())
+                    .aria_value(heading.clone())
                     .typography(t.typography.body_strong)
                     .text_color(color(c.date_picker_heading))
                     .child(heading.clone()),
@@ -1406,7 +1292,15 @@ impl Calendar {
                     })
                 },
             );
-        a11y_disabled(cell, !enabled).into_any_element()
+        a11y_flags(
+            cell,
+            NodeFlags {
+                disabled: !enabled,
+                current: today.then_some(accesskit::AriaCurrent::Date),
+                ..NodeFlags::default()
+            },
+        )
+        .into_any_element()
     }
 }
 
@@ -1448,6 +1342,7 @@ impl CalendarField {
             disabled: self.disabled,
             open: false,
         };
+        let note_id: ElementId = (self.id.clone(), "note").into();
         let control = if self.disabled {
             field.into_any_element()
         } else {
@@ -1500,7 +1395,7 @@ impl CalendarField {
             .w_full()
             .child(field_label(self.label, self.disabled, t, c))
             .child(control)
-            .children(field_note(self.error, self.description, t, c))
+            .children(field_note(note_id, self.error, self.description, t, c))
     }
 }
 

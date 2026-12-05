@@ -211,7 +211,7 @@ private fun TableHeader(
                             if (order != null) stateDescription = order
                         }
                 } else {
-                    Modifier.semantics { heading() }
+                    Modifier.semantics(mergeDescendants = true) { heading() }
                 },
             )
             .padding(horizontal = Space.s3, vertical = Space.s2),

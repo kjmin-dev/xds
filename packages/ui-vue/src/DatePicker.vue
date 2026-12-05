@@ -154,7 +154,11 @@ watch(
             >
               <Icon name="chevron-left" size="sm" />
             </button>
-            <span v-bind="api.getRangeTextProps()" class="acme-date-picker__heading">
+            <span
+              v-bind="api.getRangeTextProps()"
+              aria-live="polite"
+              class="acme-date-picker__heading"
+            >
               {{ api.visibleRangeText.start }}
             </span>
             <button v-bind="api.getNextTriggerProps()" type="button" :class="DATE_PICKER_NAV_CLASS">
@@ -168,6 +172,8 @@ watch(
                   v-for="weekDay in api.weekDays"
                   :key="weekDay.long"
                   scope="col"
+                  :abbr="weekDay.long"
+                  :aria-label="weekDay.long"
                   class="acme-date-picker__weekday"
                 >
                   {{ weekDay.narrow }}

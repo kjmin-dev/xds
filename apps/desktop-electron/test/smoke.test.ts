@@ -30,6 +30,28 @@ for (const theme of ["light", "dark"]) {
       await page.getByRole("button", { name: "Open the design preview" }).click();
       await page.getByRole("heading", { name: "Acme design system" }).waitFor();
 
+      // Keyboard focus, modal semantics, and live regions hold inside the Electron shell.
+      if (theme === "light") {
+        const opener = page.getByRole("button", { name: "Delete the report" });
+        await opener.focus();
+        await page.keyboard.press("Enter");
+        const dialog = page.getByRole("dialog", { name: "Delete the weekly report?" });
+        await dialog.waitFor();
+        assert.equal(await dialog.getAttribute("aria-modal"), "true");
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({ state: "hidden" });
+        assert.equal(
+          await page.evaluate(() => document.activeElement?.textContent?.trim()),
+          "Delete the report",
+        );
+
+        await page.getByRole("button", { name: "Delete a draft" }).click();
+        const status = page.locator('[role="status"][aria-live="polite"][aria-atomic="true"]', {
+          hasText: "The draft was deleted.",
+        });
+        await status.waitFor();
+      }
+
       // The page runs like a web page: no Node.js, and no leaving the app for a website.
       assert.equal(
         await page.evaluate(() => "require" in globalThis || "process" in globalThis),

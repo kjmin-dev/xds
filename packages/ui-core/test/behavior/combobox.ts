@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
-import { isFocused } from "./helpers.ts";
+import { isFocused, tab } from "./helpers.ts";
 
 export function describeCombobox(mount: Mount) {
   describe("Combobox", () => {
@@ -83,16 +83,25 @@ export function describeCombobox(mount: Mount) {
       await mount("combobox");
       const city = page.getByRole("combobox", { name: "City" });
       await city.fill("tokyo");
-      await expect
-        .element(page.getByRole("status").filter({ hasText: "No matches" }))
-        .toBeVisible();
+      const emptyStatus = page.getByRole("status").filter({ hasText: "No matches" });
+      await expect.element(emptyStatus).toBeVisible();
+      await expect.element(emptyStatus).toHaveAttribute("aria-live", "polite");
+      await expect.element(emptyStatus).toHaveAttribute("aria-atomic", "true");
+      // aria-controls IDREFs must stay valid even when the filtered list is empty.
+      const controls = (city.element().getAttribute("aria-controls") ?? "")
+        .split(/\s+/)
+        .filter(Boolean);
+      expect(controls.length).toBeGreaterThan(0);
+      for (const controlId of controls) {
+        expect(document.getElementById(controlId)).not.toBeNull();
+      }
       expect(options()).toHaveLength(0);
       // Leaving while the list is open, and after Escape has closed it.
-      await userEvent.tab();
+      await tab();
       await expect.element(city).toHaveValue("Lisbon");
       await city.fill("tokyo");
       await userEvent.keyboard("{Escape}");
-      await userEvent.tab();
+      await tab();
       await expect.element(city).toHaveValue("Lisbon");
       await expect.element(page.getByText("City: lisbon")).toBeVisible();
     });

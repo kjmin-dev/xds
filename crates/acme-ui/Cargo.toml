@@ -19,12 +19,21 @@ sys-locale = { workspace = true }
 objc2-app-kit = { workspace = true }
 
 [dev-dependencies]
+accesskit_consumer = "0.38.0"
+futures-channel = "0.3.34"
 gpui-kit = { workspace = true, features = ["test-support"] }
 image = { version = "0.25.10", default-features = false, features = ["png"] }
+raw-window-handle = "0.6.2"
 # In the order of the file, so that a test can see the order of the contract's labels.
 serde_json = { version = "1.0.154", features = ["preserve_order"] }
 # Reads the component builders' signatures to hold them to design/components.json.
 syn = { version = "2", features = ["full"] }
+
+# Draws the design preview off screen on the main thread (macOS requires NSWindow on main) and
+# inspects its AccessKit tree through accesskit_consumer.
+[[test]]
+name = "accesskit"
+harness = false
 
 [lints]
 workspace = true

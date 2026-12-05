@@ -4,10 +4,15 @@
 //
 // It is a modal dialog named by its title and described by its description. Focus moves into
 // it, stays inside it, and returns to where it was when it closes.
-import { type DialogBaseProps, leaveEscapeToFields } from "@acme/ui-core";
+import {
+  captureFocusOrigin,
+  type DialogBaseProps,
+  leaveEscapeToFields,
+  trackPointerFocus,
+} from "@acme/ui-core";
 import * as dialog from "@zag-js/dialog";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/vue";
-import { computed, useId, useTemplateRef } from "vue";
+import { computed, onMounted, useId, useTemplateRef, watch } from "vue";
 import Portal from "./Portal.vue";
 import { usePresence } from "./presence.ts";
 import { TriggerScope } from "./trigger.ts";
@@ -41,6 +46,17 @@ const id = useId();
 const backdrop = useTemplateRef<HTMLDivElement>("backdrop");
 const positioner = useTemplateRef<HTMLDivElement>("positioner");
 const content = useTemplateRef<HTMLElement>("content");
+let opener: HTMLElement | null = null;
+let wasOpen = false;
+onMounted(() => trackPointerFocus());
+watch(
+  () => open,
+  (isOpen) => {
+    if (isOpen && !wasOpen) opener = captureFocusOrigin(content.value);
+    wasOpen = isOpen;
+  },
+  { flush: "sync" },
+);
 const service = useMachine(
   dialog.machine,
   computed(() => ({
@@ -56,6 +72,9 @@ const service = useMachine(
     // The dialog itself rather than its first field or button: a screen reader then reads the
     // title and the description first.
     initialFocusEl: () => content.value,
+    // In WebKit a pointer click on a button leaves focus on document.body, so Zag would have
+    // nothing to return to on close unless we supply the control that opened the dialog.
+    finalFocusEl: () => (opener?.isConnected ? opener : null),
   })),
 );
 const api = computed(() => dialog.connect(service, normalizeProps));

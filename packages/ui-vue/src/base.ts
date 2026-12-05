@@ -36,6 +36,7 @@ export {
   type AvatarSize,
   afterAnimations,
   buttonClass,
+  captureFocusOrigin,
   type ComponentLabels,
   DEFAULT_LABELS,
   focusWithoutRing,
@@ -55,6 +56,7 @@ export {
   type ThumbnailRatio,
   type ToastAction,
   tooltipEndSide,
+  trackPointerFocus,
   underlayLayerStyle,
 } from "@acme/ui-core";
 // keep-sorted end

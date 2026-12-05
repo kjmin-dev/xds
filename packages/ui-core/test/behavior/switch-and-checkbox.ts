@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { type Locator, page, userEvent } from "vitest/browser";
 import { CHECKBOX_DASH, CHECKBOX_MARK } from "../../src/checkbox.ts";
 import type { Mount } from "../behavior.ts";
+import { tab } from "./helpers.ts";
 
 export function describeSwitchAndCheckbox(mount: Mount) {
   describe("Switch and Checkbox", () => {
@@ -21,11 +22,11 @@ export function describeSwitchAndCheckbox(mount: Mount) {
       await mount("selection");
       const notifications = page.getByRole("switch", { name: "Notifications" });
       const remember = page.getByRole("checkbox", { name: "Remember me" });
-      await userEvent.tab();
+      await tab();
       await expect.element(notifications).toHaveFocus();
       await userEvent.keyboard(" ");
       await expect.element(notifications).not.toBeChecked();
-      await userEvent.tab();
+      await tab();
       await expect.element(remember).toHaveFocus();
       await userEvent.keyboard(" ");
       await expect.element(remember).not.toBeChecked();

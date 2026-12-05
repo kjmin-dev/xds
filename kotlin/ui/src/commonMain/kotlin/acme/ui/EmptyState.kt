@@ -14,6 +14,8 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 
 /**
@@ -39,7 +41,11 @@ fun EmptyState(
         ) {
             Icon(icon, size = IconSize.Xl, color = colors.emptyStateIcon)
             Spacer(Modifier.height(Space.s4))
-            BasicText(title, style = Typography.heading.resolved(colors.textPrimary).copy(textAlign = TextAlign.Center))
+            BasicText(
+                title,
+                modifier = Modifier.semantics { heading() },
+                style = Typography.heading.resolved(colors.textPrimary).copy(textAlign = TextAlign.Center),
+            )
             if (description != null) {
                 Spacer(Modifier.height(Space.s2))
                 BasicText(description, style = Typography.body.resolved(colors.textSecondary).copy(textAlign = TextAlign.Center))

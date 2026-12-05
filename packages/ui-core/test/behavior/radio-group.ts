@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
 import { SIZE_ERROR } from "../scenarios/radio-group.ts";
+import { tab } from "./helpers.ts";
 
 export function describeRadioGroup(mount: Mount) {
   describe("RadioGroup", () => {
@@ -16,7 +17,7 @@ export function describeRadioGroup(mount: Mount) {
     test("the arrow keys move the choice", async () => {
       await mount("radio-group");
       const radio = (name: string) => page.getByRole("radio", { name });
-      await userEvent.tab();
+      await tab();
       await expect.element(radio("Standard")).toHaveFocus();
       await userEvent.keyboard("{ArrowDown}");
       await expect.element(radio("Express")).toHaveFocus();
@@ -31,8 +32,8 @@ export function describeRadioGroup(mount: Mount) {
     test("Tab leaves the group in one step, and a choice clears the error", async () => {
       await mount("radio-group");
       await expect.element(page.getByText(SIZE_ERROR)).toBeVisible();
-      await userEvent.tab();
-      await userEvent.tab();
+      await tab();
+      await tab();
       const small = page.getByRole("radio", { name: "Small" });
       await expect.element(small).toHaveFocus();
       await userEvent.keyboard(" ");

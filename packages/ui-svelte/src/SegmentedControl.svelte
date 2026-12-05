@@ -56,6 +56,7 @@
   {...rootAttributes(rest)}
   bind:this={group}
   aria-label={ariaLabel}
+  aria-orientation="horizontal"
   role="radiogroup"
   class={classes(rootPart("SegmentedControl"), segmentedControlClass(fullWidth), className)}
   {style}

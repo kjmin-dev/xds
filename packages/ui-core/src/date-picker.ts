@@ -196,6 +196,7 @@ export function datePickerTriggerAttrs(
 export function datePickerContentAttrs(ids: Ids) {
   return {
     role: "dialog",
+    "aria-modal": "true",
     "aria-label": undefined,
     "aria-labelledby": ids.label,
   } as const;
@@ -259,12 +260,13 @@ export function keepDayFocused(open: boolean, content: HTMLElement | null | unde
   const lost =
     active === null ||
     active === document.body ||
+    active === content ||
     grids.some((grid) => grid.contains(active)) ||
     (active instanceof HTMLButtonElement && active.disabled && content.contains(active));
   if (!lost) return;
-  const day = content.querySelector<HTMLElement>(
-    '[role="grid"] [data-focus]:not([data-outside-range])',
-  );
+  const day =
+    content.querySelector<HTMLElement>('[role="grid"] [data-focus]:not([data-outside-range])') ??
+    content.querySelector<HTMLElement>('[role="grid"] [tabindex="0"]:not([data-outside-range])');
   if (day && day !== active) day.focus({ preventScroll: true });
 }
 

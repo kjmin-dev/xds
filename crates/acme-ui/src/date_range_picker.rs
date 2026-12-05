@@ -14,10 +14,11 @@ use chrono::{Datelike as _, NaiveDate, Weekday};
 use gpui_kit::{
     AnyElement, App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _,
     Refineable as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
-    StyleRefinement, Styled, Window, div, px,
+    StyleRefinement, Styled, Window, accesskit, div, px,
 };
 
-use crate::date_picker::{CalendarField, CalendarLocale, Choosing, NodeFlags, a11y_flags};
+use crate::a11y::{NodeFlags, a11y_flags};
+use crate::date_picker::{CalendarField, CalendarLocale, Choosing};
 use crate::direction::{Direction, DirectionalExt as _};
 use crate::labels::labels;
 use crate::theme::{TypographyExt as _, color};
@@ -270,10 +271,12 @@ impl RangeChoosing {
         };
         let start = format!("{}: {}", self.start_label, shown(draft.first()));
         let end = format!("{}: {}", self.end_label, shown(draft.get(1)));
+        let text: SharedString = format!("{start}, {end}").into();
         let summary = div()
             .id((id.clone(), "summary"))
             .role(Role::Status)
-            .aria_label(format!("{start}, {end}"))
+            .aria_label(text.clone())
+            .aria_value(text)
             .flex()
             .flex_row_in(dir)
             .justify_between()
@@ -285,7 +288,7 @@ impl RangeChoosing {
         a11y_flags(
             summary,
             NodeFlags {
-                polite: true,
+                live: Some(accesskit::Live::Polite),
                 ..NodeFlags::default()
             },
         )

@@ -17,8 +17,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import coil3.compose.AsyncImage
@@ -41,7 +43,15 @@ fun Avatar(
     size: AvatarSize = LocalComponentDefaults.current.avatar.size ?: AvatarSize.Md,
     src: String? = null,
 ) {
-    AvatarCircle(name, src, size, modifier.clearAndSetSemantics { contentDescription = name })
+    AvatarCircle(
+        name,
+        src,
+        size,
+        modifier.clearAndSetSemantics {
+            contentDescription = name
+            role = Role.Image
+        },
+    )
 }
 
 /** The drawing itself, without a name for the screen reader: a stack names its avatars as one. */

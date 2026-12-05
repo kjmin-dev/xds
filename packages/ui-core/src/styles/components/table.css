@@ -96,6 +96,14 @@
       0 0 0 calc(var(--acme-focus-width) + var(--acme-focus-offset)) var(--acme-color-border-focus);
   }
 
+  /* Forced colors drop box-shadow, so keyboard focus falls back to a system outline. */
+  @media (forced-colors: active) {
+    .acme-table__sort:focus-visible {
+      outline: var(--acme-focus-width) solid Highlight;
+      outline-offset: var(--acme-focus-offset);
+    }
+  }
+
   .acme-table__empty {
     color: var(--acme-color-text-secondary);
     text-align: center;

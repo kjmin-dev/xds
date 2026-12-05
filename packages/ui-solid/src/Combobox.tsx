@@ -4,6 +4,7 @@ import {
   type ComboboxBaseProps,
   classes,
   isControlled,
+  keepMatchedHighlight,
   matchOptions,
   readCssPx,
   type SelectOption,
@@ -11,7 +12,7 @@ import {
 } from "@acme/ui-core";
 import * as combobox from "@zag-js/combobox";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/solid";
-import { createMemo, createSignal, createUniqueId, For, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, createUniqueId, For, Show } from "solid-js";
 import { createControllable, resetWithForm } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
@@ -93,6 +94,10 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
     },
   }));
   const api = createMemo(() => combobox.connect(service, normalizeProps));
+  createEffect(
+    () => [api().open, api().highlightedValue, shown()] as const,
+    () => keepMatchedHighlight(api(), shown()),
+  );
   // Zag puts the chosen label back only when the list closes by a press outside; after Escape,
   // text that names no option would stay in a field that has left it.
   const input = mergeProps(() => api().getInputProps(), {
@@ -139,51 +144,43 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
           {/* Zag hides it while closed. It goes at once, with no animation out: it comes and
               goes as the person types. */}
           <div {...api().getContentProps()} class={PARTS.content}>
-            <Show
-              when={shown().length > 0}
-              fallback={
-                <div {...api().getEmptyProps()} class={PARTS.empty}>
-                  {props.emptyLabel ?? labels().noMatches}
-                </div>
-              }
-            >
-              <div {...api().getListProps()} class={PARTS.list}>
-                <For each={shown()}>
-                  {(option, index) => {
-                    const ids = () => selectOptionIds(id, index());
-                    const itemProps = createItemProps(() => api().getItemProps({ item: option }));
-                    const textProps = createItemProps(() =>
-                      api().getItemTextProps({ item: option }),
-                    );
-                    const selected = createMemo(
-                      () => api().getItemState({ item: option }).selected,
-                    );
-                    return (
-                      <div
-                        {...itemProps()}
-                        aria-labelledby={ids().label}
-                        aria-describedby={option.description ? ids().description : undefined}
-                        class={PARTS.item}
-                      >
-                        <span class={PARTS.itemWords}>
-                          <span {...textProps()} id={ids().label} class={PARTS.itemLabel}>
-                            {option.label}
-                          </span>
-                          <Show when={option.description}>
-                            <span id={ids().description} class={PARTS.itemDescription}>
-                              {option.description}
-                            </span>
-                          </Show>
+            {/* Keep the live region mounted so screen readers announce "No matches" when the
+                filter empties, and keep the listbox mounted so aria-controls never dangles. */}
+            <div {...api().getEmptyProps()} class={shown().length === 0 ? PARTS.empty : "sr-only"}>
+              {shown().length === 0 ? (props.emptyLabel ?? labels().noMatches) : ""}
+            </div>
+            <div {...api().getListProps()} hidden={shown().length === 0} class={PARTS.list}>
+              <For each={shown()}>
+                {(option, index) => {
+                  const ids = () => selectOptionIds(id, index());
+                  const itemProps = createItemProps(() => api().getItemProps({ item: option }));
+                  const textProps = createItemProps(() => api().getItemTextProps({ item: option }));
+                  const selected = createMemo(() => api().getItemState({ item: option }).selected);
+                  return (
+                    <div
+                      {...itemProps()}
+                      aria-labelledby={ids().label}
+                      aria-describedby={option.description ? ids().description : undefined}
+                      class={PARTS.item}
+                    >
+                      <span class={PARTS.itemWords}>
+                        <span {...textProps()} id={ids().label} class={PARTS.itemLabel}>
+                          {option.label}
                         </span>
-                        <Show when={selected()}>
-                          <Icon name="check" size="sm" />
+                        <Show when={option.description}>
+                          <span id={ids().description} class={PARTS.itemDescription}>
+                            {option.description}
+                          </span>
                         </Show>
-                      </div>
-                    );
-                  }}
-                </For>
-              </div>
-            </Show>
+                      </span>
+                      <Show when={selected()}>
+                        <Icon name="check" size="sm" />
+                      </Show>
+                    </div>
+                  );
+                }}
+              </For>
+            </div>
           </div>
         </div>
       </Portal>

@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
 import { QUESTIONS } from "../scenarios/accordion.ts";
-import { holdsFocus } from "./helpers.ts";
+import { holdsFocus, tab } from "./helpers.ts";
 
 export function describeAccordion(mount: Mount) {
   describe("Accordion", () => {
@@ -33,7 +33,7 @@ export function describeAccordion(mount: Mount) {
     test("Enter and Space toggle the focused item", async () => {
       await mount("accordion");
       const cancel = page.getByRole("button", { name: QUESTIONS[0].title });
-      await userEvent.tab();
+      await tab();
       await expect.element(cancel).toHaveFocus();
       await userEvent.keyboard("{Enter}");
       await expect.element(cancel).toHaveAttribute("aria-expanded", "true");

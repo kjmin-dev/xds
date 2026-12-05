@@ -70,6 +70,13 @@
     transition: height var(--acme-motion-duration-normal) var(--acme-motion-easing-standard);
   }
 
+  /* WebKit keeps children of a `hidden="until-found"` box with `overflow: clip` visible to
+     assistive technology and layout queries unless visibility is also collapsed; once
+     `beforematch` or `setPanelOpen` removes `hidden`, visibility returns immediately. */
+  .acme-accordion__panel[hidden="until-found"] {
+    visibility: hidden;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .acme-accordion__panel {
       transition: none;

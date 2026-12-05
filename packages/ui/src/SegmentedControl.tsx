@@ -49,6 +49,7 @@ export function SegmentedControl<Value extends string>(props: SegmentedControlPr
     <div
       {...rootAttributes(props)}
       aria-label={ariaLabel}
+      aria-orientation="horizontal"
       role="radiogroup"
       className={classes(rootPart("SegmentedControl"), segmentedControlClass(fullWidth), className)}
       style={style}

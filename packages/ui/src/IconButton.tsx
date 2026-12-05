@@ -53,6 +53,7 @@ export function IconButton(props: IconButtonProps) {
       style,
       disabled,
       "aria-disabled": loading || undefined,
+      "aria-busy": loading || undefined,
       "data-pending": loading ? "" : undefined,
       "aria-pressed": selected,
       "aria-label": label,

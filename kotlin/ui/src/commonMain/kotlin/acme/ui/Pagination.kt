@@ -26,8 +26,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 
@@ -89,7 +91,10 @@ fun Pagination(
     val page = clampPage(value, count)
     val last = maxOf(1, count)
     Row(
-        modifier = modifier.semantics { contentDescription = label },
+        modifier = modifier.semantics {
+            contentDescription = label
+            isTraversalGroup = true
+        },
         horizontalArrangement = Arrangement.spacedBy(Space.s1),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -102,7 +107,10 @@ fun Pagination(
         for (entry in paginationEntries(page, count)) {
             when (entry) {
                 PaginationEntry.Gap -> Box(
-                    Modifier.defaultMinSize(minWidth = sizes.controlSm).height(sizes.controlSm),
+                    Modifier
+                        .defaultMinSize(minWidth = sizes.controlSm)
+                        .height(sizes.controlSm)
+                        .clearAndSetSemantics {},
                     contentAlignment = Alignment.Center,
                 ) {
                     BasicText("…", style = Typography.label.resolved(colors.paginationGap))
@@ -177,7 +185,8 @@ private fun PaginationCell(
             .clickable(interactionSource = interactions, indication = null, role = Role.Button) {
                 if (target != null) onValueChange(target)
             }
-            .semantics {
+            // Clear child BasicText so page numbers are not announced twice (as both label and text).
+            .clearAndSetSemantics {
                 contentDescription = name
                 if (current) selected = true
                 if (step) disabled()

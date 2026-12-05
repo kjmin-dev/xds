@@ -11,10 +11,10 @@ use std::panic::Location;
 use std::rc::Rc;
 
 use acme_tokens as tokens;
+use gpui_kit::base::Button as BaseButton;
 use gpui_kit::component::{
-    Disableable as _, Sizable as _, Size, ThemeStyled as _,
-    button::{Button as KitButton, ButtonCustomVariant, ButtonVariants as _},
-    input::{Input, InputEditsEvent, InputEvent, InputState, Textarea, TextareaState},
+    Sizable as _, Size, ThemeStyled as _,
+    input::{Escape, Input, InputEditsEvent, InputEvent, InputState, Textarea, TextareaState},
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -22,7 +22,11 @@ use gpui_kit::{
     EntityInputHandler as _, Focusable as _, Hsla, ImageSource, InteractiveElement as _,
     IntoElement, MouseButton, ObjectFit, ParentElement, Pixels, Refineable as _, RenderOnce, Role,
     SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, StyledImage as _,
-    Subscription, Window, canvas, div, fill, img, point, px, relative, size,
+    Subscription, Window, accesskit, canvas, div, fill, img, point, px, relative, size,
+};
+
+use crate::a11y::{
+    NodeFlags, a11y_flags, a11y_live, caller_id, collect_card_text, labelled_from_text,
 };
 
 use crate::controls::{
@@ -235,35 +239,107 @@ impl RenderOnce for Button {
             (true, ControlSize::Lg) => IconSize::Lg,
         };
 
-        let base = KitButton::new(self.id);
-        let base = match variant {
-            // Filled buttons carry the same trace of shadow, so none looks flatter than the
-            // outlined one.
-            ButtonVariant::Primary => base.primary().shadow(shadow(t.shadow.subtle)),
-            // Outlined, so it sits quietly beside a primary button.
-            ButtonVariant::Secondary => base
-                .secondary()
-                .border_1()
-                .border_color(color(c.button_secondary_border))
-                .shadow(shadow(t.shadow.subtle)),
-            ButtonVariant::Ghost => base.ghost(),
-            ButtonVariant::Danger => base.danger().shadow(shadow(t.shadow.subtle)),
+        let (bg, bg_hover, bg_pressed, fg, border, lifted) = if self.disabled {
+            let bg = match variant {
+                ButtonVariant::Ghost => gpui_kit::transparent_black(),
+                _ => color(c.button_disabled_background),
+            };
+            (
+                bg,
+                bg,
+                bg,
+                color(c.button_disabled_text),
+                matches!(variant, ButtonVariant::Secondary).then(gpui_kit::transparent_black),
+                false,
+            )
+        } else if tinted {
+            (
+                color(c.button_selected_background),
+                color(c.button_selected_background_hover),
+                color(c.button_selected_background_pressed),
+                color(c.button_selected_text),
+                Some(color(c.button_selected_border)),
+                false,
+            )
+        } else {
+            match variant {
+                ButtonVariant::Primary => (
+                    color(c.button_primary_background),
+                    color(c.button_primary_background_hover),
+                    color(c.button_primary_background_pressed),
+                    color(c.button_primary_text),
+                    None,
+                    true,
+                ),
+                ButtonVariant::Secondary => (
+                    color(c.button_secondary_background),
+                    color(c.button_secondary_background_hover),
+                    color(c.button_secondary_background_pressed),
+                    color(c.button_secondary_text),
+                    Some(color(c.button_secondary_border)),
+                    true,
+                ),
+                ButtonVariant::Ghost => (
+                    gpui_kit::transparent_black(),
+                    color(c.button_ghost_background_hover),
+                    color(c.button_ghost_background_pressed),
+                    color(c.button_ghost_text),
+                    // The outline a selected ghost button gets, already there and transparent, so
+                    // toggling does not change the width.
+                    self.selected.map(|_| gpui_kit::transparent_black()),
+                    false,
+                ),
+                ButtonVariant::Danger => (
+                    color(c.button_danger_background),
+                    color(c.button_danger_background_hover),
+                    color(c.button_danger_background_pressed),
+                    color(c.button_danger_text),
+                    None,
+                    true,
+                ),
+            }
         };
+
+        let focus = focus_handle(&self.id, window, cx);
+        let focused = focus.is_focused(window);
+        let interactive = !self.disabled && !self.loading;
+        let loading = self.loading;
         let height = size.height(t);
-        let mut base = base
+        let gap = match size {
+            ControlSize::Sm => px(t.space.s1),
+            ControlSize::Md | ControlSize::Lg => px(t.space.s2),
+        };
+        let mut base = BaseButton::new(self.id)
+            .flex_shrink_0()
+            .gap(gap)
             .h(height)
             .min_w(height)
             .px(size.padding(t))
-            .rounded(px(t.pointer.button_radius));
+            .rounded(px(t.pointer.button_radius))
+            .bg(bg)
+            .text_color(fg)
+            .when_some(border, |base, border| {
+                base.border(px(t.border.width_thin)).border_color(border)
+            })
+            .when(lifted, |base| base.shadow(shadow(t.shadow.subtle)))
+            .when(interactive, |base| {
+                base.hover(move |base| base.bg(bg_hover))
+                    .active(move |base| base.bg(bg_pressed))
+            })
+            .when(loading && !self.disabled, |base| base.opacity(0.8));
         if self.icon_only {
             // A square, and never smaller than the least a pointer can be asked to hit.
             let side = height.max(px(t.pointer.target_min));
             base = base.px(px(0.0)).size(side);
         }
         base.style().refine(&self.style);
-        let base = match self.on_click {
-            Some(handler) => base.on_click(move |event, window, cx| handler(event, window, cx)),
-            None => base,
+        let base = if interactive {
+            match self.on_click {
+                Some(handler) => base.on_click(move |event, window, cx| handler(event, window, cx)),
+                None => base,
+            }
+        } else {
+            base
         };
         let start = if self.loading {
             // In a box the size of the icon it replaces, so the label does not move.
@@ -296,41 +372,51 @@ impl RenderOnce for Button {
         });
         let end = self.icon_end.map(|name| icon(name).icon_size(icon_size));
 
-        let base = if tinted {
-            // GPUI Component paints its own selected look and drops hover and pressed for it,
-            // so the tokens go in as a variant of their own.
-            let selected = ButtonCustomVariant::new(cx)
-                .color(color(c.button_selected_border))
-                .foreground(color(c.button_selected_text))
-                .hover(color(c.button_selected_background_hover))
-                .active(color(c.button_selected_background_pressed));
-            base.custom(selected)
-                .bg(color(c.button_selected_background))
-                .border(px(t.border.width_thin))
-                .border_color(color(c.button_selected_border))
-        } else if self.selected.is_some() && variant == ButtonVariant::Ghost {
-            // The outline a selected ghost button gets, already there and transparent, so
-            // toggling does not change the width.
-            base.border(px(t.border.width_thin))
-                .border_color(gpui_kit::transparent_black())
-        } else {
-            base
-        };
         let button = base
-            // The label is drawn here as a child, so GPUI Component does not know it.
+            // The label is drawn here as a child, so GPUI Base does not know it.
             .accessibility_label(self.label)
-            .when_some(self.selected, |button, selected| button.toggled(selected))
+            .when_some(self.selected, |button, selected| {
+                button.aria_toggled(if selected {
+                    accesskit::Toggled::True
+                } else {
+                    accesskit::Toggled::False
+                })
+            })
             .disabled(self.disabled)
-            .loading(self.loading)
-            // GPUI Component lays its button out from the left, so right to left the start icon
-            // goes last.
+            .track_focus(&focus)
+            .when(!self.disabled, |button| {
+                button.on_mouse_down(MouseButton::Left, move |_, window, cx| {
+                    if loading {
+                        cx.stop_propagation();
+                        return;
+                    }
+                    // A click does not move the focus here, so the focus ring shows only for
+                    // keyboard navigation.
+                    window.prevent_default();
+                })
+            })
+            .when(loading, |button| {
+                button.on_click(|_, _, cx| cx.stop_propagation())
+            })
+            .when(focused, |button| button.focus_ring_style(window, cx))
+            // GPUI lays its button out from the left, so right to left the start icon goes last.
             .map(|button| match dir {
                 Direction::Ltr => button.children(start).children(label).children(end),
                 Direction::Rtl => button.children(end).children(label).children(start),
             });
-        // Built here rather than by GPUI, so that the node it makes can take a tooltip's text.
-        // GPUI Component describes a button only by a tooltip of its own.
-        described(button.render(window, cx).into_element(), cx)
+        // Built on `gpui_base::Button` directly (whose `render` returns a concrete `Element`,
+        // unlike `gpui_component::Button`) so `a11y_flags` and `described` write `busy` and any
+        // surrounding tooltip's description straight onto the `Role::Button` AccessKit node.
+        described(
+            a11y_flags(
+                button.render(window, cx).into_element(),
+                NodeFlags {
+                    busy: self.loading,
+                    ..NodeFlags::default()
+                },
+            ),
+            cx,
+        )
     }
 }
 
@@ -414,14 +500,19 @@ pub(crate) fn field_outline(
 
 /// The line under a field: the error while there is one, the description otherwise.
 pub(crate) fn field_note(
+    id: ElementId,
     error: Option<SharedString>,
     description: Option<SharedString>,
     t: &tokens::Theme,
     c: &tokens::Colors,
-) -> Option<Div> {
+) -> Option<AnyElement> {
     let invalid = error.is_some();
     error.or(description).map(|text| {
-        div()
+        let note = div()
+            .id(id)
+            .role(if invalid { Role::Alert } else { Role::Label })
+            .aria_label(text.clone())
+            .aria_value(text.clone())
             .flex_1()
             .typography(t.typography.detail)
             .text_color(color(if invalid {
@@ -429,7 +520,12 @@ pub(crate) fn field_note(
             } else {
                 c.text_secondary
             }))
-            .child(text)
+            .child(text);
+        if invalid {
+            a11y_live(note, accesskit::Live::Assertive).into_any_element()
+        } else {
+            note.into_any_element()
+        }
     })
 }
 
@@ -509,6 +605,7 @@ pub struct TextField {
     max_length: Option<usize>,
     label_hidden: bool,
     pill: bool,
+    role: Option<Role>,
     below: Option<AnyElement>,
 }
 
@@ -536,8 +633,15 @@ impl TextField {
             max_length: None,
             label_hidden: false,
             pill: false,
+            role: None,
             below: None,
         }
+    }
+
+    /// Overrides the single-line input's AccessKit role, for `SearchField` and `Combobox`.
+    pub(crate) const fn role(mut self, role: Role) -> Self {
+        self.role = Some(role);
+        self
     }
 
     /// Laid right under the box, taking no room: where a list that opens from the field is
@@ -694,14 +798,16 @@ impl TextField {
                 watch.read(cx).limit.set(self.max_length);
             }
         }
-        let (length, focus) = match &self.state {
+        let (entity_id, length, focus) = match &self.state {
             FieldState::Line(state) => {
+                let id = state.entity_id();
                 let state = state.read(cx);
-                (state.value().chars().count(), state.focus_handle(cx))
+                (id, state.value().chars().count(), state.focus_handle(cx))
             }
             FieldState::Area(state) => {
+                let id = state.entity_id();
                 let state = state.read(cx);
-                (state.value().chars().count(), state.focus_handle(cx))
+                (id, state.value().chars().count(), state.focus_handle(cx))
             }
         };
         let focused = !self.disabled && focus.is_focused(window);
@@ -729,6 +835,7 @@ impl TextField {
                 let input = Input::new(state)
                     .text_start_in(dir)
                     .appearance(false)
+                    .when_some(self.role, |input, role| input.role(role))
                     .aria_label(self.label.clone())
                     .disabled(self.disabled)
                     .flex_1()
@@ -792,13 +899,24 @@ impl TextField {
                     .map(|element| slot(element).me_in(dir, px(t.space.s2))),
             );
 
-        let note = field_note(self.error, self.description, t, colors);
+        let note = field_note(
+            ("field-note", entity_id).into(),
+            self.error,
+            self.description,
+            t,
+            colors,
+        );
         let counter = self.max_length.map(|max| {
+            let text: SharedString = format!("{length}/{max}").into();
             div()
+                .id(("field-counter", entity_id))
+                .role(Role::Label)
+                .aria_label(text.clone())
+                .aria_value(text.clone())
                 .flex_none()
                 .typography(t.typography.footnote)
                 .text_color(color(colors.text_secondary))
-                .child(format!("{length}/{max}"))
+                .child(text)
         });
         let footer = (note.is_some() || counter.is_some()).then(|| {
             div()
@@ -969,12 +1087,27 @@ impl SearchField {
         });
         let field = TextField::new(self.label, &self.state)
             .search()
+            .role(Role::SearchInput)
             .disabled(self.disabled)
             .leading(icon(tokens::Icon::Search).icon_size(IconSize::Sm));
-        match clear {
+        let field = match clear {
             Some(clear) => field.trailing(clear),
             None => field,
-        }
+        };
+        let state = self.state;
+        let disabled = self.disabled;
+        div()
+            .w_full()
+            .capture_action(move |_: &Escape, window, cx| {
+                if disabled || state.read(cx).value().is_empty() {
+                    cx.propagate();
+                    return;
+                }
+                state.update(cx, |state, cx| {
+                    state.replace_all("", window, cx);
+                });
+            })
+            .child(field)
     }
 }
 
@@ -1012,6 +1145,7 @@ pub enum BadgeTone {
 #[derive(IntoElement)]
 pub struct Badge {
     style: StyleRefinement,
+    caller: &'static Location<'static>,
     label: SharedString,
     tone: Option<BadgeTone>,
     dot: bool,
@@ -1019,9 +1153,11 @@ pub struct Badge {
 }
 
 impl Badge {
+    #[track_caller]
     pub fn new(label: impl Into<SharedString>) -> Self {
         Self {
             style: StyleRefinement::default(),
+            caller: Location::caller(),
             label: label.into(),
             tone: None,
             dot: false,
@@ -1047,7 +1183,7 @@ impl Badge {
 }
 
 impl Badge {
-    fn draw(self, _window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
+    fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
         let dir = direction(cx);
         let c = palette(cx);
@@ -1064,6 +1200,10 @@ impl Badge {
             BadgeTone::Overlay => (c.badge_overlay_background, c.badge_overlay_text),
         };
         div()
+            .id(caller_id(self.caller, window, cx))
+            .role(Role::Label)
+            .aria_label(self.label.clone())
+            .aria_value(self.label.clone())
             .flex()
             .flex_row_in(dir)
             .flex_none()
@@ -1167,10 +1307,12 @@ impl CountBadge {
         let side = t.pointer.count_badge;
         let pill = (self.count > 0).then(|| {
             let shown: SharedString = count_text(self.count, self.max).into();
+            let accessible = self.label.unwrap_or_else(|| shown.clone());
             div()
                 .id(self.id)
                 .role(Role::Label)
-                .aria_label(self.label.unwrap_or_else(|| shown.clone()))
+                .aria_label(accessible.clone())
+                .aria_value(accessible)
                 .flex()
                 .flex_none()
                 .items_center()
@@ -1307,7 +1449,7 @@ impl Banner {
 }
 
 impl Banner {
-    fn draw(self, _window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
+    fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
         let dir = direction(cx);
         let c = palette(cx);
@@ -1315,43 +1457,43 @@ impl Banner {
             .tone
             .or_else(|| defaults(cx).banner.tone)
             .unwrap_or_default();
-        let (background, accent, mark, role) = match tone {
+        let (background, accent, mark, role, live) = match tone {
             BannerTone::Info => (
                 c.banner_info_background,
                 c.banner_info_accent,
                 "i",
                 Role::Status,
+                accesskit::Live::Polite,
             ),
             BannerTone::Success => (
                 c.banner_success_background,
                 c.banner_success_accent,
                 "✓",
                 Role::Status,
+                accesskit::Live::Polite,
             ),
             BannerTone::Warning => (
                 c.banner_warning_background,
                 c.banner_warning_accent,
                 "!",
                 Role::Alert,
+                accesskit::Live::Assertive,
             ),
             BannerTone::Danger => (
                 c.banner_danger_background,
                 c.banner_danger_accent,
                 "×",
                 Role::Alert,
+                accesskit::Live::Assertive,
             ),
         };
         let accessible_name: SharedString = match &self.title {
             Some(title) => format!("{title}: {}", self.message).into(),
             None => self.message.clone(),
         };
-        let id = self.id.unwrap_or_else(|| {
-            (
-                ElementId::CodeLocation(*self.caller),
-                accessible_name.clone(),
-            )
-                .into()
-        });
+        let id = self
+            .id
+            .unwrap_or_else(|| caller_id(self.caller, window, cx));
         let action = self.action.map(|(label, handler)| {
             // In a row of its own, so the button keeps the width of its label.
             div().flex().flex_row_in(dir).pt(px(t.space.s2)).child(
@@ -1368,46 +1510,50 @@ impl Banner {
                 .control_size(ControlSize::Sm)
                 .on_click(move |event, window, cx| handler(event, window, cx))
         });
-        div()
-            .id(id)
-            .role(role)
-            .aria_label(accessible_name)
-            .flex()
-            .flex_row_in(dir)
-            .text_start_in(dir)
-            .items_start()
-            .gap(px(t.space.s3))
-            .p(px(t.space.s3))
-            .rounded(px(t.radius.md))
-            .bg(color(background))
-            .text_color(color(c.banner_text))
-            .child(
-                div()
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .justify_center()
-                    .size(px(t.pointer.icon_md))
-                    .rounded_full()
-                    .bg(color(accent))
-                    .text_color(color(background))
-                    .typography(t.typography.footnote)
-                    .child(mark),
-            )
-            .child(
-                div()
-                    .flex_1()
-                    .flex()
-                    .flex_col()
-                    .gap(px(t.space.s0_5))
-                    .children(
-                        self.title
-                            .map(|title| div().typography(t.typography.label).child(title)),
-                    )
-                    .child(div().typography(t.typography.detail).child(self.message))
-                    .children(action),
-            )
-            .children(dismiss)
+        a11y_live(
+            div()
+                .id(id)
+                .role(role)
+                .aria_label(accessible_name.clone())
+                .aria_value(accessible_name)
+                .flex()
+                .flex_row_in(dir)
+                .text_start_in(dir)
+                .items_start()
+                .gap(px(t.space.s3))
+                .p(px(t.space.s3))
+                .rounded(px(t.radius.md))
+                .bg(color(background))
+                .text_color(color(c.banner_text))
+                .child(
+                    div()
+                        .flex()
+                        .flex_none()
+                        .items_center()
+                        .justify_center()
+                        .size(px(t.pointer.icon_md))
+                        .rounded_full()
+                        .bg(color(accent))
+                        .text_color(color(background))
+                        .typography(t.typography.footnote)
+                        .child(mark),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .flex()
+                        .flex_col()
+                        .gap(px(t.space.s0_5))
+                        .children(
+                            self.title
+                                .map(|title| div().typography(t.typography.label).child(title)),
+                        )
+                        .child(div().typography(t.typography.detail).child(self.message))
+                        .children(action),
+                )
+                .children(dismiss),
+            live,
+        )
     }
 }
 
@@ -1558,7 +1704,7 @@ impl RenderOnce for Card {
             .read(cx)
             .clone();
         let focused = focus.is_focused(window);
-        surface
+        let card = surface
             .id(id)
             .role(Role::Button)
             .track_focus(&focus.tab_index(0).tab_stop(true))
@@ -1569,8 +1715,8 @@ impl RenderOnce for Card {
             .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
             .on_click(move |event, window, cx| handler(event, window, cx))
             .when(self.selected, |surface| surface.aria_selected(true))
-            .when(focused, |surface| surface.focus_ring_style(window, cx))
-            .into_any_element()
+            .when(focused, |surface| surface.focus_ring_style(window, cx));
+        described(labelled_from_text(card), cx)
     }
 }
 
@@ -1964,7 +2110,7 @@ impl MediaCard {
                 .children(action),
         };
         let Some(on_press) = self.on_press else {
-            let mut body = body;
+            let mut body = body.id(self.id).role(Role::Group).aria_label(name);
             body.style().refine(&self.style);
             return body.into_any_element();
         };
@@ -2100,16 +2246,21 @@ impl SectionHeader {
                     .gap(px(t.space.s0_5))
                     .child(
                         div()
-                            .id(self.id)
+                            .id(self.id.clone())
                             .role(Role::Heading)
                             .aria_level(self.level)
                             .aria_label(self.title.clone())
+                            .aria_value(self.title.clone())
                             .typography(t.typography.heading)
                             .text_color(color(c.text_primary))
                             .child(self.title),
                     )
                     .children(self.description.map(|description| {
                         div()
+                            .id((self.id, "description"))
+                            .role(Role::Label)
+                            .aria_label(description.clone())
+                            .aria_value(description.clone())
                             .typography(t.typography.detail)
                             .text_color(color(c.text_secondary))
                             .child(description)
@@ -2141,6 +2292,7 @@ impl RenderOnce for SectionHeader {
 #[derive(IntoElement)]
 pub struct EmptyState {
     style: StyleRefinement,
+    caller: &'static Location<'static>,
     icon: tokens::Icon,
     title: SharedString,
     description: Option<SharedString>,
@@ -2149,9 +2301,11 @@ pub struct EmptyState {
 
 impl EmptyState {
     /// The icon is decoration; the title says what is missing.
+    #[track_caller]
     pub fn new(icon: tokens::Icon, title: impl Into<SharedString>) -> Self {
         Self {
             style: StyleRefinement::default(),
+            caller: Location::caller(),
             icon,
             title: title.into(),
             description: None,
@@ -2172,9 +2326,10 @@ impl EmptyState {
 }
 
 impl EmptyState {
-    fn draw(self, _window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
+    fn draw(self, window: &mut Window, cx: &mut App) -> impl IntoElement + Styled {
         let t = theme(cx);
         let c = palette(cx);
+        let id = caller_id(self.caller, window, cx);
         div().flex().justify_center().w_full().child(
             div()
                 .flex()
@@ -2191,6 +2346,11 @@ impl EmptyState {
                 )
                 .child(
                     div()
+                        .id((id.clone(), "title"))
+                        .role(Role::Heading)
+                        .aria_level(2)
+                        .aria_label(self.title.clone())
+                        .aria_value(self.title.clone())
                         .mt(px(t.space.s4))
                         .typography(t.typography.heading)
                         .text_color(color(c.text_primary))
@@ -2198,6 +2358,10 @@ impl EmptyState {
                 )
                 .children(self.description.map(|description| {
                     div()
+                        .id((id, "description"))
+                        .role(Role::Label)
+                        .aria_label(description.clone())
+                        .aria_value(description.clone())
                         .mt(px(t.space.s2))
                         .typography(t.typography.body)
                         .text_color(color(c.text_secondary))
@@ -2310,11 +2474,14 @@ pub enum TextTone {
 /// Text in one of the design system's type roles. `.variant` and `.tone` choose them, and
 /// without them it takes the registered [`Defaults`](crate::Defaults), or else body text in
 /// the color of the text around it. `.text_color` and the other text styles win over both.
+#[track_caller]
 pub fn text(content: impl Into<SharedString>) -> Text {
     Text {
+        caller: Location::caller(),
         content: content.into(),
         variant: None,
         tone: None,
+        heading_level: None,
         style: StyleRefinement::default(),
     }
 }
@@ -2322,9 +2489,11 @@ pub fn text(content: impl Into<SharedString>) -> Text {
 /// What [`text`] returns.
 #[derive(IntoElement)]
 pub struct Text {
+    caller: &'static Location<'static>,
     content: SharedString,
     variant: Option<TextVariant>,
     tone: Option<TextTone>,
+    heading_level: Option<usize>,
     style: StyleRefinement,
 }
 
@@ -2338,6 +2507,11 @@ impl Text {
         self.tone = Some(tone);
         self
     }
+
+    pub(crate) const fn heading_level(mut self, level: usize) -> Self {
+        self.heading_level = Some(level);
+        self
+    }
 }
 
 impl Styled for Text {
@@ -2347,7 +2521,7 @@ impl Styled for Text {
 }
 
 impl RenderOnce for Text {
-    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let given = defaults(cx).text;
         let variant = self.variant.or(given.variant).unwrap_or_default();
         let c = palette(cx);
@@ -2364,7 +2538,20 @@ impl RenderOnce for Text {
             .typography(variant.typography(theme(cx)))
             .when_some(tone, |text, tone| text.text_color(color(tone)));
         text.style().refine(&self.style);
-        text.child(self.content)
+        if collect_card_text(&self.content, cx) || self.content.is_empty() {
+            return text.child(self.content).into_any_element();
+        }
+        let id = caller_id(self.caller, window, cx);
+        let node = text
+            .id(id)
+            .aria_label(self.content.clone())
+            .aria_value(self.content.clone())
+            .child(self.content);
+        match self.heading_level {
+            Some(level) => node.role(Role::Heading).aria_level(level),
+            None => node.role(Role::Label),
+        }
+        .into_any_element()
     }
 }
 

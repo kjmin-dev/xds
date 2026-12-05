@@ -8,9 +8,10 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     Anchor, AnyElement, App, ElementId, InteractiveElement as _, IntoElement, ParentElement,
     Refineable as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
-    StyleRefinement, Styled, Window, div, px,
+    StyleRefinement, Styled, Window, accesskit, div, px,
 };
 
+use crate::a11y::{NodeFlags, a11y_flags};
 use crate::components::{ButtonVariant, ControlSize, icon_button, shadow};
 use crate::direction::{Direction, DirectionalExt as _, direction};
 use crate::labels::labels;
@@ -131,14 +132,20 @@ impl Selectable for PopoverTrigger {
 
 impl RenderOnce for PopoverTrigger {
     fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
-        div()
-            .id(self.id)
-            .role(Role::Group)
-            .aria_label(self.label)
-            .aria_expanded(self.open)
-            .flex()
-            .flex_none()
-            .children(self.element)
+        a11y_flags(
+            div()
+                .id(self.id)
+                .role(Role::Group)
+                .aria_label(self.label)
+                .aria_expanded(self.open)
+                .flex()
+                .flex_none()
+                .children(self.element),
+            NodeFlags {
+                has_popup: Some(accesskit::HasPopup::Dialog),
+                ..NodeFlags::default()
+            },
+        )
     }
 }
 
@@ -185,7 +192,9 @@ impl RenderOnce for Popover {
                             .flex_1()
                             .min_w_0()
                             .role(Role::Heading)
+                            .aria_level(2)
                             .aria_label(self.title.clone())
+                            .aria_value(self.title.clone())
                             .typography(t.typography.heading)
                             .text_color(color(c.popover_title))
                             .child(self.title.clone()),

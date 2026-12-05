@@ -1,13 +1,14 @@
 import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
+import { tab } from "./helpers.ts";
 
 export function describeTooltip(mount: Mount) {
   describe("Tooltip", () => {
     test("keyboard focus shows it at once, it describes the control, and Escape hides it", async () => {
       await mount("tooltip");
       const search = page.getByRole("button", { name: "Search" });
-      await userEvent.tab();
+      await tab();
       await expect.element(search).toHaveFocus();
       const tooltip = page.getByRole("tooltip");
       await expect.element(tooltip).toBeVisible();

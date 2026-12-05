@@ -311,6 +311,13 @@
      keyboard takes the system's highlight. The browser draws a backplate in the page's color behind text in forced colors,
      which would hide the highlight's text, so these keep their colors, which are the system's. */
   @media (forced-colors: active) {
+    .acme-select__trigger:focus-visible,
+    .acme-date-picker__trigger:focus-visible,
+    .acme-time-picker__trigger:focus-visible {
+      outline: var(--acme-focus-width) solid Highlight;
+      outline-offset: var(--acme-focus-offset);
+    }
+
     .acme-select__item[data-highlighted],
     .acme-time-picker__item[data-highlighted] {
       forced-color-adjust: none;

@@ -5,6 +5,7 @@
 // describeBehavior, imported from @acme/ui-core/test/behavior. The checks of each component are
 // a file of behavior/, and what the checks of more than one use is behavior/helpers.ts.
 
+import { describeAccessibility } from "./behavior/accessibility.ts";
 import { describeAccordion } from "./behavior/accordion.ts";
 import { describeBreadcrumb } from "./behavior/breadcrumb.ts";
 import { describeCombobox } from "./behavior/combobox.ts";
@@ -43,6 +44,7 @@ export function describeBehavior(mount: Mount) {
   // Sorted, one to a line: each test mounts its own scenario, and the test file removes it after
   // the test, so no check depends on the ones before it.
   // keep-sorted start
+  describeAccessibility(mount);
   describeAccordion(mount);
   describeBreadcrumb(mount);
   describeCombobox(mount);

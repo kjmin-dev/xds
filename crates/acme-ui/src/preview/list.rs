@@ -190,12 +190,12 @@ pub(super) fn render(preview: &DesignPreview, look: Look, cx: &mut Context<Desig
                     ListRow::new("row-notifications", "Notifications")
                         .description("Mentions and replies")
                         .trailing(
-                            switch("row-switch", preview.selection.notifications).on_click(
-                                cx.listener(|this, checked: &bool, _, cx| {
+                            switch("row-switch", preview.selection.notifications)
+                                .accessibility_label("Notifications")
+                                .on_click(cx.listener(|this, checked: &bool, _, cx| {
                                     this.selection.notifications = *checked;
                                     cx.notify();
-                                }),
-                            ),
+                                })),
                         ),
                 )
                 .child(divider(cx))

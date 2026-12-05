@@ -8,6 +8,7 @@ import {
   hiddenFromAssistiveTechnology,
   holdsFocus,
   onDay,
+  tab,
 } from "./helpers.ts";
 
 // A day of the open calendar, by its long English name ("March 10, 2026"), which the weekday
@@ -29,10 +30,24 @@ export function describeDatePicker(mount: Mount) {
       await expect.element(grid).toHaveAccessibleName(/March 2026/);
       const dialog = page.getByRole("dialog", { name: "Due date" });
       await expect.element(dialog).toBeVisible();
+      await expect.element(dialog).toHaveAttribute("aria-modal", "true");
       expect(field.getAttribute("aria-expanded")).toBe("true");
       // Named by what the page shows alone: a name of the toolkit's own would be in English.
       expect(field.hasAttribute("aria-label")).toBe(false);
       expect(dialog.element().hasAttribute("aria-label")).toBe(false);
+      // Weekday column headers expand narrow abbreviations for screen readers, and month heading
+      // updates politely when changing months.
+      const headers = [
+        ...dialog.element().querySelectorAll<HTMLTableCellElement>('th[scope="col"]'),
+      ];
+      expect(headers).toHaveLength(7);
+      for (const header of headers) {
+        expect(header.getAttribute("abbr")?.length ?? 0).toBeGreaterThan(2);
+        expect(header.getAttribute("aria-label")).toBe(header.getAttribute("abbr"));
+      }
+      expect(
+        dialog.element().querySelector(".acme-date-picker__heading")?.getAttribute("aria-live"),
+      ).toBe("polite");
       await expect
         .element(page.getByRole("gridcell", { name: "March 10, 2026", exact: false }))
         .toHaveAttribute("aria-selected", "true");
@@ -45,7 +60,7 @@ export function describeDatePicker(mount: Mount) {
     test("the arrow keys, Page Up and Down, Home and End move the focused day", async () => {
       await mount("date-picker");
       const due = dateField("Due date");
-      await userEvent.tab();
+      await tab();
       await expect.element(due).toHaveFocus();
       await userEvent.keyboard("{Enter}");
       await expect.element(page.getByRole("grid")).toBeVisible();
@@ -116,10 +131,10 @@ export function describeDatePicker(mount: Mount) {
       await expect.element(calendar).toBeVisible();
       await expect.poll(() => holdsFocus(calendar)).toBe(true);
       for (let step = 0; step < 4; step++) {
-        await userEvent.tab();
+        await tab();
         expect(holdsFocus(calendar)).toBe(true);
       }
-      await userEvent.tab({ shift: true });
+      await tab({ shift: true });
       expect(holdsFocus(calendar)).toBe(true);
       expect(hiddenFromAssistiveTechnology(behind)).toBe(true);
       await userEvent.keyboard("{Escape}");
@@ -136,8 +151,10 @@ export function describeDatePicker(mount: Mount) {
       const next = calendar.getByRole("button", { name: "Next month" });
       const previous = calendar.getByRole("button", { name: "Previous month" });
       await expect.poll(focusedDay).toMatch(/March 10, 2026/);
+      // Let Zag's opening `cellFocusFrame` settle so it does not reclaim focus right after Tab.
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
       // From the day to the one month button that can be pressed in March.
-      await userEvent.tab();
+      await tab();
       await expect.element(next).toHaveFocus();
       await userEvent.keyboard("{Enter}");
       await expect.element(page.getByRole("grid")).toHaveAccessibleName(/April 2026/);
@@ -147,7 +164,7 @@ export function describeDatePicker(mount: Mount) {
       await expect.element(page.getByRole("grid")).toHaveAccessibleName(/March 2026/);
       await expect.element(previous).toBeDisabled();
       await expect.poll(focusedDay).toMatch(/March 10, 2026/);
-      await userEvent.tab();
+      await tab();
       expect(holdsFocus(calendar)).toBe(true);
     });
 

@@ -218,4 +218,13 @@
   .acme-text-field__error:empty {
     position: absolute;
   }
+
+  /* Forced colors flatten border-color changes, so focused fields take a system outline. */
+  @media (forced-colors: active) {
+    .acme-text-field__control:focus,
+    .acme-text-field__control:has(> .acme-text-field__input:focus) {
+      outline: var(--acme-focus-width) solid Highlight;
+      outline-offset: var(--acme-focus-offset);
+    }
+  }
 }

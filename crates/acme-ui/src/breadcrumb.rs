@@ -7,11 +7,11 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     App, ClickEvent, ElementId, InteractiveElement as _, IntoElement, ParentElement as _,
     Refineable as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
-    StyleRefinement, Styled, Window, div, px,
+    StyleRefinement, Styled, Window, accesskit, div, px,
 };
 
+use crate::a11y::{NodeFlags, a11y_flags};
 use crate::controls::{ClickHandler, IconSize, icon};
-use crate::date_picker::{NodeFlags, a11y_flags};
 use crate::direction::{DirectionalExt as _, along_line, direction};
 use crate::labels::labels;
 use crate::link::Link;
@@ -107,10 +107,11 @@ impl RenderOnce for Breadcrumb {
                             .id((id.clone(), "current"))
                             .role(Role::Label)
                             .aria_label(item.label.clone())
+                            .aria_value(item.label.clone())
                             .text_color(color(c.breadcrumb_current))
                             .child(item.label),
                         NodeFlags {
-                            current_page: true,
+                            current: Some(accesskit::AriaCurrent::Page),
                             ..NodeFlags::default()
                         },
                     ))

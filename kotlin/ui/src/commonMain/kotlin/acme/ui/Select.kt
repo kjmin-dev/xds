@@ -25,6 +25,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CollectionInfo
@@ -187,8 +189,14 @@ private fun <T> SelectField(
     val sizes = LocalSizes.current
     val density = LocalDensity.current
     var open by remember { mutableStateOf(initiallyOpen) }
+    var wasOpen by remember { mutableStateOf(initiallyOpen) }
+    val triggerFocus = remember { FocusRequester() }
     LaunchedEffect(enabled) {
         if (!enabled) open = false
+    }
+    LaunchedEffect(open) {
+        if (wasOpen && !open) runCatching { triggerFocus.requestFocus() }
+        wasOpen = open
     }
     val close = { open = false }
     // The popup is as wide as the field, which it can only learn from the field's layout.
@@ -213,6 +221,7 @@ private fun <T> SelectField(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .focusRequester(triggerFocus)
                     // A minimum, not a height: the text may grow with the system's text size.
                     .heightIn(min = sizes.controlMd)
                     // While its list is open the field looks focused: the list belongs to it.

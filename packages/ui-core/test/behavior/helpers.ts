@@ -1,9 +1,27 @@
 // What the checks of more than one component use.
 
 import { vi } from "vitest";
-import { type Locator, page } from "vitest/browser";
+import { type Locator, page, userEvent } from "vitest/browser";
 
 export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const MAC_WEBKIT =
+  typeof navigator !== "undefined" &&
+  /Mac/i.test(navigator.platform) &&
+  /AppleWebKit/.test(navigator.userAgent) &&
+  !/Chrome|Chromium/.test(navigator.userAgent);
+
+/**
+ * Moves keyboard focus to the next (or previous) interactive control. macOS WebKit skips buttons,
+ * links, checkboxes and radios on plain Tab unless Full Keyboard Access is on and uses Option+Tab
+ * (`Alt+Tab`) instead, whereas Chromium and Linux WebKitGTK reach every control with plain Tab.
+ */
+export function tab(options?: { shift?: boolean }): Promise<void> {
+  if (!MAC_WEBKIT) return userEvent.tab(options);
+  return userEvent.keyboard(
+    options?.shift ? "{Alt>}{Shift>}{Tab}{/Shift}{/Alt}" : "{Alt>}{Tab}{/Alt}",
+  );
+}
 
 /** Whether focus is on the element or inside it. */
 export const holdsFocus = (locator: Locator) => locator.element().contains(document.activeElement);

@@ -218,6 +218,16 @@ description = "Compare the design previews of the web apps pixel by pixel, in he
 depends = ["install"]
 run = "node packages/ui-core/scripts/compare-previews.ts"
 
+[tasks."check:webkit"]
+description = "Run the web component behavior tests in Playwright WebKit (catches WKWebView and WebKitGTK focus and ARIA differences)"
+depends = ["install"]
+# Runs every web component library present in the workspace concurrently (matching check:js)
+# without naming unselected frameworks in scaffolded projects.
+run = "pnpm --filter './packages/ui*' --filter '!./packages/ui-core' --filter '!./packages/ui-native' run test"
+
+[tasks."check:webkit".env]
+XDS_BROWSER = "webkit"
+
 # @endif
 # @if desktop-gpui
 [tasks."check:rust"]

@@ -56,6 +56,7 @@ test("the field opens a dialog, named by the day and the label, and described by
   assert.equal(datePickerTriggerAttrs({}, ids)["aria-describedby"], undefined);
   assert.deepEqual(datePickerContentAttrs(ids), {
     role: "dialog",
+    "aria-modal": "true",
     "aria-label": undefined,
     "aria-labelledby": "due-label",
   });

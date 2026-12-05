@@ -148,7 +148,11 @@ export function DatePicker({ onChange, className, style, ...props }: DatePickerP
               >
                 <Icon name="chevron-left" size="sm" />
               </button>
-              <span {...api.getRangeTextProps()} className="acme-date-picker__heading">
+              <span
+                {...api.getRangeTextProps()}
+                aria-live="polite"
+                className="acme-date-picker__heading"
+              >
                 {api.visibleRangeText.start}
               </span>
               <button
@@ -163,7 +167,13 @@ export function DatePicker({ onChange, className, style, ...props }: DatePickerP
               <thead {...api.getTableHeadProps({ view: "day" })}>
                 <tr {...api.getTableRowProps({ view: "day" })}>
                   {api.weekDays.map((weekDay) => (
-                    <th key={weekDay.long} scope="col" className="acme-date-picker__weekday">
+                    <th
+                      key={weekDay.long}
+                      scope="col"
+                      abbr={weekDay.long}
+                      aria-label={weekDay.long}
+                      className="acme-date-picker__weekday"
+                    >
                       {weekDay.narrow}
                     </th>
                   ))}

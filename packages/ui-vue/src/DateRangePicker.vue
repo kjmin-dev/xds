@@ -88,7 +88,7 @@ const service = useMachine(
 const api = computed(() => datePicker.connect(service, normalizeProps));
 const invalid = computed(() => props.error !== undefined);
 const summary = computed(() => rangeSummary(shown.value, props, locale.value, labels.value));
-const views = computed(() => rangeMonthViews(api.value, months.value));
+const views = computed(() => rangeMonthViews(api.value, months.value, id));
 // Spread over Zag's, so that `aria-label: undefined` takes Zag's English name away, which
 // mergeProps would keep.
 const trigger = computed(() => {
@@ -241,7 +241,11 @@ watch(
                   <Icon name="chevron-left" size="sm" />
                 </button>
                 <span v-else class="acme-date-range-picker__nav-space" />
-                <span v-bind="api.getRangeTextProps()" class="acme-date-picker__heading">
+                <span
+                  v-bind="api.getRangeTextProps()"
+                  aria-live="polite"
+                  class="acme-date-picker__heading"
+                >
                   {{ view.name }}
                 </span>
                 <button
@@ -261,6 +265,8 @@ watch(
                       v-for="weekDay in api.weekDays"
                       :key="weekDay.long"
                       scope="col"
+                      :abbr="weekDay.long"
+                      :aria-label="weekDay.long"
                       class="acme-date-picker__weekday"
                     >
                       {{ weekDay.narrow }}

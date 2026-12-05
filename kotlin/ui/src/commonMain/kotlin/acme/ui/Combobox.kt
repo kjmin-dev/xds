@@ -45,14 +45,20 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
@@ -262,8 +268,15 @@ private fun <T> TypedCombobox(
                 }
             }
             .semantics {
-                if (chosenLabel.isNotEmpty()) stateDescription = chosenLabel
-                if (!open && enabled) expand { open = true; true }
+                role = Role.DropdownList
+                val activeLabel = active?.takeIf { open && it in shown.indices }?.let { shown[it].label }
+                val announced = activeLabel ?: chosenLabel.takeIf { it.isNotEmpty() }
+                if (announced != null) stateDescription = announced
+                if (open) {
+                    collapse { close(); true }
+                } else if (enabled) {
+                    expand { open = true; true }
+                }
             },
         anchored = {
             if (open) {
@@ -309,7 +322,10 @@ private fun <T> ComboboxList(
     Column(
         modifier
             .then(surface)
-            .semantics { paneTitle = label }
+            .semantics {
+                paneTitle = label
+                collectionInfo = CollectionInfo(rowCount = shown.size, columnCount = 1)
+            }
             .heightIn(max = LocalSizes.current.listRowCompact * 8 + Space.s2)
             .verticalScroll(rememberScrollState())
             .selectableGroup(),
@@ -328,6 +344,9 @@ private fun <T> ComboboxList(
                 label = option.label,
                 onClick = { onChoose(option) },
                 compact = compact,
+                modifier = Modifier.semantics {
+                    collectionItemInfo = CollectionItemInfo(rowIndex = index, rowSpan = 1, columnIndex = 0, columnSpan = 1)
+                },
                 description = option.description,
                 enabled = option.enabled,
                 selected = option.value == value,
@@ -389,7 +408,11 @@ private fun <T> SheetCombobox(
                 .clearAndSetSemantics {
                     contentDescription = label
                     if (chosenLabel != null) stateDescription = chosenLabel
-                    if (!open && enabled) expand { open = true; true }
+                    if (open) {
+                        collapse { close(); true }
+                    } else if (enabled) {
+                        expand { open = true; true }
+                    }
                     if (error != null) error(error)
                 }
                 .padding(horizontal = Space.s3),

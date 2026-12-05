@@ -9,7 +9,10 @@ export function describeToast(mount: Mount) {
     test("it is announced, and its action runs and closes it", async () => {
       await mount("toast");
       await page.getByRole("button", { name: "Delete a draft" }).click();
-      await expect.element(page.getByRole("status")).toMatchTextContent(TOAST.message);
+      const status = page.getByRole("status");
+      await expect.element(status).toMatchTextContent(TOAST.message);
+      await expect.element(status).toHaveAttribute("aria-live", "polite");
+      await expect.element(status).toHaveAttribute("aria-atomic", "true");
       await expect.element(page.getByText("The draft is deleted.")).toBeVisible();
       await page.getByRole("button", { name: "Undo" }).click();
       await expect.element(page.getByText(TOAST.message)).not.toBeInTheDocument();

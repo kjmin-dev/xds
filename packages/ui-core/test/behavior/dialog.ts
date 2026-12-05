@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
 import { CONFIRM, QUESTION } from "../scenarios/dialog.ts";
-import { hiddenFromAssistiveTechnology, holdsFocus, wait } from "./helpers.ts";
+import { hiddenFromAssistiveTechnology, holdsFocus, tab, wait } from "./helpers.ts";
 
 export function describeDialog(mount: Mount) {
   describe("Dialog", () => {
@@ -12,10 +12,11 @@ export function describeDialog(mount: Mount) {
       await opener.click();
       const dialog = page.getByRole("dialog", { name: CONFIRM.title });
       await expect.element(dialog).toBeVisible();
+      await expect.element(dialog).toHaveAttribute("aria-modal", "true");
       await expect.element(dialog).toHaveAccessibleDescription(CONFIRM.description);
       await expect.poll(() => holdsFocus(dialog)).toBe(true);
       for (let step = 0; step < 4; step++) {
-        await userEvent.tab();
+        await tab();
         expect(holdsFocus(dialog)).toBe(true);
       }
       await userEvent.keyboard("{Escape}");
@@ -30,10 +31,10 @@ export function describeDialog(mount: Mount) {
       const behind = ask.element();
       await opener.click();
       await expect.element(page.getByRole("dialog")).toBeVisible();
-      expect(hiddenFromAssistiveTechnology(behind)).toBe(true);
+      await expect.poll(() => hiddenFromAssistiveTechnology(behind)).toBe(true);
       await page.getByRole("button", { name: "Cancel" }).click();
       await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
-      expect(hiddenFromAssistiveTechnology(ask.element())).toBe(false);
+      await expect.poll(() => hiddenFromAssistiveTechnology(ask.element())).toBe(false);
       await expect.element(opener).toHaveFocus();
     });
 

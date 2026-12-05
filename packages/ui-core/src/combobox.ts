@@ -80,3 +80,22 @@ export function matchOptions<Option extends { label: string }>(
   }
   return [...starting, ...holding];
 }
+
+/**
+ * Zag schedules `highlightFirstSelectedItem` on an animation frame when the field is clicked;
+ * if the user types before that frame fires, the stale frame can overwrite the highlight with
+ * the previously chosen option even though it is no longer in `shown`, causing Enter to close
+ * without selecting. Keeps the highlight on a visible match (or clears it when nothing matches).
+ */
+export function keepMatchedHighlight<Value extends string>(
+  api: {
+    open: boolean;
+    highlightedValue: string | null;
+    setHighlightedValue(value: string | null): void;
+  },
+  shown: readonly SelectOption<Value>[],
+): void {
+  if (!api.open || api.highlightedValue === null) return;
+  if (shown.some((option) => option.value === api.highlightedValue)) return;
+  api.setHighlightedValue(shown[0]?.value ?? null);
+}

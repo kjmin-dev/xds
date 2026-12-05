@@ -1,7 +1,14 @@
-import { classes, type DialogBaseProps, leaveEscapeToFields, rootAttributes } from "@acme/ui-core";
+import {
+  captureFocusOrigin,
+  classes,
+  type DialogBaseProps,
+  leaveEscapeToFields,
+  rootAttributes,
+  trackPointerFocus,
+} from "@acme/ui-core";
 import * as dialog from "@zag-js/dialog";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
-import { type ReactNode, useId, useRef } from "react";
+import { type ReactNode, useEffect, useId, useLayoutEffect, useRef } from "react";
 import { Portal } from "./portal.tsx";
 import { usePresence } from "./presence.ts";
 import type { RootProps } from "./root.ts";
@@ -40,6 +47,15 @@ export function Dialog(props: DialogProps) {
   const backdrop = useRef<HTMLDivElement>(null);
   const positioner = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    trackPointerFocus();
+  }, []);
+  useLayoutEffect(() => {
+    if (open && !wasOpen.current) opener.current = captureFocusOrigin(content.current);
+    wasOpen.current = open;
+  }, [open]);
   const service = useMachine(dialog.machine, {
     id: useId(),
     // The panel's id is the app's when it gives one, and what points at the panel follows it.
@@ -54,6 +70,9 @@ export function Dialog(props: DialogProps) {
     // The dialog itself rather than its first field or button: a screen reader then reads the
     // title and the description first.
     initialFocusEl: () => content.current,
+    // In WebKit a pointer click on a button leaves focus on document.body, so Zag would have
+    // nothing to return to on close unless we supply the control that opened the dialog.
+    finalFocusEl: () => (opener.current?.isConnected ? opener.current : null),
   });
   const api = dialog.connect(service, normalizeProps);
   const present = usePresence(api.open, () => [backdrop.current, positioner.current]);

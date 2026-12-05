@@ -59,6 +59,8 @@ kotlin {
         jvmTest.dependencies {
             // Skia's native library for this machine, which drawing off screen needs.
             implementation(compose.desktop.currentOs)
+            // Compose UI test APIs (runComposeUiTest, SemanticsMatcher) for desktop accessibility checks.
+            implementation(libs.compose.ui.test)
             // Reads the component contract, design/components.json, which the tests hold the
             // components to.
             implementation(libs.kotlinx.serialization.json)

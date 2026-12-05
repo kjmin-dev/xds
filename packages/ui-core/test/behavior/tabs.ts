@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
+import { tab as pressTab } from "./helpers.ts";
 
 export function describeTabs(mount: Mount) {
   describe("Tabs", () => {
@@ -30,7 +31,7 @@ export function describeTabs(mount: Mount) {
     test("the arrow keys, Home and End move the selection", async () => {
       await mount("tabs");
       const tab = (name: string) => page.getByRole("tab", { name });
-      await userEvent.tab();
+      await pressTab();
       await expect.element(tab("Overview")).toHaveFocus();
       await userEvent.keyboard("{ArrowRight}");
       await expect.element(tab("Activity")).toHaveFocus();

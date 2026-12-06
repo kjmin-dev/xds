@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' as w;
 
 import 'button.dart';
 import 'icon.dart';
 import 'labels.dart';
+import 'overlay_scope.dart';
 import 'text.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';
@@ -312,11 +314,59 @@ class _InputState extends w.State<FieldInput>
     );
   }
 
+  /// The frames still to pass before what the owner gives is sure to be its answer to the last
+  /// edit, and whether the end of them is being waited for.
+  int _behind = 0;
+  bool _settling = false;
+
+  void _edited(String text) {
+    widget.onChanged(text);
+    // In a sheet or a dialog, what the owner makes of the edit comes a frame later for each of
+    // them. Until then the field is given the text from before the edit, and putting that back
+    // would move the caret and end what the keyboard is composing.
+    _behind = ContentLag.of(context);
+    if (!_settling) {
+      _settling = true;
+      _settle();
+    }
+  }
+
+  // An owner can keep the old value without rebuilding the parent, so the field cannot wait to
+  // be given it.
+  void _settle() {
+    w.WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_behind > 0) {
+        _behind--;
+        _settle();
+        w.WidgetsBinding.instance.scheduleFrame();
+        return;
+      }
+      _settling = false;
+      _reconcile();
+    });
+  }
+
   @override
   void didUpdateWidget(FieldInput old) {
     super.didUpdateWidget(old);
     focus.canRequestFocus = !widget.disabled;
-    _reconcile();
+    if (_behind == 0) _reconcile();
+  }
+
+  _SelectionHandles? _ownHandles;
+
+  // A field in an overlay has handles of its own, which are a part of that overlay; every other
+  // field has those of the theme's spacing.
+  _SelectionHandles _controls(SpaceTokens space, List<Object> groups) {
+    if (groups.isEmpty) return _handlesFor(space);
+    final own = _ownHandles;
+    if (own != null &&
+        identical(own.space, space) &&
+        listEquals(own.groups, groups)) {
+      return own;
+    }
+    return _ownHandles = _SelectionHandles(space, groups);
   }
 
   @override
@@ -330,6 +380,9 @@ class _InputState extends w.State<FieldInput>
   @override
   w.Widget build(w.BuildContext context) {
     final theme = AcmeTheme.of(context), c = theme.colors;
+    // The edit menu and the handles are drawn above the page: a press on Paste or on a handle
+    // is not one outside the popover the field is in.
+    final groups = PressGroups.of(context);
     final role =
         widget.style ??
         theme.text(
@@ -364,8 +417,11 @@ class _InputState extends w.State<FieldInput>
             readOnly: widget.disabled,
             rendererIgnoresPointer: true,
             showSelectionHandles: true,
-            selectionControls: _handlesFor(theme.space),
-            contextMenuBuilder: (ctx, state) => _editMenu(ctx, state, theme),
+            selectionControls: _controls(theme.space, groups),
+            contextMenuBuilder: (ctx, state) => OverlayRegion(
+              outer: groups,
+              child: _editMenu(ctx, state, theme),
+            ),
             minLines: widget.rows,
             maxLines: widget.rows,
             keyboardType:
@@ -386,13 +442,7 @@ class _InputState extends w.State<FieldInput>
               if (widget.maxLength case final max?)
                 LengthLimitingTextInputFormatter(max),
             ],
-            onChanged: (text) {
-              widget.onChanged(text);
-              // An owner can keep the old value without rebuilding the parent.
-              w.WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) _reconcile();
-              });
-            },
+            onChanged: _edited,
             onSubmitted: widget.onSubmit,
           ),
         ],
@@ -433,9 +483,12 @@ _SelectionHandles _handlesFor(SpaceTokens space) =>
 
 class _SelectionHandles extends w.TextSelectionControls
     with w.TextSelectionHandleControls {
-  _SelectionHandles(this.space);
+  _SelectionHandles(this.space, [this.groups = const []]);
 
   final SpaceTokens space;
+
+  /// The [PressGroups] of the field the handles are those of.
+  final List<Object> groups;
 
   @override
   w.Size getHandleSize(double textLineHeight) => w.Size.square(space.s3);
@@ -460,23 +513,26 @@ class _SelectionHandles extends w.TextSelectionControls
   ]) {
     final color = w.DefaultSelectionStyle.of(context).cursorColor;
     final radius = w.Radius.circular(space.s3);
-    return w.GestureDetector(
-      onTap: onTap,
-      child: w.DecoratedBox(
-        decoration: w.BoxDecoration(
-          color: color,
-          borderRadius: w.BorderRadius.only(
-            topLeft: type == w.TextSelectionHandleType.right
-                ? w.Radius.zero
-                : radius,
-            topRight: type == w.TextSelectionHandleType.left
-                ? w.Radius.zero
-                : radius,
-            bottomLeft: radius,
-            bottomRight: radius,
+    return OverlayRegion(
+      outer: groups,
+      child: w.GestureDetector(
+        onTap: onTap,
+        child: w.DecoratedBox(
+          decoration: w.BoxDecoration(
+            color: color,
+            borderRadius: w.BorderRadius.only(
+              topLeft: type == w.TextSelectionHandleType.right
+                  ? w.Radius.zero
+                  : radius,
+              topRight: type == w.TextSelectionHandleType.left
+                  ? w.Radius.zero
+                  : radius,
+              bottomLeft: radius,
+              bottomRight: radius,
+            ),
           ),
+          child: w.SizedBox.square(dimension: space.s3),
         ),
-        child: w.SizedBox.square(dimension: space.s3),
       ),
     );
   }

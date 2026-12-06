@@ -5279,7 +5279,7 @@
         }
       },
       "states": [],
-      "accessibility": "A dialog named by its title, and not modal: the page behind it stays as it was. The trigger says that it opens a dialog and whether it is open. As it opens the focus moves to it, so its title is read first; Escape, a press outside or its close button (named by `closeLabel`, `close` from Labels) closes it, and the focus goes back to the trigger.",
+      "accessibility": "A dialog named by its title, and not modal: the page behind it stays as it was. The trigger says that it opens a dialog and whether it is open. As it opens the focus moves to it, so its title is read first; Escape, a press outside or its close button (named by `closeLabel`, `close` from Labels) closes it, and the focus goes back to the trigger, unless the press outside gave it to another control.",
       "tokens": [
         "color.popover",
         "shadow.raised"
@@ -9442,7 +9442,7 @@
         "disabled",
         "expanded"
       ],
-      "accessibility": "Tree items expose their depth, expansion and selection. Arrow keys move through the hierarchy, Home and End jump to the ends, and typing finds a label.",
+      "accessibility": "Tree items expose their depth, expansion and selection. Arrow keys move through the hierarchy, Home and End jump to the ends, and typing finds a label. With `multiple` on the web, Shift with a click, an arrow, Home or End selects the rows from the row last chosen on its own to that row, and Ctrl or Cmd with A selects every row shown; a disabled row is never selected.",
       "tokens": [
         "color.tree",
         "size.list-row-compact"
@@ -9519,7 +9519,7 @@
             "desktop-gpui"
           ],
           "kind": "adapts",
-          "note": "No range selection (Shift with a click, the arrows, Home or End) and no select all. The arrows and typing skip disabled rows, which the web focuses, and `*` expands only the sibling branches that are not disabled."
+          "note": "No range selection (Shift with a click, the arrows, Home or End) and no select all. Typing skips disabled rows, which the web focuses, and `*` expands only the sibling branches that are not disabled."
         }
       ]
     }

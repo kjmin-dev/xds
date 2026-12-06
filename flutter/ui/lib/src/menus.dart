@@ -9,6 +9,7 @@ import 'fields.dart';
 import 'icon.dart';
 import 'labels.dart';
 import 'modals.dart';
+import 'overlay_scope.dart';
 import 'pressable.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';
@@ -77,6 +78,7 @@ class Menu extends StatelessWidget {
     label: label,
     defaultOpen: defaultOpen,
     align: align,
+    contextual: triggerMode == MenuTriggerMode.context,
     trigger: (open, show) => Semantics(
       expanded: open,
       child: triggerMode == MenuTriggerMode.context
@@ -643,10 +645,18 @@ class _Choices extends StatefulWidget {
     this.disabled = false,
     this.align = MenuAlign.start,
     this.matchWidth = false,
+    this.contextual = false,
   });
   final String label;
   final bool defaultOpen, disabled, matchWidth;
+
+  /// Whether the list opens from a region it is the context menu of, and not from a control. A
+  /// press in the region is then one outside the list like any other, and closes it.
+  final bool contextual;
   final MenuAlign align;
+
+  /// The control the list opens from, given whether it is open and what a press on it does:
+  /// with a pointer it closes the open list, as on the web.
   final Widget Function(bool open, VoidCallback show) trigger;
   final List<_ChoiceEntry> entries;
   @override
@@ -655,6 +665,7 @@ class _Choices extends StatefulWidget {
 
 class _ChoicesState extends State<_Choices> {
   final _controller = MenuController();
+  final _group = Object();
   bool _sheet = false;
   bool get _pointer => AcmeTheme.of(context).input == Input.pointer;
   @override
@@ -685,9 +696,18 @@ class _ChoicesState extends State<_Choices> {
   void _show() {
     if (widget.disabled) return;
     if (_pointer) {
-      _controller.open();
+      // The anchor closes an open list to open it again, which would be heard as both.
+      if (!_controller.isOpen) _controller.open();
     } else {
       setState(() => _sheet = true);
+    }
+  }
+
+  void _pressed() {
+    if (_pointer && _controller.isOpen && !widget.contextual) {
+      _close();
+    } else {
+      _show();
     }
   }
 
@@ -744,7 +764,7 @@ class _ChoicesState extends State<_Choices> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          widget.trigger(_sheet, _show),
+          widget.trigger(_sheet, _pressed),
           BottomSheet(
             open: _sheet && !widget.disabled,
             title: widget.label,
@@ -755,11 +775,18 @@ class _ChoicesState extends State<_Choices> {
       );
     }
     final theme = AcmeTheme.of(context);
+    final around = PressGroups.of(context);
     return RawMenuAnchor(
       controller: _controller,
       onOpen: () => setState(() {}),
       onClose: () => setState(() {}),
-      builder: (_, controller, _) => widget.trigger(controller.isOpen, _show),
+      builder: (_, controller, _) {
+        final trigger = widget.trigger(controller.isOpen, _pressed);
+        // A press on the control is its own to answer, not one outside the list.
+        return widget.contextual
+            ? trigger
+            : TapRegion(groupId: _group, child: trigger);
+      },
       overlayBuilder: (context, info) {
         final rect = info.anchorRect, screen = info.overlaySize;
         final width = math.min(
@@ -783,8 +810,13 @@ class _ChoicesState extends State<_Choices> {
           width: width,
           top: up ? null : rect.bottom + theme.space.s1,
           bottom: up ? screen.height - rect.top + theme.space.s1 : null,
-          child: TapRegion(
-            groupId: info.tapRegionGroupId,
+          // The anchor no longer closes on a press outside by itself. Its own group is the one
+          // of every list opened from this one, and it closes those on a press outside it, so
+          // the list is a part of it too.
+          child: OverlayRegion(
+            outer: {...around, info.tapRegionGroupId}.toList(),
+            group: _group,
+            onPressOutside: _close,
             child: _PointerMenuPopup(
               entries: widget.entries,
               maxHeight: math.max(0, up ? above : below),
@@ -1400,6 +1432,7 @@ class _ComboboxState<T> extends State<Combobox<T>> {
     }
     final showing = _overlay.isShowing;
     final chosen = _multiple ? _chosenOptions : null;
+    final around = PressGroups.of(context);
     return TapRegion(
       groupId: _tapGroup,
       onTapOutside: (_) {
@@ -1435,8 +1468,9 @@ class _ComboboxState<T> extends State<Combobox<T>> {
                           showWhenUnlinked: false,
                           child: Align(
                             alignment: AlignmentDirectional.topStart,
-                            child: TapRegion(
-                              groupId: _tapGroup,
+                            child: OverlayRegion(
+                              outer: around,
+                              group: _tapGroup,
                               child: Container(
                                 width: _width,
                                 constraints: BoxConstraints(

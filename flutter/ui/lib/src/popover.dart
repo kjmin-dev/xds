@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart' hide Icon;
 import 'button.dart';
 import 'labels.dart';
 import 'modals.dart';
+import 'overlay_scope.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';
 import 'tokens/types.dart';
@@ -38,8 +39,8 @@ class Popover extends StatefulWidget {
   final bool open;
   final ValueChanged<bool> onOpenChanged;
 
-  /// The control that opens it, given the function that opens it. A screen reader hears
-  /// whether it is open.
+  /// The control that opens it, given what a press on it does: it opens the popover, and with
+  /// a pointer closes the open one, as on the web. A screen reader hears whether it is open.
   final Widget Function(VoidCallback show) trigger;
 
   /// What it holds, under its title.
@@ -56,6 +57,7 @@ class Popover extends StatefulWidget {
 
 class _PopoverState extends State<Popover> {
   final _controller = MenuController();
+  final _group = Object();
   bool get _pointer => AcmeTheme.of(context).input == Input.pointer;
 
   @override
@@ -83,7 +85,11 @@ class _PopoverState extends State<Popover> {
   }
 
   void _show() {
-    if (!widget.open) widget.onOpenChanged(true);
+    if (!widget.open) {
+      widget.onOpenChanged(true);
+    } else if (_pointer) {
+      _hide();
+    }
   }
 
   void _hide() {
@@ -112,15 +118,18 @@ class _PopoverState extends State<Popover> {
         ],
       );
     }
+    final around = PressGroups.of(context);
     return RawMenuAnchor(
       controller: _controller,
       onOpen: () => setState(() {}),
-      // A press outside closes the anchor by itself: the app hears of it here.
+      // The anchor closes by itself when the window changes size or the page scrolls, or with
+      // the overlay it is in: the app hears of it here.
       onClose: () {
         _hide();
         setState(() {});
       },
-      builder: (_, _, _) => _trigger(),
+      // A press on the control is its own to answer, not one outside the surface.
+      builder: (_, _, _) => TapRegion(groupId: _group, child: _trigger()),
       overlayBuilder: (context, info) {
         final rect = info.anchorRect, screen = info.overlaySize;
         // Six times `space.12`: room for a short form or a few lines of text.
@@ -146,8 +155,13 @@ class _PopoverState extends State<Popover> {
           width: width,
           top: up ? null : rect.bottom + theme.space.s1,
           bottom: up ? screen.height - rect.top + theme.space.s1 : null,
-          child: TapRegion(
-            groupId: info.tapRegionGroupId,
+          // The anchor does not close on a press outside by itself. Its own group is the one of
+          // the menus opened in the surface, which it closes on a press outside it, so the
+          // surface and what opens from it are a part of it too.
+          child: OverlayRegion(
+            outer: {...around, info.tapRegionGroupId}.toList(),
+            group: _group,
+            onPressOutside: _hide,
             child: _PopoverSurface(
               title: widget.title,
               closeLabel: widget.closeLabel,

@@ -3,12 +3,13 @@ import {
   enterTreeBranch,
   treeCollection,
   treeOptions,
+  treeSelection,
   type TreeNode,
   type TreeViewBaseProps,
 } from "@acme/ui-core";
 import { normalizeProps, useMachine, type PropTypes } from "@zag-js/solid";
 import * as tree from "@zag-js/tree-view";
-import { createMemo, createUniqueId, For, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, createUniqueId, For, Show } from "solid-js";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
@@ -40,10 +41,22 @@ export function TreeView(props: TreeViewProps) {
       .getVisibleNodes()
       .map((row) => row.node),
   );
+  const ranges = treeSelection();
+  const [root, setRoot] = createSignal<HTMLDivElement>();
+  createEffect(root, (element) =>
+    element
+      ? ranges.follow(element, {
+          multiple: () => props.multiple === true,
+          selected: () => api().selectedValue,
+          select: (ids) => api().setSelectedValue(ids),
+        })
+      : undefined,
+  );
   return (
     <div
       {...api().getTreeProps()}
       {...rootAttributes(props)}
+      ref={setRoot}
       role="tree"
       aria-label={props.label}
       aria-labelledby={undefined}

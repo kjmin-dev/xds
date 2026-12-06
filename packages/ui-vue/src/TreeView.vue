@@ -3,12 +3,13 @@ import {
   enterTreeBranch,
   treeCollection,
   treeOptions,
+  treeSelection,
   type TreeNode,
   type TreeViewBaseProps,
 } from "@acme/ui-core";
 import * as tree from "@zag-js/tree-view";
 import { normalizeProps, useMachine, type PropTypes } from "@zag-js/vue";
-import { computed, getCurrentInstance, useId } from "vue";
+import { computed, getCurrentInstance, useId, useTemplateRef, watch } from "vue";
 import Icon from "./Icon.vue";
 import { useLabels } from "./labels.ts";
 export type { TreeNode } from "@acme/ui-core";
@@ -41,9 +42,22 @@ const service = useMachine(
   })),
 );
 const api = computed(() => tree.connect<PropTypes, TreeNode>(service, normalizeProps));
+const ranges = treeSelection();
+const root = useTemplateRef<HTMLDivElement>("root");
+watch(root, (element, _, onCleanup) => {
+  if (!element) return;
+  onCleanup(
+    ranges.follow(element, {
+      multiple: () => props.multiple === true,
+      selected: () => api.value.selectedValue,
+      select: (ids) => api.value.setSelectedValue(ids),
+    }),
+  );
+});
 </script>
 <template>
   <div
+    ref="root"
     v-bind="api.getTreeProps()"
     role="tree"
     :aria-label="label"

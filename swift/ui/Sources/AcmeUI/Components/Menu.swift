@@ -52,6 +52,7 @@ public struct AcmeMenu<Trigger: View>: View {
     private let trigger: (@escaping () -> Void) -> Trigger
 
     @State private var isOpen = false
+    @State private var held = false
     @Environment(\.acmeTheme) private var theme
 
     public init(
@@ -73,7 +74,26 @@ public struct AcmeMenu<Trigger: View>: View {
             if triggerMode == .context {
                 trigger { }
                     .contentShape(Rectangle())
-                    .simultaneousGesture(LongPressGesture().onEnded { _ in isOpen = true })
+                    // A long press recognized beside the trigger's own gesture leaves that one
+                    // alive, so lifting the finger would also run the trigger's action. Nothing
+                    // but disabling the trigger cancels a press already under way, so it is
+                    // disabled from the moment the menu opens until the finger lifts.
+                    .disabled(held)
+                    .simultaneousGesture(
+                        LongPressGesture()
+                            .onEnded { _ in
+                                held = true
+                                isOpen = true
+                            }
+                            // The drag is only there to end when the finger lifts.
+                            .sequenced(before: DragGesture(minimumDistance: 0))
+                            .onEnded { _ in held = false }
+                    )
+                    // A gesture the system cancels never ends, and may not leave the trigger
+                    // disabled once its menu has closed.
+                    .onChange(of: isOpen) { _, open in
+                        if !open { held = false }
+                    }
                     .accessibilityAction(named: SwiftUI.Text(label)) { isOpen = true }
             } else {
                 trigger { isOpen = true }

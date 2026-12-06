@@ -126,7 +126,8 @@ class _ColorPickerState extends State<ColorPicker> {
               onPressed: widget.disabled
                   ? null
                   : () {
-                      draft.value = null;
+                      // A press on it closes an open popover, which commits what was typed.
+                      if (!open) draft.value = null;
                       show();
                     },
               builder: (_, _) => ConstrainedBox(

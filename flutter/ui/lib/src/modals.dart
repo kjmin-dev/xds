@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'defaults.dart';
 import 'glass.dart';
 import 'labels.dart';
+import 'overlay_scope.dart';
 import 'pressable.dart';
 import 'theme.dart';
 
@@ -280,16 +281,20 @@ class _ModalState extends State<_Modal> {
       body = GlassTestSettings(allowed: testSettings, child: body);
     }
     // The route is drawn above the app's navigator, outside the widgets around this one, so it
-    // takes their theme, defaults and labels along.
-    _pendingContent = AcmeTheme(
-      brightness: theme.brightness,
-      input: theme.input,
-      contrast: theme.contrast,
-      theme: theme.tokens,
-      fontFamily: theme.fontFamily,
-      child: Defaults(
-        value: defaults,
-        child: LabelsScope(value: labels, child: body),
+    // takes their theme, defaults and labels along. It shows them a frame after this build,
+    // which a field in it has to know.
+    _pendingContent = ContentLag(
+      frames: ContentLag.of(context) + 1,
+      child: AcmeTheme(
+        brightness: theme.brightness,
+        input: theme.input,
+        contrast: theme.contrast,
+        theme: theme.tokens,
+        fontFamily: theme.fontFamily,
+        child: Defaults(
+          value: defaults,
+          child: LabelsScope(value: labels, child: body),
+        ),
       ),
     );
     _pendingTheme = theme;

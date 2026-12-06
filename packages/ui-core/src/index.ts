@@ -415,7 +415,9 @@ export {
   enterTreeBranch,
   treeCollection,
   treeOptions,
+  treeSelection,
   type TreeNode,
+  type TreeSelectionHost,
   type TreeViewBaseProps,
 } from "./tree-view.ts";
 // keep-sorted end

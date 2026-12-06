@@ -16,6 +16,7 @@
     enterTreeBranch,
     treeCollection,
     treeOptions,
+    treeSelection,
     createItemPropsCache,
     type TreeNode,
   } from "@acme/ui-core";
@@ -38,6 +39,13 @@
   }));
   const api = $derived(tree.connect<PropTypes, TreeNode>(service, normalizeProps));
   const keep = createItemPropsCache();
+  const ranges = treeSelection();
+  const follow = (root: HTMLElement) =>
+    ranges.follow(root, {
+      multiple: () => props.multiple === true,
+      selected: () => api.selectedValue,
+      select: (ids) => api.setSelectedValue(ids),
+    });
 </script>
 
 <div
@@ -48,6 +56,7 @@
   aria-labelledby={undefined}
   class={classes("acme-tree-view", props.class)}
   style={props.style}
+  {@attach follow}
 >
   {#each api.getVisibleNodes() as row (row.node.id)}
     {@const expanded = api.getNodeState(row).expanded}

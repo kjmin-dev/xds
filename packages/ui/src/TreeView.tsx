@@ -5,12 +5,13 @@ import {
   enterTreeBranch,
   treeCollection,
   treeOptions,
+  treeSelection,
   type TreeNode,
   type TreeViewBaseProps,
 } from "@acme/ui-core";
 import { normalizeProps, useMachine, type PropTypes } from "@zag-js/react";
 import * as tree from "@zag-js/tree-view";
-import { type CSSProperties, memo, useId, useMemo } from "react";
+import { type CSSProperties, memo, useId, useMemo, useState } from "react";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import type { RootProps } from "./root.ts";
@@ -33,10 +34,20 @@ export function TreeView(props: TreeViewProps) {
   });
   const api = tree.connect<PropTypes, TreeNode>(service, normalizeProps);
   const labels = useLabels();
+  const [ranges] = useState(treeSelection);
   return (
     <div
       {...api.getTreeProps()}
       {...rootAttributes(props)}
+      ref={(root) =>
+        root
+          ? ranges.follow(root, {
+              multiple: () => props.multiple === true,
+              selected: () => api.selectedValue,
+              select: (ids) => api.setSelectedValue(ids),
+            })
+          : undefined
+      }
       role="tree"
       aria-label={props.label}
       aria-labelledby={undefined}

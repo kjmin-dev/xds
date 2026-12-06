@@ -107,6 +107,60 @@ public struct ComponentLabels: Sendable, Equatable {
         self.start = start
         self.stepCompleted = stepCompleted
     }
+
+    /// Builds `ComponentLabels` from a generated `LabelPreset`.
+    public static func fromPreset(_ preset: LabelPreset) -> ComponentLabels {
+        ComponentLabels(
+            // keep-sorted start
+            back: preset.back,
+            breadcrumb: preset.breadcrumb,
+            browseFiles: preset.browseFiles,
+            clear: preset.clear,
+            close: preset.close,
+            collapse: preset.collapse,
+            colorArea: preset.colorArea,
+            decrement: preset.decrement,
+            dismiss: preset.dismiss,
+            done: preset.done,
+            dropFiles: preset.dropFiles,
+            end: preset.end,
+            expand: preset.expand,
+            hexColor: preset.hexColor,
+            hue: preset.hue,
+            increment: preset.increment,
+            nextMonth: preset.nextMonth,
+            nextPage: preset.nextPage,
+            nextSlide: preset.nextSlide,
+            noMatches: preset.noMatches,
+            pagination: preset.pagination,
+            pinDigit: preset.pinDigit,
+            previousMonth: preset.previousMonth,
+            previousPage: preset.previousPage,
+            previousSlide: preset.previousSlide,
+            removeItem: preset.removeItem,
+            resizePane: preset.resizePane,
+            sortedAscending: preset.sortedAscending,
+            sortedDescending: preset.sortedDescending,
+            start: preset.start,
+            stepCompleted: preset.stepCompleted
+            // keep-sorted end
+        )
+    }
+
+    /// Returns the built-in component labels for a `LabelLocale`.
+    public static func forLocale(_ locale: LabelLocale) -> ComponentLabels {
+        fromPreset(locale.preset)
+    }
+
+    /// Resolves a BCP-47 locale tag (such as `"ko-KR"` or `"ar-SA"`) to built-in labels.
+    public static func forLocale(_ identifier: String) -> ComponentLabels {
+        forLocale(LabelLocale.fromTag(identifier))
+    }
+
+    /// Resolves a Foundation `Locale` to built-in component labels.
+    public static func forLocale(_ locale: Locale) -> ComponentLabels {
+        forLocale(locale.identifier)
+    }
 }
 
 /// The resolved labels in effect, every key populated. Held to `design/components.json` by tests.
@@ -249,6 +303,60 @@ public struct BuiltInLabels: Sendable, Equatable {
         // keep-sorted end
     )
 
+    /// Builds `BuiltInLabels` from a generated `LabelPreset`.
+    public static func fromPreset(_ preset: LabelPreset) -> BuiltInLabels {
+        BuiltInLabels(
+            // keep-sorted start
+            back: preset.back,
+            breadcrumb: preset.breadcrumb,
+            browseFiles: preset.browseFiles,
+            clear: preset.clear,
+            close: preset.close,
+            collapse: preset.collapse,
+            colorArea: preset.colorArea,
+            decrement: preset.decrement,
+            dismiss: preset.dismiss,
+            done: preset.done,
+            dropFiles: preset.dropFiles,
+            end: preset.end,
+            expand: preset.expand,
+            hexColor: preset.hexColor,
+            hue: preset.hue,
+            increment: preset.increment,
+            nextMonth: preset.nextMonth,
+            nextPage: preset.nextPage,
+            nextSlide: preset.nextSlide,
+            noMatches: preset.noMatches,
+            pagination: preset.pagination,
+            pinDigit: preset.pinDigit,
+            previousMonth: preset.previousMonth,
+            previousPage: preset.previousPage,
+            previousSlide: preset.previousSlide,
+            removeItem: preset.removeItem,
+            resizePane: preset.resizePane,
+            sortedAscending: preset.sortedAscending,
+            sortedDescending: preset.sortedDescending,
+            start: preset.start,
+            stepCompleted: preset.stepCompleted
+            // keep-sorted end
+        )
+    }
+
+    /// Returns the built-in labels for a `LabelLocale`.
+    public static func forLocale(_ locale: LabelLocale) -> BuiltInLabels {
+        fromPreset(locale.preset)
+    }
+
+    /// Resolves a BCP-47 locale tag (such as `"ko-KR"` or `"ar-SA"`) to built-in labels.
+    public static func forLocale(_ identifier: String) -> BuiltInLabels {
+        forLocale(LabelLocale.fromTag(identifier))
+    }
+
+    /// Resolves a Foundation `Locale` to built-in labels.
+    public static func forLocale(_ locale: Locale) -> BuiltInLabels {
+        forLocale(locale.identifier)
+    }
+
     /// Formats `removeItem` replacing `{name}` with `name`.
     public func formatRemoveItem(_ name: String) -> String {
         removeItem.replacingOccurrences(of: "{name}", with: name)
@@ -334,18 +442,51 @@ public struct BuiltInLabels: Sendable, Equatable {
 
 /// Provides localized built-in component labels to its subtree, merging with enclosing scopes.
 public struct AcmeLabels<Content: View>: View {
+    private let locale: LabelLocale?
     private let value: ComponentLabels
     private let content: Content
 
     @Environment(\.acmeLabels) private var outer
 
     public init(_ value: ComponentLabels, @ViewBuilder content: () -> Content) {
+        self.locale = nil
+        self.value = value
+        self.content = content()
+    }
+
+    public init(
+        locale: LabelLocale,
+        _ value: ComponentLabels = ComponentLabels(),
+        @ViewBuilder content: () -> Content
+    ) {
+        self.locale = locale
+        self.value = value
+        self.content = content()
+    }
+
+    public init(
+        locale identifier: String,
+        _ value: ComponentLabels = ComponentLabels(),
+        @ViewBuilder content: () -> Content
+    ) {
+        self.locale = LabelLocale.fromTag(identifier)
+        self.value = value
+        self.content = content()
+    }
+
+    public init(
+        locale: Locale,
+        _ value: ComponentLabels = ComponentLabels(),
+        @ViewBuilder content: () -> Content
+    ) {
+        self.locale = LabelLocale.fromTag(locale.identifier)
         self.value = value
         self.content = content()
     }
 
     public var body: some View {
-        content.environment(\.acmeLabels, outer.merging(value))
+        let base = locale.map(BuiltInLabels.forLocale) ?? outer
+        content.environment(\.acmeLabels, base.merging(value))
     }
 }
 
@@ -353,5 +494,20 @@ public extension View {
     /// Applies built-in label overrides to this view subtree, merging with any outer labels.
     func acmeLabels(_ labels: ComponentLabels) -> some View {
         AcmeLabels(labels) { self }
+    }
+
+    /// Applies a built-in locale preset and optional overrides to this view subtree.
+    func acmeLabels(locale: LabelLocale, _ overrides: ComponentLabels = ComponentLabels()) -> some View {
+        AcmeLabels(locale: locale, overrides) { self }
+    }
+
+    /// Applies a built-in locale preset resolved from a BCP-47 tag and optional overrides.
+    func acmeLabels(locale identifier: String, _ overrides: ComponentLabels = ComponentLabels()) -> some View {
+        AcmeLabels(locale: identifier, overrides) { self }
+    }
+
+    /// Applies a built-in locale preset resolved from a Foundation `Locale` and optional overrides.
+    func acmeLabels(locale: Locale, _ overrides: ComponentLabels = ComponentLabels()) -> some View {
+        AcmeLabels(locale: locale, overrides) { self }
     }
 }

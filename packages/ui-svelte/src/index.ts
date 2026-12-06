@@ -65,7 +65,19 @@ export { default as HoverCard, type HoverCardProps } from "./HoverCard.svelte";
 export { default as Icon, type IconProps } from "./Icon.svelte";
 export { default as IconButton, type IconButtonProps } from "./IconButton.svelte";
 export { default as Kbd, type KbdProps } from "./Kbd.svelte";
-export { type ComponentLabels, default as Labels, type LabelsProps } from "./Labels.svelte";
+export {
+  type ComponentLabels,
+  default as Labels,
+  directionForLocale,
+  LABEL_LOCALES,
+  type LabelLocale,
+  LABELS_BY_LOCALE,
+  type LabelsProps,
+  LOCALE_DIRECTION,
+  type LocaleDirection,
+  labelsForLocale,
+  resolveLabelLocale,
+} from "./Labels.svelte";
 export { default as Link, type LinkProps } from "./Link.svelte";
 export { default as ListRow, type ListRowProps } from "./ListRow.svelte";
 export { default as MediaCard, type MediaCardProps } from "./MediaCard.svelte";

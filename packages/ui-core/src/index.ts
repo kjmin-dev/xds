@@ -200,7 +200,20 @@ export {
 export { type IconBaseProps, type IconName, type IconSize, iconClass } from "./icon.ts";
 export { initials } from "./initials.ts";
 export type { KbdBaseProps } from "./kbd.ts";
-export { type ComponentLabels, DEFAULT_LABELS, mergeLabels } from "./labels.ts";
+export {
+  type ComponentLabels,
+  DEFAULT_LABELS,
+  directionForLocale,
+  LABEL_LOCALES,
+  type LabelLocale,
+  LABELS_BY_LOCALE,
+  LOCALE_DIRECTION,
+  type LocaleDirection,
+  labelsForLocale,
+  mergeLabels,
+  resolveLabelLocale,
+  resolveProvidedLabels,
+} from "./labels.ts";
 export {
   LINK_ICON,
   LINK_PARTS,

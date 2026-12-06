@@ -3066,3 +3066,421 @@ impl Icon {
         }
     }
 }
+
+/// Writing direction for a built-in label locale.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum LocaleDirection {
+    #[default]
+    Ltr,
+    Rtl,
+}
+
+/// Built-in component label strings for one locale, generated from `design/locales.json`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LabelPreset {
+    pub back: &'static str,
+    pub breadcrumb: &'static str,
+    pub browse_files: &'static str,
+    pub clear: &'static str,
+    pub close: &'static str,
+    pub collapse: &'static str,
+    pub color_area: &'static str,
+    pub decrement: &'static str,
+    pub dismiss: &'static str,
+    pub done: &'static str,
+    pub drop_files: &'static str,
+    pub end: &'static str,
+    pub expand: &'static str,
+    pub hex_color: &'static str,
+    pub hue: &'static str,
+    pub increment: &'static str,
+    pub next_month: &'static str,
+    pub next_page: &'static str,
+    pub next_slide: &'static str,
+    pub no_matches: &'static str,
+    pub pagination: &'static str,
+    pub pin_digit: &'static str,
+    pub previous_month: &'static str,
+    pub previous_page: &'static str,
+    pub previous_slide: &'static str,
+    pub remove_item: &'static str,
+    pub resize_pane: &'static str,
+    pub sorted_ascending: &'static str,
+    pub sorted_descending: &'static str,
+    pub start: &'static str,
+    pub step_completed: &'static str,
+}
+
+/// Built-in BCP-47 locales with component label presets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum LabelLocale {
+    Ar,
+    De,
+    #[default]
+    En,
+    Es,
+    Fr,
+    Ja,
+    Ko,
+    ZhHans,
+}
+
+const LABEL_PRESET_AR: LabelPreset = LabelPreset {
+    back: "رجوع",
+    breadcrumb: "مسار التنقل",
+    browse_files: "اختيار ملفات",
+    clear: "مسح",
+    close: "إغلاق",
+    collapse: "طي",
+    color_area: "منطقة اللون",
+    decrement: "تقليل",
+    dismiss: "تجاهل",
+    done: "تم",
+    drop_files: "أفلت الملفات هنا",
+    end: "النهاية",
+    expand: "توسيع",
+    hex_color: "لون سداسي عشري",
+    hue: "درجة اللون",
+    increment: "زيادة",
+    next_month: "الشهر التالي",
+    next_page: "الصفحة التالية",
+    next_slide: "الشريحة التالية",
+    no_matches: "لا توجد نتائج",
+    pagination: "ترقيم الصفحات",
+    pin_digit: "الرقم {index} من {length}",
+    previous_month: "الشهر السابق",
+    previous_page: "الصفحة السابقة",
+    previous_slide: "الشريحة السابقة",
+    remove_item: "إزالة {name}",
+    resize_pane: "تغيير حجم اللوحة",
+    sorted_ascending: "مرتب تصاعدياً",
+    sorted_descending: "مرتب تنازلياً",
+    start: "البداية",
+    step_completed: "مكتمل",
+};
+
+const LABEL_PRESET_DE: LabelPreset = LabelPreset {
+    back: "Zurück",
+    breadcrumb: "Brotkrümelnavigation",
+    browse_files: "Dateien auswählen",
+    clear: "Leeren",
+    close: "Schließen",
+    collapse: "Einklappen",
+    color_area: "Farbbereich",
+    decrement: "Verringern",
+    dismiss: "Verwerfen",
+    done: "Fertig",
+    drop_files: "Dateien hier ablegen",
+    end: "Ende",
+    expand: "Ausklappen",
+    hex_color: "Hex-Farbe",
+    hue: "Farbton",
+    increment: "Erhöhen",
+    next_month: "Nächster Monat",
+    next_page: "Nächste Seite",
+    next_slide: "Nächste Folie",
+    no_matches: "Keine Treffer",
+    pagination: "Seitennummerierung",
+    pin_digit: "Ziffer {index} von {length}",
+    previous_month: "Vorheriger Monat",
+    previous_page: "Vorherige Seite",
+    previous_slide: "Vorherige Folie",
+    remove_item: "{name} entfernen",
+    resize_pane: "Bereich skalieren",
+    sorted_ascending: "Aufsteigend sortiert",
+    sorted_descending: "Absteigend sortiert",
+    start: "Start",
+    step_completed: "Abgeschlossen",
+};
+
+const LABEL_PRESET_EN: LabelPreset = LabelPreset {
+    back: "Back",
+    breadcrumb: "Breadcrumb",
+    browse_files: "Choose files",
+    clear: "Clear",
+    close: "Close",
+    collapse: "Collapse",
+    color_area: "Color area",
+    decrement: "Decrease",
+    dismiss: "Dismiss",
+    done: "Done",
+    drop_files: "Drop files here",
+    end: "End",
+    expand: "Expand",
+    hex_color: "Hex color",
+    hue: "Hue",
+    increment: "Increase",
+    next_month: "Next month",
+    next_page: "Next page",
+    next_slide: "Next slide",
+    no_matches: "No matches",
+    pagination: "Pagination",
+    pin_digit: "Digit {index} of {length}",
+    previous_month: "Previous month",
+    previous_page: "Previous page",
+    previous_slide: "Previous slide",
+    remove_item: "Remove {name}",
+    resize_pane: "Resize pane",
+    sorted_ascending: "Sorted ascending",
+    sorted_descending: "Sorted descending",
+    start: "Start",
+    step_completed: "Completed",
+};
+
+const LABEL_PRESET_ES: LabelPreset = LabelPreset {
+    back: "Atrás",
+    breadcrumb: "Ruta de navegación",
+    browse_files: "Elegir archivos",
+    clear: "Borrar",
+    close: "Cerrar",
+    collapse: "Contraer",
+    color_area: "Área de color",
+    decrement: "Disminuir",
+    dismiss: "Descartar",
+    done: "Listo",
+    drop_files: "Suelta los archivos aquí",
+    end: "Fin",
+    expand: "Expandir",
+    hex_color: "Color hexadecimal",
+    hue: "Matiz",
+    increment: "Aumentar",
+    next_month: "Mes siguiente",
+    next_page: "Página siguiente",
+    next_slide: "Diapositiva siguiente",
+    no_matches: "Sin coincidencias",
+    pagination: "Paginación",
+    pin_digit: "Dígito {index} de {length}",
+    previous_month: "Mes anterior",
+    previous_page: "Página anterior",
+    previous_slide: "Diapositiva anterior",
+    remove_item: "Quitar {name}",
+    resize_pane: "Redimensionar panel",
+    sorted_ascending: "Orden ascendente",
+    sorted_descending: "Orden descendente",
+    start: "Inicio",
+    step_completed: "Completado",
+};
+
+const LABEL_PRESET_FR: LabelPreset = LabelPreset {
+    back: "Retour",
+    breadcrumb: "Fil d'Ariane",
+    browse_files: "Choisir des fichiers",
+    clear: "Effacer",
+    close: "Fermer",
+    collapse: "Réduire",
+    color_area: "Zone de couleur",
+    decrement: "Diminuer",
+    dismiss: "Ignorer",
+    done: "Terminé",
+    drop_files: "Déposez les fichiers ici",
+    end: "Fin",
+    expand: "Développer",
+    hex_color: "Couleur hexadécimale",
+    hue: "Teinte",
+    increment: "Augmenter",
+    next_month: "Mois suivant",
+    next_page: "Page suivante",
+    next_slide: "Diapositive suivante",
+    no_matches: "Aucun résultat",
+    pagination: "Pagination",
+    pin_digit: "Chiffre {index} sur {length}",
+    previous_month: "Mois précédent",
+    previous_page: "Page précédente",
+    previous_slide: "Diapositive précédente",
+    remove_item: "Retirer {name}",
+    resize_pane: "Redimensionner le panneau",
+    sorted_ascending: "Tri croissant",
+    sorted_descending: "Tri décroissant",
+    start: "Début",
+    step_completed: "Terminé",
+};
+
+const LABEL_PRESET_JA: LabelPreset = LabelPreset {
+    back: "戻る",
+    breadcrumb: "パンくずリスト",
+    browse_files: "ファイルを選択",
+    clear: "クリア",
+    close: "閉じる",
+    collapse: "折りたたむ",
+    color_area: "カラー領域",
+    decrement: "減らす",
+    dismiss: "閉じる",
+    done: "完了",
+    drop_files: "ここにファイルをドロップ",
+    end: "終了",
+    expand: "展開",
+    hex_color: "16進カラー",
+    hue: "色相",
+    increment: "増やす",
+    next_month: "次の月",
+    next_page: "次のページ",
+    next_slide: "次のスライド",
+    no_matches: "一致する項目がありません",
+    pagination: "ページネーション",
+    pin_digit: "{length}桁中{index}桁目",
+    previous_month: "前の月",
+    previous_page: "前のページ",
+    previous_slide: "前のスライド",
+    remove_item: "{name}を削除",
+    resize_pane: "ペインのサイズを変更",
+    sorted_ascending: "昇順で並べ替え済み",
+    sorted_descending: "降順で並べ替え済み",
+    start: "開始",
+    step_completed: "完了",
+};
+
+const LABEL_PRESET_KO: LabelPreset = LabelPreset {
+    back: "뒤로",
+    breadcrumb: "이동 경로",
+    browse_files: "파일 선택",
+    clear: "지우기",
+    close: "닫기",
+    collapse: "접기",
+    color_area: "색상 영역",
+    decrement: "감소",
+    dismiss: "닫기",
+    done: "완료",
+    drop_files: "여기에 파일 놓기",
+    end: "끝",
+    expand: "펼치기",
+    hex_color: "16진수 색상",
+    hue: "색조",
+    increment: "증가",
+    next_month: "다음 달",
+    next_page: "다음 페이지",
+    next_slide: "다음 슬라이드",
+    no_matches: "일치하는 항목 없음",
+    pagination: "페이지 탐색",
+    pin_digit: "{length}자리 중 {index}번째 자리",
+    previous_month: "이전 달",
+    previous_page: "이전 페이지",
+    previous_slide: "이전 슬라이드",
+    remove_item: "{name} 제거",
+    resize_pane: "패널 크기 조절",
+    sorted_ascending: "오름차순 정렬됨",
+    sorted_descending: "내림차순 정렬됨",
+    start: "시작",
+    step_completed: "완료됨",
+};
+
+const LABEL_PRESET_ZHHANS: LabelPreset = LabelPreset {
+    back: "返回",
+    breadcrumb: "面包屑导航",
+    browse_files: "选择文件",
+    clear: "清除",
+    close: "关闭",
+    collapse: "折叠",
+    color_area: "颜色区域",
+    decrement: "减少",
+    dismiss: "关闭",
+    done: "完成",
+    drop_files: "将文件拖放到此处",
+    end: "结束",
+    expand: "展开",
+    hex_color: "十六进制颜色",
+    hue: "色相",
+    increment: "增加",
+    next_month: "下个月",
+    next_page: "下一页",
+    next_slide: "下一张幻灯片",
+    no_matches: "无匹配项",
+    pagination: "分页",
+    pin_digit: "第 {index} 位，共 {length} 位",
+    previous_month: "上个月",
+    previous_page: "上一页",
+    previous_slide: "上一张幻灯片",
+    remove_item: "移除 {name}",
+    resize_pane: "调整面板大小",
+    sorted_ascending: "已升序排列",
+    sorted_descending: "已降序排列",
+    start: "开始",
+    step_completed: "已完成",
+};
+
+impl LabelLocale {
+    pub const ALL: [Self; 8] = [
+        Self::Ar,
+        Self::De,
+        Self::En,
+        Self::Es,
+        Self::Fr,
+        Self::Ja,
+        Self::Ko,
+        Self::ZhHans,
+    ];
+
+    pub const fn tag(self) -> &'static str {
+        match self {
+            Self::Ar => "ar",
+            Self::De => "de",
+            Self::En => "en",
+            Self::Es => "es",
+            Self::Fr => "fr",
+            Self::Ja => "ja",
+            Self::Ko => "ko",
+            Self::ZhHans => "zh-Hans",
+        }
+    }
+
+    pub const fn direction(self) -> LocaleDirection {
+        match self {
+            Self::Ar => LocaleDirection::Rtl,
+            Self::De | Self::En | Self::Es | Self::Fr | Self::Ja | Self::Ko | Self::ZhHans => LocaleDirection::Ltr,
+        }
+    }
+
+    pub const fn labels(self) -> &'static LabelPreset {
+        match self {
+            Self::Ar => &LABEL_PRESET_AR,
+            Self::De => &LABEL_PRESET_DE,
+            Self::En => &LABEL_PRESET_EN,
+            Self::Es => &LABEL_PRESET_ES,
+            Self::Fr => &LABEL_PRESET_FR,
+            Self::Ja => &LABEL_PRESET_JA,
+            Self::Ko => &LABEL_PRESET_KO,
+            Self::ZhHans => &LABEL_PRESET_ZHHANS,
+        }
+    }
+
+    /// Resolves a BCP-47 locale tag (such as `ko-KR` or `zh-CN`) to a built-in locale, defaulting to [`Self::En`].
+    pub fn from_tag(tag: &str) -> Self {
+        let normalized = tag.trim().replace('_', "-").to_ascii_lowercase();
+        if normalized.is_empty() {
+            return Self::En;
+        }
+        match normalized.as_str() {
+            "ar" => return Self::Ar,
+            "de" => return Self::De,
+            "en" => return Self::En,
+            "es" => return Self::Es,
+            "fr" => return Self::Fr,
+            "ja" => return Self::Ja,
+            "ko" => return Self::Ko,
+            "zh-hans" => return Self::ZhHans,
+            _ => {}
+        }
+        let mut parts = normalized.split('-').filter(|part| !part.is_empty());
+        let Some(language) = parts.next() else {
+            return Self::En;
+        };
+        if language == "zh" {
+            let mut has_subtag = false;
+            for subtag in parts {
+                has_subtag = true;
+                if matches!(subtag, "hans" | "cn" | "sg") {
+                    return Self::ZhHans;
+                }
+            }
+            return if has_subtag { Self::En } else { Self::ZhHans };
+        }
+        match language {
+            "ar" => Self::Ar,
+            "de" => Self::De,
+            "es" => Self::Es,
+            "fr" => Self::Fr,
+            "ja" => Self::Ja,
+            "ko" => Self::Ko,
+            _ => Self::En,
+        }
+    }
+}

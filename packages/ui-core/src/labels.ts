@@ -1,3 +1,18 @@
+import {
+  LABEL_LOCALES,
+  LABEL_PRESETS,
+  type LabelLocale,
+  LOCALE_DIRECTION,
+  type LocaleDirection,
+} from "@acme/tokens";
+
+export {
+  LABEL_LOCALES,
+  type LabelLocale,
+  LOCALE_DIRECTION,
+  type LocaleDirection,
+} from "@acme/tokens";
+
 /**
  * The names the components give their own parts, in English, by key: a banner's dismiss control,
  * a search field's clear control, a calendar's month buttons, the ends of a range. Every client
@@ -47,6 +62,51 @@ export const DEFAULT_LABELS = {
  */
 export type ComponentLabels = { -readonly [K in keyof typeof DEFAULT_LABELS]: string };
 
+/** Built-in component label presets by BCP-47 locale tag, generated from `design/locales.json`. */
+export const LABELS_BY_LOCALE: Readonly<Record<LabelLocale, Readonly<ComponentLabels>>> =
+  LABEL_PRESETS;
+
+/**
+ * Resolves a BCP-47 locale tag (such as `"ko-KR"`, `"zh-CN"`, or `"ar-SA"`) to one of the
+ * built-in `LabelLocale` presets, falling back to `"en"`.
+ */
+export function resolveLabelLocale(locale: string): LabelLocale {
+  const normalized = locale.trim().replaceAll("_", "-").toLowerCase();
+  if (!normalized) return "en";
+  for (const tag of LABEL_LOCALES) {
+    if (tag.toLowerCase() === normalized) return tag;
+  }
+  const parts = normalized.split("-").filter(Boolean);
+  const language = parts[0];
+  if (!language) return "en";
+  if (language === "zh") {
+    const subtags = parts.slice(1);
+    if (
+      subtags.length === 0 ||
+      subtags.includes("hans") ||
+      subtags.includes("cn") ||
+      subtags.includes("sg")
+    ) {
+      return "zh-Hans";
+    }
+    return "en";
+  }
+  for (const tag of LABEL_LOCALES) {
+    if (tag.toLowerCase() === language) return tag;
+  }
+  return "en";
+}
+
+/** Returns a fresh copy of the built-in component labels for a BCP-47 locale tag. */
+export function labelsForLocale(locale: string): ComponentLabels {
+  return { ...LABELS_BY_LOCALE[resolveLabelLocale(locale)] };
+}
+
+/** Returns the writing direction (`"ltr"` or `"rtl"`) for a BCP-47 locale tag. */
+export function directionForLocale(locale: string): LocaleDirection {
+  return LOCALE_DIRECTION[resolveLabelLocale(locale)];
+}
+
 /** The labels inside a provider: the outer ones, with those the inner one names replaced. */
 export function mergeLabels(
   outer: ComponentLabels | undefined,
@@ -58,4 +118,17 @@ export function mergeLabels(
     if (value !== undefined && key in DEFAULT_LABELS) merged[key as keyof ComponentLabels] = value;
   }
   return merged;
+}
+
+/**
+ * Resolves the labels provided by a `<Labels locale={...} value={...}>` wrapper:
+ * `outer` -> `locale` preset (when provided) -> `value` overrides.
+ */
+export function resolveProvidedLabels(
+  outer: ComponentLabels | undefined,
+  locale: string | undefined,
+  value: Partial<ComponentLabels> | undefined,
+): ComponentLabels {
+  const base = locale !== undefined ? labelsForLocale(locale) : outer;
+  return mergeLabels(base, value);
 }

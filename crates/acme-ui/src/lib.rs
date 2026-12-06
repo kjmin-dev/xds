@@ -46,6 +46,7 @@ mod toast_queue;
 mod toggle_group;
 mod tree_view;
 
+pub use acme_tokens::{LabelLocale, LocaleDirection};
 pub use breadcrumb::{Breadcrumb, BreadcrumbItem};
 pub use button_variants::{
     ButtonAppearanceSpec, ButtonBorderWidthRef, ButtonColorRef, ButtonDisabledStateSpec,

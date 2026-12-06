@@ -4,6 +4,8 @@
 
 import 'package:flutter/widgets.dart';
 
+import 'tokens/tokens.g.dart';
+
 /// The labels the components inside [Labels] give their own parts, by key. A label left null
 /// keeps the one of the [Labels] around this one, or else the English one.
 @immutable
@@ -43,6 +45,55 @@ final class ComponentLabels {
     this.stepCompleted,
     // keep-sorted end
   });
+
+  /// Builds [ComponentLabels] from a generated [LabelPreset].
+  factory ComponentLabels.fromPreset(LabelPreset preset) => ComponentLabels(
+    // keep-sorted start
+    back: preset.back,
+    breadcrumb: preset.breadcrumb,
+    browseFiles: preset.browseFiles,
+    clear: preset.clear,
+    close: preset.close,
+    collapse: preset.collapse,
+    colorArea: preset.colorArea,
+    decrement: preset.decrement,
+    dismiss: preset.dismiss,
+    done: preset.done,
+    dropFiles: preset.dropFiles,
+    end: preset.end,
+    expand: preset.expand,
+    hexColor: preset.hexColor,
+    hue: preset.hue,
+    increment: preset.increment,
+    nextMonth: preset.nextMonth,
+    nextPage: preset.nextPage,
+    nextSlide: preset.nextSlide,
+    noMatches: preset.noMatches,
+    pagination: preset.pagination,
+    pinDigit: preset.pinDigit,
+    previousMonth: preset.previousMonth,
+    previousPage: preset.previousPage,
+    previousSlide: preset.previousSlide,
+    removeItem: preset.removeItem,
+    resizePane: preset.resizePane,
+    sortedAscending: preset.sortedAscending,
+    sortedDescending: preset.sortedDescending,
+    start: preset.start,
+    stepCompleted: preset.stepCompleted,
+    // keep-sorted end
+  );
+
+  /// Returns the built-in component labels for [locale].
+  factory ComponentLabels.forPreset(LabelLocale locale) =>
+      ComponentLabels.fromPreset(locale.preset);
+
+  /// Resolves a BCP-47 locale tag (such as `'ko-KR'` or `'zh-CN'`) to built-in labels.
+  factory ComponentLabels.forLocale(String tag) =>
+      ComponentLabels.forPreset(LabelLocale.fromTag(tag));
+
+  /// Resolves a Flutter [Locale] to built-in component labels.
+  factory ComponentLabels.forFlutterLocale(Locale locale) =>
+      ComponentLabels.forLocale(locale.toLanguageTag());
 
   // keep-sorted start
   final String? back;
@@ -459,6 +510,51 @@ final class BuiltInLabels {
     // keep-sorted end
   );
 
+  /// The labels in effect, every one of them given.
+  factory BuiltInLabels.fromPreset(LabelPreset preset) => BuiltInLabels(
+    // keep-sorted start
+    back: preset.back,
+    breadcrumb: preset.breadcrumb,
+    browseFiles: preset.browseFiles,
+    clear: preset.clear,
+    close: preset.close,
+    collapse: preset.collapse,
+    colorArea: preset.colorArea,
+    decrement: preset.decrement,
+    dismiss: preset.dismiss,
+    done: preset.done,
+    dropFiles: preset.dropFiles,
+    end: preset.end,
+    expand: preset.expand,
+    hexColor: preset.hexColor,
+    hue: preset.hue,
+    increment: preset.increment,
+    nextMonth: preset.nextMonth,
+    nextPage: preset.nextPage,
+    nextSlide: preset.nextSlide,
+    noMatches: preset.noMatches,
+    pagination: preset.pagination,
+    pinDigit: preset.pinDigit,
+    previousMonth: preset.previousMonth,
+    previousPage: preset.previousPage,
+    previousSlide: preset.previousSlide,
+    removeItem: preset.removeItem,
+    resizePane: preset.resizePane,
+    sortedAscending: preset.sortedAscending,
+    sortedDescending: preset.sortedDescending,
+    start: preset.start,
+    stepCompleted: preset.stepCompleted,
+    // keep-sorted end
+  );
+
+  /// Returns the built-in labels for [locale].
+  factory BuiltInLabels.forPreset(LabelLocale locale) =>
+      BuiltInLabels.fromPreset(locale.preset);
+
+  /// Resolves a BCP-47 locale tag (such as `'ko-KR'` or `'ar-SA'`) to built-in labels.
+  factory BuiltInLabels.forLocale(String tag) =>
+      BuiltInLabels.forPreset(LabelLocale.fromTag(tag));
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
@@ -471,13 +567,25 @@ final class BuiltInLabels {
   int get hashCode => Object.hashAll(toMap().values);
 }
 
-/// Gives the components inside it the names of their own parts:
-/// `Labels(value: ComponentLabels(close: '닫기', back: '뒤로'), child: ...)`. A label passed to a
-/// component wins. One inside another replaces only the labels it names. A sheet or a dialog
-/// takes the labels of the place it opened from.
-class Labels extends StatelessWidget {
-  const Labels({super.key, required this.value, required this.child});
+/// Returns the [TextDirection] (`ltr` or `rtl`) for a BCP-47 locale tag.
+TextDirection directionForLocale(String tag) =>
+    LabelLocale.fromTag(tag).direction == LocaleDirection.rtl
+    ? TextDirection.rtl
+    : TextDirection.ltr;
 
+/// Gives the components inside it the names of their own parts:
+/// `Labels(locale: 'ko', value: ComponentLabels(dismiss: '숨기기'), child: ...)`. A label passed to
+/// a component wins. One inside another replaces only the labels it names (or switches to
+/// [locale] when given). A sheet or a dialog takes the labels of the place it opened from.
+class Labels extends StatelessWidget {
+  const Labels({
+    super.key,
+    this.locale,
+    this.value = const ComponentLabels(),
+    required this.child,
+  });
+
+  final String? locale;
   final ComponentLabels value;
   final Widget child;
 
@@ -487,8 +595,12 @@ class Labels extends StatelessWidget {
       BuiltInLabels.english;
 
   @override
-  Widget build(BuildContext context) =>
-      _LabelsScope(value: of(context).merge(value), child: child);
+  Widget build(BuildContext context) {
+    final base = locale != null
+        ? BuiltInLabels.forLocale(locale!)
+        : of(context);
+    return _LabelsScope(value: base.merge(value), child: child);
+  }
 }
 
 /// Hands labels already merged to a route drawn outside the widgets they were given in. The

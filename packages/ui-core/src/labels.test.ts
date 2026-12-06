@@ -2,7 +2,16 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { DEFAULT_LABELS, mergeLabels } from "./labels.ts";
+import {
+  DEFAULT_LABELS,
+  directionForLocale,
+  LABEL_LOCALES,
+  LABELS_BY_LOCALE,
+  labelsForLocale,
+  mergeLabels,
+  resolveLabelLocale,
+  resolveProvidedLabels,
+} from "./labels.ts";
 
 type Contract = { labels: Record<string, { default: string } | string> };
 
@@ -37,4 +46,24 @@ test("an inner provider replaces only the labels it names", () => {
   assert.equal(outer.dismiss, "Dismiss");
   const inner = mergeLabels(outer, { back: "이전", clear: undefined });
   assert.deepEqual(inner, { ...DEFAULT_LABELS, close: "닫기", back: "이전" });
+});
+
+test("locale presets resolve BCP-47 tags, direction, and overrides", () => {
+  assert.deepEqual([...LABEL_LOCALES], ["ar", "de", "en", "es", "fr", "ja", "ko", "zh-Hans"]);
+  assert.equal(resolveLabelLocale("ko-KR"), "ko");
+  assert.equal(resolveLabelLocale("ja_JP"), "ja");
+  assert.equal(resolveLabelLocale("zh-CN"), "zh-Hans");
+  assert.equal(resolveLabelLocale("zh-Hans-SG"), "zh-Hans");
+  assert.equal(resolveLabelLocale("zh-TW"), "en");
+  assert.equal(resolveLabelLocale("ar-SA"), "ar");
+  assert.equal(resolveLabelLocale("unknown"), "en");
+
+  assert.equal(directionForLocale("ar-EG"), "rtl");
+  assert.equal(directionForLocale("ko-KR"), "ltr");
+  assert.deepEqual(labelsForLocale("en"), { ...DEFAULT_LABELS });
+  assert.equal(labelsForLocale("ko-KR").close, LABELS_BY_LOCALE.ko.close);
+
+  const resolved = resolveProvidedLabels(DEFAULT_LABELS, "ar-SA", { dismiss: "إخفاء" });
+  assert.equal(resolved.close, LABELS_BY_LOCALE.ar.close);
+  assert.equal(resolved.dismiss, "إخفاء");
 });

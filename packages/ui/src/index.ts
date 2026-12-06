@@ -53,7 +53,19 @@ export { HoverCard, type HoverCardProps } from "./HoverCard.tsx";
 export { Icon, type IconName, type IconProps, type IconSize } from "./Icon.tsx";
 export { IconButton, type IconButtonProps } from "./IconButton.tsx";
 export { Kbd, type KbdProps } from "./Kbd.tsx";
-export { type ComponentLabels, Labels, type LabelsProps } from "./Labels.tsx";
+export {
+  type ComponentLabels,
+  directionForLocale,
+  LABEL_LOCALES,
+  type LabelLocale,
+  LABELS_BY_LOCALE,
+  Labels,
+  type LabelsProps,
+  LOCALE_DIRECTION,
+  type LocaleDirection,
+  labelsForLocale,
+  resolveLabelLocale,
+} from "./Labels.tsx";
 export { Link, type LinkProps } from "./Link.tsx";
 export { ListRow, type ListRowProps } from "./ListRow.tsx";
 export { MediaCard, type MediaCardProps } from "./MediaCard.tsx";

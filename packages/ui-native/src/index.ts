@@ -99,7 +99,18 @@ export { ToastQueue, type ToastQueueProps } from "./ToastQueue.tsx";
 export { ToggleGroup, type ToggleGroupOption, type ToggleGroupProps } from "./ToggleGroup.tsx";
 export { TopBar, type TopBarProps } from "./TopBar.tsx";
 export { type ComponentDefaults, Defaults } from "./defaults.ts";
-export { type ComponentLabels, Labels } from "./labels.ts";
+export {
+  type ComponentLabels,
+  directionForLocale,
+  LABEL_LOCALES,
+  type LabelLocale,
+  LABELS_BY_LOCALE,
+  Labels,
+  LOCALE_DIRECTION,
+  type LocaleDirection,
+  labelsForLocale,
+  resolveLabelLocale,
+} from "./labels.ts";
 export {
   AcmeTheme,
   type Colors,

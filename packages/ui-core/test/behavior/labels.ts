@@ -11,6 +11,8 @@ export function describeLabels(mount: Mount) {
       expect(dismiss("Saved")?.getAttribute("aria-label")).toBe("닫기");
       expect(dismiss("Nested")?.getAttribute("aria-label")).toBe("숨기기");
       expect(dismiss("Own")?.getAttribute("aria-label")).toBe("Own");
+      expect(dismiss("Korean preset")?.getAttribute("aria-label")).toBe("닫기");
+      expect(dismiss("Arabic override")?.getAttribute("aria-label")).toBe("إخفاء");
       expect(dismiss("Outside")?.getAttribute("aria-label")).toBe("Dismiss");
       await expect.element(page.getByRole("button", { name: "지우기" })).toBeInTheDocument();
       await page.getByRole("button", { name: /Day/ }).click();

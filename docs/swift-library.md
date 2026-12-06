@@ -114,10 +114,12 @@ An option passed to a component wins over `@Environment(\.xdsDefaults)`. Interna
 ### Labels
 
 ```swift
-XdsLabels(ComponentLabels(back: "뒤로", close: "닫기", dismiss: "닫기")) {
+XdsLabels(locale: "ko-KR", ComponentLabels(dismiss: "숨기기")) {
     AppView()
 }
 ```
+
+Built-in presets for `ar` (`.rtl`), `de`, `en`, `es`, `fr`, `ja`, `ko`, and `zh-Hans` are generated from `design/locales.json` via `LabelLocale`, `LocaleDirection`, `ComponentLabels.forLocale(...)`, and `BuiltInLabels.forLocale(...)` (accepting a `LabelLocale`, BCP-47 string, or Foundation `Locale`).
 
 `XdsLabels` supplies the localized names components give their own parts (matching the 31 keys of `labels` in `design/components.json`). A label passed directly to a component wins over `@Environment(\.xdsLabels)`.
 

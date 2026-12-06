@@ -107,7 +107,6 @@ export {
 export { default as Tooltip, type TooltipProps } from "./Tooltip.vue";
 export { default as TreeView, type TreeNode, type TreeViewProps } from "./TreeView.vue";
 export type { ComponentDefaults } from "@acme/ui-core";
-export type { ComponentLabels } from "@acme/ui-core";
 export type { IconName, IconSize, TextTone, TextVariant } from "@acme/ui-core";
 export { type QueuedToast, queueToast } from "@acme/ui-core";
 export {
@@ -125,5 +124,16 @@ export {
   type CustomButtonVariant,
   defineButtonVariant,
   isCustomButtonVariant,
+} from "@acme/ui-core";
+export {
+  type ComponentLabels,
+  directionForLocale,
+  LABEL_LOCALES,
+  type LabelLocale,
+  LABELS_BY_LOCALE,
+  LOCALE_DIRECTION,
+  type LocaleDirection,
+  labelsForLocale,
+  resolveLabelLocale,
 } from "@acme/ui-core";
 // keep-sorted end

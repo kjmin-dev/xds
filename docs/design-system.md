@@ -479,5 +479,5 @@ Two intentional departures from those systems:
 | Mobile | Checked on the iOS simulator and Android emulator in both light and dark modes, but physical devices have not been checked | |
 | Desktop accessibility | Automated AccessKit (GPUI), Compose semantics (JVM), Chromium/Electron, and Playwright WebKit (Tauri) checks run in CI, but live listening passes with VoiceOver, NVDA, and Orca have not been completed yet | See [Desktop accessibility](#desktop-accessibility) for verified automated coverage and upstream GPUI/Compose AWT bridge limits |
 | Korean line breaking on Android | React Native does not expose a word-boundary line-break option on Android | |
-| Localization | No localization framework is included | |
+| Localization | No full app-level i18n framework is included; built-in component `Labels` presets (`en`, `ko`, `ja`, `zh-Hans`, `es`, `de`, `fr`, `ar` with LTR/RTL direction metadata) are generated from `design/locales.json` across all nine clients | Pass `locale` to `Labels` (or `Labels::for_locale` in GPUI) and override individual keys as needed |
 | More contrast | Android before 14 offers apps no contrast setting, and the JVM cannot read the desktop's | High contrast text is read on React Native; elsewhere the app passes `contrast` itself |

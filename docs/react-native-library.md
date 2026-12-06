@@ -156,10 +156,12 @@ An option passed to the component wins over the closest `Defaults`. A `Defaults`
 ### Labels
 
 ```tsx
-<Labels value={{ close: "닫기", back: "뒤로", dismiss: "닫기", done: "완료" }}>
+<Labels locale="ko" value={{ dismiss: "숨기기" }}>
   <App />
 </Labels>
 ```
+
+Built-in presets are included for `ar` (`rtl`), `de`, `en`, `es`, `fr`, `ja`, `ko`, and `zh-Hans` (generated from `design/locales.json`), along with `resolveLabelLocale()`, `labelsForLocale()`, `directionForLocale()`, `LABEL_LOCALES`, `LABELS_BY_LOCALE`, and `LOCALE_DIRECTION`.
 
 `Labels` gives the components inside it the names of their own parts in the app's language: a sheet's close button (shared with Select, Menu, Combobox, and the date pickers), a TopBar's back button, a Banner's dismiss button, a SearchField's clear button, NumberField step buttons, Steps completion labels, FileUpload browse/remove labels, Combobox tag removal, DatePicker month buttons, Slider range and DateRangePicker ends and Done button, a Carousel's previous and next buttons, a ColorPicker's color area, hue control and hex field, a Breadcrumb's trail, and a Pagination's name and steps. A label passed to a component wins over the closest `Labels`, and a `Labels` inside another replaces only the labels it names. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client: `back`, `breadcrumb`, `browseFiles`, `clear`, `close`, `collapse`, `colorArea`, `decrement`, `dismiss`, `done`, `dropFiles`, `end`, `expand`, `hexColor`, `hue`, `increment`, `nextMonth`, `nextPage`, `nextSlide`, `noMatches`, `pagination`, `pinDigit`, `previousMonth`, `previousPage`, `previousSlide`, `removeItem`, `resizePane`, `sortedAscending`, `sortedDescending`, `start`, and `stepCompleted`, in alphabetical order.
 

@@ -13,7 +13,8 @@ export 'fields.dart' show TextField, SearchField;
 export 'file_upload.dart';
 export 'icon.dart' show Icon, IconSize;
 export 'indicators.dart';
-export 'labels.dart' show BuiltInLabels, ComponentLabels, Labels;
+export 'labels.dart'
+    show BuiltInLabels, ComponentLabels, Labels, directionForLocale;
 export 'link.dart';
 export 'number_field.dart';
 export 'pagination.dart' show Pagination;

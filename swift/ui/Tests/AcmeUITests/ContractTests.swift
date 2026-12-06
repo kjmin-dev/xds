@@ -107,4 +107,18 @@ final class ContractTests: XCTestCase {
         XCTAssertFalse(keys.isEmpty)
         XCTAssertEqual(keys, keys.sorted(), "keep `labels` keys in alphabetical order")
     }
+
+    func testBuiltInLocalePresetsResolveBcp47TagsAndDirection() {
+        XCTAssertEqual(LabelLocale.fromTag("ko-KR"), .ko)
+        XCTAssertEqual(LabelLocale.fromTag("zh-CN"), .zhHans)
+        XCTAssertEqual(LabelLocale.fromTag("zh-TW"), .en)
+        XCTAssertEqual(LabelLocale.fromTag("ar-SA"), .ar)
+        XCTAssertEqual(LabelLocale.fromTag("unknown"), .en)
+        XCTAssertEqual(LabelLocale.ar.direction, .rtl)
+        XCTAssertEqual(LabelLocale.ko.direction, .ltr)
+        XCTAssertEqual(BuiltInLabels.forLocale("en"), .english)
+        XCTAssertEqual(BuiltInLabels.forLocale("ko-KR").close, "닫기")
+        XCTAssertEqual(BuiltInLabels.forLocale("ar-SA").close, "إغلاق")
+        XCTAssertEqual(ComponentLabels.forLocale(Locale(identifier: "ja_JP")).close, "閉じる")
+    }
 }

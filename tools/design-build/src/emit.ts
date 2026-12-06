@@ -34,6 +34,18 @@ export function camel(text: string): string {
     .replace(/-([a-z0-9])/g, (_, letter: string) => letter.toUpperCase());
 }
 
+function snake(camelKey: string): string {
+  return camelKey.replaceAll(/([A-Z])/g, "_$1").toLowerCase();
+}
+
+function localeCamel(tag: string): string {
+  return camel(tag.toLowerCase());
+}
+
+function localePascal(tag: string): string {
+  return pascal(tag.toLowerCase());
+}
+
 // ---------------------------------------------------------------- CSS
 
 export function cssColor(color: Rgba): string {
@@ -504,6 +516,29 @@ export function emitTypeScript(model: Model): string {
       "export type IconName = keyof typeof icons;",
     );
   }
+  if (model.locales?.entries.length) {
+    const localeTags = model.locales.entries.map((entry) => entry.tag);
+    const directions = Object.fromEntries(
+      model.locales.entries.map((entry) => [entry.tag, entry.direction]),
+    );
+    const presets = Object.fromEntries(
+      model.locales.entries.map((entry) => [entry.tag, entry.labels]),
+    );
+    lines.push(
+      "",
+      "/** Built-in BCP-47 locale tags with component label presets. */",
+      `export const LABEL_LOCALES = ${JSON.stringify(localeTags)} as const;`,
+      "",
+      "export type LabelLocale = (typeof LABEL_LOCALES)[number];",
+      'export type LocaleDirection = "ltr" | "rtl";',
+      "",
+      "/** Writing direction for each built-in label locale. */",
+      `export const LOCALE_DIRECTION = ${JSON.stringify(directions, null, 2)} as const satisfies Record<LabelLocale, LocaleDirection>;`,
+      "",
+      "/** Built-in component label presets from design/locales.json. */",
+      `export const LABEL_PRESETS = ${JSON.stringify(presets, null, 2)} as const;`,
+    );
+  }
   lines.push("");
   return lines.join("\n");
 }
@@ -854,6 +889,64 @@ export function emitKotlin(model: Model, packageName: string): string {
       lines.push(`    ${pascal(icon.name)}(listOf(${paths})),`);
     }
     lines.push("}");
+  }
+  if (model.locales?.entries.length) {
+    const { keys, entries } = model.locales;
+    lines.push(
+      "",
+      "/** Writing direction for a built-in label locale. */",
+      "enum class LocaleDirection {",
+      "    Ltr,",
+      "    Rtl,",
+      "}",
+      "",
+      "/** Built-in component label strings for one locale, generated from design/locales.json. */",
+      "class LabelPreset(",
+      ...keys.map((key) => `    val ${key}: String,`),
+      ")",
+      "",
+      "/** Built-in BCP-47 locales with component label presets. */",
+      "enum class LabelLocale(",
+      "    val tag: String,",
+      "    val direction: LocaleDirection,",
+      "    val preset: LabelPreset,",
+      ") {",
+    );
+    for (const entry of entries) {
+      const dir = entry.direction === "rtl" ? "LocaleDirection.Rtl" : "LocaleDirection.Ltr";
+      lines.push(
+        `    ${localePascal(entry.tag)}(`,
+        `        tag = ${JSON.stringify(entry.tag)},`,
+        `        direction = ${dir},`,
+        "        preset = LabelPreset(",
+        ...keys.map((key) => `            ${key} = ${JSON.stringify(entry.labels[key] ?? "")},`),
+        "        ),",
+        "    ),",
+      );
+    }
+    lines.push(
+      "    ;",
+      "",
+      "    companion object {",
+      "        /** Resolves a BCP-47 locale tag (such as `ko-KR` or `zh-CN`) to a built-in locale, defaulting to [En]. */",
+      "        fun fromTag(tag: String): LabelLocale {",
+      "            val normalized = tag.trim().replace('_', '-').lowercase()",
+      "            if (normalized.isEmpty()) return En",
+      "            entries.firstOrNull { it.tag.lowercase() == normalized }?.let { return it }",
+      "            val parts = normalized.split('-').filter { it.isNotEmpty() }",
+      "            val language = parts.firstOrNull() ?: return En",
+      '            if (language == "zh") {',
+      "                val subtags = parts.drop(1)",
+      '                if (subtags.isEmpty() || "hans" in subtags || "cn" in subtags || "sg" in subtags) {',
+      "                    return ZhHans",
+      "                }",
+      "                return En",
+      "            }",
+      "            return entries.firstOrNull { it.tag.lowercase() == language } ?: En",
+      "        }",
+      "    }",
+      "}",
+    );
   }
   lines.push("");
   return lines.join("\n");
@@ -1264,6 +1357,126 @@ export function emitRust(model: Model): string {
       "}",
     );
   }
+  if (model.locales?.entries.length) {
+    const { keys, entries } = model.locales;
+    lines.push(
+      "",
+      "/// Writing direction for a built-in label locale.",
+      "#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]",
+      "pub enum LocaleDirection {",
+      "    #[default]",
+      "    Ltr,",
+      "    Rtl,",
+      "}",
+      "",
+      "/// Built-in component label strings for one locale, generated from `design/locales.json`.",
+      "#[derive(Debug, Clone, Copy, PartialEq, Eq)]",
+      "pub struct LabelPreset {",
+      ...keys.map((key) => `    pub ${snake(key)}: &'static str,`),
+      "}",
+      "",
+      "/// Built-in BCP-47 locales with component label presets.",
+      "#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]",
+      "pub enum LabelLocale {",
+      ...entries.map((entry) =>
+        entry.tag === "en" ? "    #[default]\n    En," : `    ${localePascal(entry.tag)},`,
+      ),
+      "}",
+    );
+    for (const entry of entries) {
+      const constName = `LABEL_PRESET_${localePascal(entry.tag).toUpperCase()}`;
+      lines.push(
+        "",
+        `const ${constName}: LabelPreset = LabelPreset {`,
+        ...keys.map((key) => `    ${snake(key)}: ${rustString(entry.labels[key] ?? "")},`),
+        "};",
+      );
+    }
+    lines.push(
+      "",
+      "impl LabelLocale {",
+      `    pub const ALL: [Self; ${entries.length}] = [`,
+      ...entries.map((entry) => `        Self::${localePascal(entry.tag)},`),
+      "    ];",
+      "",
+      "    pub const fn tag(self) -> &'static str {",
+      "        match self {",
+      ...entries.map(
+        (entry) => `            Self::${localePascal(entry.tag)} => ${rustString(entry.tag)},`,
+      ),
+      "        }",
+      "    }",
+      "",
+      "    pub const fn direction(self) -> LocaleDirection {",
+      "        match self {",
+      ...(() => {
+        const rtl = entries.filter((entry) => entry.direction === "rtl");
+        const ltr = entries.filter((entry) => entry.direction === "ltr");
+        const arms: string[] = [];
+        if (rtl.length > 0) {
+          arms.push(
+            `            ${rtl.map((entry) => `Self::${localePascal(entry.tag)}`).join(" | ")} => LocaleDirection::Rtl,`,
+          );
+        }
+        if (ltr.length > 0) {
+          arms.push(
+            `            ${ltr.map((entry) => `Self::${localePascal(entry.tag)}`).join(" | ")} => LocaleDirection::Ltr,`,
+          );
+        }
+        return arms;
+      })(),
+      "        }",
+      "    }",
+      "",
+      "    pub const fn labels(self) -> &'static LabelPreset {",
+      "        match self {",
+      ...entries.map(
+        (entry) =>
+          `            Self::${localePascal(entry.tag)} => &LABEL_PRESET_${localePascal(entry.tag).toUpperCase()},`,
+      ),
+      "        }",
+      "    }",
+      "",
+      "    /// Resolves a BCP-47 locale tag (such as `ko-KR` or `zh-CN`) to a built-in locale, defaulting to [`Self::En`].",
+      "    pub fn from_tag(tag: &str) -> Self {",
+      "        let normalized = tag.trim().replace('_', \"-\").to_ascii_lowercase();",
+      "        if normalized.is_empty() {",
+      "            return Self::En;",
+      "        }",
+      "        match normalized.as_str() {",
+      ...entries.map(
+        (entry) =>
+          `            ${rustString(entry.tag.toLowerCase())} => return Self::${localePascal(entry.tag)},`,
+      ),
+      "            _ => {}",
+      "        }",
+      "        let mut parts = normalized.split('-').filter(|part| !part.is_empty());",
+      "        let Some(language) = parts.next() else {",
+      "            return Self::En;",
+      "        };",
+      '        if language == "zh" {',
+      "            let mut has_subtag = false;",
+      "            for subtag in parts {",
+      "                has_subtag = true;",
+      '                if matches!(subtag, "hans" | "cn" | "sg") {',
+      "                    return Self::ZhHans;",
+      "                }",
+      "            }",
+      "            return if has_subtag { Self::En } else { Self::ZhHans };",
+      "        }",
+      "        match language {",
+      ...entries
+        .filter((entry) => !entry.tag.includes("-") && entry.tag !== "en")
+        .map(
+          (entry) =>
+            `            ${rustString(entry.tag.toLowerCase())} => Self::${localePascal(entry.tag)},`,
+        ),
+      "            _ => Self::En,",
+      "        }",
+      "    }",
+      "}",
+    );
+  }
   lines.push("");
   return lines.join("\n");
 }
@@ -1598,6 +1811,74 @@ export function emitDart(model: Model): string {
       lines.push(`  ${camel(icon.name)}([${paths}])${end}`);
     });
     lines.push("", "  const IconName(this.paths);", "", "  final List<String> paths;", "}");
+  }
+  if (model.locales?.entries.length) {
+    const { keys, entries } = model.locales;
+    lines.push(
+      "",
+      "/// Writing direction for a built-in label locale.",
+      "enum LocaleDirection { ltr, rtl }",
+      "",
+      "/// Built-in component label strings for one locale, generated from design/locales.json.",
+      "final class LabelPreset {",
+      "  const LabelPreset({",
+      ...keys.map((key) => `    required this.${key},`),
+      "  });",
+      "",
+      ...keys.map((key) => `  final String ${key};`),
+      "}",
+      "",
+      "/// Built-in BCP-47 locales with component label presets.",
+      "enum LabelLocale {",
+    );
+    entries.forEach((entry, index) => {
+      const end = index === entries.length - 1 ? ";" : ",";
+      const dir = entry.direction === "rtl" ? "LocaleDirection.rtl" : "LocaleDirection.ltr";
+      lines.push(
+        `  ${localeCamel(entry.tag)}(`,
+        `    ${dartString(entry.tag)},`,
+        `    ${dir},`,
+        "    LabelPreset(",
+        ...keys.map((key) => `      ${key}: ${dartString(entry.labels[key] ?? "")},`),
+        "    ),",
+        `  )${end}`,
+      );
+    });
+    lines.push(
+      "",
+      "  const LabelLocale(this.tag, this.direction, this.preset);",
+      "",
+      "  final String tag;",
+      "  final LocaleDirection direction;",
+      "  final LabelPreset preset;",
+      "",
+      "  /// Resolves a BCP-47 locale tag (such as `ko-KR` or `zh-CN`) to a built-in locale, defaulting to [LabelLocale.en].",
+      "  static LabelLocale fromTag(String tag) {",
+      "    final normalized = tag.trim().replaceAll('_', '-').toLowerCase();",
+      "    if (normalized.isEmpty) return LabelLocale.en;",
+      "    for (final locale in values) {",
+      "      if (locale.tag.toLowerCase() == normalized) return locale;",
+      "    }",
+      "    final parts = normalized.split('-').where((part) => part.isNotEmpty).toList();",
+      "    if (parts.isEmpty) return LabelLocale.en;",
+      "    final language = parts.first;",
+      "    if (language == 'zh') {",
+      "      final subtags = parts.sublist(1);",
+      "      if (subtags.isEmpty ||",
+      "          subtags.contains('hans') ||",
+      "          subtags.contains('cn') ||",
+      "          subtags.contains('sg')) {",
+      "        return LabelLocale.zhHans;",
+      "      }",
+      "      return LabelLocale.en;",
+      "    }",
+      "    for (final locale in values) {",
+      "      if (locale.tag.toLowerCase() == language) return locale;",
+      "    }",
+      "    return LabelLocale.en;",
+      "  }",
+      "}",
+    );
   }
   lines.push("");
   return lines.join("\n");
@@ -2074,6 +2355,74 @@ export function emitSwift(model: Model): string {
       lines.push(`        case .${swiftIdentifier(camel(icon.name))}: [${paths}]`);
     }
     lines.push("        }", "    }", "}");
+  }
+  if (model.locales?.entries.length) {
+    const { keys, entries } = model.locales;
+    lines.push(
+      "",
+      "/// Writing direction for a built-in label locale.",
+      "public enum LocaleDirection: String, Sendable, Equatable, Hashable {",
+      "    case ltr",
+      "    case rtl",
+      "}",
+      "",
+      "/// Built-in component label strings for one locale, generated from design/locales.json.",
+      "public struct LabelPreset: Sendable, Equatable {",
+      ...keys.map((key) => `    public let ${key}: String`),
+      "",
+      "    public init(",
+      ...keys.map((key, index) => `        ${key}: String${index < keys.length - 1 ? "," : ""}`),
+      "    ) {",
+      ...keys.map((key) => `        self.${key} = ${key}`),
+      "    }",
+      "}",
+      "",
+      "/// Built-in BCP-47 locales with component label presets.",
+      "public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {",
+      ...entries.map((entry) => `    case ${localeCamel(entry.tag)} = ${swiftString(entry.tag)}`),
+      "",
+      "    public var tag: String { rawValue }",
+      "",
+      "    public var direction: LocaleDirection {",
+      "        switch self {",
+      ...entries.map((entry) => `        case .${localeCamel(entry.tag)}: .${entry.direction}`),
+      "        }",
+      "    }",
+      "",
+      "    public var preset: LabelPreset {",
+      "        switch self {",
+      ...entries.flatMap((entry) => [
+        `        case .${localeCamel(entry.tag)}:`,
+        "            LabelPreset(",
+        ...keys.map(
+          (key, index) =>
+            `                ${key}: ${swiftString(entry.labels[key] ?? "")}${index < keys.length - 1 ? "," : ""}`,
+        ),
+        "            )",
+      ]),
+      "        }",
+      "    }",
+      "",
+      "    /// Resolves a BCP-47 locale tag (such as `ko-KR` or `zh-CN`) to a built-in locale, defaulting to `.en`.",
+      "    public static func fromTag(_ tag: String) -> LabelLocale {",
+      '        let normalized = tag.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "_", with: "-").lowercased()',
+      "        if normalized.isEmpty { return .en }",
+      "        if let exact = allCases.first(where: { $0.rawValue.lowercased() == normalized }) {",
+      "            return exact",
+      "        }",
+      '        let parts = normalized.split(separator: "-").map(String.init)',
+      "        guard let language = parts.first else { return .en }",
+      '        if language == "zh" {',
+      "            let subtags = parts.dropFirst()",
+      '            if subtags.isEmpty || subtags.contains("hans") || subtags.contains("cn") || subtags.contains("sg") {',
+      "                return .zhHans",
+      "            }",
+      "            return .en",
+      "        }",
+      "        return allCases.first(where: { $0.rawValue.lowercased() == language }) ?? .en",
+      "    }",
+      "}",
+    );
   }
   lines.push("");
   return lines.join("\n");

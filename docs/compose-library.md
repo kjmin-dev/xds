@@ -115,6 +115,14 @@ An option passed to the component wins over the closest `Defaults`. A `Defaults`
 ### Labels
 
 ```kotlin
+Labels(locale = "ko-KR", value = ComponentLabels(dismiss = "숨기기")) {
+    App()
+}
+```
+
+Built-in presets for `ar` (`Rtl`), `de`, `en`, `es`, `fr`, `ja`, `ko`, and `zh-Hans` are generated from `design/locales.json` via `LabelLocale`, `LocaleDirection`, and `ComponentLabels.forLocale(...)`.
+
+```kotlin
 Labels(ComponentLabels(close = "닫기", back = "뒤로", dismiss = "닫기")) {
     App()
 }

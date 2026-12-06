@@ -51,4 +51,20 @@ class LabelsContractTest {
         val inner = outer.with(ComponentLabels(back = "이전"))
         assertEquals(listOf("닫기", "이전", "Dismiss"), listOf(inner.close, inner.back, inner.dismiss))
     }
+
+    @Test
+    fun builtInLocalePresetsResolveBcp47TagsAndDirection() {
+        assertEquals(acme.tokens.LabelLocale.Ko, acme.tokens.LabelLocale.fromTag("ko-KR"))
+        assertEquals(acme.tokens.LabelLocale.ZhHans, acme.tokens.LabelLocale.fromTag("zh-CN"))
+        assertEquals(acme.tokens.LabelLocale.En, acme.tokens.LabelLocale.fromTag("zh-TW"))
+        assertEquals(acme.tokens.LabelLocale.Ar, acme.tokens.LabelLocale.fromTag("ar-SA"))
+        assertEquals(acme.tokens.LocaleDirection.Rtl, acme.tokens.LabelLocale.Ar.direction)
+        assertEquals(acme.tokens.LocaleDirection.Ltr, acme.tokens.LabelLocale.Ko.direction)
+        assertEquals("닫기", ComponentLabels.forLocale("ko-KR").close)
+        assertEquals("إغلاق", ComponentLabels.forLocale("ar-SA").close)
+        assertEquals(
+            ResolvedLabels.English.close,
+            ResolvedLabels.fromPreset(acme.tokens.LabelLocale.En.preset).close,
+        )
+    }
 }

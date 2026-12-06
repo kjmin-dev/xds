@@ -46,23 +46,28 @@ const FRAME: Duration = Duration::from_millis(128);
 const FRAMES: usize = 6;
 
 type CapturedUpdates = Arc<Mutex<HashMap<AnyWindowHandle, Vec<accesskit::TreeUpdate>>>>;
+type CapturedCallbacks = Arc<Mutex<HashMap<AnyWindowHandle, A11yCallbacks>>>;
 
 /// Wraps the host platform so every opened window activates AccessKit immediately and records
 /// each `TreeUpdate` emitted by GPUI's draw pass.
 struct A11yCapturePlatform {
     inner: Rc<dyn Platform>,
     updates: CapturedUpdates,
+    callbacks: CapturedCallbacks,
 }
 
 impl A11yCapturePlatform {
-    fn new(inner: Rc<dyn Platform>) -> (Self, CapturedUpdates) {
+    fn new(inner: Rc<dyn Platform>) -> (Self, CapturedUpdates, CapturedCallbacks) {
         let updates: CapturedUpdates = Arc::new(Mutex::new(HashMap::new()));
+        let callbacks: CapturedCallbacks = Arc::new(Mutex::new(HashMap::new()));
         (
             Self {
                 inner,
                 updates: Arc::clone(&updates),
+                callbacks: Arc::clone(&callbacks),
             },
             updates,
+            callbacks,
         )
     }
 }
@@ -71,7 +76,7 @@ struct A11yCaptureWindow {
     handle: AnyWindowHandle,
     inner: Box<dyn PlatformWindow>,
     updates: CapturedUpdates,
-    callbacks: Mutex<Option<A11yCallbacks>>,
+    callbacks: CapturedCallbacks,
 }
 
 impl HasWindowHandle for A11yCaptureWindow {
@@ -278,7 +283,10 @@ impl PlatformWindow for A11yCaptureWindow {
                 .or_default()
                 .push(initial);
         }
-        *self.callbacks.lock().expect("callbacks lock") = Some(callbacks);
+        self.callbacks
+            .lock()
+            .expect("callbacks lock")
+            .insert(self.handle, callbacks);
     }
 
     fn a11y_tree_update(&self, tree_update: accesskit::TreeUpdate) {
@@ -362,7 +370,7 @@ impl Platform for A11yCapturePlatform {
             handle,
             inner,
             updates: Arc::clone(&self.updates),
-            callbacks: Mutex::new(None),
+            callbacks: Arc::clone(&self.callbacks),
         }))
     }
 
@@ -534,11 +542,12 @@ impl TreeChangeHandler for NoopChanges {
 struct Harness {
     cx: VisualTestAppContext,
     updates: CapturedUpdates,
+    callbacks: CapturedCallbacks,
 }
 
 impl Harness {
     fn new() -> Self {
-        let (platform, updates) =
+        let (platform, updates, callbacks) =
             A11yCapturePlatform::new(gpui_kit::platform::current_platform(false));
         let mut cx = VisualTestAppContext::with_asset_source(
             Rc::new(platform),
@@ -549,7 +558,11 @@ impl Harness {
             acme_ui::set_direction(Direction::Ltr, cx);
             cx.set_reduce_motion(true);
         });
-        Self { cx, updates }
+        Self {
+            cx,
+            updates,
+            callbacks,
+        }
     }
 
     fn open<V: Render>(
@@ -581,6 +594,28 @@ impl Harness {
             self.cx.advance_clock(FRAME);
             self.cx.run_until_parked();
         }
+    }
+
+    fn dispatch_a11y_action(
+        &mut self,
+        window: AnyWindowHandle,
+        action: accesskit::Action,
+        target_node: accesskit::NodeId,
+    ) {
+        {
+            let callbacks = self.callbacks.lock().expect("callbacks lock");
+            let entry = callbacks
+                .get(&window)
+                .expect("window registered a11y callbacks");
+            (entry.action)(accesskit::ActionRequest {
+                action,
+                target_tree: accesskit::TreeId::ROOT,
+                target_node,
+                data: None,
+            });
+        }
+        self.cx.run_until_parked();
+        self.settle(window, 2);
     }
 
     fn dispatch_key(&mut self, window: AnyWindowHandle, keystroke: &'static str) {
@@ -2768,11 +2803,105 @@ fn check_long_lists(harness: &mut Harness) {
     harness.close(window);
 }
 
+/// Verifies that `accesskit::Action::Click` invokes `acme_ui::Button`'s click handler even when
+/// scrolled far outside the visible viewport, while respecting `disabled` and `loading`.
+fn check_a11y_button_click_action(harness: &mut Harness) {
+    struct OffscreenButtonsView {
+        enabled: usize,
+        disabled: usize,
+        loading: usize,
+    }
+
+    impl Render for OffscreenButtonsView {
+        fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            div()
+                .id("offscreen-scroll")
+                .size_full()
+                .overflow_y_scroll()
+                .child(div().h(px(4000.0)))
+                .child(
+                    button("offscreen-enabled", "Offscreen save").on_click(cx.listener(
+                        |this, _, _, cx| {
+                            this.enabled += 1;
+                            cx.notify();
+                        },
+                    )),
+                )
+                .child(
+                    button("offscreen-disabled", "Offscreen disabled")
+                        .disabled(true)
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.disabled += 1;
+                            cx.notify();
+                        })),
+                )
+                .child(
+                    button("offscreen-loading", "Offscreen loading")
+                        .loading(true)
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.loading += 1;
+                            cx.notify();
+                        })),
+                )
+        }
+    }
+
+    let (window, view) = harness.open(|_, cx| {
+        cx.new(|_| OffscreenButtonsView {
+            enabled: 0,
+            disabled: 0,
+            loading: 0,
+        })
+    });
+    harness.settle(window, 3);
+
+    let (enabled_id, disabled_id, loading_id) = {
+        let tree = harness.tree(window);
+        let nodes = all_nodes(&tree);
+        let find = |label: &str| {
+            nodes
+                .iter()
+                .find(|node| {
+                    node.role() == accesskit::Role::Button && node.label().as_deref() == Some(label)
+                })
+                .map_or_else(|| panic!("missing button {label}"), |node| node.locate().0)
+        };
+        (
+            find("Offscreen save"),
+            find("Offscreen disabled"),
+            find("Offscreen loading"),
+        )
+    };
+
+    harness.dispatch_a11y_action(window, accesskit::Action::Click, enabled_id);
+    harness.dispatch_a11y_action(window, accesskit::Action::Click, disabled_id);
+    harness.dispatch_a11y_action(window, accesskit::Action::Click, loading_id);
+
+    let (enabled_clicks, disabled_clicks, loading_clicks) = harness.cx.update(|cx| {
+        let state = view.read(cx);
+        (state.enabled, state.disabled, state.loading)
+    });
+    assert_eq!(
+        enabled_clicks, 1,
+        "AccessKit Click must invoke an off-screen enabled button"
+    );
+    assert_eq!(
+        disabled_clicks, 0,
+        "AccessKit Click must not invoke a disabled button"
+    );
+    assert_eq!(
+        loading_clicks, 0,
+        "AccessKit Click must not invoke a loading button"
+    );
+    harness.close(window);
+}
+
 fn main() {
     let mut harness = Harness::new();
     check_full_preview(&mut harness);
     check_preview_overlays(&mut harness);
     check_keyboard_and_live_behaviors(&mut harness);
+    check_a11y_button_click_action(&mut harness);
     check_hover_card(&mut harness);
     check_tree_keyboard(&mut harness);
     check_three_panes(&mut harness);

@@ -3,6 +3,10 @@ package acme.app
 import acme.tokens.Contrast
 import acme.tokens.Mode
 import acme.ui.PreviewOverlay
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
@@ -55,9 +59,10 @@ fun main(args: Array<String>) {
         },
     )
     application {
+        var inDesign by remember { mutableStateOf(design || section != null || open != null) }
         Window(
             onCloseRequest = ::exitApplication,
-            title = "Acme",
+            title = if (inDesign) "Acme design system — Acme" else "Acme",
             state = rememberWindowState(width = 960.dp, height = 720.dp),
         ) {
             App(
@@ -70,6 +75,7 @@ fun main(args: Array<String>) {
                 open = open,
                 contrast = contrast,
                 locale = locale,
+                onScreenChange = { inDesign = it },
             )
         }
     }

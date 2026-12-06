@@ -18,11 +18,12 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    AnyElement, App, Bounds, BoxShadow, ClickEvent, ContentMask, Corners, Div, ElementId, Entity,
-    EntityInputHandler as _, Focusable as _, Hsla, ImageSource, InteractiveElement as _,
-    IntoElement, MouseButton, ObjectFit, ParentElement, Pixels, Refineable as _, RenderOnce, Role,
-    SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, StyledImage as _,
-    Subscription, Window, accesskit, canvas, div, fill, img, point, px, relative, size,
+    AccessibleAction, AnyElement, App, Bounds, BoxShadow, ClickEvent, ContentMask, Corners, Div,
+    ElementId, Entity, EntityInputHandler as _, Focusable as _, Hsla, ImageSource,
+    InteractiveElement as _, IntoElement, MouseButton, ObjectFit, ParentElement, Pixels,
+    Refineable as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
+    StyleRefinement, Styled, StyledImage as _, Subscription, Window, accesskit, canvas, div, fill,
+    img, point, px, relative, size,
 };
 
 use crate::ButtonVariantStyle;
@@ -382,7 +383,13 @@ impl RenderOnce for Button {
         base.style().refine(&self.style);
         let base = if interactive {
             match self.on_click {
-                Some(handler) => base.on_click(move |event, window, cx| handler(event, window, cx)),
+                Some(handler) => {
+                    let a11y_handler = handler.clone();
+                    base.on_click(move |event, window, cx| handler(event, window, cx))
+                        .on_a11y_action(AccessibleAction::Click, move |_, window, cx| {
+                            a11y_handler(&ClickEvent::default(), window, cx);
+                        })
+                }
                 None => base,
             }
         } else {

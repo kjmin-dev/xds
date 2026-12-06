@@ -8,7 +8,10 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 /** A file of the files table: the text of its cells, beside the values its rows are sorted by. */
 private class SampleFile(
@@ -70,7 +73,13 @@ internal fun ListSection() {
             ListRow(
                 title = "Notifications",
                 description = "Sign-in codes and weekly reports.",
-                trailing = { Switch(notify, { notify = it }) },
+                trailing = {
+                    Switch(
+                        notify,
+                        { notify = it },
+                        modifier = Modifier.semantics { contentDescription = "Notifications" },
+                    )
+                },
             )
             Divider()
             ListRow(

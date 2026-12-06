@@ -2545,15 +2545,15 @@ pub fn text(content: impl Into<SharedString>) -> Text {
 pub struct Text {
     caller: &'static Location<'static>,
     content: SharedString,
-    variant: Option<TextVariant>,
+    variant: Option<crate::TextVariantStyle>,
     tone: Option<TextTone>,
     heading_level: Option<usize>,
     style: StyleRefinement,
 }
 
 impl Text {
-    pub const fn variant(mut self, variant: TextVariant) -> Self {
-        self.variant = Some(variant);
+    pub fn variant(mut self, variant: impl Into<crate::TextVariantStyle>) -> Self {
+        self.variant = Some(variant.into());
         self
     }
 
@@ -2577,20 +2577,37 @@ impl Styled for Text {
 impl RenderOnce for Text {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let given = defaults(cx).text;
-        let variant = self.variant.or(given.variant).unwrap_or_default();
+        let variant = self.variant.or_else(|| given.resolved_variant()).unwrap_or_default();
+        let t = theme(cx);
         let c = palette(cx);
-        let tone = match self.tone.or(given.tone).unwrap_or_default() {
-            TextTone::Primary => Some(c.text_primary),
-            TextTone::Secondary => Some(c.text_secondary),
-            TextTone::Accent => Some(c.text_accent),
-            TextTone::Danger => Some(c.status_danger),
-            TextTone::Success => Some(c.status_success),
-            TextTone::Warning => Some(c.status_warning),
-            TextTone::Inherit => None,
+        let resolved = crate::button_variants::resolve_text_appearance(
+            variant,
+            t,
+            c,
+            crate::mode(cx),
+            crate::contrast(cx),
+        );
+        let explicit_tone = self.tone.or(given.tone);
+        let tone_color = match explicit_tone {
+            Some(TextTone::Primary) => Some(color(c.text_primary)),
+            Some(TextTone::Secondary) => Some(color(c.text_secondary)),
+            Some(TextTone::Accent) => Some(color(c.text_accent)),
+            Some(TextTone::Danger) => Some(color(c.status_danger)),
+            Some(TextTone::Success) => Some(color(c.status_success)),
+            Some(TextTone::Warning) => Some(color(c.status_warning)),
+            Some(TextTone::Inherit) => None,
+            None => resolved.color,
         };
         let mut text = div()
-            .typography(variant.typography(theme(cx)))
-            .when_some(tone, |text, tone| text.text_color(color(tone)));
+            .typography(resolved.typography)
+            .when(resolved.mono, |text| {
+                if let Some(mono) = t.font.family_mono.first() {
+                    text.font_family(*mono)
+                } else {
+                    text
+                }
+            })
+            .when_some(tone_color, |text, tone_color| text.text_color(tone_color));
         text.style().refine(&self.style);
         if collect_card_text(&self.content, cx) || self.content.is_empty() {
             return text.child(self.content).into_any_element();

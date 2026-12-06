@@ -154,6 +154,22 @@ export function describeCustomVariants(mount: Mount) {
       if (!defaultBanner) throw new Error("expected default announcement banner");
       expect(defaultBanner.getAttribute("data-tone")).toBe("announcement");
       expect(defaultBanner.getAttribute("role")).toBe("alert");
+
+      const eyebrow = page.getByText("Eyebrow text").element();
+      expect(eyebrow.getAttribute("data-acme-text-variant")).toBe("eyebrow");
+      document.documentElement.dataset.theme = "light";
+      await expect.poll(() => getComputedStyle(eyebrow).color).toBe("rgb(55, 48, 163)");
+      await expect.poll(() => getComputedStyle(eyebrow).fontSize).toBe("12px");
+      await expect.poll(() => getComputedStyle(eyebrow).fontWeight).toBe("600");
+      await expect.poll(() => getComputedStyle(eyebrow).letterSpacing).toBe("0.8px");
+
+      const eyebrowDanger = page.getByText("Eyebrow danger text").element();
+      expect(eyebrowDanger.getAttribute("data-acme-text-variant")).toBe("eyebrow");
+      await expect.poll(() => getComputedStyle(eyebrowDanger).color).not.toBe("rgb(55, 48, 163)");
+      delete document.documentElement.dataset.theme;
+
+      const defaultEyebrow = page.getByText("Default eyebrow text").element();
+      expect(defaultEyebrow.getAttribute("data-acme-text-variant")).toBe("eyebrow");
     });
   });
 }

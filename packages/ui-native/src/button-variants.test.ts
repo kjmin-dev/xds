@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { defaultTheme } from "@acme/tokens";
-import { defineButtonVariant, resolveButtonAppearance } from "./button-variants.ts";
+import {
+  defineButtonVariant,
+  defineTextVariant,
+  resolveButtonAppearance,
+  resolveTextAppearance,
+} from "./button-variants.ts";
 import { mergeDefaults } from "./defaults.ts";
 
 const PROMOTION = defineButtonVariant({
@@ -95,4 +100,30 @@ test("mergeDefaults preserves custom Button variants and overrides cleanly", () 
   const outer = { Button: { variant: PROMOTION, size: "lg" as const } };
   assert.equal(mergeDefaults(outer, { Button: { size: "sm" } }).Button?.variant, PROMOTION);
   assert.equal(mergeDefaults(outer, { Button: { variant: "primary" } }).Button?.variant, "primary");
+});
+
+test("resolveTextAppearance resolves font tokens and colors across modes", () => {
+  const eyebrow = defineTextVariant({
+    name: "eyebrow",
+    base: "footnote",
+    appearance: {
+      fontFamily: "mono",
+      fontSize: "xs",
+      fontWeight: "semibold",
+      lineHeight: "snug",
+      letterSpacing: 0.8,
+      color: { token: "textAccent" },
+    },
+  });
+  const resolved = resolveTextAppearance(
+    eyebrow,
+    defaultTheme,
+    defaultTheme.colors.light,
+    "light",
+    "standard",
+  );
+  assert.equal(resolved.style.fontSize, defaultTheme.font.size.xs);
+  assert.equal(resolved.style.fontWeight, "600");
+  assert.equal(resolved.style.letterSpacing, 0.8);
+  assert.equal(resolved.color, defaultTheme.colors.light.textAccent);
 });

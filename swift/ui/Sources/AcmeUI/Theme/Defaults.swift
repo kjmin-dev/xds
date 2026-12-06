@@ -257,9 +257,49 @@ public struct SpinnerDefaults: Sendable, Equatable {
 public struct TextDefaults: Sendable, Equatable {
     public var variant: TextVariant?
     public var tone: TextTone?
+    internal var customVariant: CustomTextVariant?
+
+    public func resolvedVariant() -> TextVariantStyle? {
+        if let customVariant { return .custom(customVariant) }
+        return variant.map(TextVariantStyle.builtIn)
+    }
+
     public init(variant: TextVariant? = nil, tone: TextTone? = nil) {
         self.variant = variant
         self.tone = tone
+        self.customVariant = nil
+    }
+
+    public init(variant: CustomTextVariant, tone: TextTone? = nil) {
+        self.variant = nil
+        self.tone = tone
+        self.customVariant = variant
+    }
+
+    public init(variant: TextVariantStyle, tone: TextTone? = nil) {
+        switch variant {
+        case .builtIn(let builtIn):
+            self.variant = builtIn
+            self.customVariant = nil
+        case .custom(let custom):
+            self.variant = nil
+            self.customVariant = custom
+        }
+        self.tone = tone
+    }
+
+    internal func merging(_ inner: TextDefaults) -> TextDefaults {
+        let mergedTone = inner.tone ?? tone
+        if let custom = inner.customVariant {
+            return TextDefaults(variant: custom, tone: mergedTone)
+        }
+        if let builtIn = inner.variant {
+            return TextDefaults(variant: builtIn, tone: mergedTone)
+        }
+        if let outerCustom = customVariant {
+            return TextDefaults(variant: outerCustom, tone: mergedTone)
+        }
+        return TextDefaults(variant: variant, tone: mergedTone)
     }
 }
 
@@ -355,10 +395,7 @@ public struct ComponentDefaults: Sendable, Equatable {
             skeleton: SkeletonDefaults(shape: inner.skeleton.shape ?? skeleton.shape),
             spinner: SpinnerDefaults(size: inner.spinner.size ?? spinner.size),
             steps: StepsDefaults(layout: inner.steps.layout ?? steps.layout),
-            text: TextDefaults(
-                variant: inner.text.variant ?? text.variant,
-                tone: inner.text.tone ?? text.tone
-            ),
+            text: text.merging(inner.text),
             thumbnail: ThumbnailDefaults(ratio: inner.thumbnail.ratio ?? thumbnail.ratio),
             toggleGroup: ToggleGroupDefaults(size: inner.toggleGroup.size ?? toggleGroup.size)
         )

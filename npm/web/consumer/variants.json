@@ -249,6 +249,19 @@
           }
         }
       }
+    },
+    "Text": {
+      "variants": {
+        "eyebrow": {
+          "description": "Compact accented section kicker.",
+          "extends": "footnote",
+          "appearance": {
+            "fontWeight": "{font.weight.semibold}",
+            "letterSpacing": 0.8,
+            "color": "{color.text.accent}"
+          }
+        }
+      }
     }
   }
 }

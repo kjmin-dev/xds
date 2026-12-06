@@ -20,6 +20,7 @@ import {
   type BannerToneStyle,
   Button,
   type ButtonVariantStyle,
+  type TextVariantStyle,
   Card,
   Checkbox,
   CheckboxGroup,
@@ -180,6 +181,8 @@ export function createCoreViews(
     name as BadgeToneStyle | undefined,
   resolveBannerTone: (name: string | undefined) => BannerToneStyle | undefined = (name) =>
     name as BannerToneStyle | undefined,
+  resolveTextVariant: (name: string | undefined) => TextVariantStyle | undefined = (name) =>
+    name as TextVariantStyle | undefined,
 ): Views<CoreComponent> {
   return {
     ...CORE_VIEWS,
@@ -232,6 +235,11 @@ export function createCoreViews(
           onPress={toggle(props)}
         />
       ),
+    Text: ({ props }) => (
+      <Text variant={resolveTextVariant(props.variant)} tone={props.tone}>
+        {props.text}
+      </Text>
+    ),
   };
 }
 

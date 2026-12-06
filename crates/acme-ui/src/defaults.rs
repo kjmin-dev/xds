@@ -194,10 +194,42 @@ pub struct SpinnerDefaults {
 }
 
 /// The defaults of a [`text`](crate::text).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default)]
 pub struct TextDefaults {
     pub variant: Option<TextVariant>,
+    pub custom_variant: Option<&'static crate::CustomTextVariant>,
     pub tone: Option<TextTone>,
+}
+
+impl PartialEq for TextDefaults {
+    fn eq(&self, other: &Self) -> bool {
+        self.variant == other.variant
+            && self.tone == other.tone
+            && self.custom_variant.map(|v| v.name) == other.custom_variant.map(|v| v.name)
+    }
+}
+
+impl Eq for TextDefaults {}
+
+impl TextDefaults {
+    /// Creates text defaults with a project-defined [`CustomTextVariant`](crate::CustomTextVariant).
+    pub const fn custom(variant: &'static crate::CustomTextVariant) -> Self {
+        Self {
+            variant: None,
+            custom_variant: Some(variant),
+            tone: None,
+        }
+    }
+
+    pub(crate) const fn resolved_variant(self) -> Option<crate::TextVariantStyle> {
+        if let Some(custom) = self.custom_variant {
+            Some(crate::TextVariantStyle::Custom(custom))
+        } else if let Some(built_in) = self.variant {
+            Some(crate::TextVariantStyle::BuiltIn(built_in))
+        } else {
+            None
+        }
+    }
 }
 
 /// The defaults of a [`Thumbnail`](crate::Thumbnail).
@@ -313,6 +345,7 @@ mod tests {
             spinner: SpinnerDefaults { size: _ },
             text: TextDefaults {
                 variant: _,
+                custom_variant: _,
                 tone: _,
             },
             thumbnail: ThumbnailDefaults { ratio: _ },

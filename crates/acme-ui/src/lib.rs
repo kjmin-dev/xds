@@ -52,7 +52,9 @@ pub use button_variants::{
     BadgeAppearanceSpec, BadgeToneStyle, BannerAppearanceSpec, BannerToneStyle,
     ButtonAppearanceSpec, ButtonBorderWidthRef, ButtonColorRef, ButtonDisabledStateSpec,
     ButtonRadiusRef, ButtonSelectedStateSpec, ButtonShadowRef, ButtonStateSpec, ButtonVariantStyle,
-    CustomBadgeTone, CustomBannerTone, CustomButtonVariant,
+    CustomBadgeTone, CustomBannerTone, CustomButtonVariant, CustomTextVariant, TextAppearanceSpec,
+    TextColorRef, TextFontFamilyRef, TextFontSizeRef, TextFontWeightRef, TextLineHeightRef,
+    TextVariantStyle,
 };
 pub use carousel::{Carousel, CarouselItem};
 pub use checkbox_group::CheckboxGroup;

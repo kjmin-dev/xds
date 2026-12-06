@@ -3,6 +3,21 @@
   import type { Snippet } from "svelte";
   import type { RootProps } from "./root.ts";
 
+  export {
+    type CustomTextVariant,
+    defineTextVariant,
+    isCustomTextVariant,
+    type TextAppearanceSpec,
+    type TextColorRef,
+    type TextFontFamilyRef,
+    type TextFontSizeRef,
+    type TextFontWeightRef,
+    type TextLineHeightRef,
+    type TextTone,
+    type TextVariant,
+    type TextVariantStyle,
+  } from "@acme/ui-core";
+
   export type TextProps = TextBaseProps &
     RootProps & {
       /** The element to render. Pick it for the document outline (`h1`, `h2`, `p`), not for looks. */
@@ -12,7 +27,14 @@
 </script>
 
 <script lang="ts">
-  import { classes, rootAttributes, rootPart, textClass } from "@acme/ui-core";
+  import {
+    classes,
+    rootAttributes,
+    rootPart,
+    textClass,
+    textStyleString,
+    textVariantAttributes,
+  } from "@acme/ui-core";
   import { useDefaults } from "./defaults.svelte.ts";
 
   let {
@@ -28,11 +50,16 @@
   const defaults = useDefaults("Text");
   const variant = $derived(ownVariant ?? defaults().variant);
   const tone = $derived(ownTone ?? defaults().tone);
+  const hasExplicitTone = $derived(ownTone !== undefined);
+  const mergedStyle = $derived(
+    textStyleString(variant, hasExplicitTone ? ownTone : undefined, style),
+  );
 </script>
 
 <svelte:element
   this={as}
+  {...textVariantAttributes(variant)}
   {...rootAttributes(rest)}
-  class={classes(rootPart("Text"), textClass({ variant, tone }), className)}
-  {style}>{@render children()}</svelte:element
+  class={classes(rootPart("Text"), textClass({ variant, tone, hasExplicitTone }), className)}
+  style={mergedStyle}>{@render children()}</svelte:element
 >

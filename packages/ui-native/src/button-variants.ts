@@ -1,9 +1,45 @@
 import type { ColorName, Theme } from "@acme/tokens";
+import type { TextStyle } from "react-native";
 import type { Colors, Contrast } from "./theme.ts";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type BadgeTone = "neutral" | "accent" | "success" | "warning" | "danger" | "overlay";
 export type BannerTone = "info" | "success" | "warning" | "danger";
+export type TextVariant =
+  | "display"
+  | "title"
+  | "heading"
+  | "body"
+  | "body-strong"
+  | "label"
+  | "detail"
+  | "footnote";
+
+export type TextFontFamilyRef = "sans" | "mono";
+export type TextFontSizeRef = "xs" | "sm" | "md" | "lg" | "xl" | "2xl";
+export type TextFontWeightRef = "regular" | "medium" | "semibold" | "bold";
+export type TextLineHeightRef = "tight" | "snug" | "normal";
+
+export type TextColorRef = "inherit" | ButtonColorRef;
+
+export type TextAppearanceSpec = {
+  readonly fontFamily: TextFontFamilyRef;
+  readonly fontSize: TextFontSizeRef;
+  readonly fontWeight: TextFontWeightRef;
+  readonly lineHeight: TextLineHeightRef;
+  readonly letterSpacing: number;
+  readonly color: TextColorRef;
+};
+
+export type CustomTextVariant<Name extends string = string> = {
+  readonly kind: "xds-text-variant";
+  readonly name: Name;
+  readonly base: TextVariant;
+  readonly description?: string;
+  readonly appearance: TextAppearanceSpec;
+};
+
+export type TextVariantStyle = TextVariant | CustomTextVariant;
 
 export type BadgeAppearanceSpec = {
   readonly background: ButtonColorRef;
@@ -525,4 +561,83 @@ export function resolveButtonAppearance(
         reserveBorderWhenSelectable: false,
       };
   }
+}
+
+const BUILT_IN_TEXT_VARIANTS = new Set<string>([
+  "display",
+  "title",
+  "heading",
+  "body",
+  "body-strong",
+  "label",
+  "detail",
+  "footnote",
+]);
+
+export function isCustomTextVariant(value: unknown): value is CustomTextVariant {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    (value as { kind?: unknown }).kind === "xds-text-variant" &&
+    typeof (value as { name?: unknown }).name === "string" &&
+    typeof (value as { appearance?: unknown }).appearance === "object" &&
+    (value as { appearance?: unknown }).appearance !== null
+  );
+}
+
+export function defineTextVariant<Name extends string>(
+  variant: Omit<CustomTextVariant<Name>, "kind">,
+): CustomTextVariant<Name> {
+  if (!/^[a-z][a-z0-9-]*$/.test(variant.name)) {
+    throw new Error(
+      `Invalid custom Text variant name "${variant.name}": expected lowercase letters, digits, and hyphens starting with a letter`,
+    );
+  }
+  if (BUILT_IN_TEXT_VARIANTS.has(variant.name)) {
+    throw new Error(`Custom Text variant name "${variant.name}" collides with a built-in variant`);
+  }
+  if (!BUILT_IN_TEXT_VARIANTS.has(variant.base)) {
+    throw new Error(
+      `Custom Text variant "${variant.name}" has unknown base "${String(variant.base)}"`,
+    );
+  }
+  return Object.freeze({
+    ...variant,
+    kind: "xds-text-variant" as const,
+  });
+}
+
+export type ResolvedTextAppearance = {
+  readonly style: TextStyle;
+  readonly color: string | undefined;
+};
+
+export function resolveTextAppearance(
+  variant: CustomTextVariant,
+  theme: Theme,
+  colors: Colors,
+  mode: "light" | "dark",
+  contrast: Contrast,
+  monoFamily?: string,
+): ResolvedTextAppearance {
+  const { appearance } = variant;
+  const fontSize = theme.font.size[appearance.fontSize];
+  const fontWeight = String(theme.font.weight[appearance.fontWeight]) as TextStyle["fontWeight"];
+  const lineHeight = Math.round(fontSize * theme.font.lineHeight[appearance.lineHeight]);
+  const fontFamily =
+    appearance.fontFamily === "mono" ? (monoFamily ?? theme.font.family.mono[0]) : undefined;
+  const color =
+    appearance.color === "inherit"
+      ? undefined
+      : resolveColorRef(appearance.color, colors, mode, contrast);
+  return {
+    style: {
+      fontSize,
+      fontWeight,
+      lineHeight,
+      letterSpacing: appearance.letterSpacing,
+      ...(fontFamily ? { fontFamily } : {}),
+    },
+    color,
+  };
 }

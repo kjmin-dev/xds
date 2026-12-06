@@ -1,6 +1,6 @@
 import { A2uiSurface } from "@a2ui/react";
 import { MessageProcessor } from "@a2ui/web_core";
-import { defineBadgeTone, defineBannerTone, defineButtonVariant } from "@acme/ui";
+import { defineBadgeTone, defineBannerTone, defineButtonVariant, defineTextVariant } from "@acme/ui";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, test } from "vitest";
@@ -210,5 +210,57 @@ describe("extendXdsCatalog", () => {
     if (!banner) throw new Error("expected extended banner");
     expect(banner.getAttribute("data-tone")).toBe("announcement");
     expect(banner.getAttribute("data-base-tone")).toBe("info");
+  });
+
+  test("renders registered custom Text variants under the extended catalog", () => {
+    const eyebrow = defineTextVariant({
+      name: "eyebrow",
+      base: "footnote",
+      description: "Compact section kicker.",
+      appearance: {
+        fontFamily: "sans",
+        fontSize: "xs",
+        fontWeight: "semibold",
+        lineHeight: "snug",
+        letterSpacing: 0.8,
+        color: { token: "textAccent" },
+      },
+    });
+    const extended = extendXdsCatalog({
+      catalogId: "https://shop.example.com/a2ui/v1/text-catalog.json",
+      extensionId: "shop",
+      textVariants: [eyebrow],
+    });
+    const processor = new MessageProcessor([extended.catalog]);
+    processor.processMessages([
+      {
+        version: "1.0",
+        createSurface: {
+          surfaceId: "text-surface",
+          catalogId: extended.catalogId,
+        },
+      },
+      {
+        version: "1.0",
+        updateComponents: {
+          surfaceId: "text-surface",
+          components: [
+            {
+              id: "root",
+              component: "Text",
+              text: "Featured release",
+              variant: "eyebrow",
+            },
+          ],
+        },
+      },
+    ]);
+    const surface = processor.model.getSurface("text-surface");
+    if (!surface) throw new Error("expected text surface");
+    const container = document.body.appendChild(document.createElement("main"));
+    root = createRoot(container);
+    flushSync(() => root?.render(<A2uiSurface surface={surface} />));
+    const el = page.getByText("Featured release").element();
+    expect(el.getAttribute("data-acme-text-variant")).toBe("eyebrow");
   });
 });

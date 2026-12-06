@@ -36,7 +36,7 @@
 import { execFileSync } from "node:child_process";
 import { copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { runGradle } from "../../maven/downloads.ts";
@@ -181,9 +181,17 @@ function exportVariants(xds: string, file: string) {
   run(xds, ["export-variants", variantsFile, "--format", "react-native", "--out", file], work);
 }
 
-/** The scaffolded Expo app, with the library in place of the project's packages. */
-async function expoConsumer(xds: string, project: string, tarball: string): Promise<App> {
-  const dir = join(work, "expo");
+/**
+ * The scaffolded Expo app, with the library in place of the project's packages. With `ejected`,
+ * it ejects every component with `xds eject --all` and imports all 58 components from the copies.
+ */
+async function expoConsumer(
+  xds: string,
+  project: string,
+  tarball: string,
+  ejected = false,
+): Promise<App> {
+  const dir = join(work, ejected ? "expo-ejected" : "expo");
   const mobile = join(project, "apps/mobile");
   await rm(dir, { recursive: true, force: true });
   await mkdir(dir, { recursive: true });
@@ -234,14 +242,16 @@ export function CustomVariantsSmoke() {
 }
 `,
   );
+  const scheme = ejected ? "xdsconsumerejected" : "xdsconsumer";
+  const bundleId = ejected ? "dev.xds.consumerejected" : "dev.xds.consumer";
   const app = await readJson<{ expo: Record<string, unknown> }>(join(mobile, "app.json"));
   app.expo = {
     ...app.expo,
-    name: "xds consumer",
-    slug: "xds-consumer",
-    scheme: "xdsconsumer",
-    ios: { ...(app.expo.ios as object), bundleIdentifier: "dev.xds.consumer" },
-    android: { package: "dev.xds.consumer" },
+    name: ejected ? "xds consumer ejected" : "xds consumer",
+    slug: ejected ? "xds-consumer-ejected" : "xds-consumer",
+    scheme,
+    ios: { ...(app.expo.ios as object), bundleIdentifier: bundleId },
+    android: { package: bundleId },
   };
   await writeJson(join(dir, "app.json"), app);
   await copyFile(join(mobile, "tsconfig.json"), join(dir, "tsconfig.json"));
@@ -261,7 +271,7 @@ export function CustomVariantsSmoke() {
         ]),
     );
   await writeJson(join(dir, "package.json"), {
-    name: "xds-consumer-expo",
+    name: ejected ? "xds-consumer-expo-ejected" : "xds-consumer-expo",
     version: "1.0.0",
     private: true,
     main: "expo-router/entry",
@@ -269,10 +279,92 @@ export function CustomVariantsSmoke() {
     devDependencies: pinned(source.devDependencies),
   });
   run("npm", ["install", "--prefer-offline", "--no-audit", "--no-fund", "--loglevel=error"], dir);
+
+  if (ejected) {
+    run(xds, ["eject", "--all", "--project", dir], dir);
+    const listed = JSON.parse(
+      execFileSync(xds, ["eject", "--list", "--json", "--project", dir], {
+        cwd: dir,
+        encoding: "utf8",
+      }),
+    ) as {
+      prefix: string | null;
+      components: { name: string }[];
+      files: { path: string; state: string }[];
+    };
+    const ejectManifest = await readJson<{
+      groups: { components: string[]; files: { path: string }[] }[];
+    }>(join(dir, "node_modules/@xds/react-native/eject/manifest.json"));
+    const expectedCount = ejectManifest.groups.reduce(
+      (sum, group) => sum + group.components.length,
+      0,
+    );
+    if (listed.prefix !== null) {
+      throw new Error(`expected null prefix for React Native eject, got ${listed.prefix}`);
+    }
+    if (listed.components.length !== expectedCount) {
+      throw new Error(
+        `expected ${expectedCount} ejected components, got ${listed.components.length}`,
+      );
+    }
+    const dirty = listed.files.filter((file) => file.state !== "unchanged");
+    if (dirty.length > 0) {
+      throw new Error(`unexpected dirty ejected files: ${dirty.map((f) => f.path).join(", ")}`);
+    }
+    // Re-export every ejected component beside the library's runtime providers and hooks.
+    const componentExports = ejectManifest.groups
+      .flatMap((group) => group.files.map((file) => file.path))
+      .filter((path) => path.endsWith(".tsx") && path !== "Calendar.tsx")
+      .sort()
+      .map((path) => `export * from "./components/xds/${path.replace(/\.tsx$/, "")}";`);
+    await writeFile(
+      join(dir, "src/ejected.ts"),
+      [
+        ...componentExports,
+        `export {`,
+        `  type Colors,`,
+        `  type ComponentDefaults,`,
+        `  type ComponentLabels,`,
+        `  type Contrast,`,
+        `  type ControlSize,`,
+        `  Defaults,`,
+        `  type Fonts,`,
+        `  Labels,`,
+        `  type QueuedToast,`,
+        `  queueToast,`,
+        `  type Surface,`,
+        `  type Theme,`,
+        `  themed,`,
+        `  useColors,`,
+        `  useContrast,`,
+        `  useScheme,`,
+        `  useTheme,`,
+        `  XdsTheme,`,
+        `} from "${NAME}";`,
+        "",
+      ].join("\n"),
+    );
+    const barrel = join(dir, "src/ejected");
+    for (const file of await files(dir)) {
+      if (!file.startsWith(join(dir, "app")) && !file.startsWith(join(dir, "src"))) {
+        continue;
+      }
+      if (file === `${barrel}.ts` || file.startsWith(join(dir, "src/components/xds"))) continue;
+      if (!/\.tsx?$/.test(file)) continue;
+      const text = await readFile(file, "utf8");
+      if (!text.includes(`"${NAME}"`)) continue;
+      const rel = relative(dirname(file), barrel).replaceAll("\\", "/");
+      await writeFile(
+        file,
+        text.replaceAll(`"${NAME}"`, JSON.stringify(rel.startsWith(".") ? rel : `./${rel}`)),
+      );
+    }
+  }
+
   return {
     dir,
-    activity: "dev.xds.consumer/.MainActivity",
-    link: (query, theme) => `xdsconsumer://design?${query}&theme=${theme}`,
+    activity: `${bundleId}/.MainActivity`,
+    link: (query, theme) => `${scheme}://design?${query}&theme=${theme}`,
   };
 }
 
@@ -689,6 +781,9 @@ brandModel.icons = await loadIcons(join(project, "design/icons"));
 const brandTokens = emitTypeScript(brandModel);
 
 const expo = kinds.includes("expo") ? await expoConsumer(xds, project, tarball) : undefined;
+const expoEjected = kinds.includes("expo")
+  ? await expoConsumer(xds, project, tarball, true)
+  : undefined;
 const bare: {
   version: string;
   app: App;
@@ -713,6 +808,7 @@ if (kinds.some((kind) => kind !== "expo")) {
   }
 }
 if (expo) checkJavaScript(expo, true);
+if (expoEjected) checkJavaScript(expoEjected, true);
 for (const { app } of bare) checkJavaScript(app, false);
 console.log(`${apps()} type-check against the package and bundle for iOS and Android.`);
 
@@ -733,6 +829,10 @@ if (!options["skip-android"]) {
     await writeFile(tokensFile, defaultTokens);
     run("npx", ["expo", "prebuild", "--platform", "android", "--no-install"], expo.dir);
     apks.set(expo, assemble(join(expo.dir, "android")));
+    if (expoEjected) {
+      run("npx", ["expo", "prebuild", "--platform", "android", "--no-install"], expoEjected.dir);
+      apks.set(expoEjected, assemble(join(expoEjected.dir, "android")));
+    }
   }
   for (const { app } of bare) apks.set(app, assemble(join(app.dir, "android")));
   const reference: App = {
@@ -765,6 +865,14 @@ if (!options["skip-android"]) {
             list,
           ),
         );
+        if (expoEjected) {
+          await compareApps(
+            emulator,
+            `expo ejected, ${theme} theme`,
+            [reference, "default", expoEjected, theme],
+            list,
+          );
+        }
       }
       for (const { app, reference, version, drawn } of bare) {
         drawn.set(

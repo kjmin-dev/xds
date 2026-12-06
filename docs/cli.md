@@ -482,7 +482,7 @@ The command exits with code 1 if any check fails. Warnings do not affect the exi
 
 ### `xds eject <component>...`
 
-Copies components from the web library installed in an app (`@xds/react`, `@xds/solid`, `@xds/vue` or `@xds/svelte`) into that app, as its own sources: [Eject a component](web-library.md#eject-a-component) says what is written and what the app does with it. Run it from the app's directory (the one with `package.json`), or pass `--project <dir>`.
+Copies components from the xds library installed in an app (`@xds/react`, `@xds/solid`, `@xds/vue`, `@xds/svelte`, or `@xds/react-native`) into that app, as its own sources: [Eject a component (web)](web-library.md#eject-a-component) and [Eject a component (React Native)](react-native-library.md#eject-a-component) say what is written and what the app does with it. Run it from the app's directory (the one with `package.json`), or pass `--project <dir>`.
 
 ```console
 $ xds eject Dialog
@@ -504,9 +504,9 @@ Next steps
 | `--all` | Eject every component |
 | `--list` | List the ejected components, the version each came from, and the files that differ from what was copied |
 | `--dir` | Where the copies go, relative to the app. Defaults to `src/components/xds`, then to the directory recorded in `xds-eject.json` |
-| `--prefix` | What the copies' class names start with in place of `xds`. Defaults to the app's package name, in lowercase letters and digits, then to the recorded prefix |
+| `--prefix` | What the copies' class names start with in place of `xds` (web libraries only). Defaults to the app's package name, in lowercase letters and digits, then to the recorded prefix |
 | `--force` | Copy a component again and replace files in the way. The shared files the app changed stay |
-| `--library` | The library to copy from, `react`, `solid`, `vue` or `svelte`, when the app depends on more than one. An app ejects from one, which `xds-eject.json` records |
+| `--library` | The library to copy from, `react`, `solid`, `vue`, `svelte`, or `react-native`, when the app depends on more than one. An app ejects from one, which `xds-eject.json` records |
 | `--dry-run` | Print what would be written and write nothing |
 
 The copies come from the installed package, so the CLI's version does not have to match the library's. Components that share a source are ejected together, and the command names them. `xds eject` never runs a package manager: it prints the install command for the packages the copies import that the app lacks.
@@ -627,7 +627,7 @@ claude mcp add xds -- npx -y @xds/cli@latest mcp
 | `doctor` | Runs project health checks |
 | `create`, `add`, `remove`, `theme` | Scaffolds a project, adds or removes targets, or applies a theme |
 | `upgrade` | Brings a project to the server's version of xds, as `xds upgrade` does; its report lists what would change |
-| `eject`, `ejected` | Copies web components from an app's `@xds/react`, `@xds/solid`, `@xds/vue`, or `@xds/svelte` into the app, or lists what was ejected |
+| `eject`, `ejected` | Copies components from an app's `@xds/react`, `@xds/solid`, `@xds/vue`, `@xds/svelte`, or `@xds/react-native` into the app, or lists what was ejected |
 | `check_theme` | Checks a theme file against the token contract and every contrast pairing, as `xds check-theme` does (accepts optional `variants`) |
 | `export_theme` | Checks a theme file and returns it for a client, in `format` `css`, `compose`, `react-native`, `gpui`, `flutter` or `swift`, as `xds export-theme` does; writes to `out` only with `"write": true` |
 | `check_variants` | Checks a visual variant manifest against the token contract and WCAG contrast rules, as `xds check-variants` does |

@@ -12,6 +12,7 @@
 // React Compiler leaves a component or a hook out.
 
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { copyFile, cp, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, extname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -21,12 +22,17 @@ import { listThemes } from "../../tools/design-build/src/themes.ts";
 import { compileLibrary } from "../../tools/react-compiler/src/library.ts";
 import { DOCS_SITE, PACKAGE_METADATA, REPOSITORY_URL, SOCIAL_IMAGE } from "../package-metadata.ts";
 import { releaseVersion } from "../release-version.ts";
+import { planEject, verifyEject, writeEject } from "./eject.ts";
 
 export const root = resolve(import.meta.dirname, "../..");
 export const NAME = "@xds/react-native";
 export const HOMEPAGE = `${DOCS_SITE}/libraries/react-native/`;
-export const DESCRIPTION =
-  "Accessible React Native and Expo UI components for the xds cross-platform design system: 47 touch components with DTCG tokens, WCAG themes, and adaptive glass.";
+const COMPONENT_COUNT = (
+  JSON.parse(readFileSync(join(root, "design/components.json"), "utf8")) as {
+    components: { clients: Record<string, unknown> }[];
+  }
+).components.filter((component) => "mobile-react-native" in component.clients).length;
+export const DESCRIPTION = `Accessible React Native and Expo UI components for the xds cross-platform design system: ${COMPONENT_COUNT} touch components with DTCG tokens, WCAG themes, and adaptive glass.`;
 export const KEYWORDS = [
   "design-system",
   "design-tokens",
@@ -78,7 +84,11 @@ async function files(dir: string): Promise<string[]> {
 
 /** The placeholder name becomes the library's, in a file's text or in a path. */
 function renamed(text: string): string {
-  return text.replaceAll("acme", "xds").replaceAll("Acme", "Xds").replaceAll("ACME", "XDS");
+  return text
+    .replaceAll("@acme/ui-native", NAME)
+    .replaceAll("acme", "xds")
+    .replaceAll("Acme", "Xds")
+    .replaceAll("ACME", "XDS");
 }
 
 /**
@@ -138,7 +148,7 @@ export function readme(): string {
     "",
     `[Documentation](${HOMEPAGE}) · [Components](${componentsDocs}) · [All libraries](${overviewDocs}) · [GitHub](${REPOSITORY_URL})`,
     "",
-    `47 accessible touch components for React Native and Expo apps from the [xds](${DOCS_SITE}) cross-platform design system — sharing DTCG design tokens, WCAG contrast checks, and one component contract across Web, React Native, Compose Multiplatform, Flutter, SwiftUI, and GPUI.`,
+    `${COMPONENT_COUNT} accessible touch components for React Native and Expo apps from the [xds](${DOCS_SITE}) cross-platform design system — sharing DTCG design tokens, WCAG contrast checks, and one component contract across Web, React Native, Compose Multiplatform, Flutter, SwiftUI, and GPUI.`,
     "",
     "## Highlights",
     "",
@@ -284,6 +294,7 @@ export async function buildPackage(out: string): Promise<string> {
     types: "./lib/index.d.ts",
     exports: {
       ".": typed("index"),
+      "./base": typed("base"),
       "./scheme": typed("scheme"),
       "./glass": typed("glassScene"),
       "./glass-preview": typed("glassPreview"),
@@ -291,7 +302,7 @@ export async function buildPackage(out: string): Promise<string> {
       "./tokens": typed("tokens/index"),
       "./package.json": "./package.json",
     },
-    files: ["lib", "android", "ios", "expo-module.config.json", "react-native.config.js"],
+    files: ["lib", "eject", "android", "ios", "expo-module.config.json", "react-native.config.js"],
     peerDependencies: PEERS,
     peerDependenciesMeta: Object.fromEntries(
       OPTIONAL_PEERS.map((name) => [name, { optional: true }]),
@@ -300,6 +311,8 @@ export async function buildPackage(out: string): Promise<string> {
   await writeFile(join(target, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`);
   await writeFile(join(target, "README.md"), readme());
   await copyFile(join(root, "LICENSE"), join(target, "LICENSE"));
+  const ejectPlan = await planEject(root);
+  await writeEject(ejectPlan, join(target, "eject"), version);
 
   // The placeholder becomes the library's name, in the text and in the paths.
   for (const file of await files(target)) {
@@ -318,6 +331,7 @@ export async function buildPackage(out: string): Promise<string> {
     await rm(join(target, dir), { recursive: true, force: true });
   }
   await stampNativeModule(target, version);
+  await verifyEject(join(target, "eject"));
   const left: string[] = [];
   for (const file of await files(target)) {
     const text = await readFile(file, "utf8");

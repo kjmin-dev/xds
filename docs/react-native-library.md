@@ -74,6 +74,7 @@ The layers below follow [Customization](library.md#customization). Each one appl
 | 5b. Visual variants | Write a [variant manifest](cli.md#xds-check-variants-file), run `xds export-variants xds.variants.json --format react-native -o src/variants.ts`, and pass exported `CustomButtonVariant` objects to `Button`, `IconButton`, or `Defaults` |
 | 6. Component defaults | `<Defaults value={{ Button: { variant: "primary" } }}>` gives the components inside it a variant (built-in or `CustomButtonVariant`), size, tone, shape, ratio or layout when the app passes none |
 | 7. Instance | Every component puts the app's `style` on its root view, after its own style. For an overlay it is its surface: the sheet, the dialog's panel. Where an overlay is and how it moves stay its own |
+| 8. Eject | Copy one component's sources into the app with `xds eject <component>`, while keeping shared theme, defaults, labels, and native glass modules in `@xds/react-native/base` |
 
 ```tsx
 <XdsTheme theme={oceanTheme}>
@@ -162,19 +163,35 @@ An option passed to the component wins over the closest `Defaults`. A `Defaults`
 
 `Labels` gives the components inside it the names of their own parts in the app's language: a sheet's close button (shared with Select, Menu, Combobox, and the date pickers), a TopBar's back button, a Banner's dismiss button, a SearchField's clear button, NumberField step buttons, Steps completion labels, FileUpload browse/remove labels, Combobox tag removal, DatePicker month buttons, Slider range and DateRangePicker ends and Done button, a Carousel's previous and next buttons, a ColorPicker's color area, hue control and hex field, a Breadcrumb's trail, and a Pagination's name and steps. A label passed to a component wins over the closest `Labels`, and a `Labels` inside another replaces only the labels it names. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client: `back`, `breadcrumb`, `browseFiles`, `clear`, `close`, `collapse`, `colorArea`, `decrement`, `dismiss`, `done`, `dropFiles`, `end`, `expand`, `hexColor`, `hue`, `increment`, `nextMonth`, `nextPage`, `nextSlide`, `noMatches`, `pagination`, `pinDigit`, `previousMonth`, `previousPage`, `previousSlide`, `removeItem`, `resizePane`, `sortedAscending`, `sortedDescending`, `start`, and `stepCompleted`, in alphabetical order.
 
+## Eject a component
+
+When a component needs structural or behavioral changes beyond theme tokens, visual variants, `Defaults`, and `style`, copy its sources into the app with `xds eject` while keeping the rest of `@xds/react-native` as a dependency:
+
+```sh
+npx @xds/cli eject Button
+```
+
+The command reads the copies shipped inside the installed `@xds/react-native` package (`eject/`), writes the component's TypeScript files into `src/components/xds` (or `--dir <path>`), and records what was copied in `xds-eject.json` beside `package.json`:
+
+- Components that share a source or helper module are ejected together (`Card` + `Divider`, and `DatePicker` + `DateRangePicker`).
+- Every copy reads the library's live theme, `Defaults`, `Labels`, motion hooks, custom button variants, and native glass surface wrapper (`GlassMaterial` / `GlassSettingsModule`) from `@xds/react-native/base`, so ejected components keep following `<XdsTheme>`, `<Defaults>`, and `<Labels>` without duplicating native modules or requiring extra dependencies.
+- Relative imports between ejected files omit `.ts`/`.tsx` extensions so the copies type-check in both Expo and bare React Native projects.
+- Unlike web libraries, React Native uses `StyleSheet` and runtime theme tokens rather than CSS class names, so `xds eject` writes no `styles.css` and takes no `--prefix`.
+- Pass `--list` to see which ejected files the app has changed, `--all` to eject every component, or `--force` to recopy over local edits.
+
 ## How the package is built and checked
 
 `node npm/react-native/build.ts` builds the package into `npm/dist/react-native/package`. It:
 
 - compiles the components of `packages/ui-native` and the tokens of `packages/tokens` with tsrs, into JavaScript and declarations, with the tokens inside the package;
 - compiles the components with [React Compiler](https://react.dev/learn/react-compiler), as the scaffolded app's Babel preset does, and fails if the compiler leaves a component or a hook out. The package needs nothing for it: the compiled components import `react/compiler-runtime`, which is part of React 19;
-- adds the preset themes, written as `xds export-theme --format react-native` writes a theme file, and the native module with its Expo module configuration;
+- adds the preset themes, written as `xds export-theme --format react-native` writes a theme file, the `@xds/react-native/base` entry and `eject/` manifest/sources built by `npm/react-native/eject.ts`, and the native module with its Expo module configuration;
 - renames `acme` to `xds` the way `xds create` renames a project, and fails if `acme` is left anywhere;
 - gives the native module the release's version in its Gradle build and its podspec, which an app's build prints beside the module, with the podspec's homepage and source pointing at this repository. The consumer check fails if either says another version than `package.json`.
 
 `node npm/react-native/consumer.ts` (`mise run check:library-react-native`) is the external consumer check for this channel. It packs the package and installs it with npm into three new apps outside the repository:
 
-- an Expo app on the template's Expo SDK and React Native 0.88: the scaffolded project's app, with its imports of the project's packages turned into imports of the library;
+- an Expo app on the template's Expo SDK and React Native 0.88: the scaffolded project's app, with its imports of the project's packages turned into imports of the library, plus a second Expo app that runs `xds eject --all` and imports every component from the ejected copies;
 - a React Native 0.88 app and a React Native 0.86 app without Expo, made from the React Native template, with only the required peers. They show the same design screen, without the glass section's benchmark, which needs Reanimated.
 
 Each app is type-checked with its own TypeScript and bundled by Metro for iOS and Android. Then each is built for Android and run on an emulator that the check makes from an installed system image and deletes afterwards. The builds keep no Gradle daemon, and so no Kotlin daemon, running once they finish: on CI's runners, memory the daemons keep makes the emulator's pictures slower. Every section of the design preview and every overlay is compared, pixel by pixel, in both modes:

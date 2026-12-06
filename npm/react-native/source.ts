@@ -39,6 +39,7 @@ export async function sourceLibrary(project: string, out: string): Promise<void>
 
 const PARTS: Record<string, string> = {
   "": "index.js",
+  "/base": "base.js",
   "/glass": "glassScene.js",
   "/glass-preview": "glassPreview.js",
   "/scheme": "scheme.js",

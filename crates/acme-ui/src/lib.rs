@@ -89,7 +89,7 @@ pub use file_upload::UploadFile;
 pub use file_upload::format_file_size;
 pub use hover_card::HoverCard;
 pub use kbd::Kbd;
-pub use labels::{Labels, labels, set_labels};
+pub use labels::{Labels, direction_for_locale, labels, set_labels, set_locale, set_locale_tag};
 pub use link::Link;
 pub use navigation::{Sidebar, SidebarItem, SidebarSection};
 pub use number_field::NumberField;

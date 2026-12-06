@@ -25,6 +25,10 @@ export function labels(): Screen {
       { locale: "ar-SA", value: { dismiss: "إخفاء" } },
       ui.Banner({ onDismiss: keep }, "Arabic override"),
     ),
+    ui.Labels(
+      { locale: "ar-SA", applyDirection: true },
+      ui.Banner({ onDismiss: keep }, "Arabic RTL"),
+    ),
     ui.Banner({ onDismiss: keep }, "Outside"),
   ]);
 }

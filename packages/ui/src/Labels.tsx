@@ -1,4 +1,9 @@
-import { type ComponentLabels, DEFAULT_LABELS, resolveProvidedLabels } from "@acme/ui-core";
+import {
+  type ComponentLabels,
+  DEFAULT_LABELS,
+  directionForLocale,
+  resolveProvidedLabels,
+} from "@acme/ui-core";
 import { createContext, type ReactNode, useContext, useMemo } from "react";
 
 export {
@@ -16,6 +21,8 @@ export {
 export type LabelsProps = {
   /** Optional BCP-47 locale tag (such as `"ko"`, `"ja"`, or `"ar"`) selecting a built-in label preset. */
   locale?: string;
+  /** When true and `locale` is set, applies `dir="ltr" | "rtl"` for that locale to the subtree. */
+  applyDirection?: boolean;
   /** The labels the components give their own parts, by key: `{ dismiss: "닫기" }`. */
   value?: Partial<ComponentLabels>;
   children: ReactNode;
@@ -29,7 +36,7 @@ const LabelsContext = createContext<ComponentLabels>(DEFAULT_LABELS);
  * a component wins. A Labels inside another keeps the outer one's labels (or switches to `locale`
  * when given) and replaces those `value` names.
  */
-export function Labels({ locale, value, children }: LabelsProps) {
+export function Labels({ locale, applyDirection = false, value, children }: LabelsProps) {
   const outer = useContext(LabelsContext);
   // An app usually writes `value` inline, a new object on every render: compared by the text it
   // holds, it does not hand every component inside a new context value each time.
@@ -43,7 +50,15 @@ export function Labels({ locale, value, children }: LabelsProps) {
       ),
     [outer, locale, key],
   );
-  return <LabelsContext value={merged}>{children}</LabelsContext>;
+  const content =
+    applyDirection && locale !== undefined ? (
+      <div dir={directionForLocale(locale)} style={{ display: "contents" }}>
+        {children}
+      </div>
+    ) : (
+      children
+    );
+  return <LabelsContext value={merged}>{content}</LabelsContext>;
 }
 
 /** The labels the closest Labels gives, or the English ones. */

@@ -581,11 +581,13 @@ class Labels extends StatelessWidget {
   const Labels({
     super.key,
     this.locale,
+    this.applyDirection = false,
     this.value = const ComponentLabels(),
     required this.child,
   });
 
   final String? locale;
+  final bool applyDirection;
   final ComponentLabels value;
   final Widget child;
 
@@ -599,7 +601,14 @@ class Labels extends StatelessWidget {
     final base = locale != null
         ? BuiltInLabels.forLocale(locale!)
         : of(context);
-    return _LabelsScope(value: base.merge(value), child: child);
+    final scoped = _LabelsScope(value: base.merge(value), child: child);
+    if (applyDirection && locale != null) {
+      return Directionality(
+        textDirection: directionForLocale(locale!),
+        child: scoped,
+      );
+    }
+    return scoped;
   }
 }
 

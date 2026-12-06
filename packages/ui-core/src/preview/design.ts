@@ -1,7 +1,16 @@
 import type { CustomButtonVariant } from "../button.ts";
 import { type DesignState, el, screen, ui } from "./kit.ts";
 import type { Child, Screen } from "./model.ts";
-import { anchor, openOnLoad, type Overlay, OVERLAYS, overlayParam, scrollToHash } from "./page.ts";
+import {
+  anchor,
+  directionParam,
+  localeParam,
+  openOnLoad,
+  type Overlay,
+  OVERLAYS,
+  overlayParam,
+  scrollToHash,
+} from "./page.ts";
 import { accordion } from "./sections/accordion.ts";
 // The design preview of every web app, at `/design`: every token group and every component in
 // every variant and state. The mobile app has the same screen at `/design`, and the desktop app
@@ -107,7 +116,10 @@ export type DesignPreviewOptions = {
 };
 
 export function designPreview(options: DesignPreviewOptions = {}): Screen {
-  const open = overlayParam(options.search ?? location.search);
+  const search = options.search ?? location.search;
+  const open = overlayParam(search);
+  const locale = localeParam(search);
+  const dir = directionParam(search, locale);
   const links = [{ label: "Back to the app", href: "/" }, ...(options.links ?? [])];
   // With `?open=` for an overlay beside its control, the page starts at the control's section.
   const first = SECTIONS.findIndex(([title]) => title === (open && OVERLAYS[open].section));
@@ -178,9 +190,12 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     volume: 60,
     // keep-sorted end
   };
-  const page = el(
+  const main = el(
     "main",
-    { class: "acme-preview mx-auto flex max-w-4xl flex-col gap-12 p-6" },
+    {
+      ...(dir ? { dir } : {}),
+      class: "acme-preview mx-auto flex max-w-4xl flex-col gap-12 p-6",
+    },
     el(
       "header",
       { class: "flex items-center justify-between" },
@@ -236,6 +251,7 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
       ),
     ),
   );
+  const page = locale ? ui.Labels({ locale, applyDirection: false }, main) : main;
   return screen(state, page, () => {
     scrollToHash();
     return openOnLoad(open);

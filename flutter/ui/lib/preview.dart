@@ -172,7 +172,7 @@ class DesignPreview extends StatelessWidget {
             itemCount: previewSections.length - first,
             itemBuilder: section,
           );
-    return ColoredBox(
+    Widget root = ColoredBox(
       color: theme.colors.backgroundBase,
       child: SafeArea(
         child: Column(
@@ -195,6 +195,24 @@ class DesignPreview extends StatelessWidget {
         ),
       ),
     );
+    final locale = params['locale'];
+    final dirParam = params['dir'];
+    final explicitDir = dirParam == 'rtl'
+        ? TextDirection.rtl
+        : dirParam == 'ltr'
+        ? TextDirection.ltr
+        : null;
+    if (locale != null && locale.isNotEmpty) {
+      root = Labels(
+        locale: locale,
+        applyDirection: explicitDir == null,
+        child: root,
+      );
+    }
+    if (explicitDir != null) {
+      root = Directionality(textDirection: explicitDir, child: root);
+    }
+    return root;
   }
 }
 

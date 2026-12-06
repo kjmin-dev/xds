@@ -120,5 +120,6 @@ final class ContractTests: XCTestCase {
         XCTAssertEqual(BuiltInLabels.forLocale("ko-KR").close, "닫기")
         XCTAssertEqual(BuiltInLabels.forLocale("ar-SA").close, "إغلاق")
         XCTAssertEqual(ComponentLabels.forLocale(Locale(identifier: "ja_JP")).close, "閉じる")
+        _ = AcmeLabels(locale: "ar-SA", applyDirection: true) { AcmeText("RTL") }
     }
 }

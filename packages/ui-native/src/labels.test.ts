@@ -9,8 +9,9 @@ import {
   LABELS_BY_LOCALE,
   labelsForLocale,
   mergeLabels,
+  resolvedLabelDirection,
   resolveLabelLocale,
-} from "./labels.ts";
+} from "./labels-core.ts";
 
 type Contract = { labels: Record<string, { default: string } | string> };
 
@@ -54,4 +55,7 @@ test("locale presets resolve BCP-47 tags and writing direction", () => {
   assert.equal(directionForLocale("ar"), "rtl");
   assert.equal(directionForLocale("ko"), "ltr");
   assert.equal(labelsForLocale("ko-KR").close, LABELS_BY_LOCALE.ko.close);
+  assert.equal(resolvedLabelDirection("ar-SA", false), undefined);
+  assert.equal(resolvedLabelDirection("ar-SA", true), "rtl");
+  assert.equal(resolvedLabelDirection("ko-KR", true), "ltr");
 });

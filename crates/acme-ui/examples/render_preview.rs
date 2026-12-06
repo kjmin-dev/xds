@@ -46,7 +46,7 @@ const FRAMES: usize = 8;
 
 fn usage() -> ! {
     eprintln!(
-        "usage: render_preview <directory> [--pages <n>] [--smoke] [--more-contrast] [--rtl]"
+        "usage: render_preview <directory> [--pages <n>] [--smoke] [--more-contrast] [--rtl] [--locale <tag>]"
     );
     std::process::exit(2);
 }
@@ -62,6 +62,8 @@ fn main() {
     // Left to right unless asked, whatever the language of the machine that draws it, so that
     // two machines draw the same pictures.
     let mut direction = Direction::Ltr;
+    let mut explicit_direction = false;
+    let mut locale: Option<String> = None;
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--pages" => {
@@ -75,7 +77,13 @@ fn main() {
                 most_pages = 1;
             }
             "--more-contrast" => contrast = acme_tokens::Contrast::More,
-            "--rtl" => direction = Direction::Rtl,
+            "--rtl" => {
+                direction = Direction::Rtl;
+                explicit_direction = true;
+            }
+            "--locale" => {
+                locale = Some(args.next().unwrap_or_else(|| usage()));
+            }
             _ => usage(),
         }
     }
@@ -88,7 +96,12 @@ fn main() {
     cx.update(|cx| {
         acme_ui::init(cx);
         acme_ui::set_contrast(contrast, cx);
-        acme_ui::set_direction(direction, cx);
+        if let Some(tag) = locale.as_deref() {
+            acme_ui::set_locale_tag(tag, !explicit_direction, cx);
+        }
+        if explicit_direction || locale.is_none() {
+            acme_ui::set_direction(direction, cx);
+        }
         // Freeze repeating animations (spinners, skeletons) and snap oneshot entrances to their
         // end state so two runs never differ by a frame of animation jitter.
         cx.set_reduce_motion(true);

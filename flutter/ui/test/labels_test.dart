@@ -1,4 +1,5 @@
 import 'package:acme_ui/acme_ui.dart';
+import 'package:acme_ui/preview.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -39,5 +40,47 @@ void main() {
     );
     expect(observed?.close, '닫기');
     expect(observed?.dismiss, '숨기기');
+  });
+
+  testWidgets('Labels applyDirection sets RTL Directionality for Arabic', (
+    tester,
+  ) async {
+    TextDirection? observedDir;
+    BuiltInLabels? observedLabels;
+    await tester.pumpWidget(
+      Labels(
+        locale: 'ar-SA',
+        applyDirection: true,
+        child: Builder(
+          builder: (context) {
+            observedDir = Directionality.of(context);
+            observedLabels = Labels.of(context);
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(observedDir, TextDirection.rtl);
+    expect(observedLabels?.dismiss, 'تجاهل');
+  });
+
+  testWidgets('DesignPreview applies ?locale=ar as RTL with Arabic labels', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: AcmeTheme(
+          child: DesignPreview(
+            location: Uri.parse('/design?section=banners&locale=ar'),
+            onBack: () {},
+            onToggleTheme: () {},
+          ),
+        ),
+      ),
+    );
+    final bannerCtx = tester.element(find.byType(Banner).first);
+    expect(Directionality.of(bannerCtx), TextDirection.rtl);
+    expect(Labels.of(bannerCtx).dismiss, 'تجاهل');
   });
 }

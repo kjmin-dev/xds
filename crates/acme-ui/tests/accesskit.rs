@@ -13,13 +13,15 @@ use std::time::Duration;
 
 use accesskit_consumer::{Node, Tree, TreeChangeHandler};
 use acme_ui::{
-    Combobox, DatePicker, DesignPreview, Direction, Menu, MenuItem, NaiveDate, PreviewOverlay,
-    QueuedToast, SearchField, SelectOption, Slider, TimePicker, ToastQueue, ToggleGroup,
-    ToggleGroupOption, button,
+    Combobox, DatePicker, DesignPreview, Direction, FileUpload, Menu, MenuItem, NaiveDate,
+    PreviewOverlay, QueuedToast, SearchField, Select, SelectOption, Sidebar, SidebarItem,
+    SidebarSection, Slider, Table, TableColumn, TableData, TableRow, TimePicker, ToastQueue,
+    ToggleGroup, ToggleGroupOption, UploadFile, button,
 };
 use futures_channel::oneshot;
 use gpui_kit::Result;
 use gpui_kit::component::input::InputState;
+use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     A11yCallbacks, Action, ActivityGuard, AnyWindowHandle, App, AppContext as _,
     BackgroundExecutor, Bounds, Capslock, ClipboardItem, Context, CursorStyle, DispatchEventResult,
@@ -33,6 +35,7 @@ use gpui_kit::{
     WindowControlArea, WindowOptions, WindowParams, WindowVisibility, accesskit, div, point, px,
     size,
 };
+use gpui_kit::{InteractiveElement as _, StatefulInteractiveElement as _};
 use raw_window_handle::{
     DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, WindowHandle,
 };
@@ -2261,6 +2264,345 @@ fn check_keyboard_and_live_behaviors(harness: &mut Harness) {
     assert!(NaiveDate::from_ymd_opt(2026, 3, 14).is_some());
 }
 
+/// How many rows a long list may draw into a window of this height: those in view and a few
+/// around them, never the two thousand it has.
+const ROWS_IN_VIEW: usize = 80;
+
+fn count_of(harness: &Harness, window: AnyWindowHandle, role: accesskit::Role) -> usize {
+    let tree = harness.tree(window);
+    all_nodes(&tree)
+        .iter()
+        .filter(|node| node.role() == role)
+        .count()
+}
+
+fn code(index: usize) -> String {
+    format!("c{index:04}")
+}
+
+struct LongSelectView {
+    value: SharedString,
+}
+
+impl Render for LongSelectView {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().child(
+            Select::new(
+                "code",
+                "Code",
+                (0..2000).map(|index| SelectOption::new(code(index), code(index))),
+            )
+            .value(self.value.clone())
+            .on_change(cx.listener(|this, value: &SharedString, _, cx| {
+                this.value = value.clone();
+                cx.notify();
+            })),
+        )
+    }
+}
+
+struct LongComboboxView {
+    value: Option<SharedString>,
+}
+
+impl Render for LongComboboxView {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().child(
+            Combobox::new(
+                "code",
+                "Code",
+                (0..2000).map(|index| SelectOption::new(code(index), code(index))),
+            )
+            .when_some(self.value.clone(), Combobox::value)
+            .on_change(cx.listener(|this, value: &SharedString, _, cx| {
+                this.value = Some(value.clone());
+                cx.notify();
+            })),
+        )
+    }
+}
+
+struct LongTreeView;
+
+impl Render for LongTreeView {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let folders: Vec<acme_ui::TreeNode> = (0..40)
+            .map(|folder| {
+                let mut node =
+                    acme_ui::TreeNode::new(format!("f{folder:02}"), format!("Folder {folder:02}"));
+                node.children = (0..49)
+                    .map(|file| {
+                        acme_ui::TreeNode::new(
+                            format!("f{folder:02}-{file:02}"),
+                            format!("File {folder:02}.{file:02}"),
+                        )
+                    })
+                    .collect();
+                node
+            })
+            .collect();
+        let open = folders.iter().map(|folder| folder.id.clone()).collect();
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .child(acme_ui::TreeView::new("files", "Files", folders).expanded(open))
+    }
+}
+
+struct LongTableView {
+    kept: Option<TableData<usize>>,
+}
+
+impl Render for LongTableView {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let columns = [
+            TableColumn::new("code", "Code"),
+            TableColumn::new("note", "Note"),
+        ];
+        let table = Table::new("codes", "Codes", columns);
+        div()
+            .id("page")
+            .size_full()
+            .overflow_y_scroll()
+            .child(match &self.kept {
+                Some(kept) => table.rows(kept),
+                None => table.rows(
+                    (0..1000)
+                        .map(|index| TableRow::new(code(index), [code(index), "Ready".into()])),
+                ),
+            })
+    }
+}
+
+struct LongSidebarView;
+
+impl Render for LongSidebarView {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let sections = (0..30).map(|section| {
+            SidebarSection::new((0..20).map(move |place| {
+                let index = section * 20 + place;
+                SidebarItem::new(code(index), code(index), acme_ui::tokens::Icon::House)
+            }))
+            .title(format!("Section {section:02}"))
+        });
+        div()
+            .size_full()
+            .child(Sidebar::new("places", "Places", sections).value(code(3)))
+    }
+}
+
+struct LongFilesView;
+
+impl Render for LongFilesView {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().id("page").size_full().overflow_y_scroll().child(
+            FileUpload::new("files", "Attachments").files(
+                (0..600).map(|index| UploadFile::new(format!("{}.pdf", code(index))).size(2048)),
+            ),
+        )
+    }
+}
+
+/// A list of hundreds of rows draws those in view, and the keys, a search by typing and
+/// assistive technology still reach every row.
+fn check_long_lists(harness: &mut Harness) {
+    // 1. Select: the list opens on the chosen option, far down, and says where each row is.
+    let (window, view) = harness.open(|_, cx| {
+        cx.new(|_| LongSelectView {
+            value: code(1200).into(),
+        })
+    });
+    harness.settle(window, 3);
+    harness
+        .cx
+        .update_window(window, |_, window, cx| window.focus_next(cx))
+        .expect("window is open");
+    harness.settle(window, 2);
+    harness.dispatch_key(window, "enter");
+    harness.settle(window, 3);
+    let options = count_of(harness, window, accesskit::Role::ListBoxOption);
+    assert!(
+        (1..ROWS_IN_VIEW).contains(&options),
+        "a select of 2000 options draws the rows in view, not {options}"
+    );
+    assert_eq!(
+        focused_label(harness, window).as_deref(),
+        Some("c1200"),
+        "a long select opens with the focus on the chosen option"
+    );
+    {
+        let tree = harness.tree(window);
+        let chosen = tree.state().focus().expect("an option has the focus");
+        assert_eq!(chosen.data().position_in_set(), Some(1201));
+        assert_eq!(chosen.data().size_of_set(), Some(2000));
+    }
+    // The keys work on the options, and reach a row that was not drawn.
+    harness.dispatch_key(window, "end");
+    assert_eq!(focused_label(harness, window).as_deref(), Some("c1999"));
+    harness.dispatch_key(window, "home");
+    assert_eq!(focused_label(harness, window).as_deref(), Some("c0000"));
+    harness.dispatch_key(window, "down");
+    assert_eq!(focused_label(harness, window).as_deref(), Some("c0001"));
+    // So does a search by typing.
+    for key in ["c", "0", "7", "3"] {
+        harness.dispatch_key(window, key);
+    }
+    assert_eq!(focused_label(harness, window).as_deref(), Some("c0730"));
+    harness.dispatch_key_press(window, "enter");
+    harness.settle(window, 2);
+    let value = harness.cx.read(|cx| view.read(cx).value.clone());
+    assert_eq!(
+        value.as_ref(),
+        "c0730",
+        "Enter chooses the option the keys reached"
+    );
+    harness.close(window);
+
+    // 2. Combobox: the highlight walks past the rows first drawn, and a search that finds
+    // hundreds of options still draws the rows in view.
+    let (window, view) = harness.open(|_, cx| cx.new(|_| LongComboboxView { value: None }));
+    harness.settle(window, 3);
+    harness
+        .cx
+        .update_window(window, |_, window, cx| window.focus_next(cx))
+        .expect("window is open");
+    harness.settle(window, 2);
+    harness.dispatch_key(window, "down");
+    let options = count_of(harness, window, accesskit::Role::ListBoxOption);
+    assert!(
+        (1..ROWS_IN_VIEW).contains(&options),
+        "a combobox of 2000 options draws the rows in view, not {options}"
+    );
+    for _ in 0..40 {
+        harness.dispatch_key(window, "down");
+    }
+    harness.dispatch_key(window, "enter");
+    harness.settle(window, 2);
+    let value = harness.cx.read(|cx| view.read(cx).value.clone());
+    assert_eq!(
+        value.as_deref(),
+        Some("c0039"),
+        "the highlight moves on through rows that were not drawn when the list opened"
+    );
+    harness.close(window);
+
+    // 3. TreeView: End goes to the last of two thousand rows, and Home back.
+    let (window, _) = harness.open(|_, cx| cx.new(|_| LongTreeView));
+    harness.settle(window, 3);
+    let rows = count_of(harness, window, accesskit::Role::TreeItem);
+    assert!(
+        (1..ROWS_IN_VIEW).contains(&rows),
+        "a tree of 2000 rows draws the rows in view, not {rows}"
+    );
+    harness
+        .cx
+        .update_window(window, |_, window, cx| window.focus_next(cx))
+        .expect("window is open");
+    harness.settle(window, 2);
+    assert_eq!(focused_label(harness, window).as_deref(), Some("Folder 00"));
+    harness.dispatch_key(window, "end");
+    assert_eq!(
+        focused_label(harness, window).as_deref(),
+        Some("File 39.48")
+    );
+    harness.dispatch_key(window, "up");
+    assert_eq!(
+        focused_label(harness, window).as_deref(),
+        Some("File 39.47")
+    );
+    // A row keeps its place among its own: the 48th of the 49 files of its folder.
+    {
+        let tree = harness.tree(window);
+        let row = tree.state().focus().expect("a row has the focus");
+        assert_eq!(row.data().position_in_set(), Some(48));
+        assert_eq!(row.data().size_of_set(), Some(49));
+    }
+    harness.dispatch_key(window, "home");
+    assert_eq!(focused_label(harness, window).as_deref(), Some("Folder 00"));
+    harness.close(window);
+
+    // 4. Table: the rows given, and the same rows kept in a `TableData`.
+    let kept = TableData::new(
+        |index: &usize| code(*index).into(),
+        |index: &usize| [code(*index), "Ready".to_owned()],
+    );
+    kept.extend(0..1000);
+    kept.sort_by(|a, b| b.cmp(a));
+    for (kept, first) in [(None, "c0000"), (Some(kept.clone()), "c0999")] {
+        let (window, _) = harness.open(|_, cx| cx.new(|_| LongTableView { kept }));
+        harness.settle(window, 3);
+        let tree = harness.tree(window);
+        let nodes = all_nodes(&tree);
+        let table = nodes
+            .iter()
+            .find(|node| node.role() == accesskit::Role::Table)
+            .expect("the table is drawn");
+        assert_eq!(
+            table.data().row_count(),
+            Some(1001),
+            "a long table counts every row, drawn or not"
+        );
+        // The headers' row, and the rows in view.
+        let rows = nodes
+            .iter()
+            .filter(|node| node.role() == accesskit::Role::Row)
+            .count();
+        assert!(
+            (2..ROWS_IN_VIEW).contains(&rows),
+            "a table of 1000 rows draws the rows in view, not {rows}"
+        );
+        assert!(
+            nodes.iter().any(|node| node.role() == accesskit::Role::Cell
+                && node.label().as_deref() == Some(first)
+                && node.data().row_index() == Some(2)),
+            "the first row under the headers is {first}"
+        );
+        harness.close(window);
+    }
+    // A change far past the rows drawn leaves the table as it is; one among them does not.
+    assert!(!kept.stale(), "the table drew these rows");
+    kept.upsert(3);
+    assert!(!kept.stale(), "row c0003 is the 997th of the order");
+    kept.remove(&"c0998".into());
+    assert!(kept.stale(), "row c0998 was the second drawn");
+
+    // 5. Sidebar and FileUpload.
+    let (window, _) = harness.open(|_, cx| cx.new(|_| LongSidebarView));
+    harness.settle(window, 3);
+    let tree = harness.tree(window);
+    let nodes = all_nodes(&tree);
+    assert!(
+        nodes
+            .iter()
+            .any(|node| node.label().as_deref() == Some("c0000")),
+        "the first place of a long sidebar is drawn"
+    );
+    assert!(
+        !nodes
+            .iter()
+            .any(|node| node.label().as_deref() == Some("c0599")),
+        "the last of 600 places is not drawn before the sidebar is scrolled to it"
+    );
+    assert!(
+        nodes
+            .iter()
+            .any(|node| node.role() == accesskit::Role::Heading
+                && node.label().as_deref() == Some("Section 00")),
+        "a long sidebar keeps its sections' titles"
+    );
+    harness.close(window);
+
+    let (window, _) = harness.open(|_, cx| cx.new(|_| LongFilesView));
+    harness.settle(window, 3);
+    let files = count_of(harness, window, accesskit::Role::ListItem);
+    assert!(
+        (1..ROWS_IN_VIEW).contains(&files),
+        "a list of 600 files draws those in view, not {files}"
+    );
+    harness.close(window);
+}
+
 fn main() {
     let mut harness = Harness::new();
     check_full_preview(&mut harness);
@@ -2270,5 +2612,6 @@ fn main() {
     check_tree_keyboard(&mut harness);
     check_three_panes(&mut harness);
     check_color_picker(&mut harness);
+    check_long_lists(&mut harness);
     println!("GPUI AccessKit tree verification passed.");
 }

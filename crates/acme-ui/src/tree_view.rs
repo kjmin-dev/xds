@@ -6,18 +6,21 @@ use gpui_kit::component::ThemeStyled as _;
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    App, Context, ElementId, FocusHandle, InteractiveElement as _, IntoElement, KeyDownEvent,
-    MouseButton, ParentElement as _, Refineable as _, RenderOnce, Role, ScrollHandle, SharedString,
-    StatefulInteractiveElement as _, StyleRefinement, Styled, Window, div, px,
+    AnyElement, App, Context, ElementId, FocusHandle, InteractiveElement as _, IntoElement,
+    KeyDownEvent, MouseButton, ParentElement as _, Refineable as _, RenderOnce, Role, ScrollHandle,
+    SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, Window, div, px,
 };
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use crate::a11y::{NodeFlags, a11y_disabled, a11y_flags};
-use crate::controls::{IconSize, focus_handle, icon};
+use crate::controls::{IconSize, icon};
 use crate::direction::{DirectionalExt as _, along_line_key, direction};
 use crate::labels::labels;
 use crate::theme::{TypographyExt as _, color, palette, theme};
+use crate::virtual_rows::{VIRTUAL_ROWS_FROM, VirtualList, VirtualRows};
 
 type Handler = Rc<dyn Fn(&[SharedString], &mut Window, &mut App)>;
 
@@ -169,6 +172,55 @@ fn activated(
     }
 }
 
+/// The focus handles of the rows, by the id of their node, kept from frame to frame. A tree
+/// that draws only the rows in view makes a handle when a row is first drawn or reached with
+/// the keys, and keeps it for as long as the row is drawn or has the focus: under the row's own
+/// id, GPUI would drop it, and the focus with it, once the row scrolled out of view.
+#[derive(Clone, Default)]
+struct Handles(Rc<RefCell<HandlesOf>>);
+
+#[derive(Default)]
+struct HandlesOf {
+    frame: u64,
+    /// Each with the frame it was last asked for in.
+    rows: HashMap<SharedString, (FocusHandle, u64)>,
+}
+
+impl Handles {
+    /// The handle of the row of a node, made if it has none.
+    fn of(&self, id: &SharedString, cx: &mut App) -> FocusHandle {
+        let mut handles = self.0.borrow_mut();
+        let frame = handles.frame;
+        let entry = handles
+            .rows
+            .entry(id.clone())
+            .or_insert_with(|| (cx.focus_handle(), frame));
+        entry.1 = frame;
+        entry.0.clone()
+    }
+
+    /// The node whose row has the focus.
+    fn focused(&self, window: &Window) -> Option<SharedString> {
+        self.0
+            .borrow()
+            .rows
+            .iter()
+            .find(|(_, (focus, _))| focus.is_focused(window))
+            .map(|(id, _)| id.clone())
+    }
+
+    /// A frame starts: the handles no row asked for in the last one go, but for the one with
+    /// the focus.
+    fn next_frame(&self, window: &Window) {
+        let mut handles = self.0.borrow_mut();
+        handles.frame += 1;
+        let frame = handles.frame;
+        handles
+            .rows
+            .retain(|_, (focus, asked)| *asked + 1 >= frame || focus.is_focused(window));
+    }
+}
+
 #[derive(Default)]
 struct State {
     expanded: Vec<SharedString>,
@@ -176,6 +228,9 @@ struct State {
     focused: Option<SharedString>,
     typeahead: Typeahead,
     scroll: ScrollHandle,
+    handles: Handles,
+    /// Where the rows of a long tree are, which draws only those in view (`virtual_rows`).
+    rows: VirtualList,
 }
 #[derive(Clone)]
 struct Row {
@@ -188,21 +243,16 @@ struct Row {
     parent: Option<usize>,
     pos: usize,
     count: usize,
-    focus: FocusHandle,
 }
 fn flatten(
     nodes: &[TreeNode],
-    expanded: &[SharedString],
+    expanded: &HashSet<SharedString>,
     parent: Option<usize>,
-    root: &ElementId,
-    window: &mut Window,
-    cx: &mut App,
     rows: &mut Vec<Row>,
 ) {
     let depth = parent.map_or(1, |index| rows[index].depth + 1);
     for (i, node) in nodes.iter().enumerate() {
         let index = rows.len();
-        let id: ElementId = (root.clone(), node.id.clone()).into();
         rows.push(Row {
             id: node.id.clone(),
             label: node.label.clone(),
@@ -213,18 +263,9 @@ fn flatten(
             parent,
             pos: i + 1,
             count: nodes.len(),
-            focus: focus_handle(&id, window, cx),
         });
         if expanded.contains(&node.id) {
-            flatten(
-                &node.children,
-                expanded,
-                Some(index),
-                root,
-                window,
-                cx,
-                rows,
-            );
+            flatten(&node.children, expanded, Some(index), rows);
         }
     }
 }
@@ -320,29 +361,134 @@ impl RenderOnce for TreeView {
                 state.selected = values;
             }
         });
+        // Looked up for every node and every row: a set, not the list the app gives.
+        let (expanded, selected, handles, list, scroll) = {
+            let state = state.read(cx);
+            (
+                Rc::new(state.expanded.iter().cloned().collect::<HashSet<_>>()),
+                Rc::new(state.selected.iter().cloned().collect::<HashSet<_>>()),
+                state.handles.clone(),
+                state.rows.clone(),
+                state.scroll.clone(),
+            )
+        };
+        handles.next_frame(window);
         let mut rows = Vec::new();
-        flatten(
-            &self.nodes,
-            &state.read(cx).expanded.clone(),
-            None,
-            &self.id,
-            window,
-            cx,
-            &mut rows,
-        );
+        flatten(&self.nodes, &expanded, None, &mut rows);
         let rows = Rc::new(rows);
-        let scroll = state.read(cx).scroll.clone();
         // A click moves the focus to its row, for the arrow keys; the ring is for the keyboard.
         let keyboard = window.last_input_was_keyboard();
         // A scrolling area clips what it holds, and the focus ring of a row lies outside the
         // row. The area is this much larger on every side, and pulled back by as much, so the
         // ring has room and the rows stay where they were.
         let room = px(t.space.s1);
-        let tab_stop = rows
-            .iter()
-            .position(|r| !r.disabled && state.read(cx).focused.as_ref() == Some(&r.id))
-            .or_else(|| rows.iter().position(|r| !r.disabled));
-        let mut list = div()
+        let tab_stop = {
+            let focused = state.read(cx).focused.as_ref();
+            rows.iter()
+                .position(|r| !r.disabled && focused == Some(&r.id))
+                .or_else(|| rows.iter().position(|r| !r.disabled))
+        };
+        let draw = {
+            let (id, rows, state) = (self.id.clone(), rows.clone(), state.clone());
+            let (actions, handles) = (actions.clone(), handles.clone());
+            let expanded = expanded.clone();
+            move |i: usize, window: &mut Window, cx: &mut App| -> AnyElement {
+                let row = &rows[i];
+                let focus = handles.of(&row.id, cx);
+                let selected = selected.contains(&row.id);
+                let expanded = expanded.contains(&row.id);
+                let mut item = div()
+                    .id((id.clone(), row.id.clone()))
+                    .role(Role::TreeItem)
+                    .aria_label(row.label.clone())
+                    .aria_level(row.depth)
+                    .aria_selected(selected)
+                    .aria_position_in_set(row.pos)
+                    .aria_size_of_set(row.count)
+                    .when(row.branch, |item| item.aria_expanded(expanded))
+                    .flex()
+                    .flex_row_in(dir)
+                    .items_center()
+                    .flex_none()
+                    .gap(px(t.space.s1))
+                    .h(px(t.pointer.list_row_compact))
+                    .rounded(px(t.radius.sm))
+                    .px(px(t.space.s2))
+                    .typography(t.typography.detail)
+                    .when(selected, |item| {
+                        item.bg(color(c.tree_selected_background))
+                            .text_color(color(c.tree_selected_text))
+                            .typography(Typography {
+                                weight: t.font.weight_semibold,
+                                ..t.typography.detail
+                            })
+                    })
+                    .when(row.disabled, |item| item.text_color(color(c.tree_disabled)))
+                    .when(keyboard && focus.is_focused(window), |item| {
+                        item.focus_ring_style(window, cx)
+                    });
+                for _ in 1..row.depth {
+                    item = item.child(div().w(px(t.space.s4)).flex_none());
+                }
+                if row.branch {
+                    let key = row.id.clone();
+                    let actions = actions.clone();
+                    item = item.child(
+                        div()
+                            .id((id.clone(), format!("toggle-{}", row.id)))
+                            .role(Role::Button)
+                            .aria_label(if expanded {
+                                labels.collapse.clone()
+                            } else {
+                                labels.expand.clone()
+                            })
+                            .child(
+                                icon(if expanded {
+                                    Icon::ChevronDown
+                                } else if dir.is_rtl() {
+                                    Icon::ChevronLeft
+                                } else {
+                                    Icon::ChevronRight
+                                })
+                                .icon_size(IconSize::Sm),
+                            )
+                            .when(!row.disabled, |item| {
+                                item.on_click(window.listener_for(
+                                    &state,
+                                    move |state, _, window, cx| {
+                                        cx.stop_propagation();
+                                        actions.toggle(&key, state, window, cx);
+                                    },
+                                ))
+                            }),
+                    );
+                } else {
+                    item = item.child(div().w(px(t.pointer.icon_sm)).flex_none());
+                }
+                item = item
+                    .children(row.icon.map(|name| icon(name).icon_size(IconSize::Sm)))
+                    .child(row.label.clone());
+                if !row.disabled {
+                    let actions = actions.clone();
+                    let row = row.clone();
+                    let target = focus.clone();
+                    item = item
+                        .track_focus(&focus.tab_index(0).tab_stop(tab_stop == Some(i)))
+                        .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
+                        .on_click(window.listener_for(
+                            &state,
+                            move |state, event: &gpui_kit::ClickEvent, window, cx| {
+                                state.focused = Some(row.id.clone());
+                                target.focus(window, cx);
+                                let add = event.modifiers().control || event.modifiers().platform;
+                                actions.activate(&row, add, state, window, cx);
+                            },
+                        ));
+                }
+                a11y_disabled(item, row.disabled).into_any_element()
+            }
+        };
+        let list_frame = div()
             .id((self.id.clone(), "rows"))
             .flex()
             .flex_col()
@@ -351,99 +497,22 @@ impl RenderOnce for TreeView {
             .p(room)
             .overflow_y_scroll()
             .track_scroll(&scroll);
-        for (i, row) in rows.iter().enumerate() {
-            let selected = state.read(cx).selected.contains(&row.id);
-            let expanded = state.read(cx).expanded.contains(&row.id);
-            let mut item = div()
-                .id((self.id.clone(), row.id.clone()))
-                .role(Role::TreeItem)
-                .aria_label(row.label.clone())
-                .aria_level(row.depth)
-                .aria_selected(selected)
-                .aria_position_in_set(row.pos)
-                .aria_size_of_set(row.count)
-                .when(row.branch, |item| item.aria_expanded(expanded))
-                .flex()
-                .flex_row_in(dir)
-                .items_center()
-                .flex_none()
-                .gap(px(t.space.s1))
-                .h(px(t.pointer.list_row_compact))
-                .rounded(px(t.radius.sm))
-                .px(px(t.space.s2))
-                .typography(t.typography.detail)
-                .when(selected, |item| {
-                    item.bg(color(c.tree_selected_background))
-                        .text_color(color(c.tree_selected_text))
-                        .typography(Typography {
-                            weight: t.font.weight_semibold,
-                            ..t.typography.detail
-                        })
-                })
-                .when(row.disabled, |item| item.text_color(color(c.tree_disabled)))
-                .when(keyboard && row.focus.is_focused(window), |item| {
-                    item.focus_ring_style(window, cx)
-                });
-            for _ in 1..row.depth {
-                item = item.child(div().w(px(t.space.s4)).flex_none());
-            }
-            if row.branch {
-                let key = row.id.clone();
-                let actions = actions.clone();
-                item = item.child(
-                    div()
-                        .id((self.id.clone(), format!("toggle-{}", row.id)))
-                        .role(Role::Button)
-                        .aria_label(if expanded {
-                            labels.collapse.clone()
-                        } else {
-                            labels.expand.clone()
-                        })
-                        .child(
-                            icon(if expanded {
-                                Icon::ChevronDown
-                            } else if dir.is_rtl() {
-                                Icon::ChevronLeft
-                            } else {
-                                Icon::ChevronRight
-                            })
-                            .icon_size(IconSize::Sm),
-                        )
-                        .when(!row.disabled, |item| {
-                            item.on_click(window.listener_for(
-                                &state,
-                                move |state, _, window, cx| {
-                                    cx.stop_propagation();
-                                    actions.toggle(&key, state, window, cx);
-                                },
-                            ))
-                        }),
-                );
-            } else {
-                item = item.child(div().w(px(t.pointer.icon_sm)).flex_none());
-            }
-            item = item
-                .children(row.icon.map(|name| icon(name).icon_size(IconSize::Sm)))
-                .child(row.label.clone());
-            if !row.disabled {
-                let actions = actions.clone();
-                let row = row.clone();
-                let focus = row.focus.clone();
-                item = item
-                    .track_focus(&focus.tab_index(0).tab_stop(tab_stop == Some(i)))
-                    .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
-                    .on_click(window.listener_for(
-                        &state,
-                        move |state, event: &gpui_kit::ClickEvent, window, cx| {
-                            state.focused = Some(row.id.clone());
-                            row.focus.focus(window, cx);
-                            let add = event.modifiers().control || event.modifiers().platform;
-                            actions.activate(&row, add, state, window, cx);
-                        },
-                    ));
-            }
-            list = list.child(a11y_disabled(item, row.disabled));
-        }
+        // A long tree draws the rows in view (`virtual_rows`), and the row the Tab key stops
+        // at, which is also the row with the focus: it takes the keys wherever the tree is
+        // scrolled.
+        let long = rows.len() >= VIRTUAL_ROWS_FROM;
+        let list_frame = if long {
+            list_frame.child(
+                VirtualRows::new(&list, rows.len(), px(t.pointer.list_row_compact), draw)
+                    .pinned(tab_stop),
+            )
+        } else {
+            list_frame.children(
+                (0..rows.len())
+                    .map(|i| draw(i, window, cx))
+                    .collect::<Vec<_>>(),
+            )
+        };
         let mut root = div()
             .id(self.id)
             .role(Role::Tree)
@@ -464,13 +533,16 @@ impl RenderOnce for TreeView {
                     .flex_auto()
                     .min_h_0()
                     .m(-room)
-                    .child(list)
+                    .child(list_frame)
                     .vertical_scrollbar(&scroll),
             )
             .on_key_down(window.listener_for(
                 &state,
                 move |state, event: &KeyDownEvent, window, cx| {
-                    let Some(i) = rows.iter().position(|r| r.focus.is_focused(window)) else {
+                    let Some(i) = handles
+                        .focused(window)
+                        .and_then(|id| rows.iter().position(|r| r.id == id))
+                    else {
                         return;
                     };
                     let row = &rows[i];
@@ -547,8 +619,14 @@ impl RenderOnce for TreeView {
                     };
                     if let Some(j) = next {
                         state.focused = Some(rows[j].id.clone());
-                        state.scroll.scroll_to_item(j);
-                        rows[j].focus.focus(window, cx);
+                        if long {
+                            state.rows.reveal(j, &state.scroll, room);
+                        } else {
+                            state.scroll.scroll_to_item(j);
+                        }
+                        // The row may not be drawn yet: its handle is made here, and the
+                        // frame that follows draws the row it scrolled to.
+                        handles.of(&rows[j].id, cx).focus(window, cx);
                         cx.notify();
                     }
                     cx.stop_propagation();

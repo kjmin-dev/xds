@@ -15,7 +15,9 @@ use gpui_kit::{
 use crate::a11y::{NodeFlags, a11y_flags};
 use crate::controls::{IconSize, focus_handle, icon};
 use crate::direction::{Direction, DirectionalExt as _, direction};
+use crate::table_data::KeptRows;
 use crate::theme::{TypographyExt as _, color, palette, theme};
+use crate::virtual_rows::{VIRTUAL_PARTS_ROWS_FROM, VirtualRows, virtual_list};
 
 /// Which way the rows of a table are sorted.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -88,7 +90,7 @@ impl TableColumn {
 /// A row of a [`Table`]: its values, one for each column, in the columns' order.
 #[derive(Debug, Clone)]
 pub struct TableRow {
-    id: SharedString,
+    pub(crate) id: SharedString,
     cells: Vec<SharedString>,
 }
 
@@ -106,6 +108,38 @@ impl TableRow {
 
 type SortHandler = Rc<dyn Fn(&TableSort, &mut Window, &mut App)>;
 
+/// What a [`Table`] takes as its rows: the rows themselves, or the [`TableData`] an app keeps
+/// them in.
+///
+/// [`TableData`]: crate::TableData
+pub struct TableRows(Rows);
+
+enum Rows {
+    Given(Vec<TableRow>),
+    Kept(Rc<dyn KeptRows>),
+}
+
+impl<I: IntoIterator<Item = TableRow>> From<I> for TableRows {
+    fn from(rows: I) -> Self {
+        Self(Rows::Given(rows.into_iter().collect()))
+    }
+}
+
+impl TableRows {
+    pub(crate) fn kept(rows: Rc<dyn KeptRows>) -> Self {
+        Self(Rows::Kept(rows))
+    }
+}
+
+impl Rows {
+    fn len(&self) -> usize {
+        match self {
+            Self::Given(rows) => rows.len(),
+            Self::Kept(rows) => rows.len(),
+        }
+    }
+}
+
 /// Rows of data under a row of column headers, to read and compare across. The columns share
 /// the width by their longest text, and a cell's text wraps. The header of a sortable column is a button that asks for
 /// the rows sorted by it, ascending first and then the other way; the header they are sorted by
@@ -117,7 +151,7 @@ pub struct Table {
     style: StyleRefinement,
     label: SharedString,
     columns: Vec<TableColumn>,
-    rows: Vec<TableRow>,
+    rows: Rows,
     sort: Option<TableSort>,
     empty: Option<SharedString>,
     on_sort_change: Option<SortHandler>,
@@ -135,16 +169,18 @@ impl Table {
             style: StyleRefinement::default(),
             label: label.into(),
             columns: columns.into_iter().collect(),
-            rows: Vec::new(),
+            rows: Rows::Given(Vec::new()),
             sort: None,
             empty: None,
             on_sort_change: None,
         }
     }
 
-    /// The rows, shown in the order given.
-    pub fn rows(mut self, rows: impl IntoIterator<Item = TableRow>) -> Self {
-        self.rows = rows.into_iter().collect();
+    /// The rows, shown in the order given: the rows themselves, or a reference to the
+    /// [`TableData`](crate::TableData) the app keeps them in, which the table reads only the
+    /// rows in view of.
+    pub fn rows(mut self, rows: impl Into<TableRows>) -> Self {
+        self.rows = rows.into().0;
         self
     }
 
@@ -182,20 +218,23 @@ impl Styled for Table {
 /// or in its header with a sortable header's arrow, and four more for its padding. A column is
 /// never narrower than its longest word, as the browser lays out a table, so no word breaks;
 /// what does not fit on the line wraps between words.
-fn column_weights(columns: &[TableColumn], rows: &[TableRow]) -> Vec<f32> {
+fn column_weights(columns: &[TableColumn], rows: &Rows) -> Vec<f32> {
     columns
         .iter()
         .enumerate()
         .map(|(index, column)| {
             let header = column.label.chars().count() + if column.sortable { 2 } else { 0 };
-            let longest = rows
-                .iter()
-                .filter_map(|row| row.cells.get(index))
-                .flat_map(|text| text.split(' '))
-                .map(|word| word.chars().count())
-                .chain([header])
-                .max()
-                .unwrap_or_default();
+            let longest = match rows {
+                Rows::Given(rows) => rows
+                    .iter()
+                    .filter_map(|row| row.cells.get(index))
+                    .map(|text| longest_word(text))
+                    .max()
+                    .unwrap_or_default(),
+                // Kept as the rows change, so that no frame reads every row for it.
+                Rows::Kept(rows) => rows.longest_word(index),
+            }
+            .max(header);
             #[expect(
                 clippy::cast_precision_loss,
                 reason = "a count of characters, far below where f32 loses whole numbers"
@@ -204,6 +243,67 @@ fn column_weights(columns: &[TableColumn], rows: &[TableRow]) -> Vec<f32> {
             weight
         })
         .collect()
+}
+
+/// How many characters the longest word of a cell has.
+pub(crate) fn longest_word(text: &str) -> usize {
+    text.split(' ')
+        .map(|word| word.chars().count())
+        .max()
+        .unwrap_or_default()
+}
+
+/// What a row of the body is drawn with, whichever rows are drawn.
+struct Body {
+    id: ElementId,
+    columns: Rc<[TableColumn]>,
+    weights: Rc<[f32]>,
+    t: &'static tokens::Theme,
+    c: &'static tokens::Colors,
+    dir: Direction,
+}
+
+impl Body {
+    /// A row under the line that parts it from the one above.
+    fn divided(&self) -> Div {
+        div()
+            .flex()
+            // Right to left the first column is on the right.
+            .flex_row_in(self.dir)
+            .border_t(px(self.t.border.width_thin))
+            .border_color(color(self.c.table_border))
+    }
+
+    /// The row at `row_index` among the rows, which assistive technology counts from the
+    /// headers' row.
+    fn row(&self, row_index: usize, row: &TableRow) -> AnyElement {
+        self.divided()
+            .id((self.id.clone(), row.id.clone()))
+            .role(Role::Row)
+            .children(
+                self.columns
+                    .iter()
+                    .zip(self.weights.iter())
+                    .zip(&row.cells)
+                    .enumerate()
+                    .map(|(column_index, ((column, &weight), text))| {
+                        cell(self.t, self.dir, column.end, weight)
+                            .id((self.id.clone(), format!("{}-{}", row.id, column.key)))
+                            .role(Role::Cell)
+                            .aria_label(text.clone())
+                            .aria_value(text.clone())
+                            .aria_row_index(row_index + 2)
+                            .aria_column_index(column_index + 1)
+                            .child(text.clone())
+                    }),
+            )
+            .into_any_element()
+    }
+
+    /// What a row of one line is high, which a row is taken to be until it has been drawn.
+    fn row_height(&self) -> f32 {
+        self.t.typography.body.line_height_px() + self.t.space.s2 * 2.0 + self.t.border.width_thin
+    }
 }
 
 /// A cell's room: its column's share of the width, whatever its text. Laid out from the start of
@@ -312,18 +412,19 @@ impl RenderOnce for Table {
                 .into_any_element()
             })
             .collect::<Vec<_>>();
-        let divided = || {
-            div()
-                .flex()
-                // Right to left the first column is on the right.
-                .flex_row_in(dir)
-                .border_t(px(t.border.width_thin))
-                .border_color(color(c.table_border))
-        };
         let column_count = self.columns.len();
-        let body: Vec<AnyElement> = match &self.empty {
-            Some(empty) if self.rows.is_empty() => vec![
-                divided()
+        let count = self.rows.len();
+        let body = Rc::new(Body {
+            id: self.id.clone(),
+            columns: self.columns.into(),
+            weights: weights.into(),
+            t,
+            c,
+            dir,
+        });
+        let rows: Vec<AnyElement> = match (&self.empty, self.rows) {
+            (Some(empty), _) if count == 0 => vec![
+                body.divided()
                     .id((self.id.clone(), "empty"))
                     .role(Role::Row)
                     .child(a11y_flags(
@@ -344,36 +445,44 @@ impl RenderOnce for Table {
                     ))
                     .into_any_element(),
             ],
-            _ => self
-                .rows
+            // A long table draws the rows in view: `virtual_rows` says why and how.
+            (_, rows) if count >= VIRTUAL_PARTS_ROWS_FROM => {
+                let list = virtual_list((self.id.clone(), "rows"), window, cx);
+                let kept = match &rows {
+                    Rows::Given(_) => None,
+                    Rows::Kept(rows) => Some(rows.clone()),
+                };
+                let draw = body.clone();
+                let virtual_rows =
+                    VirtualRows::new(&list, count, px(body.row_height()), move |index, _, _| {
+                        match &rows {
+                            Rows::Given(rows) => draw.row(index, &rows[index]),
+                            Rows::Kept(rows) => rows.row(index).map_or_else(
+                                // The rows changed since the table was laid out: the next frame
+                                // draws those there are.
+                                || div().into_any_element(),
+                                |row| draw.row(index, &row),
+                            ),
+                        }
+                    })
+                    .when_some(kept, |rows, kept| {
+                        rows.on_drawn(move |drawn| kept.shown(drawn.end))
+                    });
+                vec![virtual_rows.into_any_element()]
+            }
+            (_, Rows::Given(rows)) => rows
                 .iter()
                 .enumerate()
-                .map(|(row_index, row)| {
-                    divided()
-                        .id((self.id.clone(), row.id.clone()))
-                        .role(Role::Row)
-                        .children(
-                            self.columns
-                                .iter()
-                                .zip(&weights)
-                                .zip(&row.cells)
-                                .enumerate()
-                                .map(|(column_index, ((column, &weight), text))| {
-                                    cell(t, dir, column.end, weight)
-                                        .id((self.id.clone(), format!("{}-{}", row.id, column.key)))
-                                        .role(Role::Cell)
-                                        .aria_label(text.clone())
-                                        .aria_value(text.clone())
-                                        .aria_row_index(row_index + 2)
-                                        .aria_column_index(column_index + 1)
-                                        .child(text.clone())
-                                }),
-                        )
-                        .into_any_element()
-                })
+                .map(|(row_index, row)| body.row(row_index, row))
                 .collect(),
+            (_, Rows::Kept(rows)) => {
+                rows.shown(count);
+                (0..count)
+                    .filter_map(|row_index| Some(body.row(row_index, &rows.row(row_index)?)))
+                    .collect()
+            }
         };
-        let row_count = 1 + body.len();
+        let row_count = 1 + count.max(rows.len());
         let mut table = div()
             .id(self.id.clone())
             .role(Role::Table)
@@ -401,7 +510,7 @@ impl RenderOnce for Table {
                     .typography(t.typography.label)
                     .children(headers),
             )
-            .children(body);
+            .children(rows);
         // The app's style, after the table's own.
         table.style().refine(&self.style);
         table

@@ -578,6 +578,28 @@ pub(crate) fn focus_handle(id: &ElementId, window: &mut Window, cx: &mut App) ->
         .clone()
 }
 
+/// The focus handles of the rows of a long list, one for each row, kept together from frame to
+/// frame under `id`. A list that draws only the rows in view cannot keep a handle under each
+/// row's id, as [`focus_handle`] does: GPUI drops what an id kept once a frame passes without
+/// it, and with it the focus of a row that scrolled out of view.
+pub(crate) fn focus_handles(
+    id: impl Into<ElementId>,
+    count: usize,
+    window: &mut Window,
+    cx: &mut App,
+) -> Rc<[FocusHandle]> {
+    let kept = window.use_keyed_state(id, cx, |_, _| Rc::<[FocusHandle]>::from([]));
+    kept.update(cx, |handles, cx| {
+        if handles.len() != count {
+            let mut next = handles.to_vec();
+            next.truncate(count);
+            next.resize_with(count, || cx.focus_handle());
+            *handles = next.into();
+        }
+        handles.clone()
+    })
+}
+
 /// A choice that filters what is shown. Unlike a badge it is pressed. A selected chip gains a
 /// check mark and an outline, so the state does not depend on color.
 #[derive(IntoElement)]

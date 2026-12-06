@@ -120,6 +120,7 @@ dependencies = [
  "serde_json",
  "syn 2.0.119",
  "sys-locale",
+ "zwire-collections",
 ]
 
 [[package]]
@@ -11643,3 +11644,9 @@ dependencies = [
  "syn 3.0.10",
  "winnow 1.0.5",
 ]
+
+[[package]]
+name = "zwire-collections"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "aba42b850560fbe2415f6d7f1d9e4b784e27f2deaed491698ac00aad1f0e8507"

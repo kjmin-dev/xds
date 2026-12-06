@@ -14,3 +14,7 @@ run = "cargo run --package acme-desktop -- --design"
 [tasks.render]
 description = "Draw every page and overlay of the design preview off screen into target/preview, in both modes"
 run = "cargo run --package acme-ui --example render_preview -- ../../target/preview"
+
+[tasks.bench]
+description = "Measure what a frame of a long table, list or tree costs, off screen (add --sizes 50,1000,10000 and --cases table,select,…)"
+run = "cargo run --release --package acme-ui --example bench_large_data --"

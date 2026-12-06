@@ -2283,6 +2283,13 @@
           ],
           "kind": "only",
           "note": "Initial selection for an uncontrolled multi-select web combobox, restored on form reset."
+        },
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "adapts",
+          "note": "A list of 500 options or more draws only the rows in view and keeps the room of the others. The arrow keys move the highlight through the options, so it reaches a row that is not drawn, and each row tells assistive technology where it is among them all. The options' labels are compared as they were folded when the list was first searched, not folded again at each key."
         }
       ],
       "a2ui": {
@@ -3516,6 +3523,13 @@
           "input": "touch",
           "kind": "only",
           "note": "Optional custom picker callback on touch clients, overriding or standing in for an optional platform picker such as `expo-document-picker` or `file_selector`."
+        },
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "adapts",
+          "note": "A list of 200 files or more draws only the files in view and keeps the room of the others."
         }
       ],
       "a2ui": {
@@ -6547,6 +6561,13 @@
           ],
           "kind": "only",
           "note": "Starts with the options sheet open for previews and screenshot captures."
+        },
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "adapts",
+          "note": "A list of 500 options or more draws only the rows in view and keeps the room of the others. The arrow keys, Home, End and a search by typing work on the options, so they reach a row that is not drawn, and each row tells assistive technology where it is among them all."
         }
       ],
       "a2ui": {
@@ -6691,6 +6712,13 @@
           ],
           "kind": "system",
           "note": "The browser draws the scrollbar of the places when they do not fit, in its own colors and by the platform's rule for when one shows. GPUI draws its own over the sidebar's padding: no track, and a thumb of `color.border.strong`, which is `color.text.secondary` under the pointer."
+        },
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "adapts",
+          "note": "A sidebar of 500 places or more draws only the places and the section titles in view and keeps the room of the others. The place with the focus stays drawn, and the one on each side of it, so the Tab key goes on from it."
         }
       ],
       "a2ui": {
@@ -7706,6 +7734,14 @@
           ],
           "kind": "only",
           "note": "Announces descending sort order on touch platforms where accessibility has no `aria-sort` property (paired with `ascendingLabel`)."
+        },
+        {
+          "option": "rows",
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "adapts",
+          "note": "`rows` also takes a reference to a `TableData`, in which the app keeps its own records, sorted and filtered as they change one at a time: the table reads from it only the rows it draws, and `TableData::stale` says whether a change reached them. A table of 200 rows or more draws only the rows in view and keeps the room of the others; it still tells assistive technology how many rows there are and which each one is."
         }
       ],
       "a2ui": {
@@ -8832,6 +8868,13 @@
           ],
           "kind": "only",
           "note": "Starts with the times sheet open for previews and screenshot captures."
+        },
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "adapts",
+          "note": "The list is a Select's: with 500 times or more, as a step of a minute gives, it draws only the rows in view and keeps the room of the others, and the keys and a search by typing reach every time."
         }
       ],
       "a2ui": {
@@ -9520,6 +9563,13 @@
           ],
           "kind": "adapts",
           "note": "No range selection (Shift with a click, the arrows, Home or End) and no select all. Typing skips disabled rows, which the web focuses, and `*` expands only the sibling branches that are not disabled."
+        },
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "adapts",
+          "note": "A tree of 500 rows or more draws only the rows in view and keeps the room of the others. The keys and a search by typing work on the rows, so they reach one that is not drawn, and the row with the focus stays drawn wherever the tree is scrolled."
         }
       ]
     }

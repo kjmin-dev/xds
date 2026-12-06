@@ -31,6 +31,9 @@ use crate::theme::TypographyExt as _;
 use crate::theme::color;
 use crate::theme::palette;
 use crate::theme::theme;
+use crate::virtual_rows::VIRTUAL_PARTS_ROWS_FROM;
+use crate::virtual_rows::VirtualRows;
+use crate::virtual_rows::virtual_list;
 
 type FilesHandler = Rc<dyn Fn(&[UploadFile], &mut Window, &mut App)>;
 
@@ -543,100 +546,125 @@ impl RenderOnce for FileUpload {
         };
 
         let file_list = (!files_rc.is_empty()).then(|| {
-            let rows = files_rc.iter().enumerate().map(|(index, file)| {
-                let remove_label: SharedString =
-                    remove_template.replace("{name}", file.name.as_ref()).into();
-                let files_for_remove = files_rc.clone();
+            let draw = {
+                let (id, files_rc) = (self.id.clone(), files_rc.clone());
                 let on_files_change = self.on_files_change.clone();
-                let size_text = file.size.map(format_file_size);
-                div()
-                    .id((self.id.clone(), format!("file-{index}")))
-                    .role(Role::ListItem)
-                    .aria_label(file.name.clone())
-                    .flex()
-                    .flex_row_in(dir)
-                    .items_center()
-                    .gap(px(t.space.s2))
-                    .w_full()
-                    .px(px(t.space.s3))
-                    .py(px(t.space.s2))
-                    .rounded(radius)
-                    .border(px(t.border.width_thin))
-                    .border_color(color(c.border_default))
-                    .bg(color(if disabled {
-                        c.background_disabled
-                    } else {
-                        c.background_surface
-                    }))
-                    .child(
-                        icon(tokens::Icon::FileText)
-                            .icon_size(IconSize::Sm)
-                            .text_color(color(if disabled {
-                                c.text_disabled
-                            } else {
-                                c.text_secondary
-                            })),
-                    )
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .flex()
-                            .flex_col()
-                            .text_start_in(dir)
-                            .child(
-                                div()
-                                    .truncate()
-                                    .typography(t.typography.detail)
-                                    .text_color(color(if disabled {
-                                        c.text_disabled
-                                    } else {
-                                        c.text_primary
-                                    }))
-                                    .child(file.name.clone()),
-                            )
-                            .children(size_text.map(|size_label| {
-                                div()
-                                    .typography(t.typography.footnote)
-                                    .text_color(color(if disabled {
-                                        c.text_disabled
-                                    } else {
-                                        c.text_secondary
-                                    }))
-                                    .child(size_label)
-                            })),
-                    )
-                    .child(
-                        icon_button(
-                            (self.id.clone(), format!("remove-{index}")),
-                            tokens::Icon::X,
-                            remove_label,
+                move |index: usize| {
+                    let file = &files_rc[index];
+                    let remove_label: SharedString =
+                        remove_template.replace("{name}", file.name.as_ref()).into();
+                    let files_for_remove = files_rc.clone();
+                    let on_files_change = on_files_change.clone();
+                    let size_text = file.size.map(format_file_size);
+                    div()
+                        .id((id.clone(), format!("file-{index}")))
+                        .role(Role::ListItem)
+                        .aria_label(file.name.clone())
+                        .flex()
+                        .flex_row_in(dir)
+                        .items_center()
+                        .gap(px(t.space.s2))
+                        .w_full()
+                        .px(px(t.space.s3))
+                        .py(px(t.space.s2))
+                        .rounded(radius)
+                        .border(px(t.border.width_thin))
+                        .border_color(color(c.border_default))
+                        .bg(color(if disabled {
+                            c.background_disabled
+                        } else {
+                            c.background_surface
+                        }))
+                        .child(
+                            icon(tokens::Icon::FileText)
+                                .icon_size(IconSize::Sm)
+                                .text_color(color(if disabled {
+                                    c.text_disabled
+                                } else {
+                                    c.text_secondary
+                                })),
                         )
-                        .variant(ButtonVariant::Ghost)
-                        .control_size(ControlSize::Sm)
-                        .disabled(disabled)
-                        .on_click(move |_, window, cx| {
-                            let next: Vec<UploadFile> = files_for_remove
-                                .iter()
-                                .enumerate()
-                                .filter(|&(i, _)| i != index)
-                                .map(|(_, item)| item.clone())
-                                .collect();
-                            if let Some(handler) = &on_files_change {
-                                handler(&next, window, cx);
-                            }
-                        }),
-                    )
-            });
-            div()
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .flex()
+                                .flex_col()
+                                .text_start_in(dir)
+                                .child(
+                                    div()
+                                        .truncate()
+                                        .typography(t.typography.detail)
+                                        .text_color(color(if disabled {
+                                            c.text_disabled
+                                        } else {
+                                            c.text_primary
+                                        }))
+                                        .child(file.name.clone()),
+                                )
+                                .children(size_text.map(|size_label| {
+                                    div()
+                                        .typography(t.typography.footnote)
+                                        .text_color(color(if disabled {
+                                            c.text_disabled
+                                        } else {
+                                            c.text_secondary
+                                        }))
+                                        .child(size_label)
+                                })),
+                        )
+                        .child(
+                            icon_button(
+                                (id.clone(), format!("remove-{index}")),
+                                tokens::Icon::X,
+                                remove_label,
+                            )
+                            .variant(ButtonVariant::Ghost)
+                            .control_size(ControlSize::Sm)
+                            .disabled(disabled)
+                            .on_click(move |_, window, cx| {
+                                let next: Vec<UploadFile> = files_for_remove
+                                    .iter()
+                                    .enumerate()
+                                    .filter(|&(i, _)| i != index)
+                                    .map(|(_, item)| item.clone())
+                                    .collect();
+                                if let Some(handler) = &on_files_change {
+                                    handler(&next, window, cx);
+                                }
+                            }),
+                        )
+                        .into_any_element()
+                }
+            };
+            let count = files_rc.len();
+            let list = div()
                 .id((self.id.clone(), "files"))
                 .role(Role::List)
                 .aria_label(self.label.clone())
                 .flex()
                 .flex_col()
                 .gap(px(t.space.s2))
-                .w_full()
-                .children(rows)
+                .w_full();
+            // A long list draws the files in view (`virtual_rows`): a file is as high as its
+            // name, and its size under it if it has one.
+            if count >= VIRTUAL_PARTS_ROWS_FROM {
+                let rows = virtual_list((self.id.clone(), "virtual"), window, cx);
+                let named =
+                    t.typography.detail.line_height_px() + (t.space.s2 + t.border.width_thin) * 2.0;
+                let sized = named + t.typography.footnote.line_height_px();
+                let kinds = files_rc.clone();
+                list.child(
+                    VirtualRows::new(&rows, count, px(sized), move |index, _, _| draw(index))
+                        .kinds(move |index| match kinds[index].size {
+                            None => (0, named),
+                            Some(_) => (1, sized),
+                        })
+                        .gap(px(t.space.s2)),
+                )
+            } else {
+                list.children((0..count).map(draw))
+            }
         });
 
         let note = field_note(

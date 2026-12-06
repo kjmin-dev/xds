@@ -279,7 +279,7 @@ fun CustomVariantsSmoke() {
                 button = ButtonDefaults(variant = ConsumerVariants.Promotion),
                 badge = BadgeDefaults(tone = ConsumerVariants.BetaBadge),
                 banner = BannerDefaults(tone = ConsumerVariants.AnnouncementBanner),
-                text = TextDefaults(variant = ConsumerVariants.EyebrowText),
+                text = TextDefaults(style = ConsumerVariants.EyebrowText),
             ),
         ) {
             Button("Upgrade", onClick = {}, variant = ConsumerVariants.Promotion)
@@ -291,7 +291,7 @@ fun CustomVariantsSmoke() {
             )
             Badge("Beta", tone = ConsumerVariants.BetaBadge)
             Banner("Release 1.4", tone = ConsumerVariants.AnnouncementBanner)
-            Text("Eyebrow", variant = ConsumerVariants.EyebrowText)
+            Text("Eyebrow", style = ConsumerVariants.EyebrowText)
             DesignPreview(
                 onBack = {},
                 extraButtonVariants = ConsumerVariants.buttonVariants,

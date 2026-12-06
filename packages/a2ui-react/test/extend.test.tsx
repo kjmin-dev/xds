@@ -1,6 +1,11 @@
 import { A2uiSurface } from "@a2ui/react";
 import { MessageProcessor } from "@a2ui/web_core";
-import { defineBadgeTone, defineBannerTone, defineButtonVariant, defineTextVariant } from "@acme/ui";
+import {
+  defineBadgeTone,
+  defineBannerTone,
+  defineButtonVariant,
+  defineTextVariant,
+} from "@acme/ui";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, test } from "vitest";

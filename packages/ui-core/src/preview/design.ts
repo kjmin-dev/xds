@@ -57,7 +57,10 @@ import { colorSpecimens, iconSpecimens, spaceSpecimens, typographySpecimens } fr
 type Content = (open: Overlay | undefined) => readonly Child<DesignState>[];
 
 // Links after the type styles, since a link takes the type of the text around it.
-const typography = () => [...typographySpecimens(), ...links()];
+const typography = (_open?: unknown, extraVariants?: readonly CustomTextVariant[]) => [
+  ...typographySpecimens(extraVariants),
+  ...links(),
+];
 
 // The titles keep their literal types here, so that page.ts can only name a section that exists.
 // Each entry stays `["Title", name],` on one line: the documentation site reads them so.
@@ -261,7 +264,7 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
             : title === "Banners" && options.extraBannerTones?.length
               ? banners(open, options.extraBannerTones)
               : title === "Typography" && options.extraTextVariants?.length
-                ? [...typographySpecimens(options.extraTextVariants), ...links()]
+                ? typography(open, options.extraTextVariants)
                 : content(open)),
       ),
     ),

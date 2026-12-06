@@ -68,20 +68,27 @@ class SpinnerDefaults(val size: SpinnerSize? = null)
  * A [style] set here wins over the type role a component sets for the content it holds.
  */
 @Immutable
-class TextDefaults private constructor(
-    val style: TextStyle?,
-    val tone: TextTone?,
-    internal val customVariant: CustomTextVariant?,
-) {
-    constructor(style: TextStyle? = null, tone: TextTone? = null) : this(style, tone, null)
-    constructor(variant: CustomTextVariant, tone: TextTone? = null) : this(null, tone, variant)
+open class TextDefaults(val style: TextStyle? = null, val tone: TextTone? = null) {
+    internal val customVariant: CustomTextVariant?
+        get() = (this as? CustomTextDefaults)?.variant
 
     internal fun with(inner: TextDefaults): TextDefaults = when {
-        inner.customVariant != null -> TextDefaults(null, inner.tone ?: tone, inner.customVariant)
-        inner.style != null -> TextDefaults(inner.style, inner.tone ?: tone, null)
-        else -> TextDefaults(style, inner.tone ?: tone, customVariant)
+        inner.customVariant != null -> CustomTextDefaults(inner.customVariant!!, inner.tone ?: tone)
+        inner.style != null -> TextDefaults(inner.style, inner.tone ?: tone)
+        customVariant != null -> CustomTextDefaults(customVariant!!, inner.tone ?: tone)
+        else -> TextDefaults(style, inner.tone ?: tone)
     }
 }
+
+@Immutable
+private class CustomTextDefaults(
+    val variant: CustomTextVariant,
+    tone: TextTone? = null,
+) : TextDefaults(style = null, tone = tone)
+
+/** Creates [TextDefaults] backed by a project-defined [CustomTextVariant]. */
+fun TextDefaults(style: CustomTextVariant, tone: TextTone? = null): TextDefaults =
+    CustomTextDefaults(variant = style, tone = tone)
 
 /** The defaults of a [Thumbnail]. */
 @Immutable

@@ -11,10 +11,7 @@ export const banners = (_open?: unknown, extraTones: readonly CustomBannerTone[]
     ),
   ),
   ...extraTones.map((tone) =>
-    ui.Banner(
-      { tone, title: tone.name },
-      tone.description ?? "Project-defined banner tone.",
-    ),
+    ui.Banner({ tone, title: tone.name }, tone.description ?? "Project-defined banner tone."),
   ),
   show(
     (state) => !state.dismissed,

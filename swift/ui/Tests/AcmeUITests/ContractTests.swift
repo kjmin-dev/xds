@@ -108,6 +108,7 @@ final class ContractTests: XCTestCase {
         XCTAssertEqual(keys, keys.sorted(), "keep `labels` keys in alphabetical order")
     }
 
+    @MainActor
     func testBuiltInLocalePresetsResolveBcp47TagsAndDirection() {
         XCTAssertEqual(LabelLocale.fromTag("ko-KR"), .ko)
         XCTAssertEqual(LabelLocale.fromTag("zh-CN"), .zhHans)

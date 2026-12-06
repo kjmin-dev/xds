@@ -100,14 +100,14 @@ fun Text(
 @Composable
 fun Text(
     text: String,
-    variant: CustomTextVariant,
+    style: CustomTextVariant,
     modifier: Modifier = Modifier,
     tone: TextTone? = null,
     heading: Boolean = false,
     maxLines: Int = Int.MAX_VALUE,
 ) {
     val resolved = resolveTextAppearance(
-        variant = variant,
+        variant = style,
         theme = LocalTheme.current,
         colors = LocalColors.current,
         mode = LocalMode.current,

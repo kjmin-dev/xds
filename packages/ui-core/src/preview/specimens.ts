@@ -59,10 +59,7 @@ export const typographySpecimens = (extraVariants: readonly CustomTextVariant[] 
     ),
   ),
   ...extraVariants.map((variant) =>
-    row(
-      variant.name,
-      ui.Text({ variant, as: "span" }, variant.description ?? variant.name),
-    ),
+    row(variant.name, ui.Text({ variant, as: "span" }, variant.description ?? variant.name)),
   ),
 ];
 

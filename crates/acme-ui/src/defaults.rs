@@ -343,11 +343,12 @@ mod tests {
             steps: StepsDefaults { layout: _ },
             skeleton: SkeletonDefaults { shape: _ },
             spinner: SpinnerDefaults { size: _ },
-            text: TextDefaults {
-                variant: _,
-                custom_variant: _,
-                tone: _,
-            },
+            text:
+                TextDefaults {
+                    variant: _,
+                    custom_variant: _,
+                    tone: _,
+                },
             thumbnail: ThumbnailDefaults { ratio: _ },
             toggle_group: ToggleGroupDefaults { size: _ },
         } = Defaults::default();

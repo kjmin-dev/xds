@@ -318,7 +318,13 @@ mod tests {
         assert_eq!(Labels::for_locale("en"), Labels::default());
         assert_eq!(Labels::for_locale("ko-KR").close.as_ref(), "닫기");
         assert_eq!(Labels::for_locale("ar-SA").close.as_ref(), "إغلاق");
-        assert_eq!(super::direction_for_locale(LabelLocale::Ar), crate::Direction::Rtl);
-        assert_eq!(super::direction_for_locale(LabelLocale::Ko), crate::Direction::Ltr);
+        assert_eq!(
+            super::direction_for_locale(LabelLocale::Ar),
+            crate::Direction::Rtl
+        );
+        assert_eq!(
+            super::direction_for_locale(LabelLocale::Ko),
+            crate::Direction::Ltr
+        );
     }
 }

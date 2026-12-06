@@ -508,20 +508,34 @@ function parseFontTokenRef<T extends string>(
   referenced: Set<string>,
 ): T {
   if (typeof raw !== "string") {
-    fail(`${label} must be a token alias (${Object.keys(table).map((k) => `{${k}}`).join(", ")})`);
+    fail(
+      `${label} must be a token alias (${Object.keys(table)
+        .map((k) => `{${k}}`)
+        .join(", ")})`,
+    );
   }
   const match = ALIAS.exec(raw);
   if (!match) {
-    fail(`${label}: expected a token alias (${Object.keys(table).map((k) => `{${k}}`).join(", ")})`);
-  }
-  const path = match[1]!;
-  if (!Object.hasOwn(table, path)) {
     fail(
-      `${label}: unknown token "{${path}}" (allowed: ${Object.keys(table).map((k) => `{${k}}`).join(", ")})`,
+      `${label}: expected a token alias (${Object.keys(table)
+        .map((k) => `{${k}}`)
+        .join(", ")})`,
     );
   }
+  const path = match[1];
+  if (!path || !Object.hasOwn(table, path)) {
+    fail(
+      `${label}: unknown token "{${path ?? ""}}" (allowed: ${Object.keys(table)
+        .map((k) => `{${k}}`)
+        .join(", ")})`,
+    );
+  }
+  const resolved = table[path];
+  if (resolved === undefined) {
+    fail(`${label}: unknown token "{${path}}"`);
+  }
   referenced.add(path);
-  return table[path]!;
+  return resolved;
 }
 
 function fail(message: string): never {

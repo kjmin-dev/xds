@@ -260,7 +260,9 @@ export function CustomVariantsSmoke() {
           <Badge key={tone.name} tone={tone} label={tone.name} />
         ))}
         {bannerTones.map((tone) => (
-          <Banner key={tone.name} tone={tone} message={tone.name} />
+          <Banner key={tone.name} tone={tone}>
+            {tone.name}
+          </Banner>
         ))}
         {textVariants.map((variant) => (
           <Text key={variant.name} variant={variant}>
@@ -359,8 +361,11 @@ export function CustomVariantsSmoke() {
         `  type Contrast,`,
         `  type ControlSize,`,
         `  Defaults,`,
+        `  directionForLocale,`,
         `  type Fonts,`,
+        `  type LabelLocale,`,
         `  Labels,`,
+        `  type LocaleDirection,`,
         `  type QueuedToast,`,
         `  queueToast,`,
         `  type Surface,`,

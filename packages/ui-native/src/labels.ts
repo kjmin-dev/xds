@@ -62,9 +62,7 @@ export function Labels({
     return mergeLabels(base, (JSON.parse(key) as Partial<ComponentLabels> | null) ?? undefined);
   }, [outer, locale, key]);
   const direction = resolvedLabelDirection(locale, applyDirection);
-  const content = direction
-    ? createElement(View, { style: { direction } }, children)
-    : children;
+  const content = direction ? createElement(View, { style: { direction } }, children) : children;
   return createElement(LabelsContext, { value: merged }, content);
 }
 

@@ -101,6 +101,7 @@ public struct DesignPreview: View {
         }
     }
 
+    @ViewBuilder
     private var previewContent: some View {
         let c = theme.colors
 

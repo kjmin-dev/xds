@@ -119,7 +119,7 @@ export {
 export { default as Tooltip, type TooltipProps } from "./Tooltip.vue";
 export { default as TreeView, type TreeNode, type TreeViewProps } from "./TreeView.vue";
 export type { ComponentDefaults } from "@acme/ui-core";
-export type { IconName, IconSize, TextTone, TextVariant } from "@acme/ui-core";
+export type { IconName, IconSize } from "@acme/ui-core";
 export { type QueuedToast, queueToast } from "@acme/ui-core";
 export {
   type BadgeAppearanceSpec,

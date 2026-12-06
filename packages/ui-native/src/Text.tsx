@@ -22,7 +22,7 @@ import {
   type Theme,
   useColors,
   useContrast,
-  useMode,
+  useScheme,
   useTheme,
 } from "./theme.ts";
 
@@ -135,17 +135,17 @@ export function PartText({
 }: TextProps & { allowFontScaling?: boolean }) {
   const colors = useColors();
   const theme = useTheme();
-  const mode = useMode();
+  const mode = useScheme();
   const contrast = useContrast();
   const inherited = useContext(ContentColor);
   const monoFamily = Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" });
   const custom = isCustomTextVariant(variant)
     ? resolveTextAppearance(variant, theme, colors, mode, contrast, monoFamily)
     : undefined;
-  const resolvedStyle = custom ? custom.style : variantStyle(theme.typography, variant as TextVariant);
-  const color = tone
-    ? toneColor(colors, tone)
-    : (custom?.color ?? inherited ?? colors.textPrimary);
+  const resolvedStyle = custom
+    ? custom.style
+    : variantStyle(theme.typography, variant as TextVariant);
+  const color = tone ? toneColor(colors, tone) : (custom?.color ?? inherited ?? colors.textPrimary);
   return (
     <NativeText
       {...(heading ? { role: "heading" as const } : {})}

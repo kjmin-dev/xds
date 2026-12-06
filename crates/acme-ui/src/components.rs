@@ -2577,7 +2577,10 @@ impl Styled for Text {
 impl RenderOnce for Text {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let given = defaults(cx).text;
-        let variant = self.variant.or_else(|| given.resolved_variant()).unwrap_or_default();
+        let variant = self
+            .variant
+            .or_else(|| given.resolved_variant())
+            .unwrap_or_default();
         let t = theme(cx);
         let c = palette(cx);
         let resolved = crate::button_variants::resolve_text_appearance(

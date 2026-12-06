@@ -1421,13 +1421,7 @@ export function emitExtendedA2uiCatalog(
     .filter((variant) => variant.description)
     .map((variant) => `\`${variant.name}\`: ${variant.description}`)
     .join(" ");
-  extendCatalogPropEnum(
-    clone.components.Text,
-    "variant",
-    textNames,
-    textDocs,
-    "Project variants",
-  );
+  extendCatalogPropEnum(clone.components.Text, "variant", textNames, textDocs, "Project variants");
 
   clone["x-xds-extension"] = {
     baseCatalogId,

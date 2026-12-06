@@ -148,5 +148,5 @@ export { type QueuedToast, queueToast, ToastQueue, type ToastQueueProps } from "
 export { ToggleGroup, type ToggleGroupOption, type ToggleGroupProps } from "./ToggleGroup.tsx";
 export { Tooltip, type TooltipProps } from "./Tooltip.tsx";
 export { TreeView, type TreeNode, type TreeViewProps } from "./TreeView.tsx";
-export type { IconName, IconSize, TextTone, TextVariant } from "@acme/ui-core";
+export type { IconName, IconSize } from "@acme/ui-core";
 // keep-sorted end

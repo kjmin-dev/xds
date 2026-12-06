@@ -218,7 +218,9 @@ export function extendXdsCatalog(options: ExtendXdsCatalogOptions): ExtendedXdsC
       throw new Error("extendXdsCatalog received an invalid CustomTextVariant descriptor");
     }
     if (BUILT_IN_TEXT_VARIANTS.has(variant.name)) {
-      throw new Error(`custom Text variant "${variant.name}" collides with a built-in Text variant`);
+      throw new Error(
+        `custom Text variant "${variant.name}" collides with a built-in Text variant`,
+      );
     }
     if (textsByName.has(variant.name)) {
       throw new Error(`duplicate custom Text variant "${variant.name}" in extendXdsCatalog`);

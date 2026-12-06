@@ -75,7 +75,10 @@ export function Text(props: TextProps) {
         }),
         props.class,
       )}
-      style={mergeStyle(textStyle(variant(), hasExplicitTone() ? props.tone : undefined), props.style)}
+      style={mergeStyle(
+        textStyle(variant(), hasExplicitTone() ? props.tone : undefined),
+        props.style,
+      )}
     >
       {props.children}
     </Tag>

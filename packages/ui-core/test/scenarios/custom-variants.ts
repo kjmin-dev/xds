@@ -1,8 +1,8 @@
 import { defineBadgeTone } from "../../src/badge.ts";
 import { defineBannerTone } from "../../src/banner.ts";
 import { defineButtonVariant } from "../../src/button.ts";
-import { defineTextVariant } from "../../src/text.ts";
 import { builder, type Screen } from "../../src/preview/model.ts";
+import { defineTextVariant } from "../../src/text.ts";
 
 export const TEST_EYEBROW_TEXT = defineTextVariant({
   name: "eyebrow",

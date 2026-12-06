@@ -163,7 +163,7 @@ class ButtonVariantsTest {
         assertEquals(DefaultTheme.font.weightSemibold, resolved.style.fontWeight)
         assertEquals(DefaultTheme.light.textAccent, resolved.color)
 
-        val defaults = ComponentDefaults(text = TextDefaults(variant = eyebrow))
+        val defaults = ComponentDefaults(text = TextDefaults(style = eyebrow))
         assertEquals(eyebrow, defaults.text.customVariant)
     }
 }

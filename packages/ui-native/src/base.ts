@@ -97,7 +97,6 @@ export {
   useContrast,
   useControl,
   useMenuLongPress,
-  useMode,
   useScheme,
   useTheme,
 } from "./theme.ts";

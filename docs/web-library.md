@@ -110,10 +110,12 @@ An option passed to the component wins over the closest `Defaults`. A `Defaults`
 ### Labels
 
 ```tsx
-<Labels value={{ dismiss: "닫기", clear: "지우기", previousMonth: "이전 달", nextMonth: "다음 달" }}>
+<Labels locale="ko" value={{ dismiss: "숨기기" }}>
   <App />
 </Labels>
 ```
+
+Built-in presets are included for `ar` (`rtl`), `de`, `en`, `es`, `fr`, `ja`, `ko`, and `zh-Hans` (generated from `design/locales.json`), along with `resolveLabelLocale()`, `labelsForLocale()`, `directionForLocale()`, `LABEL_LOCALES`, `LABELS_BY_LOCALE`, and `LOCALE_DIRECTION`. Passing `locale` applies the resolved BCP-47 preset (e.g. `"ko-KR"`, `"zh-CN"`, `"ar-SA"`), and `value` overrides individual keys on top of it.
 
 `Labels` gives the components inside it the names of their own parts in the app's language: a Banner's dismiss button, a SearchField's clear button, a NumberField's step buttons, PinInput digit labels, Steps completion labels, FileUpload prompts and remove buttons, Combobox tag removal, date picker month buttons, range slider and DateRangePicker ends, a Carousel's previous and next buttons, a ColorPicker's color area, hue control and hex field, a TreeView's expand and collapse actions, a Splitter's handles, a Breadcrumb's trail, and a Pagination's name and steps. A label passed to a component wins over the closest `Labels`, and a `Labels` inside another replaces only the labels it names. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client: `back`, `breadcrumb`, `browseFiles`, `clear`, `close`, `collapse`, `colorArea`, `decrement`, `dismiss`, `done`, `dropFiles`, `end`, `expand`, `hexColor`, `hue`, `increment`, `nextMonth`, `nextPage`, `nextSlide`, `noMatches`, `pagination`, `pinDigit`, `previousMonth`, `previousPage`, `previousSlide`, `removeItem`, `resizePane`, `sortedAscending`, `sortedDescending`, `start`, and `stepCompleted`, in alphabetical order. Each library has it under the same name (`<Labels :value>` in Vue).
 

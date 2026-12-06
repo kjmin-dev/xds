@@ -4,19 +4,31 @@ import {
   bannerClass,
   bannerIconClass,
   bannerIconPath,
+  bannerIconStyle,
   bannerRole,
+  bannerStyle,
+  bannerToneAttributes,
   classes,
   rootAttributes,
   rootPart,
 } from "@acme/ui-core";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Button } from "./Button.tsx";
 import { useDefaults } from "./Defaults.tsx";
 import { IconButton } from "./IconButton.tsx";
 import { useLabels } from "./Labels.tsx";
 import type { RootProps } from "./root.ts";
 
-export type { BannerTone } from "@acme/ui-core";
+export {
+  type BannerAppearanceSpec,
+  type BannerBorderWidthRef,
+  type BannerColorRef,
+  type BannerTone,
+  type BannerToneStyle,
+  type CustomBannerTone,
+  defineBannerTone,
+  isCustomBannerTone,
+} from "@acme/ui-core";
 
 export type BannerProps = BannerBaseProps &
   RootProps & {
@@ -41,14 +53,22 @@ export function Banner(props: BannerProps) {
   const { title, action, onDismiss, className, style, children } = props;
   const dismissLabel = props.dismissLabel ?? labels.dismiss;
   const tone = props.tone ?? defaults.tone;
+  const toneStyle = bannerStyle(tone);
+  const iconStyle = bannerIconStyle(tone);
   return (
     <div
+      {...bannerToneAttributes(tone)}
       {...rootAttributes(props)}
       role={bannerRole(tone)}
       className={classes(rootPart("Banner"), bannerClass(tone), className)}
-      style={style}
+      style={toneStyle ? { ...(toneStyle as CSSProperties), ...style } : style}
     >
-      <svg viewBox="0 0 24 24" aria-hidden="true" className={bannerIconClass(tone)}>
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        className={bannerIconClass(tone)}
+        style={iconStyle as CSSProperties | undefined}
+      >
         <path fill="currentColor" d={bannerIconPath(tone)} />
       </svg>
       <div className={BANNER_PARTS.body}>

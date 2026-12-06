@@ -9,11 +9,23 @@
   import type { ComponentLabels } from "@acme/ui-core";
   import type { Snippet } from "svelte";
 
-  export type { ComponentLabels } from "@acme/ui-core";
+  export {
+    type ComponentLabels,
+    directionForLocale,
+    LABEL_LOCALES,
+    type LabelLocale,
+    LABELS_BY_LOCALE,
+    LOCALE_DIRECTION,
+    type LocaleDirection,
+    labelsForLocale,
+    resolveLabelLocale,
+  } from "@acme/ui-core";
 
   export type LabelsProps = {
+    /** Optional BCP-47 locale tag (such as `"ko"`, `"ja"`, or `"ar"`) selecting a built-in label preset. */
+    locale?: string;
     /** The labels, by key: `{ dismiss: "닫기" }`. It may change; the components follow it. */
-    value: Partial<ComponentLabels>;
+    value?: Partial<ComponentLabels>;
     children: Snippet;
   };
 </script>
@@ -21,9 +33,12 @@
 <script lang="ts">
   import { provideLabels } from "./labels.svelte.ts";
 
-  let { value, children }: LabelsProps = $props();
+  let { locale, value, children }: LabelsProps = $props();
 
-  provideLabels(() => value);
+  provideLabels(
+    () => value,
+    () => locale,
+  );
 </script>
 
 {@render children()}

@@ -2555,9 +2555,15 @@ fn the_component_contract_matches_the_code() {
                 // gives them their theme.
                 if name.starts_with("type ")
                     || !name.starts_with(char::is_uppercase)
-                    || name == "Defaults"
-                    || name == "Labels"
-                    || name == "AcmeTheme"
+                    || matches!(
+                        name,
+                        "Defaults"
+                            | "Labels"
+                            | "AcmeTheme"
+                            | "LABEL_LOCALES"
+                            | "LABELS_BY_LOCALE"
+                            | "LOCALE_DIRECTION"
+                    )
                 {
                     continue;
                 }

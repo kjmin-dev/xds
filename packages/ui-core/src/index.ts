@@ -31,15 +31,44 @@ export {
   avatarInitials,
   pictureClass,
 } from "./avatar.ts";
-export { type BadgeBaseProps, type BadgeTone, badgeClass, badgeDotClass } from "./badge.ts";
+export {
+  type BadgeAppearanceSpec,
+  type BadgeBaseProps,
+  type BadgeBorderWidthRef,
+  type BadgeColorRef,
+  type BadgeTone,
+  type BadgeToneAttributes,
+  type BadgeToneStyle,
+  badgeClass,
+  badgeDotClass,
+  badgeStyle,
+  badgeStyleString,
+  badgeToneAttributes,
+  type CustomBadgeTone,
+  defineBadgeTone,
+  isCustomBadgeTone,
+} from "./badge.ts";
 export {
   BANNER_PARTS,
+  type BannerAppearanceSpec,
   type BannerBaseProps,
+  type BannerBorderWidthRef,
+  type BannerColorRef,
   type BannerTone,
+  type BannerToneAttributes,
+  type BannerToneStyle,
   bannerClass,
   bannerIconClass,
   bannerIconPath,
+  bannerIconStyle,
+  bannerIconStyleString,
   bannerRole,
+  bannerStyle,
+  bannerStyleString,
+  bannerToneAttributes,
+  type CustomBannerTone,
+  defineBannerTone,
+  isCustomBannerTone,
 } from "./banner.ts";
 export {
   BREADCRUMB_PARTS,
@@ -200,7 +229,20 @@ export {
 export { type IconBaseProps, type IconName, type IconSize, iconClass } from "./icon.ts";
 export { initials } from "./initials.ts";
 export type { KbdBaseProps } from "./kbd.ts";
-export { type ComponentLabels, DEFAULT_LABELS, mergeLabels } from "./labels.ts";
+export {
+  type ComponentLabels,
+  DEFAULT_LABELS,
+  directionForLocale,
+  LABEL_LOCALES,
+  type LabelLocale,
+  LABELS_BY_LOCALE,
+  LOCALE_DIRECTION,
+  type LocaleDirection,
+  labelsForLocale,
+  mergeLabels,
+  resolveLabelLocale,
+  resolveProvidedLabels,
+} from "./labels.ts";
 export {
   LINK_ICON,
   LINK_PARTS,

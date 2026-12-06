@@ -3796,3 +3796,433 @@ public enum IconName: String, CaseIterable, Sendable, Hashable {
         }
     }
 }
+
+/// Writing direction for a built-in label locale.
+public enum LocaleDirection: String, Sendable, Equatable, Hashable {
+    case ltr
+    case rtl
+}
+
+/// Built-in component label strings for one locale, generated from design/locales.json.
+public struct LabelPreset: Sendable, Equatable {
+    public let back: String
+    public let breadcrumb: String
+    public let browseFiles: String
+    public let clear: String
+    public let close: String
+    public let collapse: String
+    public let colorArea: String
+    public let decrement: String
+    public let dismiss: String
+    public let done: String
+    public let dropFiles: String
+    public let end: String
+    public let expand: String
+    public let hexColor: String
+    public let hue: String
+    public let increment: String
+    public let nextMonth: String
+    public let nextPage: String
+    public let nextSlide: String
+    public let noMatches: String
+    public let pagination: String
+    public let pinDigit: String
+    public let previousMonth: String
+    public let previousPage: String
+    public let previousSlide: String
+    public let removeItem: String
+    public let resizePane: String
+    public let sortedAscending: String
+    public let sortedDescending: String
+    public let start: String
+    public let stepCompleted: String
+
+    public init(
+        back: String,
+        breadcrumb: String,
+        browseFiles: String,
+        clear: String,
+        close: String,
+        collapse: String,
+        colorArea: String,
+        decrement: String,
+        dismiss: String,
+        done: String,
+        dropFiles: String,
+        end: String,
+        expand: String,
+        hexColor: String,
+        hue: String,
+        increment: String,
+        nextMonth: String,
+        nextPage: String,
+        nextSlide: String,
+        noMatches: String,
+        pagination: String,
+        pinDigit: String,
+        previousMonth: String,
+        previousPage: String,
+        previousSlide: String,
+        removeItem: String,
+        resizePane: String,
+        sortedAscending: String,
+        sortedDescending: String,
+        start: String,
+        stepCompleted: String
+    ) {
+        self.back = back
+        self.breadcrumb = breadcrumb
+        self.browseFiles = browseFiles
+        self.clear = clear
+        self.close = close
+        self.collapse = collapse
+        self.colorArea = colorArea
+        self.decrement = decrement
+        self.dismiss = dismiss
+        self.done = done
+        self.dropFiles = dropFiles
+        self.end = end
+        self.expand = expand
+        self.hexColor = hexColor
+        self.hue = hue
+        self.increment = increment
+        self.nextMonth = nextMonth
+        self.nextPage = nextPage
+        self.nextSlide = nextSlide
+        self.noMatches = noMatches
+        self.pagination = pagination
+        self.pinDigit = pinDigit
+        self.previousMonth = previousMonth
+        self.previousPage = previousPage
+        self.previousSlide = previousSlide
+        self.removeItem = removeItem
+        self.resizePane = resizePane
+        self.sortedAscending = sortedAscending
+        self.sortedDescending = sortedDescending
+        self.start = start
+        self.stepCompleted = stepCompleted
+    }
+}
+
+/// Built-in BCP-47 locales with component label presets.
+public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
+    case ar = "ar"
+    case de = "de"
+    case en = "en"
+    case es = "es"
+    case fr = "fr"
+    case ja = "ja"
+    case ko = "ko"
+    case zhHans = "zh-Hans"
+
+    public var tag: String { rawValue }
+
+    public var direction: LocaleDirection {
+        switch self {
+        case .ar: .rtl
+        case .de: .ltr
+        case .en: .ltr
+        case .es: .ltr
+        case .fr: .ltr
+        case .ja: .ltr
+        case .ko: .ltr
+        case .zhHans: .ltr
+        }
+    }
+
+    public var preset: LabelPreset {
+        switch self {
+        case .ar:
+            LabelPreset(
+                back: "رجوع",
+                breadcrumb: "مسار التنقل",
+                browseFiles: "اختيار ملفات",
+                clear: "مسح",
+                close: "إغلاق",
+                collapse: "طي",
+                colorArea: "منطقة اللون",
+                decrement: "تقليل",
+                dismiss: "تجاهل",
+                done: "تم",
+                dropFiles: "أفلت الملفات هنا",
+                end: "النهاية",
+                expand: "توسيع",
+                hexColor: "لون سداسي عشري",
+                hue: "درجة اللون",
+                increment: "زيادة",
+                nextMonth: "الشهر التالي",
+                nextPage: "الصفحة التالية",
+                nextSlide: "الشريحة التالية",
+                noMatches: "لا توجد نتائج",
+                pagination: "ترقيم الصفحات",
+                pinDigit: "الرقم {index} من {length}",
+                previousMonth: "الشهر السابق",
+                previousPage: "الصفحة السابقة",
+                previousSlide: "الشريحة السابقة",
+                removeItem: "إزالة {name}",
+                resizePane: "تغيير حجم اللوحة",
+                sortedAscending: "مرتب تصاعدياً",
+                sortedDescending: "مرتب تنازلياً",
+                start: "البداية",
+                stepCompleted: "مكتمل"
+            )
+        case .de:
+            LabelPreset(
+                back: "Zurück",
+                breadcrumb: "Brotkrümelnavigation",
+                browseFiles: "Dateien auswählen",
+                clear: "Leeren",
+                close: "Schließen",
+                collapse: "Einklappen",
+                colorArea: "Farbbereich",
+                decrement: "Verringern",
+                dismiss: "Verwerfen",
+                done: "Fertig",
+                dropFiles: "Dateien hier ablegen",
+                end: "Ende",
+                expand: "Ausklappen",
+                hexColor: "Hex-Farbe",
+                hue: "Farbton",
+                increment: "Erhöhen",
+                nextMonth: "Nächster Monat",
+                nextPage: "Nächste Seite",
+                nextSlide: "Nächste Folie",
+                noMatches: "Keine Treffer",
+                pagination: "Seitennummerierung",
+                pinDigit: "Ziffer {index} von {length}",
+                previousMonth: "Vorheriger Monat",
+                previousPage: "Vorherige Seite",
+                previousSlide: "Vorherige Folie",
+                removeItem: "{name} entfernen",
+                resizePane: "Bereich skalieren",
+                sortedAscending: "Aufsteigend sortiert",
+                sortedDescending: "Absteigend sortiert",
+                start: "Start",
+                stepCompleted: "Abgeschlossen"
+            )
+        case .en:
+            LabelPreset(
+                back: "Back",
+                breadcrumb: "Breadcrumb",
+                browseFiles: "Choose files",
+                clear: "Clear",
+                close: "Close",
+                collapse: "Collapse",
+                colorArea: "Color area",
+                decrement: "Decrease",
+                dismiss: "Dismiss",
+                done: "Done",
+                dropFiles: "Drop files here",
+                end: "End",
+                expand: "Expand",
+                hexColor: "Hex color",
+                hue: "Hue",
+                increment: "Increase",
+                nextMonth: "Next month",
+                nextPage: "Next page",
+                nextSlide: "Next slide",
+                noMatches: "No matches",
+                pagination: "Pagination",
+                pinDigit: "Digit {index} of {length}",
+                previousMonth: "Previous month",
+                previousPage: "Previous page",
+                previousSlide: "Previous slide",
+                removeItem: "Remove {name}",
+                resizePane: "Resize pane",
+                sortedAscending: "Sorted ascending",
+                sortedDescending: "Sorted descending",
+                start: "Start",
+                stepCompleted: "Completed"
+            )
+        case .es:
+            LabelPreset(
+                back: "Atrás",
+                breadcrumb: "Ruta de navegación",
+                browseFiles: "Elegir archivos",
+                clear: "Borrar",
+                close: "Cerrar",
+                collapse: "Contraer",
+                colorArea: "Área de color",
+                decrement: "Disminuir",
+                dismiss: "Descartar",
+                done: "Listo",
+                dropFiles: "Suelta los archivos aquí",
+                end: "Fin",
+                expand: "Expandir",
+                hexColor: "Color hexadecimal",
+                hue: "Matiz",
+                increment: "Aumentar",
+                nextMonth: "Mes siguiente",
+                nextPage: "Página siguiente",
+                nextSlide: "Diapositiva siguiente",
+                noMatches: "Sin coincidencias",
+                pagination: "Paginación",
+                pinDigit: "Dígito {index} de {length}",
+                previousMonth: "Mes anterior",
+                previousPage: "Página anterior",
+                previousSlide: "Diapositiva anterior",
+                removeItem: "Quitar {name}",
+                resizePane: "Redimensionar panel",
+                sortedAscending: "Orden ascendente",
+                sortedDescending: "Orden descendente",
+                start: "Inicio",
+                stepCompleted: "Completado"
+            )
+        case .fr:
+            LabelPreset(
+                back: "Retour",
+                breadcrumb: "Fil d'Ariane",
+                browseFiles: "Choisir des fichiers",
+                clear: "Effacer",
+                close: "Fermer",
+                collapse: "Réduire",
+                colorArea: "Zone de couleur",
+                decrement: "Diminuer",
+                dismiss: "Ignorer",
+                done: "Terminé",
+                dropFiles: "Déposez les fichiers ici",
+                end: "Fin",
+                expand: "Développer",
+                hexColor: "Couleur hexadécimale",
+                hue: "Teinte",
+                increment: "Augmenter",
+                nextMonth: "Mois suivant",
+                nextPage: "Page suivante",
+                nextSlide: "Diapositive suivante",
+                noMatches: "Aucun résultat",
+                pagination: "Pagination",
+                pinDigit: "Chiffre {index} sur {length}",
+                previousMonth: "Mois précédent",
+                previousPage: "Page précédente",
+                previousSlide: "Diapositive précédente",
+                removeItem: "Retirer {name}",
+                resizePane: "Redimensionner le panneau",
+                sortedAscending: "Tri croissant",
+                sortedDescending: "Tri décroissant",
+                start: "Début",
+                stepCompleted: "Terminé"
+            )
+        case .ja:
+            LabelPreset(
+                back: "戻る",
+                breadcrumb: "パンくずリスト",
+                browseFiles: "ファイルを選択",
+                clear: "クリア",
+                close: "閉じる",
+                collapse: "折りたたむ",
+                colorArea: "カラー領域",
+                decrement: "減らす",
+                dismiss: "閉じる",
+                done: "完了",
+                dropFiles: "ここにファイルをドロップ",
+                end: "終了",
+                expand: "展開",
+                hexColor: "16進カラー",
+                hue: "色相",
+                increment: "増やす",
+                nextMonth: "次の月",
+                nextPage: "次のページ",
+                nextSlide: "次のスライド",
+                noMatches: "一致する項目がありません",
+                pagination: "ページネーション",
+                pinDigit: "{length}桁中{index}桁目",
+                previousMonth: "前の月",
+                previousPage: "前のページ",
+                previousSlide: "前のスライド",
+                removeItem: "{name}を削除",
+                resizePane: "ペインのサイズを変更",
+                sortedAscending: "昇順で並べ替え済み",
+                sortedDescending: "降順で並べ替え済み",
+                start: "開始",
+                stepCompleted: "完了"
+            )
+        case .ko:
+            LabelPreset(
+                back: "뒤로",
+                breadcrumb: "이동 경로",
+                browseFiles: "파일 선택",
+                clear: "지우기",
+                close: "닫기",
+                collapse: "접기",
+                colorArea: "색상 영역",
+                decrement: "감소",
+                dismiss: "닫기",
+                done: "완료",
+                dropFiles: "여기에 파일 놓기",
+                end: "끝",
+                expand: "펼치기",
+                hexColor: "16진수 색상",
+                hue: "색조",
+                increment: "증가",
+                nextMonth: "다음 달",
+                nextPage: "다음 페이지",
+                nextSlide: "다음 슬라이드",
+                noMatches: "일치하는 항목 없음",
+                pagination: "페이지 탐색",
+                pinDigit: "{length}자리 중 {index}번째 자리",
+                previousMonth: "이전 달",
+                previousPage: "이전 페이지",
+                previousSlide: "이전 슬라이드",
+                removeItem: "{name} 제거",
+                resizePane: "패널 크기 조절",
+                sortedAscending: "오름차순 정렬됨",
+                sortedDescending: "내림차순 정렬됨",
+                start: "시작",
+                stepCompleted: "완료됨"
+            )
+        case .zhHans:
+            LabelPreset(
+                back: "返回",
+                breadcrumb: "面包屑导航",
+                browseFiles: "选择文件",
+                clear: "清除",
+                close: "关闭",
+                collapse: "折叠",
+                colorArea: "颜色区域",
+                decrement: "减少",
+                dismiss: "关闭",
+                done: "完成",
+                dropFiles: "将文件拖放到此处",
+                end: "结束",
+                expand: "展开",
+                hexColor: "十六进制颜色",
+                hue: "色相",
+                increment: "增加",
+                nextMonth: "下个月",
+                nextPage: "下一页",
+                nextSlide: "下一张幻灯片",
+                noMatches: "无匹配项",
+                pagination: "分页",
+                pinDigit: "第 {index} 位，共 {length} 位",
+                previousMonth: "上个月",
+                previousPage: "上一页",
+                previousSlide: "上一张幻灯片",
+                removeItem: "移除 {name}",
+                resizePane: "调整面板大小",
+                sortedAscending: "已升序排列",
+                sortedDescending: "已降序排列",
+                start: "开始",
+                stepCompleted: "已完成"
+            )
+        }
+    }
+
+    /// Resolves a BCP-47 locale tag (such as `ko-KR` or `zh-CN`) to a built-in locale, defaulting to `.en`.
+    public static func fromTag(_ tag: String) -> LabelLocale {
+        let normalized = tag.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "_", with: "-").lowercased()
+        if normalized.isEmpty { return .en }
+        if let exact = allCases.first(where: { $0.rawValue.lowercased() == normalized }) {
+            return exact
+        }
+        let parts = normalized.split(separator: "-").map(String.init)
+        guard let language = parts.first else { return .en }
+        if language == "zh" {
+            let subtags = parts.dropFirst()
+            if subtags.isEmpty || subtags.contains("hans") || subtags.contains("cn") || subtags.contains("sg") {
+                return .zhHans
+            }
+            return .en
+        }
+        return allCases.first(where: { $0.rawValue.lowercased() == language }) ?? .en
+    }
+}

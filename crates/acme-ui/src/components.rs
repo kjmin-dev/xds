@@ -1209,7 +1209,7 @@ pub struct Badge {
     style: StyleRefinement,
     caller: &'static Location<'static>,
     label: SharedString,
-    tone: Option<BadgeTone>,
+    tone: Option<crate::BadgeToneStyle>,
     dot: bool,
     icon: Option<tokens::Icon>,
 }
@@ -1227,8 +1227,8 @@ impl Badge {
         }
     }
 
-    pub const fn tone(mut self, tone: BadgeTone) -> Self {
-        self.tone = Some(tone);
+    pub fn tone(mut self, tone: impl Into<crate::BadgeToneStyle>) -> Self {
+        self.tone = Some(tone.into());
         self
     }
 
@@ -1251,16 +1251,15 @@ impl Badge {
         let c = palette(cx);
         let tone = self
             .tone
-            .or_else(|| defaults(cx).badge.tone)
+            .or_else(|| defaults(cx).badge.resolved_tone())
             .unwrap_or_default();
-        let (background, text) = match tone {
-            BadgeTone::Neutral => (c.badge_neutral_background, c.badge_neutral_text),
-            BadgeTone::Accent => (c.badge_accent_background, c.badge_accent_text),
-            BadgeTone::Success => (c.badge_success_background, c.badge_success_text),
-            BadgeTone::Warning => (c.badge_warning_background, c.badge_warning_text),
-            BadgeTone::Danger => (c.badge_danger_background, c.badge_danger_text),
-            BadgeTone::Overlay => (c.badge_overlay_background, c.badge_overlay_text),
-        };
+        let appearance = crate::button_variants::resolve_badge_appearance(
+            tone,
+            t,
+            c,
+            crate::mode(cx),
+            crate::contrast(cx),
+        );
         div()
             .id(caller_id(self.caller, window, cx))
             .role(Role::Label)
@@ -1274,8 +1273,13 @@ impl Badge {
             .h(px(t.pointer.badge))
             .px(px(t.space.s2_5))
             .rounded_full()
-            .bg(color(background))
-            .text_color(color(text))
+            .bg(appearance.background)
+            .text_color(appearance.foreground)
+            .when_some(appearance.border_color, |badge, border| {
+                badge
+                    .border(px(appearance.border_width))
+                    .border_color(border)
+            })
             .typography(t.typography.footnote)
             .when(self.dot, |badge| {
                 badge.child(
@@ -1283,7 +1287,7 @@ impl Badge {
                         .flex_none()
                         .size(px(t.space.s1_5))
                         .rounded_full()
-                        .bg(color(text)),
+                        .bg(appearance.foreground),
                 )
             })
             .children(self.icon.map(|name| icon(name).icon_size(IconSize::Xs)))
@@ -1440,7 +1444,7 @@ pub struct Banner {
     style: StyleRefinement,
     id: Option<ElementId>,
     caller: &'static Location<'static>,
-    tone: Option<BannerTone>,
+    tone: Option<crate::BannerToneStyle>,
     title: Option<SharedString>,
     message: SharedString,
     action: Option<(SharedString, ClickHandler)>,
@@ -1466,8 +1470,8 @@ impl Banner {
         }
     }
 
-    pub const fn tone(mut self, tone: BannerTone) -> Self {
-        self.tone = Some(tone);
+    pub fn tone(mut self, tone: impl Into<crate::BannerToneStyle>) -> Self {
+        self.tone = Some(tone.into());
         self
     }
 
@@ -1517,37 +1521,20 @@ impl Banner {
         let c = palette(cx);
         let tone = self
             .tone
-            .or_else(|| defaults(cx).banner.tone)
+            .or_else(|| defaults(cx).banner.resolved_tone())
             .unwrap_or_default();
-        let (background, accent, mark, role, live) = match tone {
-            BannerTone::Info => (
-                c.banner_info_background,
-                c.banner_info_accent,
-                "i",
-                Role::Status,
-                accesskit::Live::Polite,
-            ),
-            BannerTone::Success => (
-                c.banner_success_background,
-                c.banner_success_accent,
-                "✓",
-                Role::Status,
-                accesskit::Live::Polite,
-            ),
-            BannerTone::Warning => (
-                c.banner_warning_background,
-                c.banner_warning_accent,
-                "!",
-                Role::Alert,
-                accesskit::Live::Assertive,
-            ),
-            BannerTone::Danger => (
-                c.banner_danger_background,
-                c.banner_danger_accent,
-                "×",
-                Role::Alert,
-                accesskit::Live::Assertive,
-            ),
+        let appearance = crate::button_variants::resolve_banner_appearance(
+            tone,
+            t,
+            c,
+            crate::mode(cx),
+            crate::contrast(cx),
+        );
+        let (mark, role, live) = match appearance.base {
+            BannerTone::Info => ("i", Role::Status, accesskit::Live::Polite),
+            BannerTone::Success => ("✓", Role::Status, accesskit::Live::Polite),
+            BannerTone::Warning => ("!", Role::Alert, accesskit::Live::Assertive),
+            BannerTone::Danger => ("×", Role::Alert, accesskit::Live::Assertive),
         };
         let accessible_name: SharedString = match &self.title {
             Some(title) => format!("{title}: {}", self.message).into(),
@@ -1585,8 +1572,13 @@ impl Banner {
                 .gap(px(t.space.s3))
                 .p(px(t.space.s3))
                 .rounded(px(t.radius.md))
-                .bg(color(background))
-                .text_color(color(c.banner_text))
+                .bg(appearance.background)
+                .text_color(appearance.foreground)
+                .when_some(appearance.border_color, |banner, border| {
+                    banner
+                        .border(px(appearance.border_width))
+                        .border_color(border)
+                })
                 .child(
                     div()
                         .flex()
@@ -1595,8 +1587,8 @@ impl Banner {
                         .justify_center()
                         .size(px(t.pointer.icon_md))
                         .rounded_full()
-                        .bg(color(accent))
-                        .text_color(color(background))
+                        .bg(appearance.accent)
+                        .text_color(appearance.background)
                         .typography(t.typography.footnote)
                         .child(mark),
                 )

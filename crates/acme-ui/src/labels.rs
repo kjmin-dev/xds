@@ -6,6 +6,7 @@
 //! GPUI has no context that reaches a part of the window and the overlays opened from it, so the
 //! labels apply to the whole app, as the theme and the defaults do.
 
+use acme_tokens::LabelLocale;
 use gpui_kit::{App, Global, SharedString};
 
 /// The labels the components give their own parts, by key. Register them with [`set_labels`];
@@ -96,6 +97,56 @@ impl Default for Labels {
     }
 }
 
+impl Labels {
+    /// Builds [`Labels`] from one of the generated built-in locale presets.
+    #[must_use]
+    pub fn from_preset(locale: LabelLocale) -> Self {
+        let preset = locale.labels();
+        Self {
+            // keep-sorted start
+            back: preset.back.into(),
+            breadcrumb: preset.breadcrumb.into(),
+            browse_files: preset.browse_files.into(),
+            clear: preset.clear.into(),
+            close: preset.close.into(),
+            collapse: preset.collapse.into(),
+            color_area: preset.color_area.into(),
+            decrement: preset.decrement.into(),
+            dismiss: preset.dismiss.into(),
+            done: preset.done.into(),
+            drop_files: preset.drop_files.into(),
+            end: preset.end.into(),
+            expand: preset.expand.into(),
+            hex_color: preset.hex_color.into(),
+            hue: preset.hue.into(),
+            increment: preset.increment.into(),
+            next_month: preset.next_month.into(),
+            next_page: preset.next_page.into(),
+            next_slide: preset.next_slide.into(),
+            no_matches: preset.no_matches.into(),
+            pagination: preset.pagination.into(),
+            pin_digit: preset.pin_digit.into(),
+            previous_month: preset.previous_month.into(),
+            previous_page: preset.previous_page.into(),
+            previous_slide: preset.previous_slide.into(),
+            remove_item: preset.remove_item.into(),
+            resize_pane: preset.resize_pane.into(),
+            sorted_ascending: preset.sorted_ascending.into(),
+            sorted_descending: preset.sorted_descending.into(),
+            start: preset.start.into(),
+            step_completed: preset.step_completed.into(),
+            // keep-sorted end
+        }
+    }
+
+    /// Resolves a BCP-47 locale tag (such as `"ko-KR"`, `"zh-CN"`, or `"ar-SA"`) to its built-in
+    /// [`Labels`] preset, falling back to English.
+    #[must_use]
+    pub fn for_locale(tag: &str) -> Self {
+        Self::from_preset(LabelLocale::from_tag(tag))
+    }
+}
+
 impl Global for Labels {}
 
 /// Registers the labels the components take from the next frame on, in place of the ones
@@ -113,6 +164,8 @@ pub fn labels(cx: &App) -> Labels {
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeMap;
+
+    use acme_tokens::{LabelLocale, LocaleDirection};
 
     use super::Labels;
 
@@ -227,5 +280,19 @@ mod tests {
             keys.is_sorted(),
             "keep the keys of `labels` in design/components.json in alphabetical order: {keys:?}"
         );
+    }
+
+    #[test]
+    fn built_in_locale_presets_resolve_bcp47_tags_and_direction() {
+        assert_eq!(LabelLocale::from_tag("ko-KR"), LabelLocale::Ko);
+        assert_eq!(LabelLocale::from_tag("zh-CN"), LabelLocale::ZhHans);
+        assert_eq!(LabelLocale::from_tag("zh-TW"), LabelLocale::En);
+        assert_eq!(LabelLocale::from_tag("ar-SA"), LabelLocale::Ar);
+        assert_eq!(LabelLocale::from_tag("unknown"), LabelLocale::En);
+        assert_eq!(LabelLocale::Ar.direction(), LocaleDirection::Rtl);
+        assert_eq!(LabelLocale::Ko.direction(), LocaleDirection::Ltr);
+        assert_eq!(Labels::for_locale("en"), Labels::default());
+        assert_eq!(Labels::for_locale("ko-KR").close.as_ref(), "닫기");
+        assert_eq!(Labels::for_locale("ar-SA").close.as_ref(), "إغلاق");
     }
 }

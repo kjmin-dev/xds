@@ -26,6 +26,7 @@ import {
   emitTypeScript,
 } from "./emit.ts";
 import { loadIcons } from "./icons.ts";
+import { loadLocales } from "./locales.ts";
 import { loadModel, type Model, TokenError } from "./model.ts";
 import { readContract, themeContract } from "./theme-contract.ts";
 import { checkVariants } from "./variants.ts";
@@ -49,6 +50,9 @@ const EMITTERS: Record<string, (model: Model, path: string) => string> = {
 async function main(): Promise<number> {
   const model = await loadModel(join(root, "design/tokens"));
   model.icons = await loadIcons(join(root, "design/icons"));
+  if (existsSync(join(root, "design/locales.json"))) {
+    model.locales = await loadLocales(root);
+  }
 
   const failures = checkContrast(model);
   if (failures.length > 0) {

@@ -6,8 +6,24 @@
 export { Accordion, type AccordionItem, type AccordionProps } from "./Accordion.tsx";
 export { Avatar, type AvatarSize } from "./Avatar.tsx";
 export { AvatarStack, type AvatarStackPerson, type AvatarStackProps } from "./AvatarStack.tsx";
-export { Badge, type BadgeTone } from "./Badge.tsx";
-export { Banner, type BannerTone } from "./Banner.tsx";
+export {
+  Badge,
+  type BadgeAppearanceSpec,
+  type BadgeTone,
+  type BadgeToneStyle,
+  type CustomBadgeTone,
+  defineBadgeTone,
+  isCustomBadgeTone,
+} from "./Badge.tsx";
+export {
+  Banner,
+  type BannerAppearanceSpec,
+  type BannerTone,
+  type BannerToneStyle,
+  type CustomBannerTone,
+  defineBannerTone,
+  isCustomBannerTone,
+} from "./Banner.tsx";
 export {
   BottomSheet,
   type BottomSheetProps,
@@ -99,7 +115,18 @@ export { ToastQueue, type ToastQueueProps } from "./ToastQueue.tsx";
 export { ToggleGroup, type ToggleGroupOption, type ToggleGroupProps } from "./ToggleGroup.tsx";
 export { TopBar, type TopBarProps } from "./TopBar.tsx";
 export { type ComponentDefaults, Defaults } from "./defaults.ts";
-export { type ComponentLabels, Labels } from "./labels.ts";
+export {
+  type ComponentLabels,
+  directionForLocale,
+  LABEL_LOCALES,
+  type LabelLocale,
+  LABELS_BY_LOCALE,
+  Labels,
+  LOCALE_DIRECTION,
+  type LocaleDirection,
+  labelsForLocale,
+  resolveLabelLocale,
+} from "./labels.ts";
 export {
   AcmeTheme,
   type Colors,

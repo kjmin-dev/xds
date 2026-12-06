@@ -11,8 +11,30 @@
 export { default as Accordion, type AccordionItem, type AccordionProps } from "./Accordion.svelte";
 export { default as Avatar, type AvatarProps, type AvatarSize } from "./Avatar.svelte";
 export { default as AvatarStack, type AvatarStackProps } from "./AvatarStack.svelte";
-export { default as Badge, type BadgeProps, type BadgeTone } from "./Badge.svelte";
-export { default as Banner, type BannerProps, type BannerTone } from "./Banner.svelte";
+export {
+  default as Badge,
+  type BadgeAppearanceSpec,
+  type BadgeBorderWidthRef,
+  type BadgeColorRef,
+  type BadgeProps,
+  type BadgeTone,
+  type BadgeToneStyle,
+  type CustomBadgeTone,
+  defineBadgeTone,
+  isCustomBadgeTone,
+} from "./Badge.svelte";
+export {
+  default as Banner,
+  type BannerAppearanceSpec,
+  type BannerBorderWidthRef,
+  type BannerColorRef,
+  type BannerProps,
+  type BannerTone,
+  type BannerToneStyle,
+  type CustomBannerTone,
+  defineBannerTone,
+  isCustomBannerTone,
+} from "./Banner.svelte";
 export {
   type BreadcrumbItem,
   type BreadcrumbProps,
@@ -65,7 +87,19 @@ export { default as HoverCard, type HoverCardProps } from "./HoverCard.svelte";
 export { default as Icon, type IconProps } from "./Icon.svelte";
 export { default as IconButton, type IconButtonProps } from "./IconButton.svelte";
 export { default as Kbd, type KbdProps } from "./Kbd.svelte";
-export { type ComponentLabels, default as Labels, type LabelsProps } from "./Labels.svelte";
+export {
+  type ComponentLabels,
+  default as Labels,
+  directionForLocale,
+  LABEL_LOCALES,
+  type LabelLocale,
+  LABELS_BY_LOCALE,
+  type LabelsProps,
+  LOCALE_DIRECTION,
+  type LocaleDirection,
+  labelsForLocale,
+  resolveLabelLocale,
+} from "./Labels.svelte";
 export { default as Link, type LinkProps } from "./Link.svelte";
 export { default as ListRow, type ListRowProps } from "./ListRow.svelte";
 export { default as MediaCard, type MediaCardProps } from "./MediaCard.svelte";

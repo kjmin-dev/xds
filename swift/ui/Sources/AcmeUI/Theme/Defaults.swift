@@ -23,16 +23,78 @@ public struct AvatarStackDefaults: Sendable, Equatable {
 /// The defaults of an `AcmeBadge`.
 public struct BadgeDefaults: Sendable, Equatable {
     public var tone: BadgeTone?
+    internal var customTone: CustomBadgeTone?
+
+    public func resolvedTone() -> BadgeToneStyle? {
+        if let customTone { return .custom(customTone) }
+        return tone.map(BadgeToneStyle.builtIn)
+    }
+
     public init(tone: BadgeTone? = nil) {
         self.tone = tone
+        self.customTone = nil
+    }
+
+    public init(tone: CustomBadgeTone) {
+        self.tone = nil
+        self.customTone = tone
+    }
+
+    public init(tone: BadgeToneStyle) {
+        switch tone {
+        case .builtIn(let builtIn):
+            self.tone = builtIn
+            self.customTone = nil
+        case .custom(let custom):
+            self.tone = nil
+            self.customTone = custom
+        }
+    }
+
+    internal func merging(_ inner: BadgeDefaults) -> BadgeDefaults {
+        if let custom = inner.customTone { return BadgeDefaults(tone: custom) }
+        if let builtIn = inner.tone { return BadgeDefaults(tone: builtIn) }
+        if let outerCustom = customTone { return BadgeDefaults(tone: outerCustom) }
+        return BadgeDefaults(tone: tone)
     }
 }
 
 /// The defaults of an `AcmeBanner`.
 public struct BannerDefaults: Sendable, Equatable {
     public var tone: BannerTone?
+    internal var customTone: CustomBannerTone?
+
+    public func resolvedTone() -> BannerToneStyle? {
+        if let customTone { return .custom(customTone) }
+        return tone.map(BannerToneStyle.builtIn)
+    }
+
     public init(tone: BannerTone? = nil) {
         self.tone = tone
+        self.customTone = nil
+    }
+
+    public init(tone: CustomBannerTone) {
+        self.tone = nil
+        self.customTone = tone
+    }
+
+    public init(tone: BannerToneStyle) {
+        switch tone {
+        case .builtIn(let builtIn):
+            self.tone = builtIn
+            self.customTone = nil
+        case .custom(let custom):
+            self.tone = nil
+            self.customTone = custom
+        }
+    }
+
+    internal func merging(_ inner: BannerDefaults) -> BannerDefaults {
+        if let custom = inner.customTone { return BannerDefaults(tone: custom) }
+        if let builtIn = inner.tone { return BannerDefaults(tone: builtIn) }
+        if let outerCustom = customTone { return BannerDefaults(tone: outerCustom) }
+        return BannerDefaults(tone: tone)
     }
 }
 
@@ -282,8 +344,8 @@ public struct ComponentDefaults: Sendable, Equatable {
         ComponentDefaults(
             avatar: AvatarDefaults(size: inner.avatar.size ?? avatar.size),
             avatarStack: AvatarStackDefaults(size: inner.avatarStack.size ?? avatarStack.size),
-            badge: BadgeDefaults(tone: inner.badge.tone ?? badge.tone),
-            banner: BannerDefaults(tone: inner.banner.tone ?? banner.tone),
+            badge: badge.merging(inner.badge),
+            banner: banner.merging(inner.banner),
             button: button.merging(inner.button),
             icon: IconDefaults(size: inner.icon.size ?? icon.size),
             iconButton: iconButton.merging(inner.iconButton),

@@ -9,7 +9,16 @@
   import type { Snippet } from "svelte";
   import type { RootProps } from "./root.ts";
 
-  export type { BannerTone } from "@acme/ui-core";
+  export {
+    type BannerAppearanceSpec,
+    type BannerBorderWidthRef,
+    type BannerColorRef,
+    type BannerTone,
+    type BannerToneStyle,
+    type CustomBannerTone,
+    defineBannerTone,
+    isCustomBannerTone,
+  } from "@acme/ui-core";
 
   export type BannerProps = BannerBaseProps &
     RootProps & {
@@ -30,7 +39,10 @@
     bannerClass,
     bannerIconClass,
     bannerIconPath,
+    bannerIconStyleString,
     bannerRole,
+    bannerStyleString,
+    bannerToneAttributes,
     classes,
     rootAttributes,
     rootPart,
@@ -58,12 +70,18 @@
 </script>
 
 <div
+  {...bannerToneAttributes(tone)}
   {...rootAttributes(rest)}
   role={bannerRole(tone)}
   class={classes(rootPart("Banner"), bannerClass(tone), className)}
-  {style}
+  style={bannerStyleString(tone, style)}
 >
-  <svg viewBox="0 0 24 24" aria-hidden="true" class={bannerIconClass(tone)}>
+  <svg
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+    class={bannerIconClass(tone)}
+    style={bannerIconStyleString(tone)}
+  >
     <path fill="currentColor" d={bannerIconPath(tone)} />
   </svg>
   <div class={BANNER_PARTS.body}>

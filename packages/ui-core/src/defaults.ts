@@ -1,6 +1,6 @@
 import type { AvatarSize } from "./avatar.ts";
-import type { BadgeTone } from "./badge.ts";
-import type { BannerTone } from "./banner.ts";
+import type { BadgeToneStyle } from "./badge.ts";
+import type { BannerToneStyle } from "./banner.ts";
 import type { ButtonVariantStyle, ControlSize } from "./button.ts";
 import type { IconSize } from "./icon.ts";
 import type { MediaCardLayout } from "./media-card.ts";
@@ -43,8 +43,8 @@ export const DEFAULT_OPTIONS = {
 export type ComponentDefaults = {
   Avatar?: { size?: AvatarSize };
   AvatarStack?: { size?: AvatarSize };
-  Badge?: { tone?: BadgeTone };
-  Banner?: { tone?: BannerTone };
+  Badge?: { tone?: BadgeToneStyle };
+  Banner?: { tone?: BannerToneStyle };
   Button?: { variant?: ButtonVariantStyle; size?: ControlSize };
   Icon?: { size?: IconSize };
   IconButton?: { variant?: ButtonVariantStyle; size?: ControlSize };

@@ -158,4 +158,91 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    'Badge and Banner render custom tones directly and via Defaults',
+    (tester) async {
+      const beta = CustomBadgeTone(
+        name: 'beta',
+        base: BadgeTone.accent,
+        appearance: BadgeAppearanceSpec(
+          background: ButtonColorRef.custom(
+            name: 'beta.background',
+            light: Color(0xFFEEF2FF),
+            dark: Color(0xFF312E81),
+          ),
+          foreground: ButtonColorRef.custom(
+            name: 'beta.text',
+            light: Color(0xFF3730A3),
+            dark: Color(0xFFE0E7FF),
+          ),
+        ),
+      );
+      const announcement = CustomBannerTone(
+        name: 'announcement',
+        base: BannerTone.warning,
+        appearance: BannerAppearanceSpec(
+          background: ButtonColorRef.custom(
+            name: 'announce.background',
+            light: Color(0xFFEFF6FF),
+            dark: Color(0xFF172554),
+          ),
+          foreground: ButtonColorRef.custom(
+            name: 'announce.text',
+            light: Color(0xFF1E3A8A),
+            dark: Color(0xFFDBEAFE),
+          ),
+          accent: ButtonColorRef.custom(
+            name: 'announce.accent',
+            light: Color(0xFF1D4ED8),
+            dark: Color(0xFF93C5FD),
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: AcmeTheme(
+            brightness: Brightness.light,
+            child: const Defaults(
+              value: ComponentDefaults(
+                badge: BadgeDefaults(tone: beta),
+                banner: BannerDefaults(tone: announcement),
+              ),
+              child: Column(
+                children: [
+                  Badge(label: 'Preview'),
+                  Banner(message: 'Release update'),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      final badgeBox = tester.widget<Container>(
+        find
+            .descendant(
+              of: find.byType(Badge),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      expect(
+        (badgeBox.decoration! as BoxDecoration).color,
+        const Color(0xFFEEF2FF),
+      );
+      final bannerBox = tester.widget<Container>(
+        find
+            .descendant(
+              of: find.byType(Banner),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      expect(
+        (bannerBox.decoration! as BoxDecoration).color,
+        const Color(0xFFEFF6FF),
+      );
+    },
+  );
 }

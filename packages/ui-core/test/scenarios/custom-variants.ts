@@ -1,5 +1,32 @@
+import { defineBadgeTone } from "../../src/badge.ts";
+import { defineBannerTone } from "../../src/banner.ts";
 import { defineButtonVariant } from "../../src/button.ts";
 import { builder, type Screen } from "../../src/preview/model.ts";
+
+export const TEST_BETA_BADGE = defineBadgeTone({
+  name: "beta",
+  base: "accent",
+  description: "Preview feature badge.",
+  appearance: {
+    background: { custom: "beta-background", light: "#eef2ff", dark: "#312e81" },
+    foreground: { custom: "beta-text", light: "#3730a3", dark: "#e0e7ff" },
+    borderColor: { custom: "beta-border", light: "#4f46e5", dark: "#818cf8" },
+    borderWidth: "thin",
+  },
+});
+
+export const TEST_ANNOUNCEMENT_BANNER = defineBannerTone({
+  name: "announcement",
+  base: "warning",
+  description: "Release announcement banner.",
+  appearance: {
+    background: { custom: "announce-background", light: "#eff6ff", dark: "#172554" },
+    foreground: { custom: "announce-text", light: "#1e3a8a", dark: "#dbeafe" },
+    accent: { custom: "announce-accent", light: "#1d4ed8", dark: "#93c5fd" },
+    borderColor: "none",
+    borderWidth: "none",
+  },
+});
 
 export const TEST_PROMOTION = defineButtonVariant({
   name: "promotion",
@@ -169,6 +196,18 @@ export function customVariants(): Screen {
         },
         "Banner body",
       ),
+    ),
+    ui.Badge({ tone: TEST_BETA_BADGE }, "Beta badge"),
+    ui.Banner({ tone: TEST_ANNOUNCEMENT_BANNER }, "Announcement body"),
+    ui.Defaults(
+      {
+        value: {
+          Badge: { tone: TEST_BETA_BADGE },
+          Banner: { tone: TEST_ANNOUNCEMENT_BANNER },
+        },
+      },
+      ui.Badge({}, "Default beta badge"),
+      ui.Banner({}, "Default announcement body"),
     ),
   ]);
 }

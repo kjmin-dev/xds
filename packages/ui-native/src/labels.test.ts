@@ -2,7 +2,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { DEFAULT_LABELS, mergeLabels } from "./labels.ts";
+import {
+  DEFAULT_LABELS,
+  directionForLocale,
+  LABEL_LOCALES,
+  LABELS_BY_LOCALE,
+  labelsForLocale,
+  mergeLabels,
+  resolveLabelLocale,
+} from "./labels.ts";
 
 type Contract = { labels: Record<string, { default: string } | string> };
 
@@ -35,4 +43,15 @@ test("an inner provider replaces only the labels it names", () => {
   const outer = mergeLabels(DEFAULT_LABELS, { close: "닫기", back: "뒤로" });
   const inner = mergeLabels(outer, { back: "이전", clear: undefined });
   assert.deepEqual(inner, { ...DEFAULT_LABELS, close: "닫기", back: "이전" });
+});
+
+test("locale presets resolve BCP-47 tags and writing direction", () => {
+  assert.deepEqual([...LABEL_LOCALES], ["ar", "de", "en", "es", "fr", "ja", "ko", "zh-Hans"]);
+  assert.equal(resolveLabelLocale("ko-KR"), "ko");
+  assert.equal(resolveLabelLocale("zh-CN"), "zh-Hans");
+  assert.equal(resolveLabelLocale("zh-TW"), "en");
+  assert.equal(resolveLabelLocale("ar-SA"), "ar");
+  assert.equal(directionForLocale("ar"), "rtl");
+  assert.equal(directionForLocale("ko"), "ltr");
+  assert.equal(labelsForLocale("ko-KR").close, LABELS_BY_LOCALE.ko.close);
 });

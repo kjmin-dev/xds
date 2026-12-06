@@ -4,6 +4,8 @@
 
 package acme.ui
 
+import acme.tokens.LabelLocale
+import acme.tokens.LabelPreset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -49,7 +51,52 @@ class ComponentLabels(
     val start: String? = null,
     val stepCompleted: String? = null,
     // keep-sorted end
-)
+) {
+    companion object {
+        /** Builds [ComponentLabels] from a generated [LabelPreset]. */
+        fun fromPreset(preset: LabelPreset) = ComponentLabels(
+            // keep-sorted start
+            back = preset.back,
+            breadcrumb = preset.breadcrumb,
+            browseFiles = preset.browseFiles,
+            clear = preset.clear,
+            close = preset.close,
+            collapse = preset.collapse,
+            colorArea = preset.colorArea,
+            decrement = preset.decrement,
+            dismiss = preset.dismiss,
+            done = preset.done,
+            dropFiles = preset.dropFiles,
+            end = preset.end,
+            expand = preset.expand,
+            hexColor = preset.hexColor,
+            hue = preset.hue,
+            increment = preset.increment,
+            nextMonth = preset.nextMonth,
+            nextPage = preset.nextPage,
+            nextSlide = preset.nextSlide,
+            noMatches = preset.noMatches,
+            pagination = preset.pagination,
+            pinDigit = preset.pinDigit,
+            previousMonth = preset.previousMonth,
+            previousPage = preset.previousPage,
+            previousSlide = preset.previousSlide,
+            removeItem = preset.removeItem,
+            resizePane = preset.resizePane,
+            sortedAscending = preset.sortedAscending,
+            sortedDescending = preset.sortedDescending,
+            start = preset.start,
+            stepCompleted = preset.stepCompleted,
+            // keep-sorted end
+        )
+
+        /** Returns the built-in component labels for [locale]. */
+        fun forLocale(locale: LabelLocale): ComponentLabels = fromPreset(locale.preset)
+
+        /** Resolves a BCP-47 locale tag (such as `"ko-KR"` or `"zh-CN"`) to built-in labels. */
+        fun forLocale(tag: String): ComponentLabels = forLocale(LabelLocale.fromTag(tag))
+    }
+}
 
 /**
  * The labels in effect, every one of them given. `labels` in design/components.json lists the
@@ -129,6 +176,42 @@ internal class ResolvedLabels(
     )
 
     companion object {
+        internal fun fromPreset(preset: LabelPreset) = ResolvedLabels(
+            // keep-sorted start
+            back = preset.back,
+            breadcrumb = preset.breadcrumb,
+            browseFiles = preset.browseFiles,
+            clear = preset.clear,
+            close = preset.close,
+            collapse = preset.collapse,
+            colorArea = preset.colorArea,
+            decrement = preset.decrement,
+            dismiss = preset.dismiss,
+            done = preset.done,
+            dropFiles = preset.dropFiles,
+            end = preset.end,
+            expand = preset.expand,
+            hexColor = preset.hexColor,
+            hue = preset.hue,
+            increment = preset.increment,
+            nextMonth = preset.nextMonth,
+            nextPage = preset.nextPage,
+            nextSlide = preset.nextSlide,
+            noMatches = preset.noMatches,
+            pagination = preset.pagination,
+            pinDigit = preset.pinDigit,
+            previousMonth = preset.previousMonth,
+            previousPage = preset.previousPage,
+            previousSlide = preset.previousSlide,
+            removeItem = preset.removeItem,
+            resizePane = preset.resizePane,
+            sortedAscending = preset.sortedAscending,
+            sortedDescending = preset.sortedDescending,
+            start = preset.start,
+            stepCompleted = preset.stepCompleted,
+            // keep-sorted end
+        )
+
         val English = ResolvedLabels(
             // keep-sorted start
             back = "Back",
@@ -180,6 +263,33 @@ fun Labels(value: ComponentLabels, content: @Composable () -> Unit) {
     val outer = LocalLabels.current
     val merged = remember(outer, value) { outer.with(value) }
     CompositionLocalProvider(LocalLabels provides merged, content = content)
+}
+
+/**
+ * Gives the components inside it the built-in labels for [locale], with any fields in [value]
+ * overriding the preset.
+ */
+@Composable
+fun Labels(
+    locale: LabelLocale,
+    value: ComponentLabels = ComponentLabels(),
+    content: @Composable () -> Unit,
+) {
+    val merged = remember(locale, value) { ResolvedLabels.fromPreset(locale.preset).with(value) }
+    CompositionLocalProvider(LocalLabels provides merged, content = content)
+}
+
+/**
+ * Gives the components inside it the built-in labels for a BCP-47 [locale] tag (such as
+ * `"ko-KR"` or `"ar-SA"`), with any fields in [value] overriding the preset.
+ */
+@Composable
+fun Labels(
+    locale: String,
+    value: ComponentLabels = ComponentLabels(),
+    content: @Composable () -> Unit,
+) {
+    Labels(locale = LabelLocale.fromTag(locale), value = value, content = content)
 }
 
 /** Substitutes `{name}` in a `removeItem` label template with the item's label. */

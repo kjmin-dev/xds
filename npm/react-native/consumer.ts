@@ -44,6 +44,7 @@ import { type Emulator, startEmulator, takeSame } from "../../maven/emulator.ts"
 import { decodePng, describeDifference, difference, isBlank } from "../../maven/png.ts";
 import { emitTypeScript } from "../../tools/design-build/src/emit.ts";
 import { loadIcons } from "../../tools/design-build/src/icons.ts";
+import { loadLocales } from "../../tools/design-build/src/locales.ts";
 import { readContract, themeModel } from "../../tools/design-build/src/theme-contract.ts";
 import { buildPackage, NAME, nativeModuleVersions, PEERS, root } from "./build.ts";
 import { sourceImports, sourceLibrary } from "./source.ts";
@@ -778,6 +779,7 @@ const brandModel = await themeModel(
   await readContract(project),
 );
 brandModel.icons = await loadIcons(join(project, "design/icons"));
+brandModel.locales = await loadLocales(project);
 const brandTokens = emitTypeScript(brandModel);
 
 const expo = kinds.includes("expo") ? await expoConsumer(xds, project, tarball) : undefined;

@@ -131,10 +131,13 @@ An option passed to the component wins over the closest `Defaults`. A `Defaults`
 
 ```dart
 Labels(
-  value: const ComponentLabels(close: '닫기', back: '뒤로', dismiss: '닫기'),
+  locale: 'ko-KR',
+  value: const ComponentLabels(dismiss: '숨기기'),
   child: const App(),
 )
 ```
+
+Built-in presets for `ar` (`rtl`), `de`, `en`, `es`, `fr`, `ja`, `ko`, and `zh-Hans` are generated from `design/locales.json` via `LabelLocale`, `ComponentLabels.forLocale(...)` / `ComponentLabels.forFlutterLocale(...)`, and `directionForLocale(...)`.
 
 `Labels` gives the components inside it the names of their own parts in the app's language: what a screen reader says for the area outside a sheet or a dialog, a TopBar's back button, a Banner's dismiss button, a SearchField's clear button, NumberField step buttons, Steps completion labels, FileUpload browse/remove labels, Combobox tag removal, the date pickers' month buttons, Slider range and DateRangePicker ends and Done button, a Carousel's previous and next buttons, a ColorPicker's color area, hue control and hex field, the name of a Breadcrumb's trail, and a Pagination's name and steps. A sheet or a dialog takes the labels of the place it opened from. A label passed to a component wins over the closest `Labels`, and a `Labels` inside another replaces only the labels it names. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client: `back`, `breadcrumb`, `browseFiles`, `clear`, `close`, `collapse`, `colorArea`, `decrement`, `dismiss`, `done`, `dropFiles`, `end`, `expand`, `hexColor`, `hue`, `increment`, `nextMonth`, `nextPage`, `nextSlide`, `noMatches`, `pagination`, `pinDigit`, `previousMonth`, `previousPage`, `previousSlide`, `removeItem`, `resizePane`, `sortedAscending`, `sortedDescending`, `start`, and `stepCompleted`, in alphabetical order.
 

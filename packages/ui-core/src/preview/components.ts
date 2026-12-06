@@ -205,7 +205,7 @@ export type Components<N> = { [K in keyof Own<N>]: Own<N>[K] & Root } & {
   /** What the components inside take for an option the screen leaves out. */
   Defaults: { value: ComponentDefaults; children: N };
   /** The names the components inside give their own parts, in place of the English ones. */
-  Labels: { value: Partial<ComponentLabels>; children: N };
+  Labels: { locale?: string; value?: Partial<ComponentLabels>; children: N };
 };
 
 export type ComponentName = keyof Components<unknown>;

@@ -468,7 +468,7 @@ Two intentional departures from those systems:
 | Token values | Generated files are committed, and CI regenerates and diffs them | Automated |
 | Contrast | The token build verifies every foreground/background pairing in both modes | Automated |
 | Component APIs | `design/components.json` declares every component's props, flags, events, types, and platform naming rules; per-client tests (`packages/ui-core/src/api.test.ts`, `packages/ui-native/src/api.test.ts`, `ApiContractTest.kt`, `api_contract_test.dart`, `crates/acme-ui/src/api_contract.rs`, `ApiContractTests.swift`) verify each client's signatures in both directions and `xds doctor` validates the contract | Automated |
-| Visual appearance | Compare the design preview screens visually across platforms. The web apps draw one preview from shared data, and `mise run compare:previews` compares them pixel by pixel; it is not part of CI | Manual; web on demand |
+| Visual appearance | Compare the design preview screens visually across platforms. The web apps draw one preview from shared data, and `mise run compare:previews` compares all four web frameworks pixel by pixel automatically in CI | Automated (web); manual across platforms |
 
 ## Known limitations
 
@@ -479,5 +479,5 @@ Two intentional departures from those systems:
 | Mobile | Checked on the iOS simulator and Android emulator in both light and dark modes, but physical devices have not been checked | |
 | Desktop accessibility | Automated AccessKit (GPUI), Compose semantics (JVM), Chromium/Electron, and Playwright WebKit (Tauri) checks run in CI, but live listening passes with VoiceOver, NVDA, and Orca have not been completed yet | See [Desktop accessibility](#desktop-accessibility) for verified automated coverage and upstream GPUI/Compose AWT bridge limits |
 | Korean line breaking on Android | React Native does not expose a word-boundary line-break option on Android | |
-| Localization | No localization framework is included | |
+| Localization | No full app-level i18n framework is included; built-in component `Labels` presets (`en`, `ko`, `ja`, `zh-Hans`, `es`, `de`, `fr`, `ar` with LTR/RTL direction metadata) are generated from `design/locales.json` across all nine clients | Pass `locale` to `Labels` (or `Labels::for_locale` in GPUI) and override individual keys as needed |
 | More contrast | Android before 14 offers apps no contrast setting, and the JVM cannot read the desktop's | High contrast text is read on React Native; elsewhere the app passes `contrast` itself |

@@ -2,6 +2,43 @@ import type { ColorName, Theme } from "@acme/tokens";
 import type { Colors, Contrast } from "./theme.ts";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+export type BadgeTone = "neutral" | "accent" | "success" | "warning" | "danger" | "overlay";
+export type BannerTone = "info" | "success" | "warning" | "danger";
+
+export type BadgeAppearanceSpec = {
+  readonly background: ButtonColorRef;
+  readonly foreground: ButtonColorRef;
+  readonly borderColor: ButtonColorRef;
+  readonly borderWidth: ButtonBorderWidthRef;
+};
+
+export type CustomBadgeTone<Name extends string = string> = {
+  readonly kind: "xds-badge-tone";
+  readonly name: Name;
+  readonly base: BadgeTone;
+  readonly description?: string;
+  readonly appearance: BadgeAppearanceSpec;
+};
+
+export type BadgeToneStyle = BadgeTone | CustomBadgeTone;
+
+export type BannerAppearanceSpec = {
+  readonly background: ButtonColorRef;
+  readonly foreground: ButtonColorRef;
+  readonly accent: ButtonColorRef;
+  readonly borderColor: ButtonColorRef;
+  readonly borderWidth: ButtonBorderWidthRef;
+};
+
+export type CustomBannerTone<Name extends string = string> = {
+  readonly kind: "xds-banner-tone";
+  readonly name: Name;
+  readonly base: BannerTone;
+  readonly description?: string;
+  readonly appearance: BannerAppearanceSpec;
+};
+
+export type BannerToneStyle = BannerTone | CustomBannerTone;
 
 export type ButtonColorRef =
   | "transparent"
@@ -74,7 +111,193 @@ export type CustomButtonVariant<Name extends string = string> = {
 export type ButtonVariantStyle = ButtonVariant | CustomButtonVariant;
 
 const BUILT_IN_VARIANTS = new Set<string>(["primary", "secondary", "ghost", "danger"]);
+const BUILT_IN_BADGE_TONES = new Set<string>([
+  "neutral",
+  "accent",
+  "success",
+  "warning",
+  "danger",
+  "overlay",
+]);
+const BUILT_IN_BANNER_TONES = new Set<string>(["info", "success", "warning", "danger"]);
 const CUSTOM_NAME = /^[a-z][a-z0-9-]*$/;
+
+export function isCustomBadgeTone(value: unknown): value is CustomBadgeTone {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    (value as { kind?: unknown }).kind === "xds-badge-tone" &&
+    typeof (value as { name?: unknown }).name === "string" &&
+    typeof (value as { appearance?: unknown }).appearance === "object" &&
+    (value as { appearance?: unknown }).appearance !== null
+  );
+}
+
+export function defineBadgeTone<Name extends string>(
+  tone: Omit<CustomBadgeTone<Name>, "kind">,
+): CustomBadgeTone<Name> {
+  if (!CUSTOM_NAME.test(tone.name)) {
+    throw new Error(
+      `Invalid custom Badge tone name "${tone.name}": expected lowercase letters, digits, and hyphens starting with a letter`,
+    );
+  }
+  if (BUILT_IN_BADGE_TONES.has(tone.name)) {
+    throw new Error(`Custom Badge tone name "${tone.name}" collides with a built-in tone`);
+  }
+  if (!BUILT_IN_BADGE_TONES.has(tone.base)) {
+    throw new Error(`Custom Badge tone "${tone.name}" has unknown base "${String(tone.base)}"`);
+  }
+  return Object.freeze({ ...tone, kind: "xds-badge-tone" as const });
+}
+
+export function isCustomBannerTone(value: unknown): value is CustomBannerTone {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    (value as { kind?: unknown }).kind === "xds-banner-tone" &&
+    typeof (value as { name?: unknown }).name === "string" &&
+    typeof (value as { appearance?: unknown }).appearance === "object" &&
+    (value as { appearance?: unknown }).appearance !== null
+  );
+}
+
+export function defineBannerTone<Name extends string>(
+  tone: Omit<CustomBannerTone<Name>, "kind">,
+): CustomBannerTone<Name> {
+  if (!CUSTOM_NAME.test(tone.name)) {
+    throw new Error(
+      `Invalid custom Banner tone name "${tone.name}": expected lowercase letters, digits, and hyphens starting with a letter`,
+    );
+  }
+  if (BUILT_IN_BANNER_TONES.has(tone.name)) {
+    throw new Error(`Custom Banner tone name "${tone.name}" collides with a built-in tone`);
+  }
+  if (!BUILT_IN_BANNER_TONES.has(tone.base)) {
+    throw new Error(`Custom Banner tone "${tone.name}" has unknown base "${String(tone.base)}"`);
+  }
+  return Object.freeze({ ...tone, kind: "xds-banner-tone" as const });
+}
+
+export function resolveBadgeAppearance(
+  tone: BadgeToneStyle,
+  colors: Colors,
+  theme: Theme,
+  scheme: "light" | "dark",
+  contrast: Contrast,
+): { background: string; text: string; borderColor?: string; borderWidth: number } {
+  if (isCustomBadgeTone(tone)) {
+    const { appearance } = tone;
+    const borderColor = resolveColorRef(appearance.borderColor, colors, scheme, contrast);
+    const borderWidth = borderColor ? resolveBorderWidth(appearance.borderWidth, theme) : 0;
+    return {
+      background: resolveFill(appearance.background, colors, scheme, contrast),
+      text: resolveFill(appearance.foreground, colors, scheme, contrast),
+      borderColor,
+      borderWidth,
+    };
+  }
+  switch (tone) {
+    case "neutral":
+      return {
+        background: colors.badgeNeutralBackground,
+        text: colors.badgeNeutralText,
+        borderWidth: 0,
+      };
+    case "accent":
+      return {
+        background: colors.badgeAccentBackground,
+        text: colors.badgeAccentText,
+        borderWidth: 0,
+      };
+    case "success":
+      return {
+        background: colors.badgeSuccessBackground,
+        text: colors.badgeSuccessText,
+        borderWidth: 0,
+      };
+    case "warning":
+      return {
+        background: colors.badgeWarningBackground,
+        text: colors.badgeWarningText,
+        borderWidth: 0,
+      };
+    case "danger":
+      return {
+        background: colors.badgeDangerBackground,
+        text: colors.badgeDangerText,
+        borderWidth: 0,
+      };
+    case "overlay":
+      return {
+        background: colors.badgeOverlayBackground,
+        text: colors.badgeOverlayText,
+        borderWidth: 0,
+      };
+  }
+}
+
+export function resolveBannerAppearance(
+  tone: BannerToneStyle,
+  colors: Colors,
+  theme: Theme,
+  scheme: "light" | "dark",
+  contrast: Contrast,
+): {
+  base: BannerTone;
+  background: string;
+  text: string;
+  accent: string;
+  borderColor?: string;
+  borderWidth: number;
+} {
+  if (isCustomBannerTone(tone)) {
+    const { appearance } = tone;
+    const borderColor = resolveColorRef(appearance.borderColor, colors, scheme, contrast);
+    const borderWidth = borderColor ? resolveBorderWidth(appearance.borderWidth, theme) : 0;
+    return {
+      base: tone.base,
+      background: resolveFill(appearance.background, colors, scheme, contrast),
+      text: resolveFill(appearance.foreground, colors, scheme, contrast),
+      accent: resolveFill(appearance.accent, colors, scheme, contrast),
+      borderColor,
+      borderWidth,
+    };
+  }
+  switch (tone) {
+    case "info":
+      return {
+        base: "info",
+        background: colors.bannerInfoBackground,
+        text: colors.bannerText,
+        accent: colors.bannerInfoAccent,
+        borderWidth: 0,
+      };
+    case "success":
+      return {
+        base: "success",
+        background: colors.bannerSuccessBackground,
+        text: colors.bannerText,
+        accent: colors.bannerSuccessAccent,
+        borderWidth: 0,
+      };
+    case "warning":
+      return {
+        base: "warning",
+        background: colors.bannerWarningBackground,
+        text: colors.bannerText,
+        accent: colors.bannerWarningAccent,
+        borderWidth: 0,
+      };
+    case "danger":
+      return {
+        base: "danger",
+        background: colors.bannerDangerBackground,
+        text: colors.bannerText,
+        accent: colors.bannerDangerAccent,
+        borderWidth: 0,
+      };
+  }
+}
 
 export function isCustomButtonVariant(value: unknown): value is CustomButtonVariant {
   return (

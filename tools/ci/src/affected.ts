@@ -24,6 +24,7 @@ import { parseArgs } from "node:util";
 
 export const CORE_JOBS = [
   "js",
+  "web-previews",
   "rust",
   "desktop",
   "desktop-electron",
@@ -60,10 +61,10 @@ const ALL = "all";
 /** In-repo jobs that check each client of the template. */
 const TARGETS: Record<string, Need[]> = {
   // The desktop shells run the React app, and the documentation site draws its components.
-  "web-react": ["js", "desktop-electron", "desktop-tauri", "docs"],
-  "web-solid": ["js"],
-  "web-vue": ["js"],
-  "web-svelte": ["js"],
+  "web-react": ["js", "web-previews", "desktop-electron", "desktop-tauri", "docs"],
+  "web-solid": ["js", "web-previews"],
+  "web-vue": ["js", "web-previews"],
+  "web-svelte": ["js", "web-previews"],
   "desktop-electron": ["js", "desktop-electron"],
   "desktop-tauri": ["js", "desktop-tauri"],
   "desktop-gpui": ["desktop"],
@@ -115,8 +116,8 @@ export const RULES: Record<string, Need[] | typeof ALL> = {
   // The CLI job installs the binary it built with each installer.
   "install.sh": ["cli"],
   "install.ps1": ["cli"],
-  // The lockfile of every JavaScript package: verified across JS, docs, and web desktop shells.
-  "pnpm-lock.yaml": ["js", "docs", "desktop-electron", "desktop-tauri"],
+  // The lockfile of every JavaScript package: verified across JS, web previews, docs, and web desktop shells.
+  "pnpm-lock.yaml": ["js", "web-previews", "docs", "desktop-electron", "desktop-tauri"],
   // The libraries' release tooling: workspace packages of their own, which the js job checks,
   // and the scripts of their consumer checks, which import each other.
   npm: ["js", ...LIBRARIES],

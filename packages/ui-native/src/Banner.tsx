@@ -8,31 +8,30 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
+import {
+  type BannerTone,
+  type BannerToneStyle,
+  resolveBannerAppearance,
+} from "./button-variants.ts";
 import { Button } from "./Button.tsx";
 import { useDefaults } from "./defaults.ts";
 import { IconButton } from "./IconButton.tsx";
 import { useLabels } from "./labels.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
-import { type Colors, themed, useColors } from "./theme.ts";
+import { themed, useColors, useContrast, useScheme, useTheme } from "./theme.ts";
 
-export type BannerTone = "info" | "success" | "warning" | "danger";
+export {
+  type BannerAppearanceSpec,
+  type BannerTone,
+  type BannerToneStyle,
+  type CustomBannerTone,
+  defineBannerTone,
+  isCustomBannerTone,
+} from "./button-variants.ts";
 
 /** Each tone has its own mark, so the tone does not depend on color. */
 const MARK: Record<BannerTone, string> = { info: "i", success: "✓", warning: "!", danger: "×" };
-
-function look(colors: Colors, tone: BannerTone): { background: string; accent: string } {
-  switch (tone) {
-    case "info":
-      return { background: colors.bannerInfoBackground, accent: colors.bannerInfoAccent };
-    case "success":
-      return { background: colors.bannerSuccessBackground, accent: colors.bannerSuccessAccent };
-    case "warning":
-      return { background: colors.bannerWarningBackground, accent: colors.bannerWarningAccent };
-    case "danger":
-      return { background: colors.bannerDangerBackground, accent: colors.bannerDangerAccent };
-  }
-}
 
 function plainText(node: ReactNode): string {
   if (typeof node === "string" || typeof node === "number") return String(node);
@@ -54,7 +53,7 @@ export function Banner({
   children,
   style,
 }: {
-  tone?: BannerTone;
+  tone?: BannerToneStyle;
   title?: string;
   /** One thing to do about the message, as a button under it. */
   action?: { label: string; onPress: () => void };
@@ -76,8 +75,17 @@ export function Banner({
 
   const styles = useStyles();
   const colors = useColors();
-  const { background, accent } = look(colors, tone);
-  const urgent = tone === "danger" || tone === "warning";
+  const theme = useTheme();
+  const scheme = useScheme();
+  const contrast = useContrast();
+  const { base, background, text, accent, borderColor, borderWidth } = resolveBannerAppearance(
+    tone,
+    colors,
+    theme,
+    scheme,
+    contrast,
+  );
+  const urgent = base === "danger" || base === "warning";
   const announcement = [title, plainText(children).trim()].filter(Boolean).join(". ");
   useEffect(() => {
     // Android reads the live region below by itself; iOS has to be told.
@@ -89,7 +97,16 @@ export function Banner({
     <View
       {...(urgent ? { role: "alert" as const } : {})}
       aria-live={urgent ? "assertive" : "polite"}
-      style={[[styles.banner, { backgroundColor: background }], style]}
+      style={[
+        [
+          styles.banner,
+          {
+            backgroundColor: background,
+            ...(borderWidth > 0 && borderColor ? { borderColor, borderWidth } : {}),
+          },
+        ],
+        style,
+      ]}
     >
       <View
         aria-hidden
@@ -102,16 +119,16 @@ export function Banner({
           importantForAccessibility="no"
           style={[styles.markText, { color: background }]}
         >
-          {MARK[tone]}
+          {MARK[base]}
         </NativeText>
       </View>
       <View style={styles.content}>
         {title && (
-          <Text variant="label" tone="inherit" style={{ color: colors.bannerText }}>
+          <Text variant="label" tone="inherit" style={{ color: text }}>
             {title}
           </Text>
         )}
-        <Text variant="detail" tone="inherit" style={{ color: colors.bannerText }}>
+        <Text variant="detail" tone="inherit" style={{ color: text }}>
           {children}
         </Text>
         {action && (

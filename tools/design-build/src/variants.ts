@@ -28,6 +28,19 @@ export const VARIANT_SCHEMA_VERSION = 1;
 export const BUILT_IN_BUTTON_VARIANTS = ["primary", "secondary", "ghost", "danger"] as const;
 export type BuiltInButtonVariant = (typeof BUILT_IN_BUTTON_VARIANTS)[number];
 
+export const BUILT_IN_BADGE_TONES = [
+  "neutral",
+  "accent",
+  "success",
+  "warning",
+  "danger",
+  "overlay",
+] as const;
+export type BuiltInBadgeTone = (typeof BUILT_IN_BADGE_TONES)[number];
+
+export const BUILT_IN_BANNER_TONES = ["info", "success", "warning", "danger"] as const;
+export type BuiltInBannerTone = (typeof BUILT_IN_BANNER_TONES)[number];
+
 export const KNOWN_CLIENTS = [
   "web-react",
   "web-solid",
@@ -153,12 +166,57 @@ export type ResolvedButtonVariant = {
   referencedTokens: string[];
 };
 
+export type ResolvedBadgeAppearance = {
+  background: ColorRef;
+  foreground: ColorRef;
+  borderColor: ColorRef;
+  borderWidth: BorderWidthRef;
+};
+
+export type ResolvedBadgeTone = {
+  name: string;
+  description?: string;
+  extends: string;
+  base: BuiltInBadgeTone;
+  chain: string[];
+  appliesTo: ["Badge"];
+  clients: ClientId[];
+  appearance: ResolvedBadgeAppearance;
+  contrastSurfaces: string[];
+  checkBorder: boolean;
+  referencedTokens: string[];
+};
+
+export type ResolvedBannerAppearance = {
+  background: ColorRef;
+  foreground: ColorRef;
+  accent: ColorRef;
+  borderColor: ColorRef;
+  borderWidth: BorderWidthRef;
+};
+
+export type ResolvedBannerTone = {
+  name: string;
+  description?: string;
+  extends: string;
+  base: BuiltInBannerTone;
+  chain: string[];
+  appliesTo: ["Banner"];
+  clients: ClientId[];
+  appearance: ResolvedBannerAppearance;
+  contrastSurfaces: string[];
+  checkBorder: boolean;
+  referencedTokens: string[];
+};
+
 export type ResolvedVariantManifest = {
   schemaVersion: 1;
   contractVersion: string;
   extensionId?: string;
   customTokens: ResolvedCustomToken[];
   buttonVariants: ResolvedButtonVariant[];
+  badgeTones: ResolvedBadgeTone[];
+  bannerTones: ResolvedBannerTone[];
   warnings: string[];
 };
 
@@ -167,19 +225,47 @@ export type VariantCheckResult = {
   schemaVersion: number;
   extensionId?: string;
   ok: boolean;
-  variants: Array<{
-    component: "Button";
-    appliesTo: ["Button", "IconButton"];
-    name: string;
-    description?: string;
-    extends: string;
-    base: BuiltInButtonVariant;
-    chain: string[];
-    clients: ClientId[];
-    tokens: string[];
-    contrastSurfaces: string[];
-    hasSelectedState: boolean;
-  }>;
+  variants: Array<
+    | {
+        component: "Button";
+        appliesTo: ["Button", "IconButton"];
+        name: string;
+        description?: string;
+        extends: string;
+        base: BuiltInButtonVariant;
+        chain: string[];
+        clients: ClientId[];
+        tokens: string[];
+        contrastSurfaces: string[];
+        hasSelectedState: boolean;
+      }
+    | {
+        component: "Badge";
+        appliesTo: ["Badge"];
+        name: string;
+        description?: string;
+        extends: string;
+        base: BuiltInBadgeTone;
+        chain: string[];
+        clients: ClientId[];
+        tokens: string[];
+        contrastSurfaces: string[];
+        hasSelectedState: false;
+      }
+    | {
+        component: "Banner";
+        appliesTo: ["Banner"];
+        name: string;
+        description?: string;
+        extends: string;
+        base: BuiltInBannerTone;
+        chain: string[];
+        clients: ClientId[];
+        tokens: string[];
+        contrastSurfaces: string[];
+        hasSelectedState: false;
+      }
+  >;
   customTokens: Array<{
     path: string;
     aliasOf?: string;
@@ -193,8 +279,7 @@ const SLUG = /^[a-z][a-z0-9-]*$/;
 const CUSTOM_COLOR_PATH = /^color\.[a-z0-9-]+(?:\.[a-z0-9-]+)*$/;
 const ALIAS = /^\{([^{}]+)\}$/;
 
-const RESERVED_VARIANT_NAMES = new Set<string>([
-  ...BUILT_IN_BUTTON_VARIANTS,
+const RESERVED_COMMON_NAMES = new Set<string>([
   "default",
   "none",
   "custom",
@@ -229,6 +314,21 @@ const RESERVED_VARIANT_NAMES = new Set<string>([
   "false",
   "null",
   "nil",
+]);
+
+const RESERVED_VARIANT_NAMES = new Set<string>([
+  ...BUILT_IN_BUTTON_VARIANTS,
+  ...RESERVED_COMMON_NAMES,
+]);
+
+const RESERVED_BADGE_TONE_NAMES = new Set<string>([
+  ...BUILT_IN_BADGE_TONES,
+  ...RESERVED_COMMON_NAMES,
+]);
+
+const RESERVED_BANNER_TONE_NAMES = new Set<string>([
+  ...BUILT_IN_BANNER_TONES,
+  ...RESERVED_COMMON_NAMES,
 ]);
 
 function fail(message: string): never {
@@ -276,6 +376,78 @@ function tokenRef(path: string): ColorRef {
 function rgbaEqual(a: Rgba, b: Rgba): boolean {
   return a.r === b.r && a.g === b.g && a.b === b.b && a.a === b.a;
 }
+
+/** Exact built-in Badge appearances matching all nine client implementations. */
+export const BUILT_IN_BADGE_APPEARANCES: Record<BuiltInBadgeTone, ResolvedBadgeAppearance> = {
+  neutral: {
+    background: tokenRef("badge.neutral.background"),
+    foreground: tokenRef("badge.neutral.text"),
+    borderColor: { kind: "none" },
+    borderWidth: "none",
+  },
+  accent: {
+    background: tokenRef("badge.accent.background"),
+    foreground: tokenRef("badge.accent.text"),
+    borderColor: { kind: "none" },
+    borderWidth: "none",
+  },
+  success: {
+    background: tokenRef("badge.success.background"),
+    foreground: tokenRef("badge.success.text"),
+    borderColor: { kind: "none" },
+    borderWidth: "none",
+  },
+  warning: {
+    background: tokenRef("badge.warning.background"),
+    foreground: tokenRef("badge.warning.text"),
+    borderColor: { kind: "none" },
+    borderWidth: "none",
+  },
+  danger: {
+    background: tokenRef("badge.danger.background"),
+    foreground: tokenRef("badge.danger.text"),
+    borderColor: { kind: "none" },
+    borderWidth: "none",
+  },
+  overlay: {
+    background: tokenRef("badge.overlay.background"),
+    foreground: tokenRef("badge.overlay.text"),
+    borderColor: { kind: "none" },
+    borderWidth: "none",
+  },
+};
+
+/** Exact built-in Banner appearances matching all nine client implementations. */
+export const BUILT_IN_BANNER_APPEARANCES: Record<BuiltInBannerTone, ResolvedBannerAppearance> = {
+  info: {
+    background: tokenRef("banner.info.background"),
+    foreground: tokenRef("banner.text"),
+    accent: tokenRef("banner.info.accent"),
+    borderColor: { kind: "none" },
+    borderWidth: "none",
+  },
+  success: {
+    background: tokenRef("banner.success.background"),
+    foreground: tokenRef("banner.text"),
+    accent: tokenRef("banner.success.accent"),
+    borderColor: { kind: "none" },
+    borderWidth: "none",
+  },
+  warning: {
+    background: tokenRef("banner.warning.background"),
+    foreground: tokenRef("banner.text"),
+    accent: tokenRef("banner.warning.accent"),
+    borderColor: { kind: "none" },
+    borderWidth: "none",
+  },
+  danger: {
+    background: tokenRef("banner.danger.background"),
+    foreground: tokenRef("banner.text"),
+    accent: tokenRef("banner.danger.accent"),
+    borderColor: { kind: "none" },
+    borderWidth: "none",
+  },
+};
 
 /** Exact built-in Button appearances matching all nine client implementations. */
 export const BUILT_IN_BUTTON_APPEARANCES: Record<BuiltInButtonVariant, ResolvedButtonAppearance> = {
@@ -888,9 +1060,9 @@ export function resolveVariantManifest(
 
   const components = asObject(root.components, "variants.components");
   for (const compName of Object.keys(components)) {
-    if (compName !== "Button") {
+    if (compName !== "Button" && compName !== "Badge" && compName !== "Banner") {
       fail(
-        `variants.components.${compName}: component "${compName}" does not support visual variant extensions in schemaVersion ${VARIANT_SCHEMA_VERSION}. Supported components: Button (applies to Button and IconButton).`,
+        `variants.components.${compName}: component "${compName}" does not support visual variant extensions in schemaVersion ${VARIANT_SCHEMA_VERSION}. Supported components: Button (applies to Button and IconButton), Badge, Banner.`,
       );
     }
   }
@@ -1351,6 +1523,320 @@ export function resolveVariantManifest(
 
   const buttonVariants = Object.keys(rawVariants).map((name) => resolveOne(name, []));
 
+  // ---- Badge tones ----
+  const badgeGroup =
+    components.Badge !== undefined ? asObject(components.Badge, "variants.components.Badge") : {};
+  checkAllowedKeys(badgeGroup, ["tones"], "variants.components.Badge");
+  const rawBadgeTones =
+    badgeGroup.tones !== undefined
+      ? asObject(badgeGroup.tones, "variants.components.Badge.tones")
+      : {};
+
+  for (const name of Object.keys(rawBadgeTones)) {
+    if (!SLUG.test(name)) {
+      fail(`variants.components.Badge.tones.${name}: tone name must match /^[a-z][a-z0-9-]*$/`);
+    }
+    if (RESERVED_BADGE_TONE_NAMES.has(name)) {
+      fail(
+        `variants.components.Badge.tones.${name}: collides with built-in or reserved name "${name}"`,
+      );
+    }
+  }
+
+  const resolvedBadgeMap = new Map<string, ResolvedBadgeTone>();
+  function resolveBadge(name: string, trail: string[]): ResolvedBadgeTone {
+    const existing = resolvedBadgeMap.get(name);
+    if (existing) return existing;
+    if (trail.includes(name)) {
+      fail(
+        `variants.components.Badge.tones.${name}: inheritance cycle detected (${[...trail, name].join(" -> ")})`,
+      );
+    }
+
+    const label = `variants.components.Badge.tones.${name}`;
+    const entry = asObject(rawBadgeTones[name], label);
+    checkAllowedKeys(entry, ["description", "extends", "clients", "appearance", "contrast"], label);
+    if (entry.description !== undefined && typeof entry.description !== "string") {
+      fail(`${label}.description must be a string`);
+    }
+    if (typeof entry.extends !== "string" || !entry.extends) {
+      fail(
+        `${label}.extends must name a built-in Badge tone (${BUILT_IN_BADGE_TONES.join(", ")}) or another Badge tone in this manifest`,
+      );
+    }
+
+    let parentAppearance: ResolvedBadgeAppearance;
+    let base: BuiltInBadgeTone;
+    let chain: string[];
+    if ((BUILT_IN_BADGE_TONES as readonly string[]).includes(entry.extends)) {
+      base = entry.extends as BuiltInBadgeTone;
+      parentAppearance = BUILT_IN_BADGE_APPEARANCES[base];
+      chain = [base];
+    } else if (Object.hasOwn(rawBadgeTones, entry.extends)) {
+      const parent = resolveBadge(entry.extends, [...trail, name]);
+      base = parent.base;
+      parentAppearance = parent.appearance;
+      chain = [entry.extends, ...parent.chain];
+    } else {
+      fail(
+        `${label}.extends references unknown Badge tone "${entry.extends}" (expected one of ${BUILT_IN_BADGE_TONES.join(", ")} or a tone in this manifest)`,
+      );
+    }
+
+    const clients = parseClients(entry.clients, `${label}.clients`);
+    const rawApp =
+      entry.appearance !== undefined ? asObject(entry.appearance, `${label}.appearance`) : {};
+    checkAllowedKeys(
+      rawApp,
+      ["background", "foreground", "borderColor", "borderWidth"],
+      `${label}.appearance`,
+    );
+
+    const referenced = new Set<string>();
+    const background = Object.hasOwn(rawApp, "background")
+      ? parseColorRef(
+          rawApp.background,
+          `${label}.appearance.background`,
+          { transparent: true },
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.background;
+    const foreground = Object.hasOwn(rawApp, "foreground")
+      ? parseColorRef(
+          rawApp.foreground,
+          `${label}.appearance.foreground`,
+          {},
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.foreground;
+    const borderColor = Object.hasOwn(rawApp, "borderColor")
+      ? parseColorRef(
+          rawApp.borderColor,
+          `${label}.appearance.borderColor`,
+          { none: true },
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.borderColor;
+    const borderWidth = Object.hasOwn(rawApp, "borderWidth")
+      ? parseBorderWidthRef(rawApp.borderWidth, `${label}.appearance.borderWidth`, referenced)
+      : borderColor.kind !== "none" && parentAppearance.borderWidth === "none"
+        ? "thin"
+        : borderColor.kind === "none"
+          ? "none"
+          : parentAppearance.borderWidth;
+
+    const appearance: ResolvedBadgeAppearance = {
+      background,
+      foreground,
+      borderColor,
+      borderWidth,
+    };
+    const { surfaces, checkBorder } = parseContrastSurfaces(
+      entry.contrast,
+      `${label}.contrast`,
+      contract,
+      custom.byFullPath,
+      referenced,
+    );
+    for (const ref of [background, foreground, borderColor]) {
+      const path = colorRefPath(ref);
+      if (path) referenced.add(`color.${path}`);
+    }
+
+    const resolved: ResolvedBadgeTone = {
+      name,
+      ...(typeof entry.description === "string" ? { description: entry.description } : {}),
+      extends: entry.extends,
+      base,
+      chain,
+      appliesTo: ["Badge"],
+      clients,
+      appearance,
+      contrastSurfaces: surfaces,
+      checkBorder,
+      referencedTokens: [...referenced].sort(),
+    };
+    resolvedBadgeMap.set(name, resolved);
+    return resolved;
+  }
+  const badgeTones = Object.keys(rawBadgeTones).map((name) => resolveBadge(name, []));
+
+  // ---- Banner tones ----
+  const bannerGroup =
+    components.Banner !== undefined
+      ? asObject(components.Banner, "variants.components.Banner")
+      : {};
+  checkAllowedKeys(bannerGroup, ["tones"], "variants.components.Banner");
+  const rawBannerTones =
+    bannerGroup.tones !== undefined
+      ? asObject(bannerGroup.tones, "variants.components.Banner.tones")
+      : {};
+
+  for (const name of Object.keys(rawBannerTones)) {
+    if (!SLUG.test(name)) {
+      fail(`variants.components.Banner.tones.${name}: tone name must match /^[a-z][a-z0-9-]*$/`);
+    }
+    if (RESERVED_BANNER_TONE_NAMES.has(name)) {
+      fail(
+        `variants.components.Banner.tones.${name}: collides with built-in or reserved name "${name}"`,
+      );
+    }
+  }
+
+  const resolvedBannerMap = new Map<string, ResolvedBannerTone>();
+  function resolveBanner(name: string, trail: string[]): ResolvedBannerTone {
+    const existing = resolvedBannerMap.get(name);
+    if (existing) return existing;
+    if (trail.includes(name)) {
+      fail(
+        `variants.components.Banner.tones.${name}: inheritance cycle detected (${[...trail, name].join(" -> ")})`,
+      );
+    }
+
+    const label = `variants.components.Banner.tones.${name}`;
+    const entry = asObject(rawBannerTones[name], label);
+    checkAllowedKeys(entry, ["description", "extends", "clients", "appearance", "contrast"], label);
+    if (entry.description !== undefined && typeof entry.description !== "string") {
+      fail(`${label}.description must be a string`);
+    }
+    if (typeof entry.extends !== "string" || !entry.extends) {
+      fail(
+        `${label}.extends must name a built-in Banner tone (${BUILT_IN_BANNER_TONES.join(", ")}) or another Banner tone in this manifest`,
+      );
+    }
+
+    let parentAppearance: ResolvedBannerAppearance;
+    let base: BuiltInBannerTone;
+    let chain: string[];
+    if ((BUILT_IN_BANNER_TONES as readonly string[]).includes(entry.extends)) {
+      base = entry.extends as BuiltInBannerTone;
+      parentAppearance = BUILT_IN_BANNER_APPEARANCES[base];
+      chain = [base];
+    } else if (Object.hasOwn(rawBannerTones, entry.extends)) {
+      const parent = resolveBanner(entry.extends, [...trail, name]);
+      base = parent.base;
+      parentAppearance = parent.appearance;
+      chain = [entry.extends, ...parent.chain];
+    } else {
+      fail(
+        `${label}.extends references unknown Banner tone "${entry.extends}" (expected one of ${BUILT_IN_BANNER_TONES.join(", ")} or a tone in this manifest)`,
+      );
+    }
+
+    const clients = parseClients(entry.clients, `${label}.clients`);
+    const rawApp =
+      entry.appearance !== undefined ? asObject(entry.appearance, `${label}.appearance`) : {};
+    checkAllowedKeys(
+      rawApp,
+      ["background", "foreground", "accent", "borderColor", "borderWidth"],
+      `${label}.appearance`,
+    );
+
+    const referenced = new Set<string>();
+    const background = Object.hasOwn(rawApp, "background")
+      ? parseColorRef(
+          rawApp.background,
+          `${label}.appearance.background`,
+          { transparent: true },
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.background;
+    const foreground = Object.hasOwn(rawApp, "foreground")
+      ? parseColorRef(
+          rawApp.foreground,
+          `${label}.appearance.foreground`,
+          {},
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.foreground;
+    const accent = Object.hasOwn(rawApp, "accent")
+      ? parseColorRef(
+          rawApp.accent,
+          `${label}.appearance.accent`,
+          {},
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.accent;
+    const borderColor = Object.hasOwn(rawApp, "borderColor")
+      ? parseColorRef(
+          rawApp.borderColor,
+          `${label}.appearance.borderColor`,
+          { none: true },
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.borderColor;
+    const borderWidth = Object.hasOwn(rawApp, "borderWidth")
+      ? parseBorderWidthRef(rawApp.borderWidth, `${label}.appearance.borderWidth`, referenced)
+      : borderColor.kind !== "none" && parentAppearance.borderWidth === "none"
+        ? "thin"
+        : borderColor.kind === "none"
+          ? "none"
+          : parentAppearance.borderWidth;
+
+    const appearance: ResolvedBannerAppearance = {
+      background,
+      foreground,
+      accent,
+      borderColor,
+      borderWidth,
+    };
+    const { surfaces, checkBorder } = parseContrastSurfaces(
+      entry.contrast,
+      `${label}.contrast`,
+      contract,
+      custom.byFullPath,
+      referenced,
+    );
+    for (const ref of [background, foreground, accent, borderColor]) {
+      const path = colorRefPath(ref);
+      if (path) referenced.add(`color.${path}`);
+    }
+
+    const resolved: ResolvedBannerTone = {
+      name,
+      ...(typeof entry.description === "string" ? { description: entry.description } : {}),
+      extends: entry.extends,
+      base,
+      chain,
+      appliesTo: ["Banner"],
+      clients,
+      appearance,
+      contrastSurfaces: surfaces,
+      checkBorder,
+      referencedTokens: [...referenced].sort(),
+    };
+    resolvedBannerMap.set(name, resolved);
+    return resolved;
+  }
+  const bannerTones = Object.keys(rawBannerTones).map((name) => resolveBanner(name, []));
+
+  if (buttonVariants.length === 0 && badgeTones.length === 0 && bannerTones.length === 0) {
+    fail(
+      "variants.components must declare at least one Button variant, Badge tone, or Banner tone",
+    );
+  }
+
   return {
     manifest: {
       schemaVersion: VARIANT_SCHEMA_VERSION,
@@ -1358,6 +1844,8 @@ export function resolveVariantManifest(
       ...(extensionId ? { extensionId } : {}),
       customTokens: custom.tokens,
       buttonVariants,
+      badgeTones,
+      bannerTones,
       warnings,
     },
     combinedModel,
@@ -1520,6 +2008,81 @@ export function checkVariantContrast(
     }
   }
 
+  for (const tone of manifest.badgeTones) {
+    const { appearance, contrastSurfaces, checkBorder, name } = tone;
+    const run = (stateLabel: string, pairs: ContrastPair[]) => {
+      for (const failure of checkContrastPairs(combinedModel, pairs)) {
+        failures.push(`Badge.${name} (${stateLabel}): ${failure}`);
+      }
+    };
+    const fg = colorRefPath(appearance.foreground);
+    if (fg) {
+      run(
+        "rest",
+        pairsForForegroundOnBg(combinedModel, fg, appearance.background, contrastSurfaces, TEXT),
+      );
+    }
+    if (checkBorder) {
+      const border = colorRefPath(appearance.borderColor);
+      if (border) {
+        run(
+          "border",
+          pairsForForegroundOnBg(
+            combinedModel,
+            border,
+            { kind: "transparent" },
+            contrastSurfaces,
+            PART,
+          ),
+        );
+      }
+    }
+  }
+
+  for (const tone of manifest.bannerTones) {
+    const { appearance, contrastSurfaces, checkBorder, name } = tone;
+    const run = (stateLabel: string, pairs: ContrastPair[]) => {
+      for (const failure of checkContrastPairs(combinedModel, pairs)) {
+        failures.push(`Banner.${name} (${stateLabel}): ${failure}`);
+      }
+    };
+    const fg = colorRefPath(appearance.foreground);
+    if (fg) {
+      run(
+        "text",
+        pairsForForegroundOnBg(combinedModel, fg, appearance.background, contrastSurfaces, TEXT),
+      );
+    }
+    const accent = colorRefPath(appearance.accent);
+    if (accent) {
+      run(
+        "accent",
+        pairsForForegroundOnBg(
+          combinedModel,
+          accent,
+          appearance.background,
+          contrastSurfaces,
+          PART,
+        ),
+      );
+    }
+    if (checkBorder) {
+      const border = colorRefPath(appearance.borderColor);
+      if (border) {
+        run(
+          "border",
+          pairsForForegroundOnBg(
+            combinedModel,
+            border,
+            { kind: "transparent" },
+            contrastSurfaces,
+            PART,
+          ),
+        );
+      }
+    }
+  }
+
   return failures;
 }
 
@@ -1540,19 +2103,47 @@ export function checkVariants(
     schemaVersion: manifest.schemaVersion,
     ...(manifest.extensionId ? { extensionId: manifest.extensionId } : {}),
     ok: failures.length === 0,
-    variants: manifest.buttonVariants.map((variant) => ({
-      component: "Button",
-      appliesTo: variant.appliesTo,
-      name: variant.name,
-      ...(variant.description ? { description: variant.description } : {}),
-      extends: variant.extends,
-      base: variant.base,
-      chain: variant.chain,
-      clients: variant.clients,
-      tokens: variant.referencedTokens,
-      contrastSurfaces: variant.contrastSurfaces,
-      hasSelectedState: variant.appearance.states.selected !== null,
-    })),
+    variants: [
+      ...manifest.buttonVariants.map((variant) => ({
+        component: "Button" as const,
+        appliesTo: variant.appliesTo,
+        name: variant.name,
+        ...(variant.description ? { description: variant.description } : {}),
+        extends: variant.extends,
+        base: variant.base,
+        chain: variant.chain,
+        clients: variant.clients,
+        tokens: variant.referencedTokens,
+        contrastSurfaces: variant.contrastSurfaces,
+        hasSelectedState: variant.appearance.states.selected !== null,
+      })),
+      ...manifest.badgeTones.map((tone) => ({
+        component: "Badge" as const,
+        appliesTo: tone.appliesTo,
+        name: tone.name,
+        ...(tone.description ? { description: tone.description } : {}),
+        extends: tone.extends,
+        base: tone.base,
+        chain: tone.chain,
+        clients: tone.clients,
+        tokens: tone.referencedTokens,
+        contrastSurfaces: tone.contrastSurfaces,
+        hasSelectedState: false as const,
+      })),
+      ...manifest.bannerTones.map((tone) => ({
+        component: "Banner" as const,
+        appliesTo: tone.appliesTo,
+        name: tone.name,
+        ...(tone.description ? { description: tone.description } : {}),
+        extends: tone.extends,
+        base: tone.base,
+        chain: tone.chain,
+        clients: tone.clients,
+        tokens: tone.referencedTokens,
+        contrastSurfaces: tone.contrastSurfaces,
+        hasSelectedState: false as const,
+      })),
+    ],
     customTokens: manifest.customTokens.map((token) => ({
       path: `color.${token.name}`,
       ...(token.aliasOf ? { aliasOf: `color.${token.aliasOf}` } : {}),

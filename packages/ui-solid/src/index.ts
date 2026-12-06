@@ -15,8 +15,30 @@
 export { Accordion, type AccordionItem, type AccordionProps } from "./Accordion.tsx";
 export { Avatar, type AvatarProps, type AvatarSize } from "./Avatar.tsx";
 export { AvatarStack, type AvatarStackProps } from "./AvatarStack.tsx";
-export { Badge, type BadgeProps, type BadgeTone } from "./Badge.tsx";
-export { Banner, type BannerProps, type BannerTone } from "./Banner.tsx";
+export {
+  Badge,
+  type BadgeAppearanceSpec,
+  type BadgeBorderWidthRef,
+  type BadgeColorRef,
+  type BadgeProps,
+  type BadgeTone,
+  type BadgeToneStyle,
+  type CustomBadgeTone,
+  defineBadgeTone,
+  isCustomBadgeTone,
+} from "./Badge.tsx";
+export {
+  Banner,
+  type BannerAppearanceSpec,
+  type BannerBorderWidthRef,
+  type BannerColorRef,
+  type BannerProps,
+  type BannerTone,
+  type BannerToneStyle,
+  type CustomBannerTone,
+  defineBannerTone,
+  isCustomBannerTone,
+} from "./Banner.tsx";
 export { Breadcrumb, type BreadcrumbItem, type BreadcrumbProps } from "./Breadcrumb.tsx";
 export {
   Button,
@@ -57,7 +79,19 @@ export { HoverCard, type HoverCardProps } from "./HoverCard.tsx";
 export { Icon, type IconProps } from "./Icon.tsx";
 export { IconButton, type IconButtonProps } from "./IconButton.tsx";
 export { Kbd, type KbdProps } from "./Kbd.tsx";
-export { type ComponentLabels, Labels, type LabelsProps } from "./Labels.tsx";
+export {
+  type ComponentLabels,
+  directionForLocale,
+  LABEL_LOCALES,
+  type LabelLocale,
+  LABELS_BY_LOCALE,
+  Labels,
+  type LabelsProps,
+  LOCALE_DIRECTION,
+  type LocaleDirection,
+  labelsForLocale,
+  resolveLabelLocale,
+} from "./Labels.tsx";
 export { Link, type LinkProps } from "./Link.tsx";
 export { ListRow, type ListRowProps } from "./ListRow.tsx";
 export { MediaCard, type MediaCardProps } from "./MediaCard.tsx";

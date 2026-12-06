@@ -50,3 +50,19 @@ for (const mode of ["light", "dark"]) {
     );
   });
 }
+
+test("design/locales.json keeps locales and label keys in alphabetical order", async () => {
+  const data = (await json("design/locales.json")) as {
+    locales: Record<string, { labels: Record<string, string> }>;
+  };
+  const tags = Object.keys(data.locales);
+  assert.deepEqual(tags, sorted(tags), "keep design/locales.json's locales sorted by tag");
+  for (const [tag, entry] of Object.entries(data.locales)) {
+    const keys = Object.keys(entry.labels);
+    assert.deepEqual(
+      keys,
+      sorted(keys),
+      `keep design/locales.json's locales.${tag}.labels sorted by key`,
+    );
+  }
+});

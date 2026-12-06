@@ -4,8 +4,8 @@
 
 import { createContext, createElement, type ReactNode, useContext, useMemo } from "react";
 import type { AvatarSize } from "./Avatar.tsx";
-import type { BadgeTone } from "./Badge.tsx";
-import type { BannerTone } from "./Banner.tsx";
+import type { BadgeToneStyle } from "./Badge.tsx";
+import type { BannerToneStyle } from "./Banner.tsx";
 import type { ButtonVariantStyle } from "./Button.tsx";
 import type { IconSize } from "./Icon.tsx";
 import type { MediaCardProps } from "./MediaCard.tsx";
@@ -44,8 +44,8 @@ export const DEFAULT_OPTIONS = {
 export type ComponentDefaults = {
   Avatar?: { size?: AvatarSize };
   AvatarStack?: { size?: AvatarSize };
-  Badge?: { tone?: BadgeTone };
-  Banner?: { tone?: BannerTone };
+  Badge?: { tone?: BadgeToneStyle };
+  Banner?: { tone?: BannerToneStyle };
   Button?: { variant?: ButtonVariantStyle; size?: ControlSize };
   Icon?: { size?: IconSize };
   IconButton?: { variant?: ButtonVariantStyle; size?: ControlSize };

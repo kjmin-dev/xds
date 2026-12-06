@@ -20,6 +20,11 @@ export function labels(): Screen {
         ui.Banner({ onDismiss: keep, dismissLabel: "Own" }, "Own"),
       ),
     ),
+    ui.Labels({ locale: "ko-KR" }, ui.Banner({ onDismiss: keep }, "Korean preset")),
+    ui.Labels(
+      { locale: "ar-SA", value: { dismiss: "إخفاء" } },
+      ui.Banner({ onDismiss: keep }, "Arabic override"),
+    ),
     ui.Banner({ onDismiss: keep }, "Outside"),
   ]);
 }

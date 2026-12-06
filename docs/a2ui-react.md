@@ -72,9 +72,9 @@ The touch catalog is for clients with a touch screen. Its BottomSheet has no web
 - **Checks.** A field shows the message of a failing check as its error, and a Button with checks is disabled while one fails, as A2UI's own Button is.
 - **Theme.** The components take the app's theme, its mode and its `Defaults`, as everywhere else: an agent chooses a variant, never a color.
 
-### Project-defined button variants
+### Project-defined visual variants
 
-The published `xdsCatalog` (`https://xds.studiocyf.app/a2ui/v1/catalog.json`) never changes its built-in variant enum. When an app exports custom `Button` / `IconButton` variants with `xds export-variants`, create an application-owned extended catalog with `extendXdsCatalog`:
+The published `xdsCatalog` (`https://xds.studiocyf.app/a2ui/v1/catalog.json`) never changes its built-in variant or tone enums. When an app exports custom `Button` / `IconButton` / `Text` variants or `Badge` / `Banner` tones with `xds export-variants`, create an application-owned extended catalog with `extendXdsCatalog({ catalogId, extensionId, variants, badgeTones, bannerTones, textVariants })`:
 
 ```tsx
 import { MessageProcessor } from "@a2ui/web_core";

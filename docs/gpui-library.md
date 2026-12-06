@@ -201,7 +201,7 @@ set_labels(
 );
 ```
 
-Built-in presets for `ar` (`LocaleDirection::Rtl`), `de`, `en`, `es`, `fr`, `ja`, `ko`, and `zh-Hans` are generated from `design/locales.json` via `LabelLocale`, `LocaleDirection`, `Labels::from_preset(...)`, and `Labels::for_locale(...)`.
+Built-in presets for `ar` (`LocaleDirection::Rtl`), `de`, `en`, `es`, `fr`, `ja`, `ko`, and `zh-Hans` are generated from `design/locales.json` via `LabelLocale`, `LocaleDirection`, `Labels::from_preset(...)`, `Labels::for_locale(...)`, `direction_for_locale(...)`, `set_locale(...)`, and `set_locale_tag(...)` (optionally updating `set_direction`). Project-defined visual variants exported by `xds export-variants --format gpui` also include `CustomTextVariant` for `text(...)` and `TextDefaults`.
 
 `set_labels` gives the components the names of their own parts in the app's language, for the whole app as the theme and the defaults are: a Banner's dismiss button, a SearchField's clear button, NumberField step buttons, Steps completion labels, FileUpload prompts and remove buttons, Combobox tag removal, the date pickers' month buttons, Slider range and DateRangePicker ends, a Breadcrumb's trail, and a Pagination's name and steps. A label passed to a component wins. The keys and their English defaults are those of `labels` in `design/components.json`, the same on every client, in snake case here (`previous_month`, `next_month`, `browse_files`, `drop_files`, `remove_item`, `step_completed`).
 

@@ -58,6 +58,7 @@ export const JOB_BUDGET_SECONDS: Record<string, number> = {
   "A2UI extension": 240,
   Tauri: 360,
   TypeScript: 360,
+  "Web previews": 300,
   "Flutter (Android and widget goldens)": 360,
   "CLI (windows-latest)": 360,
   "React Native library": 360,

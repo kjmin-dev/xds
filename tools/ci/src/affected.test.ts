@@ -46,9 +46,16 @@ test("a change to scoped agent rules runs only the template check", () => {
 test("client and token changes run only in-repo jobs on PRs, without external library E2Es", () => {
   const coreResult = plan(["packages/ui-core/src/styles/components/button.css"], template);
   assert.deepEqual(coreResult.web, []);
-  assert.deepEqual(coreResult.jobs, ["js", "rust", "desktop-electron", "desktop-tauri", "docs"]);
+  assert.deepEqual(coreResult.jobs, [
+    "js",
+    "web-previews",
+    "rust",
+    "desktop-electron",
+    "desktop-tauri",
+    "docs",
+  ]);
 
-  assert.deepEqual(jobsFor("packages/ui-vue/src/Button.vue"), ["js", "rust"]);
+  assert.deepEqual(jobsFor("packages/ui-vue/src/Button.vue"), ["js", "web-previews", "rust"]);
   assert.deepEqual(jobsFor("kotlin/ui/src/commonMain/kotlin/acme/ui/Button.kt"), [
     "rust",
     "kotlin",
@@ -65,7 +72,7 @@ test("client and token changes run only in-repo jobs on PRs, without external li
 test("clientLibraries maps client changes to their scoped library consumer checks", () => {
   const vue = plan(["packages/ui-vue/src/Button.vue"], template, { clientLibraries: true });
   assert.deepEqual(vue.web, ["vue"]);
-  assert.deepEqual(vue.jobs, ["js", "rust", "build", "library-web"]);
+  assert.deepEqual(vue.jobs, ["js", "web-previews", "rust", "build", "library-web"]);
 
   assert.deepEqual(
     plan(["swift/ui/Sources/AcmeUI/Components/Button.swift"], template, { clientLibraries: true })

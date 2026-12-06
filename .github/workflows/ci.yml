@@ -125,6 +125,32 @@ jobs:
 
   # @endif
   # @if template
+  web-previews:
+    name: Web previews
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'web-previews')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: node pnpm
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - run: mise run compare:previews -- --out /tmp/xds-web-preview-differences
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-preview-differences
+          path: /tmp/xds-web-preview-differences
+          if-no-files-found: ignore
+          retention-days: 7
+
   # The CLI that the libraries' consumer checks scaffold with, and the npm packages they install,
   # built once for all of them.
   build:
@@ -794,6 +820,7 @@ jobs:
       - plan
       - generated
       - js
+      - web-previews
       - build
       - rust
       - desktop

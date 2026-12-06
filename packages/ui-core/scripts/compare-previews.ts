@@ -4,14 +4,28 @@
 // difference is one library drawing a component differently. Each app is compared with the
 // first, and a project with one web app has nothing to compare. Run it with
 // `mise run compare:previews`; it starts each app's dev server itself, on any free port, or
-// from the port given with `--port <port>` on, one per app.
+// from the port given with `--port <port>` on, one per app. Pass `--out <dir>` to write
+// differing PNGs to a chosen directory, and `--strict` to disable anti-aliasing tolerance.
 
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { chromium } from "playwright";
 import { createServer, type ViteDevServer } from "vite";
-import { capture, compareCaptures, THEMES, WIDTHS } from "./preview-capture.ts";
+import {
+  type Captured,
+  capture,
+  compareCaptures,
+  THEMES,
+  type Tolerance,
+  WIDTHS,
+} from "./preview-capture.ts";
+
+/**
+ * Matches the anti-aliasing tolerance in `npm/web/consumer.ts`: Chrome occasionally draws a few
+ * edge pixels 1–2 shades apart between identical pages. Anything wider or brighter fails.
+ */
+const TOLERANCE: Tolerance = { delta: 8, pixels: 32 };
 
 const APPS = [
   // @if web-react
@@ -31,7 +45,10 @@ const APPS = [
 const root = join(import.meta.dirname, "../../..");
 const portArgument = process.argv.indexOf("--port");
 const firstPort = portArgument > 0 ? Number(process.argv[portArgument + 1]) : undefined;
-const out = join(tmpdir(), "acme-preview-compare");
+const outArgument = process.argv.indexOf("--out");
+const outRaw = outArgument > 0 ? process.argv[outArgument + 1] : undefined;
+const strict = process.argv.includes("--strict");
+const out = outRaw ? resolve(outRaw) : join(tmpdir(), "acme-preview-compare");
 
 if (APPS.length < 2) {
   console.log("This project has fewer than two web apps, so there is nothing to compare.");
@@ -41,6 +58,12 @@ if (firstPort !== undefined && !(Number.isInteger(firstPort) && firstPort > 0)) 
   console.error("--port takes the first port to use, such as --port 5180.");
   process.exit(2);
 }
+if (outArgument > 0 && !outRaw) {
+  console.error("--out takes a directory path, such as --out /tmp/preview-differences.");
+  process.exit(2);
+}
+
+const tolerance = strict ? undefined : TOLERANCE;
 
 const servers: ViteDevServer[] = [];
 const browser = await chromium.launch({ channel: "chrome" });
@@ -66,14 +89,38 @@ try {
   for (const width of WIDTHS) {
     for (const theme of THEMES) {
       // One app at a time, so that neither waits on the other's work.
-      const captured = [];
+      const captured: (Captured & { url: string })[] = [];
       for (const app of apps)
         captured.push({ ...app, shots: await capture(page, app.url, width, theme) });
       const [first, ...rest] = captured;
       if (!first) continue;
+      const dir = join(out, `${width}-${theme}`);
+      const label = `${width} ${theme}`;
       for (const other of rest) {
-        const dir = join(out, `${width}-${theme}`);
-        differences += await compareCaptures(compare, first, other, dir, `${width} ${theme}`);
+        let found = await compareCaptures(compare, first, other, dir, label, true, tolerance);
+        // Retake up to twice on a difference so a late frame or image decode does not flake CI.
+        for (let retake = 1; found > 0 && retake <= 2; retake++) {
+          const tab = await browser.newPage({ deviceScaleFactor: 1 });
+          const retakenFirst: Captured = {
+            name: first.name,
+            shots: await capture(tab, first.url, width, theme),
+          };
+          const retakenOther: Captured = {
+            name: other.name,
+            shots: await capture(tab, other.url, width, theme),
+          };
+          await tab.close();
+          found = await compareCaptures(
+            compare,
+            retakenFirst,
+            retakenOther,
+            dir,
+            label,
+            retake < 2,
+            tolerance,
+          );
+        }
+        differences += found;
       }
     }
   }

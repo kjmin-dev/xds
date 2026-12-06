@@ -174,9 +174,10 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     // A media card keeps its own action, usually a ghost icon button, on the card's hover fills.
     ...on("button.ghost.text", ["card.background-hover", "card.background-pressed"], TEXT),
   ],
+  // The touch clients draw the indicators on whatever surface the carousel sits on, not on its own.
   carousel: [
-    ...on("carousel.active", ["carousel.background"], PART),
-    ...on("carousel.inactive", ["carousel.background"], PART),
+    ...on("carousel.active", ["carousel.background", ...SURFACES], PART),
+    ...on("carousel.inactive", ["carousel.background", ...SURFACES], PART),
     ...on("carousel.text", ["carousel.background"], TEXT),
   ],
   // A switch and a checkbox have to be visible when off, and their state has to be readable.

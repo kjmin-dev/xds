@@ -1,6 +1,8 @@
 //! A keyboard-navigable outline with stable node identities.
 
 use acme_tokens::Icon;
+use acme_tokens::Typography;
+use gpui_kit::component::ThemeStyled as _;
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -99,13 +101,80 @@ impl TreeView {
     }
 }
 
+/// How long after a key the next one still adds to what was typed. The web's typeahead waits as
+/// long, so a label is found by the same typing on both.
+const TYPEAHEAD_TIMEOUT: Duration = Duration::from_millis(350);
+
+/// The letters typed to find a row, until a pause clears them.
+#[derive(Default)]
+struct Typeahead {
+    keys: String,
+    at: Option<Instant>,
+}
+
+impl Typeahead {
+    /// Whether a key at `now` continues what was typed. Space is then a letter of the label, not
+    /// the key that selects.
+    fn typing(&self, now: Instant) -> bool {
+        !self.keys.is_empty()
+            && self
+                .at
+                .is_some_and(|at| now.duration_since(at) <= TYPEAHEAD_TIMEOUT)
+    }
+
+    fn push(&mut self, key: &str, now: Instant) -> &str {
+        if !self.typing(now) {
+            self.keys.clear();
+        }
+        self.keys.push_str(&key.to_lowercase());
+        self.at = Some(now);
+        &self.keys
+    }
+}
+
+/// The row that `keys` finds, looking from `current` onward and around. One letter, typed once
+/// or again and again, moves on to the next row that starts with it; a longer prefix stays on
+/// the current row while it still matches. Each row is its label and whether it is disabled.
+fn typeahead_match(rows: &[(&str, bool)], current: usize, keys: &str) -> Option<usize> {
+    let first = keys.chars().next()?;
+    let one_letter = keys.chars().all(|c| c == first);
+    let query = if one_letter {
+        &keys[..first.len_utf8()]
+    } else {
+        keys
+    };
+    (0..rows.len())
+        .map(|step| (current + step) % rows.len())
+        .filter(|&row| !(one_letter && row == current))
+        .find(|&row| {
+            let (label, disabled) = rows[row];
+            !disabled && label.trim().to_lowercase().starts_with(query)
+        })
+}
+
+/// The selection once a row is activated, and whether its branch opens or closes with it. A
+/// click with Ctrl or Cmd held adds to a multiple selection, or takes away from it, and leaves
+/// the branch as it is; a plain click, Enter and Space select that row alone.
+fn activated(
+    selected: &[SharedString],
+    id: &SharedString,
+    branch: bool,
+    multiple: bool,
+    add: bool,
+) -> (Vec<SharedString>, bool) {
+    if add && multiple {
+        (toggled(selected, id), false)
+    } else {
+        (vec![id.clone()], branch)
+    }
+}
+
 #[derive(Default)]
 struct State {
     expanded: Vec<SharedString>,
     selected: Vec<SharedString>,
     focused: Option<SharedString>,
-    prefix: String,
-    typed_at: Option<Instant>,
+    typeahead: Typeahead,
     scroll: ScrollHandle,
 }
 #[derive(Clone)]
@@ -179,14 +248,13 @@ struct Actions {
 }
 
 impl Actions {
-    fn toggle(
+    fn expand(
         &self,
-        id: &SharedString,
+        next: Vec<SharedString>,
         state: &mut State,
         window: &mut Window,
         cx: &mut Context<State>,
     ) {
-        let next = toggled(&state.expanded, id);
         if let Some(f) = &self.expand {
             f(&next, window, cx);
         }
@@ -195,24 +263,32 @@ impl Actions {
         }
         cx.notify();
     }
-    fn select(
+    fn toggle(
         &self,
         id: &SharedString,
+        state: &mut State,
+        window: &mut Window,
+        cx: &mut Context<State>,
+    ) {
+        self.expand(toggled(&state.expanded, id), state, window, cx);
+    }
+    fn activate(
+        &self,
+        row: &Row,
         add: bool,
         state: &mut State,
         window: &mut Window,
         cx: &mut Context<State>,
     ) {
-        let next = if add && self.multiple {
-            toggled(&state.selected, id)
-        } else {
-            vec![id.clone()]
-        };
+        let (next, toggle) = activated(&state.selected, &row.id, row.branch, self.multiple, add);
         if let Some(f) = &self.select {
             f(&next, window, cx);
         }
         if !self.controlled_selected {
             state.selected = next;
+        }
+        if toggle {
+            self.toggle(&row.id, state, window, cx);
         }
         cx.notify();
     }
@@ -256,6 +332,12 @@ impl RenderOnce for TreeView {
         );
         let rows = Rc::new(rows);
         let scroll = state.read(cx).scroll.clone();
+        // A click moves the focus to its row, for the arrow keys; the ring is for the keyboard.
+        let keyboard = window.last_input_was_keyboard();
+        // A scrolling area clips what it holds, and the focus ring of a row lies outside the
+        // row. The area is this much larger on every side, and pulled back by as much, so the
+        // ring has room and the rows stay where they were.
+        let room = px(t.space.s1);
         let tab_stop = rows
             .iter()
             .position(|r| !r.disabled && state.read(cx).focused.as_ref() == Some(&r.id))
@@ -266,6 +348,7 @@ impl RenderOnce for TreeView {
             .flex_col()
             .flex_auto()
             .min_h_0()
+            .p(room)
             .overflow_y_scroll()
             .track_scroll(&scroll);
         for (i, row) in rows.iter().enumerate() {
@@ -292,11 +375,14 @@ impl RenderOnce for TreeView {
                 .when(selected, |item| {
                     item.bg(color(c.tree_selected_background))
                         .text_color(color(c.tree_selected_text))
+                        .typography(Typography {
+                            weight: t.font.weight_semibold,
+                            ..t.typography.detail
+                        })
                 })
                 .when(row.disabled, |item| item.text_color(color(c.tree_disabled)))
-                .when(row.focus.is_focused(window), |item| {
-                    item.border(px(t.focus.width))
-                        .border_color(color(c.tree_border))
+                .when(keyboard && row.focus.is_focused(window), |item| {
+                    item.focus_ring_style(window, cx)
                 });
             for _ in 1..row.depth {
                 item = item.child(div().w(px(t.space.s4)).flex_none());
@@ -351,16 +437,8 @@ impl RenderOnce for TreeView {
                         move |state, event: &gpui_kit::ClickEvent, window, cx| {
                             state.focused = Some(row.id.clone());
                             row.focus.focus(window, cx);
-                            actions.select(
-                                &row.id,
-                                event.modifiers().control || event.modifiers().platform,
-                                state,
-                                window,
-                                cx,
-                            );
-                            if row.branch {
-                                actions.toggle(&row.id, state, window, cx);
-                            }
+                            let add = event.modifiers().control || event.modifiers().platform;
+                            actions.activate(&row, add, state, window, cx);
                         },
                     ));
             }
@@ -376,8 +454,19 @@ impl RenderOnce for TreeView {
             .min_h_0()
             .bg(color(c.tree_background))
             .text_color(color(c.tree_text))
-            .child(list)
-            .vertical_scrollbar(&scroll)
+            .child(
+                // The frame holds the scrollbar, which would scroll away with the rows if it
+                // were inside the area.
+                div()
+                    .relative()
+                    .flex()
+                    .flex_col()
+                    .flex_auto()
+                    .min_h_0()
+                    .m(-room)
+                    .child(list)
+                    .vertical_scrollbar(&scroll),
+            )
             .on_key_down(window.listener_for(
                 &state,
                 move |state, event: &KeyDownEvent, window, cx| {
@@ -399,7 +488,10 @@ impl RenderOnce for TreeView {
                             actions.toggle(&row.id, state, window, cx);
                             None
                         }
-                        "left" => row.parent,
+                        // A disabled row takes no focus, so the way out of its children is
+                        // the closest ancestor that does.
+                        "left" => std::iter::successors(row.parent, |&above| rows[above].parent)
+                            .find(|&above| !rows[above].disabled),
                         "right" if row.branch && !expanded => {
                             actions.toggle(&row.id, state, window, cx);
                             None
@@ -410,29 +502,47 @@ impl RenderOnce for TreeView {
                             .skip(i + 1)
                             .find(|(_, r)| r.parent == Some(i) && !r.disabled)
                             .map(|(i, _)| i),
-                        "enter" | "space" => {
-                            actions.select(&row.id, true, state, window, cx);
+                        "enter" => {
+                            actions.activate(row, false, state, window, cx);
+                            None
+                        }
+                        "space" if !state.typeahead.typing(Instant::now()) => {
+                            actions.activate(row, false, state, window, cx);
                             None
                         }
                         _ => {
-                            let ch = k.key_char.as_deref().unwrap_or(&k.key);
+                            let ch = k.key_char.as_deref().unwrap_or(match k.key.as_str() {
+                                "space" => " ",
+                                key => key,
+                            });
                             if ch.chars().count() != 1 {
                                 return;
                             }
-                            let now = Instant::now();
-                            if state.typed_at.is_none_or(|at| {
-                                now.duration_since(at) > Duration::from_millis(500)
-                            }) {
-                                state.prefix.clear();
+                            if ch == "*" {
+                                // The branches beside this row open together, as one change.
+                                let mut next = state.expanded.clone();
+                                next.extend(
+                                    rows.iter()
+                                        .filter(|r| {
+                                            r.parent == row.parent
+                                                && r.branch
+                                                && !r.disabled
+                                                && !state.expanded.contains(&r.id)
+                                        })
+                                        .map(|r| r.id.clone()),
+                                );
+                                if next.len() > state.expanded.len() {
+                                    actions.expand(next, state, window, cx);
+                                }
+                                None
+                            } else {
+                                let keys = state.typeahead.push(ch, Instant::now());
+                                let labels: Vec<_> = rows
+                                    .iter()
+                                    .map(|r| (r.label.as_ref(), r.disabled))
+                                    .collect();
+                                typeahead_match(&labels, i, keys)
                             }
-                            state.prefix.push_str(&ch.to_lowercase());
-                            state.typed_at = Some(now);
-                            (1..=rows.len())
-                                .map(|step| (i + step) % rows.len())
-                                .find(|&j| {
-                                    !rows[j].disabled
-                                        && rows[j].label.to_lowercase().starts_with(&state.prefix)
-                                })
                         }
                     };
                     if let Some(j) = next {
@@ -452,5 +562,95 @@ impl RenderOnce for TreeView {
                 ..NodeFlags::default()
             },
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::{Duration, Instant};
+
+    use gpui_kit::SharedString;
+
+    use super::{TYPEAHEAD_TIMEOUT, Typeahead, activated, typeahead_match};
+
+    const FILES: [(&str, bool); 4] = [
+        ("Readme", false),
+        ("Release", false),
+        ("Roadmap", true),
+        ("Sources", false),
+    ];
+
+    #[test]
+    fn a_longer_prefix_stays_on_the_row_it_still_matches() {
+        assert_eq!(typeahead_match(&FILES, 0, "re"), Some(0));
+        assert_eq!(typeahead_match(&FILES, 0, "rel"), Some(1));
+        assert_eq!(typeahead_match(&FILES, 1, "rea"), Some(0));
+        assert_eq!(typeahead_match(&FILES, 0, "rx"), None);
+    }
+
+    #[test]
+    fn one_letter_moves_on_and_repeating_it_cycles() {
+        assert_eq!(typeahead_match(&FILES, 0, "r"), Some(1));
+        assert_eq!(typeahead_match(&FILES, 0, "rr"), Some(1));
+        // Roadmap is disabled, so the search goes around to Readme.
+        assert_eq!(typeahead_match(&FILES, 1, "rrr"), Some(0));
+        assert_eq!(typeahead_match(&FILES, 3, "s"), None);
+        assert_eq!(typeahead_match(&FILES, 0, "s"), Some(3));
+    }
+
+    #[test]
+    fn typing_ignores_case_and_the_space_around_a_label() {
+        assert_eq!(typeahead_match(&[("  Notes ", false)], 0, "no"), Some(0));
+        assert_eq!(typeahead_match(&[], 0, "a"), None);
+        assert_eq!(typeahead_match(&FILES, 0, ""), None);
+    }
+
+    #[test]
+    fn a_pause_starts_the_typing_over() {
+        let start = Instant::now();
+        let mut typed = Typeahead::default();
+        assert!(!typed.typing(start));
+        assert_eq!(typed.push("R", start), "r");
+        let soon = start + TYPEAHEAD_TIMEOUT;
+        assert!(typed.typing(soon));
+        assert_eq!(typed.push("e", soon), "re");
+        let late = soon + TYPEAHEAD_TIMEOUT + Duration::from_millis(1);
+        assert!(!typed.typing(late));
+        assert_eq!(typed.push("s", late), "s");
+        assert_eq!(TYPEAHEAD_TIMEOUT, Duration::from_millis(350));
+    }
+
+    #[test]
+    fn activating_a_row_selects_it_alone_and_toggles_its_branch() {
+        let ids = |values: &[&'static str]| -> Vec<SharedString> {
+            values.iter().copied().map(SharedString::from).collect()
+        };
+        let chosen = ids(&["a", "b"]);
+        let branch = SharedString::from("b");
+        let leaf = SharedString::from("c");
+        // Enter, Space and a plain click, in a single and in a multiple selection.
+        for multiple in [false, true] {
+            assert_eq!(
+                activated(&chosen, &branch, true, multiple, false),
+                (ids(&["b"]), true)
+            );
+            assert_eq!(
+                activated(&chosen, &leaf, false, multiple, false),
+                (ids(&["c"]), false)
+            );
+        }
+        // Ctrl or Cmd with a click changes one row of a multiple selection and no branch.
+        assert_eq!(
+            activated(&chosen, &branch, true, true, true),
+            (ids(&["a"]), false)
+        );
+        assert_eq!(
+            activated(&chosen, &leaf, false, true, true),
+            (ids(&["a", "b", "c"]), false)
+        );
+        assert_eq!(
+            activated(&chosen, &branch, true, false, true),
+            (ids(&["b"]), true)
+        );
     }
 }

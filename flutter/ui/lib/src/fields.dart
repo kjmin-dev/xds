@@ -214,6 +214,9 @@ class SearchField extends w.StatelessWidget {
 
 /// The input of a [TextField] and a [SearchField], and of a Combobox, which draws its own field
 /// around it. Not exported.
+///
+/// A component whose field has colors of its own, as a ColorPicker's has, gives its [box], [style]
+/// and [cursorColor]: the input, its handles and its edit menu stay the library's.
 class FieldInput extends w.StatefulWidget {
   const FieldInput({
     super.key,
@@ -236,6 +239,9 @@ class FieldInput extends w.StatefulWidget {
     this.autofillHints,
     this.obscureText = false,
     this.autocorrect = true,
+    this.style,
+    this.cursorColor,
+    this.box,
   });
   final String value, label;
   final w.ValueChanged<String> onChanged;
@@ -251,6 +257,13 @@ class FieldInput extends w.StatefulWidget {
   final w.Widget? leading, trailing;
   final int rows;
   final int? maxLength;
+
+  /// The text's style and the cursor's color, in place of a field's.
+  final w.TextStyle? style;
+  final w.Color? cursorColor;
+
+  /// Draws the box around the input, in place of a [FieldBox].
+  final w.Widget Function(w.Widget input)? box;
   @override
   w.State<FieldInput> createState() => _InputState();
 }
@@ -317,10 +330,12 @@ class _InputState extends w.State<FieldInput>
   @override
   w.Widget build(w.BuildContext context) {
     final theme = AcmeTheme.of(context), c = theme.colors;
-    final role = theme.text(
-      theme.typography.body,
-      widget.disabled ? c.textDisabled : c.fieldText,
-    );
+    final role =
+        widget.style ??
+        theme.text(
+          theme.typography.body,
+          widget.disabled ? c.textDisabled : c.fieldText,
+        );
     final field = w.Semantics(
       label: widget.label,
       hint: widget.error ?? widget.description,
@@ -343,7 +358,7 @@ class _InputState extends w.State<FieldInput>
             focusNode: focus,
             autofocus: widget.autofocus,
             style: role,
-            cursorColor: c.fieldBorderFocus,
+            cursorColor: widget.cursorColor ?? c.fieldBorderFocus,
             backgroundCursorColor: c.fieldBorder,
             selectionColor: c.accentSubtle,
             readOnly: widget.disabled,
@@ -383,26 +398,28 @@ class _InputState extends w.State<FieldInput>
         ],
       ),
     );
+    final input = w.Row(
+      spacing: theme.space.s2,
+      children: [
+        ?widget.leading,
+        w.Expanded(
+          child: widget.disabled
+              ? w.IgnorePointer(child: field)
+              : gestures.buildGestureDetector(
+                  behavior: w.HitTestBehavior.opaque,
+                  child: field,
+                ),
+        ),
+        ?widget.trailing,
+      ],
+    );
+    if (widget.box case final box?) return box(input);
     return FieldBox(
       invalid: widget.error != null,
       disabled: widget.disabled,
       focused: focus.hasFocus,
       pill: widget.search,
-      child: w.Row(
-        spacing: theme.space.s2,
-        children: [
-          ?widget.leading,
-          w.Expanded(
-            child: widget.disabled
-                ? w.IgnorePointer(child: field)
-                : gestures.buildGestureDetector(
-                    behavior: w.HitTestBehavior.opaque,
-                    child: field,
-                  ),
-          ),
-          ?widget.trailing,
-        ],
-      ),
+      child: input,
     );
   }
 }

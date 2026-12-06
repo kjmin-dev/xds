@@ -3,6 +3,7 @@ import {
   type RatingBaseProps,
   ratingOptions,
   ratingAtClick,
+  ratingTabIndex,
   rootAttributes,
 } from "@acme/ui-core";
 import * as machine from "@zag-js/rating-group";
@@ -38,6 +39,9 @@ export function Rating(props: RatingProps) {
             aria-checked={Math.ceil(api.value) === index}
             key={index}
             {...api.getItemProps({ index })}
+            aria-roledescription={undefined}
+            disabled={api.getItemState({ index }).disabled}
+            tabIndex={ratingTabIndex(api.getItemState({ index }))}
             className="acme-rating__item"
             onClick={(e) => {
               if (!props.readOnly && !props.disabled)

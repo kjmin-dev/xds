@@ -46,7 +46,7 @@
     border-color: var(--acme-color-carousel-active);
   }
   .acme-carousel button:focus-visible {
-    outline: var(--acme-focus-width) solid currentColor;
+    outline: var(--acme-focus-width) solid var(--acme-color-border-focus);
     outline-offset: var(--acme-focus-offset);
   }
   @media (pointer: coarse) {

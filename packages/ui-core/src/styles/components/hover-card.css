@@ -1,3 +1,11 @@
+/*
+ * HoverCard: Zag's hover card machine. A surface that opens beside a control while the pointer
+ * or the keyboard's focus is on it, and stays while either is in the surface. It opens and
+ * closes without motion, as it does on GPUI.
+ *
+ * Parts: `.acme-hover-card__trigger` (added to the control that opens it, which keeps its own
+ * look), `.acme-hover-card__positioner` (placed by Zag), `.acme-hover-card` (the surface).
+ */
 @layer components {
   .acme-hover-card__positioner {
     z-index: var(--acme-layer-overlay);
@@ -21,6 +29,5 @@
     outline: none;
     font-size: var(--acme-typography-body-size);
     line-height: var(--acme-typography-body-line-height);
-    transform-origin: var(--transform-origin);
   }
 }

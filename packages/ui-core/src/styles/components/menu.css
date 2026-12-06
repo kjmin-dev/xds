@@ -2,11 +2,13 @@
  * Menu: Zag's menu machine. The list stays in the body, hidden while closed once it has
  * animated out.
  *
- * Parts: `.acme-menu__trigger` (added to the Button or IconButton that opens it),
+ * Parts: `.acme-menu__trigger` (added to the Button or IconButton that opens it), or
+ * `.acme-menu__region` (around what a context menu is asked for on, role="group"),
  * `.acme-menu__underlay` (over the page while the menu is open), `.acme-menu__positioner` (placed by
  * Zag), `.acme-menu` (the surface, role="menu"), `.acme-menu__item` with `.acme-menu__item--danger`,
  * `.acme-menu__item-icon`, `.acme-menu__separator`.
- * States: `[aria-expanded="true"]` on the trigger while open, `[data-highlighted]` on the row
+ * States: `[aria-expanded="true"]` on the trigger while open, `:focus-visible` and
+ * `[data-touch]` (the last press on it was a finger's or a pen's) on the region, `[data-highlighted]` on the row
  * the arrow keys or the pointer are on (focus stays on the menu, so it is the only sign of it),
  * `:active` while pressed, `[data-disabled]`, `[data-side]` on the surface for the side it
  * opened on, and `[data-state="closed"]` on it while it animates out.
@@ -30,6 +32,28 @@
     .acme-menu__trigger[aria-expanded="true"] {
       transform: none;
     }
+  }
+
+  /* As wide as what it holds where a block would take the whole line, so the ring is around
+     the content and a secondary click beside it asks for the page's menu. In a flex or grid
+     container it is an item like any other and fills its cell. The ring takes the smallest
+     radius, which clears the corners of what is inside whether they are square or round. */
+  .acme-menu__region {
+    display: inline-block;
+    border-radius: var(--acme-radius-sm);
+  }
+
+  .acme-menu__region:focus-visible {
+    outline: var(--acme-focus-width) solid var(--acme-color-border-focus);
+    outline-offset: var(--acme-focus-offset);
+  }
+
+  /* A long press opens the menu: it does not select the text under the finger as well, nor
+     raise iOS's callout over it. Not for a mouse, which selects the region's text as any. */
+  .acme-menu__region[data-touch] {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   /* Over the page and under the open menu: a press outside lands here and only closes the

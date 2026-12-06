@@ -1,8 +1,9 @@
 import { blackHex, colorFraction, hexHsv, hsvHex, normalizeHex, type Hsv } from "@acme/tokens";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   I18nManager,
   Pressable,
+  StyleSheet,
   TextInput,
   View,
   type StyleProp,
@@ -11,9 +12,10 @@ import {
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { BottomSheet, useSheetPan } from "./BottomSheet.tsx";
+import { type AreaTouch, endTouch, followTouch } from "./colorAreaTouch.ts";
 import { useLabels } from "./labels.ts";
 import { PartText } from "./Text.tsx";
-import { useColors, useTheme, useControl } from "./theme.ts";
+import { themed, useColors, useTheme, useControl } from "./theme.ts";
 
 export type ColorPickerProps = {
   label: string;
@@ -39,10 +41,12 @@ function ColorArea({
   update: (hsv: Hsv, end: boolean) => void;
 }) {
   const sheetPan = useSheetPan();
+  const styles = useStyles();
   const { space, border, radius } = useTheme();
   const control = useControl();
   const c = useColors();
   const [width, setWidth] = useState(0);
+  const touch = useRef<AreaTouch>({ last: undefined });
   const rtl = I18nManager.isRTL;
   const height = hue ? control.targetMin : space[12] * 3;
   const trackHeight = hue ? space[3] : height;
@@ -59,14 +63,13 @@ function ColorArea({
     block: sheetPan,
     minDistance: 0,
     disableReanimated: true,
-    onBegin: (e) => point(e.x, e.y, false),
-    onUpdate: (e) => point(e.x, e.y, false),
-    onFinalize: (e) => {
-      if (!e.canceled) point(e.x, e.y, true);
-    },
+    onBegin: (e) => followTouch(touch.current, e, point),
+    onUpdate: (e) => followTouch(touch.current, e, point),
+    onFinalize: (e) => endTouch(touch.current, e, point),
   });
   const x = (hue ? hsv.h / 360 : hsv.s) * width;
-  const size = space[4];
+  // The thumb is as wide as the web's, whose dark ring is drawn around it.
+  const size = space[4] + 2 * border.width.thin;
   return (
     <GestureDetector gesture={pan}>
       <View
@@ -91,7 +94,7 @@ function ColorArea({
           );
         }}
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-        style={{ height, justifyContent: "center", direction: "ltr" }}
+        style={[styles.area, { height }]}
       >
         <Svg width="100%" height={trackHeight} pointerEvents="none">
           <Defs>
@@ -119,20 +122,28 @@ function ColorArea({
           <Rect width="100%" height="100%" rx={radius.sm} fill="url(#tone)" />
           {!hue && <Rect width="100%" height="100%" rx={radius.sm} fill="url(#shade)" />}
         </Svg>
+        {/* A light line inside a dark one: one of the two stands out from any color under it. */}
         <View
           pointerEvents="none"
-          style={{
-            position: "absolute",
-            left: (rtl ? width - x : x) - size / 2,
-            top: (hue ? height / 2 : (1 - hsv.v) * height) - size / 2,
-            width: size,
-            height: size,
-            borderRadius: radius.full,
-            borderWidth: border.width.thick,
-            borderColor: c.colorPickerBorder,
-            backgroundColor: hsvHex(hue ? { ...hsv, s: 1, v: 1 } : hsv),
-          }}
-        />
+          style={[
+            styles.thumb,
+            {
+              left: (rtl ? width - x : x) - size / 2,
+              top: (hue ? height / 2 : (1 - hsv.v) * height) - size / 2,
+              backgroundColor: c.colorPickerThumbDark,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.thumbColor,
+              {
+                borderColor: c.colorPickerThumbLight,
+                backgroundColor: hsvHex(hue ? { ...hsv, s: 1, v: 1 } : hsv),
+              },
+            ]}
+          />
+        </View>
       </View>
     </GestureDetector>
   );
@@ -157,8 +168,7 @@ export function ColorPicker({
   const [draft, setDraft] = useState<string | null>(null);
   const labels = useLabels();
   const c = useColors();
-  const { space, border, radius, font } = useTheme();
-  const size = useControl();
+  const styles = useStyles();
   const update = (next: Hsv, end: boolean) => {
     if (disabled) return;
     const text = hsvHex(next);
@@ -172,16 +182,12 @@ export function ColorPicker({
     setDraft(null);
     if (text && text !== hex) update(hexHsv(text), true);
   };
-  const sample = (color: string) => ({
-    backgroundColor: color,
-    borderWidth: border.width.thin,
-    borderColor: c.colorPickerBorder,
-    width: size.iconLg,
-    height: size.iconLg,
-    borderRadius: radius.sm,
-  });
+  const sample = (color: string) => [
+    styles.sample,
+    { backgroundColor: color, borderColor: c.colorPickerBorder },
+  ];
   return (
-    <View style={[{ gap: space[1] }, style]}>
+    <View style={[styles.root, style]}>
       <PartText variant="label">{label}</PartText>
       <Pressable
         accessibilityRole="button"
@@ -190,13 +196,7 @@ export function ColorPicker({
         accessibilityState={{ expanded: open, disabled }}
         disabled={disabled}
         onPress={() => setOpen(true)}
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          alignSelf: "flex-start",
-          minHeight: size.targetMin,
-          gap: space[2],
-        }}
+        style={styles.trigger}
       >
         <View style={sample(hex)} />
         <PartText>{hex}</PartText>
@@ -214,22 +214,17 @@ export function ColorPicker({
           setOpen(false);
         }}
       >
-        <View style={{ gap: space[3] }}>
+        <View style={styles.sheet}>
           <ColorArea hsv={hsv} hue={false} label={labels.colorArea} update={update} />
           <ColorArea hsv={hsv} hue label={labels.hue} update={update} />
-          <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+          <View style={styles.swatches}>
             {[...new Set(swatches.map(normalizeHex).filter((s): s is string => !!s))].map((v) => (
               <Pressable
                 key={v}
                 accessibilityRole="button"
                 accessibilityLabel={v}
                 accessibilityState={{ selected: v === hex }}
-                style={{
-                  minWidth: size.targetMin,
-                  minHeight: size.targetMin,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
+                style={styles.swatch}
                 onPress={() => update(hexHsv(v), true)}
               >
                 <View style={sample(v)} />
@@ -244,18 +239,69 @@ export function ColorPicker({
             value={draft ?? hex}
             onChangeText={setDraft}
             onEndEditing={finalize}
-            style={{
-              fontFamily: font.family.mono[0],
-              color: c.colorPickerText,
-              borderColor: c.colorPickerBorder,
-              borderWidth: border.width.thin,
-              borderRadius: radius.sm,
-              padding: space[2],
-              minHeight: size.targetMin,
-            }}
+            style={[styles.hex, { color: c.colorPickerText, borderColor: c.colorPickerBorder }]}
           />
         </View>
       </BottomSheet>
     </View>
   );
 }
+
+const useStyles = themed(({ border, font, radius, space, size }) => {
+  const control = size.touch;
+  return StyleSheet.create({
+    root: {
+      gap: space[1],
+    },
+    trigger: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-start",
+      minHeight: control.targetMin,
+      gap: space[2],
+    },
+    sample: {
+      width: control.iconLg,
+      height: control.iconLg,
+      borderWidth: border.width.thin,
+      borderRadius: radius.sm,
+    },
+    sheet: {
+      gap: space[3],
+    },
+    // A point of the area is counted from the left in either direction, as its gradient is drawn.
+    area: {
+      justifyContent: "center",
+      direction: "ltr",
+    },
+    thumb: {
+      position: "absolute",
+      width: space[4] + 2 * border.width.thin,
+      height: space[4] + 2 * border.width.thin,
+      padding: border.width.thin,
+      borderRadius: radius.full,
+    },
+    thumbColor: {
+      flex: 1,
+      borderWidth: border.width.thin,
+      borderRadius: radius.full,
+    },
+    swatches: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+    },
+    swatch: {
+      minWidth: control.targetMin,
+      minHeight: control.targetMin,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    hex: {
+      fontFamily: font.family.mono[0],
+      borderWidth: border.width.thin,
+      borderRadius: radius.sm,
+      padding: space[2],
+      minHeight: control.targetMin,
+    },
+  });
+});

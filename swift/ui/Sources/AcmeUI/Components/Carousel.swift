@@ -26,9 +26,17 @@ private struct SlidePager: UIViewControllerRepresentable {
 
   final class Page: UIHostingController<AnyView> {
     let slideID: String
+    /// A slide is a group named by its label, which a screen reader says on the way into it.
+    static func slide(_ item: CarouselItem, environment: EnvironmentValues) -> AnyView {
+      AnyView(
+        item.content
+          .accessibilityElement(children: .contain)
+          .accessibilityLabel(item.label)
+          .environment(\.self, environment))
+    }
     init(_ item: CarouselItem, environment: EnvironmentValues) {
       slideID = item.id
-      super.init(rootView: AnyView(item.content.environment(\.self, environment)))
+      super.init(rootView: Self.slide(item, environment: environment))
       safeAreaRegions = []
       view.backgroundColor = .clear
     }
@@ -54,7 +62,7 @@ private struct SlidePager: UIViewControllerRepresentable {
       let item = owner.items[owner.index]
       let displayed = controller.viewControllers?.first as? Page
       if displayed?.slideID == item.id {
-        displayed?.rootView = AnyView(item.content.environment(\.self, environment))
+        displayed?.rootView = Page.slide(item, environment: environment)
         return
       }
       let old = owner.items.firstIndex { $0.id == displayed?.slideID } ?? owner.index

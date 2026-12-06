@@ -8,12 +8,23 @@ import acme.tokens.Shadow
 import acme.tokens.Space
 import acme.tokens.Typography
 import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -53,6 +64,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
@@ -180,23 +192,10 @@ internal fun Menu(
     }
     Box(modifier) {
         val context = triggerMode == MenuTriggerMode.Context
-        val region = if (context) Modifier
-            .combinedClickable(onClick = {}, onLongClickLabel = label, onLongClick = { open = true })
-            .pointerInput(Unit) {
-                // Observe before a nested button consumes the down. Short taps still reach it.
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    if (currentEvent.buttons.isSecondaryPressed) {
-                        open = true
-                        do {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            event.changes.forEach { it.consume() }
-                        } while (event.changes.any { it.pressed })
-                    }
-                }
-            } else Modifier
+        val region = if (context) Modifier.contextRequests(label) { open = true } else Modifier
         Box(region) {
-            CompositionLocalProvider(LocalMenuTrigger provides MenuTrigger(open, { open = it }, triggerFocus, context)) {
+            val asTrigger = MenuTrigger(open, { open = it }, triggerFocus, contextLabel = if (context) label else null)
+            CompositionLocalProvider(LocalMenuTrigger provides asTrigger) {
                 trigger { if (!context) open = true }
             }
         }
@@ -226,6 +225,72 @@ internal fun Menu(
         }
     }
 }
+
+/**
+ * Makes what it is on the region of a context menu: the secondary button of a mouse, a long press
+ * of a finger or a pen, and Shift+F10 or the context menu key while the focus is inside it call
+ * [request]. The region is not a control of its own, so this is no `clickable`: it takes no
+ * focus and no press, and draws no state over what it holds.
+ *
+ * @param label Names the long press a screen reader offers.
+ */
+@Composable
+private fun Modifier.contextRequests(label: String, request: () -> Unit): Modifier {
+    val haptics = LocalHapticFeedback.current
+    return this
+        .semantics { onLongClick(label) { request(); true } }
+        // Keys come up here from whatever has the focus inside the region.
+        .onKeyEvent { event -> event.asksForContextMenu().also { if (it) request() } }
+        .pointerInput(Unit) {
+            awaitEachGesture {
+                // On the way down, before a button in the region takes the press. Not
+                // `awaitFirstDown`, which on the desktop waits for a mouse's primary button alone.
+                var event: PointerEvent
+                do {
+                    event = awaitPointerEvent(PointerEventPass.Initial)
+                } while (!event.changes.all { it.changedToDownIgnoreConsumed() })
+                val asked = if (event.changes.first().type == PointerType.Mouse) {
+                    // Holding a mouse's primary button is a slow click of what is under it.
+                    event.buttons.isSecondaryPressed.also { secondary ->
+                        if (secondary) event.changes.forEach { it.consume() }
+                    }
+                } else {
+                    heldInPlace().also { if (it) haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
+                }
+                if (asked) {
+                    request()
+                    // The rest of the gesture went into the request: a button in the region does
+                    // not take the release for a press of its own.
+                    do {
+                        val rest = awaitPointerEvent(PointerEventPass.Initial)
+                        rest.changes.forEach { it.consume() }
+                    } while (rest.changes.any { it.pressed })
+                }
+            }
+        }
+}
+
+/**
+ * Whether the pointers that are down stay down, and where they are, for as long as a long press
+ * takes. Watched after everything else has seen each event, and consuming nothing, so a shorter
+ * press is still the press of what is under it and a drag is still a scroll.
+ */
+private suspend fun AwaitPointerEventScope.heldInPlace(): Boolean {
+    val slop = viewConfiguration.touchSlop
+    var moved = Offset.Zero
+    return withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Final)
+            moved += event.changes.first().positionChange()
+            if (event.changes.any { !it.pressed } || moved.getDistance() > slop) break
+        }
+    } == null
+}
+
+/** Shift+F10 or the context menu key, as the web's context regions take them. */
+private fun KeyEvent.asksForContextMenu(): Boolean =
+    type == KeyEventType.KeyDown && !isCtrlPressed && !isAltPressed && !isMetaPressed &&
+        (key == contextMenuKey || (isShiftPressed && key == Key.F10))
 
 /**
  * The list of a [Menu], and of anything else that opens a list the way a menu does, such as a
@@ -515,7 +580,7 @@ internal fun MenuRow(
             }
         }
         if (compact && shortcut != null) {
-            BasicText(shortcut, style = Typography.footnote.resolved(text).copy(fontFamily = FontFamily.Monospace))
+            BasicText(shortcut, style = Typography.footnote.resolved(text).mono())
         }
         // A mark, so the current choice does not depend on color.
         if (selected) Icon(IconName.Check, size = iconSize, color = text)
@@ -553,12 +618,17 @@ private fun Modifier.reach(by: Dp): Modifier = layout { measurable, constraints 
     layout(placeable.width - 2 * reach, placeable.height) { placeable.place(-reach, 0) }
 }
 
-/** What a [Menu] or [Popover] tells the button that opens it: open state, toggle, and focus restore handle. */
+/**
+ * What a [Menu] or [Popover] tells the button that opens it: open state, toggle, and focus restore handle.
+ *
+ * @param contextLabel Set by a menu that opens on a context request rather than a press: the name
+ *   of the long press the button offers a screen reader, which has no secondary button.
+ */
 internal class MenuTrigger(
     val open: Boolean,
     val setOpen: (Boolean) -> Unit,
     val focusRequester: FocusRequester = FocusRequester(),
-    val context: Boolean = false,
+    val contextLabel: String? = null,
 )
 
 /** Set around a menu's trigger only, so the buttons inside the menu do not take it up. */

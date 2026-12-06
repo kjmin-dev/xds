@@ -11,6 +11,7 @@ import acme.tokens.Colors
 import acme.tokens.Contrast
 import acme.tokens.DefaultTheme
 import acme.tokens.Focus
+import acme.tokens.Font
 import acme.tokens.Input
 import acme.tokens.LocalTheme
 import acme.tokens.Mode
@@ -27,6 +28,7 @@ import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -236,6 +238,18 @@ internal fun Modifier.shadow(token: ShadowToken, shape: Shape): Modifier = dropS
 
 /** A type role ready to draw: in a color, with whole line boxes. */
 internal fun TextStyle.resolved(color: Color): TextStyle = copy(color = color, lineHeightStyle = FullLines)
+
+/**
+ * This style in the theme's `font.family.mono`. The token names fonts for the web, and common
+ * Compose code can ask for a font by no name but a generic family's, so of the token's names only
+ * `monospace` has a counterpart here: [FontFamily.Monospace], which each platform draws in a
+ * fixed-width font of its own. A theme whose list leaves the generic name out keeps the style's
+ * own family, the app's bundled one included.
+ */
+@Composable
+@ReadOnlyComposable
+internal fun TextStyle.mono(): TextStyle =
+    if ("monospace" in Font.familyMono) copy(fontFamily = FontFamily.Monospace) else this
 
 /**
  * Draws the focus ring around a control, outside its bounds. Only when focus was moved by

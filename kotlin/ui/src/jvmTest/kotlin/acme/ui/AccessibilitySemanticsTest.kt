@@ -76,7 +76,7 @@ class AccessibilitySemanticsTest {
         assertEquals(listOf("#AABBCC"), committed)
         onNodeWithContentDescription("Color area").performTouchInput { swipeDown() }
         onNodeWithContentDescription("Hex color").assertIsDisplayed()
-        assertTrue(committed.size >= 2)
+        assertEquals(2, committed.size)
     }
 
     @Test

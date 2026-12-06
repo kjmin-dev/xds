@@ -1,4 +1,10 @@
-import { classes, type RatingBaseProps, ratingOptions, ratingAtClick } from "@acme/ui-core";
+import {
+  classes,
+  type RatingBaseProps,
+  ratingOptions,
+  ratingAtClick,
+  ratingTabIndex,
+} from "@acme/ui-core";
 import * as machine from "@zag-js/rating-group";
 import { normalizeProps, useMachine } from "@zag-js/solid";
 import { createMemo, createUniqueId, For } from "solid-js";
@@ -32,6 +38,9 @@ export function Rating(props: RatingProps) {
               role="radio"
               aria-checked={Math.ceil(api().value) === index ? "true" : "false"}
               {...api().getItemProps({ index })}
+              aria-roledescription={undefined}
+              disabled={api().getItemState({ index }).disabled}
+              tabindex={ratingTabIndex(api().getItemState({ index }))}
               class="acme-rating__item"
               onClick={(e) => {
                 if (!props.readOnly && !props.disabled)

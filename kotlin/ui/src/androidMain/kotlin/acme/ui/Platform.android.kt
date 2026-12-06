@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import acme.tokens.Input
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.input.key.Key
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.Dialog
@@ -34,6 +35,9 @@ import kotlinx.datetime.number
 
 /** A phone or tablet is used with fingers. */
 actual val platformInput: Input = Input.Touch
+
+// Android reports a keyboard's context menu key as its Menu key.
+internal actual val contextMenuKey: Key = Key.Menu
 
 // Android has no "reduce motion" switch of its own: "Remove animations" sets this scale to 0.
 @Composable

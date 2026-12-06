@@ -3,6 +3,7 @@ package acme.ui
 import acme.tokens.Contrast
 import acme.tokens.Input
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.window.Dialog
@@ -23,6 +24,9 @@ import kotlinx.datetime.toJavaLocalDate
 
 /** A desktop is used with a mouse. */
 actual val platformInput: Input = Input.Pointer
+
+// AWT's code for the key: Compose's `Key.Menu` stands for no key of a desktop keyboard.
+internal actual val contextMenuKey: Key = Key(java.awt.event.KeyEvent.VK_CONTEXT_MENU)
 
 // The JVM has no API for the desktop's reduce-motion setting.
 @Composable

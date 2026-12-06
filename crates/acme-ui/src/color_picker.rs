@@ -11,12 +11,14 @@ use crate::popover::Popover;
 use crate::srgb::{Hsv, normalized};
 use crate::theme::{TypographyExt as _, color, mono_family, palette, theme};
 use gpui_kit::base::ElementExt as _;
+use gpui_kit::component::ThemeStyled as _;
 use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    App, AppContext as _, Bounds, Context, ElementId, Entity, InteractiveElement as _, IntoElement,
-    KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement as _,
-    Pixels, Point, Refineable as _, RenderOnce, Role, SharedString,
-    StatefulInteractiveElement as _, StyleRefinement, Styled, Subscription, Window, div,
+    App, AppContext as _, Bounds, Context, DragMoveEvent, ElementId, Empty, Entity,
+    InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, MouseUpEvent,
+    ParentElement as _, Pixels, Point, Refineable as _, Render, RenderOnce, Role, SharedString,
+    StatefulInteractiveElement as _, StyleRefinement, Styled, Subscription, Window, accesskit, div,
     linear_color_stop, linear_gradient, px, relative, rgb, rgba,
 };
 
@@ -168,6 +170,16 @@ impl State {
         );
     }
 }
+/// A press that has left its area or its hue strip, by that part's id. GPUI sends the moves of
+/// a drag wherever the pointer is, and the moves of a hover only over the part.
+#[derive(Clone)]
+struct Reach(ElementId);
+impl Render for Reach {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        Empty
+    }
+}
+
 fn tint(hsv: Hsv) -> gpui_kit::Rgba {
     rgb(u32::from_str_radix(&hsv.hex()[1..], 16).unwrap_or_default())
 }
@@ -193,7 +205,7 @@ fn area(
         .clone();
     let channel = if hue { hsv.h / 360. } else { hsv.s };
     let mut pad = div()
-        .id(id)
+        .id(id.clone())
         .relative()
         .overflow_hidden()
         .w_full()
@@ -235,14 +247,17 @@ fn area(
                 }
             }),
         )
-        .on_mouse_move(window.listener_for(state, {
-            let bounds = bounds.clone();
-            move |state, event: &MouseMoveEvent, window, cx| {
-                if state.dragging == Some(hue) {
-                    state.point(hue, event.position, bounds.get(), false, window, cx);
+        .on_drag(Reach(id.clone()), |reach, _, _, cx| {
+            cx.new(|_| reach.clone())
+        })
+        .on_drag_move(window.listener_for(
+            state,
+            move |state, event: &DragMoveEvent<Reach>, window, cx| {
+                if event.drag(cx).0 == id && state.dragging == Some(hue) {
+                    state.point(hue, event.event.position, event.bounds, false, window, cx);
                 }
-            }
-        }))
+            },
+        ))
         .on_key_down(
             window.listener_for(state, move |state, event: &KeyDownEvent, window, cx| {
                 let key = &event.keystroke;
@@ -338,6 +353,9 @@ fn area(
                 linear_color_stop(gpui_kit::black(), 1.),
             )));
     }
+    // A dark line around a light one, so the thumb shows on a color as light or as dark as
+    // either of them.
+    let line = t.border.width_thin;
     pad.child(
         div()
             .absolute()
@@ -347,21 +365,28 @@ fn area(
                 channel as f32
             }))
             .top(relative(if hue { 0.5 } else { 1. - hsv.v as f32 }))
-            .ml(px(-t.space.s2))
-            .mt(px(-t.space.s2))
-            .size(px(t.space.s4))
+            .ml(px(-t.space.s2 - line))
+            .mt(px(-t.space.s2 - line))
+            .size(px(t.space.s4 + line * 2.))
             .rounded_full()
-            .border(px(t.border.width_thick))
-            .border_color(color(colors.color_picker_border))
-            .bg(tint(if hue {
-                Hsv {
-                    h: hsv.h,
-                    s: 1.,
-                    v: 1.,
-                }
-            } else {
-                hsv
-            })),
+            .border(px(line))
+            .border_color(color(colors.color_picker_thumb_dark))
+            .child(
+                div()
+                    .size_full()
+                    .rounded_full()
+                    .border(px(line))
+                    .border_color(color(colors.color_picker_thumb_light))
+                    .bg(tint(if hue {
+                        Hsv {
+                            h: hsv.h,
+                            s: 1.,
+                            v: 1.,
+                        }
+                    } else {
+                        hsv
+                    })),
+            ),
     )
 }
 impl RenderOnce for ColorPicker {
@@ -428,12 +453,22 @@ impl RenderOnce for ColorPicker {
             let h = Hsv::from_hex(&hex);
             let id: ElementId = (self.id.clone(), format!("swatch-{i}")).into();
             let focus = focus_handle(&id, window, cx);
+            let focused = focus.is_focused(window);
             swatches = swatches.child(
                 sample(h)
                     .id(id)
                     .role(Role::Button)
-                    .aria_label(hex)
+                    .aria_label(hex.clone())
+                    .aria_toggled(if hex == hsv.hex() {
+                        accesskit::Toggled::True
+                    } else {
+                        accesskit::Toggled::False
+                    })
                     .track_focus(&focus.tab_stop(true))
+                    // A click does not move the focus here, as on a button, so the ring shows
+                    // only when the keyboard got there.
+                    .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
+                    .when(focused, |swatch| swatch.focus_ring_style(window, cx))
                     .on_click(window.listener_for(&state, move |s, _, window, cx| {
                         s.change(h, true, window, cx);
                     }))
@@ -456,6 +491,7 @@ impl RenderOnce for ColorPicker {
             .child(sample(hsv))
             .child(
                 button((self.id.clone(), "open"), hsv.hex())
+                    .named(self.label.clone())
                     .variant(ButtonVariant::Secondary)
                     .control_size(ControlSize::Md)
                     .disabled(self.disabled),

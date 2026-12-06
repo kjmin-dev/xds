@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { classes, rootAttributes } from "@acme/ui-core";
+  import { classes, leaveHoverCard, rootAttributes } from "@acme/ui-core";
   import type * as hoverCard from "@zag-js/hover-card";
   import { mergeProps, type PropTypes } from "@zag-js/svelte";
   import type { Snippet } from "svelte";
@@ -40,6 +40,7 @@
           ...rootAttributes(attributes),
           class: classes("acme-hover-card", className),
           style,
+          onkeydown: leaveHoverCard,
         })}
         bind:this={content}
         hidden={false}

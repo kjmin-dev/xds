@@ -1,14 +1,14 @@
 import {
   classes,
   type ColorPickerBaseProps,
+  colorPickerEdits,
   colorPickerOptions,
-  commitHex,
   pickerHex,
   pickerSwatches,
 } from "@acme/ui-core";
 import * as picker from "@zag-js/color-picker";
 import { normalizeProps, useMachine } from "@zag-js/solid";
-import { createMemo, createUniqueId, createSignal, For, Show } from "solid-js";
+import { createEffect, createMemo, createUniqueId, createSignal, For, Show } from "solid-js";
 import { useLabels } from "./Labels.tsx";
 import { Portal } from "./portal.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
@@ -18,17 +18,29 @@ export function ColorPicker(props: ColorPickerProps) {
   const labels = useLabels();
   const id = createUniqueId();
   const [draft, setDraft] = createSignal<picker.Color>();
+  const [field, setField] = createSignal<HTMLInputElement>();
+  const edits = colorPickerEdits();
   const service = useMachine(picker.machine, () => ({
     id,
     ...colorPickerOptions(props, draft()),
-    onValueChange: (d: picker.ValueChangeDetails) => {
-      setDraft(d.value);
-      props.onChange?.(pickerHex(d.value));
-    },
-    onValueChangeEnd: (d: picker.ValueChangeDetails) => props.onCommit?.(pickerHex(d.value)),
+    ...edits.events({
+      change: (value, hex) => {
+        setDraft(value);
+        props.onChange?.(hex);
+      },
+      commit: (hex) => props.onCommit?.(hex),
+    }),
   }));
   const api = createMemo(() => picker.connect(service, normalizeProps));
   const hex = createMemo(() => pickerHex(api().value));
+  // `draft` changes with each color the picker asks for, taken or not.
+  createEffect(
+    () => [hex(), draft()] as const,
+    ([value]) => edits.show(value),
+  );
+  createEffect(field, (input) =>
+    input ? edits.field(input, (value) => api().setValue(value)) : undefined,
+  );
   return (
     <div
       {...api().getRootProps()}
@@ -42,10 +54,12 @@ export function ColorPicker(props: ColorPickerProps) {
           {...api().getTriggerProps()}
           type="button"
           class="acme-color-picker__trigger"
+          aria-label={undefined}
+          aria-labelledby={`${id}-value ${api().getLabelProps().id}`}
           aria-describedby={props.error || props.description ? `${id}-note` : undefined}
         >
           <span class="acme-color-picker__sample" style={{ background: hex() }} />
-          {hex()}
+          <span id={`${id}-value`}>{hex()}</span>
         </button>
       </div>
       <Show when={props.description || props.error}>
@@ -57,7 +71,7 @@ export function ColorPicker(props: ColorPickerProps) {
           {props.error ?? props.description}
         </span>
       </Show>
-      <input {...api().getHiddenInputProps()} />
+      <input {...api().getHiddenInputProps()} tabindex={-1} aria-hidden="true" />
       <input type="hidden" name={props.name} value={hex()} disabled={props.disabled} />
       <Show when={api().open}>
         <Portal>
@@ -72,6 +86,8 @@ export function ColorPicker(props: ColorPickerProps) {
                 <div
                   {...api().getAreaThumbProps()}
                   aria-label={labels().colorArea}
+                  aria-roledescription={undefined}
+                  aria-valuetext={hex()}
                   class="acme-color-picker__thumb"
                 />
               </div>
@@ -104,23 +120,12 @@ export function ColorPicker(props: ColorPickerProps) {
               <label class="acme-color-picker__field">
                 {labels().hexColor}
                 <input
-                  {...api().getChannelInputProps({ channel: "hex" })}
+                  ref={setField}
                   aria-label={labels().hexColor}
+                  aria-invalid={props.error ? "true" : undefined}
                   type="text"
-                  onBlur={(e) =>
-                    commitHex(
-                      e.currentTarget,
-                      hex(),
-                      (value) => api().setValue(value),
-                      props.onCommit,
-                    )
-                  }
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.isComposing) {
-                      e.preventDefault();
-                      e.currentTarget.blur();
-                    }
-                  }}
+                  spellcheck={false}
+                  autocomplete="off"
                 />
               </label>
             </div>

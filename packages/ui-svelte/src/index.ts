@@ -95,7 +95,7 @@ export {
 export { default as Skeleton, type SkeletonProps } from "./Skeleton.svelte";
 export { default as Slider, type SliderProps } from "./Slider.svelte";
 export { default as Spinner, type SpinnerProps } from "./Spinner.svelte";
-export { default as Splitter, type SplitterProps } from "./Splitter.svelte";
+export { default as Splitter, type SplitterPanel, type SplitterProps } from "./Splitter.svelte";
 export { default as Steps, type StepsProps, type StepItem, type StepsLayout } from "./Steps.svelte";
 export { default as Switch, type SwitchProps } from "./Switch.svelte";
 export {
@@ -119,7 +119,7 @@ export {
   type ToggleGroupProps,
 } from "./ToggleGroup.svelte";
 export { default as Tooltip, type TooltipProps } from "./Tooltip.svelte";
-export { default as TreeView, type TreeViewProps } from "./TreeView.svelte";
+export { default as TreeView, type TreeNode, type TreeViewProps } from "./TreeView.svelte";
 export type { RootProps } from "./root.ts";
 export type { IconName, IconSize, TextTone, TextVariant } from "@acme/ui-core";
 export { type QueuedToast, queueToast } from "@acme/ui-core";

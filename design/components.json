@@ -1276,7 +1276,11 @@
           }
         }
       },
-      "states": [],
+      "states": [
+        "focus",
+        "disabled",
+        "current"
+      ],
       "accessibility": "Each slide has an accessible name. The navigation controls and indicators expose the current slide and support keyboard navigation.",
       "tokens": [
         "size.target-min",
@@ -1360,7 +1364,17 @@
             "web-svelte"
           ],
           "kind": "only",
-          "note": "Web forms and uncontrolled initialization use this option."
+          "note": "Initial slide of an uncontrolled web carousel."
+        },
+        {
+          "clients": [
+            "mobile-react-native",
+            "kotlin-compose",
+            "dart-flutter",
+            "ios-swiftui"
+          ],
+          "kind": "adapts",
+          "note": "The slides page with the platform scroll view, and with `loop` a swipe past either end wraps. On the web only the buttons wrap; GPUI shows the current slide and has no drag. The indicators are drawn on the surface the carousel sits on: only the web and GPUI paint `carousel.background`."
         }
       ]
     },
@@ -1946,7 +1960,11 @@
           }
         }
       },
-      "states": [],
+      "states": [
+        "focus",
+        "disabled",
+        "invalid"
+      ],
       "accessibility": "A named color field with an editable hex alternative to the two-dimensional color area. Arrow keys adjust the area, and Shift increases the step.",
       "tokens": [
         "color.color-picker",
@@ -2010,7 +2028,8 @@
             "type": "string"
           }
         },
-        "value": "value"
+        "value": "value",
+        "checks": "error"
       },
       "differences": [
         {
@@ -2022,7 +2041,7 @@
             "web-svelte"
           ],
           "kind": "only",
-          "note": "Web form field name or initial uncontrolled value."
+          "note": "Initial color of an uncontrolled web field, restored on form reset."
         },
         {
           "option": "name",
@@ -2033,12 +2052,30 @@
             "web-svelte"
           ],
           "kind": "only",
-          "note": "Web form field name or initial uncontrolled value."
+          "note": "A hidden input submits the color as uppercase six-digit hex."
         },
         {
           "input": "touch",
           "kind": "adapts",
           "note": "Opens the color controls in a bottom sheet. Pointer clients use a popover."
+        },
+        {
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "adapts",
+          "note": "Escape closes the popover and discards a hex draft; any other way of closing commits a valid one. React Native, Compose and Flutter commit a valid draft however the sheet or popover closes."
+        },
+        {
+          "clients": [
+            "desktop-gpui",
+            "dart-flutter"
+          ],
+          "kind": "adapts",
+          "note": "The thumbs are clipped at the edge of the area and of the hue track. The web lets them overhang."
         }
       ]
     },
@@ -3586,7 +3623,16 @@
           }
         },
         "value": "open"
-      }
+      },
+      "differences": [
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "adapts",
+          "note": "Escape closes the card while focus is on the trigger or inside the card. The web also closes a card that only the pointer opened."
+        }
+      ]
     },
     {
       "name": "Icon",
@@ -4467,6 +4513,22 @@
           ],
           "kind": "only",
           "note": "Starts with the menu open for previews and screenshot captures."
+        },
+        {
+          "clients": [
+            "desktop-gpui",
+            "kotlin-compose",
+            "dart-flutter"
+          ],
+          "kind": "adapts",
+          "note": "In context mode the menu opens at the trigger, on the edge `align` names, for a secondary click as for the keyboard. The web opens it at the pointer for a secondary click, and under the region for Shift+F10 and the ContextMenu key."
+        },
+        {
+          "clients": [
+            "kotlin-compose"
+          ],
+          "kind": "adapts",
+          "note": "In context mode the region is not a tab stop of its own: Shift+F10 and the ContextMenu key open the menu while a control inside it has focus. The web and Flutter make the region a tab stop."
         }
       ],
       "a2ui": {
@@ -5706,7 +5768,11 @@
           }
         }
       },
-      "states": [],
+      "states": [
+        "hover",
+        "focus",
+        "disabled"
+      ],
       "accessibility": "Announces the current rating and maximum. Keyboard and assistive actions adjust the value by one star or half a star.",
       "tokens": [
         "color.rating",
@@ -5775,7 +5841,7 @@
             "web-svelte"
           ],
           "kind": "only",
-          "note": "Web forms and uncontrolled initialization use this option."
+          "note": "Initial value of an uncontrolled web field, restored on form reset."
         },
         {
           "option": "name",
@@ -5786,7 +5852,17 @@
             "web-svelte"
           ],
           "kind": "only",
-          "note": "Web forms and uncontrolled initialization use this option."
+          "note": "A hidden input submits the numeric value. Without a name nothing is submitted."
+        },
+        {
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "adapts",
+          "note": "Home sets one star, and the arrows go down to zero. On the other clients Home sets zero."
         }
       ]
     },
@@ -7070,7 +7146,7 @@
         "focus",
         "dragging"
       ],
-      "accessibility": "Each separator names its panes and exposes its orientation, current percentage and allowed range. Arrows, Home and End resize it.",
+      "accessibility": "Each separator takes the `resizePane` label and exposes its orientation, current percentage and allowed range. Arrows, Home and End resize it.",
       "tokens": [
         "color.splitter",
         "focus.width",
@@ -9437,6 +9513,13 @@
           ],
           "kind": "only",
           "note": "Initial uncontrolled state on the web. GPUI accepts controlled state."
+        },
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "adapts",
+          "note": "No range selection (Shift with a click, the arrows, Home or End) and no select all. The arrows and typing skip disabled rows, which the web focuses, and `*` expands only the sibling branches that are not disabled."
         }
       ]
     }

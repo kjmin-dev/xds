@@ -4,6 +4,7 @@ import {
   enterHoverCard,
   hoverCardOptions,
   type HoverCardBaseProps,
+  leaveHoverCard,
 } from "@acme/ui-core";
 import * as hoverCard from "@zag-js/hover-card";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/solid";
@@ -48,12 +49,11 @@ export function HoverCard(props: HoverCardProps) {
       mergeProps(api().getTriggerProps() as TriggerProps, {
         class: "acme-hover-card__trigger",
         "aria-controls": props.id ?? `${id}:content`,
-        onFocus: () => api().setOpen(true, "trigger-focus"),
         onKeyDown: enterHoverCard,
       }) as TriggerProps,
   );
   const contentProps = withStyle(
-    () => api().getContentProps(),
+    () => mergeProps(api().getContentProps(), { onKeyDown: leaveHoverCard }),
     () => props.style,
     rootAttributes(props),
   );

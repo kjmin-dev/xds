@@ -6,7 +6,13 @@
 </script>
 
 <script lang="ts">
-  import { classes, rootAttributes, ratingOptions, ratingAtClick } from "@acme/ui-core";
+  import {
+    classes,
+    rootAttributes,
+    ratingOptions,
+    ratingAtClick,
+    ratingTabIndex,
+  } from "@acme/ui-core";
   import * as machine from "@zag-js/rating-group";
   import { normalizeProps, useMachine } from "@zag-js/svelte";
   import { useDefaults } from "./defaults.svelte.ts";
@@ -36,6 +42,9 @@
         type="button"
         role="radio"
         {...api.getItemProps({ index })}
+        aria-roledescription={undefined}
+        disabled={api.getItemState({ index }).disabled}
+        tabindex={ratingTabIndex(api.getItemState({ index }))}
         class="acme-rating__item"
         onclick={(e) => {
           if (!props.readOnly && !props.disabled)

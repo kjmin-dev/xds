@@ -544,34 +544,42 @@ export const CORE_CATALOG: CatalogDocument = {
     },
     "ColorPicker": {
       "type": "object",
-      "properties": {
-        "component": {
-          "const": "ColorPicker"
+      "description": "Choose an opaque sRGB color using saturation, brightness, hue, swatches or hex input.",
+      "allOf": [
+        {
+          "$ref": "common_types.json#/$defs/Checkable"
         },
-        "label": {
-          "$ref": "common_types.json#/$defs/DynamicString"
-        },
-        "value": {
-          "$ref": "common_types.json#/$defs/DynamicString"
-        },
-        "swatches": {
-          "$ref": "common_types.json#/$defs/DynamicStringList"
-        },
-        "description": {
-          "$ref": "common_types.json#/$defs/DynamicString"
-        },
-        "error": {
-          "$ref": "common_types.json#/$defs/DynamicString"
-        },
-        "disabled": {
-          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        {
+          "type": "object",
+          "properties": {
+            "component": {
+              "const": "ColorPicker"
+            },
+            "label": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "value": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "swatches": {
+              "$ref": "common_types.json#/$defs/DynamicStringList"
+            },
+            "description": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "error": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "disabled": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean"
+            }
+          },
+          "required": [
+            "component",
+            "label"
+          ]
         }
-      },
-      "required": [
-        "component",
-        "label"
-      ],
-      "description": "Choose an opaque sRGB color using saturation, brightness, hue, swatches or hex input."
+      ]
     },
     "Combobox": {
       "type": "object",
@@ -3251,6 +3259,8 @@ export type ResolvedProps = {
     error?: string;
     disabled?: boolean;
     setValue: (value: string) => void;
+    isValid?: boolean;
+    validationErrors?: readonly string[];
   };
   Combobox: {
     label?: string;

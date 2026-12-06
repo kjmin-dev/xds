@@ -11,6 +11,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 
@@ -137,9 +142,24 @@ fun NumberField(
         rows = 1,
         maxLength = null,
         inputModifier =
-            Modifier.onFocusChanged {
-                if (focused && !it.isFocused) commit()
-                focused = it.isFocused
-            },
+            Modifier
+                .onFocusChanged {
+                    if (focused && !it.isFocused) commit()
+                    focused = it.isFocused
+                }
+                .onPreviewKeyEvent { event ->
+                    if (!enabled || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    when (event.key) {
+                        Key.DirectionUp -> {
+                            move(1)
+                            true
+                        }
+                        Key.DirectionDown -> {
+                            move(-1)
+                            true
+                        }
+                        else -> false
+                    }
+                },
     )
 }

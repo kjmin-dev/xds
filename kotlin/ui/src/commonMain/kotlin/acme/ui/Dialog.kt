@@ -135,7 +135,7 @@ fun Dialog(
                         // from there to the actions, and a screen reader reads the title and
                         // the description together.
                         .semantics {
-                            paneTitle = title
+                            desktopPaneTitle(title)
                             if (mayClose) dismiss(label = closeLabel) { dismiss(); true }
                         }
                         .focusProperties { canFocus = open }

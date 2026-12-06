@@ -58,7 +58,7 @@ private fun ColorArea(
         Modifier.fillMaxWidth()
             .height(if (hue) size.targetMin else Space.s12 * 3)
             .semantics {
-                contentDescription = label
+                desktopAccessibleDescription(label, state = current.hex())
                 stateDescription = current.hex()
                 progressBarRangeInfo =
                     ProgressBarRangeInfo(
@@ -232,7 +232,7 @@ fun ColorPicker(
                     Modifier.clickable(enabled = enabled, role = Role.Button) { show() }
                         .heightIn(min = size.targetMin)
                         .semantics {
-                            contentDescription = label
+                            desktopAccessibleDescription(label, state = hex, error = error)
                             stateDescription = hex
                         },
                     horizontalArrangement = Arrangement.spacedBy(Space.s2),

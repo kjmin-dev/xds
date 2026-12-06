@@ -19,16 +19,12 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use acme_tokens as tokens;
+use gpui_kit::base::actions::Cancel;
 use gpui_kit::base::animation::cubic_bezier;
 use gpui_kit::base::{
-    Dialog as DialogHost, DialogBackdrop, DialogDescription, DialogPopup, DialogTitle,
     ElementExt as _, FocusTrapElement as _, Placement, Positioner, Tooltip as TooltipPopup,
 };
-use gpui_kit::component::{
-    Selectable, ThemeStyled as _,
-    popover::{Popover, PopoverState},
-    scroll::ScrollableElement as _,
-};
+use gpui_kit::component::{Selectable, ThemeStyled as _, scroll::ScrollableElement as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     Anchor, Animation, AnimationExt as _, AnyElement, App, Bounds, BoxShadow, ClickEvent,
@@ -39,12 +35,13 @@ use gpui_kit::{
     accesskit, anchored, canvas, deferred, div, point, px,
 };
 
-use crate::a11y::{NodeFlags, a11y_disabled, a11y_flags, a11y_live};
+use crate::a11y::{NodeFlags, a11y_disabled, a11y_flags, a11y_live, trigger_a11y};
 use crate::components::{ControlSize, field_frame, field_label, field_note, field_outline, shadow};
 use crate::controls::{
     ClickHandler, IconSize, Step, ValueHandler, focus_handle, focus_handles, icon, move_index,
 };
 use crate::direction::{Direction, DirectionalExt as _, direction};
+use crate::popover::{AnchoredPopover, AnchoredPopoverState};
 use crate::theme::{TypographyExt as _, color, palette, theme};
 use crate::virtual_rows::{VIRTUAL_ROWS_FROM, VirtualList, VirtualRows, virtual_list};
 
@@ -271,19 +268,10 @@ impl Selectable for MenuTrigger {
 
 impl RenderOnce for MenuTrigger {
     fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
-        a11y_flags(
-            div()
-                .id(self.id)
-                .role(Role::Group)
-                .aria_label(self.label)
-                .aria_expanded(self.open)
-                .flex()
-                .flex_none()
-                .children(self.element),
-            NodeFlags {
-                has_popup: Some(accesskit::HasPopup::Menu),
-                ..NodeFlags::default()
-            },
+        div().id(self.id).flex().flex_none().children(
+            self.element.map(|element| {
+                trigger_a11y(self.label, self.open, accesskit::HasPopup::Menu, element)
+            }),
         )
     }
 }
@@ -297,7 +285,7 @@ fn menu_row(
     role: Role,
     focus: FocusHandle,
     // `None` for a row of a select of several, which leaves the list open.
-    popover: Option<Entity<PopoverState>>,
+    popover: Option<Entity<AnchoredPopoverState>>,
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
@@ -448,13 +436,11 @@ impl Menu {
         // The popover builds its content whenever it draws, so the entries are shared with it.
         let entries = Rc::new(self.entries);
         let handles = Rc::new(handles);
-        Popover::new(self.id)
+        AnchoredPopover::new(self.id)
             .mouse_button(match self.trigger_mode {
                 MenuTriggerMode::Press => MouseButton::Left,
                 MenuTriggerMode::Context => MouseButton::Right,
             })
-            // The surface is drawn below, from the menu's own tokens.
-            .appearance(false)
             // This names the corner of the menu that meets the trigger: under it, at its
             // start or its end.
             .anchor(match (self.align, dir) {
@@ -516,7 +502,7 @@ impl Menu {
                     window,
                     cx,
                 )
-                .focus_trap((id.clone(), "trap"), &trap)
+                .focus_trap((id, "trap"), &trap)
             })
     }
 }
@@ -1099,9 +1085,7 @@ impl Select {
             let (values, on_values_change) = (Rc::new(self.values), self.on_values_change);
             let options = Rc::new(self.options);
             let picked = Rc::new(picked);
-            Popover::new(self.id.clone())
-                // The surface is the menu's, drawn below.
-                .appearance(false)
+            AnchoredPopover::new(self.id.clone())
                 .anchor(match dir {
                     Direction::Ltr => Anchor::TopLeft,
                     Direction::Rtl => Anchor::TopRight,
@@ -1234,7 +1218,7 @@ impl Select {
                     .max_h(px(t.pointer.list_row_compact * SELECT_ROWS + inset * 2.0))
                     // As wide as the field, once the field has been laid out.
                     .when(width > Pixels::ZERO, |list| list.min_w(width).w(width))
-                    .focus_trap((id.clone(), "trap"), &trap);
+                    .focus_trap((id, "trap"), &trap);
                     // The list shows only so many rows, and a row cut off at its edge is the one
                     // hint that there are more. The scrollbar says how many and where it is.
                     div()
@@ -1450,14 +1434,12 @@ impl Dialog {
                         .overflow_y_scroll()
                         .track_scroll(&scroll)
                         .children(self.description.map(|description| {
-                            DialogDescription::new().child(
-                                div()
-                                    .id((self.id.clone(), "description"))
-                                    .role(Role::Label)
-                                    .aria_label(description.clone())
-                                    .aria_value(description.clone())
-                                    .child(description),
-                            )
+                            div()
+                                .id((self.id.clone(), "description"))
+                                .role(Role::Label)
+                                .aria_label(description.clone())
+                                .aria_value(description.clone())
+                                .child(description)
                         }))
                         .children(self.body),
                 )
@@ -1473,7 +1455,9 @@ impl Dialog {
                     }
                 })
         });
-        let popup = DialogPopup::new()
+        let mut popup = div()
+            .id((self.id.clone(), "popup"))
+            .occlude()
             .flex()
             .flex_col()
             .text_start_in(dir)
@@ -1491,7 +1475,7 @@ impl Dialog {
             .text_color(color(c.dialog_text))
             .typography(t.typography.body)
             .child(
-                DialogTitle::new()
+                div()
                     .flex_none()
                     .typography(t.typography.title)
                     .text_color(color(c.dialog_title))
@@ -1528,7 +1512,6 @@ impl Dialog {
                 )
             });
         // An overlay takes the app's style on its surface.
-        let mut popup = popup;
         popup.style().refine(&self.style);
         let popup = popup
             // GPUI cannot scale what it has laid out, so of the fade and the slight scale the
@@ -1538,25 +1521,37 @@ impl Dialog {
                     .opacity(fade)
                     .shadow(fading_shadow(t.shadow.overlay, fade))
             });
-        let scrim = DialogBackdrop::new()
-            .size_full()
-            .bg(color(c.scrim))
-            .with_animation((self.id.clone(), "scrim"), entrance(t), |scrim, fade| {
-                scrim.opacity(fade)
-            });
-        let on_close = self.on_close;
-        DialogHost::new(cx)
-            .focus_handle(handle)
-            .accessibility_label(self.title)
-            .close_on_escape(self.dismissible)
-            .close_on_backdrop_press(self.dismissible)
-            // Enter is for the button that has the focus; the dialog has no answer of its own.
-            .on_ok(|_, _, _| false)
-            .on_open_change(move |open, _, window, cx| {
-                if !open && let Some(on_close) = &on_close {
+        let dismissible = self.dismissible;
+        let on_close_escape = self.on_close.clone();
+        let on_close_backdrop = self.on_close;
+        let scrim = div()
+            .absolute()
+            .inset_0()
+            .on_any_mouse_down(move |event, window, cx| {
+                cx.stop_propagation();
+                if event.button == MouseButton::Left
+                    && dismissible
+                    && let Some(on_close) = &on_close_backdrop
+                {
                     on_close(&(), window, cx);
                 }
             })
+            .child(div().size_full().bg(color(c.scrim)).with_animation(
+                (self.id.clone(), "scrim"),
+                entrance(t),
+                |scrim, fade| scrim.opacity(fade),
+            ));
+        let viewport = window.viewport_size();
+        let host = div()
+            .id((self.id.clone(), "host"))
+            .absolute()
+            .top_0()
+            .left_0()
+            .w(viewport.width)
+            .h(viewport.height)
+            .flex()
+            .items_center()
+            .justify_center()
             // Never closer than this to an edge of the window.
             .p(margin)
             .when_some(side, |host, side| {
@@ -1568,9 +1563,33 @@ impl Dialog {
                     }
                 })
             })
-            .backdrop(scrim)
-            .popup(popup)
-            .into_any_element()
+            .role(Role::Dialog)
+            .aria_label(self.title)
+            .track_focus(&handle)
+            .focus_trap((self.id, "trap"), &handle)
+            .when(dismissible, |host| {
+                host.key_context("Dialog")
+                    .on_action(move |_: &Cancel, window, cx| {
+                        if let Some(on_close) = &on_close_escape {
+                            on_close(&(), window, cx);
+                        }
+                    })
+            })
+            .child(scrim)
+            .child(popup);
+        deferred(
+            anchored()
+                .position(point(px(0.0), px(0.0)))
+                .child(a11y_flags(
+                    host,
+                    NodeFlags {
+                        modal: true,
+                        ..NodeFlags::default()
+                    },
+                )),
+        )
+        .with_priority(10)
+        .into_any_element()
     }
 }
 

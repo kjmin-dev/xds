@@ -42,7 +42,7 @@ fun <T> CheckboxGroup(
         Column(
             modifier =
                 Modifier.semantics {
-                    contentDescription = label
+                    desktopAccessibleDescription(label, error = error)
                     collectionInfo = CollectionInfo(rowCount = options.size, columnCount = 1)
                     if (error != null) error(error)
                 },

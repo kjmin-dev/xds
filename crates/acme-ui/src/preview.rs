@@ -176,6 +176,8 @@ pub struct DesignPreview {
     pictures: pictures::Pictures,
     /// The overlay a script asked to see open. See `open_scripted`.
     overlay: Option<PreviewOverlay>,
+    /// Optional section key (`--section <name>`) to scroll into view when the preview opens.
+    section: Option<SharedString>,
     /// How far down the page the control of that overlay was drawn, for a script that did not
     /// say where to scroll: the preview starts there, so that the overlay is in the window.
     overlay_top: Rc<Cell<Option<Pixels>>>,
@@ -223,6 +225,7 @@ impl DesignPreview {
             // keep-sorted end
             pictures: pictures::Pictures::new(theme(cx)),
             overlay: None,
+            section: None,
             overlay_top: Rc::new(Cell::new(None)),
             find_overlay: false,
             overlay_scrolled_to: None,
@@ -261,6 +264,21 @@ impl DesignPreview {
     ///
     /// When the window cannot open.
     pub fn open_scripted(offset: f32, overlay: Option<PreviewOverlay>, cx: &mut App) {
+        Self::open_scripted_section(offset, overlay, None, cx);
+    }
+
+    /// Opens the preview scrolled `offset` pixels down, optionally jumping to a named `section`
+    /// (kebab-case key such as `buttons`, `controls`, `menu`, `dialog`) and/or opening `overlay`.
+    ///
+    /// # Panics
+    ///
+    /// When the window cannot open.
+    pub fn open_scripted_section(
+        offset: f32,
+        overlay: Option<PreviewOverlay>,
+        section: Option<String>,
+        cx: &mut App,
+    ) {
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
                 None,
@@ -274,7 +292,16 @@ impl DesignPreview {
             ..Default::default()
         };
         gpui_kit::open_window(options, cx, |window, cx| {
-            cx.new(|cx| Self::scripted(offset, overlay, window, cx))
+            cx.new(|cx| {
+                let mut preview = Self::scripted(offset, overlay, window, cx);
+                if let Some(name) = section {
+                    preview.section = Some(name.into());
+                    if preview.start_at.is_none() && !preview.find_overlay {
+                        preview.find_overlay = true;
+                    }
+                }
+                preview
+            })
         })
         .expect("the design preview window could not open");
         cx.activate(true);
@@ -327,6 +354,20 @@ impl DesignPreview {
     /// a script asked for.
     fn mark_overlay(&self, overlay: PreviewOverlay, element: Div) -> Div {
         if self.overlay != Some(overlay) {
+            return element;
+        }
+        let top = self.overlay_top.clone();
+        let scroll = self.scroll.clone();
+        element.on_prepaint(move |bounds, _, _| {
+            top.set(Some(
+                bounds.top() - scroll.bounds().top() - scroll.offset().y,
+            ));
+        })
+    }
+
+    /// Notes how far down the page a named section sits when `--section <key>` was requested.
+    fn mark_section(&self, key: &'static str, element: Div) -> Div {
+        if self.overlay.is_some() || self.section.as_deref() != Some(key) {
             return element;
         }
         let top = self.overlay_top.clone();
@@ -453,44 +494,44 @@ impl Render for DesignPreview {
             .gap(px(t.space.s12))
             .p(px(t.space.s6))
             .child(header)
-            .child(colors::render(look))
-            .child(typography::render(look))
-            .child(space::render(look))
-            .child(icons::render(look))
-            .child(buttons::render(this, look, cx))
-            .child(text_fields::render(this, look, cx))
-            .child(controls::render(this, look, cx))
-            .child(checkbox_group::render(this, look, cx))
-            .child(toggle_group::render(this, look, cx))
-            .child(number_field::render(this, look, cx))
-            .child(pin_input::render(this, look, cx))
-            .child(file_upload::render(this, look, cx))
-            .child(steps::render(this, look, cx))
-            .child(rating::render(look))
-            .child(color_picker::render(this, look, cx))
-            .child(carousel::render(look))
-            .child(progress_ring::render(look))
-            .child(drawer::render(this, look, cx))
-            .child(selection::render(this, look, cx))
-            .child(chips::render(this, look, cx))
-            .child(tabs::render(this, look, cx))
-            .child(navigation::render(this, look, cx))
-            .child(badges::render(look))
-            .child(banners::render(this, look, cx))
-            .child(card::render(this, look, cx))
-            .child(list::render(this, look, cx))
-            .child(kbd::render(look))
-            .child(hover_card::render(this, look))
-            .child(tree_view::render(this, look, cx))
-            .child(splitter::render(this, look, cx))
-            .child(menu::render(this, look, cx))
-            .child(dialog::render(this, look, cx))
-            .child(toast::render(this, look, cx))
-            .child(skeleton::render(look, cx))
-            .child(media::render(this, look, cx))
-            .child(empty_state::render(look, cx))
-            .child(accordion::render(this, look, cx))
-            .child(sidebar::render(this, look, cx));
+            .child(this.mark_section("colors", colors::render(look)))
+            .child(this.mark_section("typography", typography::render(look)))
+            .child(this.mark_section("space", space::render(look)))
+            .child(this.mark_section("icons", icons::render(look)))
+            .child(this.mark_section("buttons", buttons::render(this, look, cx)))
+            .child(this.mark_section("text-fields", text_fields::render(this, look, cx)))
+            .child(this.mark_section("controls", controls::render(this, look, cx)))
+            .child(this.mark_section("checkbox-group", checkbox_group::render(this, look, cx)))
+            .child(this.mark_section("toggle-group", toggle_group::render(this, look, cx)))
+            .child(this.mark_section("number-field", number_field::render(this, look, cx)))
+            .child(this.mark_section("pin-input", pin_input::render(this, look, cx)))
+            .child(this.mark_section("file-upload", file_upload::render(this, look, cx)))
+            .child(this.mark_section("steps", steps::render(this, look, cx)))
+            .child(this.mark_section("rating", rating::render(look)))
+            .child(this.mark_section("color-picker", color_picker::render(this, look, cx)))
+            .child(this.mark_section("carousel", carousel::render(look)))
+            .child(this.mark_section("progress-ring", progress_ring::render(look)))
+            .child(this.mark_section("drawer", drawer::render(this, look, cx)))
+            .child(this.mark_section("selection", selection::render(this, look, cx)))
+            .child(this.mark_section("chips", chips::render(this, look, cx)))
+            .child(this.mark_section("tabs", tabs::render(this, look, cx)))
+            .child(this.mark_section("navigation", navigation::render(this, look, cx)))
+            .child(this.mark_section("badges", badges::render(look)))
+            .child(this.mark_section("banners", banners::render(this, look, cx)))
+            .child(this.mark_section("card", card::render(this, look, cx)))
+            .child(this.mark_section("list", list::render(this, look, cx)))
+            .child(this.mark_section("kbd", kbd::render(look)))
+            .child(this.mark_section("hover-card", hover_card::render(this, look)))
+            .child(this.mark_section("tree-view", tree_view::render(this, look, cx)))
+            .child(this.mark_section("splitter", splitter::render(this, look, cx)))
+            .child(this.mark_section("menu", menu::render(this, look, cx)))
+            .child(this.mark_section("dialog", dialog::render(this, look, cx)))
+            .child(this.mark_section("toast", toast::render(this, look, cx)))
+            .child(this.mark_section("skeleton", skeleton::render(look, cx)))
+            .child(this.mark_section("media", media::render(this, look, cx)))
+            .child(this.mark_section("empty-state", empty_state::render(look, cx)))
+            .child(this.mark_section("accordion", accordion::render(this, look, cx)))
+            .child(this.mark_section("sidebar", sidebar::render(this, look, cx)));
 
         div()
             .relative()

@@ -8,6 +8,7 @@
 
 package acme.ui
 
+import acme.tokens.Contrast
 import acme.tokens.Mode
 import acme.tokens.Space
 import acme.tokens.Typography
@@ -64,18 +65,21 @@ fun DesignPreview(
     extraButtonVariants: List<CustomButtonVariant> = emptyList(),
     locale: String? = null,
     layoutDirection: LayoutDirection? = null,
+    open: PreviewOverlay? = null,
+    contrast: Contrast? = null,
     onBack: () -> Unit,
 ) {
     DesignPreviewScreen(
         onBack = onBack,
         scrolls = true,
-        open = if (sheet) PreviewOverlay.Sheet else null,
+        open = open ?: if (sheet) PreviewOverlay.Sheet else null,
         from = section,
         glass = glass,
         autoscroll = autoscroll,
         extraButtonVariants = extraButtonVariants,
         locale = locale,
         layoutDirection = layoutDirection,
+        contrast = contrast,
     )
 }
 
@@ -102,6 +106,7 @@ fun DesignPreviewScreen(
     extraButtonVariants: List<CustomButtonVariant> = emptyList(),
     locale: String? = null,
     layoutDirection: LayoutDirection? = null,
+    contrast: Contrast? = null,
 ) {
     val ambient = LocalMode.current
     // The switch in the top bar pins a mode for this screen only. Until it is used, the screen
@@ -110,7 +115,7 @@ fun DesignPreviewScreen(
     val mode = pinned ?: ambient
 
     val render: @Composable () -> Unit = {
-        AcmeTheme(mode = mode) {
+        AcmeTheme(mode = mode, contrast = contrast ?: LocalContrast.current) {
             val colors = LocalColors.current
             Column(
                 Modifier

@@ -5,8 +5,9 @@ use std::collections::{HashMap, HashSet};
 use std::panic::Location;
 
 use gpui_kit::{
-    AnyWindowHandle, App, Bounds, Element, ElementId, Global, GlobalElementId, InspectorElementId,
-    IntoElement, LayoutId, Pixels, Role, SharedString, StyleRefinement, Styled, Window, accesskit,
+    AnyElement, AnyWindowHandle, App, Bounds, Element, ElementId, Global, GlobalElementId,
+    InspectorElementId, IntoElement, LayoutId, Pixels, Role, SharedString, StyleRefinement, Styled,
+    Window, accesskit,
 };
 
 /// AccessKit properties written onto an element's accessibility node when GPUI's own element
@@ -21,6 +22,8 @@ pub(crate) struct NodeFlags {
     pub(crate) sort: Option<accesskit::SortDirection>,
     pub(crate) invalid: bool,
     pub(crate) has_popup: Option<accesskit::HasPopup>,
+    pub(crate) expanded: Option<bool>,
+    pub(crate) modal: bool,
     pub(crate) busy: bool,
     pub(crate) column_span: Option<usize>,
     /// Label override for elements (such as `TooltipPopup`) that do not expose `.aria_label()`.
@@ -150,6 +153,12 @@ impl<E: Element> Element for Flagged<E> {
         }
         if let Some(popup) = self.flags.has_popup {
             node.set_has_popup(popup);
+        }
+        if let Some(expanded) = self.flags.expanded {
+            node.set_expanded(expanded);
+        }
+        if self.flags.modal {
+            node.set_modal();
         }
         if self.flags.busy {
             node.set_busy();
@@ -344,5 +353,128 @@ impl<E: Element> Element for LabelledFromText<E> {
         builder: &mut gpui_kit::A11ySubtreeBuilder,
     ) {
         self.inner.a11y_synthetic_children(prepaint, builder);
+    }
+}
+
+/// Expanded and popup metadata forwarded from an overlay trigger wrapper (`Menu`, `Popover`) to
+/// the focusable trigger control (`Button`, `IconButton`) inside it so screen readers announce
+/// `expanded`/`has_popup` on the focused button itself rather than an outer group.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct TriggerA11y {
+    pub(crate) expanded: bool,
+    pub(crate) has_popup: accesskit::HasPopup,
+}
+
+#[derive(Default)]
+struct PendingTriggerA11y(Option<TriggerA11y>);
+
+impl Global for PendingTriggerA11y {}
+
+/// Takes the enclosing overlay trigger's accessibility metadata once, for the trigger control
+/// currently being rendered.
+pub(crate) fn take_trigger_a11y(cx: &mut App) -> Option<TriggerA11y> {
+    cx.try_global::<PendingTriggerA11y>()?;
+    cx.global_mut::<PendingTriggerA11y>().0.take()
+}
+
+/// Provides [`TriggerA11y`] while laying out `child`. If `child` does not consume it (e.g. a
+/// caller-supplied custom trigger instead of `Button`/`IconButton`), this element falls back to
+/// exposing `Role::Group` with the label, `expanded`, and `has_popup` itself.
+pub(crate) struct TriggerA11yScope {
+    info: TriggerA11y,
+    label: SharedString,
+    child: AnyElement,
+    consumed: bool,
+}
+
+pub(crate) const fn trigger_a11y(
+    label: SharedString,
+    expanded: bool,
+    has_popup: accesskit::HasPopup,
+    child: AnyElement,
+) -> TriggerA11yScope {
+    TriggerA11yScope {
+        info: TriggerA11y {
+            expanded,
+            has_popup,
+        },
+        label,
+        child,
+        consumed: false,
+    }
+}
+
+impl IntoElement for TriggerA11yScope {
+    type Element = Self;
+
+    fn into_element(self) -> Self {
+        self
+    }
+}
+
+impl Element for TriggerA11yScope {
+    type RequestLayoutState = ();
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, ()) {
+        let outer = cx
+            .default_global::<PendingTriggerA11y>()
+            .0
+            .replace(self.info);
+        let layout = self.child.request_layout(window, cx);
+        self.consumed = cx.global_mut::<PendingTriggerA11y>().0.take().is_none();
+        cx.global_mut::<PendingTriggerA11y>().0 = outer;
+        (layout, ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        (): &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.child.prepaint(window, cx);
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        (): &mut (),
+        (): &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.child.paint(window, cx);
+    }
+
+    fn a11y_role(&self) -> Option<Role> {
+        (!self.consumed).then_some(Role::Group)
+    }
+
+    fn write_a11y_info(&self, node: &mut accesskit::Node) {
+        if !self.consumed {
+            node.set_label(self.label.as_ref());
+            node.set_expanded(self.info.expanded);
+            node.set_has_popup(self.info.has_popup);
+        }
     }
 }

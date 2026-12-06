@@ -144,6 +144,7 @@ internal fun FieldFrame(
     endPadding: Dp = Space.s3,
     // Drawn in the box, so that a popup in it is placed against the box: a Combobox's list.
     anchored: (@Composable () -> Unit)? = null,
+    accessibleState: String? = null,
 ) {
     val colors = LocalColors.current
     val sizes = LocalSizes.current
@@ -174,7 +175,7 @@ internal fun FieldFrame(
                 }
             },
             modifier = inputModifier.fillMaxWidth().semantics {
-                contentDescription = label
+                desktopAccessibleDescription(label, state = accessibleState, error = error)
                 if (error != null) error(error)
                 if (maxLength != null) maxTextLength = maxLength
             },

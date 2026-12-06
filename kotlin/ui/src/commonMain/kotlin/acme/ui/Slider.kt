@@ -130,7 +130,7 @@ fun Slider(
                 .height(maxOf(sizes.targetMin, thumb))
                 .onSizeChanged { width = it.width }
                 .semantics {
-                    contentDescription = label
+                    desktopAccessibleDescription(label, state = text)
                     // Said instead of a percentage of the range.
                     stateDescription = text
                     progressBarRangeInfo = ProgressBarRangeInfo(current, min..max, steps = stepsBetween(min, max, step))
@@ -456,7 +456,7 @@ fun Slider(
                     .offset { IntOffset(thumbOffsetX(startFraction), 0) }
                     .size(hitSize)
                     .semantics {
-                        contentDescription = "$label, ${labels.start}"
+                        desktopAccessibleDescription("$label, ${labels.start}", state = startText)
                         stateDescription = startText
                         progressBarRangeInfo = ProgressBarRangeInfo(
                             startValue,
@@ -491,7 +491,7 @@ fun Slider(
                     .offset { IntOffset(thumbOffsetX(endFraction), 0) }
                     .size(hitSize)
                     .semantics {
-                        contentDescription = "$label, ${labels.end}"
+                        desktopAccessibleDescription("$label, ${labels.end}", state = endText)
                         stateDescription = endText
                         progressBarRangeInfo = ProgressBarRangeInfo(
                             endValue,

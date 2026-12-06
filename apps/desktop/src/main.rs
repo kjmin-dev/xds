@@ -36,6 +36,8 @@ struct Options {
     locale: Option<String>,
     /// How far down the design preview starts.
     scroll: f32,
+    /// Optional section key (`--section <name>`) to scroll into view.
+    section: Option<String>,
     /// An overlay the design preview starts with open.
     open: Option<PreviewOverlay>,
     /// Quit after this long. For smoke tests.
@@ -80,14 +82,16 @@ impl Options {
             None
         };
         let locale = value("--locale").cloned();
+        let section = value("--section").cloned();
         Ok(Self {
-            // An overlay only opens in the preview, so asking for one asks for the preview.
-            design: has("--design") || open.is_some(),
+            // An overlay or section only opens in the preview, so asking for one asks for the preview.
+            design: has("--design") || open.is_some() || section.is_some(),
             mode,
             contrast,
             direction,
             locale,
             scroll,
+            section,
             open,
             exit_after,
         })
@@ -121,7 +125,12 @@ fn main() {
             acme_ui::set_direction(direction, cx);
         }
         if options.design {
-            acme_ui::DesignPreview::open_scripted(options.scroll, options.open, cx);
+            acme_ui::DesignPreview::open_scripted_section(
+                options.scroll,
+                options.open,
+                options.section,
+                cx,
+            );
         } else {
             Home::open(cx);
         }

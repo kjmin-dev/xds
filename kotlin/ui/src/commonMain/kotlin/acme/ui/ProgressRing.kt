@@ -66,7 +66,7 @@ fun ProgressRing(
         .resolved(textColor)
 
     val ringSemantics = Modifier.semantics {
-        contentDescription = label
+        desktopAccessibleDescription(label, state = percentText)
         progressBarRangeInfo = ProgressBarRangeInfo(clamped, 0f..1f)
         stateDescription = percentText
     }

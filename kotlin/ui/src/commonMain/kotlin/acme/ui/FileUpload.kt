@@ -148,7 +148,7 @@ fun FileUpload(
         modifier = modifier
             .fillMaxWidth()
             .semantics {
-                contentDescription = label
+                desktopAccessibleDescription(label, error = error)
                 if (error != null) error(error)
             },
         verticalArrangement = Arrangement.spacedBy(Space.s2),

@@ -146,7 +146,7 @@ private fun PopoverSurface(
                 .background(colors.popoverBackground, shape)
                 .border(Border.widthThin, colors.popoverBorder, shape)
                 .semantics {
-                    paneTitle = title
+                    desktopPaneTitle(title)
                     dismiss(label = closeLabel) { onClose(); true }
                 }
                 .focusRequester(focus)

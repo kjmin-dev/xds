@@ -13,8 +13,8 @@ use std::time::Duration;
 
 use accesskit_consumer::{Node, Tree, TreeChangeHandler};
 use acme_ui::{
-    Combobox, DatePicker, DesignPreview, Direction, FileUpload, Menu, MenuItem, NaiveDate,
-    PreviewOverlay, QueuedToast, SearchField, Select, SelectOption, Sidebar, SidebarItem,
+    Combobox, DatePicker, DesignPreview, Dialog, Direction, FileUpload, Menu, MenuItem, NaiveDate,
+    Popover, PreviewOverlay, QueuedToast, SearchField, Select, SelectOption, Sidebar, SidebarItem,
     SidebarSection, Slider, Table, TableColumn, TableData, TableRow, TimePicker, ToastQueue,
     ToggleGroup, ToggleGroupOption, UploadFile, button,
 };
@@ -1143,6 +1143,18 @@ fn check_preview_overlays(harness: &mut Harness) {
         let tree = harness.tree(window);
         let nodes = all_nodes(&tree);
 
+        // No overlay may emit an unnamed Role::Dialog wrapper.
+        let unnamed_dialogs: Vec<_> = nodes
+            .iter()
+            .filter(|n| n.role() == accesskit::Role::Dialog)
+            .filter(|n| n.label().is_none_or(|label| label.trim().is_empty()))
+            .map(|n| n.id())
+            .collect();
+        assert!(
+            unnamed_dialogs.is_empty(),
+            "overlay {overlay:?} emitted unnamed Role::Dialog nodes: {unnamed_dialogs:?}"
+        );
+
         match overlay {
             PreviewOverlay::Menu => {
                 assert!(
@@ -1158,9 +1170,19 @@ fn check_preview_overlays(harness: &mut Harness) {
                 assert!(items.iter().any(|item| item.is_disabled()));
             }
             PreviewOverlay::Popover => {
-                assert!(
-                    nodes.iter().any(|n| n.role() == accesskit::Role::Dialog
-                        && n.label().is_some_and(|l| !l.is_empty())),
+                let dialogs: Vec<_> = nodes
+                    .iter()
+                    .filter(|n| n.role() == accesskit::Role::Dialog)
+                    .collect();
+                assert_eq!(
+                    dialogs.len(),
+                    1,
+                    "Popover overlay must expose exactly one Role::Dialog, found {}",
+                    dialogs.len()
+                );
+                assert_eq!(
+                    dialogs[0].label().as_deref(),
+                    Some("Share the report"),
                     "Popover overlay must expose named Role::Dialog"
                 );
             }
@@ -1209,8 +1231,9 @@ fn check_preview_overlays(harness: &mut Harness) {
             PreviewOverlay::Dialog => {
                 assert!(
                     nodes.iter().any(|n| n.role() == accesskit::Role::Dialog
-                        && n.label().as_deref() == Some("Delete the weekly report?")),
-                    "Dialog overlay must expose named Role::Dialog"
+                        && n.label().as_deref() == Some("Delete the weekly report?")
+                        && n.data().is_modal()),
+                    "Dialog overlay must expose named modal Role::Dialog"
                 );
                 assert!(
                     nodes.iter().any(|n| n.role() == accesskit::Role::Label
@@ -1223,7 +1246,9 @@ fn check_preview_overlays(harness: &mut Harness) {
                     nodes
                         .iter()
                         .any(|node| node.role() == accesskit::Role::Dialog
-                            && node.label().as_deref() == Some("Project details"))
+                            && node.label().as_deref() == Some("Project details")
+                            && node.data().is_modal()),
+                    "Drawer overlay must expose named modal Role::Dialog"
                 );
                 assert!(
                     nodes
@@ -1838,6 +1863,51 @@ fn check_color_picker(harness: &mut Harness) {
     harness.close(window);
 }
 
+struct DialogAndPopoverKeyboardView {
+    dialog_open: bool,
+    popover_open: bool,
+}
+
+impl Render for DialogAndPopoverKeyboardView {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .size_full()
+            .child(
+                button("open-dialog", "Open confirmation").on_click(cx.listener(
+                    |this, _, _, cx| {
+                        this.dialog_open = true;
+                        cx.notify();
+                    },
+                )),
+            )
+            .child(
+                Dialog::new("confirm-dialog", "Confirm action")
+                    .open(self.dialog_open)
+                    .description("Are you sure?")
+                    .action(button("confirm-cancel", "Cancel").on_click(cx.listener(
+                        |this, _, _, cx| {
+                            this.dialog_open = false;
+                            cx.notify();
+                        },
+                    )))
+                    .on_close(cx.listener(|this, (), _, cx| {
+                        this.dialog_open = false;
+                        cx.notify();
+                    })),
+            )
+            .child(
+                Popover::new("share-pop", "Share link")
+                    .open(self.popover_open)
+                    .on_open_change(cx.listener(|this, open: &bool, _, cx| {
+                        this.popover_open = *open;
+                        cx.notify();
+                    }))
+                    .trigger(button("share-trigger", "Share"))
+                    .child(button("copy-link", "Copy link")),
+            )
+    }
+}
+
 struct MenuKeyboardView;
 
 impl Render for MenuKeyboardView {
@@ -1999,10 +2069,21 @@ impl Render for MultiComboboxView {
 fn check_keyboard_and_live_behaviors(harness: &mut Harness) {
     check_reviews(harness);
     check_outline_and_panes(harness);
-    // 1. Menu focuses its first enabled item on open, ArrowDown skips disabled items right away,
-    // and Escape restores focus to the trigger.
+    // 1. Menu trigger Button directly exposes has_popup + expanded, focuses its first enabled
+    // item on open, ArrowDown skips disabled items right away, and Escape restores focus.
     let (window, _) = harness.open(|_, cx| cx.new(|_| MenuKeyboardView));
     harness.settle(window, 3);
+    {
+        let tree = harness.tree(window);
+        let trigger = all_nodes(&tree)
+            .into_iter()
+            .find(|n| {
+                n.role() == accesskit::Role::Button && n.label().as_deref() == Some("Actions")
+            })
+            .expect("Actions trigger button present");
+        assert_eq!(trigger.data().has_popup(), Some(accesskit::HasPopup::Menu));
+        assert_eq!(trigger.data().is_expanded(), Some(false));
+    }
     harness
         .cx
         .update_window(window, |_, window, cx| window.focus_next(cx))
@@ -2010,6 +2091,14 @@ fn check_keyboard_and_live_behaviors(harness: &mut Harness) {
     harness.settle(window, 2);
     harness.dispatch_key(window, "enter");
     let tree = harness.tree(window);
+    assert!(
+        all_nodes(&tree)
+            .iter()
+            .any(|n| n.role() == accesskit::Role::Button
+                && n.label().as_deref() == Some("Actions")
+                && n.data().is_expanded() == Some(true)),
+        "Menu trigger Button must report expanded=true while open"
+    );
     assert_eq!(
         tree.state().focus().and_then(|n| n.label()).as_deref(),
         Some("Rename"),
@@ -2257,6 +2346,82 @@ fn check_keyboard_and_live_behaviors(harness: &mut Harness) {
             .any(|n| n.role() == accesskit::Role::Button
                 && n.label().as_deref() == Some("Remove Osaka")),
         "Multiple Combobox must render removable tag button for chosen option"
+    );
+    harness.close(window);
+
+    // 10. Dialog & Popover keyboard open, modal/single-dialog/trigger semantics, Escape focus return.
+    let (window, _) = harness.open(|_, cx| {
+        cx.new(|_| DialogAndPopoverKeyboardView {
+            dialog_open: false,
+            popover_open: false,
+        })
+    });
+    harness.settle(window, 3);
+    {
+        let tree = harness.tree(window);
+        let share = all_nodes(&tree)
+            .into_iter()
+            .find(|n| n.role() == accesskit::Role::Button && n.label().as_deref() == Some("Share"))
+            .expect("Share trigger button present");
+        assert_eq!(share.data().has_popup(), Some(accesskit::HasPopup::Dialog));
+        assert_eq!(share.data().is_expanded(), Some(false));
+    }
+    harness
+        .cx
+        .update_window(window, |_, window, cx| window.focus_next(cx))
+        .expect("window is open");
+    harness.settle(window, 2);
+    assert_eq!(
+        focused_label(harness, window).as_deref(),
+        Some("Open confirmation")
+    );
+    harness.dispatch_key_press(window, "enter");
+    {
+        let tree = harness.tree(window);
+        let dialogs: Vec<_> = all_nodes(&tree)
+            .into_iter()
+            .filter(|n| n.role() == accesskit::Role::Dialog)
+            .collect();
+        assert_eq!(dialogs.len(), 1);
+        assert_eq!(dialogs[0].label().as_deref(), Some("Confirm action"));
+        assert!(dialogs[0].data().is_modal());
+        assert_eq!(
+            tree.state().focus().and_then(|n| n.label()).as_deref(),
+            Some("Confirm action")
+        );
+    }
+    harness.dispatch_key(window, "escape");
+    assert_eq!(
+        focused_label(harness, window).as_deref(),
+        Some("Open confirmation"),
+        "Escape should close Dialog and restore focus to its opener"
+    );
+
+    harness.dispatch_key(window, "tab");
+    assert_eq!(focused_label(harness, window).as_deref(), Some("Share"));
+    harness.dispatch_key(window, "enter");
+    {
+        let tree = harness.tree(window);
+        let nodes = all_nodes(&tree);
+        let dialogs: Vec<_> = nodes
+            .iter()
+            .filter(|n| n.role() == accesskit::Role::Dialog)
+            .collect();
+        assert_eq!(dialogs.len(), 1);
+        assert_eq!(dialogs[0].label().as_deref(), Some("Share link"));
+        assert!(!dialogs[0].data().is_modal());
+        assert!(
+            nodes.iter().any(|n| n.role() == accesskit::Role::Button
+                && n.label().as_deref() == Some("Share")
+                && n.data().is_expanded() == Some(true)),
+            "Popover trigger Button must report expanded=true while open"
+        );
+    }
+    harness.dispatch_key(window, "escape");
+    assert_eq!(
+        focused_label(harness, window).as_deref(),
+        Some("Share"),
+        "Escape should close Popover and restore focus to its trigger"
     );
     harness.close(window);
 

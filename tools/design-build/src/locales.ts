@@ -69,14 +69,15 @@ export function validateLocales(rawLocales: unknown, rawContract: unknown): Loca
     if (!isRecord(rawEntry.labels)) {
       throw new TokenError(`design/locales.json: locales.${tag}.labels must be an object`);
     }
-    const labelKeys = Object.keys(rawEntry.labels);
+    const rawLabels = rawEntry.labels;
+    const labelKeys = Object.keys(rawLabels);
     const sortedLabelKeys = labelKeys.toSorted((a, b) => a.localeCompare(b, "en"));
     if (labelKeys.join("\0") !== sortedLabelKeys.join("\0")) {
       throw new TokenError(
         `design/locales.json: keep locales.${tag}.labels keys in alphabetical order`,
       );
     }
-    const missing = keys.filter((key) => !(key in rawEntry.labels));
+    const missing = keys.filter((key) => !(key in rawLabels));
     const extra = labelKeys.filter((key) => !(key in contractLabels));
     if (missing.length > 0 || extra.length > 0) {
       throw new TokenError(
@@ -86,7 +87,7 @@ export function validateLocales(rawLocales: unknown, rawContract: unknown): Loca
 
     const labels: Record<string, string> = {};
     for (const key of keys) {
-      const value = rawEntry.labels[key];
+      const value = rawLabels[key];
       if (typeof value !== "string" || value.trim().length === 0) {
         throw new TokenError(
           `design/locales.json: locales.${tag}.labels.${key} must be a non-empty string`,

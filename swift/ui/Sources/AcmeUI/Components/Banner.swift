@@ -79,7 +79,7 @@ public struct AcmeBanner: View {
     }
 
     private var resolvedTone: BannerToneStyle {
-        tone ?? defaults.banner.resolvedTone ?? .builtIn(.info)
+        tone ?? defaults.banner.resolvedTone() ?? .builtIn(.info)
     }
 
     private func iconName(for base: BannerTone) -> IconName {

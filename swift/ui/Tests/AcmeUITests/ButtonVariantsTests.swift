@@ -177,7 +177,7 @@ final class ButtonVariantsTests: XCTestCase {
             badge: BadgeDefaults(tone: beta),
             banner: BannerDefaults(tone: announcement)
         )
-        XCTAssertEqual(defaults.badge.resolvedTone, .custom(beta))
-        XCTAssertEqual(defaults.banner.resolvedTone, .custom(announcement))
+        XCTAssertEqual(defaults.badge.resolvedTone(), .custom(beta))
+        XCTAssertEqual(defaults.banner.resolvedTone(), .custom(announcement))
     }
 }

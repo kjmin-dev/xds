@@ -25,10 +25,9 @@ public struct BadgeDefaults: Sendable, Equatable {
     public var tone: BadgeTone?
     internal var customTone: CustomBadgeTone?
 
-    public var resolvedTone: BadgeToneStyle? {
+    public func resolvedTone() -> BadgeToneStyle? {
         if let customTone { return .custom(customTone) }
-        if let tone { return .builtIn(tone) }
-        return nil
+        return tone.map(BadgeToneStyle.builtIn)
     }
 
     public init(tone: BadgeTone? = nil) {
@@ -65,10 +64,9 @@ public struct BannerDefaults: Sendable, Equatable {
     public var tone: BannerTone?
     internal var customTone: CustomBannerTone?
 
-    public var resolvedTone: BannerToneStyle? {
+    public func resolvedTone() -> BannerToneStyle? {
         if let customTone { return .custom(customTone) }
-        if let tone { return .builtIn(tone) }
-        return nil
+        return tone.map(BannerToneStyle.builtIn)
     }
 
     public init(tone: BannerTone? = nil) {

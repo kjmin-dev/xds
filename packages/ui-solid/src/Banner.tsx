@@ -49,13 +49,16 @@ function mergeStyle(
 ): RootProps["style"] {
   const vars = bannerStyle(tone);
   if (!vars) return appStyle;
+  const kebab = Object.fromEntries(
+    Object.entries(vars).map(([k, v]) => [k.replaceAll(/([A-Z])/g, "-$1").toLowerCase(), v]),
+  );
   if (typeof appStyle === "string") {
-    const own = Object.entries(vars)
-      .map(([k, v]) => `${k.replaceAll(/([A-Z])/g, "-$1").toLowerCase()}:${v}`)
+    const own = Object.entries(kebab)
+      .map(([k, v]) => `${k}:${v}`)
       .join(";");
     return `${own};${appStyle}`;
   }
-  return { ...(vars as Exclude<RootProps["style"], string | undefined>), ...appStyle };
+  return { ...(kebab as Exclude<RootProps["style"], string | undefined>), ...appStyle };
 }
 
 /**

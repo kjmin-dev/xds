@@ -56,7 +56,7 @@ public struct AcmeBadge: View {
     }
 
     private var resolvedTone: BadgeToneStyle {
-        tone ?? defaults.badge.resolvedTone ?? .builtIn(.neutral)
+        tone ?? defaults.badge.resolvedTone() ?? .builtIn(.neutral)
     }
 
     public var body: some View {

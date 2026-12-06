@@ -22,13 +22,17 @@ for (const theme of ["light", "dark"]) {
       });
       await page.getByRole("heading", { name: "Acme design system" }).waitFor();
       assert.ok(page.url().startsWith("app://acme/design"), page.url());
+      assert.equal(await page.title(), "Acme design system — Acme");
       assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), theme);
       if (SCREENSHOTS) await page.screenshot({ path: `${SCREENSHOTS}/design-${theme}.png` });
 
       // Back to the app and to the preview again, the way a person would go.
       await page.getByRole("link", { name: "Back to the app" }).click();
+      await page.getByRole("button", { name: "Open the design preview" }).waitFor();
+      assert.equal(await page.title(), "Acme");
       await page.getByRole("button", { name: "Open the design preview" }).click();
       await page.getByRole("heading", { name: "Acme design system" }).waitFor();
+      assert.equal(await page.title(), "Acme design system — Acme");
 
       // Keyboard focus, modal semantics, and live regions hold inside the Electron shell.
       if (theme === "light") {
@@ -88,6 +92,54 @@ for (const theme of ["light", "dark"]) {
         assert.equal(await branch.getAttribute("aria-expanded"), "false");
         await page.keyboard.press("ArrowRight");
         assert.equal(await branch.getAttribute("aria-expanded"), "true");
+
+        // Tabs move selection with arrow keys and update aria-selected.
+        const tabs = page.getByRole("tablist", { name: "Workspace pages", exact: true });
+        const overviewTab = tabs.getByRole("tab", { name: "Overview" });
+        await overviewTab.focus();
+        await page.keyboard.press("ArrowRight");
+        await page
+          .locator(
+            '[role="tablist"][aria-label="Workspace pages"] [role="tab"][aria-selected="true"]:not(:has-text("Overview"))',
+          )
+          .waitFor();
+
+        // Sortable Table column toggles aria-sort on keyboard Enter.
+        const filesTable = page.getByRole("table", { name: "Files" });
+        const nameHeader = filesTable.getByRole("columnheader", { name: "Name" });
+        const nameButton = nameHeader.getByRole("button", { name: "Name" });
+        await nameButton.focus();
+        await page.keyboard.press("Enter");
+        await filesTable.locator('th[aria-sort="ascending"]', { hasText: "Name" }).waitFor();
+
+        // Accordion toggles aria-expanded on keyboard Enter (Zag-free implementation).
+        const accordionButton = page.getByRole("button", { name: "Can I cancel at any time?" });
+        const beforeExpanded = await accordionButton.getAttribute("aria-expanded");
+        const expectedExpanded = beforeExpanded === "true" ? "false" : "true";
+        await accordionButton.focus();
+        await page.keyboard.press("Enter");
+        await page
+          .locator(`button[aria-expanded="${expectedExpanded}"]`, {
+            hasText: "Can I cancel at any time?",
+          })
+          .waitFor();
+
+        // Combobox filters options and selects the match on Enter inside the Electron shell.
+        const cityInput = page.getByRole("combobox", { name: "City" });
+        await cityInput.focus();
+        await cityInput.fill("Osa");
+        await page.keyboard.press("Enter");
+        await page.waitForFunction(
+          () =>
+            (
+              document.querySelector(
+                'input[role="combobox"][aria-label="City"]',
+              ) as HTMLInputElement | null
+            )?.value === "Osaka" ||
+            document.activeElement?.getAttribute("value") === "Osaka" ||
+            (document.activeElement as HTMLInputElement | null)?.value === "Osaka",
+        );
+        assert.equal(await cityInput.inputValue(), "Osaka");
       }
 
       // The page runs like a web page: no Node.js, and no leaving the app for a website.

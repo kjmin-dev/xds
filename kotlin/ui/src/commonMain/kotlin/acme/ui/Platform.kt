@@ -6,6 +6,7 @@ import acme.tokens.Contrast
 import acme.tokens.Input
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -79,3 +80,20 @@ internal expect fun calendarLocale(): CalendarLocale
 
 /** `text` in Unicode's canonical decomposition (NFD), each accent apart from its letter. */
 internal expect fun decomposeText(text: String): String
+
+/**
+ * Sets the accessible name of a control, folding [state] and [error] into `ContentDescription`
+ * on JVM desktop where Compose's AWT accessibility bridge ignores `StateDescription` and `Error`.
+ * Android and iOS keep only [label] so TalkBack and iOS VoiceOver do not announce them twice.
+ */
+internal expect fun SemanticsPropertyReceiver.desktopAccessibleDescription(
+    label: String,
+    state: String? = null,
+    error: String? = null,
+)
+
+/**
+ * Sets `paneTitle` on an overlay container and mirrors it to `ContentDescription` on JVM desktop,
+ * where Compose's AWT bridge ignores `PaneTitle` and would otherwise expose an unnamed panel.
+ */
+internal expect fun SemanticsPropertyReceiver.desktopPaneTitle(title: String)

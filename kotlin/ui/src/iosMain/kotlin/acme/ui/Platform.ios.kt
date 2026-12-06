@@ -9,6 +9,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.datetime.DayOfWeek
@@ -151,3 +154,15 @@ private class AppleCalendarLocale : CalendarLocale {
 
 internal actual fun decomposeText(text: String): String =
     NSString.create(string = text).decomposedStringWithCanonicalMapping
+
+internal actual fun SemanticsPropertyReceiver.desktopAccessibleDescription(
+    label: String,
+    state: String?,
+    error: String?,
+) {
+    contentDescription = label
+}
+
+internal actual fun SemanticsPropertyReceiver.desktopPaneTitle(title: String) {
+    paneTitle = title
+}

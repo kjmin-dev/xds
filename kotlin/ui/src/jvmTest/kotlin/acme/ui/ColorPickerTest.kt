@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
@@ -24,6 +25,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -71,7 +73,10 @@ class ColorPickerTest {
 
     private fun ComposeUiTest.assertValue(hex: String) {
         waitForIdle()
-        onNodeWithContentDescription("Accent").assert(hasStateDescription(hex))
+        onNode(
+            hasContentDescription("Accent") and
+                SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button),
+        ).assert(hasStateDescription(hex))
     }
 
     private fun ComposeUiTest.dismiss() {

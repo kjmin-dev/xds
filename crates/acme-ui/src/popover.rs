@@ -1,23 +1,334 @@
-//! The popover: details or a short task beside the control that opens it.
+//! The popover: details or a short task beside the control that opens it, plus the shared
+//! anchored-overlay primitive used by `Popover`, `Menu`, `Select`, and the date pickers.
 
 use std::rc::Rc;
 
 use acme_tokens as tokens;
-use gpui_kit::component::{Selectable, popover::Popover as KitPopover};
+use gpui_kit::base::actions::{Cancel, Confirm};
+use gpui_kit::base::{DeferredPopover, GlobalState, Popup};
+use gpui_kit::component::Selectable;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    Anchor, AnyElement, App, ElementId, InteractiveElement as _, IntoElement, ParentElement,
-    Refineable as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
-    StyleRefinement, Styled, Window, accesskit, div, px,
+    Anchor, AnyElement, App, Context, DismissEvent, ElementId, EventEmitter, FocusHandle,
+    Focusable, InteractiveElement as _, IntoElement, MouseButton, ParentElement, Pixels,
+    Refineable as _, Render, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
+    StyleRefinement, Styled, Subscription, Window, accesskit, div, px,
 };
 
-use crate::a11y::{NodeFlags, a11y_flags};
+use crate::a11y::trigger_a11y;
 use crate::components::{ButtonVariant, ControlSize, icon_button, shadow};
 use crate::direction::{Direction, DirectionalExt as _, direction};
 use crate::labels::labels;
 use crate::theme::{TypographyExt as _, color, palette, theme};
 
 type OpenHandler = Rc<dyn Fn(&bool, &mut Window, &mut App)>;
+type TriggerBuilder = Box<dyn FnOnce(bool, &Window, &App) -> AnyElement>;
+type ContentBuilder = Box<
+    dyn FnOnce(
+        &mut AnchoredPopoverState,
+        &mut Window,
+        &mut Context<AnchoredPopoverState>,
+    ) -> AnyElement,
+>;
+
+const POPOVER_CONTEXT: &str = "Popover";
+const POPOVER_CONTENT_CONTEXT: &str = "PopoverContent";
+
+/// State and focus lifecycle for an anchored overlay (`Popover`, `Menu`, `Select`, `DatePicker`,
+/// `DateRangePicker`). Unlike `gpui_base::Popover`, its content container adds no unnamed
+/// `Role::Dialog` wrapper around the caller's own accessible surface.
+pub(crate) struct AnchoredPopoverState {
+    focus_handle: FocusHandle,
+    tracked_focus_handle: Option<FocusHandle>,
+    previous_focus_handle: Option<FocusHandle>,
+    open: bool,
+    on_open_change: Option<OpenHandler>,
+    dismiss_subscription: Option<Subscription>,
+    deferred_context: Option<DeferredPopover>,
+}
+
+impl AnchoredPopoverState {
+    fn new(default_open: bool, cx: &mut App) -> Self {
+        Self {
+            focus_handle: cx.focus_handle(),
+            tracked_focus_handle: None,
+            previous_focus_handle: None,
+            open: default_open,
+            on_open_change: None,
+            dismiss_subscription: None,
+            deferred_context: None,
+        }
+    }
+
+    pub(crate) fn dismiss(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.open {
+            self.toggle_open(window, cx);
+        }
+    }
+
+    fn set_open(&mut self, open: bool, cx: &mut Context<Self>) {
+        self.open = open;
+        self.deferred_context = open.then(|| GlobalState::register_deferred_popover(cx));
+    }
+
+    fn sync_open(&mut self, open: bool, window: &mut Window, cx: &mut Context<Self>) {
+        self.transition_to(open, false, window, cx);
+    }
+
+    fn toggle_open(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.transition_to(!self.open, true, window, cx);
+    }
+
+    fn transition_to(
+        &mut self,
+        opening: bool,
+        announce: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.open == opening {
+            return;
+        }
+        if opening {
+            self.previous_focus_handle = window.focused(cx);
+        }
+        self.set_open(opening, cx);
+
+        if self.open {
+            let state = cx.entity().downgrade();
+            self.tracked_focus_handle
+                .clone()
+                .unwrap_or_else(|| self.focus_handle.clone())
+                .focus(window, cx);
+
+            self.dismiss_subscription =
+                Some(
+                    window.subscribe(&cx.entity(), cx, move |_, _: &DismissEvent, window, cx| {
+                        _ = state.update(cx, |state, cx| state.dismiss(window, cx));
+                        window.refresh();
+                    }),
+                );
+        } else {
+            self.dismiss_subscription = None;
+            let previous = self.previous_focus_handle.take();
+            if self.focus_handle.contains_focused(window, cx) {
+                match previous {
+                    Some(previous) => previous.focus(window, cx),
+                    None => window.blur(cx),
+                }
+            }
+        }
+
+        if announce && let Some(callback) = self.on_open_change.as_ref() {
+            callback(&opening, window, cx);
+        }
+        cx.notify();
+    }
+
+    fn on_action_cancel(&mut self, _: &Cancel, window: &mut Window, cx: &mut Context<Self>) {
+        self.dismiss(window, cx);
+    }
+}
+
+impl Focusable for AnchoredPopoverState {
+    fn focus_handle(&self, _: &App) -> FocusHandle {
+        self.focus_handle.clone()
+    }
+}
+
+impl Render for AnchoredPopoverState {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+    }
+}
+
+impl EventEmitter<DismissEvent> for AnchoredPopoverState {}
+
+#[derive(IntoElement)]
+pub(crate) struct AnchoredPopover {
+    id: ElementId,
+    style: StyleRefinement,
+    trigger_style: Option<StyleRefinement>,
+    anchor: Anchor,
+    offset: Pixels,
+    mouse_button: MouseButton,
+    default_open: bool,
+    open: Option<bool>,
+    tracked_focus_handle: Option<FocusHandle>,
+    trigger: Option<TriggerBuilder>,
+    content: Option<ContentBuilder>,
+    child: Option<AnyElement>,
+    on_open_change: Option<OpenHandler>,
+}
+
+impl AnchoredPopover {
+    pub(crate) fn new(id: impl Into<ElementId>) -> Self {
+        Self {
+            id: id.into(),
+            style: StyleRefinement::default(),
+            trigger_style: None,
+            anchor: Anchor::TopLeft,
+            offset: px(0.0),
+            mouse_button: MouseButton::Left,
+            default_open: false,
+            open: None,
+            tracked_focus_handle: None,
+            trigger: None,
+            content: None,
+            child: None,
+            on_open_change: None,
+        }
+    }
+
+    pub(crate) const fn anchor(mut self, anchor: Anchor) -> Self {
+        self.anchor = anchor;
+        self
+    }
+
+    pub(crate) const fn offset(mut self, offset: Pixels) -> Self {
+        self.offset = offset;
+        self
+    }
+
+    pub(crate) const fn mouse_button(mut self, button: MouseButton) -> Self {
+        self.mouse_button = button;
+        self
+    }
+
+    pub(crate) const fn default_open(mut self, open: bool) -> Self {
+        self.default_open = open;
+        self
+    }
+
+    pub(crate) const fn open(mut self, open: bool) -> Self {
+        self.open = Some(open);
+        self
+    }
+
+    pub(crate) fn trigger_style(mut self, style: StyleRefinement) -> Self {
+        self.trigger_style = Some(style);
+        self
+    }
+
+    pub(crate) fn track_focus(mut self, handle: &FocusHandle) -> Self {
+        self.tracked_focus_handle = Some(handle.clone());
+        self
+    }
+
+    pub(crate) fn on_open_change(
+        mut self,
+        handler: impl Fn(&bool, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_open_change = Some(Rc::new(handler));
+        self
+    }
+
+    pub(crate) fn trigger<T: Selectable + IntoElement + 'static>(mut self, trigger: T) -> Self {
+        self.trigger = Some(Box::new(|is_open, _, _| {
+            let selected = trigger.is_selected();
+            trigger.selected(selected || is_open).into_any_element()
+        }));
+        self
+    }
+
+    pub(crate) fn content<F, E>(mut self, content: F) -> Self
+    where
+        E: IntoElement,
+        F: FnOnce(&mut AnchoredPopoverState, &mut Window, &mut Context<AnchoredPopoverState>) -> E
+            + 'static,
+    {
+        self.content = Some(Box::new(move |state, window, cx| {
+            content(state, window, cx).into_any_element()
+        }));
+        self
+    }
+
+    pub(crate) fn child(mut self, element: impl IntoElement) -> Self {
+        self.child = Some(element.into_any_element());
+        self
+    }
+}
+
+impl Styled for AnchoredPopover {
+    fn style(&mut self) -> &mut StyleRefinement {
+        &mut self.style
+    }
+}
+
+impl RenderOnce for AnchoredPopover {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let state = window.use_keyed_state(self.id.clone(), cx, |_, cx| {
+            AnchoredPopoverState::new(self.default_open, cx)
+        });
+        state.update(cx, |state, cx| {
+            state.tracked_focus_handle = self.tracked_focus_handle;
+            state.on_open_change = self.on_open_change;
+            if let Some(open) = self.open {
+                state.sync_open(open, window, cx);
+            }
+        });
+
+        let open = state.read(cx).open;
+        let focus_handle = state.read(cx).focus_handle(cx);
+        let Some(trigger) = self.trigger else {
+            return div().id("empty").into_any_element();
+        };
+        let parent_view_id = window.current_view();
+        let mut popup = Popup::new(self.id, trigger(open, window, cx))
+            .anchor(self.anchor)
+            .offset(self.offset)
+            .key_context(POPOVER_CONTEXT)
+            .on_action({
+                let state = state.clone();
+                move |_: &Confirm, window, cx| {
+                    state.update(cx, |state, cx| state.toggle_open(window, cx));
+                    cx.notify(parent_view_id);
+                }
+            })
+            .on_mouse_down(self.mouse_button, {
+                let state = state.clone();
+                move |_, window, cx| {
+                    cx.stop_propagation();
+                    state.update(cx, |state, cx| {
+                        if state.open == open {
+                            state.toggle_open(window, cx);
+                        }
+                    });
+                    cx.notify(parent_view_id);
+                }
+            });
+        if let Some(trigger_style) = self.trigger_style {
+            popup.style().refine(&trigger_style);
+        } else {
+            popup.style().refine(&self.style);
+        }
+        if !open {
+            return popup.into_any_element();
+        }
+
+        let body = if let Some(content) = self.content {
+            Some(state.update(cx, |state, cx| content(state, window, cx)))
+        } else {
+            self.child
+        };
+        let content = div()
+            .id("content")
+            .occlude()
+            .tab_group()
+            .track_focus(&focus_handle)
+            .key_context(POPOVER_CONTENT_CONTEXT)
+            .on_action(window.listener_for(&state, AnchoredPopoverState::on_action_cancel))
+            .on_mouse_down_out({
+                let state = state.clone();
+                move |_, window, cx| {
+                    state.update(cx, |state, cx| state.dismiss(window, cx));
+                    cx.notify(parent_view_id);
+                }
+            })
+            .children(body);
+        popup.content(content).into_any_element()
+    }
+}
 
 /// The side of its trigger a [`Popover`] opens on, where there is room.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -109,8 +420,8 @@ impl Styled for Popover {
     }
 }
 
-/// Wraps the trigger so that it tells assistive technology whether the popover is open. GPUI
-/// Component's popover asks this of its trigger through `Selectable`.
+/// Wraps the trigger so that it forwards `expanded` and `has_popup` directly onto the trigger
+/// button (falling back to a named `Role::Group` for custom non-button triggers).
 #[derive(IntoElement)]
 struct PopoverTrigger {
     id: ElementId,
@@ -132,20 +443,13 @@ impl Selectable for PopoverTrigger {
 
 impl RenderOnce for PopoverTrigger {
     fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
-        a11y_flags(
-            div()
-                .id(self.id)
-                .role(Role::Group)
-                .aria_label(self.label)
-                .aria_expanded(self.open)
-                .flex()
-                .flex_none()
-                .children(self.element),
-            NodeFlags {
-                has_popup: Some(accesskit::HasPopup::Dialog),
-                ..NodeFlags::default()
-            },
-        )
+        div()
+            .id(self.id)
+            .flex()
+            .flex_none()
+            .children(self.element.map(|element| {
+                trigger_a11y(self.label, self.open, accesskit::HasPopup::Dialog, element)
+            }))
     }
 }
 
@@ -218,9 +522,7 @@ impl RenderOnce for Popover {
                 )
             });
         surface.style().refine(&self.style);
-        KitPopover::new(id.clone())
-            // The surface is drawn here, from the popover's own tokens.
-            .appearance(false)
+        AnchoredPopover::new(id.clone())
             // The corner of the surface that meets the trigger: under it or above it, at its
             // start.
             .anchor(match (self.placement, dir) {

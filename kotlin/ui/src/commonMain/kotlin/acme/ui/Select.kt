@@ -237,7 +237,7 @@ private fun <T> SelectField(
                     // Inside the press handling, so that what it sets replaces only what the
                     // field draws: the chosen option is said as the field's state, after its name.
                     .clearAndSetSemantics {
-                        contentDescription = label
+                        desktopAccessibleDescription(label, state = chosenLabels, error = error)
                         if (chosenLabels != null) stateDescription = chosenLabels
                         // A screen reader calls the field collapsed or expanded.
                         if (open) {

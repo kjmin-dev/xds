@@ -271,7 +271,7 @@ internal fun CalendarField(
                     // Inside the press handling, so that what it sets replaces only what the
                     // field draws: the chosen day is said as the field's state, after its name.
                     .clearAndSetSemantics {
-                        contentDescription = label
+                        desktopAccessibleDescription(label, state = shown, error = error)
                         if (shown != null) stateDescription = shown
                         // A screen reader calls the field collapsed or expanded.
                         if (open) {

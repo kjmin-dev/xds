@@ -56,7 +56,7 @@ fun Rating(
         Text(label, style = Typography.label)
         Row(
             Modifier.semantics(mergeDescendants = true) {
-                    contentDescription = label
+                    desktopAccessibleDescription(label, state = announced)
                     // Without it a screen reader makes a percentage of the range: "70 percent"
                     // for three and a half stars of five.
                     stateDescription = announced

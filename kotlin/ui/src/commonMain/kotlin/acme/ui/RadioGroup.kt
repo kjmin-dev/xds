@@ -88,7 +88,7 @@ fun <T> RadioGroup(
         Column(
             modifier = Modifier
                 .semantics {
-                    contentDescription = label
+                    desktopAccessibleDescription(label, error = error)
                     if (error != null) error(error)
                     collectionInfo = CollectionInfo(rowCount = options.size, columnCount = 1)
                 }

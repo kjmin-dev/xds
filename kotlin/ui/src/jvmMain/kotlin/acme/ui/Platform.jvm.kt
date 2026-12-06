@@ -6,6 +6,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import java.time.chrono.IsoChronology
@@ -110,3 +114,20 @@ private fun Char.isAsciiLetter(): Boolean = this in 'A'..'Z' || this in 'a'..'z'
 
 internal actual fun decomposeText(text: String): String =
     java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)
+
+internal actual fun SemanticsPropertyReceiver.desktopAccessibleDescription(
+    label: String,
+    state: String?,
+    error: String?,
+) {
+    this[SemanticsProperties.ContentDescription] = buildList {
+        add(label)
+        if (!state.isNullOrBlank()) add(state)
+        if (!error.isNullOrBlank()) add(error)
+    }
+}
+
+internal actual fun SemanticsPropertyReceiver.desktopPaneTitle(title: String) {
+    paneTitle = title
+    contentDescription = title
+}

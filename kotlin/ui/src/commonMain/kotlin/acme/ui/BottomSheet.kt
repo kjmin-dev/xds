@@ -232,7 +232,7 @@ internal fun BottomSheet(
                             onDragStopped = { velocity -> settle(velocity) },
                         )
                         .semantics {
-                            if (title != null) paneTitle = title
+                            if (title != null) desktopPaneTitle(title)
                             dismiss(label = closeLabel) { requestDismiss(); true }
                         }
                         .focusProperties { canFocus = open }

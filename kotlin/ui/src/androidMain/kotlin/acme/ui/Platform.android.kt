@@ -15,6 +15,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.input.key.Key
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -133,3 +136,15 @@ private fun isoDay(day: Int): DayOfWeek = DayOfWeek(if (day == Calendar.SUNDAY) 
 
 internal actual fun decomposeText(text: String): String =
     java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)
+
+internal actual fun SemanticsPropertyReceiver.desktopAccessibleDescription(
+    label: String,
+    state: String?,
+    error: String?,
+) {
+    contentDescription = label
+}
+
+internal actual fun SemanticsPropertyReceiver.desktopPaneTitle(title: String) {
+    paneTitle = title
+}

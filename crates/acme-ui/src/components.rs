@@ -28,6 +28,7 @@ use gpui_kit::{
 use crate::ButtonVariantStyle;
 use crate::a11y::{
     NodeFlags, a11y_flags, a11y_live, caller_id, collect_card_text, labelled_from_text,
+    take_trigger_a11y,
 };
 
 use crate::controls::{
@@ -451,13 +452,17 @@ impl RenderOnce for Button {
                 Direction::Rtl => button.children(end).children(label).children(start),
             });
         // Built on `gpui_base::Button` directly (whose `render` returns a concrete `Element`,
-        // unlike `gpui_component::Button`) so `a11y_flags` and `described` write `busy` and any
-        // surrounding tooltip's description straight onto the `Role::Button` AccessKit node.
+        // unlike `gpui_component::Button`) so `a11y_flags` and `described` write `busy`, trigger
+        // `expanded`/`has_popup`, and any surrounding tooltip's description straight onto the
+        // `Role::Button` AccessKit node.
+        let trigger = take_trigger_a11y(cx);
         described(
             a11y_flags(
                 button.render(window, cx).into_element(),
                 NodeFlags {
                     busy: self.loading,
+                    expanded: trigger.map(|info| info.expanded),
+                    has_popup: trigger.map(|info| info.has_popup),
                     value: self.name.map(|_| self.label),
                     ..NodeFlags::default()
                 },

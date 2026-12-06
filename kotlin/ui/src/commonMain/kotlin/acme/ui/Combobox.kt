@@ -298,6 +298,8 @@ private fun <T> TypedCombobox(
         multiline = false,
         rows = 1,
         maxLength = null,
+        accessibleState = active?.takeIf { open && it in shown.indices }?.let { shown[it].label }
+            ?: chosenLabel.takeIf { it.isNotEmpty() },
         inputModifier = Modifier
             .onFocusChanged {
                 // Compose reports the state as the field first appears too: only leaving counts.
@@ -492,7 +494,7 @@ private fun <T> SheetCombobox(
                     onClick = { open = true },
                 )
                 .clearAndSetSemantics {
-                    contentDescription = label
+                    desktopAccessibleDescription(label, state = chosenLabel, error = error)
                     if (chosenLabel != null) stateDescription = chosenLabel
                     if (open) {
                         collapse { close(); true }
@@ -626,6 +628,8 @@ private fun <T> TypedMultiCombobox(
             multiline = false,
             rows = 1,
             maxLength = null,
+            accessibleState = active?.takeIf { open && it in shown.indices }?.let { shown[it].label }
+                ?: chosenLabels,
             inputModifier = Modifier
                 .onFocusChanged {
                     if (hadFocus && !it.hasFocus) reset()
@@ -754,7 +758,7 @@ private fun <T> SheetMultiCombobox(
                     onClick = { open = true },
                 )
                 .clearAndSetSemantics {
-                    contentDescription = label
+                    desktopAccessibleDescription(label, state = chosenLabels, error = error)
                     if (chosenLabels != null) stateDescription = chosenLabels
                     if (open) {
                         collapse { close(); true }

@@ -206,7 +206,7 @@ private fun TableHeader(
                         .clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onPress)
                         // The order after the column's name, as the web's aria-sort says it.
                         .clearAndSetSemantics {
-                            contentDescription = column.label
+                            desktopAccessibleDescription(column.label, state = order)
                             heading()
                             if (order != null) stateDescription = order
                         }

@@ -19,10 +19,7 @@ use std::sync::OnceLock;
 use acme_tokens as tokens;
 use chrono::{Datelike as _, Local, Locale, Months, NaiveDate, Weekday};
 use gpui_kit::base::FocusTrapElement as _;
-use gpui_kit::component::{
-    Selectable, ThemeStyled as _,
-    popover::{Popover, PopoverState},
-};
+use gpui_kit::component::{Selectable, ThemeStyled as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     Anchor, AnyElement, App, Div, ElementId, Entity, FocusHandle, InteractiveElement as _,
@@ -32,6 +29,7 @@ use gpui_kit::{
 };
 
 use crate::a11y::{NodeFlags, a11y_flags};
+use crate::popover::{AnchoredPopover, AnchoredPopoverState};
 
 use crate::components::{
     ButtonVariant, ControlSize, field_frame, field_label, field_note, field_outline, icon_button,
@@ -833,7 +831,7 @@ impl Calendar {
         &self,
         day: NaiveDate,
         keyboard: bool,
-        popover: &Entity<PopoverState>,
+        popover: &Entity<AnchoredPopoverState>,
         window: &mut Window,
         cx: &mut App,
     ) {
@@ -876,7 +874,7 @@ impl Calendar {
 
     fn render(
         self: &Rc<Self>,
-        popover: &Entity<PopoverState>,
+        popover: &Entity<AnchoredPopoverState>,
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
@@ -999,7 +997,7 @@ impl Calendar {
         next: Option<AnyElement>,
         draft: &[NaiveDate],
         active: NaiveDate,
-        popover: &Entity<PopoverState>,
+        popover: &Entity<AnchoredPopoverState>,
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
@@ -1130,7 +1128,7 @@ impl Calendar {
         active: NaiveDate,
         row: usize,
         column: usize,
-        popover: &Entity<PopoverState>,
+        popover: &Entity<AnchoredPopoverState>,
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
@@ -1376,9 +1374,7 @@ impl CalendarField {
             });
             state.keep(&calendar.months(window), opening, cx);
             let focus = state.handle(opening, cx);
-            Popover::new(self.id.clone())
-                // The surface is drawn by the calendar, from its own tokens.
-                .appearance(false)
+            AnchoredPopover::new(self.id.clone())
                 .anchor(match dir {
                     Direction::Ltr => Anchor::TopLeft,
                     Direction::Rtl => Anchor::TopRight,

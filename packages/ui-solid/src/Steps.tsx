@@ -1,6 +1,4 @@
-import { classes, stepDescribedBy, stepsMachineProps, type StepsBaseProps } from "@acme/ui-core";
-import { normalizeProps, useMachine } from "@zag-js/solid";
-import * as steps from "@zag-js/steps";
+import { classes, stepDescribedBy, type StepsBaseProps, validateSteps } from "@acme/ui-core";
 import { createMemo, createUniqueId, For, Show } from "solid-js";
 import { useDefaults } from "./Defaults.tsx";
 import { Icon } from "./Icon.tsx";
@@ -13,15 +11,10 @@ export function Steps(props: StepsProps) {
   const labels = useLabels();
   const layout = () => props.layout ?? defaults().layout ?? "horizontal";
   const id = createUniqueId();
-  const service = useMachine(steps.machine, () => ({
-    ...stepsMachineProps(props, layout()),
-    id,
-    onValueChange: (details) => {
-      if (details.value !== null && details.value !== steps.COMPLETE)
-        props.onChange?.(details.value);
-    },
-  }));
-  const api = createMemo(() => steps.connect(service, normalizeProps));
+  const steps = createMemo(() => {
+    validateSteps(props);
+    return props.steps;
+  });
   return (
     <ol
       {...rootAttributes(props)}
@@ -30,7 +23,7 @@ export function Steps(props: StepsProps) {
       style={props.style}
       data-layout={layout()}
     >
-      <For each={props.steps}>
+      <For each={steps()}>
         {(item, index) => (
           <li
             class="acme-steps__item"
@@ -60,7 +53,9 @@ export function Steps(props: StepsProps) {
                   aria-describedby={stepDescribedBy(id, index(), item)}
                   // oxlint-disable-next-line jsx-a11y/role-supports-aria-props -- marks an errored step trigger so screen readers announce its invalid state on focus
                   aria-invalid={item.error !== undefined ? "true" : undefined}
-                  onClick={() => api().setValue(item.value)}
+                  onClick={() => {
+                    if (!item.disabled && props.value !== item.value) props.onChange?.(item.value);
+                  }}
                 >
                   {item.label}
                 </button>

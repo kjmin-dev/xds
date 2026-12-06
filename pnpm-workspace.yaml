@@ -73,7 +73,6 @@ catalog:
   # Every @zag-js package must be the same exact version: each framework adapter pins
   # @zag-js/core exactly, and 2.0 is still a prerelease that changes the attributes the
   # stylesheet of @acme/ui-core selects on.
-  "@zag-js/accordion": 2.0.0-next.4
   "@zag-js/aria-hidden": 2.0.0-next.4
   "@zag-js/combobox": 2.0.0-next.4
   "@zag-js/date-picker": 2.0.0-next.4
@@ -90,13 +89,10 @@ catalog:
   "@zag-js/number-input": 2.0.0-next.4
   "@zag-js/pin-input": 2.0.0-next.4
   "@zag-js/popover": 2.0.0-next.4
-  "@zag-js/progress": 2.0.0-next.4
   "@zag-js/remove-scroll": 2.0.0-next.4
   "@zag-js/select": 2.0.0-next.4
   "@zag-js/slider": 2.0.0-next.4
-  "@zag-js/steps": 2.0.0-next.4
   "@zag-js/tabs": 2.0.0-next.4
-  "@zag-js/toggle-group": 2.0.0-next.4
   "@zag-js/tooltip": 2.0.0-next.4
   # The dates of the date picker's machine, which takes it as a peer. Exact, so that every web
   # library and @acme/ui-core hand the machine the same date classes.
@@ -147,7 +143,6 @@ catalogs:
 # Zag 2.0.0-next.4 was less than a day old when it was added. Drop these once it is older than
 # pnpm's minimum release age.
 minimumReleaseAgeExclude:
-  - "@zag-js/accordion@2.0.0-next.4"
   - "@zag-js/anatomy@2.0.0-next.4"
   - "@zag-js/aria-hidden@2.0.0-next.4"
   - "@zag-js/combobox@2.0.0-next.4"
@@ -155,7 +150,6 @@ minimumReleaseAgeExclude:
   - "@zag-js/core@2.0.0-next.4"
   - "@zag-js/number-input@2.0.0-next.4"
   - "@zag-js/pin-input@2.0.0-next.4"
-  - "@zag-js/steps@2.0.0-next.4"
   - "@zag-js/dialog@2.0.0-next.4"
   - "@zag-js/dismissable@2.0.0-next.4"
   - "@zag-js/dom-query@2.0.0-next.4"
@@ -176,7 +170,6 @@ minimumReleaseAgeExclude:
   - "@zag-js/menu@2.0.0-next.4"
   - "@zag-js/popover@2.0.0-next.4"
   - "@zag-js/popper@2.0.0-next.4"
-  - "@zag-js/progress@2.0.0-next.4"
   # @if web-react
   - "@zag-js/react@2.0.0-next.4"
   # @endif
@@ -192,7 +185,6 @@ minimumReleaseAgeExclude:
   - "@zag-js/svelte@2.0.0-next.4"
   # @endif
   - "@zag-js/tabs@2.0.0-next.4"
-  - "@zag-js/toggle-group@2.0.0-next.4"
   - "@zag-js/tooltip@2.0.0-next.4"
   - "@zag-js/types@2.0.0-next.4"
   - "@zag-js/utils@2.0.0-next.4"

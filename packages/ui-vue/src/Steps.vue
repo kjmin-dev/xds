@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { stepDescribedBy, stepsMachineProps, type StepsBaseProps } from "@acme/ui-core";
-import * as steps from "@zag-js/steps";
-import { normalizeProps, useMachine } from "@zag-js/vue";
+import { stepDescribedBy, type StepsBaseProps, validateSteps } from "@acme/ui-core";
 import { computed, getCurrentInstance, useId } from "vue";
 import { useDefaults } from "./defaults.ts";
 import Icon from "./Icon.vue";
@@ -15,23 +13,15 @@ const interactive = () => Boolean(instance?.vnode.props?.["onUpdate:value"]);
 const defaults = useDefaults("Steps", () => ({ layout: props.layout }), { layout: "horizontal" });
 const labels = useLabels();
 const id = useId();
-const service = useMachine(
-  steps.machine,
-  computed(() => ({
-    ...stepsMachineProps(props, defaults.value.layout),
-    id,
-    onValueChange: (details: steps.ValueChangeDetails) => {
-      if (details.value !== null && details.value !== steps.COMPLETE)
-        emit("update:value", details.value);
-    },
-  })),
-);
-const api = computed(() => steps.connect(service, normalizeProps));
+const steps = computed(() => {
+  validateSteps(props);
+  return props.steps;
+});
 </script>
 <template>
   <ol :aria-label="label" class="acme-steps" :data-layout="defaults.layout">
     <li
-      v-for="(item, index) in props.steps"
+      v-for="(item, index) in steps"
       :key="item.value"
       class="acme-steps__item"
       :aria-current="value === item.value ? 'step' : undefined"
@@ -53,7 +43,7 @@ const api = computed(() => steps.connect(service, normalizeProps));
           :disabled="item.disabled"
           :aria-describedby="stepDescribedBy(id, index, item)"
           :aria-invalid="item.error !== undefined ? 'true' : undefined"
-          @click="api.setValue(item.value)"
+          @click="!item.disabled && value !== item.value && emit('update:value', item.value)"
         >
           {{ item.label }}</button
         ><span v-else class="acme-steps__label">{{ item.label }}</span>

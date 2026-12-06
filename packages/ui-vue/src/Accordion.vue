@@ -9,11 +9,10 @@ import {
   ACCORDION_PARTS,
   type AccordionBaseProps,
   type AccordionItemBase,
-  focusTitleOnClick,
+  moveRovingFocus,
+  toggleAccordionValue,
 } from "@acme/ui-core";
-import * as accordion from "@zag-js/accordion";
-import { mergeProps, normalizeProps, useMachine } from "@zag-js/vue";
-import { computed, useId } from "vue";
+import { useId, useTemplateRef } from "vue";
 import AccordionPanel from "./AccordionPanel.vue";
 import Icon from "./Icon.vue";
 
@@ -32,39 +31,47 @@ const { expanded, items, multiple = false } = defineProps<AccordionProps<Value>>
 const emit = defineEmits<{ "update:expanded": [expanded: Value[]] }>();
 
 const id = useId();
-const service = useMachine(
-  accordion.machine,
-  computed(() => ({
-    id,
-    value: [...expanded],
-    onValueChange: (details: accordion.ValueChangeDetails) =>
-      emit("update:expanded", details.value as Value[]),
-    multiple,
-    collapsible: true,
-    hiddenUntilFound: true,
-  })),
-);
-const api = computed(() => accordion.connect(service, normalizeProps));
-const trigger = (value: Value) =>
-  // Runs before Zag's handler.
-  mergeProps(api.value.getItemTriggerProps({ value }), { onClick: focusTitleOnClick });
-const body = (value: Value) => {
-  // The panel hides itself once it has finished closing.
-  const { hidden: _hidden, ...attributes } = api.value.getItemContentProps({ value });
-  return attributes;
+const root = useTemplateRef<HTMLDivElement>("root");
+const isOpen = (value: Value) => expanded.includes(value);
+const triggerId = (value: Value) => `${id}-trigger-${value}`;
+const panelId = (value: Value) => `${id}-panel-${value}`;
+const toggle = (value: Value) => {
+  emit("update:expanded", toggleAccordionValue(expanded, value, multiple));
+};
+const onFind = (value: Value) => {
+  if (!isOpen(value)) toggle(value);
+};
+const onTriggerKeyDown = (event: KeyboardEvent) => {
+  if (
+    event.currentTarget instanceof HTMLElement &&
+    moveRovingFocus(root.value, ".acme-accordion__trigger", event.currentTarget, event, {
+      orientation: "vertical",
+    })
+  ) {
+    event.preventDefault();
+  }
 };
 </script>
 
 <template>
-  <div v-bind="api.getRootProps()" class="acme-accordion">
+  <div ref="root" class="acme-accordion">
     <div
       v-for="item in items"
       :key="item.value"
-      v-bind="api.getItemProps({ value: item.value })"
+      :data-state="isOpen(item.value) ? 'open' : 'closed'"
       class="acme-accordion__item"
     >
-      <h3 v-bind="api.getItemHeaderProps({ value: item.value })" class="acme-accordion__heading">
-        <button v-bind="trigger(item.value)" class="acme-accordion__trigger group">
+      <h3 :data-state="isOpen(item.value) ? 'open' : 'closed'" class="acme-accordion__heading">
+        <button
+          :id="triggerId(item.value)"
+          type="button"
+          :aria-expanded="isOpen(item.value)"
+          :aria-controls="panelId(item.value)"
+          :data-state="isOpen(item.value) ? 'open' : 'closed'"
+          class="acme-accordion__trigger group"
+          @click="toggle(item.value)"
+          @keydown="onTriggerKeyDown"
+        >
           <span :class="ACCORDION_PARTS.text">
             <span :class="ACCORDION_PARTS.title">{{ item.title }}</span>
             <span v-if="item.description" :class="ACCORDION_PARTS.description">
@@ -74,7 +81,12 @@ const body = (value: Value) => {
           <Icon name="chevron-down" size="sm" :class="ACCORDION_PARTS.chevron" />
         </button>
       </h3>
-      <AccordionPanel :attributes="body(item.value)" :open="api.value.includes(item.value)">
+      <AccordionPanel
+        :id="panelId(item.value)"
+        :labelled-by="triggerId(item.value)"
+        :open="isOpen(item.value)"
+        @find="onFind(item.value)"
+      >
         {{ item.content }}
       </AccordionPanel>
     </div>

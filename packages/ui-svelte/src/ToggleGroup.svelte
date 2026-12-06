@@ -19,13 +19,13 @@
 <script lang="ts" generics="Value extends string = string">
   import {
     classes,
+    moveRovingFocus,
     rootAttributes,
     TOGGLE_GROUP_PARTS as PARTS,
-    toggleGroupMachineProps,
+    toggleGroupNextValues,
+    toggleGroupTabStop,
     toggleGroupValues,
   } from "@acme/ui-core";
-  import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
-  import * as toggleGroup from "@zag-js/toggle-group";
   import { controllable, followFormReset } from "./controllable.svelte.ts";
   import { useDefaults } from "./defaults.svelte.ts";
   import Icon from "./Icon.svelte";
@@ -57,36 +57,50 @@
   let root = $state<HTMLDivElement>();
   followFormReset(() => root, control);
   const active = $derived(toggleGroupValues(options, control.current, multiple));
-  const id = $props.id();
-  const service = useMachine(toggleGroup.machine, () => ({
-    id,
-    ids: rest.id !== undefined ? { root: rest.id } : undefined,
-    ...toggleGroupMachineProps({ multiple, disabled }, active),
-    onValueChange: (details: toggleGroup.ValueChangeDetails) => {
-      control.set(toggleGroupValues(options, details.value as Value[], multiple));
-    },
-  }));
-  const api = $derived(toggleGroup.connect(service, normalizeProps));
+  let focused = $state<Value | undefined>(undefined);
+  const tabStop = $derived(toggleGroupTabStop(options, active, focused, disabled));
   const iconSize = $derived(size === "sm" ? "sm" : "md");
 </script>
 
 <div
   bind:this={root}
-  {...mergeProps(api.getRootProps(), {
-    ...rootAttributes(rest),
-    "aria-label": label,
-    class: classes("acme-toggle-group", className),
-    style,
-  })}
+  {...rootAttributes(rest)}
+  role="group"
+  aria-label={label}
+  class={classes("acme-toggle-group", className)}
+  {style}
   data-size={size}
+  data-disabled={disabled ? "" : undefined}
+  data-multiple={multiple ? "" : undefined}
 >
   {#each options as option (option.value)}
+    {@const itemDisabled = disabled || Boolean(option.disabled)}
+    {@const pressed = active.includes(option.value)}
     {@const iconOnly = Boolean(option.iconOnly && option.icon)}
     <button
-      {...api.getItemProps({ value: option.value, disabled: option.disabled })}
+      type="button"
+      disabled={itemDisabled}
+      aria-pressed={pressed}
+      data-pressed={pressed ? "" : undefined}
+      data-disabled={itemDisabled ? "" : undefined}
+      tabindex={itemDisabled ? -1 : option.value === tabStop ? 0 : -1}
       aria-label={iconOnly ? option.label : undefined}
       data-icon-only={iconOnly ? "" : undefined}
       class={PARTS.item}
+      onfocus={() => {
+        if (!itemDisabled) focused = option.value;
+      }}
+      onclick={() => {
+        if (!itemDisabled) {
+          control.set(toggleGroupNextValues(options, active, option.value, multiple));
+        }
+      }}
+      onkeydown={(event) => {
+        if (!itemDisabled && moveRovingFocus(root, `.${PARTS.item}`, event.currentTarget, event)) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }}
     >
       {#if option.icon}
         <Icon name={option.icon} size={iconSize} class={PARTS.icon} />

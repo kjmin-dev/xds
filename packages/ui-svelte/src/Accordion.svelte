@@ -25,9 +25,13 @@
 </script>
 
 <script lang="ts" generics="Value extends string = string">
-  import { ACCORDION_PARTS, classes, focusTitleOnClick, rootAttributes } from "@acme/ui-core";
-  import * as accordion from "@zag-js/accordion";
-  import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
+  import {
+    ACCORDION_PARTS,
+    classes,
+    moveRovingFocus,
+    rootAttributes,
+    toggleAccordionValue,
+  } from "@acme/ui-core";
   import AccordionPanel from "./AccordionPanel.svelte";
   import Icon from "./Icon.svelte";
 
@@ -42,40 +46,39 @@
   }: AccordionProps<Value> = $props();
 
   const id = $props.id();
-  const service = useMachine(accordion.machine, () => ({
-    id,
-    value: [...expanded],
-    onValueChange: (details: accordion.ValueChangeDetails) => onChange(details.value as Value[]),
-    multiple,
-    collapsible: true,
-    hiddenUntilFound: true,
-  }));
-  const api = $derived(accordion.connect(service, normalizeProps));
-  // Merged, so that the app's style joins any the machine writes on the root.
-  const root = $derived(
-    mergeProps(api.getRootProps(), {
-      ...rootAttributes(rest),
-      class: classes("acme-accordion", className),
-      style,
-    }),
-  );
-  const body = (value: Value) => {
-    // The panel hides itself once it has finished closing; see AccordionPanel.
-    const { hidden: _hidden, ...attributes } = api.getItemContentProps({ value });
-    return attributes;
-  };
+  let root = $state<HTMLDivElement>();
 </script>
 
-<div {...root}>
+<div
+  bind:this={root}
+  {...rootAttributes(rest)}
+  class={classes("acme-accordion", className)}
+  {style}
+>
   {#each items as item (item.value)}
-    <div {...api.getItemProps({ value: item.value })} class="acme-accordion__item">
-      <h3 {...api.getItemHeaderProps({ value: item.value })} class="acme-accordion__heading">
+    {@const open = expanded.includes(item.value)}
+    {@const state = open ? "open" : "closed"}
+    {@const triggerId = `${id}-trigger-${item.value}`}
+    {@const panelId = `${id}-panel-${item.value}`}
+    <div data-state={state} class="acme-accordion__item">
+      <h3 data-state={state} class="acme-accordion__heading">
         <button
-          {...mergeProps(api.getItemTriggerProps({ value: item.value }), {
-            // Runs before Zag's handler.
-            onclick: focusTitleOnClick,
-          })}
+          id={triggerId}
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          data-state={state}
           class="acme-accordion__trigger group"
+          onclick={() => onChange(toggleAccordionValue(expanded, item.value, multiple))}
+          onkeydown={(event) => {
+            if (
+              moveRovingFocus(root, ".acme-accordion__trigger", event.currentTarget, event, {
+                orientation: "vertical",
+              })
+            ) {
+              event.preventDefault();
+            }
+          }}
         >
           <span class={ACCORDION_PARTS.text}>
             <span class={ACCORDION_PARTS.title}>{item.title}</span>
@@ -86,7 +89,14 @@
           <Icon name="chevron-down" size="sm" class={ACCORDION_PARTS.chevron} />
         </button>
       </h3>
-      <AccordionPanel open={api.value.includes(item.value)} attributes={body(item.value)}>
+      <AccordionPanel
+        id={panelId}
+        labelledBy={triggerId}
+        {open}
+        onFind={() => {
+          if (!open) onChange(toggleAccordionValue(expanded, item.value, multiple));
+        }}
+      >
         {#if typeof item.content === "string"}{item.content}{:else}{@render item.content()}{/if}
       </AccordionPanel>
     </div>

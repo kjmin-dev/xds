@@ -3,15 +3,13 @@ import {
   type AccordionBaseProps,
   type AccordionItemBase,
   classes,
-  focusTitleOnClick,
+  moveRovingFocus,
   setPanelOpen,
+  toggleAccordionValue,
 } from "@acme/ui-core";
-import type { JSX } from "@solidjs/web";
-import * as accordion from "@zag-js/accordion";
-import { mergeProps, normalizeProps, useMachine } from "@zag-js/solid";
-import { createEffect, createMemo, createUniqueId, type Element, For, Show } from "solid-js";
+import { createEffect, createUniqueId, type Element, For, Show } from "solid-js";
 import { Icon } from "./Icon.tsx";
-import { type RootProps, rootAttributes, withStyle } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 
 export type AccordionItem<Value extends string = string> = AccordionItemBase<Value> & {
   /** The body, shown under the title while the item is open. */
@@ -34,60 +32,79 @@ export type AccordionProps<Value extends string = string> = AccordionBaseProps<V
  */
 export function Accordion<Value extends string = string>(props: AccordionProps<Value>) {
   const id = createUniqueId();
-  const service = useMachine(accordion.machine, () => ({
-    id,
-    // The app's id goes on the root, where Zag looks for it by this one.
-    ids: { root: props.id },
-    value: [...props.expanded],
-    onValueChange: (details: accordion.ValueChangeDetails) =>
-      props.onChange(details.value as Value[]),
-    multiple: props.multiple ?? false,
-    collapsible: true,
-    hiddenUntilFound: true,
-  }));
-  const api = createMemo(() => accordion.connect(service, normalizeProps));
-  const root = withStyle(
-    () => api().getRootProps(),
-    () => props.style,
-    rootAttributes(props),
-  );
-  const body = (value: Value) => {
-    // The panel hides itself once it has finished closing; see Panel.
-    const { hidden: _hidden, ...attributes } = api().getItemContentProps({ value });
-    return attributes as JSX.HTMLAttributes<HTMLDivElement>;
-  };
+  let rootElement: HTMLDivElement | undefined;
   return (
-    <div {...root} class={classes("acme-accordion", props.class)}>
+    <div
+      {...rootAttributes(props)}
+      ref={(element) => {
+        rootElement = element;
+      }}
+      class={classes("acme-accordion", props.class)}
+      style={props.style}
+    >
       <For each={props.items}>
-        {(item) => (
-          <div {...api().getItemProps({ value: item.value })} class="acme-accordion__item">
-            <h3
-              {...api().getItemHeaderProps({ value: item.value })}
-              class="acme-accordion__heading"
-            >
-              <button
-                {...mergeProps(() => api().getItemTriggerProps({ value: item.value }), {
-                  // Runs before Zag's handler.
-                  onClick: focusTitleOnClick,
-                })}
-                class="acme-accordion__trigger group"
+        {(item) => {
+          const open = () => props.expanded.includes(item.value);
+          const state = () => (open() ? "open" : "closed");
+          const triggerId = `${id}-trigger-${item.value}`;
+          const panelId = `${id}-panel-${item.value}`;
+          return (
+            <div data-state={state()} class="acme-accordion__item">
+              <h3 data-state={state()} class="acme-accordion__heading">
+                <button
+                  id={triggerId}
+                  type="button"
+                  aria-expanded={open() ? "true" : "false"}
+                  aria-controls={panelId}
+                  data-state={state()}
+                  class="acme-accordion__trigger group"
+                  onClick={() =>
+                    props.onChange(
+                      toggleAccordionValue(props.expanded, item.value, props.multiple ?? false),
+                    )
+                  }
+                  onKeyDown={(event) => {
+                    if (
+                      moveRovingFocus(
+                        rootElement,
+                        ".acme-accordion__trigger",
+                        event.currentTarget,
+                        event,
+                        { orientation: "vertical" },
+                      )
+                    ) {
+                      event.preventDefault();
+                    }
+                  }}
+                >
+                  <span class={ACCORDION_PARTS.text}>
+                    <span class={ACCORDION_PARTS.title}>{item.title}</span>
+                    <Show when={item.description}>
+                      {(description) => (
+                        <span class={ACCORDION_PARTS.description}>{description()}</span>
+                      )}
+                    </Show>
+                  </span>
+                  <Icon name="chevron-down" size="sm" class={ACCORDION_PARTS.chevron} />
+                </button>
+              </h3>
+              <Panel
+                id={panelId}
+                labelledBy={triggerId}
+                open={open()}
+                onFind={() => {
+                  if (!open()) {
+                    props.onChange(
+                      toggleAccordionValue(props.expanded, item.value, props.multiple ?? false),
+                    );
+                  }
+                }}
               >
-                <span class={ACCORDION_PARTS.text}>
-                  <span class={ACCORDION_PARTS.title}>{item.title}</span>
-                  <Show when={item.description}>
-                    {(description) => (
-                      <span class={ACCORDION_PARTS.description}>{description()}</span>
-                    )}
-                  </Show>
-                </span>
-                <Icon name="chevron-down" size="sm" class={ACCORDION_PARTS.chevron} />
-              </button>
-            </h3>
-            <Panel open={api().value.includes(item.value)} attributes={body(item.value)}>
-              {item.content}
-            </Panel>
-          </div>
-        )}
+                {item.content}
+              </Panel>
+            </div>
+          );
+        }}
       </For>
     </div>
   );
@@ -98,8 +115,10 @@ export function Accordion<Value extends string = string>(props: AccordionProps<V
  * hidden only once it has finished closing.
  */
 function Panel(props: {
+  id: string;
+  labelledBy: string;
   open: boolean;
-  attributes: JSX.HTMLAttributes<HTMLDivElement>;
+  onFind: () => void;
   children: Element;
 }) {
   let panel!: HTMLDivElement;
@@ -116,17 +135,29 @@ function Panel(props: {
       return stop;
     },
   );
+  // Opens a collapsed panel when browser Find-in-Page matches text inside `hidden="until-found"`.
+  createEffect(
+    () => panel,
+    (element) => {
+      if (!element) return;
+      const onBeforeMatch = () => props.onFind();
+      element.addEventListener("beforematch", onBeforeMatch);
+      return () => element.removeEventListener("beforematch", onBeforeMatch);
+    },
+  );
   // A group: a region is a landmark, and a page of accordions would fill the list of
   // landmarks. A closed one is left out of the accessibility tree as soon as it starts closing;
   // `hidden="until-found"` alone leaves the empty group in it.
   return (
     // A group, not a fieldset: it is the body of a disclosure, not a set of form fields.
     <div
-      {...props.attributes}
+      id={props.id}
       ref={(element) => (panel = element)}
       hidden={closedAtFirst || undefined}
       role="group"
+      aria-labelledby={props.labelledBy}
       aria-hidden={props.open ? undefined : "true"}
+      data-state={props.open ? "open" : "closed"}
       class="acme-accordion__panel"
     >
       <div class="acme-accordion__body">{props.children}</div>

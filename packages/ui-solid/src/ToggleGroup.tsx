@@ -1,18 +1,18 @@
 import {
   classes,
   isControlled,
+  moveRovingFocus,
   TOGGLE_GROUP_PARTS as PARTS,
   type ToggleGroupBaseProps,
-  toggleGroupMachineProps,
+  toggleGroupNextValues,
+  toggleGroupTabStop,
   toggleGroupValues,
 } from "@acme/ui-core";
-import { normalizeProps, useMachine } from "@zag-js/solid";
-import * as toggleGroup from "@zag-js/toggle-group";
-import { createMemo, createUniqueId, For, Show } from "solid-js";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import { createControllable, resetWithForm } from "./controllable.ts";
 import { useDefaults } from "./Defaults.tsx";
 import { Icon } from "./Icon.tsx";
-import { type RootProps, rootAttributes, withStyle } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 
 export type { ToggleGroupOption } from "@acme/ui-core";
 
@@ -30,6 +30,7 @@ export function ToggleGroup<Value extends string = string>(props: ToggleGroupPro
   const defaults = useDefaults("ToggleGroup");
   const size = () => props.size ?? defaults().size ?? "md";
   const multiple = () => props.multiple ?? false;
+  const disabled = () => props.disabled ?? false;
   const controlled = () => isControlled(props, "values");
   const state = createControllable<readonly Value[]>({
     controlled,
@@ -40,43 +41,61 @@ export function ToggleGroup<Value extends string = string>(props: ToggleGroupPro
   let rootElement: HTMLDivElement | undefined;
   resetWithForm(() => rootElement, controlled, state.reset);
   const active = createMemo(() => toggleGroupValues(props.options, state.value(), multiple()));
-  const id = createUniqueId();
-  const service = useMachine(toggleGroup.machine, () => ({
-    id,
-    // The app's id goes on the root, where Zag looks for it by this one.
-    ids: { root: props.id },
-    ...toggleGroupMachineProps({ multiple: multiple(), disabled: props.disabled }, active()),
-    onValueChange: (details: toggleGroup.ValueChangeDetails) => {
-      state.set(toggleGroupValues(props.options, details.value as Value[], multiple()));
-    },
-  }));
-  const api = createMemo(() => toggleGroup.connect(service, normalizeProps));
-  const root = withStyle(
-    () => api().getRootProps(),
-    () => props.style,
-    rootAttributes(props),
+  const [focused, setFocused] = createSignal<Value | undefined>(undefined);
+  const tabStop = createMemo(() =>
+    toggleGroupTabStop(props.options, active(), focused(), disabled()),
   );
   const iconSize = () => (size() === "sm" ? "sm" : "md");
 
   return (
     <div
-      {...root}
+      {...rootAttributes(props)}
+      role="group"
       aria-label={props.label}
       class={classes("acme-toggle-group", props.class)}
+      style={props.style}
       data-size={size()}
+      data-disabled={disabled() ? "" : undefined}
+      data-multiple={multiple() ? "" : undefined}
       ref={(element) => {
         rootElement = element;
       }}
     >
       <For each={props.options}>
         {(option) => {
+          const itemDisabled = () => disabled() || Boolean(option.disabled);
+          const pressed = () => active().includes(option.value);
           const iconOnly = () => Boolean(option.iconOnly && option.icon);
           return (
             <button
-              {...api().getItemProps({ value: option.value, disabled: option.disabled })}
+              type="button"
+              disabled={itemDisabled()}
+              aria-pressed={pressed() ? "true" : "false"}
+              data-pressed={pressed() ? "" : undefined}
+              data-disabled={itemDisabled() ? "" : undefined}
+              tabindex={itemDisabled() ? -1 : option.value === tabStop() ? 0 : -1}
               aria-label={iconOnly() ? option.label : undefined}
               data-icon-only={iconOnly() ? "" : undefined}
               class={PARTS.item}
+              onFocus={() => {
+                if (!itemDisabled()) setFocused(() => option.value);
+              }}
+              onClick={() => {
+                if (!itemDisabled()) {
+                  state.set(
+                    toggleGroupNextValues(props.options, active(), option.value, multiple()),
+                  );
+                }
+              }}
+              onKeyDown={(event) => {
+                if (
+                  !itemDisabled() &&
+                  moveRovingFocus(rootElement, `.${PARTS.item}`, event.currentTarget, event)
+                ) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                }
+              }}
             >
               <Show when={option.icon}>
                 {(icon) => <Icon name={icon()} size={iconSize()} class={PARTS.icon} />}

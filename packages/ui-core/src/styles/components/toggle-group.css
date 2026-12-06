@@ -1,5 +1,5 @@
 /*
- * ToggleGroup: Zag's toggle-group machine with roving focus.
+ * ToggleGroup: joined toggle buttons with roving focus.
  *
  * Parts: `.acme-toggle-group` (joined row of buttons), `__item`, `__icon`, `__label`.
  * Sizes: `[data-size="sm" | "md" | "lg"]`.

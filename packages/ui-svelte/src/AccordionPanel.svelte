@@ -8,13 +8,15 @@
   import { setPanelOpen } from "@acme/ui-core";
   import { untrack, type Snippet } from "svelte";
   import type { Attachment } from "svelte/attachments";
-  import type { HTMLAttributes } from "svelte/elements";
 
   let {
+    id,
+    labelledBy,
     open,
-    attributes,
+    onFind,
     children,
-  }: { open: boolean; attributes: HTMLAttributes<HTMLDivElement>; children: Snippet } = $props();
+  }: { id: string; labelledBy: string; open: boolean; onFind: () => void; children: Snippet } =
+    $props();
 
   let rendered = false;
   // A page rendered on the server shows the panel before the attachment can run, so a closed one
@@ -26,6 +28,12 @@
     rendered = true;
     return stop;
   };
+  // Opens a collapsed panel when browser Find-in-Page matches text inside `hidden="until-found"`.
+  const find: Attachment<HTMLDivElement> = (panel) => {
+    const listener = () => onFind();
+    panel.addEventListener("beforematch", listener);
+    return () => panel.removeEventListener("beforematch", listener);
+  };
 </script>
 
 <!-- A group: a region is a landmark, and a page of accordions would fill the list of landmarks.
@@ -33,11 +41,14 @@
      `hidden="until-found"` alone leaves the empty group in it. A group, not a fieldset: it is the
      body of a disclosure, not a set of form fields. -->
 <div
-  {...attributes}
+  {id}
   {@attach toggle}
+  {@attach find}
   hidden={closedAtFirst || undefined}
   role="group"
+  aria-labelledby={labelledBy}
   aria-hidden={open ? undefined : "true"}
+  data-state={open ? "open" : "closed"}
   class="acme-accordion__panel"
 >
   <div class="acme-accordion__body">{@render children()}</div>

@@ -3,14 +3,14 @@
 // toggles. Supports single (deselectable) and multiple selection, optional icons, and per-item
 // disabled states.
 import {
+  moveRovingFocus,
   TOGGLE_GROUP_PARTS as PARTS,
   type ToggleGroupBaseProps,
-  toggleGroupMachineProps,
+  toggleGroupNextValues,
+  toggleGroupTabStop,
   toggleGroupValues,
 } from "@acme/ui-core";
-import * as toggleGroup from "@zag-js/toggle-group";
-import { normalizeProps, useMachine } from "@zag-js/vue";
-import { computed, useId, useTemplateRef } from "vue";
+import { computed, ref, useTemplateRef } from "vue";
 import { useControllable, useFormReset } from "./controlled.ts";
 import { useDefaults } from "./defaults.ts";
 import Icon from "./Icon.vue";
@@ -18,7 +18,7 @@ import Icon from "./Icon.vue";
 export type { ToggleGroupOption } from "@acme/ui-core";
 export type ToggleGroupProps<Value extends string = string> = ToggleGroupBaseProps<Value>;
 
-const props = defineProps<ToggleGroupProps<Value> & { id?: string }>();
+const props = defineProps<ToggleGroupProps<Value>>();
 const emit = defineEmits<{
   "update:values": [values: Value[]];
   valuesChange: [values: Value[]];
@@ -44,43 +44,63 @@ useFormReset(() => root.value, controlled, reset);
 const active = computed(() =>
   toggleGroupValues(props.options, current.value, props.multiple ?? false),
 );
-const machineId = useId();
-const service = useMachine(
-  toggleGroup.machine,
-  computed(() => ({
-    id: machineId,
-    ids: { root: props.id },
-    ...toggleGroupMachineProps(
-      { multiple: props.multiple ?? false, disabled: props.disabled ?? false },
-      active.value,
-    ),
-    onValueChange: (details: toggleGroup.ValueChangeDetails) => {
-      setValues(
-        toggleGroupValues(props.options, details.value as Value[], props.multiple ?? false),
-      );
-    },
-  })),
+const focused = ref<Value | undefined>(undefined);
+const tabStop = computed(() =>
+  toggleGroupTabStop(
+    props.options,
+    active.value,
+    focused.value as Value | undefined,
+    props.disabled ?? false,
+  ),
 );
-const api = computed(() => toggleGroup.connect(service, normalizeProps));
 const iconSize = computed(() => (defaults.value.size === "sm" ? "sm" : "md"));
+
+const isItemDisabled = (optionDisabled?: boolean) => Boolean(props.disabled || optionDisabled);
+const onItemFocus = (value: Value, optionDisabled?: boolean) => {
+  if (!isItemDisabled(optionDisabled)) focused.value = value;
+};
+const onItemClick = (value: Value, optionDisabled?: boolean) => {
+  if (!isItemDisabled(optionDisabled)) {
+    setValues(toggleGroupNextValues(props.options, active.value, value, props.multiple ?? false));
+  }
+};
+const onItemKeyDown = (event: KeyboardEvent, optionDisabled?: boolean) => {
+  if (
+    !isItemDisabled(optionDisabled) &&
+    event.currentTarget instanceof HTMLElement &&
+    moveRovingFocus(root.value, `.${PARTS.item}`, event.currentTarget, event)
+  ) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+};
 </script>
 
 <template>
   <div
     ref="root"
-    v-bind="api.getRootProps()"
-    :id="props.id ?? api.getRootProps().id"
+    role="group"
     :aria-label="label"
     :data-size="defaults.size"
+    :data-disabled="disabled ? '' : undefined"
+    :data-multiple="multiple ? '' : undefined"
     class="acme-toggle-group"
   >
     <button
       v-for="option in options"
       :key="option.value"
-      v-bind="api.getItemProps({ value: option.value, disabled: option.disabled })"
+      type="button"
+      :disabled="isItemDisabled(option.disabled)"
+      :aria-pressed="active.includes(option.value)"
+      :data-pressed="active.includes(option.value) ? '' : undefined"
+      :data-disabled="isItemDisabled(option.disabled) ? '' : undefined"
+      :tabindex="isItemDisabled(option.disabled) ? -1 : option.value === tabStop ? 0 : -1"
       :aria-label="option.iconOnly && option.icon ? option.label : undefined"
       :data-icon-only="option.iconOnly && option.icon ? '' : undefined"
       :class="PARTS.item"
+      @focus="onItemFocus(option.value, option.disabled)"
+      @click="onItemClick(option.value, option.disabled)"
+      @keydown="onItemKeyDown($event, option.disabled)"
     >
       <Icon v-if="option.icon" :name="option.icon" :size="iconSize" :class="PARTS.icon" />
       <span v-if="!(option.iconOnly && option.icon)" :class="PARTS.label">{{ option.label }}</span>

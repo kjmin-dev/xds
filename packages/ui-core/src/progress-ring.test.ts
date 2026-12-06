@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { progressRingMachineProps, progressRingPercent } from "./progress-ring.ts";
+import { progressRingPercent, progressRingState } from "./progress-ring.ts";
 
 test("progressRingPercent clamps fractions to 0..100", () => {
   assert.equal(progressRingPercent(0), 0);
@@ -11,9 +11,8 @@ test("progressRingPercent clamps fractions to 0..100", () => {
   assert.equal(progressRingPercent(Number.NaN), 0);
 });
 
-test("progressRingMachineProps maps value into Zag progress 0..100 range", () => {
-  const machine = progressRingMachineProps(0.42);
-  assert.equal(machine.min, 0);
-  assert.equal(machine.max, 100);
-  assert.equal(machine.value, 42);
+test("progressRingState reports complete only at 100%", () => {
+  assert.equal(progressRingState(0), "loading");
+  assert.equal(progressRingState(42), "loading");
+  assert.equal(progressRingState(100), "complete");
 });

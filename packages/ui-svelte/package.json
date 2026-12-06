@@ -2,6 +2,9 @@
   "name": "@acme/ui-svelte",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./preview": "./src/preview/index.ts",
@@ -16,7 +19,6 @@
     "@acme/tokens": "workspace:*",
     "@acme/ui-core": "workspace:*",
     "@internationalized/date": "catalog:",
-    "@zag-js/accordion": "catalog:",
     "@zag-js/aria-hidden": "catalog:",
     "@zag-js/carousel": "catalog:",
     "@zag-js/color-picker": "catalog:",
@@ -29,17 +31,14 @@
     "@zag-js/number-input": "catalog:",
     "@zag-js/pin-input": "catalog:",
     "@zag-js/popover": "catalog:",
-    "@zag-js/progress": "catalog:",
     "@zag-js/rating-group": "catalog:",
     "@zag-js/remove-scroll": "catalog:",
     "@zag-js/scroll-snap": "catalog:",
     "@zag-js/select": "catalog:",
     "@zag-js/slider": "catalog:",
     "@zag-js/splitter": "catalog:",
-    "@zag-js/steps": "catalog:",
     "@zag-js/svelte": "catalog:",
     "@zag-js/tabs": "catalog:",
-    "@zag-js/toggle-group": "catalog:",
     "@zag-js/tooltip": "catalog:",
     "@zag-js/tree-view": "catalog:"
   },

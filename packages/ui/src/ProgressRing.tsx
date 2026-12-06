@@ -2,13 +2,11 @@ import {
   classes,
   PROGRESS_RING_PARTS as PARTS,
   type ProgressRingBaseProps,
-  progressRingMachineProps,
   progressRingPercent,
+  progressRingState,
   rootAttributes,
 } from "@acme/ui-core";
-import * as progress from "@zag-js/progress";
-import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
-import { useId } from "react";
+import type { CSSProperties } from "react";
 import { useDefaults } from "./Defaults.tsx";
 import type { RootProps } from "./root.ts";
 
@@ -23,27 +21,31 @@ export function ProgressRing(props: ProgressRingProps) {
   const defaults = useDefaults("ProgressRing");
   const { value, label, size: givenSize, showValue = false, className, style } = props;
   const size = givenSize ?? defaults.size ?? "md";
-  const id = useId();
-  const service = useMachine(progress.machine, {
-    id,
-    ...progressRingMachineProps(value),
-  });
-  const api = progress.connect(service, normalizeProps);
-  const { "aria-labelledby": _labelledBy, ...circleProps } = api.getCircleProps();
   const percent = progressRingPercent(value);
+  const state = progressRingState(percent);
 
   return (
     <div
-      {...mergeProps(api.getRootProps(), {
-        ...rootAttributes(props),
-        className: classes("acme-progress-ring", className),
-        style,
-      })}
+      {...rootAttributes(props)}
+      className={classes("acme-progress-ring", className)}
+      style={style}
       data-size={size}
+      data-value={percent}
+      data-max={100}
+      data-state={state}
     >
-      <svg {...circleProps} aria-label={label} className={PARTS.circle}>
-        <circle {...api.getCircleTrackProps()} className={PARTS.track} />
-        <circle {...api.getCircleRangeProps()} className={PARTS.range} />
+      <svg
+        role="progressbar"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        aria-valuetext={`${percent}%`}
+        data-state={state}
+        className={PARTS.circle}
+      >
+        <circle className={PARTS.track} />
+        <circle className={PARTS.range} style={{ "--percent": percent } as CSSProperties} />
       </svg>
       {showValue && (
         <span aria-hidden="true" className={PARTS.value}>

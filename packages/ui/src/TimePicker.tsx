@@ -1,9 +1,12 @@
 import { space } from "@acme/tokens";
 import {
   classes,
+  createRowScroller,
   type IsoTime,
   isControlled,
+  isVirtual,
   keepListKeys,
+  pageRowValue,
   readCssPx,
   rootAttributes,
   type SelectOption,
@@ -16,13 +19,22 @@ import {
 } from "@acme/ui-core";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
 import * as select from "@zag-js/select";
-import { type HTMLAttributes, type KeyboardEvent, memo, useId, useMemo, useRef } from "react";
+import {
+  type HTMLAttributes,
+  type KeyboardEvent,
+  memo,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useControllable, useFormReset } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
 import { useModalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
 import { usePresence } from "./presence.ts";
 import type { RootProps } from "./root.ts";
+import { useVirtualRows } from "./virtual-rows.ts";
 
 export type { IsoTime } from "@acme/ui-core";
 
@@ -90,9 +102,15 @@ export function TimePicker(props: TimePickerProps) {
       }),
     [options],
   );
+  const [scroller] = useState(createRowScroller);
+  // A step of a minute or two makes a list of hundreds of times, which draws the rows in view.
+  const virtual = isVirtual(options);
   const service = useMachine(select.machine, {
     id,
     collection,
+    // The machine scrolls to the highlighted row by finding it in the page, where a list that
+    // draws only the rows in view may not have it.
+    scrollToIndexFn: virtual ? scroller.reveal : undefined,
     value: value === undefined ? [] : [value],
     onValueChange: (details) => {
       const next = details.value[0];
@@ -126,14 +144,28 @@ export function TimePicker(props: TimePickerProps) {
   const content = {
     ...contentProps,
     onKeyDown: (event: KeyboardEvent) => {
-      keepListKeys(event, surface.current, ".acme-time-picker__item:not([data-disabled])", (row) =>
-        api.setHighlightedValue(row),
+      keepListKeys(
+        event,
+        surface.current,
+        virtual
+          ? (direction) =>
+              pageRowValue(scroller, collection.items, current().highlightedValue, direction)
+          : ".acme-time-picker__item:not([data-disabled])",
+        (row) => api.setHighlightedValue(row),
       );
       (current().getContentProps().onKeyDown as KeyHandler | undefined)?.(event);
     },
   };
   useModalPopover(api.open, () => positioner.current);
   const present = usePresence(api.open, () => [surface.current]);
+  const rows = useVirtualRows(
+    scroller,
+    virtual,
+    collection.items,
+    present,
+    () => surface.current,
+    ".acme-time-picker__item",
+  );
   const positionerProps = api.getPositionerProps();
   return (
     <div
@@ -187,14 +219,16 @@ export function TimePicker(props: TimePickerProps) {
         )}
         <div {...positionerProps} ref={positioner} className="acme-time-picker__positioner">
           <div {...content} ref={surface} hidden={!present} className="acme-time-picker__content">
-            <div {...api.getListProps()} className="acme-time-picker__list">
-              {collection.items.map((option) => (
+            <div {...api.getListProps()} style={rows.style} className="acme-time-picker__list">
+              {rows.items.map((option, offset) => (
                 <TimePickerRow
                   key={option.value}
                   label={option.label}
                   itemProps={api.getItemProps({ item: option })}
                   textProps={api.getItemTextProps({ item: option })}
                   selected={api.getItemState({ item: option }).selected}
+                  position={rows.count === undefined ? undefined : rows.start + offset + 1}
+                  count={rows.count}
                 />
               ))}
             </div>
@@ -210,13 +244,21 @@ type TimePickerRowProps = {
   itemProps: HTMLAttributes<HTMLElement>;
   textProps: HTMLAttributes<HTMLElement>;
   selected: boolean;
+  /** Where the time is among them all, from 1, and how many there are, in a virtual list. */
+  position: number | undefined;
+  count: number | undefined;
 };
 
 /** One time of the list, drawn again only when what it shows changes (`sameRowProps`). */
 const TimePickerRow = memo((props: TimePickerRowProps) => {
-  const { label, itemProps, textProps, selected } = props;
+  const { label, itemProps, textProps, selected, position, count } = props;
   return (
-    <div {...itemProps} className="acme-time-picker__item">
+    <div
+      {...itemProps}
+      aria-posinset={position}
+      aria-setsize={count}
+      className="acme-time-picker__item"
+    >
       <span className="acme-time-picker__item-words">
         <span {...textProps} className="acme-time-picker__item-label">
           {label}

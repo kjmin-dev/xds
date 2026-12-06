@@ -342,6 +342,7 @@ export {
   segmentedControlSegmentClass,
 } from "./segmented-control.ts";
 export {
+  keepSubmittedAfterReset,
   orderedValues,
   type SelectBaseProps,
   type SelectOption,
@@ -487,4 +488,18 @@ export {
   type TreeSelectionHost,
   type TreeViewBaseProps,
 } from "./tree-view.ts";
+export {
+  createRowScroller,
+  isVirtual,
+  NO_ROWS,
+  pageRowValue,
+  type RowScroller,
+  type RowView,
+  type RowWindow,
+  rowOffsets,
+  rowWindowStyle,
+  VIRTUAL_ROW_PROPS_KEPT,
+  VIRTUAL_ROWS_FROM,
+  viewWindow,
+} from "./virtual-rows.ts";
 // keep-sorted end

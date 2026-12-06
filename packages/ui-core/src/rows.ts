@@ -75,13 +75,33 @@ export function sameRowProps(a: Props, b: Props): boolean {
  * For a framework that compares what a row is given by identity: hands back the props last given
  * under `key` for as long as the next ones draw the same (`sameItemProps`), so the row's
  * attributes and handlers stay as they are. One cache for one list, kept while the list is.
+ *
+ * With `limit`, for a list whose rows come and go, it keeps the props of that many keys, the
+ * ones asked for last, and forgets the rest: a row drawn again after that is given new props,
+ * as a row drawn for the first time is. The limit has to hold every key of one draw, or each
+ * draw would forget props it is about to ask for (`VIRTUAL_ROW_PROPS_KEPT`).
  */
-export function createItemPropsCache(): <T extends Props>(key: string, props: T) => T {
+export function createItemPropsCache(
+  limit?: number,
+): <T extends Props>(key: string, props: T) => T {
   const last = new Map<string, Props>();
   return <T extends Props>(key: string, props: T): T => {
     const before = last.get(key) as T | undefined;
-    if (before !== undefined && sameItemProps(before, props)) return before;
-    last.set(key, props);
-    return props;
+    const kept = before !== undefined && sameItemProps(before, props) ? before : props;
+    if (limit === undefined) {
+      if (kept !== before) last.set(key, kept);
+      return kept;
+    }
+    // A map keeps its keys in the order they were added, so the first is the one asked for
+    // longest ago once a key that is asked for again is added again.
+    last.delete(key);
+    last.set(key, kept);
+    if (last.size > limit) {
+      for (const oldest of last.keys()) {
+        last.delete(oldest);
+        break;
+      }
+    }
+    return kept;
   };
 }

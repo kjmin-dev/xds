@@ -29,6 +29,7 @@ export { useModalPopover } from "./modal-popover.ts";
 export { usePicture } from "./picture.ts";
 export { usePresence } from "./presence.ts";
 export { type TriggerProps, TriggerScope, useTrigger, withAttributes } from "./trigger.ts";
+export { useVirtualRows } from "./virtual-rows.ts";
 export { Wrap } from "./wrap.ts";
 export {
   blackHex,
@@ -70,5 +71,8 @@ export {
   tooltipEndSide,
   trackPointerFocus,
   underlayLayerStyle,
+  createRowScroller,
+  isVirtual,
+  pageRowValue,
 } from "@acme/ui-core";
 // keep-sorted end

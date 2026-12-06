@@ -24,6 +24,7 @@ export { createPicture } from "./picture.svelte.ts";
 export { createPresence } from "./presence.svelte.ts";
 export type { RootProps } from "./root.ts";
 export { provideTrigger, resetTrigger, type TriggerProps, withTrigger } from "./trigger.svelte.ts";
+export { createVirtualRows } from "./virtual-rows.svelte.ts";
 export {
   blackHex,
   type ColorName,
@@ -66,5 +67,9 @@ export {
   tooltipEndSide,
   trackPointerFocus,
   underlayLayerStyle,
+  createRowScroller,
+  isVirtual,
+  pageRowValue,
+  VIRTUAL_ROW_PROPS_KEPT,
 } from "@acme/ui-core";
 // keep-sorted end

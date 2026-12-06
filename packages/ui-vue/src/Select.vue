@@ -13,8 +13,12 @@
 // that several can be chosen.
 import { space } from "@acme/tokens";
 import {
+  createRowScroller,
+  isVirtual,
   keepListKeys,
+  keepSubmittedAfterReset,
   orderedValues,
+  pageRowValue,
   readCssPx,
   type SelectBaseProps,
   type SelectOption,
@@ -24,12 +28,13 @@ import {
 } from "@acme/ui-core";
 import * as select from "@zag-js/select";
 import { normalizeProps, useMachine } from "@zag-js/vue";
-import { computed, useId, useTemplateRef } from "vue";
+import { computed, onBeforeUnmount, onMounted, useId, useTemplateRef } from "vue";
 import { useControllable } from "./controlled.ts";
 import Icon from "./Icon.vue";
 import { useModalPopover } from "./modal-popover.ts";
 import Portal from "./Portal.vue";
 import { usePresence } from "./presence.ts";
+import { useVirtualRows } from "./virtual-rows.ts";
 
 export type { SelectOption } from "@acme/ui-core";
 
@@ -90,11 +95,16 @@ const collection = computed(() =>
     itemToString: (option) => option.label,
   }),
 );
+const scroller = createRowScroller();
+const virtual = computed(() => isVirtual(options));
 const service = useMachine(
   select.machine,
   computed(() => ({
     id,
     collection: collection.value,
+    // The machine scrolls to the highlighted row by finding it in the page, where a list that
+    // draws only the rows in view may not have it.
+    scrollToIndexFn: virtual.value ? scroller.reveal : undefined,
     value: multiple ? [...values.value] : value.value === undefined ? [] : [value.value],
     onValueChange: (details: select.ValueChangeDetails<SelectOption<Value>>) => {
       if (multiple) {
@@ -125,6 +135,12 @@ const api = computed(() => select.connect(service, normalizeProps));
 // search for a space instead of opening the list or choosing. A handler taken from the machine
 // when the key comes reads it then.
 const current = () => select.connect(service, normalizeProps);
+const hidden = useTemplateRef<HTMLSelectElement>("hidden");
+let stopReset: (() => void) | undefined;
+onMounted(() => {
+  stopReset = keepSubmittedAfterReset(hidden.value, () => current().value);
+});
+onBeforeUnmount(() => stopReset?.());
 // A span: the field is a button, which a <label> cannot point at. A press on it still focuses
 // the field.
 const labelProps = computed(() => {
@@ -162,13 +178,32 @@ const present = usePresence(
   () => api.value.open,
   () => [surface.value],
 );
+const {
+  items: rowItems,
+  start: rowStart,
+  style: rowStyle,
+  count: rowCount,
+} = useVirtualRows(
+  scroller,
+  () => virtual.value,
+  () => collection.value.items,
+  () => present.value,
+  () => surface.value,
+  ".acme-select__item",
+);
 const content = computed(() => {
   const { onKeydown: _onKeydown, ...rest } = api.value.getContentProps();
   return {
     ...rest,
     onKeydown: (event: KeyboardEvent) => {
-      keepListKeys(event, surface.value, ".acme-select__item:not([data-disabled])", (next) =>
-        api.value.setHighlightedValue(next),
+      keepListKeys(
+        event,
+        surface.value,
+        virtual.value
+          ? (direction) =>
+              pageRowValue(scroller, collection.value.items, current().highlightedValue, direction)
+          : ".acme-select__item:not([data-disabled])",
+        (next) => api.value.setHighlightedValue(next),
       );
       (current().getContentProps().onKeydown as KeyHandler | undefined)?.(event);
     },
@@ -201,8 +236,11 @@ const content = computed(() => {
       <span :id="errorId" class="acme-select__error" aria-live="polite">{{ error }}</span>
     </div>
     <!-- What a form submits; in a select of one, the first option stands for no choice. Zag's
-         props hide it from assistive technology, which uses the trigger. -->
-    <select v-bind="api.getHiddenSelectProps()">
+         props hide it from assistive technology, which uses the trigger. A list of very many
+         options is taken out of the page's layout, where the browser would measure every option
+         to size a field nobody sees: it is submitted and reset all the same, and only the
+         browser's autofill passes it by. -->
+    <select v-bind="api.getHiddenSelectProps()" ref="hidden" :hidden="virtual || undefined">
       <option v-if="!multiple" value="" />
       <option v-for="option in options" :key="option.value" :value="option.value">
         {{ option.label }}
@@ -220,29 +258,33 @@ const content = computed(() => {
       <div ref="positioner" v-bind="api.getPositionerProps()" class="acme-select__positioner">
         <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
         <div v-bind="content" ref="surface" :hidden="!present" class="acme-select__content">
-          <div v-bind="api.getListProps()" class="acme-select__list">
-            <!-- Named by its label alone, as the field shows it; the help line describes it. -->
+          <div v-bind="api.getListProps()" :style="rowStyle" class="acme-select__list">
+            <!-- Named by its label alone, as the field shows it; the help line describes it.
+                 `rowStart + offset` is where the option is among them all, of which the list
+                 may draw only some. -->
             <div
-              v-for="(option, index) in collection.items"
+              v-for="(option, offset) in rowItems"
               :key="option.value"
               v-bind="api.getItemProps({ item: option })"
-              :aria-labelledby="selectOptionIds(id, index).label"
+              :aria-labelledby="selectOptionIds(id, rowStart + offset).label"
               :aria-describedby="
-                option.description ? selectOptionIds(id, index).description : undefined
+                option.description ? selectOptionIds(id, rowStart + offset).description : undefined
               "
+              :aria-posinset="rowCount === undefined ? undefined : rowStart + offset + 1"
+              :aria-setsize="rowCount"
               class="acme-select__item"
             >
               <span class="acme-select__item-words">
                 <span
                   v-bind="api.getItemTextProps({ item: option })"
-                  :id="selectOptionIds(id, index).label"
+                  :id="selectOptionIds(id, rowStart + offset).label"
                   class="acme-select__item-label"
                 >
                   {{ option.label }}
                 </span>
                 <span
                   v-if="option.description"
-                  :id="selectOptionIds(id, index).description"
+                  :id="selectOptionIds(id, rowStart + offset).description"
                   class="acme-select__item-description"
                 >
                   {{ option.description }}

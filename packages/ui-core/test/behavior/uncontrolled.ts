@@ -84,5 +84,24 @@ export function describeUncontrolled(mount: Mount) {
       await userEvent.keyboard("{End}!");
       await expect.element(title).toHaveValue(`${KEPT}!`);
     });
+
+    test("a select submits its choice, and after a reset its default again", async () => {
+      await mount("uncontrolled");
+      const plan = selectField("Plan");
+      await expect.element(plan).toHaveTextContent("Team");
+      const form = plan.element().closest("form");
+      if (!form) throw new Error("the select is not in a form");
+      const submitted = () => new FormData(form).get("plan");
+      expect(submitted()).toBe("team");
+      await plan.click();
+      await page.getByRole("option", { name: "Business", exact: true }).click();
+      await expect.element(plan).toHaveTextContent("Business");
+      await expect.poll(submitted).toBe("business");
+      await page.getByRole("button", { name: "Reset" }).click();
+      // The form puts its own select back to what the page was written with, which is not the
+      // default in every library; what is submitted is what the field shows all the same.
+      await expect.element(plan).toHaveTextContent("Team");
+      await expect.poll(submitted).toBe("team");
+    });
   });
 }

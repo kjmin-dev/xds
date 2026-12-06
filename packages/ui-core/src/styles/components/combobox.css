@@ -240,7 +240,10 @@
     }
   }
 
+  /* The padding stands for the rows that a list of very many options does not draw, before
+     and after the ones in view. */
   .acme-combobox__list {
+    padding-block: var(--acme-rows-before, 0px) var(--acme-rows-after, 0px);
     outline: none;
   }
 

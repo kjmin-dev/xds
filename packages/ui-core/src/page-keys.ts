@@ -24,18 +24,20 @@ export function pageTarget(list: HTMLElement, rows: string, direction: 1 | -1): 
  * that was already handled. Tab stays in the list, which holds the focus until a choice,
  * Escape or a press outside closes it: Zag would close it and let the focus move on. PageDown
  * and PageUp move the highlight by `pageTarget`, as Zag has no page keys; `highlight` takes
- * the `data-value` of the row.
+ * the `data-value` of the row. A list that draws only the rows in view has no row a page away
+ * to find, and gives the function that names it in place of `rows`.
  */
 export function keepListKeys(
   event: { key: string; preventDefault(): void },
   list: HTMLElement | null | undefined,
-  rows: string,
+  rows: string | ((direction: 1 | -1) => string | undefined),
   highlight: (value: string) => void,
 ): void {
   if (event.key === "Tab") event.preventDefault();
   if ((event.key === "PageDown" || event.key === "PageUp") && list) {
     event.preventDefault();
-    const value = pageTarget(list, rows, event.key === "PageDown" ? 1 : -1);
+    const direction = event.key === "PageDown" ? 1 : -1;
+    const value = typeof rows === "string" ? pageTarget(list, rows, direction) : rows(direction);
     if (value !== undefined) highlight(value);
   }
 }

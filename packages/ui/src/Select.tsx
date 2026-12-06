@@ -1,9 +1,13 @@
 import { space } from "@acme/tokens";
 import {
   classes,
+  createRowScroller,
   isControlled,
+  isVirtual,
   keepListKeys,
+  keepSubmittedAfterReset,
   orderedValues,
+  pageRowValue,
   readCssPx,
   rootAttributes,
   type SelectBaseProps,
@@ -15,13 +19,23 @@ import {
 } from "@acme/ui-core";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
 import * as select from "@zag-js/select";
-import { type HTMLAttributes, type KeyboardEvent, memo, useId, useMemo, useRef } from "react";
+import {
+  type HTMLAttributes,
+  type KeyboardEvent,
+  memo,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useControllable } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
 import { useModalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
 import { usePresence } from "./presence.ts";
 import type { RootProps } from "./root.ts";
+import { useVirtualRows } from "./virtual-rows.ts";
 
 export type { SelectOption } from "@acme/ui-core";
 
@@ -49,6 +63,9 @@ type KeyHandler = (event: KeyboardEvent) => void;
  * With `multiple`, any number of options can be chosen: choosing one adds it or takes it away,
  * the list stays open, and `onValuesChange` gets them all. The list box says that several can
  * be chosen.
+ *
+ * A list of very many options (`VIRTUAL_ROWS_FROM`) draws only the rows in view, and each row
+ * says where it is among them all. The keys and a search by typing reach every option.
  */
 export function Select<Value extends string = string>(props: SelectProps<Value>) {
   const {
@@ -98,9 +115,14 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
       }),
     [options],
   );
+  const [scroller] = useState(createRowScroller);
+  const virtual = isVirtual(options);
   const service = useMachine(select.machine, {
     id,
     collection,
+    // The machine scrolls to the highlighted row by finding it in the page, where a list that
+    // draws only the rows in view may not have it.
+    scrollToIndexFn: virtual ? scroller.reveal : undefined,
     value: multiple ? [...values] : value === undefined ? [] : [value],
     onValueChange: (details) => {
       if (multiple) {
@@ -130,6 +152,12 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
   // still search for a space instead of opening the list or choosing. A handler taken from
   // the machine when the key comes reads it then.
   const current = () => select.connect(service, normalizeProps);
+  const hidden = useRef<HTMLSelectElement>(null);
+  useEffect(
+    () =>
+      keepSubmittedAfterReset(hidden.current, () => select.connect(service, normalizeProps).value),
+    [service],
+  );
   // A span: the field is a button, which a <label> cannot point at. A press on it still
   // focuses the field.
   const { htmlFor: _for, ...labelProps } = api.getLabelProps();
@@ -150,14 +178,28 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
     ...contentProps,
     onKeyDown: (event: KeyboardEvent) => {
       // Ahead of Zag's handler, which skips a key that was already handled.
-      keepListKeys(event, surface.current, ".acme-select__item:not([data-disabled])", (row) =>
-        api.setHighlightedValue(row),
+      keepListKeys(
+        event,
+        surface.current,
+        virtual
+          ? (direction) =>
+              pageRowValue(scroller, collection.items, current().highlightedValue, direction)
+          : ".acme-select__item:not([data-disabled])",
+        (row) => api.setHighlightedValue(row),
       );
       (current().getContentProps().onKeyDown as KeyHandler | undefined)?.(event);
     },
   };
   useModalPopover(api.open, () => positioner.current);
   const present = usePresence(api.open, () => [surface.current]);
+  const rows = useVirtualRows(
+    scroller,
+    virtual,
+    collection.items,
+    present,
+    () => surface.current,
+    ".acme-select__item",
+  );
   const positionerProps = api.getPositionerProps();
   return (
     <div
@@ -203,8 +245,11 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
           {error}
         </span>
       </div>
-      {/* What a form submits; in a select of one, the first option stands for no choice. */}
-      <select {...api.getHiddenSelectProps()}>
+      {/* What a form submits; in a select of one, the first option stands for no choice. A list
+          of very many options is taken out of the page's layout, where the browser would
+          measure every option to size a field nobody sees: it is submitted and reset all the
+          same, and only the browser's autofill passes it by. */}
+      <select {...api.getHiddenSelectProps()} ref={hidden} hidden={virtual || undefined}>
         {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- Zag's props hide the select from assistive technology, which uses the trigger */}
         {!multiple && <option value="" />}
         {options.map((option) => (
@@ -227,8 +272,9 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
         <div {...positionerProps} ref={positioner} className="acme-select__positioner">
           {/* Shown until its exit animation ends; Zag would hide it as it closes. */}
           <div {...content} ref={surface} hidden={!present} className="acme-select__content">
-            <div {...api.getListProps()} className="acme-select__list">
-              {collection.items.map((option, index) => {
+            <div {...api.getListProps()} style={rows.style} className="acme-select__list">
+              {rows.items.map((option, offset) => {
+                const index = rows.start + offset;
                 const ids = selectOptionIds(id, index);
                 return (
                   <SelectRow
@@ -239,6 +285,8 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
                     itemProps={api.getItemProps({ item: option })}
                     textProps={api.getItemTextProps({ item: option })}
                     selected={api.getItemState({ item: option }).selected}
+                    position={rows.count === undefined ? undefined : index + 1}
+                    count={rows.count}
                   />
                 );
               })}
@@ -257,17 +305,22 @@ type SelectRowProps = {
   itemProps: HTMLAttributes<HTMLElement>;
   textProps: HTMLAttributes<HTMLElement>;
   selected: boolean;
+  /** Where the option is among them all, from 1, and how many there are, in a virtual list. */
+  position: number | undefined;
+  count: number | undefined;
 };
 
 /** One option of the list, drawn again only when what it shows changes (`sameRowProps`). */
 const SelectRow = memo((props: SelectRowProps) => {
-  const { option, labelId, descriptionId, itemProps, textProps, selected } = props;
+  const { option, labelId, descriptionId, itemProps, textProps, selected, position, count } = props;
   return (
     // Named by its label alone, as the field shows it; the help line describes it.
     <div
       {...itemProps}
       aria-labelledby={labelId}
       aria-describedby={option.description ? descriptionId : undefined}
+      aria-posinset={position}
+      aria-setsize={count}
       className="acme-select__item"
     >
       <span className="acme-select__item-words">

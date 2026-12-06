@@ -56,3 +56,29 @@ test("the cache hands back the props it had while the new ones draw the same", (
   const other = item(false);
   assert.equal(keep("b", other), other);
 });
+
+test("a cache with a limit keeps the props asked for last, and forgets the rest", () => {
+  const keep = createItemPropsCache(2);
+  const a = keep("a", item(false));
+  const b = keep("b", item(false));
+  // Asked for again, so `b` is now the one asked for longest ago.
+  assert.equal(keep("a", item(false)), a);
+  keep("c", item(false));
+  assert.equal(keep("a", item(false)), a);
+  // Forgotten: the props given are handed back, though they draw what the earlier ones did.
+  const again = item(false);
+  assert.equal(keep("b", again), again);
+  assert.notEqual(again, b);
+});
+
+test("a cache with a limit that holds a whole draw hands every row its props back", () => {
+  const keep = createItemPropsCache(6);
+  const keys = ["a", "b", "c", "d", "e", "f"];
+  const first = keys.map((key) => keep(key, item(false)));
+  for (let draw = 0; draw < 3; draw++) {
+    assert.deepEqual(
+      keys.map((key) => keep(key, item(false)) === first[keys.indexOf(key)]),
+      keys.map(() => true),
+    );
+  }
+});

@@ -78,6 +78,7 @@ export function describeCustomVariants(mount: Mount) {
       expect(deleteToggle.dataset.holdable).toBe("");
       expect(deleteToggle.dataset.reserveBorder).toBe("");
       expect(deleteToggle.getAttribute("aria-pressed")).toBe("false");
+      const offsetWidthBefore = deleteToggle.offsetWidth;
       const widthBefore = deleteToggle.getBoundingClientRect().width;
       expect(getComputedStyle(deleteToggle).backgroundColor).toBe("rgba(0, 0, 0, 0)");
 
@@ -86,7 +87,11 @@ export function describeCustomVariants(mount: Mount) {
       await expect
         .poll(() => getComputedStyle(deleteToggle).backgroundColor)
         .not.toBe("rgba(0, 0, 0, 0)");
-      expect(Math.abs(deleteToggle.getBoundingClientRect().width - widthBefore)).toBeLessThan(0.5);
+      expect(deleteToggle.offsetWidth).toBe(offsetWidthBefore);
+      // Wait for the :active press-scale transition to settle before comparing bounding rects.
+      await expect
+        .poll(() => Math.abs(deleteToggle.getBoundingClientRect().width - widthBefore))
+        .toBeLessThan(0.5);
 
       // Variant extending primary keeps rest appearance when selected while reporting aria-pressed.
       // Activate via keyboard so a lingering mouse pointer does not keep :hover active in WebKit.

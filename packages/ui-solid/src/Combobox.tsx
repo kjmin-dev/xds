@@ -6,7 +6,9 @@ import {
   comboboxOrderedValues,
   comboboxRemoveTagLabel,
   comboboxSelectedOptions,
+  createRowScroller,
   isControlled,
+  isVirtual,
   keepMatchedHighlight,
   matchOptions,
   onFormReset,
@@ -33,6 +35,7 @@ import { useLabels } from "./Labels.tsx";
 import { Portal } from "./portal.tsx";
 import { type RootProps, rootAttributes, withStyle } from "./root.ts";
 import { createItemProps } from "./rows.ts";
+import { createVirtualRows } from "./virtual-rows.ts";
 
 export type ComboboxProps<Value extends string = string> = ComboboxBaseProps<Value> &
   RootProps & {
@@ -85,11 +88,18 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
       itemToString: (option) => option.label,
     }),
   );
+  const scroller = createRowScroller();
+  // By all the options, not the ones that match: the list is drawn one way however far what
+  // the person typed has narrowed it.
+  const virtual = createMemo(() => isVirtual(props.options));
   const service = useMachine(combobox.machine, () => ({
     id,
     // The app's id goes on the root, where Zag looks for it by this one.
     ids: { root: props.id },
     collection: collection(),
+    // The machine scrolls to the highlighted row by finding it in the page, where a list that
+    // draws only the rows in view may not have it.
+    scrollToIndexFn: virtual() ? scroller.reveal : undefined,
     multiple: multiple(),
     closeOnSelect: !multiple(),
     value: multiple()
@@ -151,6 +161,15 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
   createEffect(
     () => [api().open, api().highlightedValue, shown()] as const,
     () => keepMatchedHighlight(api(), shown()),
+  );
+  let content: HTMLDivElement | undefined;
+  const rows = createVirtualRows(
+    scroller,
+    virtual,
+    shown,
+    () => api().open,
+    () => content,
+    `.${PARTS.item}`,
   );
   // Zag puts the chosen label back only when the list closes by a press outside; after Escape,
   // text that names no option would stay in a field that has left it.
@@ -247,7 +266,11 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
         <div {...api().getPositionerProps()} class={PARTS.positioner}>
           {/* Zag hides it while closed. It goes at once, with no animation out: it comes and
               goes as the person types. */}
-          <div {...api().getContentProps()} class={PARTS.content}>
+          <div
+            {...api().getContentProps()}
+            ref={(element) => (content = element)}
+            class={PARTS.content}
+          >
             {/* Keep the live region mounted so screen readers announce "No matches" when the
                 filter empties, and keep the listbox mounted so aria-controls never dangles. */}
             <div {...api().getEmptyProps()} class={shown().length === 0 ? PARTS.empty : "sr-only"}>
@@ -257,10 +280,14 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
               {...api().getListProps()}
               aria-multiselectable={multiple() ? "true" : undefined}
               hidden={shown().length === 0}
+              style={rows.style()}
               class={PARTS.list}
             >
-              <For each={shown()}>
-                {(option, index) => {
+              <For each={rows.items()}>
+                {(option, offset) => {
+                  // Where the option is among the ones that match, of which the list may draw
+                  // only some.
+                  const index = () => rows.start() + offset();
                   const ids = () => selectOptionIds(id, index());
                   const itemProps = createItemProps(() => api().getItemProps({ item: option }));
                   const textProps = createItemProps(() => api().getItemTextProps({ item: option }));
@@ -270,6 +297,8 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
                       {...itemProps()}
                       aria-labelledby={ids().label}
                       aria-describedby={option.description ? ids().description : undefined}
+                      aria-posinset={rows.count() === undefined ? undefined : index() + 1}
+                      aria-setsize={rows.count()}
                       class={PARTS.item}
                     >
                       <span class={PARTS.itemWords}>

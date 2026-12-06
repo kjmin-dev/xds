@@ -46,6 +46,7 @@ import { toggleGroup } from "./scenarios/toggle-group.ts";
 import { tooltip } from "./scenarios/tooltip.ts";
 import { treeView } from "./scenarios/tree-view.ts";
 import { uncontrolled } from "./scenarios/uncontrolled.ts";
+import { virtualRows } from "./scenarios/virtual-rows.ts";
 
 /**
  * Each scenario's screen, which a library draws with the renderer of its design preview. The
@@ -96,6 +97,7 @@ export const SCREENS = {
   tooltip: tooltip(),
   "tree-view": treeView(),
   uncontrolled: uncontrolled(),
+  "virtual-rows": virtualRows(),
   // keep-sorted end
 } satisfies Record<string, Screen>;
 

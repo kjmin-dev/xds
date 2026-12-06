@@ -1,9 +1,12 @@
 import { space } from "@acme/tokens";
 import {
   classes,
+  createRowScroller,
   type IsoTime,
   isControlled,
+  isVirtual,
   keepListKeys,
+  pageRowValue,
   readCssPx,
   type SelectOption,
   type TimePickerBaseProps,
@@ -23,6 +26,7 @@ import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
 import { type RootProps, rootAttributes, withStyle } from "./root.ts";
 import { createItemProps } from "./rows.ts";
+import { createVirtualRows } from "./virtual-rows.ts";
 
 export type { IsoTime } from "@acme/ui-core";
 
@@ -72,11 +76,17 @@ export function TimePicker(props: TimePickerProps) {
       itemToString: (option) => option.label,
     }),
   );
+  const scroller = createRowScroller();
+  // A step of a minute or two makes a list of hundreds of times, which draws the rows in view.
+  const virtual = createMemo(() => isVirtual(options()));
   const service = useMachine(select.machine, () => ({
     id,
     // The app's id goes on the root, where Zag looks for it by this one.
     ids: { root: props.id },
     collection: collection(),
+    // The machine scrolls to the highlighted row by finding it in the page, where a list that
+    // draws only the rows in view may not have it.
+    scrollToIndexFn: virtual() ? scroller.reveal : undefined,
     value: value.value() === undefined ? [] : [value.value() as IsoTime],
     onValueChange: (details: select.ValueChangeDetails<SelectOption<IsoTime>>) => {
       const next = details.value[0];
@@ -131,6 +141,14 @@ export function TimePicker(props: TimePickerProps) {
     () => api().open,
     () => [surface],
   );
+  const rows = createVirtualRows(
+    scroller,
+    virtual,
+    () => collection().items,
+    present,
+    () => surface,
+    ".acme-time-picker__item",
+  );
   const content = mergeProps(
     () => {
       const { onKeyDown: _onKeyDown, ...rest } = api().getContentProps();
@@ -138,8 +156,14 @@ export function TimePicker(props: TimePickerProps) {
     },
     {
       onKeyDown: (event: KeyboardEvent) => {
-        keepListKeys(event, surface, ".acme-time-picker__item:not([data-disabled])", (value) =>
-          api().setHighlightedValue(value),
+        keepListKeys(
+          event,
+          surface,
+          virtual()
+            ? (direction) =>
+                pageRowValue(scroller, collection().items, current().highlightedValue, direction)
+            : ".acme-time-picker__item:not([data-disabled])",
+          (value) => api().setHighlightedValue(value),
         );
         (current().getContentProps().onKeyDown as KeyHandler | undefined)?.(event);
       },
@@ -197,14 +221,21 @@ export function TimePicker(props: TimePickerProps) {
             hidden={!present()}
             class="acme-time-picker__content"
           >
-            <div {...api().getListProps()} class="acme-time-picker__list">
-              <For each={collection().items}>
-                {(option) => {
+            <div {...api().getListProps()} style={rows.style()} class="acme-time-picker__list">
+              <For each={rows.items()}>
+                {(option, offset) => {
                   const itemProps = createItemProps(() => api().getItemProps({ item: option }));
                   const textProps = createItemProps(() => api().getItemTextProps({ item: option }));
                   const selected = createMemo(() => api().getItemState({ item: option }).selected);
                   return (
-                    <div {...itemProps()} class="acme-time-picker__item">
+                    <div
+                      {...itemProps()}
+                      aria-posinset={
+                        rows.count() === undefined ? undefined : rows.start() + offset() + 1
+                      }
+                      aria-setsize={rows.count()}
+                      class="acme-time-picker__item"
+                    >
                       <span class="acme-time-picker__item-words">
                         <span {...textProps()} class="acme-time-picker__item-label">
                           {option.label}

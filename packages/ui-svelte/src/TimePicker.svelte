@@ -27,7 +27,10 @@
   import {
     classes,
     createItemPropsCache,
+    createRowScroller,
+    isVirtual,
     keepListKeys,
+    pageRowValue,
     readCssPx,
     rootAttributes,
     type SelectOption,
@@ -35,6 +38,7 @@
     timePickerIds,
     timePickerLocale,
     underlayLayerStyle,
+    VIRTUAL_ROW_PROPS_KEPT,
   } from "@acme/ui-core";
   import * as select from "@zag-js/select";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
@@ -44,6 +48,7 @@
   import { modalPopover } from "./modal-popover.svelte.ts";
   import Portal from "./Portal.svelte";
   import { createPresence } from "./presence.svelte.ts";
+  import { createVirtualRows } from "./virtual-rows.svelte.ts";
 
   type KeyHandler = (event: KeyboardEvent) => void;
 
@@ -88,9 +93,15 @@
       itemToString: (option) => option.label,
     }),
   );
+  const scroller = createRowScroller();
+  // A step of a minute or two makes a list of hundreds of times, which draws the rows in view.
+  const virtual = $derived(isVirtual(options));
   const service = useMachine(select.machine, () => ({
     id,
     collection,
+    // The machine scrolls to the highlighted row by finding it in the page, where a list that
+    // draws only the rows in view may not have it.
+    scrollToIndexFn: virtual ? scroller.reveal : undefined,
     value: value === undefined ? [] : [value],
     onValueChange: (details: select.ValueChangeDetails<SelectOption<IsoTime>>) => {
       const next = details.value[0];
@@ -108,7 +119,7 @@
   const api = $derived(select.connect(service, normalizeProps));
   // The rows' props as they last were while they draw the same, so that a step of the highlight
   // sets the attributes and the handlers of the two rows it moves between, not of every row.
-  const keep = createItemPropsCache();
+  const keep = createItemPropsCache(VIRTUAL_ROW_PROPS_KEPT);
   // As in Select: a handler taken from the machine when the key comes reads whether a search by
   // typing is still under way.
   const current = () => select.connect(service, normalizeProps);
@@ -143,12 +154,26 @@
     () => api.open,
     () => [surface],
   );
+  const rows = createVirtualRows(
+    scroller,
+    () => virtual,
+    () => collection.items,
+    present,
+    () => surface,
+    ".acme-time-picker__item",
+  );
   const content = $derived.by(() => {
     const { onkeydown: _onKeyDown, ...rest } = api.getContentProps();
     return mergeProps(rest, {
       onkeydown: (event: KeyboardEvent) => {
-        keepListKeys(event, surface, ".acme-time-picker__item:not([data-disabled])", (value) =>
-          api.setHighlightedValue(value),
+        keepListKeys(
+          event,
+          surface,
+          virtual
+            ? (direction) =>
+                pageRowValue(scroller, collection.items, current().highlightedValue, direction)
+            : ".acme-time-picker__item:not([data-disabled])",
+          (value) => api.setHighlightedValue(value),
         );
         (current().getContentProps().onkeydown as KeyHandler | undefined)?.(event);
       },
@@ -198,10 +223,17 @@
     {/if}
     <div {...api.getPositionerProps()} bind:this={positioner} class="acme-time-picker__positioner">
       <div {...content} bind:this={surface} hidden={!present()} class="acme-time-picker__content">
-        <div {...api.getListProps()} class="acme-time-picker__list">
-          {#each collection.items as option (option.value)}
+        <div
+          {...api.getListProps()}
+          style:--acme-rows-before={rows.style?.["--acme-rows-before"]}
+          style:--acme-rows-after={rows.style?.["--acme-rows-after"]}
+          class="acme-time-picker__list"
+        >
+          {#each rows.items as option, offset (option.value)}
             <div
               {...keep(`item:${option.value}`, api.getItemProps({ item: option }))}
+              aria-posinset={rows.count === undefined ? undefined : rows.start + offset + 1}
+              aria-setsize={rows.count}
               class="acme-time-picker__item"
             >
               <span class="acme-time-picker__item-words">

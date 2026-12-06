@@ -6,7 +6,9 @@ import {
   comboboxOrderedValues,
   comboboxRemoveTagLabel,
   comboboxSelectedOptions,
+  createRowScroller,
   isControlled,
+  isVirtual,
   keepMatchedHighlight,
   matchOptions,
   onFormReset,
@@ -36,6 +38,7 @@ import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import { Portal } from "./portal.tsx";
 import type { RootProps } from "./root.ts";
+import { useVirtualRows } from "./virtual-rows.ts";
 
 /** `className` and `style` are for the field, not for the list that opens from it. */
 export type ComboboxProps<Value extends string = string> = ComboboxBaseProps<Value> &
@@ -47,6 +50,9 @@ export type ComboboxProps<Value extends string = string> = ComboboxBaseProps<Val
 /**
  * A field for choosing one option, or with `multiple` any number of options shown as removable
  * tags, from a list by typing part of its name.
+ *
+ * With very many options (`VIRTUAL_ROWS_FROM`) the list draws only the rows in view, and each
+ * row says where it is among the ones that match.
  */
 export function Combobox<Value extends string = string>(props: ComboboxProps<Value>) {
   const {
@@ -111,9 +117,16 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
   const descriptionId = `${id}-description`;
   const errorId = `${id}-error`;
   const invalid = error !== undefined;
+  const [scroller] = useState(createRowScroller);
+  // By all the options, not the ones that match: the list is drawn one way however far what
+  // the person typed has narrowed it.
+  const virtual = isVirtual(options);
   const service = useMachine(combobox.machine, {
     id,
     collection,
+    // The machine scrolls to the highlighted row by finding it in the page, where a list that
+    // draws only the rows in view may not have it.
+    scrollToIndexFn: virtual ? scroller.reveal : undefined,
     multiple,
     closeOnSelect: !multiple,
     value: multiple ? [...ordered] : value === undefined ? [] : [value],
@@ -148,6 +161,15 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
   });
   const api = combobox.connect(service, normalizeProps);
   useLayoutEffect(() => keepMatchedHighlight(api, shown), [api, shown]);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const rows = useVirtualRows(
+    scroller,
+    virtual,
+    shown,
+    api.open,
+    () => contentRef.current,
+    `.${PARTS.item}`,
+  );
   // Zag puts the chosen label back only when the list closes by a press outside; after Escape,
   // text that names no option would stay in a field that has left it.
   const chosenLabel = multiple
@@ -274,7 +296,7 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
         <div {...api.getPositionerProps()} className={PARTS.positioner}>
           {/* Zag hides it while closed. It goes at once, with no animation out: it comes and
               goes as the person types. */}
-          <div {...api.getContentProps()} className={PARTS.content}>
+          <div {...api.getContentProps()} ref={contentRef} className={PARTS.content}>
             {/* Keep the live region mounted so screen readers announce "No matches" when the
                 filter empties, and keep the listbox mounted so aria-controls never dangles. */}
             <div {...api.getEmptyProps()} className={shown.length === 0 ? PARTS.empty : "sr-only"}>
@@ -284,9 +306,11 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
               {...api.getListProps()}
               aria-multiselectable={multiple || undefined}
               hidden={shown.length === 0}
+              style={rows.style}
               className={PARTS.list}
             >
-              {shown.map((option, index) => {
+              {rows.items.map((option, offset) => {
+                const index = rows.start + offset;
                 const ids = selectOptionIds(id, index);
                 return (
                   <ComboboxRow
@@ -297,6 +321,8 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
                     itemProps={api.getItemProps({ item: option })}
                     textProps={api.getItemTextProps({ item: option })}
                     selected={api.getItemState({ item: option }).selected}
+                    position={rows.count === undefined ? undefined : index + 1}
+                    count={rows.count}
                   />
                 );
               })}
@@ -315,16 +341,21 @@ type ComboboxRowProps = {
   itemProps: HTMLAttributes<HTMLElement>;
   textProps: HTMLAttributes<HTMLElement>;
   selected: boolean;
+  /** Where the option is among the ones that match, from 1, and how many, in a virtual list. */
+  position: number | undefined;
+  count: number | undefined;
 };
 
 /** One option of the list, drawn again only when what it shows changes (`sameRowProps`). */
 const ComboboxRow = memo((props: ComboboxRowProps) => {
-  const { option, labelId, descriptionId, itemProps, textProps, selected } = props;
+  const { option, labelId, descriptionId, itemProps, textProps, selected, position, count } = props;
   return (
     <div
       {...itemProps}
       aria-labelledby={labelId}
       aria-describedby={option.description ? descriptionId : undefined}
+      aria-posinset={position}
+      aria-setsize={count}
       className={PARTS.item}
     >
       <span className={PARTS.itemWords}>

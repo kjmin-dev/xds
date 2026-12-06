@@ -52,6 +52,9 @@ export {
   type ToastAction,
   trackPointerFocus,
   underlayLayerStyle,
+  createRowScroller,
+  isVirtual,
+  pageRowValue,
 } from "@acme/ui-core";
 export { composeRefs, useControllable, useFormReset } from "./controllable.ts";
 export { useDefaults } from "./Defaults.tsx";
@@ -70,3 +73,4 @@ export {
   useProvideTrigger,
   useTrigger,
 } from "./trigger.ts";
+export { useVirtualRows } from "./virtual-rows.ts";

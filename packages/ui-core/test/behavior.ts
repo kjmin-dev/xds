@@ -46,6 +46,7 @@ import { describeToggleGroup } from "./behavior/toggle-group.ts";
 import { describeTooltip } from "./behavior/tooltip.ts";
 import { describeTreeView } from "./behavior/tree-view.ts";
 import { describeUncontrolled } from "./behavior/uncontrolled.ts";
+import { describeVirtualRows } from "./behavior/virtual-rows.ts";
 import type { Scenario } from "./scenarios.ts";
 
 /**
@@ -100,5 +101,6 @@ export function describeBehavior(mount: Mount) {
   describeTooltip(mount);
   describeTreeView(mount);
   describeUncontrolled(mount);
+  describeVirtualRows(mount);
   // keep-sorted end
 }

@@ -247,6 +247,14 @@
     outline: none;
   }
 
+  /* A list of very many options draws only the rows in view, and keeps the room of the rows
+     before and after them here, so that it scrolls as far as if they were all drawn. */
+  .acme-select__list,
+  .acme-time-picker__list {
+    padding-block: calc(var(--acme-space-1) + var(--acme-rows-before, 0px))
+      calc(var(--acme-space-1) + var(--acme-rows-after, 0px));
+  }
+
   /* A row looks like a compact list row. A compact row is shorter than a finger needs, so on
      a touch screen it grows to the smallest pressable size. The padding above and below only
      shows on a row of two lines, an option with a description. */

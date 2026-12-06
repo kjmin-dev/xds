@@ -27,6 +27,8 @@
     comboboxRemoveTagLabel,
     comboboxSelectedOptions,
     createItemPropsCache,
+    createRowScroller,
+    isVirtual,
     keepMatchedHighlight,
     matchOptions,
     onFormReset,
@@ -36,6 +38,7 @@
     selectOptionIds,
     shouldRemoveLastComboboxTag,
     syncComboboxInput,
+    VIRTUAL_ROW_PROPS_KEPT,
   } from "@acme/ui-core";
   import * as combobox from "@zag-js/combobox";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
@@ -44,6 +47,7 @@
   import Icon from "./Icon.svelte";
   import { useLabels } from "./labels.svelte.ts";
   import Portal from "./Portal.svelte";
+  import { createVirtualRows } from "./virtual-rows.svelte.ts";
 
   // `value` and `values` stay in the rest, where whether they are given at all can be asked.
   let {
@@ -101,8 +105,15 @@
       itemToString: (option) => option.label,
     }),
   );
+  const scroller = createRowScroller();
+  // By all the options, not the ones that match: the list is drawn one way however far what
+  // the person typed has narrowed it.
+  const virtual = $derived(isVirtual(options));
   const service = useMachine(combobox.machine, () => ({
     id,
+    // The machine scrolls to the highlighted row by finding it in the page, where a list that
+    // draws only the rows in view may not have it.
+    scrollToIndexFn: virtual ? scroller.reveal : undefined,
     ids: rest.id !== undefined ? { root: rest.id } : undefined,
     collection,
     multiple,
@@ -146,7 +157,16 @@
   });
   // The rows' props as they last were while they draw the same, so that a step of the highlight
   // sets the attributes and the handlers of the two rows it moves between, not of every row.
-  const keep = createItemPropsCache();
+  const keep = createItemPropsCache(VIRTUAL_ROW_PROPS_KEPT);
+  let content = $state<HTMLDivElement>();
+  const rows = createVirtualRows(
+    scroller,
+    () => virtual,
+    () => shown,
+    () => api.open,
+    () => content,
+    `.${PARTS.item}`,
+  );
   // Zag puts the chosen label back only when the list closes by a press outside; after Escape,
   // text that names no option would stay in a field that has left it.
   const chosenLabel = $derived(
@@ -257,7 +277,7 @@
     <div {...api.getPositionerProps()} class={PARTS.positioner}>
       <!-- Zag hides it while closed. It goes at once, with no animation out: it comes and goes as
            the person types. -->
-      <div {...api.getContentProps()} class={PARTS.content}>
+      <div {...api.getContentProps()} bind:this={content} class={PARTS.content}>
         <!-- Keep the live region mounted so screen readers announce "No matches" when the filter
              empties, and keep the listbox mounted so aria-controls never dangles. -->
         <div {...api.getEmptyProps()} class={shown.length === 0 ? PARTS.empty : "sr-only"}>
@@ -267,14 +287,21 @@
           {...api.getListProps()}
           aria-multiselectable={multiple || undefined}
           hidden={shown.length === 0}
+          style:--acme-rows-before={rows.style?.["--acme-rows-before"]}
+          style:--acme-rows-after={rows.style?.["--acme-rows-after"]}
           class={PARTS.list}
         >
-          {#each shown as option, index (option.value)}
+          {#each rows.items as option, offset (option.value)}
+            <!-- Where the option is among the ones that match, of which the list may draw only
+                 some. -->
+            {@const index = rows.start + offset}
             {@const ids = selectOptionIds(id, index)}
             <div
               {...keep(`item:${option.value}`, api.getItemProps({ item: option }))}
               aria-labelledby={ids.label}
               aria-describedby={option.description ? ids.description : undefined}
+              aria-posinset={rows.count === undefined ? undefined : index + 1}
+              aria-setsize={rows.count}
               class={PARTS.item}
             >
               <span class={PARTS.itemWords}>

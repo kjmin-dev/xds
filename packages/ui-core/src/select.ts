@@ -1,3 +1,5 @@
+import { onFormReset } from "./root.ts";
+
 export type SelectOption<Value extends string = string> = {
   value: Value;
   label: string;
@@ -71,4 +73,28 @@ export function orderedValues<Value extends string>(
 export function selectOptionIds(id: string, index: number) {
   const label = `${id}-option-${index}`;
   return { label, description: `${label}-description` };
+}
+
+/**
+ * Keeps what a Select submits equal to what it shows after its form is reset. The machine sets
+ * its choice back when the reset event comes, and the form then puts the native select, which
+ * is what it submits, back to the options that were chosen as the page was written: none, in a
+ * library that does not write a default on its options, so a select reset to its default would
+ * submit nothing, and one the app keeps would submit other than the app's choice. Once the form
+ * has reset its fields, this chooses the options of `chosen` in `select` again, as the machine
+ * does on a change. Returns what stops it.
+ */
+export function keepSubmittedAfterReset(
+  select: HTMLSelectElement | null | undefined,
+  chosen: () => readonly string[],
+): () => void {
+  return onFormReset(select, () => {
+    if (!select) return;
+    const values = chosen();
+    if (values.length === 0 && !select.multiple) {
+      select.selectedIndex = -1;
+      return;
+    }
+    for (const option of select.options) option.selected = values.includes(option.value);
+  });
 }

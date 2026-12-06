@@ -33,14 +33,19 @@
   import {
     classes,
     createItemPropsCache,
+    createRowScroller,
+    isVirtual,
     keepListKeys,
+    keepSubmittedAfterReset,
     orderedValues,
+    pageRowValue,
     readCssPx,
     rootAttributes,
     type SelectOption,
     selectedLabels,
     selectOptionIds,
     underlayLayerStyle,
+    VIRTUAL_ROW_PROPS_KEPT,
   } from "@acme/ui-core";
   import * as select from "@zag-js/select";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
@@ -50,6 +55,7 @@
   import { modalPopover } from "./modal-popover.svelte.ts";
   import Portal from "./Portal.svelte";
   import { createPresence } from "./presence.svelte.ts";
+  import { createVirtualRows } from "./virtual-rows.svelte.ts";
 
   type KeyHandler = (event: KeyboardEvent) => void;
 
@@ -101,9 +107,14 @@
       itemToString: (option) => option.label,
     }),
   );
+  const scroller = createRowScroller();
+  const virtual = $derived(isVirtual(options));
   const service = useMachine(select.machine, () => ({
     id,
     collection,
+    // The machine scrolls to the highlighted row by finding it in the page, where a list that
+    // draws only the rows in view may not have it.
+    scrollToIndexFn: virtual ? scroller.reveal : undefined,
     value: multiple ? [...values] : value === undefined ? [] : [value],
     onValueChange: (details: select.ValueChangeDetails<SelectOption<Value>>) => {
       if (multiple) {
@@ -130,12 +141,14 @@
   const api = $derived(select.connect(service, normalizeProps));
   // The rows' props as they last were while they draw the same, so that a step of the highlight
   // sets the attributes and the handlers of the two rows it moves between, not of every row.
-  const keep = createItemPropsCache();
+  const keep = createItemPropsCache(VIRTUAL_ROW_PROPS_KEPT);
   // Zag's key handlers read whether a search by typing is under way when the field renders, and
   // a search ends on a timer, which renders nothing: long after a search, Space would still
   // search for a space instead of opening the list or choosing. A handler taken from the
   // machine when the key comes reads it then.
   const current = () => select.connect(service, normalizeProps);
+  let hidden = $state<HTMLSelectElement>();
+  $effect(() => keepSubmittedAfterReset(hidden, () => current().value));
   // A span: the field is a button, which a <label> cannot point at. A press on it still focuses
   // the field.
   const labelProps = $derived.by(() => {
@@ -173,12 +186,26 @@
     () => api.open,
     () => [surface],
   );
+  const rows = createVirtualRows(
+    scroller,
+    () => virtual,
+    () => collection.items,
+    present,
+    () => surface,
+    ".acme-select__item",
+  );
   const content = $derived.by(() => {
     const { onkeydown: _onKeyDown, ...rest } = api.getContentProps();
     return mergeProps(rest, {
       onkeydown: (event: KeyboardEvent) => {
-        keepListKeys(event, surface, ".acme-select__item:not([data-disabled])", (value) =>
-          api.setHighlightedValue(value),
+        keepListKeys(
+          event,
+          surface,
+          virtual
+            ? (direction) =>
+                pageRowValue(scroller, collection.items, current().highlightedValue, direction)
+            : ".acme-select__item:not([data-disabled])",
+          (value) => api.setHighlightedValue(value),
         );
         (current().getContentProps().onkeydown as KeyHandler | undefined)?.(event);
       },
@@ -217,8 +244,11 @@
     <span id={errorId} class="acme-select__error" aria-live="polite">{error}</span>
   </div>
   <!-- What a form submits; in a select of one, the first option stands for no choice. Zag's props
-       hide the select from assistive technology, which uses the trigger. -->
-  <select {...api.getHiddenSelectProps()}>
+       hide the select from assistive technology, which uses the trigger. A list of very many
+       options is taken out of the page's layout, where the browser would measure every option to
+       size a field nobody sees: it is submitted and reset all the same, and only the browser's
+       autofill passes it by. -->
+  <select {...api.getHiddenSelectProps()} bind:this={hidden} hidden={virtual || undefined}>
     {#if !multiple}
       <option value=""></option>
     {/if}
@@ -240,14 +270,23 @@
     <div {...api.getPositionerProps()} bind:this={positioner} class="acme-select__positioner">
       <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
       <div {...content} bind:this={surface} hidden={!present()} class="acme-select__content">
-        <div {...api.getListProps()} class="acme-select__list">
-          {#each collection.items as option, index (option.value)}
+        <div
+          {...api.getListProps()}
+          style:--acme-rows-before={rows.style?.["--acme-rows-before"]}
+          style:--acme-rows-after={rows.style?.["--acme-rows-after"]}
+          class="acme-select__list"
+        >
+          {#each rows.items as option, offset (option.value)}
+            <!-- Where the option is among them all, of which the list may draw only some. -->
+            {@const index = rows.start + offset}
             {@const ids = selectOptionIds(id, index)}
             <!-- Named by its label alone, as the field shows it; the help line describes it. -->
             <div
               {...keep(`item:${option.value}`, api.getItemProps({ item: option }))}
               aria-labelledby={ids.label}
               aria-describedby={option.description ? ids.description : undefined}
+              aria-posinset={rows.count === undefined ? undefined : index + 1}
+              aria-setsize={rows.count}
               class="acme-select__item"
             >
               <span class="acme-select__item-words">

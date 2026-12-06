@@ -30,7 +30,13 @@ export function uncontrolled(): Screen {
       }),
       ui.SegmentedControl({ "aria-label": "Size", options: SIZES, defaultValue: "m" }),
       ui.Tabs({ label: "Workspace pages", items: PAGES, defaultValue: "activity" }),
-      ui.Select({ label: "Plan", options: PLANS, defaultValue: "team", onChange: report("Plan") }),
+      ui.Select({
+        label: "Plan",
+        options: PLANS,
+        defaultValue: "team",
+        name: "plan",
+        onChange: report("Plan"),
+      }),
       ui.Slider({ label: "Volume", defaultValue: 30, showValue: true }),
       // Given, even as `undefined`: controlled, and nothing chosen however it is pressed.
       ui.RadioGroup({ label: "Fit", options: SIZES, value: undefined, onChange: keep }),

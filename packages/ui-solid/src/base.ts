@@ -25,6 +25,7 @@ export { createPresence } from "./presence.ts";
 export { layStyle, type RootProps, rootAttributes, withStyle } from "./root.ts";
 export { createItemProps } from "./rows.ts";
 export { provideTrigger, TriggerContext, type TriggerProps, withTrigger } from "./trigger.ts";
+export { createVirtualRows } from "./virtual-rows.ts";
 export {
   blackHex,
   type ColorName,
@@ -64,5 +65,8 @@ export {
   type ToastAction,
   trackPointerFocus,
   underlayLayerStyle,
+  createRowScroller,
+  isVirtual,
+  pageRowValue,
 } from "@acme/ui-core";
 // keep-sorted end

@@ -9,8 +9,11 @@
 // `defaultValue`.
 import { space } from "@acme/tokens";
 import {
+  createRowScroller,
   type IsoTime,
+  isVirtual,
   keepListKeys,
+  pageRowValue,
   readCssPx,
   type SelectOption,
   type TimePickerBaseProps,
@@ -27,6 +30,7 @@ import Icon from "./Icon.vue";
 import { useModalPopover } from "./modal-popover.ts";
 import Portal from "./Portal.vue";
 import { usePresence } from "./presence.ts";
+import { useVirtualRows } from "./virtual-rows.ts";
 
 export type { IsoTime } from "@acme/ui-core";
 
@@ -74,11 +78,17 @@ const collection = computed(() =>
     itemToString: (option) => option.label,
   }),
 );
+const scroller = createRowScroller();
+// A step of a minute or two makes a list of hundreds of times, which draws the rows in view.
+const virtual = computed(() => isVirtual(options.value));
 const service = useMachine(
   select.machine,
   computed(() => ({
     id,
     collection: collection.value,
+    // The machine scrolls to the highlighted row by finding it in the page, where a list that
+    // draws only the rows in view may not have it.
+    scrollToIndexFn: virtual.value ? scroller.reveal : undefined,
     value: value.value === undefined ? [] : [value.value],
     onValueChange: (details: select.ValueChangeDetails<SelectOption<IsoTime>>) => {
       const next = details.value[0];
@@ -129,13 +139,32 @@ const present = usePresence(
   () => api.value.open,
   () => [surface.value],
 );
+const {
+  items: rowItems,
+  start: rowStart,
+  style: rowStyle,
+  count: rowCount,
+} = useVirtualRows(
+  scroller,
+  () => virtual.value,
+  () => collection.value.items,
+  () => present.value,
+  () => surface.value,
+  ".acme-time-picker__item",
+);
 const content = computed(() => {
   const { onKeydown: _onKeydown, ...rest } = api.value.getContentProps();
   return {
     ...rest,
     onKeydown: (event: KeyboardEvent) => {
-      keepListKeys(event, surface.value, ".acme-time-picker__item:not([data-disabled])", (next) =>
-        api.value.setHighlightedValue(next),
+      keepListKeys(
+        event,
+        surface.value,
+        virtual.value
+          ? (direction) =>
+              pageRowValue(scroller, collection.value.items, current().highlightedValue, direction)
+          : ".acme-time-picker__item:not([data-disabled])",
+        (next) => api.value.setHighlightedValue(next),
       );
       (current().getContentProps().onKeydown as KeyHandler | undefined)?.(event);
     },
@@ -178,11 +207,13 @@ const content = computed(() => {
       />
       <div ref="positioner" v-bind="api.getPositionerProps()" class="acme-time-picker__positioner">
         <div v-bind="content" ref="surface" :hidden="!present" class="acme-time-picker__content">
-          <div v-bind="api.getListProps()" class="acme-time-picker__list">
+          <div v-bind="api.getListProps()" :style="rowStyle" class="acme-time-picker__list">
             <div
-              v-for="option in collection.items"
+              v-for="(option, offset) in rowItems"
               :key="option.value"
               v-bind="api.getItemProps({ item: option })"
+              :aria-posinset="rowCount === undefined ? undefined : rowStart + offset + 1"
+              :aria-setsize="rowCount"
               class="acme-time-picker__item"
             >
               <span class="acme-time-picker__item-words">

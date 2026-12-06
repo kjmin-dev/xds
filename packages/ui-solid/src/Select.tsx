@@ -1,9 +1,13 @@
 import { space } from "@acme/tokens";
 import {
   classes,
+  createRowScroller,
   isControlled,
+  isVirtual,
   keepListKeys,
+  keepSubmittedAfterReset,
   orderedValues,
+  pageRowValue,
   readCssPx,
   type SelectBaseProps,
   type SelectOption,
@@ -14,7 +18,7 @@ import {
 import type { JSX } from "@solidjs/web";
 import * as select from "@zag-js/select";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/solid";
-import { createMemo, createUniqueId, For, Show } from "solid-js";
+import { createEffect, createMemo, createUniqueId, For, Show } from "solid-js";
 import { createControllable } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
 import { modalPopover } from "./modal-popover.ts";
@@ -22,6 +26,7 @@ import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
 import { type RootProps, rootAttributes, withStyle } from "./root.ts";
 import { createItemProps } from "./rows.ts";
+import { createVirtualRows } from "./virtual-rows.ts";
 
 export type { SelectOption } from "@acme/ui-core";
 
@@ -79,11 +84,16 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
       itemToString: (option) => option.label,
     }),
   );
+  const scroller = createRowScroller();
+  const virtual = createMemo(() => isVirtual(props.options));
   const service = useMachine(select.machine, () => ({
     id,
     // The app's id goes on the root, where Zag looks for it by this one.
     ids: { root: props.id },
     collection: collection(),
+    // The machine scrolls to the highlighted row by finding it in the page, where a list that
+    // draws only the rows in view may not have it.
+    scrollToIndexFn: virtual() ? scroller.reveal : undefined,
     value: multiple()
       ? [...values.value()]
       : value.value() === undefined
@@ -122,6 +132,12 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
   // still search for a space instead of opening the list or choosing. A handler taken from
   // the machine when the key comes reads it then.
   const current = () => select.connect(service, normalizeProps);
+  let hidden: HTMLSelectElement | undefined;
+  // Once, when the select is on the page and so in its form.
+  createEffect(
+    () => undefined,
+    () => keepSubmittedAfterReset(hidden, () => current().value),
+  );
   // A span: the field is a button, which a <label> cannot point at. A press on it still
   // focuses the field.
   const labelProps = createMemo(() => {
@@ -159,6 +175,14 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
     () => api().open,
     () => [surface],
   );
+  const rows = createVirtualRows(
+    scroller,
+    virtual,
+    () => collection().items,
+    present,
+    () => surface,
+    ".acme-select__item",
+  );
   const content = mergeProps(
     () => {
       const { onKeyDown: _onKeyDown, ...rest } = api().getContentProps();
@@ -166,8 +190,14 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
     },
     {
       onKeyDown: (event: KeyboardEvent) => {
-        keepListKeys(event, surface, ".acme-select__item:not([data-disabled])", (value) =>
-          api().setHighlightedValue(value),
+        keepListKeys(
+          event,
+          surface,
+          virtual()
+            ? (direction) =>
+                pageRowValue(scroller, collection().items, current().highlightedValue, direction)
+            : ".acme-select__item:not([data-disabled])",
+          (value) => api().setHighlightedValue(value),
         );
         (current().getContentProps().onKeyDown as KeyHandler | undefined)?.(event);
       },
@@ -204,8 +234,15 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
           {props.error}
         </span>
       </div>
-      {/* What a form submits; in a select of one, the first option stands for no choice. */}
-      <select {...api().getHiddenSelectProps()}>
+      {/* What a form submits; in a select of one, the first option stands for no choice. A list
+          of very many options is taken out of the page's layout, where the browser would
+          measure every option to size a field nobody sees: it is submitted and reset all the
+          same, and only the browser's autofill passes it by. */}
+      <select
+        {...api().getHiddenSelectProps()}
+        ref={(element) => (hidden = element)}
+        hidden={virtual() || undefined}
+      >
         <Show when={!multiple()}>
           {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- Zag's props hide the select from assistive technology, which uses the trigger */}
           <option value="" />
@@ -237,9 +274,11 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
             hidden={!present()}
             class="acme-select__content"
           >
-            <div {...api().getListProps()} class="acme-select__list">
-              <For each={collection().items}>
-                {(option, index) => {
+            <div {...api().getListProps()} style={rows.style()} class="acme-select__list">
+              <For each={rows.items()}>
+                {(option, offset) => {
+                  // Where the option is among them all, of which the list may draw only some.
+                  const index = () => rows.start() + offset();
                   const ids = () => selectOptionIds(id, index());
                   const itemProps = createItemProps(() => api().getItemProps({ item: option }));
                   const textProps = createItemProps(() => api().getItemTextProps({ item: option }));
@@ -250,6 +289,8 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
                       {...itemProps()}
                       aria-labelledby={ids().label}
                       aria-describedby={option.description ? ids().description : undefined}
+                      aria-posinset={rows.count() === undefined ? undefined : index() + 1}
+                      aria-setsize={rows.count()}
                       class="acme-select__item"
                     >
                       <span class="acme-select__item-words">

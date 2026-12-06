@@ -1,0 +1,352 @@
+// A list draws all its rows, and a list of ten thousand options takes a quarter of a second to
+// open and two frames for each step of the highlight, most of it the browser laying out rows
+// nobody sees. From `VIRTUAL_ROWS_FROM` options a Select's or a Combobox's list draws only the
+// rows in view and a few around them, with the room of the others kept as padding, so the list
+// scrolls as if they were all there. A row is one line or, with a description, two, and never
+// wraps, so where each row is follows from the two heights, which are measured from the rows
+// drawn. The machine moves the highlight and searches by typing in the options, not in the page,
+// so both reach a row that is not drawn; `reveal` then scrolls to it.
+
+import { size, space, typography } from "@acme/tokens";
+
+/**
+ * How many options a list has before it draws only the rows in view. Under it every row is in
+ * the page, as before: it opens within a frame, and a screen reader's cursor can walk all of it.
+ */
+export const VIRTUAL_ROWS_FROM = 500;
+
+/**
+ * How many props the cache of a list's rows keeps (`createItemPropsCache`), for a list that may
+ * draw only the rows in view: it goes through all its rows as it scrolls, and would keep the
+ * props of every one. A list under `VIRTUAL_ROWS_FROM` draws all its rows, and asks for the
+ * props of two parts of each on every draw, so the cache holds that many and as many again.
+ */
+export const VIRTUAL_ROW_PROPS_KEPT = 4 * VIRTUAL_ROWS_FROM;
+
+/** Rows drawn beyond each edge of the view, so a scroll shows rows before the next draw. */
+const OVERSCAN = 10;
+
+/**
+ * A window starts and ends on a multiple of this many rows, so that a scroll draws again once in
+ * so many rows and not at each one. Less than `OVERSCAN`, which covers the rows in between.
+ */
+const STEP = 5;
+
+/** The height of a row of one line, and of a row with a description under its label. */
+export type RowHeights = { readonly plain: number; readonly described: number };
+
+/** What a row is laid out by: whether it has a second line. */
+type Describable = { readonly description?: string | undefined };
+
+/**
+ * Where each row starts, from the top of the first: `offsets[index]` is the top of a row, and
+ * the last entry, one past the rows, is the height of them all.
+ */
+export function rowOffsets(options: readonly Describable[], heights: RowHeights): Float64Array {
+  const offsets = new Float64Array(options.length + 1);
+  let top = 0;
+  let index = 0;
+  for (const option of options) {
+    offsets[index] = top;
+    top += option.description ? heights.described : heights.plain;
+    index += 1;
+  }
+  offsets[index] = top;
+  return offsets;
+}
+
+const at = (offsets: Float64Array, index: number) => offsets[index] ?? 0;
+
+/** The row that holds `y`, a distance from the top of the first row: the last that starts by it. */
+export function rowAt(offsets: Float64Array, y: number): number {
+  let low = 0;
+  let high = offsets.length - 2;
+  if (high < 0) return 0;
+  while (low < high) {
+    const middle = (low + high + 1) >> 1;
+    if (at(offsets, middle) <= y) low = middle;
+    else high = middle - 1;
+  }
+  return low;
+}
+
+/**
+ * The rows to draw, `start` up to `end`, and the room the rows before and after them take, which
+ * the list keeps as padding.
+ */
+export type RowWindow = {
+  readonly start: number;
+  readonly end: number;
+  readonly before: number;
+  readonly after: number;
+};
+
+export const NO_ROWS: RowWindow = { start: 0, end: 0, before: 0, after: 0 };
+
+/** The rows in a view `viewport` tall that starts `top` below the top of the first row. */
+export function rowWindow(offsets: Float64Array, top: number, viewport: number): RowWindow {
+  const count = offsets.length - 1;
+  if (count <= 0) return NO_ROWS;
+  const first = Math.floor(rowAt(offsets, top) / STEP) * STEP;
+  const last = Math.ceil((rowAt(offsets, top + viewport) + 1) / STEP) * STEP;
+  const start = Math.max(0, first - OVERSCAN);
+  const end = Math.min(count, last + OVERSCAN);
+  return { start, end, before: at(offsets, start), after: at(offsets, count) - at(offsets, end) };
+}
+
+/**
+ * Where a view has to start to show the row at `index`: in the middle of it (`center`, as a list
+ * opens on its chosen option), or moved the least that brings the whole row in, `margin` from the
+ * edge, and not at all when it is in already.
+ */
+export function revealTop(
+  offsets: Float64Array,
+  index: number,
+  view: { top: number; viewport: number },
+  center: boolean,
+  margin: number,
+): number {
+  const rowTop = at(offsets, index);
+  const rowBottom = at(offsets, index + 1);
+  if (center) return rowTop - (view.viewport - (rowBottom - rowTop)) / 2;
+  if (rowTop - margin < view.top) return rowTop - margin;
+  if (rowBottom + margin > view.top + view.viewport) return rowBottom + margin - view.viewport;
+  return view.top;
+}
+
+/**
+ * The row PageDown (`direction` 1) or PageUp (-1) moves the highlight to from the row at `index`,
+ * as `pageTarget` finds it among the rows of a list that draws them all: the furthest that starts
+ * no more than a view away, and the last or the first when no row is highlighted.
+ */
+export function pageIndex(
+  offsets: Float64Array,
+  index: number,
+  viewport: number,
+  direction: 1 | -1,
+): number {
+  const last = offsets.length - 2;
+  if (index < 0) return direction === 1 ? last : 0;
+  const limit = at(offsets, index) + direction * viewport;
+  const row = rowAt(offsets, limit);
+  if (direction === 1) return row;
+  // Up, the first row that starts at the limit or after it.
+  return Math.min(last, at(offsets, row) < limit ? row + 1 : row);
+}
+
+/** The padding that stands for the rows a window leaves out, as the stylesheet reads it. */
+export function rowWindowStyle(window: RowWindow): Record<string, string> {
+  return {
+    "--acme-rows-before": `${window.before}px`,
+    "--acme-rows-after": `${window.after}px`,
+  };
+}
+
+/**
+ * What a list's scroller says of itself, which the rows to draw follow from: how far it is
+ * scrolled, how tall it is, how tall its rows are, and how far under its top the first row
+ * starts (`lead`, the padding around the rows).
+ */
+export type RowView = {
+  readonly top: number;
+  readonly viewport: number;
+  readonly heights: RowHeights;
+  readonly lead: number;
+};
+
+/** The rows to draw for `view`, among the rows laid out as `offsets`. */
+export function viewWindow(offsets: Float64Array, view: RowView): RowWindow {
+  return rowWindow(offsets, view.top - view.lead, view.viewport);
+}
+
+/** Whether a list of `options` draws only the rows in view. */
+export function isVirtual(options: readonly unknown[]): boolean {
+  return options.length >= VIRTUAL_ROWS_FROM;
+}
+
+/**
+ * The option a page key moves the highlight to, for `keepListKeys`, in a list that draws only
+ * the rows in view: from the option of value `highlighted`, a view on (`RowScroller.page`).
+ */
+export function pageRowValue(
+  scroller: RowScroller,
+  options: readonly { readonly value: string }[],
+  highlighted: string | null,
+  direction: 1 | -1,
+): string | undefined {
+  const index =
+    highlighted === null ? -1 : options.findIndex((option) => option.value === highlighted);
+  return options[scroller.page(index, direction)]?.value;
+}
+
+/**
+ * Follows the element a virtual list scrolls in, for a component of any framework: `view` is
+ * what the component draws from, and `subscribe` tells it when to draw again, which is when the
+ * rows in view change and not on every pixel scrolled.
+ */
+export type RowScroller = {
+  /** The same object until the rows to draw change. */
+  view: () => RowView;
+  subscribe: (listener: () => void) => () => void;
+  /** Follows `scroller` while the list is shown, and returns what stops it. */
+  attach: (scroller: HTMLElement, rows: string) => () => void;
+  /**
+   * After each draw: the offsets and the window the rows were drawn from. Measures the rows, as
+   * a first draw has only the tokens' sizes to go by, and a touch screen's rows are taller.
+   */
+  drawn: (offsets: Float64Array, window: RowWindow) => void;
+  /** Scrolls to the row at `index`, which need not be drawn. Zag's `scrollToIndexFn`. */
+  reveal: (details: { index: number; immediate?: boolean | undefined }) => void;
+  /** The row a page key moves the highlight to from the row at `index` (`pageIndex`). */
+  page: (index: number, direction: 1 | -1) => number;
+};
+
+const plain = Math.max(size.pointer.listRowCompact, size.pointer.targetMin);
+
+/** A row's sizes before any is drawn: the tokens', for a pointer. */
+const TOKEN_HEIGHTS: RowHeights = {
+  plain,
+  described: Math.max(
+    plain,
+    2 * space[1] + typography.detail.lineHeight + typography.footnote.lineHeight,
+  ),
+};
+
+/** Sizes are compared this closely: a measure of a fraction of a pixel must not draw again. */
+const same = (a: number, b: number) => Math.abs(a - b) < 0.05;
+
+export function createRowScroller(): RowScroller {
+  // Until the scroller has a size, the tallest it could be: a first draw then has rows to
+  // measure, whatever room the list is given.
+  let view: RowView = {
+    top: 0,
+    viewport: typeof window === "undefined" ? 0 : window.innerHeight,
+    heights: TOKEN_HEIGHTS,
+    lead: space[1],
+  };
+  let offsets: Float64Array = new Float64Array(1);
+  let shown = NO_ROWS;
+  let element: HTMLElement | undefined;
+  let rowSelector = "";
+  let measured = false;
+  // A row to scroll to that could not be reached yet: the list was hidden, or its rows not yet
+  // measured, so the place worked out for it was only close.
+  let wanted: { index: number; center: boolean } | undefined;
+  const listeners = new Set<() => void>();
+
+  const set = (next: RowView) => {
+    view = next;
+    for (const listener of listeners) listener();
+  };
+
+  // A list is placed a frame after it opens, and until then nothing bounds its height: it is as
+  // tall as all its rows, which is no view to draw rows for. No list is taller than the window.
+  const viewportOf = (scroller: HTMLElement) => Math.min(scroller.clientHeight, window.innerHeight);
+
+  /** Takes the scroller's place and size, and tells the component if other rows are in view. */
+  const follow = () => {
+    if (!element || element.clientHeight === 0) return;
+    const next = { ...view, top: element.scrollTop, viewport: viewportOf(element) };
+    const rows = viewWindow(offsets, next);
+    if (rows.start === shown.start && rows.end === shown.end && next.viewport === view.viewport) {
+      return;
+    }
+    set(next);
+  };
+
+  const scrollToWanted = () => {
+    if (!wanted || !element || element.clientHeight === 0) return;
+    const { index, center } = wanted;
+    if (index < 0 || index > offsets.length - 2) {
+      wanted = undefined;
+      return;
+    }
+    const viewport = viewportOf(element);
+    const top = element.scrollTop - view.lead;
+    // The margin is the padding around the rows, so the first row scrolls the list to its top.
+    element.scrollTop = view.lead + revealTop(offsets, index, { top, viewport }, center, view.lead);
+    if (measured) wanted = undefined;
+    follow();
+  };
+
+  return {
+    view: () => view,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    attach(scroller, rows) {
+      element = scroller;
+      rowSelector = rows;
+      const onScroll = () => follow();
+      scroller.addEventListener("scroll", onScroll, { passive: true });
+      // Shown, and given its room, after it is attached: a list is placed a frame after it opens.
+      const observer = new ResizeObserver(() => {
+        scrollToWanted();
+        follow();
+      });
+      observer.observe(scroller);
+      follow();
+      return () => {
+        scroller.removeEventListener("scroll", onScroll);
+        observer.disconnect();
+        if (element === scroller) element = undefined;
+        wanted = undefined;
+      };
+    },
+    drawn(nextOffsets, nextShown) {
+      offsets = nextOffsets;
+      shown = nextShown;
+      if (!element || element.clientHeight === 0) return;
+      let { plain: plainHeight, described } = view.heights;
+      let lead = view.lead;
+      let first = true;
+      let foundPlain = false;
+      let foundDescribed = false;
+      const scroller = element.getBoundingClientRect();
+      // A list grows as it opens, and its boxes are measured as drawn, scaled: this is by how much.
+      const scale = scroller.height / element.offsetHeight || 1;
+      for (const row of element.querySelectorAll<HTMLElement>(rowSelector)) {
+        const box = row.getBoundingClientRect();
+        if (first) {
+          // From the top of what scrolls, inside the border, to the first row drawn, less the
+          // room of the rows before it.
+          lead =
+            (box.top - scroller.top) / scale -
+            element.clientTop +
+            element.scrollTop -
+            at(offsets, nextShown.start);
+          first = false;
+        }
+        // A row with a description points at it, which is how the two kinds are told apart.
+        if (row.hasAttribute("aria-describedby")) {
+          if (!foundDescribed) described = box.height / scale;
+          foundDescribed = true;
+        } else {
+          if (!foundPlain) plainHeight = box.height / scale;
+          foundPlain = true;
+        }
+        if (foundPlain && foundDescribed) break;
+      }
+      if (first) return;
+      measured = true;
+      if (
+        same(plainHeight, view.heights.plain) &&
+        same(described, view.heights.described) &&
+        same(lead, view.lead)
+      ) {
+        scrollToWanted();
+        return;
+      }
+      // Drawn again from the measured sizes, and then scrolled to the row that was asked for.
+      set({ ...view, heights: { plain: plainHeight, described }, lead });
+    },
+    reveal({ index, immediate }) {
+      wanted = { index, center: immediate === true };
+      scrollToWanted();
+    },
+    page: (index, direction) => pageIndex(offsets, index, view.viewport, direction),
+  };
+}

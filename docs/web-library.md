@@ -158,6 +158,8 @@ TextField, SearchField, Checkbox, Switch, RadioGroup, SegmentedControl, Tabs, Se
 
 A RadioGroup or Select given `value={undefined}` is controlled and shows nothing chosen; leaving `value` out is what makes it keep its own choice.
 
+A Select, a Combobox or a TimePicker with 500 options or more draws only the rows in view and keeps the room of the others, so a list of ten thousand opens and moves its highlight about as fast as a list of a hundred. Nothing sets this: the arrow keys, Home and End, the page keys and a search by typing work on the options, not on the rows drawn, and each row tells assistive technology where it is among them all. A Select still gives its form a native `<select>` with every option, submitted and reset as any other; for a list this long it is taken out of the page's layout, so the browser's autofill does not fill it.
+
 ## Eject a component
 
 When an app needs what the layers above do not offer, such as another variant or a different structure, `xds eject` copies a component's sources into the app. The app then owns that component. The other components stay in the library and keep receiving fixes when the app upgrades it. Ejecting is available for `@xds/react`, `@xds/solid`, `@xds/vue` and `@xds/svelte`, with `preview` stability, and copies from the one the app depends on (`--library react`, `solid`, `vue` or `svelte` chooses when it has more than one). The other channels are listed in [Eject](library.md#eject).

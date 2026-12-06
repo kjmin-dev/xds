@@ -50,6 +50,44 @@ for (const theme of ["light", "dark"]) {
           hasText: "The draft was deleted.",
         });
         await status.waitFor();
+
+        // Drawer opens via keyboard, exposes modal dialog semantics, and returns focus on Escape.
+        const drawerOpener = page.getByRole("button", { name: "Open details" });
+        await drawerOpener.focus();
+        await page.keyboard.press("Enter");
+        const drawer = page.getByRole("dialog", { name: "Project details" });
+        await drawer.waitFor();
+        assert.equal(await drawer.getAttribute("aria-modal"), "true");
+        await page.keyboard.press("Escape");
+        await drawer.waitFor({ state: "hidden" });
+        assert.equal(
+          await page.evaluate(() => document.activeElement?.textContent?.trim()),
+          "Open details",
+        );
+
+        // Popover opens via keyboard and returns focus to its trigger on Escape.
+        const popoverOpener = page.locator("#menu").getByRole("button", { name: "Share" });
+        await popoverOpener.focus();
+        await page.keyboard.press("Enter");
+        const popover = page.getByRole("dialog", { name: "Share the report" });
+        await popover.waitFor();
+        await page.keyboard.press("Escape");
+        await popover.waitFor({ state: "hidden" });
+        assert.equal(
+          await page.evaluate(() => document.activeElement?.textContent?.trim()),
+          "Share",
+        );
+
+        // TreeView exposes tree/treeitem roles and toggles branch expansion with arrow keys.
+        const tree = page.getByRole("tree", { name: "Project files" });
+        await tree.waitFor();
+        const branch = tree.getByRole("treeitem", { name: "Design" }).first();
+        assert.equal(await branch.getAttribute("aria-expanded"), "true");
+        await branch.focus();
+        await page.keyboard.press("ArrowLeft");
+        assert.equal(await branch.getAttribute("aria-expanded"), "false");
+        await page.keyboard.press("ArrowRight");
+        assert.equal(await branch.getAttribute("aria-expanded"), "true");
       }
 
       // The page runs like a web page: no Node.js, and no leaving the app for a website.

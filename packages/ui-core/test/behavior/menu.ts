@@ -67,7 +67,8 @@ export function describeMenu(mount: Mount) {
       const expected = getComputedStyle(ring);
       const [width, color] = [expected.outlineWidth, expected.outlineColor];
       ring.remove();
-      await userEvent.keyboard("{Tab}{Tab}");
+      await tab();
+      await tab();
       await expect.element(page.getByRole("group", { name: "File actions" })).toHaveFocus();
       const drawn = getComputedStyle(region);
       expect([drawn.outlineStyle, drawn.outlineWidth, drawn.outlineColor]).toEqual([

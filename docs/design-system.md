@@ -61,16 +61,24 @@ The three-tier token structure follows the same model used in Material Design 3 
 
 ### Desktop accessibility
 
-Each desktop client is verified automatically in CI against its accessibility tree or browser engine:
+Each desktop client is verified automatically in CI against its accessibility tree or browser engine across all 65 contract components (including `NumberField`, `PinInput`, `Steps`, `CheckboxGroup`, `Drawer`, `ToggleGroup`, `FileUpload`, `ProgressRing`, `NavigationRail`, `Kbd`, `HoverCard`, context `Menu`, `TreeView`, `Splitter`, `Rating`, `Carousel`, and `ColorPicker`):
 
 | Client | Automated verification | Known upstream platform limits |
 | --- | --- | --- |
 | GPUI (`acme-ui`) | Off-screen `DesignPreview`, overlay, and keyboard flows validated against `accesskit_consumer::Tree` (`crates/acme-ui/tests/accesskit.rs`) | `gpui-base` inputs omit `disabled`, `read_only`, `invalid`, and `description`; deferred overlays sit under the root node (no `Combobox` active-descendant link); `Dialog` omits `modal`; `Popover` adds an unnamed `Dialog` wrapper; `Slider` omits `SetValue` |
-| Compose desktop (`kotlin/ui`) | Semantics, focus, keyboard, and overlay checks via `runComposeUiTest` (`AccessibilitySemanticsTest.kt`) | Compose Multiplatform 1.12's JVM AWT bridge does not yet forward `LiveRegion`, `Error`, `Heading`, `StateDescription`, `CollectionInfo`/`CollectionItemInfo`, `PaneTitle`, `IsDialog`, `IsPopup`, or `Role.Image` to OS screen readers (they remain in the semantics tree for Android/iOS); non-focusable `Toast` popups cannot take Tab focus |
-| Electron (`apps/desktop-electron`) | Shared web behavior suite in Chromium plus live Electron `BrowserWindow` keyboard, focus, modal, and live-region checks (`apps/desktop-electron/test/smoke.test.ts`) | Forced-colors focus outlines rely on `@media (forced-colors: active)` |
-| Tauri (`apps/desktop-tauri`) | Shared web behavior suite in Playwright WebKit (`mise run check:webkit`) plus native zoom hotkeys and document title sync | macOS WebKit requires Full Keyboard Access or Option+Tab to tab to buttons, links, checkboxes, and radios |
+| Compose desktop (`kotlin/ui`) | Full-contract semantics, collection, live-region, focus, keyboard (including `NumberField` Up/Down stepping, `ToggleGroup` and `NavigationRail` arrow focus, and `Rating` keyboard adjustment), and overlay checks via `runComposeUiTest` (`AccessibilitySemanticsTest.kt`) | Compose Multiplatform 1.12's JVM AWT bridge does not yet forward `LiveRegion`, `Error`, `Heading`, `StateDescription`, `CollectionInfo`/`CollectionItemInfo`, `PaneTitle`, `IsDialog`, `IsPopup`, or `Role.Image` to OS screen readers (they remain in the semantics tree for Android/iOS); non-focusable `Toast` popups cannot take Tab focus |
+| Electron (`apps/desktop-electron`) | Shared web behavior suite in Chromium plus live Electron `BrowserWindow` keyboard, focus-restoration, modal, tree, and live-region checks for `Dialog`, `Drawer`, `Popover`, `TreeView`, and `Toast` (`apps/desktop-electron/test/smoke.test.ts`) | Forced-colors focus outlines rely on `@media (forced-colors: active)` |
+| Tauri (`apps/desktop-tauri`) | Shared web behavior suite across all four web libraries in Playwright WebKit (`mise run check:webkit`) plus native zoom hotkeys and document title sync | macOS WebKit requires Full Keyboard Access or Option+Tab to tab to buttons, links, checkboxes, and radios |
 
-Automated checks verify accessibility trees, focus management, keyboard flows, and live-region semantics on every pull request; live human listening passes with VoiceOver (macOS), NVDA (Windows), and Orca (Linux) remain open.
+#### Manual screen reader listening pass status
+
+Automated checks verify accessibility trees, focus management, keyboard flows, and live-region semantics on every pull request. Live human listening passes with OS screen readers remain tracked in [#125](https://github.com/kjmin-dev/xds/issues/125):
+
+| Screen reader | GPUI | Compose desktop | Electron | Tauri |
+| --- | --- | --- | --- | --- |
+| VoiceOver (macOS) | Pending manual pass | Pending manual pass | Pending manual pass | Pending manual pass |
+| NVDA (Windows) | N/A (macOS target) | Pending manual pass | Pending manual pass | Pending manual pass |
+| Orca (Linux) | N/A (macOS target) | Pending manual pass | Pending manual pass | Pending manual pass |
 
 ## Tokens
 

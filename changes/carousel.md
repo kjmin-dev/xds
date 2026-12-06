@@ -1,1 +1,0 @@
-- **Carousel** — A paged sequence of slides with labelled controls. Available on every client.

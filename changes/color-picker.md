@@ -1,1 +1,0 @@
-- **ColorPicker** — Choose an opaque sRGB color from a color area, hue slider, swatches or hex input on every client.

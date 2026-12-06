@@ -1,1 +1,0 @@
-- **Drawer** — Modal side panels for React, Solid, Vue, Svelte and GPUI, with logical start/end placement, nested overlays and focus restoration.

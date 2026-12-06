@@ -33,12 +33,12 @@ The script downloads the prebuilt binary for your platform from the latest [GitH
 
 | Variable | Meaning | Default |
 | --- | --- | --- |
-| `XDS_VERSION` | Specific release version to install, such as `1.2.0` | Latest release |
+| `XDS_VERSION` | Specific release version to install, such as `1.3.0` | Latest release |
 | `XDS_INSTALL_DIR` | Directory where the binary is installed | `$HOME/.local/bin` |
 | `XDS_DOWNLOAD_BASE` | Custom URL or local directory containing the release archives, overriding GitHub Releases | |
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/kjmin-dev/xds/main/install.sh | XDS_VERSION=1.2.0 XDS_INSTALL_DIR=/usr/local/bin sh
+curl -fsSL https://raw.githubusercontent.com/kjmin-dev/xds/main/install.sh | XDS_VERSION=1.3.0 XDS_INSTALL_DIR=/usr/local/bin sh
 ```
 
 Prebuilt binaries are published for macOS (arm64, x86_64), statically linked Linux (arm64, x86_64), and Windows (x86_64).
@@ -54,7 +54,7 @@ powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/kjm
 The script downloads `xds-x86_64-pc-windows-msvc.tar.gz` from the latest [GitHub release](https://github.com/kjmin-dev/xds/releases), verifies its SHA-256 checksum, installs `xds.exe` to `%LOCALAPPDATA%\Programs\xds\bin`, and adds that directory to your user `PATH`, which a new terminal reads. It needs no administrator rights. Windows on Arm runs the x86_64 build under emulation. It takes the same `XDS_VERSION`, `XDS_INSTALL_DIR` and `XDS_DOWNLOAD_BASE` variables as `install.sh`, and `XDS_NO_MODIFY_PATH=1` leaves `PATH` alone and prints the line to add instead:
 
 ```powershell
-$env:XDS_VERSION = '1.2.0'; irm https://raw.githubusercontent.com/kjmin-dev/xds/main/install.ps1 | iex
+$env:XDS_VERSION = '1.3.0'; irm https://raw.githubusercontent.com/kjmin-dev/xds/main/install.ps1 | iex
 ```
 
 Without the script, download the archive and its `.sha256` file from the release, check one against the other, and unpack `xds.exe` (`tar -xzf xds-x86_64-pc-windows-msvc.tar.gz`) into a directory on your `PATH`.
@@ -74,7 +74,7 @@ mise run build:cli              # the release build, at target/dist/xds
 ```sh
 xds self-update --check
 xds self-update
-xds self-update --version 1.2.0
+xds self-update --version 1.3.0
 ```
 
 For a standalone binary installed with `install.sh`, `install.ps1`, or downloaded from GitHub Releases, `xds self-update` downloads the release archive, verifies its SHA-256 checksum, checks `--version`, and swaps the binary into place atomically. For a global `@xds/cli` install, it runs the package manager's global update command (`npm install --global @xds/cli@<version>`, or the equivalent `pnpm`/`yarn`/`bun` command) rather than modifying files inside `node_modules`. For a project-local `@xds/cli` dependency or an ephemeral `npx` cache, it reports the command to run instead.
@@ -271,7 +271,7 @@ A crates/shop-ui/src/labels.rs
 C crates/shop-ui/src/lib.rs
 …
 $ xds upgrade
-Upgraded Shop from xds 1.0.1 to 1.2.0
+Upgraded Shop from xds 1.0.1 to 1.3.0
   6 added, 65 updated, 0 deleted
 
 Needs a manual merge. The project changed these files, and so did xds. The new version is next to each one:
@@ -374,7 +374,7 @@ For example, save this as `brand.json`. It inherits the ocean preset, uses the p
 
 ```json
 {
-  "version": "1.2.0",
+  "version": "1.3.0",
   "preset": "ocean",
   "light": { "color.field.text": "{color.text.primary}" },
   "touch": { "size.control.md": { "value": 48, "unit": "px" } }
@@ -486,7 +486,7 @@ Copies components from the web library installed in an app (`@xds/react`, `@xds/
 
 ```console
 $ xds eject Dialog
-Ejected from @xds/react 1.2.0 into src/components/xds
+Ejected from @xds/react 1.3.0 into src/components/xds
   Dialog
   3 files, their class names starting shop-
 
@@ -531,7 +531,7 @@ Checks for a newer release of the `xds` CLI (and its embedded MCP server) and up
 xds self-update --check
 xds self-update --dry-run
 xds self-update
-xds self-update --version 1.2.0
+xds self-update --version 1.3.0
 ```
 
 | Flag | Meaning |

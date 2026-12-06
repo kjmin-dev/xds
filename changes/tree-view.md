@@ -1,1 +1,0 @@
-- **TreeView** — A keyboard-navigable hierarchy of selectable items. Available on the web and GPUI.

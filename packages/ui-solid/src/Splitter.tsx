@@ -3,7 +3,8 @@ import { normalizeProps, useMachine } from "@zag-js/solid";
 import * as splitter from "@zag-js/splitter";
 import { createMemo, createUniqueId, type Element, For, Show } from "solid-js";
 import { useLabels } from "./Labels.tsx";
-import { type RootProps, rootAttributes, withStyle } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
+import { withStyle } from "./zag-style.ts";
 export type { SplitterPanel } from "@acme/ui-core";
 export type SplitterProps = SplitterBaseProps<Element> &
   RootProps & { onSizesChange?: (sizes: number[]) => void };

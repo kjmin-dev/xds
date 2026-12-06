@@ -1,4 +1,5 @@
 import { space } from "@acme/tokens";
+import { x } from "@acme/tokens/icons";
 import {
   classes,
   isControlled,
@@ -63,6 +64,7 @@ export function Popover(props: PopoverProps) {
   const provided = useProvideTrigger(
     // Added to the control's own class; the trigger looks pressed while it is open.
     mergeProps(api.getTriggerProps(), { className: POPOVER_PARTS.trigger }),
+    mergeProps,
   );
   const present = usePresence(api.open, () => [content.current]);
   return (
@@ -88,7 +90,7 @@ export function Popover(props: PopoverProps) {
                     {title}
                   </h2>
                   <IconButton
-                    icon="x"
+                    icon={x}
                     label={closeLabel ?? labels.close}
                     variant="ghost"
                     size="sm"

@@ -1,4 +1,5 @@
 import { space } from "@acme/tokens";
+import { calendar, chevronLeft, chevronRight } from "@acme/tokens/icons";
 import {
   classes,
   DATE_PICKER_NAV_CLASS,
@@ -24,7 +25,8 @@ import { useLabels } from "./Labels.tsx";
 import { modalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
-import { type RootProps, rootAttributes, withStyle } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
+import { withStyle } from "./zag-style.ts";
 
 export type { IsoDate } from "@acme/ui-core";
 
@@ -111,7 +113,7 @@ export function DatePicker(props: DatePickerProps) {
           <span id={ids.value} class="acme-date-picker__value">
             {props.value === undefined ? props.placeholder : formatDay(props.value, locale())}
           </span>
-          <Icon name="calendar" size="sm" class="text-acme-field-placeholder" />
+          <Icon icon={calendar} size="sm" class="text-acme-field-placeholder" />
         </button>
       </div>
       {/* One line under the box: the help, or the error in its place. The error stays mounted as
@@ -162,7 +164,7 @@ export function DatePicker(props: DatePickerProps) {
                 type="button"
                 class={DATE_PICKER_NAV_CLASS}
               >
-                <Icon name="chevron-left" size="sm" />
+                <Icon icon={chevronLeft} size="sm" />
               </button>
               <span
                 {...api().getRangeTextProps()}
@@ -172,7 +174,7 @@ export function DatePicker(props: DatePickerProps) {
                 {api().visibleRangeText.start}
               </span>
               <button {...api().getNextTriggerProps()} type="button" class={DATE_PICKER_NAV_CLASS}>
-                <Icon name="chevron-right" size="sm" />
+                <Icon icon={chevronRight} size="sm" />
               </button>
             </div>
             <table {...api().getTableProps({ view: "day" })} class="acme-date-picker__grid">

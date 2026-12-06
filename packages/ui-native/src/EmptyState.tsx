@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
-import { Icon, type IconName } from "./Icon.tsx";
+import { Icon, type IconGlyph } from "./Icon.tsx";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors } from "./theme.ts";
 
 export type EmptyStateProps = {
   /** Illustrates what is missing. It is decoration: the title says it. */
-  icon: IconName;
+  icon: IconGlyph;
   title: string;
   description?: string;
   /** The one thing to do about it, usually a Button. */
@@ -26,7 +26,7 @@ export function EmptyState({ icon, title, description, action, style }: EmptySta
   return (
     <View style={[styles.empty, style]}>
       <View style={styles.icon}>
-        <Icon name={icon} size="xl" color={colors.emptyStateIcon} />
+        <Icon icon={icon} size="xl" color={colors.emptyStateIcon} />
       </View>
       <Text variant="heading" style={styles.center}>
         {title}

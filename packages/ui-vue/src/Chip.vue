@@ -22,6 +22,6 @@ const icon = computed(() => chipIcon({ selected, iconStart }));
     :class="classes(rootPart('Chip'), chipClass(selected))"
     @click="emit('press')"
   >
-    <Icon v-if="icon" :name="icon" size="sm" />{{ label }}
+    <Icon v-if="icon" :icon="icon" size="sm" />{{ label }}
   </button>
 </template>

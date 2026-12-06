@@ -79,7 +79,7 @@
   onfocus={onFocus}
   onblur={onBlur}
   >{@render children()}{#if external}<Icon
-      name={LINK_ICON.name}
+      icon={LINK_ICON.icon}
       size={LINK_ICON.size}
       class={LINK_PARTS.icon}
     />{/if}</svelte:element

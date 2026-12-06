@@ -1,3 +1,4 @@
+import { image } from "@acme/tokens/icons";
 import { useState } from "react";
 import { Image, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { Badge } from "./Badge.tsx";
@@ -64,7 +65,7 @@ export function Thumbnail({ src, alt, ratio: givenRatio, badge, progress, style 
           : { accessible: true, role: "img" as const, "aria-label": alt })}
         style={[StyleSheet.absoluteFill, styles.center]}
       >
-        {loaded !== true && <Icon name="image" size="lg" color={colors.thumbnailIcon} />}
+        {loaded !== true && <Icon icon={image} size="lg" color={colors.thumbnailIcon} />}
         {src !== undefined && loaded !== false && (
           <Image
             source={{ uri: src }}

@@ -1,4 +1,4 @@
-import type { IconName } from "@acme/tokens";
+import type { IconGlyph } from "@acme/tokens";
 import type { ControlSize } from "./button.ts";
 
 export type ToggleGroupOption<Value extends string = string> = {
@@ -6,7 +6,7 @@ export type ToggleGroupOption<Value extends string = string> = {
   /** Visible label, and accessible name when `iconOnly` is true. */
   label: string;
   /** Optional icon drawn before the label, or alone when `iconOnly` is true. */
-  icon?: IconName;
+  icon?: IconGlyph;
   /** Draws only `icon` while keeping `label` as the button's accessible name. */
   iconOnly?: boolean;
   disabled?: boolean;

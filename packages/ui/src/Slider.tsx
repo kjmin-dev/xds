@@ -19,8 +19,8 @@ import * as slider from "@zag-js/slider";
 import { useEffect, useId, useLayoutEffect, useRef } from "react";
 import { useControllable } from "./controllable.ts";
 import { useLabels } from "./Labels.tsx";
+import { useMergedProps } from "./merged-props.ts";
 import type { RootProps } from "./root.ts";
-import { useMergedProps } from "./trigger.ts";
 
 export type SliderProps = SliderBaseProps &
   RootProps & {

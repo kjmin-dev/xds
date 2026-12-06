@@ -3657,7 +3657,14 @@
         "props": {
           "name": {
             "type": "icon",
-            "required": true
+            "required": true,
+            "names": {
+              "web-react": "icon",
+              "web-solid": "icon",
+              "web-vue": "icon",
+              "web-svelte": "icon",
+              "mobile-react-native": "icon"
+            }
           },
           "size": {
             "type": "enum",

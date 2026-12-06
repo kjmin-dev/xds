@@ -1,7 +1,6 @@
 /*
- * DatePicker: Zag's date-picker machine. Its field is a Select's, drawn by select.css; this
- * draws the calendar, which is rendered into the body, always, hidden while closed once it has
- * animated out.
+ * DatePicker: Zag's date-picker machine. Draws both the closed field and the calendar popup,
+ * which is rendered into the body, always, hidden while closed once it has animated out.
  *
  * Parts: `.acme-date-picker__underlay` (over the page while the calendar is open),
  * `__positioner`, `__content` (the surface, a dialog), `__header`, `__nav` (the two month
@@ -24,7 +23,123 @@
  * (a day the length rules out as the end, which is `[data-disabled]` too).
  */
 @layer components {
-  /* Over the page and under the open calendar, as under a Select's list: a press outside only
+  .acme-date-picker {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-1);
+    width: 100%;
+  }
+
+  .acme-date-picker__label {
+    width: fit-content;
+    font-size: var(--acme-typography-label-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-label-line-height);
+    color: var(--acme-color-text-primary);
+  }
+
+  .acme-date-picker:has(.acme-date-picker__trigger:disabled) .acme-date-picker__label {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  .acme-date-picker__trigger {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    gap: var(--acme-space-2);
+    width: 100%;
+    min-height: var(--acme-size-control-md);
+    padding-block: 0;
+    padding-inline: var(--acme-space-3);
+    border: var(--acme-border-width-thin) solid var(--acme-color-field-border);
+    border-radius: var(--acme-radius-md);
+    background-color: var(--acme-color-field-background);
+    color: var(--acme-color-field-text);
+    text-align: start;
+    outline-style: none;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition-property: background-color, border-color, box-shadow;
+    transition-duration: var(--acme-motion-duration-fast);
+    transition-timing-function: var(--acme-motion-easing-standard);
+  }
+
+  .acme-date-picker__trigger:focus-visible {
+    border-color: var(--acme-color-field-border-focus);
+  }
+
+  .acme-date-picker__trigger[data-invalid] {
+    border-color: var(--acme-color-field-border-invalid);
+    box-shadow: inset 0 0 0 var(--acme-border-width-thin) var(--acme-color-field-border-invalid);
+    outline: var(--acme-border-width-thin) solid var(--acme-color-danger-default);
+  }
+
+  .acme-date-picker__trigger[data-invalid]:focus {
+    box-shadow: none;
+  }
+
+  @media (hover: hover) {
+    .acme-date-picker__trigger:hover {
+      border-color: var(--acme-color-text-primary);
+    }
+  }
+
+  .acme-date-picker__trigger:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  .acme-date-picker__value {
+    flex: 1 1 0%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow-wrap: break-word;
+    font-size: var(--acme-typography-body-size);
+    line-height: var(--acme-typography-body-line-height);
+  }
+
+  .acme-date-picker__trigger[data-placeholder-shown] .acme-date-picker__value {
+    color: var(--acme-color-field-placeholder);
+  }
+
+  .acme-date-picker__footer {
+    display: flex;
+    align-items: baseline;
+    gap: var(--acme-space-3);
+  }
+
+  .acme-date-picker__footer:not(:has(> :not(:empty))) {
+    position: absolute;
+  }
+
+  .acme-date-picker__description,
+  .acme-date-picker__error {
+    font-size: var(--acme-typography-detail-size);
+    line-height: var(--acme-typography-detail-line-height);
+    overflow-wrap: break-word;
+  }
+
+  .acme-date-picker__description {
+    color: var(--acme-color-text-secondary);
+  }
+
+  .acme-date-picker__error {
+    color: var(--acme-color-status-danger);
+  }
+
+  .acme-date-picker__error:empty {
+    position: absolute;
+  }
+
+  /* Over the page and under the open calendar: a press outside only
      closes the calendar, and the field under the pointer keeps its own border meanwhile. */
   .acme-date-picker__underlay {
     position: fixed;
@@ -49,12 +164,11 @@
     box-shadow: var(--acme-shadow-raised);
     outline: none;
     transform-origin: var(--transform-origin);
-    /* A Select's list's entrance, from select.css. */
-    animation: acme-select-enter var(--acme-motion-duration-fast) var(--acme-motion-easing-enter);
+    animation: acme-overlay-enter var(--acme-motion-duration-fast) var(--acme-motion-easing-enter);
   }
 
   .acme-date-picker__content[data-side="top"] {
-    animation-name: acme-select-enter-above;
+    animation-name: acme-overlay-enter-above;
   }
 
   /* After the rules above, which it replaces. A closing calendar takes no more presses. */
@@ -358,6 +472,11 @@
      take the system's highlight, as a chosen row of a list does. The browser draws a backplate in the page's color behind text in forced colors,
      which would hide the highlight's text, so these keep their colors, which are the system's. */
   @media (forced-colors: active) {
+    .acme-date-picker__trigger:focus-visible {
+      outline: var(--acme-focus-width) solid Highlight;
+      outline-offset: var(--acme-focus-offset);
+    }
+
     .acme-date-picker__day[data-selected],
     .acme-date-picker__day[data-in-range]:not([data-outside-range]) {
       forced-color-adjust: none;

@@ -23,6 +23,7 @@
 @import "./components/table.css";
 @import "./components/tabs.css";
 @import "./components/text-field.css";
+@import "./components/time-picker.css";
 @import "./components/toast.css";
 @import "./components/tooltip.css";
 @import "./components/tree-view.css";

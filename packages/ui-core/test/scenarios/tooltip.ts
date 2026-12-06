@@ -1,3 +1,4 @@
+import { download, search } from "@acme/tokens/icons";
 import { builder, type Screen } from "../../src/preview/model.ts";
 
 export function tooltip(): Screen {
@@ -5,11 +6,8 @@ export function tooltip(): Screen {
   return screen({}, [
     ui.Tooltip(
       { label: "Search", shortcut: "⌘K" },
-      ui.IconButton({ icon: "search", label: "Search" }),
+      ui.IconButton({ icon: search, label: "Search" }),
     ),
-    ui.Tooltip(
-      { label: "Export as a spreadsheet" },
-      ui.Button({ iconStart: "download" }, "Export"),
-    ),
+    ui.Tooltip({ label: "Export as a spreadsheet" }, ui.Button({ iconStart: download }, "Export")),
   ]);
 }

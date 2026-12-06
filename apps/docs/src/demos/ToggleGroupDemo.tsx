@@ -1,3 +1,4 @@
+import { calendar, layoutGrid, list } from "@acme/tokens/icons";
 import { ToggleGroup } from "@acme/ui";
 import { useState } from "react";
 
@@ -9,9 +10,9 @@ const FORMAT = [
 ];
 
 const VIEW = [
-  { value: "list", label: "List", icon: "list" as const, iconOnly: true },
-  { value: "grid", label: "Grid", icon: "layout-grid" as const, iconOnly: true },
-  { value: "calendar", label: "Calendar", icon: "calendar" as const, iconOnly: true },
+  { value: "list", label: "List", icon: list, iconOnly: true },
+  { value: "grid", label: "Grid", icon: layoutGrid, iconOnly: true },
+  { value: "calendar", label: "Calendar", icon: calendar, iconOnly: true },
 ];
 
 export function ToggleGroupDemo() {

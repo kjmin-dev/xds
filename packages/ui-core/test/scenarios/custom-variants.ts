@@ -1,3 +1,4 @@
+import { heart, star } from "@acme/tokens/icons";
 import { defineBadgeTone } from "../../src/badge.ts";
 import { defineBannerTone } from "../../src/banner.ts";
 import { defineButtonVariant } from "../../src/button.ts";
@@ -165,7 +166,7 @@ export function customVariants(): Screen {
     ui.Button(
       {
         variant: TEST_PROMOTION,
-        iconStart: "star",
+        iconStart: star,
         selected: ({ promoSelected }) => promoSelected,
         onPress: ({ promoSelected }) => ({ promoSelected: !promoSelected }),
       },
@@ -174,7 +175,7 @@ export function customVariants(): Screen {
     ui.Button(
       {
         variant: TEST_GHOST_DANGER,
-        iconStart: "heart",
+        iconStart: heart,
         selected: ({ toggled }) => toggled,
         onPress: ({ toggled }) => ({ toggled: !toggled }),
       },
@@ -188,7 +189,7 @@ export function customVariants(): Screen {
       "Ghost danger disabled",
     ),
     ui.IconButton({
-      icon: "star",
+      icon: star,
       label: "Promote icon",
       variant: TEST_PROMOTION,
       onPress: ({ clicks }) => ({ clicks: clicks + 1 }),
@@ -202,7 +203,7 @@ export function customVariants(): Screen {
       },
       ui.Button({}, "Default promo"),
       ui.Button({ variant: "primary" }, "Explicit primary"),
-      ui.IconButton({ icon: "star", label: "Default icon" }),
+      ui.IconButton({ icon: star, label: "Default icon" }),
       // Internal Banner controls must preserve their explicit built-in variants.
       ui.Banner(
         {

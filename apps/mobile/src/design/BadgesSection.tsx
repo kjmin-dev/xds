@@ -1,3 +1,4 @@
+import { bell, check, clock, mail, shoppingCart, star } from "@acme/tokens/icons";
 import {
   // keep-sorted start case=no ignore_prefixes=type
   Avatar,
@@ -35,16 +36,16 @@ export function BadgesSection() {
         <Badge tone="danger" label="Offline" dot />
       </View>
       <View style={layout.row}>
-        <Badge tone="success" icon="check" label="Verified" />
-        <Badge tone="accent" icon="star" label="Featured" />
-        <Badge tone="warning" icon="clock" label="Pending" dot />
+        <Badge tone="success" icon={check} label="Verified" />
+        <Badge tone="accent" icon={star} label="Featured" />
+        <Badge tone="warning" icon={clock} label="Pending" dot />
       </View>
       {/* The overlay tone is the same in both modes, so it is shown on the darkest and on the
           lightest page color, whichever mode the preview is in. */}
       <View style={layout.row}>
         <View style={[styles.block, { backgroundColor: tokenColors.dark.backgroundBase }]}>
           <Badge tone="overlay" label="overlay" />
-          <Badge tone="overlay" icon="clock" label="3:24" />
+          <Badge tone="overlay" icon={clock} label="3:24" />
         </View>
         <View
           style={[
@@ -56,24 +57,24 @@ export function BadgesSection() {
           ]}
         >
           <Badge tone="overlay" label="overlay" />
-          <Badge tone="overlay" icon="clock" label="3:24" />
+          <Badge tone="overlay" icon={clock} label="3:24" />
         </View>
       </View>
       <View style={layout.row}>
         <CountBadge count={3} />
         <CountBadge count={120} />
         <CountBadge count={3} label="3 unread notifications">
-          <Icon name="bell" size="lg" />
+          <Icon icon={bell} size="lg" />
         </CountBadge>
         <CountBadge count={120} label="More than 99 messages">
           <Avatar name="Ada Lovelace" size="lg" />
         </CountBadge>
         <CountBadge count={2} label="2 items in the cart">
-          <Button iconStart="shopping-cart" label="Cart" />
+          <Button iconStart={shoppingCart} label="Cart" />
         </CountBadge>
         {/* Nothing to count: the icon is drawn alone. */}
         <CountBadge count={0}>
-          <Icon name="mail" size="lg" />
+          <Icon icon={mail} size="lg" />
         </CountBadge>
       </View>
     </Section>

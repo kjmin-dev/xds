@@ -25,15 +25,28 @@ export { createPresence } from "./presence.svelte.ts";
 export type { RootProps } from "./root.ts";
 export { provideTrigger, resetTrigger, type TriggerProps, withTrigger } from "./trigger.svelte.ts";
 export { createVirtualRows } from "./virtual-rows.svelte.ts";
+export { blackHex, type ColorName, type IconName, motion, normalizeHex, space } from "@acme/tokens";
 export {
-  blackHex,
-  type ColorName,
-  type IconName,
-  icons,
-  motion,
-  normalizeHex,
-  space,
-} from "@acme/tokens";
+  arrowDown,
+  arrowUp,
+  arrowUpDown,
+  calendar,
+  check,
+  chevronDown,
+  chevronLeft,
+  chevronRight,
+  chevronsUpDown,
+  circleX,
+  clock,
+  externalLink,
+  fileText,
+  type IconGlyph,
+  image,
+  search,
+  star,
+  upload,
+  x,
+} from "@acme/tokens/icons";
 export {
   isControlled,
   AVATAR_SIZE,

@@ -1,3 +1,4 @@
+import { arrowDown, arrowUp, arrowUpDown } from "@acme/tokens/icons";
 import { memo } from "react";
 import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { Icon } from "./Icon.tsx";
@@ -152,12 +153,12 @@ export function Table({
             >
               {title}
               <Icon
-                name={
+                icon={
                   direction === "ascending"
-                    ? "arrow-up"
+                    ? arrowUp
                     : direction === "descending"
-                      ? "arrow-down"
-                      : "arrow-up-down"
+                      ? arrowDown
+                      : arrowUpDown
                 }
                 size="xs"
                 color={color}

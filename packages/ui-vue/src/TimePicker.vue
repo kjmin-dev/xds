@@ -8,6 +8,7 @@
 // typing the hour jumps to it, and Enter chooses. Without `value` it keeps its own choice, from
 // `defaultValue`.
 import { space } from "@acme/tokens";
+import { check, clock } from "@acme/tokens/icons";
 import {
   createRowScroller,
   type IsoTime,
@@ -184,7 +185,7 @@ const content = computed(() => {
       <span v-bind="api.getValueTextProps()" :id="ids.value" class="acme-time-picker__value">
         {{ api.valueAsString || placeholder }}
       </span>
-      <Icon name="clock" size="sm" class="text-acme-field-placeholder" />
+      <Icon :icon="clock" size="sm" class="text-acme-field-placeholder" />
     </button>
     <div class="acme-time-picker__footer">
       <span
@@ -224,7 +225,7 @@ const content = computed(() => {
                   {{ option.label }}
                 </span>
               </span>
-              <Icon v-if="api.getItemState({ item: option }).selected" name="check" size="sm" />
+              <Icon v-if="api.getItemState({ item: option }).selected" :icon="check" size="sm" />
             </div>
           </div>
         </div>

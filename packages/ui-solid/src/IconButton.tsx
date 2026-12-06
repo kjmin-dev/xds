@@ -70,7 +70,7 @@ export function IconButton(props: IconButtonProps) {
         }
       >
         <Icon
-          name={props.icon}
+          icon={props.icon}
           size={size()}
           filled={isHeld({
             variant: variant(),

@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="Value extends string = string">
+import { chevronDown } from "@acme/tokens/icons";
 // Items whose bodies open and close under their titles, separated by hairlines. The chevron
 // turns over when an item is open, so the state does not depend on color. Opening and closing
 // animate the height, and do not for people who ask for less motion.
@@ -78,7 +79,7 @@ const onTriggerKeyDown = (event: KeyboardEvent) => {
               {{ item.description }}
             </span>
           </span>
-          <Icon name="chevron-down" size="sm" :class="ACCORDION_PARTS.chevron" />
+          <Icon :icon="chevronDown" size="sm" :class="ACCORDION_PARTS.chevron" />
         </button>
       </h3>
       <AccordionPanel

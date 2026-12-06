@@ -1,3 +1,6 @@
+import { chevronRight, type IconGlyph } from "@acme/tokens/icons";
+import type { IconSize } from "./icon.ts";
+
 /** One place of a Breadcrumb's trail. */
 export type BreadcrumbItem = {
   label: string;
@@ -36,4 +39,7 @@ export const BREADCRUMB_PARTS = {
  * The chevron between two places. `xs` sits on the line of detail text, the trail's type, and
  * the chevron points onward, so it mirrors in a right-to-left layout.
  */
-export const BREADCRUMB_SEPARATOR = { name: "chevron-right", size: "xs" } as const;
+export const BREADCRUMB_SEPARATOR = { icon: chevronRight, size: "xs" } as const satisfies {
+  icon: IconGlyph;
+  size: IconSize;
+};

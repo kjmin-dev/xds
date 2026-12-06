@@ -68,7 +68,7 @@ export {
   type UploadFile,
 } from "./FileUpload.tsx";
 export type { Surface } from "./Glass";
-export { Icon, type IconName, type IconProps, type IconSize } from "./Icon.tsx";
+export { Icon, type IconGlyph, type IconName, type IconProps, type IconSize } from "./Icon.tsx";
 export { IconButton, type IconButtonProps } from "./IconButton.tsx";
 export { Link, type LinkProps } from "./Link.tsx";
 export { ListRow, type ListRowProps } from "./ListRow.tsx";

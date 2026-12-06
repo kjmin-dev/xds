@@ -141,6 +141,8 @@ function toLibrary(text: string): string {
   return text
     .replaceAll('"@xds/ui-native/', `"${NAME}/`)
     .replaceAll('"@xds/ui-native"', `"${NAME}"`)
+    .replaceAll('"@xds/tokens/icons-all"', `"${NAME}/tokens/icons-all"`)
+    .replaceAll('"@xds/tokens/icons"', `"${NAME}/tokens/icons"`)
     .replaceAll('"@xds/tokens"', `"${NAME}/tokens"`);
 }
 
@@ -228,6 +230,7 @@ export default function RootLayout() {
   await writeFile(
     join(dir, "src/CustomVariantsSmoke.tsx"),
     `import { Badge, Banner, Button, Defaults, IconButton, Labels, Text } from "${NAME}";
+import { trash } from "${NAME}/icons";
 import {
   announcementBanner,
   badgeTones,
@@ -252,7 +255,7 @@ export function CustomVariantsSmoke() {
         }}
       >
         <Button variant={promotionButton} label="Upgrade" onPress={() => {}} />
-        <IconButton variant={ghostDangerButton} icon="trash" label="Delete" onPress={() => {}} />
+        <IconButton variant={ghostDangerButton} icon={trash} label="Delete" onPress={() => {}} />
         {buttonVariants.map((variant) => (
           <Button key={variant.name} variant={variant} label={variant.name} onPress={() => {}} />
         ))}

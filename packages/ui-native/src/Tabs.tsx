@@ -7,14 +7,14 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
-import { Icon, type IconName } from "./Icon.tsx";
+import { Icon, type IconGlyph } from "./Icon.tsx";
 import { themed, useColors, useTheme } from "./theme.ts";
 
 export type TabsItem<Value extends string> = {
   value: Value;
   label: string;
   /** An icon before the label. */
-  icon?: IconName;
+  icon?: IconGlyph;
 };
 
 export type TabsProps<Value extends string> = {
@@ -79,7 +79,7 @@ export function Tabs<Value extends string>({
                     : colors.tabsText;
                 return (
                   <>
-                    {item.icon && <Icon name={item.icon} size="sm" color={color} />}
+                    {item.icon && <Icon icon={item.icon} size="sm" color={color} />}
                     <Text numberOfLines={1} style={[typography.label, { color }]}>
                       {item.label}
                     </Text>

@@ -1,4 +1,5 @@
 import { space } from "@acme/tokens";
+import { check, chevronsUpDown, x } from "@acme/tokens/icons";
 import {
   COMBOBOX_PARTS as PARTS,
   type ComboboxBaseProps,
@@ -264,7 +265,7 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
                   }}
                   className={PARTS.tagRemove}
                 >
-                  <Icon name="x" size="xs" />
+                  <Icon icon={x} size="xs" />
                 </button>
               </span>
             ))}
@@ -273,7 +274,7 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
         ) : (
           inputElement
         )}
-        <Icon name="chevrons-up-down" size="sm" className={PARTS.icon} />
+        <Icon icon={chevronsUpDown} size="sm" className={PARTS.icon} />
       </div>
       <div className={PARTS.footer}>
         {!invalid && description && (
@@ -368,7 +369,7 @@ const ComboboxRow = memo((props: ComboboxRowProps) => {
           </span>
         )}
       </span>
-      {selected && <Icon name="check" size="sm" />}
+      {selected && <Icon icon={check} size="sm" />}
     </div>
   );
 }, sameRowProps);

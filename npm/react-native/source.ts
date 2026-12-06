@@ -22,8 +22,19 @@ export async function sourceLibrary(project: string, out: string): Promise<void>
     if (!/\.(jsx?|d\.ts)$/.test(path)) continue;
     const original = await readFile(path, "utf8");
     const tokens = relative(dirname(path), join(out, "tokens/index.js")).replaceAll("\\", "/");
+    const tokensIcons = relative(dirname(path), join(out, "tokens/generated/icons.js")).replaceAll(
+      "\\",
+      "/",
+    );
+    const tokensIconsAll = relative(
+      dirname(path),
+      join(out, "tokens/generated/icons-all.js"),
+    ).replaceAll("\\", "/");
+    const rel = (p: string) => JSON.stringify(p.startsWith(".") ? p : `./${p}`);
     const text = original
-      .replaceAll('"@xds/tokens"', JSON.stringify(tokens.startsWith(".") ? tokens : `./${tokens}`))
+      .replaceAll('"@xds/tokens/icons-all"', rel(tokensIconsAll))
+      .replaceAll('"@xds/tokens/icons"', rel(tokensIcons))
+      .replaceAll('"@xds/tokens"', rel(tokens))
       // JSX remains for the app's own Metro preset, while declarations must name those files.
       .replace(/((?:from|import\()\s*"\.{1,2}\/[^"\n]+)\.tsx"/g, '$1.jsx"')
       .replace(/((?:from|import\()\s*"\.{1,2}\/[^"\n]+)\.ts"/g, '$1.js"');
@@ -39,11 +50,14 @@ export async function sourceLibrary(project: string, out: string): Promise<void>
 
 const PARTS: Record<string, string> = {
   "": "index.js",
+  "/icons": "icons.js",
   "/base": "base.js",
   "/glass": "glassScene.js",
   "/glass-preview": "glassPreview.js",
   "/scheme": "scheme.js",
   "/tokens": "tokens/index.js",
+  "/tokens/icons": "tokens/generated/icons.js",
+  "/tokens/icons-all": "tokens/generated/icons-all.js",
 };
 
 /** Preview imports point at the independent source reference, never at the installed package. */
@@ -54,8 +68,8 @@ export function sourceImports(text: string, file: string, source: string): strin
   return text.replace(
     /["']@xds\/(ui-native|tokens)([^"'\n]*)["']/g,
     (_, name: string, part: string) => {
-      const target = name === "tokens" && part === "" ? PARTS["/tokens"] : PARTS[part];
-      if (!target || (name === "tokens" && part !== "")) {
+      const target = name === "tokens" ? PARTS[`/tokens${part}`] : PARTS[part];
+      if (!target) {
         throw new Error(`${file}: no source reference for @xds/${name}${part}`);
       }
       const path = relative(dirname(file), join(source, target)).replaceAll("\\", "/");

@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="Value extends string = string">
 import { space } from "@acme/tokens";
+import { check, chevronsUpDown, x } from "@acme/tokens/icons";
 import {
   COMBOBOX_PARTS as PARTS,
   type ComboboxBaseProps,
@@ -242,7 +243,7 @@ function removeTag(itemValue: Value) {
             :class="PARTS.tagRemove"
             @click="removeTag(option.value)"
           >
-            <Icon name="x" size="xs" />
+            <Icon :icon="x" size="xs" />
           </button>
         </span>
         <input
@@ -257,7 +258,7 @@ function removeTag(itemValue: Value) {
         :aria-describedby="invalid ? errorId : description ? descriptionId : undefined"
         :class="PARTS.input"
       />
-      <Icon name="chevrons-up-down" size="sm" :class="PARTS.icon" />
+      <Icon :icon="chevronsUpDown" size="sm" :class="PARTS.icon" />
     </div>
     <div :class="PARTS.footer">
       <span v-if="!invalid && description" :id="descriptionId" :class="PARTS.description">
@@ -319,7 +320,7 @@ function removeTag(itemValue: Value) {
                   {{ option.description }}
                 </span>
               </span>
-              <Icon v-if="api.getItemState({ item: option }).selected" name="check" size="sm" />
+              <Icon v-if="api.getItemState({ item: option }).selected" :icon="check" size="sm" />
             </div>
           </div>
         </div>

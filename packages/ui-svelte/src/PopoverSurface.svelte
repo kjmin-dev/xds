@@ -5,6 +5,7 @@
   Popover gives its trigger. Only for Popover: the index does not export it.
 -->
 <script lang="ts">
+  import { x } from "@acme/tokens/icons";
   import { classes, POPOVER_PARTS, rootAttributes } from "@acme/ui-core";
   import type * as popover from "@zag-js/popover";
   import { mergeProps, type PropTypes } from "@zag-js/svelte";
@@ -60,7 +61,7 @@
         <div class={POPOVER_PARTS.header}>
           <h2 {...api().getTitleProps()} class={POPOVER_PARTS.title}>{title}</h2>
           <IconButton
-            icon="x"
+            icon={x}
             label={closeLabel ?? labels().close}
             variant="ghost"
             size="sm"

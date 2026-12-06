@@ -10,6 +10,7 @@
 </script>
 
 <script lang="ts">
+  import { chevronDown, chevronRight } from "@acme/tokens/icons";
   import {
     classes,
     rootAttributes,
@@ -72,10 +73,10 @@
           {...keep("toggle:" + row.node.id, api.getNodeExpandTriggerProps(row))}
           class="acme-tree-view__toggle"
           title={expanded ? labels().collapse : labels().expand}
-          ><Icon name={expanded ? "chevron-down" : "chevron-right"} size="sm" /></span
+          ><Icon icon={expanded ? chevronDown : chevronRight} size="sm" /></span
         >
       {:else}<span class="acme-tree-view__indent"></span>{/if}
-      {#if row.node.icon}<Icon name={row.node.icon} size="sm" />{/if}{row.node.label}
+      {#if row.node.icon}<Icon icon={row.node.icon} size="sm" />{/if}{row.node.label}
     </div>
   {/each}
 </div>

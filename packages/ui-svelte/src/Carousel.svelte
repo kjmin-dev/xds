@@ -8,6 +8,7 @@
 </script>
 
 <script lang="ts">
+  import { chevronLeft, chevronRight } from "@acme/tokens/icons";
   import { classes, rootAttributes, carouselOptions, carouselMachine } from "@acme/ui-core";
   import * as machine from "@zag-js/carousel";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
@@ -44,9 +45,9 @@
   </div>
   {#if props.showControls !== false}<div class="acme-carousel__controls">
       <button type="button" {...api.getPreviousTriggerProps()} class="acme-carousel__step"
-        ><Icon name="chevron-left" size="sm" /></button
+        ><Icon icon={chevronLeft} size="sm" /></button
       ><button type="button" {...api.getNextTriggerProps()} class="acme-carousel__step"
-        ><Icon name="chevron-right" size="sm" /></button
+        ><Icon icon={chevronRight} size="sm" /></button
       >
     </div>{/if}
   {#if props.showIndicators !== false}<div

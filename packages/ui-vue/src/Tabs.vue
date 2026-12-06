@@ -60,7 +60,7 @@ const trigger = (item: Value) => {
         type="button"
         class="acme-tabs__tab"
       >
-        <Icon v-if="item.icon" :name="item.icon" size="sm" />{{ item.label }}
+        <Icon v-if="item.icon" :icon="item.icon" size="sm" />{{ item.label }}
       </button>
       <div v-bind="api.getIndicatorProps()" class="acme-tabs__indicator" />
     </div>

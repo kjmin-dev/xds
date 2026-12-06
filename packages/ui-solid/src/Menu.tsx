@@ -1,4 +1,5 @@
 import { space } from "@acme/tokens";
+import { check } from "@acme/tokens/icons";
 import {
   classes,
   contextMenuKey,
@@ -102,7 +103,7 @@ export function Menu(props: MenuProps) {
         });
       },
     });
-  });
+  }, mergeProps);
   const region = createMemo(() => {
     // Zag's style for the region is left out: it keeps a mouse from selecting the region's text,
     // for the sake of a long press, which the stylesheet sees to for a finger alone.
@@ -186,7 +187,7 @@ export function Menu(props: MenuProps) {
                   return (
                     <div {...itemProps()} class={menuItemClass(item.danger)}>
                       <Show when={item.icon}>
-                        {(name) => <Icon name={name()} size="sm" class="acme-menu__item-icon" />}
+                        {(name) => <Icon icon={name()} size="sm" class="acme-menu__item-icon" />}
                       </Show>
                       <span class="flex-1">{item.label}</span>
                       <Show when={item.shortcut}>
@@ -194,7 +195,7 @@ export function Menu(props: MenuProps) {
                       </Show>
                       {/* Named, so a screen reader hears the state that the check shows. */}
                       <Show when={item.selected}>
-                        <Icon name="check" size="sm" label="Selected" />
+                        <Icon icon={check} size="sm" label="Selected" />
                       </Show>
                     </div>
                   );

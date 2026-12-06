@@ -1,3 +1,4 @@
+import { chevronsUpDown } from "@acme/tokens/icons";
 import { useCallback, useState } from "react";
 import {
   Platform,
@@ -169,7 +170,7 @@ export function Select<Value extends string>(props: SelectProps<Value>) {
         >
           {shown}
         </Text>
-        <Icon name="chevrons-up-down" size="sm" color={colors.fieldPlaceholder} />
+        <Icon icon={chevronsUpDown} size="sm" color={colors.fieldPlaceholder} />
       </Pressable>
       <FieldMessage error={error} description={description} />
       <BottomSheet open={isOpen} onClose={() => setOpen(false)} title={label}>

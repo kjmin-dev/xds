@@ -4,7 +4,7 @@
   the index does not export it.
 -->
 <script lang="ts">
-  import type { IconName } from "@acme/tokens";
+  import type { IconGlyph } from "@acme/tokens";
   import { sidebarRailButtonClass } from "@acme/ui-core";
   import type { HTMLButtonAttributes } from "svelte/elements";
   import Icon from "./Icon.svelte";
@@ -15,7 +15,7 @@
     icon,
     selected,
     onPress,
-  }: { label: string; icon: IconName; selected: boolean; onPress: () => void } = $props();
+  }: { label: string; icon: IconGlyph; selected: boolean; onPress: () => void } = $props();
 
   const attributes = withTrigger((): HTMLButtonAttributes => ({
     type: "button",
@@ -26,4 +26,4 @@
   }));
 </script>
 
-<button {...attributes()}><Icon name={icon} size="md" filled={selected} /></button>
+<button {...attributes()}><Icon {icon} size="md" filled={selected} /></button>

@@ -5,6 +5,7 @@
   components: the index does not export it.
 -->
 <script lang="ts">
+  import { chevronRight } from "@acme/tokens/icons";
   import {
     classes,
     LIST_ROW_PARTS,
@@ -48,7 +49,7 @@
   </span>
   {@render trailing?.()}
   {#if chevron}
-    <Icon name="chevron-right" size="sm" class={LIST_ROW_PARTS.chevron} />
+    <Icon icon={chevronRight} size="sm" class={LIST_ROW_PARTS.chevron} />
   {/if}
 {/snippet}
 

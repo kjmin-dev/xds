@@ -1,14 +1,15 @@
-import type { IconName } from "@acme/tokens";
+import type { IconGlyph } from "@acme/tokens";
+import { ban, checkCheck, eye, flag, history, messageSquare, tag, user } from "@acme/tokens/icons";
 import { el, row, ui } from "../kit.ts";
 
-const FILTERS: readonly { value: string; label: string; icon: IconName }[] = [
-  { value: "open", label: "Open", icon: "flag" },
-  { value: "mine", label: "Assigned to me", icon: "user" },
-  { value: "mentions", label: "Mentions", icon: "message-square" },
-  { value: "review", label: "Needs review", icon: "eye" },
-  { value: "blocked", label: "Blocked", icon: "ban" },
-  { value: "done", label: "Done this week", icon: "check-check" },
-  { value: "archived", label: "Archived", icon: "history" },
+const FILTERS: readonly { value: string; label: string; icon: IconGlyph }[] = [
+  { value: "open", label: "Open", icon: flag },
+  { value: "mine", label: "Assigned to me", icon: user },
+  { value: "mentions", label: "Mentions", icon: messageSquare },
+  { value: "review", label: "Needs review", icon: eye },
+  { value: "blocked", label: "Blocked", icon: ban },
+  { value: "done", label: "Done this week", icon: checkCheck },
+  { value: "archived", label: "Archived", icon: history },
 ];
 
 export const chips = () => [
@@ -16,8 +17,8 @@ export const chips = () => [
     "state",
     ui.Chip({ label: "Unselected" }),
     ui.Chip({ label: "Selected", selected: true }),
-    ui.Chip({ label: "Icon", iconStart: "tag" }),
-    ui.Chip({ label: "Icon, selected", iconStart: "tag", selected: true }),
+    ui.Chip({ label: "Icon", iconStart: tag }),
+    ui.Chip({ label: "Icon, selected", iconStart: tag, selected: true }),
     ui.Chip({ label: "Disabled", disabled: true }),
     ui.Chip({ label: "Disabled, selected", selected: true, disabled: true }),
   ),

@@ -7,6 +7,7 @@
 import type { colors, defaultTheme } from "./generated/tokens.ts";
 
 export * from "./generated/tokens.ts";
+export type { IconGlyph, IconName } from "./generated/icons.ts";
 
 export type ColorMode = Exclude<keyof typeof colors, "more">;
 export type ColorName = keyof (typeof colors)["light"];

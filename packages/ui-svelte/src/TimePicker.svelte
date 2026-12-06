@@ -24,6 +24,7 @@
 
 <script lang="ts">
   import { space } from "@acme/tokens";
+  import { check, clock } from "@acme/tokens/icons";
   import {
     classes,
     createItemPropsCache,
@@ -200,7 +201,7 @@
     <span {...api.getValueTextProps()} id={ids.value} class="acme-time-picker__value"
       >{api.valueAsString || placeholder}</span
     >
-    <Icon name="clock" size="sm" class="text-acme-field-placeholder" />
+    <Icon icon={clock} size="sm" class="text-acme-field-placeholder" />
   </button>
   <div class="acme-time-picker__footer">
     {#if !invalid && description}
@@ -243,7 +244,7 @@
                 >
               </span>
               {#if api.getItemState({ item: option }).selected}
-                <Icon name="check" size="sm" />
+                <Icon icon={check} size="sm" />
               {/if}
             </div>
           {/each}

@@ -140,8 +140,8 @@
       <!-- Where the icon was, so the button keeps its width. -->
       <span class={icon.box}><Spinner size="sm" /></span>
     {:else}<Spinner size="sm" />{/if}{:else if iconStart}<Icon
-      name={iconStart}
+      icon={iconStart}
       size={icon.size}
       filled={held}
-    />{/if}{@render children?.()}{#if iconEnd}<Icon name={iconEnd} size={icon.size} />{/if}</button
+    />{/if}{@render children?.()}{#if iconEnd}<Icon icon={iconEnd} size={icon.size} />{/if}</button
 >

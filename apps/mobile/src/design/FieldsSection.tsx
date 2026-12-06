@@ -1,3 +1,4 @@
+import { pencil, search as searchIcon, x } from "@acme/tokens/icons";
 import {
   // keep-sorted start case=no ignore_prefixes=type
   Button,
@@ -46,12 +47,12 @@ export function FieldsSection() {
         placeholder="People and teams"
         value={query}
         onChange={setQuery}
-        leading={<Icon name="search" />}
+        leading={<Icon icon={searchIcon} />}
         trailing={
           <Button
             variant="ghost"
             size="sm"
-            iconStart="x"
+            iconStart={x}
             accessibilityLabel="Clear the search"
             onPress={() => setQuery("")}
           />
@@ -72,7 +73,7 @@ export function FieldsSection() {
         multiline
         rows={3}
         maxLength={80}
-        leading={<Icon name="pencil" />}
+        leading={<Icon icon={pencil} />}
       />
       <SearchField
         label="Search people"

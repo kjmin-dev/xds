@@ -24,6 +24,8 @@ import {
   emitSwift,
   emitTailwind,
   emitTypeScript,
+  emitTypeScriptIcons,
+  emitTypeScriptIconsAll,
 } from "./emit.ts";
 import { loadIcons } from "./icons.ts";
 import { loadLocales } from "./locales.ts";
@@ -40,6 +42,8 @@ const EMITTERS: Record<string, (model: Model, path: string) => string> = {
   dart: emitDart,
   tailwind: emitTailwind,
   typescript: emitTypeScript,
+  typescriptIcons: emitTypeScriptIcons,
+  typescriptIconsAll: emitTypeScriptIconsAll,
   rust: emitRust,
   swift: emitSwift,
   // The package is the path below the Kotlin source root: .../kotlin/acme/tokens/Tokens.kt.

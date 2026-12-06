@@ -1,3 +1,4 @@
+import { clock } from "@acme/tokens/icons";
 import {
   // keep-sorted start case=no ignore_prefixes=type
   Avatar,
@@ -67,7 +68,7 @@ export function CardSection() {
           <View>
             <Image source={{ uri: PICTURE }} resizeMode="cover" style={styles.picture} />
             <View style={styles.onPicture}>
-              <Badge tone="overlay" icon="clock" label="3:24" />
+              <Badge tone="overlay" icon={clock} label="3:24" />
             </View>
           </View>
         }

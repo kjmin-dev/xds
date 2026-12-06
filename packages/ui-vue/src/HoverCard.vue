@@ -77,7 +77,7 @@ const present = usePresence(
 </script>
 
 <template>
-  <TriggerScope :trigger="trigger"><slot name="trigger" /></TriggerScope>
+  <TriggerScope :trigger="trigger" :merge="mergeProps"><slot name="trigger" /></TriggerScope>
   <Portal v-if="present">
     <!-- Nothing inside opens an overlay from a control outside it. -->
     <TriggerScope :trigger="null">

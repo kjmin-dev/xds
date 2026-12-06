@@ -1,3 +1,4 @@
+import { chevronRight } from "@acme/tokens/icons";
 import {
   classes,
   rootAttributes,
@@ -31,7 +32,7 @@ export function SectionHeader(props: SectionHeaderProps) {
       <div className={SECTION_HEADER_PARTS.lead}>
         {icon && (
           <span className={SECTION_HEADER_PARTS.icon}>
-            <Icon name={icon} size="md" />
+            <Icon icon={icon} size="md" />
           </span>
         )}
         <div className={SECTION_HEADER_PARTS.text}>
@@ -43,7 +44,7 @@ export function SectionHeader(props: SectionHeaderProps) {
         <span className={SECTION_HEADER_PARTS.action}>
           <Button variant="ghost" size="sm" onPress={action.onPress}>
             {action.label}
-            <Icon name="chevron-right" size="sm" className={SECTION_HEADER_PARTS.chevron} />
+            <Icon icon={chevronRight} size="sm" className={SECTION_HEADER_PARTS.chevron} />
           </Button>
         </span>
       )}

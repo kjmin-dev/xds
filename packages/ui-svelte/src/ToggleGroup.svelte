@@ -103,7 +103,7 @@
       }}
     >
       {#if option.icon}
-        <Icon name={option.icon} size={iconSize} class={PARTS.icon} />
+        <Icon icon={option.icon} size={iconSize} class={PARTS.icon} />
       {/if}
       {#if !iconOnly}
         <span class={PARTS.label}>{option.label}</span>

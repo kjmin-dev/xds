@@ -1,3 +1,4 @@
+import { ban, bookmark, ellipsisVertical, share2, sparkles } from "@acme/tokens/icons";
 import {
   // keep-sorted start case=no ignore_prefixes=type
   Avatar,
@@ -24,10 +25,10 @@ const THUMBNAILS: ThumbnailProps[] = [
 ];
 
 const VIDEO_ACTIONS: MenuItem[] = [
-  { label: "Save to watch later", icon: "bookmark", onSelect: () => {} },
-  { label: "Share", icon: "share-2", onSelect: () => {} },
+  { label: "Save to watch later", icon: bookmark, onSelect: () => {} },
+  { label: "Share", icon: share2, onSelect: () => {} },
   { type: "separator" },
-  { label: "Not interested", icon: "ban", onSelect: () => {} },
+  { label: "Not interested", icon: ban, onSelect: () => {} },
 ];
 
 export function MediaSection() {
@@ -55,7 +56,7 @@ export function MediaSection() {
           <Menu
             label="Video"
             items={VIDEO_ACTIONS}
-            trigger={<IconButton icon="ellipsis-vertical" size="sm" label="More actions" />}
+            trigger={<IconButton icon={ellipsisVertical} size="sm" label="More actions" />}
           />
         }
         onPress={() => {}}
@@ -70,7 +71,7 @@ export function MediaSection() {
           <Menu
             label="Video"
             items={VIDEO_ACTIONS}
-            trigger={<IconButton icon="ellipsis-vertical" size="sm" label="More actions" />}
+            trigger={<IconButton icon={ellipsisVertical} size="sm" label="More actions" />}
           />
         }
         onPress={() => {}}
@@ -83,7 +84,7 @@ export function MediaSection() {
         meta={["Article · 6 min read"]}
       />
       <SectionHeader
-        icon="sparkles"
+        icon={sparkles}
         title="Recommended for you"
         description="Picked from what you watched this week."
         action={{ label: "See all", onPress: () => {} }}

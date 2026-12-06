@@ -35,7 +35,7 @@
   class={classes(rootPart("EmptyState"), EMPTY_STATE_PARTS.root, className)}
   {style}
 >
-  <Icon name={icon} size="xl" class={EMPTY_STATE_PARTS.icon} />
+  <Icon {icon} size="xl" class={EMPTY_STATE_PARTS.icon} />
   <p class={EMPTY_STATE_PARTS.title}>{title}</p>
   {#if description}
     <p class={EMPTY_STATE_PARTS.description}>{description}</p>

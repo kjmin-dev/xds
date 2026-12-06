@@ -1,3 +1,4 @@
+import { layoutGrid, list, settings, users } from "@acme/tokens/icons";
 import {
   // keep-sorted start case=no ignore_prefixes=type
   Tabs,
@@ -14,10 +15,10 @@ const PAGES = [
 ] as const;
 
 const PAGES_WITH_ICONS = [
-  { value: "overview", label: "Overview", icon: "layout-grid" },
-  { value: "activity", label: "Activity", icon: "list" },
-  { value: "members", label: "Members", icon: "users" },
-  { value: "settings", label: "Settings", icon: "settings" },
+  { value: "overview", label: "Overview", icon: layoutGrid },
+  { value: "activity", label: "Activity", icon: list },
+  { value: "members", label: "Members", icon: users },
+  { value: "settings", label: "Settings", icon: settings },
 ] as const;
 
 export function TabsSection() {

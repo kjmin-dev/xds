@@ -1,3 +1,4 @@
+import { chevronDown, chevronRight } from "@acme/tokens/icons";
 import {
   classes,
   enterTreeBranch,
@@ -84,10 +85,10 @@ export function TreeView(props: TreeViewProps) {
                   class="acme-tree-view__toggle"
                   title={expanded() ? labels().collapse : labels().expand}
                 >
-                  <Icon name={expanded() ? "chevron-down" : "chevron-right"} size="sm" />
+                  <Icon icon={expanded() ? chevronDown : chevronRight} size="sm" />
                 </span>
               </Show>
-              <Show when={node.icon}>{(name) => <Icon name={name()} size="sm" />}</Show>
+              <Show when={node.icon}>{(name) => <Icon icon={name()} size="sm" />}</Show>
               {node.label}
             </div>
           );

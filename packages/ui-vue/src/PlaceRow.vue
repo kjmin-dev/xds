@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { chevronRight } from "@acme/tokens/icons";
 // A ListRow that says what kind of current item its selected state is. A Sidebar's rows are the
 // places of an app, so its selected row is the current page. Only for this package's own
 // components: the index does not export it.
@@ -45,6 +46,6 @@ const row = computed(() =>
       <span v-if="description" :class="listRowDescriptionClass(compact)">{{ description }}</span>
     </span>
     <slot name="trailing" />
-    <Icon v-if="chevron" name="chevron-right" size="sm" :class="LIST_ROW_PARTS.chevron" />
+    <Icon v-if="chevron" :icon="chevronRight" size="sm" :class="LIST_ROW_PARTS.chevron" />
   </component>
 </template>

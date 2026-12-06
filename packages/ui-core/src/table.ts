@@ -1,3 +1,5 @@
+import { arrowDown, arrowUp, arrowUpDown, type IconGlyph } from "@acme/tokens/icons";
+
 /** A column of a Table. */
 export type TableColumn = {
   /** Names the column, for `sort`. */
@@ -56,12 +58,8 @@ export function columnSort(sort: TableSort | undefined, column: string): SortDir
  * The arrow at the end of a sortable column's header: up while the rows are sorted ascending
  * by it, down while descending, and both ways while they are sorted by another column.
  */
-export function sortIcon(direction: SortDirection | undefined) {
-  return direction === "ascending"
-    ? "arrow-up"
-    : direction === "descending"
-      ? "arrow-down"
-      : "arrow-up-down";
+export function sortIcon(direction: SortDirection | undefined): IconGlyph {
+  return direction === "ascending" ? arrowUp : direction === "descending" ? arrowDown : arrowUpDown;
 }
 
 /**

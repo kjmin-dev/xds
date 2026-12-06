@@ -1,3 +1,4 @@
+import { bell, bookmark, house, messageSquare, star } from "@acme/tokens/icons";
 import { Avatar, Sidebar, type SidebarSection, Text } from "@acme/ui";
 import { useState } from "react";
 import { PORTRAIT } from "./pictures.ts";
@@ -6,16 +7,16 @@ import { PORTRAIT } from "./pictures.ts";
 const PLACES: SidebarSection[] = [
   {
     items: [
-      { value: "home", label: "Home", icon: "house" },
-      { value: "messages", label: "Messages", icon: "message-square", count: 12 },
-      { value: "activity", label: "Activity", icon: "bell", count: 3 },
+      { value: "home", label: "Home", icon: house },
+      { value: "messages", label: "Messages", icon: messageSquare, count: 12 },
+      { value: "activity", label: "Activity", icon: bell, count: 3 },
     ],
   },
   {
     title: "Library",
     items: [
-      { value: "saved", label: "Saved", icon: "bookmark", count: 128 },
-      { value: "starred", label: "Starred", icon: "star" },
+      { value: "saved", label: "Saved", icon: bookmark, count: 128 },
+      { value: "starred", label: "Starred", icon: star },
     ],
   },
 ];

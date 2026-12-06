@@ -2,25 +2,39 @@
 // `<Menu trigger={<Button>Actions</Button>} />`, `<Tooltip label="Search"><IconButton /></Tooltip>`.
 // The overlay's machine has props for that control (its id, aria and event handlers), and they
 // reach the Button or IconButton through this context, so an app never wires them up itself.
+//
+// The overlay injects its own `mergeProps` function alongside the props so non-overlay controls
+// like Button and IconButton do not depend on Zag when rendered outside an overlay.
 
-import { mergeProps } from "@zag-js/solid";
-import { type Accessor, createContext, useContext } from "solid-js";
+import { type Accessor, createContext, merge, useContext } from "solid-js";
 
 /** The props an overlay's machine has for the control that opens it. */
 export type TriggerProps = Record<string, unknown>;
 
+/** Framework/overlay-supplied reactive merger that composes Solid accessors and Zag attributes. */
+export type TriggerMerge = (
+  ...sources: readonly (TriggerProps | Accessor<TriggerProps>)[]
+) => TriggerProps;
+
+/** Trigger props accessor together with the merger supplied by the enclosing overlay. */
+export type TriggerBinding = {
+  readonly props: Accessor<TriggerProps>;
+  readonly merge: TriggerMerge;
+};
+
 /** Not exported from the package: only this package's controls and overlays use it. */
-export const TriggerContext = createContext<Accessor<TriggerProps> | null>(null);
+export const TriggerContext = createContext<TriggerBinding | null>(null);
 
 /**
  * For an overlay: its trigger props, joined with those of any overlay around it, to provide
  * as `<TriggerContext value={...}>` around the control. A Tooltip around a Menu's button gives
  * the button both sets; the handlers of both run.
  */
-export function provideTrigger(own: Accessor<TriggerProps>): Accessor<TriggerProps> {
+export function provideTrigger(own: Accessor<TriggerProps>, mergeFn: TriggerMerge): TriggerBinding {
   const outer = useContext(TriggerContext);
-  const merged = mergeProps(() => outer?.() ?? {}, own) as TriggerProps;
-  return () => merged;
+  if (!outer) return { props: own, merge: mergeFn };
+  const merged = mergeFn(outer.props, own);
+  return { props: () => merged, merge: mergeFn };
 }
 
 /**
@@ -36,11 +50,12 @@ export function withTrigger<T extends object>(
   inert?: Accessor<boolean>,
   root: object = {},
 ): T {
-  const trigger = useContext(TriggerContext);
+  const binding = useContext(TriggerContext);
+  if (!binding) return merge(root, own) as unknown as T;
   const overlays = () => {
-    const props = trigger?.() ?? {};
+    const props = binding.props();
     if (!inert?.()) return props;
     return Object.fromEntries(Object.entries(props).filter(([key]) => !key.startsWith("on")));
   };
-  return mergeProps(root, overlays, own) as T;
+  return binding.merge(root as TriggerProps, overlays, own as Accessor<TriggerProps>) as T;
 }

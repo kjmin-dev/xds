@@ -1,4 +1,5 @@
 import { space } from "@acme/tokens";
+import { check, chevronsUpDown, x } from "@acme/tokens/icons";
 import {
   COMBOBOX_PARTS as PARTS,
   type ComboboxBaseProps,
@@ -33,9 +34,10 @@ import { createControllable } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import { Portal } from "./portal.tsx";
-import { type RootProps, rootAttributes, withStyle } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 import { createItemProps } from "./rows.ts";
 import { createVirtualRows } from "./virtual-rows.ts";
+import { withStyle } from "./zag-style.ts";
 
 export type ComboboxProps<Value extends string = string> = ComboboxBaseProps<Value> &
   RootProps & {
@@ -231,7 +233,7 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
                     }}
                     class={PARTS.tagRemove}
                   >
-                    <Icon name="x" size="xs" />
+                    <Icon icon={x} size="xs" />
                   </button>
                 </span>
               )}
@@ -239,7 +241,7 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
             {renderInput()}
           </div>
         </Show>
-        <Icon name="chevrons-up-down" size="sm" class={PARTS.icon} />
+        <Icon icon={chevronsUpDown} size="sm" class={PARTS.icon} />
       </div>
       <div class={PARTS.footer}>
         <Show when={!invalid() && props.description}>
@@ -312,7 +314,7 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
                         </Show>
                       </span>
                       <Show when={selected()}>
-                        <Icon name="check" size="sm" />
+                        <Icon icon={check} size="sm" />
                       </Show>
                     </div>
                   );

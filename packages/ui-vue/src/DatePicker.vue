@@ -11,6 +11,7 @@
 // the month buttons and the focused day. The chosen day is selected for assistive technology,
 // and today is the current date.
 import { space } from "@acme/tokens";
+import { calendar, chevronLeft, chevronRight } from "@acme/tokens/icons";
 import {
   DATE_PICKER_NAV_CLASS,
   type DatePickerBaseProps,
@@ -117,7 +118,7 @@ watch(
         <span :id="ids.value" class="acme-date-picker__value">
           {{ value === undefined ? placeholder : formatDay(value, locale) }}
         </span>
-        <Icon name="calendar" size="sm" class="text-acme-field-placeholder" />
+        <Icon :icon="calendar" size="sm" class="text-acme-field-placeholder" />
       </button>
     </div>
     <!-- One line under the box: the help, or the error in its place. The error stays mounted as
@@ -152,7 +153,7 @@ watch(
               type="button"
               :class="DATE_PICKER_NAV_CLASS"
             >
-              <Icon name="chevron-left" size="sm" />
+              <Icon :icon="chevronLeft" size="sm" />
             </button>
             <span
               v-bind="api.getRangeTextProps()"
@@ -162,7 +163,7 @@ watch(
               {{ api.visibleRangeText.start }}
             </span>
             <button v-bind="api.getNextTriggerProps()" type="button" :class="DATE_PICKER_NAV_CLASS">
-              <Icon name="chevron-right" size="sm" />
+              <Icon :icon="chevronRight" size="sm" />
             </button>
           </div>
           <table v-bind="api.getTableProps({ view: 'day' })" class="acme-date-picker__grid">

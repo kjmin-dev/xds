@@ -1,3 +1,4 @@
+import { palette } from "@acme/tokens/icons";
 import {
   // keep-sorted start case=no ignore_prefixes=type
   Avatar,
@@ -145,7 +146,7 @@ export function ListSection({
         />
         <Divider />
         <ListRow
-          leading={<Icon name="palette" />}
+          leading={<Icon icon={palette} />}
           title="Appearance"
           description="The row you are on"
           selected

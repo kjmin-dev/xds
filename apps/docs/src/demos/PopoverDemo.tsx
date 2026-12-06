@@ -1,3 +1,4 @@
+import { info, share2 } from "@acme/tokens/icons";
 import { Button, IconButton, Popover, Text } from "@acme/ui";
 import { useState } from "react";
 import { Row } from "./layout.tsx";
@@ -11,7 +12,7 @@ export function PopoverDemo() {
       <Row>
         <Popover
           title="Share the report"
-          trigger={<Button iconStart="share-2">Share</Button>}
+          trigger={<Button iconStart={share2}>Share</Button>}
           open={sharing}
           onOpenChange={setSharing}
         >
@@ -30,7 +31,7 @@ export function PopoverDemo() {
         </Popover>
         <Popover
           title="Due dates"
-          trigger={<IconButton icon="info" label="About due dates" variant="secondary" />}
+          trigger={<IconButton icon={info} label="About due dates" variant="secondary" />}
         >
           <Text variant="detail" tone="secondary">
             A report is due at the end of the Friday it is for.

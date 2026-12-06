@@ -74,7 +74,7 @@ function Overlay(
     positioning: { placement, gutter: readCssPx(null, "--acme-space-1", space[1]) },
   });
   const api = tooltip.connect(service, normalizeProps);
-  const trigger = useProvideTrigger(api.getTriggerProps());
+  const trigger = useProvideTrigger(api.getTriggerProps(), mergeProps);
   const content = useRef<HTMLDivElement>(null);
   const present = usePresence(api.open, () => [content.current]);
   return (

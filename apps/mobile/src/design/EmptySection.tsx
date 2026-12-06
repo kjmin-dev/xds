@@ -1,3 +1,4 @@
+import { bellOff, search } from "@acme/tokens/icons";
 import {
   // keep-sorted start case=no ignore_prefixes=type
   Button,
@@ -12,14 +13,14 @@ export function EmptySection() {
     <Section title="Empty state">
       <Card>
         <EmptyState
-          icon="search"
+          icon={search}
           title="No results"
           description="Nothing matches “quarterly report”. Try another word, or check the spelling."
           action={<Button label="Clear the search" />}
         />
       </Card>
       <Card>
-        <EmptyState icon="bell-off" title="No notifications" />
+        <EmptyState icon={bellOff} title="No notifications" />
       </Card>
     </Section>
   );

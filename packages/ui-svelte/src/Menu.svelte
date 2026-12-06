@@ -23,6 +23,7 @@
 
 <script lang="ts">
   import { space } from "@acme/tokens";
+  import { check } from "@acme/tokens/icons";
   import {
     classes,
     createItemPropsCache,
@@ -120,7 +121,7 @@
         });
       },
     });
-  });
+  }, mergeProps);
   const region = $derived.by(() => {
     // Zag's style for the region is left out: it keeps a mouse from selecting the region's text,
     // for the sake of a long press, which the stylesheet sees to for a finger alone. In the
@@ -197,13 +198,13 @@
             class={menuItemClass(item.danger)}
           >
             {#if item.icon}
-              <Icon name={item.icon} size="sm" class="acme-menu__item-icon" />
+              <Icon icon={item.icon} size="sm" class="acme-menu__item-icon" />
             {/if}
             <span class="flex-1">{item.label}</span>
             {#if item.shortcut}<kbd class="acme-menu__shortcut">{item.shortcut}</kbd>{/if}
             <!-- Named, so a screen reader hears the state that the check shows. -->
             {#if item.selected}
-              <Icon name="check" size="sm" label="Selected" />
+              <Icon icon={check} size="sm" label="Selected" />
             {/if}
           </div>
         {/if}

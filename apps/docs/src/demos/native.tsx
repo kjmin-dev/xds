@@ -1,9 +1,9 @@
+import { space } from "@acme/tokens";
 // The live examples of the touch-only components: the real components from @acme/ui-native,
 // drawn in the browser by react-native-web. Each one is a small screen of an app, shown by
 // `/demo-native/<name>/`, which a component page embeds in a frame shaped like a phone. The
 // frame's page is the phone's screen, so the bottom sheet covers that screen and not the page.
-
-import { space } from "@acme/tokens";
+import { house, search, user } from "@acme/tokens/icons";
 import {
   BottomSheet,
   Button,
@@ -26,16 +26,16 @@ import type { NativeDemoName } from "./native-names.ts";
 const INSETS = { top: 47, left: 0, right: 0, bottom: 34 };
 
 const TABS = [
-  { key: "home", label: "Home", icon: (c: string) => <Icon name="house" size="lg" color={c} /> },
+  { key: "home", label: "Home", icon: (c: string) => <Icon icon={house} size="lg" color={c} /> },
   {
     key: "search",
     label: "Search",
-    icon: (c: string) => <Icon name="search" size="lg" color={c} />,
+    icon: (c: string) => <Icon icon={search} size="lg" color={c} />,
   },
   {
     key: "profile",
     label: "Profile",
-    icon: (c: string) => <Icon name="user" size="lg" color={c} />,
+    icon: (c: string) => <Icon icon={user} size="lg" color={c} />,
   },
 ] as const;
 

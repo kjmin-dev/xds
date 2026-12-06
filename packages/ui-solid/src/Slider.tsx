@@ -18,7 +18,8 @@ import { mergeProps, normalizeProps, useMachine } from "@zag-js/solid";
 import { createEffect, createMemo, createUniqueId, Show, untrack } from "solid-js";
 import { createControllable } from "./controllable.ts";
 import { useLabels } from "./Labels.tsx";
-import { type RootProps, rootAttributes, withStyle } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
+import { withStyle } from "./zag-style.ts";
 
 export type SliderProps = SliderBaseProps &
   RootProps & {

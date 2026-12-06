@@ -223,7 +223,7 @@ async function buildJavaScript(key: PackageKey, dist: string) {
       );
       await viteLibrary(
         key,
-        ["src/index.ts", "src/preview.tsx", "src/base.ts"],
+        ["src/index.ts", "src/icons.ts", "src/preview.tsx", "src/base.ts"],
         [solid()],
         join(dist, "dom"),
       );
@@ -234,7 +234,12 @@ async function buildJavaScript(key: PackageKey, dist: string) {
         PACKAGES.vue.dir,
         "@vitejs/plugin-vue",
       );
-      await viteLibrary(key, ["src/index.ts", "src/preview.ts", "src/base.ts"], [vue()], dist);
+      await viteLibrary(
+        key,
+        ["src/index.ts", "src/icons.ts", "src/preview.ts", "src/base.ts"],
+        [vue()],
+        dist,
+      );
       const temp = join(work, "vue-types");
       await rm(temp, { recursive: true, force: true });
       const dir = PACKAGES.vue.dir;
@@ -604,6 +609,8 @@ function exportsOf(key: PackageKey): Record<string, unknown> {
     case "tokens":
       return {
         ".": typed("./dist/index.d.ts", "./dist/index.js"),
+        "./icons": typed("./dist/generated/icons.d.ts", "./dist/generated/icons.js"),
+        "./icons-all": typed("./dist/generated/icons-all.d.ts", "./dist/generated/icons-all.js"),
         "./theme.css": "./theme.css",
         "./tailwind.css": "./tailwind.css",
         "./themes/*.css": "./themes/*.css",
@@ -616,6 +623,7 @@ function exportsOf(key: PackageKey): Record<string, unknown> {
     case "react":
       return {
         ".": typed("./dist/index.d.ts", "./dist/index.js"),
+        "./icons": typed("./dist/icons.d.ts", "./dist/icons.js"),
         "./preview": typed("./dist/preview.d.ts", "./dist/preview.js"),
         // What a component that `xds eject` copied into an app takes from the library.
         "./base": typed("./dist/base.d.ts", "./dist/base.js"),
@@ -627,6 +635,11 @@ function exportsOf(key: PackageKey): Record<string, unknown> {
           types: "./dist/source/index.d.ts",
           solid: "./dist/source/index.jsx",
           default: "./dist/dom/index.js",
+        },
+        "./icons": {
+          types: "./dist/source/icons.d.ts",
+          solid: "./dist/source/icons.js",
+          default: "./dist/dom/icons.js",
         },
         "./preview": {
           types: "./dist/source/preview.d.ts",
@@ -643,6 +656,7 @@ function exportsOf(key: PackageKey): Record<string, unknown> {
     case "vue":
       return {
         ".": typed("./dist/index.d.ts", "./dist/index.js"),
+        "./icons": typed("./dist/icons.d.ts", "./dist/icons.js"),
         "./preview": typed("./dist/preview.d.ts", "./dist/preview.js"),
         "./base": typed("./dist/base.d.ts", "./dist/base.js"),
         ...STYLESHEETS,
@@ -650,6 +664,11 @@ function exportsOf(key: PackageKey): Record<string, unknown> {
     case "svelte":
       return {
         ".": { types: "./dist/index.d.ts", svelte: "./dist/index.js", default: "./dist/index.js" },
+        "./icons": {
+          types: "./dist/icons.d.ts",
+          svelte: "./dist/icons.js",
+          default: "./dist/icons.js",
+        },
         "./preview": {
           types: "./dist/preview/index.d.ts",
           svelte: "./dist/preview/index.js",

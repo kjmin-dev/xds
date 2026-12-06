@@ -72,7 +72,7 @@
         tabindex={tabStopIndex(api.focusedValue, item.value, trigger.tabindex)}
         aria-controls={undefined}
         class="acme-tabs__tab"
-        >{#if item.icon}<Icon name={item.icon} size="sm" />{/if}{item.label}</button
+        >{#if item.icon}<Icon icon={item.icon} size="sm" />{/if}{item.label}</button
       >
     {/each}
     <div {...api.getIndicatorProps()} class="acme-tabs__indicator"></div>

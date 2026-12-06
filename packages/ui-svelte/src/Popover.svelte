@@ -73,6 +73,7 @@
   // Added to the control's own class; the trigger looks pressed while it is open.
   provideTrigger(
     () => mergeProps(api.getTriggerProps(), { class: POPOVER_PARTS.trigger }) as TriggerProps,
+    mergeProps,
   );
   // What the app gives the root, without `open`, which is the machine's.
   const { open: _open, ...attributes } = $derived(rest);

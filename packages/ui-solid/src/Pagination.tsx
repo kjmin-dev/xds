@@ -58,7 +58,7 @@ export function Pagination(props: PaginationProps) {
             aria-disabled={page() <= 1 ? "true" : undefined}
             onClick={() => go(page() - 1)}
           >
-            <Icon name={PAGINATION_STEPS.previous} size={PAGINATION_STEPS.size} />
+            <Icon icon={PAGINATION_STEPS.previous} size={PAGINATION_STEPS.size} />
           </button>
         </li>
         {/* By place: the two gaps are equal, and a page moves from place to place. */}
@@ -95,7 +95,7 @@ export function Pagination(props: PaginationProps) {
             aria-disabled={page() >= last() ? "true" : undefined}
             onClick={() => go(page() + 1)}
           >
-            <Icon name={PAGINATION_STEPS.next} size={PAGINATION_STEPS.size} />
+            <Icon icon={PAGINATION_STEPS.next} size={PAGINATION_STEPS.size} />
           </button>
         </li>
       </ul>

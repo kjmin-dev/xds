@@ -1,4 +1,4 @@
-import type { IconName } from "@acme/tokens";
+import { externalLink, type IconGlyph } from "@acme/tokens/icons";
 import type { IconSize } from "./icon.ts";
 
 /** Link's props in every framework, short of its text and its press handler. */
@@ -21,8 +21,8 @@ export type LinkBaseProps = {
 export const LINK_PARTS = { icon: "acme-link__icon" } as const;
 
 /** The icon of an external link. `sm` is as tall as body text, which the link usually sits in. */
-export const LINK_ICON = { name: "external-link", size: "sm" } as const satisfies {
-  name: IconName;
+export const LINK_ICON = { icon: externalLink, size: "sm" } as const satisfies {
+  icon: IconGlyph;
   size: IconSize;
 };
 

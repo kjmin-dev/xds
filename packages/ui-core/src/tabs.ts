@@ -1,8 +1,8 @@
-import type { IconName } from "@acme/tokens";
+import type { IconGlyph } from "@acme/tokens";
 
 /** Tabs' props in every framework, short of `onChange`. */
 export type TabsBaseProps<Value extends string> = {
-  items: readonly { value: Value; label: string; icon?: IconName }[];
+  items: readonly { value: Value; label: string; icon?: IconGlyph }[];
   /** The selected tab. Leave it out for tabs that keep their own, from `defaultValue`. */
   value?: Value;
   /** The first tab of tabs that keep their own, without `value`. Defaults to the first. */

@@ -1,12 +1,13 @@
-import { type IconName, Tabs, Text } from "@acme/ui";
+import { bell, creditCard, house, users } from "@acme/tokens/icons";
+import { type IconGlyph, Tabs, Text } from "@acme/ui";
 import { useState } from "react";
 
 const PAGES = [
-  { value: "overview", label: "Overview", icon: "house" },
-  { value: "activity", label: "Activity", icon: "bell" },
-  { value: "members", label: "Members", icon: "users" },
-  { value: "billing", label: "Billing", icon: "credit-card" },
-] as const satisfies readonly { value: string; label: string; icon: IconName }[];
+  { value: "overview", label: "Overview", icon: house },
+  { value: "activity", label: "Activity", icon: bell },
+  { value: "members", label: "Members", icon: users },
+  { value: "billing", label: "Billing", icon: creditCard },
+] as const satisfies readonly { value: string; label: string; icon: IconGlyph }[];
 
 const DETAILS = [
   { value: "comments", label: "Comments" },

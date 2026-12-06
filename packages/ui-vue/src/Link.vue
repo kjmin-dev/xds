@@ -36,7 +36,7 @@ function press() {
     @blur="emit('blur', $event)"
     ><slot /><Icon
       v-if="external"
-      :name="LINK_ICON.name"
+      :icon="LINK_ICON.icon"
       :size="LINK_ICON.size"
       :class="LINK_PARTS.icon"
   /></component>

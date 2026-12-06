@@ -1,3 +1,4 @@
+import { eye, eyeOff, lock, messageSquare, search, tag } from "@acme/tokens/icons";
 import { bind, el, keep, toggle, ui } from "../kit.ts";
 
 export const textFields = () => [
@@ -21,7 +22,7 @@ export const textFields = () => [
     ui.TextField({
       label: "Search",
       placeholder: "Projects, people, files",
-      leading: ui.Icon({ name: "search", size: "sm" }),
+      leading: ui.Icon({ icon: search, size: "sm" }),
       ...bind("query"),
     }),
     ui.TextField({
@@ -34,11 +35,11 @@ export const textFields = () => [
     ui.TextField({
       label: "Password",
       secure: (state) => !state.revealed,
-      leading: ui.Icon({ name: "lock", size: "sm" }),
+      leading: ui.Icon({ icon: lock, size: "sm" }),
       trailing: ui.Button({
         variant: "ghost",
         size: "sm",
-        iconStart: (state) => (state.revealed ? "eye-off" : "eye"),
+        iconStart: (state) => (state.revealed ? eyeOff : eye),
         "aria-label": (state) => (state.revealed ? "Hide the password" : "Show the password"),
         onPress: toggle("revealed"),
       }),
@@ -46,7 +47,7 @@ export const textFields = () => [
     }),
     ui.TextField({
       label: "Promo code",
-      leading: ui.Icon({ name: "tag", size: "sm" }),
+      leading: ui.Icon({ icon: tag, size: "sm" }),
       value: "SPRING",
       onChange: keep,
       error: "That code has expired.",
@@ -64,7 +65,7 @@ export const textFields = () => [
       placeholder: "Write a reply",
       multiline: true,
       rows: 2,
-      leading: ui.Icon({ name: "message-square", size: "sm" }),
+      leading: ui.Icon({ icon: messageSquare, size: "sm" }),
       value: "",
       onChange: keep,
     }),

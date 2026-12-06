@@ -1,3 +1,4 @@
+import { house, search, user } from "@acme/tokens/icons";
 import {
   // keep-sorted start case=no ignore_prefixes=type
   Breadcrumb,
@@ -18,17 +19,17 @@ const TABS = [
   {
     key: "home",
     label: "Home",
-    icon: (color: string) => <Icon name="house" size="lg" color={color} />,
+    icon: (color: string) => <Icon icon={house} size="lg" color={color} />,
   },
   {
     key: "search",
     label: "Search",
-    icon: (color: string) => <Icon name="search" size="lg" color={color} />,
+    icon: (color: string) => <Icon icon={search} size="lg" color={color} />,
   },
   {
     key: "profile",
     label: "Profile",
-    icon: (color: string) => <Icon name="user" size="lg" color={color} />,
+    icon: (color: string) => <Icon icon={user} size="lg" color={color} />,
   },
 ] as const;
 

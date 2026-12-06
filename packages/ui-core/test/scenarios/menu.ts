@@ -1,3 +1,4 @@
+import { chevronDown } from "@acme/tokens/icons";
 import { builder, type Screen } from "../../src/preview/model.ts";
 
 export function menu(): Screen {
@@ -6,7 +7,7 @@ export function menu(): Screen {
   return screen({ chosen: undefined }, [
     ui.Menu({
       label: "Report actions",
-      trigger: ui.Button({ iconEnd: "chevron-down" }, "Actions"),
+      trigger: ui.Button({ iconEnd: chevronDown }, "Actions"),
       items: [
         { label: "Rename", onSelect: choose("Rename") },
         { label: "Duplicate", onSelect: choose("Duplicate") },

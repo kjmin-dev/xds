@@ -1,4 +1,4 @@
-import type { ColorName, IconName } from "@acme/tokens";
+import type { ColorName, IconGlyph } from "@acme/tokens";
 
 const TONE = {
   neutral: "bg-acme-badge-neutral-background text-acme-badge-neutral-text",
@@ -98,7 +98,7 @@ function cssColorRef(ref: BadgeColorRef): string {
 export type BadgeBaseProps = {
   tone?: BadgeToneStyle;
   dot?: boolean;
-  icon?: IconName;
+  icon?: IconGlyph;
 };
 
 export function badgeClass(tone: BadgeToneStyle = "neutral"): string {

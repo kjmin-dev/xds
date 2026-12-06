@@ -79,7 +79,7 @@ const titleId = (index: number) => `${id}-${index}`;
             >
               <template #leading>
                 <Icon
-                  :name="item.icon"
+                  :icon="item.icon"
                   size="md"
                   :filled="item.value === value"
                   :class="sidebarIconClass(item.value === value)"

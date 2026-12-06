@@ -10,13 +10,14 @@ export const NavigationRailPage: Component = {
     'Use surface="glass" when content scrolls beneath the rail; the rail falls back to its opaque surface when reduced transparency or high contrast is enabled.',
   ],
   example: `import { Icon, NavigationRail } from "@acme/ui-native";
+import { house, search, user } from "@acme/ui-native/icons";
 
 <NavigationRail
   label="Main navigation"
   items={[
-    { key: "home", label: "Home", icon: (c) => <Icon name="house" size="lg" color={c} /> },
-    { key: "search", label: "Search", icon: (c) => <Icon name="search" size="lg" color={c} /> },
-    { key: "profile", label: "Profile", icon: (c) => <Icon name="user" size="lg" color={c} /> },
+    { key: "home", label: "Home", icon: (c) => <Icon icon={house} size="lg" color={c} /> },
+    { key: "search", label: "Search", icon: (c) => <Icon icon={search} size="lg" color={c} /> },
+    { key: "profile", label: "Profile", icon: (c) => <Icon icon={user} size="lg" color={c} /> },
   ]}
   value={place}
   onChange={setPlace}

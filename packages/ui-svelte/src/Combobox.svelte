@@ -20,6 +20,7 @@
 
 <script lang="ts" generics="Value extends string = string">
   import { space } from "@acme/tokens";
+  import { check, chevronsUpDown, x } from "@acme/tokens/icons";
   import {
     COMBOBOX_PARTS as PARTS,
     classes,
@@ -246,7 +247,7 @@
               onclick={() => removeTag(option.value)}
               class={PARTS.tagRemove}
             >
-              <Icon name="x" size="xs" />
+              <Icon icon={x} size="xs" />
             </button>
           </span>
         {/each}
@@ -255,7 +256,7 @@
     {:else}
       {@render inputElement()}
     {/if}
-    <Icon name="chevrons-up-down" size="sm" class={PARTS.icon} />
+    <Icon icon={chevronsUpDown} size="sm" class={PARTS.icon} />
   </div>
   <div class={PARTS.footer}>
     {#if !invalid && description}
@@ -317,7 +318,7 @@
                 {/if}
               </span>
               {#if api.getItemState({ item: option }).selected}
-                <Icon name="check" size="sm" />
+                <Icon icon={check} size="sm" />
               {/if}
             </div>
           {/each}

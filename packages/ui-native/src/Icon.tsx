@@ -1,11 +1,11 @@
-import { type IconName, icons } from "@acme/tokens";
+import type { IconGlyph, IconName } from "@acme/tokens";
 import { useContext } from "react";
 import { I18nManager, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { useDefaults } from "./defaults.ts";
 import { type Control, ContentColor, useColors, useControl } from "./theme.ts";
 
-export type { IconName };
+export type { IconGlyph, IconName };
 export type IconSize = "xs" | "sm" | "md" | "lg" | "xl";
 
 /** The side of an icon of a size. */
@@ -25,7 +25,7 @@ export function iconSide(control: Control, size: IconSize): number {
 }
 
 export type IconProps = {
-  name: IconName;
+  icon: IconGlyph;
   /**
    * `xs` fits inside a badge, `sm` and `md` sit beside text, `lg` stands alone, as in a tab
    * bar, and `xl` illustrates, as in an empty state.
@@ -48,7 +48,7 @@ export type IconProps = {
 
 /** An icon from design/icons. */
 export function Icon({
-  name,
+  icon,
   size: givenSize,
   color,
   filled = false,
@@ -82,7 +82,7 @@ export function Icon({
       // reads no `aria-*` prop.
       {...(label ? { accessibilityRole: "image", accessibilityLabel: label } : {})}
     >
-      {icons[name].map((path) => (
+      {icon.map((path) => (
         <Path key={path} d={path} />
       ))}
     </Svg>

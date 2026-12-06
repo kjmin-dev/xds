@@ -1,3 +1,4 @@
+import { externalLink } from "@acme/tokens/icons";
 import { useContext, useState } from "react";
 import { Linking, type StyleProp, StyleSheet, Text, type TextStyle } from "react-native";
 import { Icon } from "./Icon.tsx";
@@ -78,7 +79,7 @@ export function Link({
         <>
           {/* A space that does not break keeps the icon on the line of the last word. */}
           {"\u00A0"}
-          <Icon name="external-link" size="sm" color={color} />
+          <Icon icon={externalLink} size="sm" color={color} />
         </>
       ) : null}
     </Text>

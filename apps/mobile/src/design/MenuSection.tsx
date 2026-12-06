@@ -1,3 +1,4 @@
+import { chevronDown, copy, ellipsis, info, pencil, pin, share2, trash } from "@acme/tokens/icons";
 import {
   // keep-sorted start case=no ignore_prefixes=type
   Button,
@@ -27,14 +28,14 @@ export function MenuSection({
         <Menu
           label="Report"
           defaultOpen={openMenu}
-          trigger={<Button iconEnd="chevron-down" label="Actions" />}
+          trigger={<Button iconEnd={chevronDown} label="Actions" />}
           items={[
-            { label: "Rename", icon: "pencil", onSelect: () => {} },
-            { label: "Duplicate", icon: "copy", onSelect: () => {} },
-            { label: "Pinned", icon: "pin", selected: pinned, onSelect: () => setPinned(!pinned) },
+            { label: "Rename", icon: pencil, onSelect: () => {} },
+            { label: "Duplicate", icon: copy, onSelect: () => {} },
+            { label: "Pinned", icon: pin, selected: pinned, onSelect: () => setPinned(!pinned) },
             { type: "separator" },
-            { label: "Share", icon: "share-2", disabled: true, onSelect: () => {} },
-            { label: "Delete", icon: "trash", danger: true, onSelect: () => {} },
+            { label: "Share", icon: share2, disabled: true, onSelect: () => {} },
+            { label: "Delete", icon: trash, danger: true, onSelect: () => {} },
           ]}
         />
         <Menu
@@ -46,7 +47,7 @@ export function MenuSection({
         <Menu
           label="Sort by"
           align="end"
-          trigger={<IconButton icon="ellipsis" label="Sort by" />}
+          trigger={<IconButton icon={ellipsis} label="Sort by" />}
           items={[
             { label: "Name", selected: true, onSelect: () => {} },
             { label: "Date", onSelect: () => {} },
@@ -58,7 +59,7 @@ export function MenuSection({
         <Popover
           title="Share the report"
           defaultOpen={openPopover}
-          trigger={<Button iconStart="share-2" label="Share" />}
+          trigger={<Button iconStart={share2} label="Share" />}
         >
           <Text variant="detail" tone="secondary">
             Everyone with the link can read the report. No one can change it.
@@ -67,7 +68,7 @@ export function MenuSection({
         </Popover>
         <Popover
           title="Due dates"
-          trigger={<IconButton icon="info" label="About due dates" variant="secondary" />}
+          trigger={<IconButton icon={info} label="About due dates" variant="secondary" />}
         >
           <Text variant="detail" tone="secondary">
             A report is due at the end of the Friday it is for.

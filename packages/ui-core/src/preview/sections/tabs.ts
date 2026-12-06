@@ -1,12 +1,13 @@
-import type { IconName } from "@acme/tokens";
+import type { IconGlyph } from "@acme/tokens";
+import { bell, creditCard, house, settings, users } from "@acme/tokens/icons";
 import { bind, el, ui } from "../kit.ts";
 
-const PAGES: readonly { value: string; label: string; icon: IconName }[] = [
-  { value: "overview", label: "Overview", icon: "house" },
-  { value: "activity", label: "Activity", icon: "bell" },
-  { value: "members", label: "Members", icon: "users" },
-  { value: "billing", label: "Billing", icon: "credit-card" },
-  { value: "settings", label: "Settings", icon: "settings" },
+const PAGES: readonly { value: string; label: string; icon: IconGlyph }[] = [
+  { value: "overview", label: "Overview", icon: house },
+  { value: "activity", label: "Activity", icon: bell },
+  { value: "members", label: "Members", icon: users },
+  { value: "billing", label: "Billing", icon: creditCard },
+  { value: "settings", label: "Settings", icon: settings },
 ];
 
 export const tabs = () => [

@@ -249,8 +249,12 @@ export async function buildPackage(out: string): Promise<string> {
     if (!/\.(js|d\.ts)$/.test(file)) continue;
     let text = await readFile(file, "utf8");
     // The tokens are inside the package: its modules are flat in lib/, beside lib/tokens/.
-    if (!file.includes("/lib/tokens/"))
-      text = text.replaceAll('"@acme/tokens"', '"./tokens/index.js"');
+    if (!file.includes("/lib/tokens/")) {
+      text = text
+        .replaceAll('"@acme/tokens/icons-all"', '"./tokens/generated/icons-all.js"')
+        .replaceAll('"@acme/tokens/icons"', '"./tokens/generated/icons.js"')
+        .replaceAll('"@acme/tokens"', '"./tokens/index.js"');
+    }
     // The declarations name the modules that are published, as the JavaScript does.
     text = text.replace(/((?:from|import\()\s*"\.{1,2}\/[^"]+)\.tsx?"/g, '$1.js"');
     await writeFile(file, text);
@@ -294,12 +298,15 @@ export async function buildPackage(out: string): Promise<string> {
     types: "./lib/index.d.ts",
     exports: {
       ".": typed("index"),
+      "./icons": typed("icons"),
       "./base": typed("base"),
       "./scheme": typed("scheme"),
       "./glass": typed("glassScene"),
       "./glass-preview": typed("glassPreview"),
       "./themes": typed("themes"),
       "./tokens": typed("tokens/index"),
+      "./tokens/icons": typed("tokens/generated/icons"),
+      "./tokens/icons-all": typed("tokens/generated/icons-all"),
       "./package.json": "./package.json",
     },
     files: ["lib", "eject", "android", "ios", "expo-module.config.json", "react-native.config.js"],

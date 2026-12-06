@@ -1,3 +1,4 @@
+import { minus, plus } from "@acme/tokens/icons";
 import { useState } from "react";
 import { Platform, type StyleProp, type ViewStyle } from "react-native";
 import { EntryField } from "./entry-field.tsx";
@@ -105,7 +106,7 @@ export function NumberField({
       onSubmitEditing={commit}
       leading={
         <IconButton
-          icon="minus"
+          icon={minus}
           label={decrementLabel ?? labels.decrement}
           variant="ghost"
           size="md"
@@ -115,7 +116,7 @@ export function NumberField({
       }
       trailing={
         <IconButton
-          icon="plus"
+          icon={plus}
           label={incrementLabel ?? labels.increment}
           variant="ghost"
           size="md"

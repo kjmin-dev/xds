@@ -100,6 +100,6 @@
   {#if loading}
     <span class={ICON_BUTTON_BOX[size]}><Spinner size="sm" /></span>
   {:else}
-    <Icon name={icon} {size} filled={isHeld({ variant, selected, disabled })} />
+    <Icon {icon} {size} filled={isHeld({ variant, selected, disabled })} />
   {/if}
 </button>

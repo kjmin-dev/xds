@@ -1,3 +1,4 @@
+import { chevronDown } from "@acme/tokens/icons";
 import { Fragment, memo, type ReactNode, useCallback, useEffect, useState } from "react";
 import {
   Animated,
@@ -168,7 +169,7 @@ const Entry = memo(<Value extends string>({ item, open, onToggle }: EntryProps<V
             ],
           }}
         >
-          <Icon name="chevron-down" size="sm" color={colors.accordionIcon} />
+          <Icon icon={chevronDown} size="sm" color={colors.accordionIcon} />
         </Animated.View>
       </Pressable>
       <Animated.View

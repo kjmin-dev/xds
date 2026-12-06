@@ -13,6 +13,7 @@
 </script>
 
 <script lang="ts">
+  import { image } from "@acme/tokens/icons";
   import {
     classes,
     pictureClass,
@@ -60,7 +61,7 @@
     aria-hidden={alt ? undefined : "true"}
   >
     {#if picture.loaded() !== true}
-      <Icon name="image" size="lg" />
+      <Icon icon={image} size="lg" />
     {/if}
     {#if picture.loaded() !== false && src}
       {@const address = src}

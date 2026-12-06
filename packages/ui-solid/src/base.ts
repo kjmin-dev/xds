@@ -22,19 +22,33 @@ export { modalPopover } from "./modal-popover.ts";
 export { createPicture } from "./picture.ts";
 export { Portal } from "./portal.tsx";
 export { createPresence } from "./presence.ts";
-export { layStyle, type RootProps, rootAttributes, withStyle } from "./root.ts";
+export { layStyle, type RootProps, rootAttributes } from "./root.ts";
 export { createItemProps } from "./rows.ts";
 export { provideTrigger, TriggerContext, type TriggerProps, withTrigger } from "./trigger.ts";
 export { createVirtualRows } from "./virtual-rows.ts";
+export { withStyle } from "./zag-style.ts";
+export { blackHex, type ColorName, type IconName, motion, normalizeHex, space } from "@acme/tokens";
 export {
-  blackHex,
-  type ColorName,
-  type IconName,
-  icons,
-  motion,
-  normalizeHex,
-  space,
-} from "@acme/tokens";
+  arrowDown,
+  arrowUp,
+  arrowUpDown,
+  calendar,
+  check,
+  chevronDown,
+  chevronLeft,
+  chevronRight,
+  chevronsUpDown,
+  circleX,
+  clock,
+  externalLink,
+  fileText,
+  type IconGlyph,
+  image,
+  search,
+  star,
+  upload,
+  x,
+} from "@acme/tokens/icons";
 export {
   AVATAR_SIZE,
   type AvatarSize,

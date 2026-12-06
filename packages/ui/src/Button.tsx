@@ -121,10 +121,10 @@ export function Button(props: ButtonProps) {
           <Spinner size="sm" />
         ))}
       {iconStart && !loading && (
-        <Icon name={iconStart} size={icon.size} filled={isHeld({ variant, selected, disabled })} />
+        <Icon icon={iconStart} size={icon.size} filled={isHeld({ variant, selected, disabled })} />
       )}
       {children}
-      {iconEnd && <Icon name={iconEnd} size={icon.size} />}
+      {iconEnd && <Icon icon={iconEnd} size={icon.size} />}
     </button>
   );
 }

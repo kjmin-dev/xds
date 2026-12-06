@@ -1,3 +1,14 @@
+import {
+  bell,
+  check,
+  clock,
+  lock,
+  mail,
+  messageSquare,
+  play,
+  shoppingCart,
+  sparkles,
+} from "@acme/tokens/icons";
 import type { BadgeTone, CustomBadgeTone } from "../../badge.ts";
 import { DAY, NIGHT } from "../fixtures.ts";
 import { el, row, ui } from "../kit.ts";
@@ -18,10 +29,10 @@ export const badges = (_open?: unknown, extraTones: readonly CustomBadgeTone[] =
   ),
   row(
     "icon",
-    ui.Badge({ tone: "success", icon: "check" }, "Verified"),
-    ui.Badge({ tone: "warning", icon: "clock" }, "Pending"),
-    ui.Badge({ icon: "lock" }, "Private"),
-    ui.Badge({ tone: "accent", dot: true, icon: "sparkles" }, "New"),
+    ui.Badge({ tone: "success", icon: check }, "Verified"),
+    ui.Badge({ tone: "warning", icon: clock }, "Pending"),
+    ui.Badge({ icon: lock }, "Private"),
+    ui.Badge({ tone: "accent", dot: true, icon: sparkles }, "New"),
   ),
   row(
     "overlay",
@@ -36,7 +47,7 @@ export const badges = (_open?: unknown, extraTones: readonly CustomBadgeTone[] =
         el(
           "span",
           { class: "absolute start-2 top-2" },
-          ui.Badge({ tone: "overlay", icon: "play" }, "2:45"),
+          ui.Badge({ tone: "overlay", icon: play }, "2:45"),
         ),
         el(
           "span",
@@ -56,11 +67,11 @@ export const badges = (_open?: unknown, extraTones: readonly CustomBadgeTone[] =
       { class: "flex items-center gap-6 ps-3 text-acme-text-primary" },
       ui.CountBadge(
         { count: 3, label: "3 unread notifications" },
-        ui.Icon({ name: "bell", size: "lg" }),
+        ui.Icon({ icon: bell, size: "lg" }),
       ),
       ui.CountBadge(
         { count: 120, label: "More than 99 unread messages" },
-        ui.Icon({ name: "mail", size: "lg" }),
+        ui.Icon({ icon: mail, size: "lg" }),
       ),
       ui.CountBadge(
         { count: 2, label: "2 new messages from Ada Lovelace" },
@@ -68,11 +79,11 @@ export const badges = (_open?: unknown, extraTones: readonly CustomBadgeTone[] =
       ),
       ui.CountBadge(
         { count: 12, label: "12 items in the cart" },
-        ui.Button({ variant: "ghost", iconStart: "shopping-cart", "aria-label": "Cart" }),
+        ui.Button({ variant: "ghost", iconStart: shoppingCart, "aria-label": "Cart" }),
       ),
       ui.CountBadge(
         { count: 0 },
-        ui.Icon({ name: "message-square", size: "lg", label: "Messages, none unread" }),
+        ui.Icon({ icon: messageSquare, size: "lg", label: "Messages, none unread" }),
       ),
     ),
   ),

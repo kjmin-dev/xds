@@ -1,3 +1,4 @@
+import { star, starHalf } from "@acme/tokens/icons";
 import { useState } from "react";
 import {
   I18nManager,
@@ -90,7 +91,7 @@ export function Rating({
             >
               <View pointerEvents="none">
                 <Icon
-                  name="star"
+                  icon={star}
                   size={size}
                   filled={current >= i + 1}
                   color={
@@ -100,7 +101,7 @@ export function Rating({
                 {half && (
                   <View style={styles.half}>
                     <Icon
-                      name="star-half"
+                      icon={starHalf}
                       directional
                       size={size}
                       filled

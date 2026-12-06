@@ -35,6 +35,7 @@ import {
   TextApi,
   TextFieldApi,
 } from "@a2ui/web_core/catalogs/basic/v1";
+import { icons } from "@acme/tokens/icons-all";
 import {
   Avatar,
   Button,
@@ -468,7 +469,11 @@ const divider = createComponentImplementation(DividerApi, ({ props }) => (
 
 const icon = createComponentImplementation(IconApi, ({ props }) =>
   isBasicIcon(props.name) ? (
-    <Icon name={BASIC_ICONS[props.name]} label={named(props)} style={weighted(props.weight)} />
+    <Icon
+      icon={icons[BASIC_ICONS[props.name]]}
+      label={named(props)}
+      style={weighted(props.weight)}
+    />
   ) : null,
 );
 

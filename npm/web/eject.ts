@@ -503,7 +503,7 @@ export async function planEject(
           }
           return [...split].map(([target, list]) => ({ kind, from: target, names: list }));
         }
-        if (from === "@acme/tokens") return toBase("@acme/tokens");
+        if (from === "@acme/tokens" || from === "@acme/tokens/icons") return toBase(from);
         if (from.startsWith("./")) {
           const target = basename(from);
           if (where === "core") {

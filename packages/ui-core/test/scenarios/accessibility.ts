@@ -1,3 +1,4 @@
+import { bookmark, trash } from "@acme/tokens/icons";
 import { builder, type Screen } from "../../src/preview/model.ts";
 import { keep } from "./keep.ts";
 
@@ -17,13 +18,13 @@ export function accessibility(): Screen {
       "Saving",
     ),
     ui.IconButton({
-      icon: "bookmark",
+      icon: bookmark,
       label: "Bookmark",
       selected: (state) => state.pressed,
       onPress: (state) => ({ pressed: !state.pressed }),
     }),
     ui.IconButton({
-      icon: "trash",
+      icon: trash,
       label: "Deleting",
       loading: true,
       onPress: (state) => ({ saved: state.saved + 1 }),

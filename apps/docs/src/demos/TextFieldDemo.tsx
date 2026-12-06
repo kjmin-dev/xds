@@ -1,3 +1,4 @@
+import { search } from "@acme/tokens/icons";
 import { Icon, Text, TextField } from "@acme/ui";
 import { useState } from "react";
 import { Column } from "./layout.tsx";
@@ -41,7 +42,7 @@ export function TextFieldDemo() {
       <TextField
         label="Search"
         placeholder="Projects, people, files"
-        leading={<Icon name="search" size="sm" />}
+        leading={<Icon icon={search} size="sm" />}
         value={query}
         onChange={setQuery}
       />

@@ -1,4 +1,5 @@
 import { space } from "@acme/tokens";
+import { check, chevronsUpDown } from "@acme/tokens/icons";
 import {
   classes,
   createRowScroller,
@@ -24,9 +25,10 @@ import { Icon } from "./Icon.tsx";
 import { modalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
-import { type RootProps, rootAttributes, withStyle } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 import { createItemProps } from "./rows.ts";
 import { createVirtualRows } from "./virtual-rows.ts";
+import { withStyle } from "./zag-style.ts";
 
 export type { SelectOption } from "@acme/ui-core";
 
@@ -220,7 +222,7 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
           {(multiple() ? selectedLabels(props.options, values.value()) : api().valueAsString) ||
             props.placeholder}
         </span>
-        <Icon name="chevrons-up-down" size="sm" class="text-acme-field-placeholder" />
+        <Icon icon={chevronsUpDown} size="sm" class="text-acme-field-placeholder" />
       </button>
       {/* One line under the box: the help, or the error in its place. The error stays mounted as
           a live region so assistive technology announces it when it appears. */}
@@ -305,7 +307,7 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
                       </span>
                       {/* Unnamed, unlike a Menu's: the option itself reports that it is selected. */}
                       <Show when={selected()}>
-                        <Icon name="check" size="sm" />
+                        <Icon icon={check} size="sm" />
                       </Show>
                     </div>
                   );

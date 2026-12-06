@@ -25,6 +25,7 @@
 </script>
 
 <script lang="ts">
+  import { circleX, search } from "@acme/tokens/icons";
   import { classes, rootAttributes, rootPart } from "@acme/ui-core";
   import { controllable, followFormReset } from "./controllable.svelte.ts";
   import { keepValue } from "./controlled.ts";
@@ -86,7 +87,7 @@
 >
   <div class="acme-text-field__control acme-text-field__control--pill acme-text-field__group">
     <span class="acme-text-field__slot acme-text-field__slot--leading"
-      ><Icon name="search" size="sm" /></span
+      ><Icon icon={search} size="sm" /></span
     >
     <!-- Escape clears only while there is something to clear; an empty field lets Escape
          through to whatever it sits in, such as a dialog. -->
@@ -136,7 +137,7 @@
           }}
           class="-me-1 flex size-acme-target-min cursor-pointer items-center justify-center rounded-acme-full hover:text-acme-field-text focus-visible:outline-(length:--acme-focus-width) focus-visible:outline-acme-border-focus focus-visible:outline-solid"
         >
-          <Icon name="circle-x" size="sm" />
+          <Icon icon={circleX} size="sm" />
         </button>
       </span>
     {/if}

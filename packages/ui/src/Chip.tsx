@@ -33,7 +33,7 @@ export function Chip(props: ChipProps) {
       className={classes(rootPart("Chip"), chipClass(selected), className)}
       style={style}
     >
-      {icon && <Icon name={icon} size="sm" />}
+      {icon && <Icon icon={icon} size="sm" />}
       {label}
     </button>
   );

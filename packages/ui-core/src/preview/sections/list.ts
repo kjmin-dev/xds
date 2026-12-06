@@ -1,8 +1,16 @@
+import { clock, fileText, type IconGlyph, mail, trash } from "@acme/tokens/icons";
 import type { TableSort } from "../../table.ts";
 import { bind, keep, ui } from "../kit.ts";
 
-const listIcon = (name: "mail" | "file-text" | "clock" | "trash") =>
-  ui.Icon({ name, size: "sm", class: "text-acme-text-secondary" });
+const LIST_ICONS = {
+  mail,
+  "file-text": fileText,
+  clock,
+  trash,
+} as const satisfies Record<string, IconGlyph>;
+
+const listIcon = (name: keyof typeof LIST_ICONS) =>
+  ui.Icon({ icon: LIST_ICONS[name], size: "sm", class: "text-acme-text-secondary" });
 
 // What the files table shows, and the values its rows are sorted by: the size in bytes and the
 // day as YYYY-MM-DD, beside the text of their cells.

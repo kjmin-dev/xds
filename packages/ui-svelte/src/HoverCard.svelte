@@ -67,6 +67,7 @@
         "aria-controls": rest.id ?? `${id}:content`,
         onkeydown: enterHoverCard,
       }) as TriggerProps,
+    mergeProps,
   );
   // What the app gives the root, without `open`, which is the machine's.
   const { open: _open, ...attributes } = $derived(rest);

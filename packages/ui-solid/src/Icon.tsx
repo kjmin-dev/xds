@@ -1,4 +1,3 @@
-import { icons } from "@acme/tokens";
 import { classes, type IconBaseProps, iconClass, rootPart } from "@acme/ui-core";
 import { For } from "solid-js";
 import { useDefaults } from "./Defaults.tsx";
@@ -29,7 +28,7 @@ export function Icon(props: IconProps) {
       aria-label={props.label || undefined}
       aria-hidden={props.label ? undefined : "true"}
     >
-      <For each={icons[props.name]}>{(path) => <path d={path} />}</For>
+      <For each={props.icon}>{(path) => <path d={path} />}</For>
     </svg>
   );
 }

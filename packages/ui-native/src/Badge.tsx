@@ -1,7 +1,7 @@
 import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { type BadgeToneStyle, resolveBadgeAppearance } from "./button-variants.ts";
 import { useDefaults } from "./defaults.ts";
-import { Icon, type IconName } from "./Icon.tsx";
+import { Icon, type IconGlyph } from "./Icon.tsx";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors, useContrast, useScheme, useTheme } from "./theme.ts";
@@ -30,7 +30,7 @@ export function Badge({
   tone?: BadgeToneStyle;
   dot?: boolean;
   /** Drawn before the label, after the dot when there is one. */
-  icon?: IconName;
+  icon?: IconGlyph;
   label: string;
   /** Put on the component's root view, after its own style. */
   style?: StyleProp<ViewStyle>;
@@ -64,7 +64,7 @@ export function Badge({
       ]}
     >
       {dot && <View style={[styles.dot, { backgroundColor: text }]} />}
-      {icon && <Icon name={icon} size="xs" color={text} />}
+      {icon && <Icon icon={icon} size="xs" color={text} />}
       <Text variant="footnote" tone="inherit" numberOfLines={1} style={{ color: text }}>
         {label}
       </Text>

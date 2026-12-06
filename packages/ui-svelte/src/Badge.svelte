@@ -59,7 +59,7 @@
   class={classes(rootPart("Badge"), badgeClass(tone), className)}
   style={badgeStyleString(tone, style)}
   >{#if dot}<span aria-hidden="true" class={badgeDotClass}></span>{/if}{#if icon}<Icon
-      name={icon}
+      {icon}
       size="xs"
     />{/if}{@render children()}</span
 >

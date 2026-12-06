@@ -1,4 +1,5 @@
 import { space } from "@acme/tokens";
+import { calendar, chevronLeft, chevronRight } from "@acme/tokens/icons";
 import {
   classes,
   DATE_PICKER_NAV_CLASS,
@@ -101,7 +102,7 @@ export function DatePicker({ onChange, className, style, ...props }: DatePickerP
           <span id={ids.value} className="acme-date-picker__value">
             {value === undefined ? placeholder : formatDay(value, locale)}
           </span>
-          <Icon name="calendar" size="sm" className="text-acme-field-placeholder" />
+          <Icon icon={calendar} size="sm" className="text-acme-field-placeholder" />
         </button>
       </div>
       {/* One line under the box: the help, or the error in its place. The error stays mounted as
@@ -146,7 +147,7 @@ export function DatePicker({ onChange, className, style, ...props }: DatePickerP
                 type="button"
                 className={DATE_PICKER_NAV_CLASS}
               >
-                <Icon name="chevron-left" size="sm" />
+                <Icon icon={chevronLeft} size="sm" />
               </button>
               <span
                 {...api.getRangeTextProps()}
@@ -160,7 +161,7 @@ export function DatePicker({ onChange, className, style, ...props }: DatePickerP
                 type="button"
                 className={DATE_PICKER_NAV_CLASS}
               >
-                <Icon name="chevron-right" size="sm" />
+                <Icon icon={chevronRight} size="sm" />
               </button>
             </div>
             <table {...api.getTableProps({ view: "day" })} className="acme-date-picker__grid">

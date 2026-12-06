@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { star } from "@acme/tokens/icons";
 import { type RatingBaseProps, ratingOptions, ratingAtClick, ratingTabIndex } from "@acme/ui-core";
 import * as machine from "@zag-js/rating-group";
 import { normalizeProps, useMachine } from "@zag-js/vue";
@@ -44,8 +45,8 @@ const api = computed(() => machine.connect(service, normalizeProps));
         :tabindex="ratingTabIndex(api.getItemState({ index }))"
         class="acme-rating__item"
       >
-        <Icon name="star" :size="defaults.size" /><span class="acme-rating__fill"
-          ><Icon name="star" :size="defaults.size" filled
+        <Icon :icon="star" :size="defaults.size" /><span class="acme-rating__fill"
+          ><Icon :icon="star" :size="defaults.size" filled
         /></span>
       </button>
     </div>

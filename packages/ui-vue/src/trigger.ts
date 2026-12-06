@@ -3,14 +3,17 @@
 // `<Tooltip label="Search"><IconButton /></Tooltip>`. The overlay's machine has props for that
 // control (its id, aria and event handlers), and they reach the Button or IconButton through
 // provide and inject, so an app never wires them up itself.
+//
+// The overlay injects its own `mergeProps` function alongside the props so non-overlay controls
+// like Button and IconButton do not depend on Zag when rendered outside an overlay.
 
-import { mergeProps } from "@zag-js/vue";
 import {
   computed,
   type ComputedRef,
   defineComponent,
   type InjectionKey,
   inject,
+  mergeProps as vueMergeProps,
   type PropType,
   provide,
 } from "vue";
@@ -18,7 +21,16 @@ import {
 /** The props an overlay's machine has for the control that opens it. */
 export type TriggerProps = Record<string, unknown>;
 
-const TRIGGER: InjectionKey<ComputedRef<TriggerProps | null>> = Symbol("trigger");
+/** Framework/overlay-supplied merger that composes handlers, classes, styles, and Zag attributes. */
+export type TriggerMerge = (...sets: readonly (TriggerProps | undefined)[]) => TriggerProps;
+
+/** Trigger props together with the merger supplied by the enclosing overlay. */
+export type TriggerBinding = {
+  readonly props: TriggerProps;
+  readonly merge: TriggerMerge;
+};
+
+const TRIGGER: InjectionKey<ComputedRef<TriggerBinding | null>> = Symbol("trigger");
 
 /**
  * Gives what is in its slot the trigger props of an overlay, joined with those of any overlay
@@ -28,16 +40,23 @@ const TRIGGER: InjectionKey<ComputedRef<TriggerProps | null>> = Symbol("trigger"
  * overlays use it.
  */
 export const TriggerScope = defineComponent({
-  props: { trigger: { type: Object as PropType<TriggerProps | null>, default: null } },
+  props: {
+    trigger: { type: Object as PropType<TriggerProps | null>, default: null },
+    merge: { type: Function as PropType<TriggerMerge | undefined>, default: undefined },
+  },
   setup(props, { slots }) {
     const outer = inject(TRIGGER, null);
     provide(
       TRIGGER,
-      computed(() =>
-        props.trigger === null
-          ? null
-          : (mergeProps(outer?.value ?? {}, props.trigger) as TriggerProps),
-      ),
+      computed<TriggerBinding | null>(() => {
+        if (props.trigger === null) return null;
+        const merge = props.merge ?? outer?.value?.merge ?? (vueMergeProps as TriggerMerge);
+        const outerProps = outer?.value?.props;
+        return {
+          props: outerProps ? merge(outerProps, props.trigger) : props.trigger,
+          merge,
+        };
+      }),
     );
     return () => slots.default?.();
   },
@@ -55,11 +74,12 @@ export function useTrigger<T extends object>(
 ): ComputedRef<T> {
   const trigger = inject(TRIGGER, null);
   return computed(() => {
-    const props = trigger?.value ?? {};
+    const binding = trigger?.value;
+    if (!binding) return own();
     const overlays = inert()
-      ? Object.fromEntries(Object.entries(props).filter(([key]) => !key.startsWith("on")))
-      : props;
-    return mergeProps(overlays, own() as TriggerProps) as T;
+      ? Object.fromEntries(Object.entries(binding.props).filter(([key]) => !key.startsWith("on")))
+      : binding.props;
+    return binding.merge(overlays, own() as TriggerProps) as T;
   });
 }
 
@@ -70,7 +90,7 @@ export function useTrigger<T extends object>(
  * listeners and `data-*` attributes reach the button as they fall through elsewhere.
  */
 export function withAttributes(own: object, attributes: Record<string, unknown>): TriggerProps {
-  const merged = mergeProps(own as TriggerProps, attributes) as TriggerProps;
+  const merged = vueMergeProps(own as TriggerProps, attributes) as TriggerProps;
   const overlay = (own as TriggerProps).id;
   if (overlay !== undefined) merged.id = overlay;
   return merged;

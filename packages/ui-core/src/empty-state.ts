@@ -1,9 +1,9 @@
-import type { IconName } from "@acme/tokens";
+import type { IconGlyph } from "@acme/tokens";
 
 /** EmptyState's props in every framework, short of its action. */
 export type EmptyStateBaseProps = {
   /** Illustrates what is missing. It is decoration. */
-  icon: IconName;
+  icon: IconGlyph;
   /** Says what is missing, such as "No messages yet". */
   title: string;
   /** Why it is empty, or what will appear here. */

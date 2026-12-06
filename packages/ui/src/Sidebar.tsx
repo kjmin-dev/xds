@@ -1,4 +1,4 @@
-import type { IconName } from "@acme/tokens";
+import type { IconGlyph } from "@acme/tokens";
 import {
   classes,
   rootAttributes,
@@ -100,7 +100,7 @@ export function Sidebar<Value extends string = string>(props: SidebarProps<Value
                           title={item.label}
                           leading={
                             <Icon
-                              name={item.icon}
+                              icon={item.icon}
                               size="md"
                               filled={selected}
                               className={sidebarIconClass(selected)}
@@ -134,7 +134,7 @@ function RailButton({
   onPress,
 }: {
   label: string;
-  icon: IconName;
+  icon: IconGlyph;
   selected: boolean;
   onPress: () => void;
 }) {
@@ -146,7 +146,7 @@ function RailButton({
   });
   return (
     <button {...attributes} type="button">
-      <Icon name={icon} size="md" filled={selected} />
+      <Icon icon={icon} size="md" filled={selected} />
     </button>
   );
 }

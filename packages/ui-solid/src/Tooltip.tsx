@@ -6,13 +6,14 @@ import {
   type TooltipBaseProps,
   tooltipEndSide,
 } from "@acme/ui-core";
-import { normalizeProps, useMachine } from "@zag-js/solid";
+import { mergeProps, normalizeProps, useMachine } from "@zag-js/solid";
 import * as tooltip from "@zag-js/tooltip";
 import { createMemo, createUniqueId, type Element, Show } from "solid-js";
 import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
-import { type RootProps, rootAttributes, withStyle } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 import { provideTrigger, TriggerContext, type TriggerProps } from "./trigger.ts";
+import { withStyle } from "./zag-style.ts";
 
 export type TooltipProps = TooltipBaseProps &
   RootProps & {
@@ -89,7 +90,7 @@ function Overlay(
     },
   }));
   const api = createMemo(() => tooltip.connect(service, normalizeProps));
-  const trigger = provideTrigger(() => api().getTriggerProps() as TriggerProps);
+  const trigger = provideTrigger(() => api().getTriggerProps() as TriggerProps, mergeProps);
   const contentProps = withStyle(
     () => api().getContentProps(),
     () => props.style,

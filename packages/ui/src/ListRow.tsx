@@ -1,3 +1,4 @@
+import { chevronRight } from "@acme/tokens/icons";
 import {
   LIST_ROW_PARTS,
   type ListRowBaseProps,
@@ -61,7 +62,7 @@ export function PlaceRow(props: ListRowProps & { current: "true" | "page" }) {
         {description && <span className={listRowDescriptionClass(compact)}>{description}</span>}
       </span>
       {trailing}
-      {chevron && <Icon name="chevron-right" size="sm" className={LIST_ROW_PARTS.chevron} />}
+      {chevron && <Icon icon={chevronRight} size="sm" className={LIST_ROW_PARTS.chevron} />}
     </>
   );
   if (!onPress) {

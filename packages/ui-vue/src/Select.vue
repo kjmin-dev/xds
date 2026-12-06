@@ -12,6 +12,7 @@
 // the list stays open, and `v-model:values` (`valuesChange`) gets them all. The list box says
 // that several can be chosen.
 import { space } from "@acme/tokens";
+import { check, chevronsUpDown } from "@acme/tokens/icons";
 import {
   createRowScroller,
   isVirtual,
@@ -225,7 +226,7 @@ const content = computed(() => {
       <span v-bind="api.getValueTextProps()" :id="valueId" class="acme-select__value">
         {{ (multiple ? selectedLabels(options, values) : api.valueAsString) || placeholder }}
       </span>
-      <Icon name="chevrons-up-down" size="sm" class="text-acme-field-placeholder" />
+      <Icon :icon="chevronsUpDown" size="sm" class="text-acme-field-placeholder" />
     </button>
     <!-- One line under the box: the help, or the error in its place. The error stays mounted as
          a live region so assistive technology announces it when it appears. -->
@@ -291,7 +292,7 @@ const content = computed(() => {
                 </span>
               </span>
               <!-- Unnamed, unlike a Menu's: the option itself reports that it is selected. -->
-              <Icon v-if="api.getItemState({ item: option }).selected" name="check" size="sm" />
+              <Icon v-if="api.getItemState({ item: option }).selected" :icon="check" size="sm" />
             </div>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { chevronLeft } from "@acme/tokens/icons";
 import type { ReactNode } from "react";
 import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { GlassMaterial, type Surface } from "./Glass";
@@ -52,7 +53,7 @@ export function TopBar({
             { backgroundColor: pressed ? colors.controlPressed : colors.topBarActionBackground },
           ]}
         >
-          <Icon name="chevron-left" size="md" color={colors.topBarAction} directional />
+          <Icon icon={chevronLeft} size="md" color={colors.topBarAction} directional />
         </Pressable>
       )}
       <Text

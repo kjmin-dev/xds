@@ -1,7 +1,9 @@
-import { icons } from "@acme/tokens";
+import { bell, bookmark, heart, house, star, thumbsUp } from "@acme/tokens/icons";
+import { icons } from "@acme/tokens/icons-all";
 import {
   // keep-sorted start case=no ignore_prefixes=type
   Icon,
+  type IconGlyph,
   type IconName,
   type IconSize,
   themed,
@@ -12,7 +14,13 @@ import { Section, useLayout } from "./Section.tsx";
 
 const ICON_SIZES: IconSize[] = ["xs", "sm", "md", "lg", "xl"];
 /** Icons made of closed shapes, which is what `filled` is for. */
-const FILLABLE_ICONS: IconName[] = ["heart", "star", "bookmark", "thumbs-up", "bell"];
+const FILLABLE_ICONS: readonly (readonly [IconName, IconGlyph])[] = [
+  ["heart", heart],
+  ["star", star],
+  ["bookmark", bookmark],
+  ["thumbs-up", thumbsUp],
+  ["bell", bell],
+];
 
 export function IconsSection() {
   const layout = useLayout();
@@ -20,20 +28,20 @@ export function IconsSection() {
   return (
     <Section title="Icons">
       <View style={layout.row}>
-        {(Object.keys(icons) as IconName[]).map((name) => (
-          <Icon key={name} name={name} label={name} />
+        {(Object.entries(icons) as [IconName, IconGlyph][]).map(([name, icon]) => (
+          <Icon key={name} icon={icon} label={name} />
         ))}
       </View>
       <View style={[layout.row, styles.end]}>
         {ICON_SIZES.map((iconSize) => (
-          <Icon key={iconSize} name="house" size={iconSize} label={`house, ${iconSize}`} />
+          <Icon key={iconSize} icon={house} size={iconSize} label={`house, ${iconSize}`} />
         ))}
       </View>
       <View style={layout.row}>
-        {FILLABLE_ICONS.map((name) => (
+        {FILLABLE_ICONS.map(([name, icon]) => (
           <View key={name} style={styles.pair}>
-            <Icon name={name} />
-            <Icon name={name} filled label={`${name}, filled`} />
+            <Icon icon={icon} />
+            <Icon icon={icon} filled label={`${name}, filled`} />
           </View>
         ))}
       </View>

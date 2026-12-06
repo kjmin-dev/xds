@@ -27,7 +27,7 @@ export function EmptyState(props: EmptyStateProps) {
       className={classes(rootPart("EmptyState"), EMPTY_STATE_PARTS.root, className)}
       style={style}
     >
-      <Icon name={icon} size="xl" className={EMPTY_STATE_PARTS.icon} />
+      <Icon icon={icon} size="xl" className={EMPTY_STATE_PARTS.icon} />
       <p className={EMPTY_STATE_PARTS.title}>{title}</p>
       {description && <p className={EMPTY_STATE_PARTS.description}>{description}</p>}
       {action != null && <div className={EMPTY_STATE_PARTS.action}>{action}</div>}

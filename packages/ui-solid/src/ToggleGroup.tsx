@@ -98,7 +98,7 @@ export function ToggleGroup<Value extends string = string>(props: ToggleGroupPro
               }}
             >
               <Show when={option.icon}>
-                {(icon) => <Icon name={icon()} size={iconSize()} class={PARTS.icon} />}
+                {(icon) => <Icon icon={icon()} size={iconSize()} class={PARTS.icon} />}
               </Show>
               <Show when={!iconOnly()}>
                 <span class={PARTS.label}>{option.label}</span>

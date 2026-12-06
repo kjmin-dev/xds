@@ -1,3 +1,4 @@
+import { chevronsUpDown, x } from "@acme/tokens/icons";
 import { memo, useCallback, useState } from "react";
 import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { BottomSheet } from "./BottomSheet.tsx";
@@ -165,7 +166,7 @@ export function Combobox<Value extends string>(props: ComboboxProps<Value>) {
             ))}
           </View>
           <View pointerEvents="none">
-            <Icon name="chevrons-up-down" size="sm" color={colors.fieldPlaceholder} />
+            <Icon icon={chevronsUpDown} size="sm" color={colors.fieldPlaceholder} />
           </View>
         </View>
       ) : (
@@ -197,7 +198,7 @@ export function Combobox<Value extends string>(props: ComboboxProps<Value>) {
           >
             {chosen?.label ?? placeholder}
           </Text>
-          <Icon name="chevrons-up-down" size="sm" color={colors.fieldPlaceholder} />
+          <Icon icon={chevronsUpDown} size="sm" color={colors.fieldPlaceholder} />
         </Pressable>
       )}
       <FieldMessage error={error} description={description} />
@@ -268,7 +269,7 @@ const ComboboxTag = memo(({ index, label, removeLabel, disabled, onRemove }: Com
       <Text variant="label" tone="inherit" numberOfLines={1} style={{ color: foreground }}>
         {label}
       </Text>
-      <Icon name="x" size="sm" color={foreground} />
+      <Icon icon={x} size="sm" color={foreground} />
     </Pressable>
   );
 });

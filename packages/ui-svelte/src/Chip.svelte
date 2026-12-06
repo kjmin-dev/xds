@@ -41,5 +41,5 @@
   onclick={() => onPress?.()}
   class={classes(rootPart("Chip"), chipClass(selected), className)}
   {style}
-  >{#if icon}<Icon name={icon} size="sm" />{/if}{label}</button
+  >{#if icon}<Icon {icon} size="sm" />{/if}{label}</button
 >

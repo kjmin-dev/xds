@@ -1,3 +1,4 @@
+import { chevronLeft, chevronRight } from "@acme/tokens/icons";
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from "react";
 import {
   I18nManager,
@@ -148,7 +149,7 @@ export function Carousel({
       {showControls && (
         <View style={styles.row}>
           <IconButton
-            icon={rtl ? "chevron-right" : "chevron-left"}
+            icon={rtl ? chevronRight : chevronLeft}
             label={labels.previousSlide}
             variant="ghost"
             size="sm"
@@ -156,7 +157,7 @@ export function Carousel({
             onPress={() => choose(current - 1)}
           />
           <IconButton
-            icon={rtl ? "chevron-left" : "chevron-right"}
+            icon={rtl ? chevronLeft : chevronRight}
             label={labels.nextSlide}
             variant="ghost"
             size="sm"

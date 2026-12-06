@@ -1,3 +1,4 @@
+import { layoutGrid, list, slidersHorizontal } from "@acme/tokens/icons";
 import { el, keep, row, ui } from "../kit.ts";
 
 const FORMAT_OPTIONS = [
@@ -7,9 +8,9 @@ const FORMAT_OPTIONS = [
 ];
 
 const VIEW_OPTIONS = [
-  { value: "list", label: "List", icon: "list" as const, iconOnly: true },
-  { value: "grid", label: "Grid", icon: "layout-grid" as const, iconOnly: true },
-  { value: "table", label: "Table", icon: "sliders-horizontal" as const, iconOnly: true },
+  { value: "list", label: "List", icon: list, iconOnly: true },
+  { value: "grid", label: "Grid", icon: layoutGrid, iconOnly: true },
+  { value: "table", label: "Table", icon: slidersHorizontal, iconOnly: true },
 ];
 
 export const toggleGroup = () => [

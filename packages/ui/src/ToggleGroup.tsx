@@ -102,7 +102,7 @@ export function ToggleGroup<Value extends string = string>(props: ToggleGroupPro
               }
             }}
           >
-            {option.icon && <Icon name={option.icon} size={iconSize} className={PARTS.icon} />}
+            {option.icon && <Icon icon={option.icon} size={iconSize} className={PARTS.icon} />}
             {!iconOnly && <span className={PARTS.label}>{option.label}</span>}
           </button>
         );

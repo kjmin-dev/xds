@@ -103,7 +103,7 @@
                 >
                   {#snippet leading()}
                     <Icon
-                      name={item.icon}
+                      icon={item.icon}
                       size="md"
                       filled={selected}
                       class={sidebarIconClass(selected)}

@@ -1,4 +1,5 @@
 import { space } from "@acme/tokens";
+import { check } from "@acme/tokens/icons";
 import {
   classes,
   contextMenuKey,
@@ -29,11 +30,12 @@ import {
   useRef,
 } from "react";
 import { Icon } from "./Icon.tsx";
+import { useMergedProps } from "./merged-props.ts";
 import { useModalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
 import { usePresence } from "./presence.ts";
 import type { RootProps } from "./root.ts";
-import { TriggerContext, type TriggerProps, useMergedProps, useProvideTrigger } from "./trigger.ts";
+import { TriggerContext, type TriggerProps, useProvideTrigger } from "./trigger.ts";
 
 export type { MenuItem } from "@acme/ui-core";
 
@@ -114,6 +116,7 @@ export function Menu(props: MenuProps) {
         });
       },
     }),
+    mergeProps,
   );
   // Zag's style for the region is left out: it keeps a mouse from selecting the region's text,
   // for the sake of a long press, which the stylesheet sees to for a finger alone.
@@ -202,11 +205,11 @@ type MenuRowProps = {
 const MenuRow = memo(({ item, itemProps }: MenuRowProps) => {
   return (
     <div {...itemProps} className={menuItemClass(item.danger)}>
-      {item.icon && <Icon name={item.icon} size="sm" className="acme-menu__item-icon" />}
+      {item.icon && <Icon icon={item.icon} size="sm" className="acme-menu__item-icon" />}
       <span className="flex-1">{item.label}</span>
       {item.shortcut && <kbd className="acme-menu__shortcut">{item.shortcut}</kbd>}
       {/* Named, so a screen reader hears the state that the check shows. */}
-      {item.selected && <Icon name="check" size="sm" label="Selected" />}
+      {item.selected && <Icon icon={check} size="sm" label="Selected" />}
     </div>
   );
 }, sameRowProps);

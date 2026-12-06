@@ -7,6 +7,8 @@
   ],
   "exports": {
     ".": "./src/index.ts",
+    "./icons": "./src/generated/icons.ts",
+    "./icons-all": "./src/generated/icons-all.ts",
     "./theme.css": "./src/generated/theme.css",
     "./tailwind.css": "./src/generated/tailwind.css"
   },

@@ -1,3 +1,4 @@
+import { house, search } from "@acme/tokens/icons";
 import { builder, type Screen } from "../../src/preview/model.ts";
 import { QUESTIONS } from "./accordion.ts";
 import { CITIES } from "./combobox.ts";
@@ -100,10 +101,10 @@ export function parts(): Screen {
       onChange: change,
     }),
     ui.Divider({ ...app("divider") }),
-    ui.EmptyState({ ...app("empty-state"), icon: "search", title: "Nothing here" }),
+    ui.EmptyState({ ...app("empty-state"), icon: search, title: "Nothing here" }),
     ui.FileUpload({ ...app("file-upload"), label: "Documents", files: [], onFilesChange: change }),
-    ui.Icon({ ...app("icon"), name: "search" }),
-    ui.IconButton({ ...app("icon-button"), icon: "search", label: "Search" }),
+    ui.Icon({ ...app("icon"), icon: search }),
+    ui.IconButton({ ...app("icon-button"), icon: search, label: "Search" }),
     ui.Link({ ...app("link"), href: "#top" }, "Link"),
     ui.ListRow({ ...app("list-row"), title: "Row" }),
     ui.MediaCard({ ...app("media-card"), title: "Media", src: "" }),
@@ -163,7 +164,7 @@ export function parts(): Screen {
     ui.Sidebar({
       ...app("sidebar"),
       label: "Sections",
-      sections: [{ items: [{ value: "home", label: "Home", icon: "house" }] }],
+      sections: [{ items: [{ value: "home", label: "Home", icon: house }] }],
       value: "home",
       onChange: change,
     }),

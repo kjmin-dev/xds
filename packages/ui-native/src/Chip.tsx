@@ -1,5 +1,6 @@
+import { check } from "@acme/tokens/icons";
 import { Pressable, type StyleProp, StyleSheet, Text, type ViewStyle } from "react-native";
-import { Icon, type IconName } from "./Icon.tsx";
+import { Icon, type IconGlyph } from "./Icon.tsx";
 import { themed, useColors, useControl, useTheme } from "./theme.ts";
 
 export type ChipProps = {
@@ -8,7 +9,7 @@ export type ChipProps = {
   selected?: boolean;
   onPress?: () => void;
   /** An icon before the label. A check mark takes its place while the chip is selected. */
-  iconStart?: IconName;
+  iconStart?: IconGlyph;
   disabled?: boolean;
   /** Put on the component's root view, after its own style. */
   style?: StyleProp<ViewStyle>;
@@ -46,7 +47,7 @@ export function Chip({
     : selected
       ? colors.chipSelectedText
       : colors.chipText;
-  const icon = selected ? "check" : iconStart;
+  const icon = selected ? check : iconStart;
   return (
     <Pressable
       role="button"
@@ -64,7 +65,7 @@ export function Chip({
         style,
       ]}
     >
-      {icon && <Icon name={icon} size="sm" color={text} />}
+      {icon && <Icon icon={icon} size="sm" color={text} />}
       <Text numberOfLines={1} style={[typography.label, { color: text }]}>
         {label}
       </Text>

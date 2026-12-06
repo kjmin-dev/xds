@@ -41,9 +41,12 @@ use gpui_kit::{
 
 use crate::a11y::{NodeFlags, a11y_disabled, a11y_flags, a11y_live};
 use crate::components::{ControlSize, field_frame, field_label, field_note, field_outline, shadow};
-use crate::controls::{ClickHandler, IconSize, Step, ValueHandler, focus_handle, icon, move_index};
+use crate::controls::{
+    ClickHandler, IconSize, Step, ValueHandler, focus_handle, focus_handles, icon, move_index,
+};
 use crate::direction::{Direction, DirectionalExt as _, direction};
 use crate::theme::{TypographyExt as _, color, palette, theme};
+use crate::virtual_rows::{VIRTUAL_ROWS_FROM, VirtualList, VirtualRows, virtual_list};
 
 /// Called when an overlay asks to be closed. Takes a reference, like the handlers of GPUI
 /// Component, so `cx.listener` fits.
@@ -105,6 +108,9 @@ pub struct MenuItem {
     danger: bool,
     disabled: bool,
     selected: bool,
+    /// Its place among the rows and how many there are, for a list that draws only the rows
+    /// in view, where assistive technology cannot count them.
+    place: Option<(usize, usize)>,
 }
 
 impl MenuItem {
@@ -118,6 +124,7 @@ impl MenuItem {
             danger: false,
             disabled: false,
             selected: false,
+            place: None,
         }
     }
 
@@ -129,6 +136,12 @@ impl MenuItem {
     /// A second line under the label, for an option of a select.
     fn description(mut self, description: Option<SharedString>) -> Self {
         self.description = description;
+        self
+    }
+
+    /// The row's place among `of` rows, counted from one.
+    const fn place(mut self, place: usize, of: usize) -> Self {
+        self.place = Some((place, of));
         self
     }
 
@@ -327,6 +340,9 @@ fn menu_row(
         .when(role == Role::ListBoxOption || item.selected, |row| {
             row.aria_selected(item.selected)
         })
+        .when_some(item.place, |row, (place, of)| {
+            row.aria_position_in_set(place).aria_size_of_set(of)
+        })
         .flex()
         .flex_row_in(dir)
         .text_start_in(dir)
@@ -495,7 +511,7 @@ impl Menu {
                     Role::Menu,
                     label.clone(),
                     rows,
-                    stops,
+                    Stops::Drawn(stops),
                     None,
                     window,
                     cx,
@@ -546,9 +562,62 @@ fn typeahead_match(labels: &[&str], current: Option<usize>, typed: &str) -> Opti
         .find(|&index| labels[index].to_lowercase().starts_with(&prefix))
 }
 
+/// The rows of a menu or of a list that the keys move between.
+enum Stops {
+    /// Every row is drawn: each stop with its place among the children, its focus and its label.
+    Drawn(Vec<(usize, FocusHandle, SharedString)>),
+    /// Only the rows in view are drawn, and every row is a stop: the keys and a search by
+    /// typing work on the options, and reach a row that is not drawn.
+    Virtual {
+        focus: Rc<[FocusHandle]>,
+        labels: Rc<dyn Fn(usize) -> SharedString>,
+        list: VirtualList,
+        /// The room between the edge of the surface and its rows.
+        inset: Pixels,
+    },
+}
+
+impl Stops {
+    fn len(&self) -> usize {
+        match self {
+            Self::Drawn(stops) => stops.len(),
+            Self::Virtual { focus, .. } => focus.len(),
+        }
+    }
+
+    fn focus(&self, stop: usize) -> &FocusHandle {
+        match self {
+            Self::Drawn(stops) => &stops[stop].1,
+            Self::Virtual { focus, .. } => &focus[stop],
+        }
+    }
+
+    fn label(&self, stop: usize) -> SharedString {
+        match self {
+            Self::Drawn(stops) => stops[stop].2.clone(),
+            Self::Virtual { labels, .. } => labels(stop),
+        }
+    }
+
+    fn current(&self, window: &Window) -> Option<usize> {
+        (0..self.len()).find(|&stop| self.focus(stop).is_focused(window))
+    }
+
+    /// Moves the focus to a stop, scrolled into view.
+    fn go(&self, stop: usize, scroll: Option<&ScrollHandle>, window: &mut Window, cx: &mut App) {
+        if let Some(scroll) = scroll {
+            match self {
+                Self::Drawn(stops) => scroll.scroll_to_item(stops[stop].0),
+                Self::Virtual { list, inset, .. } => list.reveal(stop, scroll, *inset),
+            }
+        }
+        self.focus(stop).focus(window, cx);
+    }
+}
+
 /// The surface of a menu and of a select's list. The arrow keys move between the rows that
 /// can be chosen, Home and End go to the first and the last, and typing jumps to the matching
-/// row. `stops` are those rows, each with its place among the children and its label.
+/// row. `stops` are those rows.
 #[expect(
     clippy::too_many_arguments,
     reason = "shared by Menu and Select; a config struct would only repeat these parameters"
@@ -558,7 +627,7 @@ fn menu_surface(
     role: Role,
     label: SharedString,
     rows: Vec<AnyElement>,
-    stops: Vec<(usize, FocusHandle, SharedString)>,
+    stops: Stops,
     scroll: Option<ScrollHandle>,
     window: &mut Window,
     cx: &mut App,
@@ -596,9 +665,7 @@ fn menu_surface(
         if modifiers.control || modifiers.alt || modifiers.platform || modifiers.function {
             return;
         }
-        let current = stops
-            .iter()
-            .position(|(_, focus, _)| focus.is_focused(window));
+        let current = stops.current(window);
         if !modifiers.shift {
             let step = match event.keystroke.key.as_str() {
                 "down" => Some(Step::Next),
@@ -612,11 +679,7 @@ fn menu_surface(
                     return;
                 };
                 cx.stop_propagation();
-                let (child, focus, _) = &stops[next];
-                if let Some(scroll) = &scroll {
-                    scroll.scroll_to_item(*child);
-                }
-                focus.focus(window, cx);
+                stops.go(next, scroll.as_ref(), window, cx);
                 return;
             }
         }
@@ -647,7 +710,8 @@ fn menu_surface(
         }
         state.buffer.push(ch);
         state.at = Some(now);
-        let labels: Vec<&str> = stops.iter().map(|(_, _, label)| label.as_ref()).collect();
+        let labels: Vec<SharedString> = (0..stops.len()).map(|stop| stops.label(stop)).collect();
+        let labels: Vec<&str> = labels.iter().map(AsRef::as_ref).collect();
         let matched = typeahead_match(&labels, current, &state.buffer).or_else(|| {
             // If extending the prefix found nothing, restart from this character alone.
             if state.buffer.chars().count() > 1 {
@@ -660,11 +724,7 @@ fn menu_surface(
         });
         if let Some(next) = matched {
             cx.stop_propagation();
-            let (child, focus, _) = &stops[next];
-            if let Some(scroll) = &scroll {
-                scroll.scroll_to_item(*child);
-            }
-            focus.focus(window, cx);
+            stops.go(next, scroll.as_ref(), window, cx);
         }
     })
 }
@@ -1019,20 +1079,26 @@ impl Select {
             field.into_any_element()
         } else {
             // The rows' focus handles are made here, outside the list, so the popover can
-            // give the focus to the chosen row as the list opens.
-            let rows: Vec<(ElementId, FocusHandle)> = (0..self.options.len())
-                .map(|index| {
-                    let id: ElementId = (self.id.clone(), index.to_string()).into();
-                    let focus = focus_handle(&id, window, cx);
-                    (id, focus)
-                })
-                .collect();
-            let opening = rows
-                .get(chosen.unwrap_or(0))
-                .map(|(_, focus)| focus.clone());
+            // give the focus to the chosen row as the list opens. A long list draws only the
+            // rows in view (`virtual_rows`), so its handles are kept together, not each under
+            // the id of a row that may not be drawn.
+            let count = self.options.len();
+            let long = count >= VIRTUAL_ROWS_FROM;
+            let handles: Rc<[FocusHandle]> = if long {
+                focus_handles((self.id.clone(), "rows"), count, window, cx)
+            } else {
+                (0..count)
+                    .map(|index| {
+                        let id: ElementId = (self.id.clone(), index.to_string()).into();
+                        focus_handle(&id, window, cx)
+                    })
+                    .collect()
+            };
+            let opening = handles.get(chosen.unwrap_or(0)).cloned();
             let (id, label, on_change) = (self.id.clone(), self.label.clone(), self.on_change);
             let (values, on_values_change) = (Rc::new(self.values), self.on_values_change);
             let options = Rc::new(self.options);
+            let picked = Rc::new(picked);
             Popover::new(self.id.clone())
                 // The surface is the menu's, drawn below.
                 .appearance(false)
@@ -1048,6 +1114,8 @@ impl Select {
                 .trigger(field)
                 .content(move |_, window, cx| {
                     let popover = cx.entity();
+                    let inset = t.space.s1 + t.border.width_thin;
+                    let rows = long.then(|| virtual_list((id.clone(), "virtual"), window, cx));
                     let scroll =
                         window.use_keyed_state((id.clone(), "scroll"), cx, |_, _| ListScroll {
                             handle: ScrollHandle::new(),
@@ -1059,8 +1127,12 @@ impl Select {
                             // knows once the list has been laid out; until then, wait a frame.
                             if scroll.handle.bounds().size.height > Pixels::ZERO {
                                 scroll.placed = true;
-                                if let Some(chosen) = chosen {
-                                    scroll.handle.scroll_to_item(chosen);
+                                match (chosen, &rows) {
+                                    (Some(chosen), Some(rows)) => {
+                                        rows.reveal(chosen, &scroll.handle, px(inset));
+                                    }
+                                    (Some(chosen), None) => scroll.handle.scroll_to_item(chosen),
+                                    (None, _) => {}
                                 }
                             } else {
                                 window.request_animation_frame();
@@ -1068,44 +1140,85 @@ impl Select {
                         }
                         scroll.handle.clone()
                     });
-                    let items = options.iter().enumerate().map(|(index, option)| {
-                        let on_change = on_change.clone();
-                        let on_values_change = on_values_change.clone();
-                        let (options, values) = (options.clone(), values.clone());
-                        let value = option.value.clone();
-                        MenuItem::new(option.label.clone())
-                            .description(option.description.clone())
-                            .selected(picked.contains(&index))
-                            .on_select(move |_, window, cx| {
-                                if multiple {
-                                    if let Some(on_values_change) = &on_values_change {
-                                        let next = toggled_values(&options, &values, &value);
-                                        on_values_change(&next, window, cx);
+                    let row = {
+                        let (id, options, handles) = (id.clone(), options.clone(), handles.clone());
+                        let (values, picked) = (values.clone(), picked.clone());
+                        let (on_change, on_values_change) =
+                            (on_change.clone(), on_values_change.clone());
+                        move |index: usize, window: &mut Window, cx: &mut App| {
+                            let option = &options[index];
+                            let on_change = on_change.clone();
+                            let on_values_change = on_values_change.clone();
+                            let (options, values) = (options.clone(), values.clone());
+                            let value = option.value.clone();
+                            let item = MenuItem::new(option.label.clone())
+                                .description(option.description.clone())
+                                .selected(picked.contains(&index))
+                                .on_select(move |_, window, cx| {
+                                    if multiple {
+                                        if let Some(on_values_change) = &on_values_change {
+                                            let next = toggled_values(&options, &values, &value);
+                                            on_values_change(&next, window, cx);
+                                        }
+                                    } else if let Some(on_change) = &on_change {
+                                        on_change(&value, window, cx);
                                     }
-                                } else if let Some(on_change) = &on_change {
-                                    on_change(&value, window, cx);
-                                }
-                            })
-                    });
-                    let mut stops = Vec::new();
-                    let list = items
-                        .zip(&rows)
-                        .enumerate()
-                        .map(|(index, (item, (row_id, focus)))| {
-                            stops.push((index, focus.clone(), item.label.clone()));
+                                });
+                            // A row that is not drawn cannot be counted: each says its place.
+                            let item = if long {
+                                item.place(index + 1, count)
+                            } else {
+                                item
+                            };
                             menu_row(
-                                row_id.clone(),
+                                (id.clone(), index.to_string()).into(),
                                 &item,
                                 Role::ListBoxOption,
-                                focus.clone(),
+                                handles[index].clone(),
                                 // Several are chosen one after another, so the list stays open.
                                 (!multiple).then(|| popover.clone()),
                                 window,
                                 cx,
                             )
-                        })
-                        .collect::<Vec<_>>();
-                    let inset = t.space.s1 + t.border.width_thin;
+                        }
+                    };
+                    let (list, stops) = if let Some(rows) = rows {
+                        let described = t.pointer.list_row_compact.max(
+                            t.typography.detail.line_height_px()
+                                + t.typography.footnote.line_height_px()
+                                + t.space.s1 * 2.0,
+                        );
+                        let kinds = options.clone();
+                        let labels = options.clone();
+                        // The row with the focus takes the keys, wherever the list is scrolled.
+                        let focused = handles.iter().position(|focus| focus.is_focused(window));
+                        let list =
+                            VirtualRows::new(&rows, count, px(t.pointer.list_row_compact), row)
+                                // A row is one line or, with a description, two.
+                                .kinds(move |index| match kinds[index].description {
+                                    None => (0, t.pointer.list_row_compact),
+                                    Some(_) => (1, described),
+                                })
+                                .pinned(focused);
+                        let stops = Stops::Virtual {
+                            focus: handles.clone(),
+                            labels: Rc::new(move |index| labels[index].label.clone()),
+                            list: rows,
+                            inset: px(inset),
+                        };
+                        (vec![list.into_any_element()], stops)
+                    } else {
+                        let list = (0..count).map(|index| row(index, window, cx)).collect();
+                        let stops = options
+                            .iter()
+                            .zip(handles.iter())
+                            .enumerate()
+                            .map(|(index, (option, focus))| {
+                                (index, focus.clone(), option.label.clone())
+                            })
+                            .collect();
+                        (list, Stops::Drawn(stops))
+                    };
                     let width = width.get();
                     let trap = focus_handle(&(id.clone(), "trap").into(), window, cx);
                     let list = menu_surface(

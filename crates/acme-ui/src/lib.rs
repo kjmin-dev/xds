@@ -40,11 +40,13 @@ mod splitter;
 mod srgb;
 mod steps;
 mod table;
+mod table_data;
 mod theme;
 mod time_picker;
 mod toast_queue;
 mod toggle_group;
 mod tree_view;
+mod virtual_rows;
 
 pub use acme_tokens::{LabelLocale, LocaleDirection};
 pub use breadcrumb::{Breadcrumb, BreadcrumbItem};
@@ -110,7 +112,8 @@ pub use splitter::SplitterPanel;
 pub use steps::StepItem;
 pub use steps::Steps;
 pub use steps::StepsLayout;
-pub use table::{SortDirection, Table, TableColumn, TableRow, TableSort};
+pub use table::{SortDirection, Table, TableColumn, TableRow, TableRows, TableSort};
+pub use table_data::TableData;
 pub use theme::{
     TypographyExt, color, contrast, font, init, mode, palette, set_contrast, set_mode,
     set_more_contrast, set_theme, theme,

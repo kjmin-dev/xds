@@ -86,6 +86,51 @@ The frame takes the place of the scrolling element in the layout. As a flex item
 
 When scrollbars show is GPUI Component's setting, which `init` takes from the system: while scrolling where the system hides scrollbars, and under the pointer otherwise. `Theme::set_scrollbar_mode(ScrollbarMode::Always, cx)`, with `xds_ui::gpui_kit::component::{Theme, scroll::ScrollbarMode}`, keeps them in view, and `set_mode` and `set_theme` leave the choice alone.
 
+## Long lists and tables
+
+A component that draws every row pays for each one in every frame, and GPUI draws a view again whenever it is notified: a pointer that moves over a row, a scroll, a key. So the components that take a list draw only the rows in view once the list is long, with nothing for an app to set:
+
+| Component | From | What is drawn |
+| --- | --- | --- |
+| `Select`, `Combobox`, `TimePicker` | 500 options | The options in view of the open list |
+| `TreeView` | 500 rows | The rows in view, and the row with the focus |
+| `Sidebar` | 500 places | The places and the section titles in view |
+| `Table` | 200 rows | The rows in view, under the headers |
+| `FileUpload` | 200 files | The files in view |
+
+The room of the rows that are not drawn is kept, so the list scrolls as far and its scrollbar is the same, whether the list scrolls by itself (a select's options) or the page scrolls it (a table). The arrow keys, Home, End and a search by typing work on the rows of the list, not on those drawn, and reach every one; the row with the focus stays drawn wherever the list is scrolled, with the row on each side of it, so the Tab key goes on from it; and each row tells assistive technology where it is among them all. A list under its limit draws every row, as before, so a screen reader's cursor can walk all of it. A row is as high as the others of its kind, measured from the first drawn; a table's rows, whose text wraps, are measured one by one, so a table may move by the difference in height when a wrapped row is first scrolled to from below.
+
+A list of `ListRow`s that an app lays out itself is the app's to window: no component holds it.
+
+### A table's rows, kept
+
+A table given its rows draws those in view, but the app still makes a `TableRow` of every row in every frame, and sorts them all again when one changes. `TableData` keeps the app's own records for the table, sorted by the app's comparison and filtered as they change one at a time, and the table reads from it only the rows it draws:
+
+```rust
+use xds_ui::{Table, TableColumn, TableData};
+
+// Once, where the app keeps its state: how a record is named, and its cells in the columns' order.
+let orders = TableData::new(
+    |order: &Order| order.id.clone(),
+    |order: &Order| [order.customer.clone(), order.amount_text.clone()],
+);
+orders.extend(loaded);
+orders.sort_by(|a, b| b.amount.cmp(&a.amount));
+
+// In render: a reference to it in place of the rows.
+Table::new("orders", "Orders", columns).rows(&orders)
+
+// When a record changes, it alone moves to its place.
+orders.upsert(order);
+if orders.stale() {
+    cx.notify();
+}
+```
+
+`sort_by` takes the order the app's `on_sort_change` asks for, and `filter_by` what a search lets through; the columns stay as wide as every record needs, so they do not move as the rows change. `stale` says whether the table as it was last drawn no longer shows the rows as they are: a change to a row past those it drew leaves it as it is, so a feed of changes to a long table asks for a frame only when one shows. The index under it is [`zwire-collections`](https://crates.io/crates/zwire-collections), which `xds-ui` pins exactly; none of its types are in `xds-ui`'s API.
+
+`cargo run --release --package acme-ui --example bench_large_data` (`mise run //desktop:bench`) measures what a frame of each of these costs at 50, 1,000 and 10,000 rows, and what a change to a table's rows costs. On an M-series Mac a table of ten thousand rows is drawn in 2 ms, or in under 1 ms from a `TableData`, where drawing every row took 430 ms.
+
 ## Tooltips
 
 A tooltip describes the control it holds, as the web's `aria-describedby` does: its text, with its shortcut, is the description of the control's accessibility node, which assistive technology reads after the control's name. GPUI gives a node a description but no way to point at another node, and a tooltip holds its control as an element it cannot change, so the control takes the text while the tooltip lays it out. A Button, an IconButton, a Chip and a ListRow take it; an app's own control inside a tooltip takes it with `take_tooltip_description`:

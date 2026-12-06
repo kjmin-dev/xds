@@ -1,6 +1,7 @@
 //! The combobox: a field that finds an option of a long list by part of its name.
 
 use std::cell::Cell;
+use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -44,6 +45,9 @@ use crate::theme::TypographyExt as _;
 use crate::theme::color;
 use crate::theme::palette;
 use crate::theme::theme;
+use crate::virtual_rows::VIRTUAL_ROWS_FROM;
+use crate::virtual_rows::VirtualList;
+use crate::virtual_rows::VirtualRows;
 
 type ValuesHandler = Rc<dyn Fn(&[SharedString], &mut Window, &mut App)>;
 
@@ -67,6 +71,10 @@ const ACCENTED: &str = "ÀÁÂÃÄÅàáâãäåĀāĂăĄąÇçĆćĈĉĊċČč
 const PLAIN: &str = "AAAAAAaaaaaaAaAaAaCcCcCcCcCcDdDdEEEEeeeeEeEeEeEeEeGgGgGgGgHhHhIIIIiiiiIiIiIiIiIiJjKkLlLlLlLlLlNnNnNnNnOOOOOOooooooOoOoOoRrRrRrSsSsSsSsTtTtTtUUUUuuuuUuUuUuUuUuUuWwYyyYyYZzZzZz";
 
 fn strip_accent(c: char) -> char {
+    // No letter of the table is ASCII, and nearly every letter typed is.
+    if c.is_ascii() {
+        return c;
+    }
     ACCENTED
         .chars()
         .position(|accented| accented == c)
@@ -77,22 +85,66 @@ fn strip_accent(c: char) -> char {
 /// The places in `options` of those whose label holds `query`, in their own order, those whose
 /// label starts with it first. With nothing typed, every option. The same as the web's
 /// (`matchOptions`).
+#[cfg(test)]
 pub(crate) fn match_options(options: &[SelectOption], query: &str) -> Vec<usize> {
-    let wanted = fold_text(query);
+    let folded: Vec<String> = options
+        .iter()
+        .map(|option| fold_text(&option.label))
+        .collect();
+    match_folded(&folded, &fold_text(query))
+}
+
+/// [`match_options`] among labels folded already, for a query folded too.
+fn match_folded(folded: &[String], wanted: &str) -> Vec<usize> {
     if wanted.is_empty() {
-        return (0..options.len()).collect();
+        return (0..folded.len()).collect();
     }
-    let (starting, holding): (Vec<_>, Vec<_>) = options
+    let (starting, holding): (Vec<_>, Vec<_>) = folded
         .iter()
         .enumerate()
-        .map(|(index, option)| (index, fold_text(&option.label)))
-        .filter(|(_, label)| label.contains(&wanted))
-        .partition(|(_, label)| label.starts_with(&wanted));
+        .filter(|(_, label)| label.contains(wanted))
+        .partition(|(_, label)| label.starts_with(wanted));
     starting
         .into_iter()
         .chain(holding)
         .map(|(index, _)| index)
         .collect()
+}
+
+/// The options as a combobox searches them, kept from frame to frame: their labels folded once,
+/// and the rows of the last search. Folding every label is most of what a search costs (3 ms
+/// for ten thousand options), and the same search is asked for by the frame and by each key
+/// before it.
+#[derive(Default)]
+struct Matches {
+    /// The labels that were folded: other labels are other options.
+    labels: Vec<SharedString>,
+    folded: Vec<String>,
+    /// What was last searched for, folded, and the rows it found.
+    query: Option<String>,
+    rows: Rc<[usize]>,
+}
+
+impl Matches {
+    fn of(&mut self, options: &[SelectOption], query: &str) -> Rc<[usize]> {
+        let same = self.labels.len() == options.len()
+            && self
+                .labels
+                .iter()
+                .zip(options)
+                .all(|(label, option)| *label == option.label);
+        if !same {
+            self.labels = options.iter().map(|option| option.label.clone()).collect();
+            self.folded = self.labels.iter().map(|label| fold_text(label)).collect();
+            self.query = None;
+        }
+        let wanted = fold_text(query);
+        if self.query.as_deref() != Some(wanted.as_str()) {
+            self.rows = match_folded(&self.folded, &wanted).into();
+            self.query = Some(wanted);
+        }
+        self.rows.clone()
+    }
 }
 
 /// Selected values normalized to `options` order, deduplicated and filtered to known options.
@@ -141,6 +193,9 @@ struct ComboState {
     /// Where the field was last drawn, which the list is placed under and as wide as.
     field: Rc<Cell<Bounds<Pixels>>>,
     scroll: ScrollHandle,
+    matches: RefCell<Matches>,
+    /// Where the rows of a long list are, which draws only those in view (`virtual_rows`).
+    rows: VirtualList,
     _subscription: Subscription,
 }
 
@@ -148,14 +203,28 @@ impl ComboState {
     /// The places of the options the list shows, and the row among them that Enter chooses: the
     /// one the arrow keys reached, or the first match while the person types. Read when a key is
     /// pressed, since a key can come before the frame that shows what the last one did.
-    fn rows(&self, options: &[SelectOption], cx: &App) -> (Vec<usize>, Option<usize>) {
+    fn rows(&self, options: &[SelectOption], cx: &App) -> (Rc<[usize]>, Option<usize>) {
         let query = self.input.read(cx).value();
-        let shown = match_options(options, if self.typing { &query } else { "" });
+        let shown = self
+            .matches
+            .borrow_mut()
+            .of(options, if self.typing { &query } else { "" });
         let active = self
             .highlighted
             .filter(|row| *row < shown.len())
             .or_else(|| (self.typing && !shown.is_empty()).then_some(0));
         (shown, active)
+    }
+
+    /// Scrolls the list to the row the highlight moved to, among `shown` rows.
+    fn reveal(&self, row: usize, shown: usize, cx: &App) {
+        if shown >= VIRTUAL_ROWS_FROM {
+            let t = theme(cx);
+            self.rows
+                .reveal(row, &self.scroll, px(t.space.s1 + t.border.width_thin));
+        } else {
+            self.scroll.scroll_to_item(row);
+        }
     }
 
     fn restore(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -354,6 +423,8 @@ impl RenderOnce for Combobox {
                 chosen: chosen.clone(),
                 field: Rc::new(Cell::new(Bounds::default())),
                 scroll: ScrollHandle::new(),
+                matches: RefCell::default(),
+                rows: VirtualList::default(),
                 _subscription: subscription,
             }
         });
@@ -466,9 +537,14 @@ impl RenderOnce for Combobox {
                             .child(empty_label),
                         accesskit::Live::Polite,
                     ))
-                })
-                .children(shown.iter().enumerate().map(|(row, index)| {
-                    let option = &options[*index];
+                });
+            let count = shown.len();
+            let long = count >= VIRTUAL_ROWS_FROM;
+            let draw = {
+                let (id, options, shown) = (self.id.clone(), options.clone(), shown.clone());
+                let (selected_values, choose) = (selected_values.clone(), choose.clone());
+                move |row: usize| {
+                    let option = &options[shown[row]];
                     let selected = if multiple {
                         selected_values.contains(&option.value)
                     } else {
@@ -477,9 +553,13 @@ impl RenderOnce for Combobox {
                     let highlighted = active == Some(row);
                     let choose = choose.clone();
                     div()
-                        .id((self.id.clone(), format!("option-{}", option.value)))
+                        .id((id.clone(), format!("option-{}", option.value)))
                         .role(Role::ListBoxOption)
                         .aria_label(option.label.clone())
+                        // A row that is not drawn cannot be counted: each says its place.
+                        .when(long, |option| {
+                            option.aria_position_in_set(row + 1).aria_size_of_set(count)
+                        })
                         .when_some(option.description.clone(), |row, description| {
                             row.aria_description(description)
                         })
@@ -526,7 +606,32 @@ impl RenderOnce for Combobox {
                             row.child(icon(tokens::Icon::Check).icon_size(IconSize::Sm))
                         })
                         .into_any_element()
-                }));
+                }
+            };
+            let surface = if long {
+                let (kinds, shown) = (options.clone(), shown.clone());
+                let plain = t
+                    .pointer
+                    .list_row_compact
+                    .max(t.typography.detail.line_height_px() + t.space.s1 * 2.0);
+                let described = t.pointer.list_row_compact.max(
+                    t.typography.detail.line_height_px()
+                        + t.typography.footnote.line_height_px()
+                        + t.space.s1 * 2.0,
+                );
+                surface.child(
+                    VirtualRows::new(&state.read(cx).rows, count, px(plain), move |row, _, _| {
+                        draw(row)
+                    })
+                    // A row is one line or, with a description, two.
+                    .kinds(move |row| match kinds[shown[row]].description {
+                        None => (0, plain),
+                        Some(_) => (1, described),
+                    }),
+                )
+            } else {
+                surface.children((0..count).map(draw))
+            };
             let surface = a11y_flags(
                 surface,
                 NodeFlags {
@@ -739,7 +844,7 @@ impl RenderOnce for Combobox {
                             let (shown, active) = state.rows(&options, cx);
                             state.highlighted = move_index(active, shown.len(), Step::Next);
                             if let Some(row) = state.highlighted {
-                                state.scroll.scroll_to_item(row);
+                                state.reveal(row, shown.len(), cx);
                             }
                         } else {
                             state.open = true;
@@ -756,7 +861,7 @@ impl RenderOnce for Combobox {
                             let (shown, active) = state.rows(&options, cx);
                             state.highlighted = move_index(active, shown.len(), Step::Previous);
                             if let Some(row) = state.highlighted {
-                                state.scroll.scroll_to_item(row);
+                                state.reveal(row, shown.len(), cx);
                             }
                         } else {
                             state.open = true;

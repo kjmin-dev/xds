@@ -1,1 +1,0 @@
-- **Menu** — Open actions by secondary click or long press with context mode. Pointer menus can display a shortcut beside each action.

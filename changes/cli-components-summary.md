@@ -1,1 +1,0 @@
-- **CLI** — `xds components --json` and the `components` MCP tool now return compact summaries (`name`, `purpose`, `clients`, `reach`) by default to keep agent context small; pass `--full` (or `"full": true` over MCP) for the full contract array.

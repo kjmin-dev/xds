@@ -1,1 +1,0 @@
-- **Rating** — A star rating with optional half steps. Available on every client.

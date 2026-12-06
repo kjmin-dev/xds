@@ -1,1 +1,0 @@
-- **ProgressRing** — A new determinate circular progress indicator on every client with `sm`, `md`, and `lg` token sizes and optional percentage display.

@@ -14,7 +14,7 @@ The GPUI channel has `preview` stability while GPUI is 0.x. crates.io has nothin
 ```toml
 # Cargo.toml of a GPUI app
 [dependencies]
-xds-ui = "1.2.0"
+xds-ui = "1.3.0"
 # The GPUI Kit that this release of xds-ui is built for, exactly: two GPUI Kits in one app do
 # not share their types.
 gpui-kit = "=0.9.1"
@@ -243,10 +243,10 @@ Build them, then point an app at them in its `Cargo.toml`:
 
 ```toml
 [dependencies]
-xds-ui = "1.2.0"
+xds-ui = "1.3.0"
 gpui-kit = "=0.9.1"
 
 [patch.crates-io]
-xds-ui = { path = "/path/to/xds/crates-io/dist/unpacked/xds-ui-1.2.0" }
-xds-tokens = { path = "/path/to/xds/crates-io/dist/unpacked/xds-tokens-1.2.0" }
+xds-ui = { path = "/path/to/xds/crates-io/dist/unpacked/xds-ui-1.3.0" }
+xds-tokens = { path = "/path/to/xds/crates-io/dist/unpacked/xds-tokens-1.3.0" }
 ```

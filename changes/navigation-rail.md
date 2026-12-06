@@ -1,1 +1,0 @@
-- **NavigationRail** — A new touch-only vertical navigation component on React Native, Compose, Flutter, and SwiftUI for tablets and unfolded foldables, supporting solid and adaptive glass surfaces.

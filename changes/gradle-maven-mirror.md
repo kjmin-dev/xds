@@ -1,1 +1,0 @@
-- **Release** — Route CI and release Gradle builds through Google's Maven Central mirror first (`maven/mirror.init.gradle`) with Maven Central and the Gradle Plugin Portal as fallbacks, and restore `main`'s Gradle cache read-only in the release consumer checks (`maven-android`, and `flutter` after building the package), avoiding HTTP 429 rate limits on shared runners.

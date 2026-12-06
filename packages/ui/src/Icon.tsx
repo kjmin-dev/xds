@@ -1,9 +1,8 @@
-import { icons } from "@acme/tokens";
 import { classes, type IconBaseProps, iconClass, rootAttributes, rootPart } from "@acme/ui-core";
 import { useDefaults } from "./Defaults.tsx";
 import type { RootProps } from "./root.ts";
 
-export type { IconName, IconSize } from "@acme/ui-core";
+export type { IconGlyph, IconName, IconSize } from "@acme/ui-core";
 
 export type IconProps = IconBaseProps & RootProps;
 
@@ -13,7 +12,7 @@ export type IconProps = IconBaseProps & RootProps;
  */
 export function Icon(props: IconProps) {
   const defaults = useDefaults("Icon");
-  const { name, filled = false, label, className, style } = props;
+  const { icon, filled = false, label, className, style } = props;
   const size = props.size ?? defaults.size;
   return (
     // No <title>: the icon is named through aria-label when `label` is given, and hidden otherwise.
@@ -29,7 +28,7 @@ export function Icon(props: IconProps) {
       style={style}
       {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
     >
-      {icons[name].map((path) => (
+      {icon.map((path) => (
         <path key={path} d={path} />
       ))}
     </svg>

@@ -102,7 +102,7 @@ const onItemKeyDown = (event: KeyboardEvent, optionDisabled?: boolean) => {
       @click="onItemClick(option.value, option.disabled)"
       @keydown="onItemKeyDown($event, option.disabled)"
     >
-      <Icon v-if="option.icon" :name="option.icon" :size="iconSize" :class="PARTS.icon" />
+      <Icon v-if="option.icon" :icon="option.icon" :size="iconSize" :class="PARTS.icon" />
       <span v-if="!(option.iconOnly && option.icon)" :class="PARTS.label">{{ option.label }}</span>
     </button>
     <template v-if="name !== undefined">

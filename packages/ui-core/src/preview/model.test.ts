@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { search } from "@acme/tokens/icons";
 import { builder, type Host, isCallback, isNode, isStatic, resolve, type State } from "./model.ts";
 
 type S = { chosen: string; liked: boolean; email: string };
@@ -66,7 +67,7 @@ test("what a function of the state returns is resolved in turn", () => {
 test("a node, or a list with one in it, is drawn", () => {
   const { host: h } = host();
   const { trailing } = props(
-    ui.TextField({ label: "Search", ...bind("email"), trailing: ui.Icon({ name: "search" }) }),
+    ui.TextField({ label: "Search", ...bind("email"), trailing: ui.Icon({ icon: search }) }),
   );
   assert.equal(resolve(trailing, "trailing", h), "<Icon>");
   const dialog = props(
@@ -111,7 +112,7 @@ test("a prop is static when it reads no state and draws nothing", () => {
     isStatic((state: S) => state.liked, "selected"),
     false,
   );
-  assert.equal(isStatic(ui.Icon({ name: "search" })), false);
+  assert.equal(isStatic(ui.Icon({ icon: search })), false);
   assert.equal(isStatic([ui.Button({}, "Cancel")]), false);
   assert.equal(isStatic({ label: (state: S) => state.email, onPress: () => undefined }), false);
 });

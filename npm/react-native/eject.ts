@@ -344,7 +344,7 @@ export async function planEject(root: string): Promise<EjectPlan> {
           return [{ kind, from: BASE, names: named }];
         };
 
-        if (from === "@acme/tokens") return toBase("@acme/tokens");
+        if (from === "@acme/tokens" || from === "@acme/tokens/icons") return toBase(from);
 
         if (from.startsWith("./")) {
           const target = basename(from);

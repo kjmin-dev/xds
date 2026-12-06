@@ -18,6 +18,20 @@
    implicit `none`.
    The scale is a literal because a custom property inside a keyframe keeps WebKit from running
    the animation on the compositor. */
+@keyframes acme-overlay-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -0.25rem, 0) scale(0.95);
+  }
+}
+
+@keyframes acme-overlay-enter-above {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.25rem, 0) scale(0.95);
+  }
+}
+
 @keyframes acme-overlay-exit {
   from {
     opacity: 1;

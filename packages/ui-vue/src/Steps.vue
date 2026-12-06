@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { check } from "@acme/tokens/icons";
 import { stepDescribedBy, type StepsBaseProps, validateSteps } from "@acme/ui-core";
 import { computed, getCurrentInstance, useId } from "vue";
 import { useDefaults } from "./defaults.ts";
@@ -30,7 +31,7 @@ const steps = computed(() => {
       :data-invalid="item.error !== undefined || undefined"
     >
       <span class="acme-steps__indicator" aria-hidden="true"
-        ><Icon v-if="item.completed && item.error === undefined" name="check" size="sm" /><template
+        ><Icon v-if="item.completed && item.error === undefined" :icon="check" size="sm" /><template
           v-else
           >{{ item.error !== undefined ? "!" : index + 1 }}</template
         ></span

@@ -25,6 +25,7 @@
 </script>
 
 <script lang="ts" generics="Value extends string = string">
+  import { chevronDown } from "@acme/tokens/icons";
   import {
     ACCORDION_PARTS,
     classes,
@@ -86,7 +87,7 @@
               <span class={ACCORDION_PARTS.description}>{item.description}</span>
             {/if}
           </span>
-          <Icon name="chevron-down" size="sm" class={ACCORDION_PARTS.chevron} />
+          <Icon icon={chevronDown} size="sm" class={ACCORDION_PARTS.chevron} />
         </button>
       </h3>
       <AccordionPanel

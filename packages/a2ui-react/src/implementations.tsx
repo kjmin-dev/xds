@@ -10,6 +10,8 @@
 
 import { createComponentImplementation, type ReactComponentImplementation } from "@a2ui/react";
 import { type ComponentApi, sanitizeMediaUrl } from "@a2ui/web_core";
+import { type IconGlyph } from "@acme/tokens";
+import { icons } from "@acme/tokens/icons-all";
 import {
   Accordion,
   Avatar,
@@ -45,6 +47,7 @@ import {
   Menu,
   Pagination,
   HoverCard,
+  type TreeNode,
   TreeView,
   Kbd,
   Popover,
@@ -72,11 +75,24 @@ import {
 } from "@acme/ui";
 import { Fragment, type ReactNode } from "react";
 import type {
+  CatalogIcon,
+  CatalogTreeNode,
   ChildList,
   CoreComponent,
   PointerComponent,
   ResolvedProps,
 } from "./generated/catalogs.ts";
+
+const glyph = (name: CatalogIcon | undefined): IconGlyph | undefined =>
+  name === undefined ? undefined : icons[name];
+
+function mapTreeNodes(nodes: readonly CatalogTreeNode[]): TreeNode[] {
+  return nodes.map((node) => ({
+    ...node,
+    icon: glyph(node.icon),
+    children: node.children ? mapTreeNodes(node.children) : undefined,
+  }));
+}
 
 type BuildChild = (id: string, basePath?: string) => ReactNode;
 
@@ -187,7 +203,7 @@ export function createCoreViews(
   return {
     ...CORE_VIEWS,
     Badge: ({ props }) => (
-      <Badge tone={resolveBadgeTone(props.tone)} dot={props.dot} icon={props.icon}>
+      <Badge tone={resolveBadgeTone(props.tone)} dot={props.dot} icon={glyph(props.icon)}>
         {props.label}
       </Badge>
     ),
@@ -211,8 +227,8 @@ export function createCoreViews(
       <Button
         variant={resolveButtonVariant(props.variant)}
         size={props.size}
-        iconStart={props.iconStart}
-        iconEnd={props.iconEnd}
+        iconStart={glyph(props.iconStart)}
+        iconEnd={glyph(props.iconEnd)}
         disabled={blocked(props)}
         loading={props.loading}
         fullWidth={props.fullWidth}
@@ -225,7 +241,7 @@ export function createCoreViews(
     IconButton: ({ props }) =>
       props.icon === undefined ? null : (
         <IconButton
-          icon={props.icon}
+          icon={icons[props.icon]}
           label={props.label ?? ""}
           variant={resolveButtonVariant(props.variant)}
           size={props.size}
@@ -309,8 +325,8 @@ export const CORE_VIEWS: Views<CoreComponent> = {
     <Button
       variant={props.variant}
       size={props.size}
-      iconStart={props.iconStart}
-      iconEnd={props.iconEnd}
+      iconStart={glyph(props.iconStart)}
+      iconEnd={glyph(props.iconEnd)}
       disabled={blocked(props)}
       loading={props.loading}
       fullWidth={props.fullWidth}
@@ -344,7 +360,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
     </Text>
   ),
   Badge: ({ props }) => (
-    <Badge tone={props.tone} dot={props.dot} icon={props.icon}>
+    <Badge tone={props.tone} dot={props.dot} icon={glyph(props.icon)}>
       {props.label}
     </Badge>
   ),
@@ -480,7 +496,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
       options={(props.options ?? []).map((option) => ({
         value: option.value ?? "",
         label: option.label ?? "",
-        icon: option.icon,
+        icon: glyph(option.icon),
         iconOnly: option.iconOnly,
         disabled: option.disabled,
       }))}
@@ -493,7 +509,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
   ),
   Icon: ({ props }) =>
     props.name === undefined ? null : (
-      <Icon name={props.name} label={props.label} size={props.size} filled={props.filled} />
+      <Icon icon={icons[props.name]} label={props.label} size={props.size} filled={props.filled} />
     ),
   ListRow: ({ props, buildChild }) => (
     <ListRow
@@ -511,7 +527,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
   IconButton: ({ props }) =>
     props.icon === undefined ? null : (
       <IconButton
-        icon={props.icon}
+        icon={icons[props.icon]}
         label={props.label ?? ""}
         variant={props.variant}
         size={props.size}
@@ -524,7 +540,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
   Chip: ({ props }) => (
     <Chip
       label={props.label ?? ""}
-      iconStart={props.iconStart}
+      iconStart={glyph(props.iconStart)}
       selected={props.selected}
       disabled={props.disabled}
       onPress={toggle(props)}
@@ -548,7 +564,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
       items={(props.items ?? []).map((item) => ({
         value: item.value ?? "",
         label: item.label ?? "",
-        icon: item.icon,
+        icon: glyph(item.icon),
       }))}
       value={props.value ?? ""}
       onChange={props.setValue}
@@ -600,7 +616,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
           ? "separator"
           : {
               label: item.label ?? "",
-              icon: item.icon,
+              icon: glyph(item.icon),
               onSelect: () => void item.onSelect?.(),
               shortcut: item.shortcut,
               danger: item.danger,
@@ -808,7 +824,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
     <SectionHeader
       title={props.title ?? ""}
       description={props.description}
-      icon={props.icon}
+      icon={glyph(props.icon)}
       level={props.level}
       action={
         props.action && {
@@ -821,7 +837,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
   EmptyState: ({ props, buildChild }) =>
     props.icon === undefined ? null : (
       <EmptyState
-        icon={props.icon}
+        icon={icons[props.icon]}
         title={props.title ?? ""}
         description={props.description}
         action={child(buildChild, props.action)}
@@ -863,7 +879,7 @@ export const POINTER_VIEWS: Views<PointerComponent> = {
   TreeView: ({ props }) => (
     <TreeView
       label={props.label ?? ""}
-      nodes={props.nodes ?? []}
+      nodes={mapTreeNodes(props.nodes ?? [])}
       expanded={props.expanded}
       selected={props.selected}
       multiple={props.multiple}

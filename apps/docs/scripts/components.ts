@@ -98,10 +98,10 @@ export const COMPONENTS: Component[] = [
       },
       {
         name: "iconStart",
-        type: "IconName",
+        type: "IconGlyph",
         description: "Leading icon: 16px, or 20px in `lg` buttons.",
       },
-      { name: "iconEnd", type: "IconName", description: "Trailing icon." },
+      { name: "iconEnd", type: "IconGlyph", description: "Trailing icon." },
       {
         name: "selected",
         type: "boolean",
@@ -289,7 +289,7 @@ export const COMPONENTS: Component[] = [
       { name: "dot", type: "boolean", description: "" },
       {
         name: "icon",
-        type: "IconName",
+        type: "IconGlyph",
         description: "12px icon rendered before the label (after `dot` if both are set).",
       },
     ],
@@ -681,13 +681,19 @@ export const COMPONENTS: Component[] = [
       "Icons come from the SVG files in `design/icons`. Add a new SVG there and run `mise run tokens`.",
     ],
     example: `import { Icon } from "@acme/ui";
+import { bell, heart, search } from "@acme/ui/icons";
 
-<Icon name="search" />
-<Icon name="bell" size="lg" label="Notifications" />
-<Icon name="heart" filled label="Liked" />`,
+<Icon icon={search} />
+<Icon icon={bell} size="lg" label="Notifications" />
+<Icon icon={heart} filled label="Liked" />`,
     exampleLanguage: "tsx",
     props: [
-      { name: "name", type: "IconName", description: "Required. A file name in `design/icons`." },
+      {
+        name: "icon",
+        type: "IconGlyph",
+        description:
+          "Required on JS/TS clients (web & React Native). Import tree-shakeable glyphs from `@acme/ui/icons` or `@acme/tokens/icons` (non-JS clients take `name`).",
+      },
       {
         name: "size",
         type: '"xs" | "sm" | "md" | "lg" | "xl"',
@@ -827,7 +833,7 @@ export const COMPONENTS: Component[] = [
 <IconButton icon="trash" label="Delete" variant="danger" size="sm" onPress={remove} />`,
     exampleLanguage: "tsx",
     props: [
-      { name: "icon", type: "IconName", description: "Required." },
+      { name: "icon", type: "IconGlyph", description: "Required." },
       { name: "label", type: "string", description: "Required. Accessible name." },
       {
         name: "variant",
@@ -876,7 +882,7 @@ export const COMPONENTS: Component[] = [
       { name: "onPress", type: "() => void", description: "" },
       {
         name: "iconStart",
-        type: "IconName",
+        type: "IconGlyph",
         description: "Leading icon, replaced by a checkmark when selected.",
       },
       { name: "disabled", type: "boolean", description: "" },
@@ -991,7 +997,7 @@ export const COMPONENTS: Component[] = [
     props: [
       {
         name: "items",
-        type: "readonly { value: Value; label: string; icon?: IconName }[]",
+        type: "readonly { value: Value; label: string; icon?: IconGlyph }[]",
         description: "Required.",
       },
       { name: "value", type: "Value", description: "Required. The selected tab." },
@@ -1123,7 +1129,7 @@ export const COMPONENTS: Component[] = [
       { name: "label", type: "string", description: "Required. Names the menu." },
       {
         name: "items",
-        type: 'readonly ("separator" | { label: string; icon?: IconName; onSelect: () => void; shortcut?: string; danger?: boolean; disabled?: boolean; selected?: boolean })[]',
+        type: 'readonly ("separator" | { label: string; icon?: IconGlyph; onSelect: () => void; shortcut?: string; danger?: boolean; disabled?: boolean; selected?: boolean })[]',
         description: "Required.",
       },
       {
@@ -2071,7 +2077,7 @@ const archive = (report: Report) =>
     props: [
       { name: "title", type: "string", description: "Required." },
       { name: "description", type: "string", description: "A line under the title." },
-      { name: "icon", type: "IconName", description: "Before the title." },
+      { name: "icon", type: "IconGlyph", description: "Before the title." },
       {
         name: "action",
         type: "{ label: string; onPress: () => void }",
@@ -2101,7 +2107,7 @@ const archive = (report: Report) =>
 />`,
     exampleLanguage: "tsx",
     props: [
-      { name: "icon", type: "IconName", description: "Required. Rendered at `xl` size." },
+      { name: "icon", type: "IconGlyph", description: "Required. Rendered at `xl` size." },
       { name: "title", type: "string", description: "Required." },
       { name: "description", type: "string", description: "" },
       {
@@ -2182,7 +2188,7 @@ const archive = (report: Report) =>
     props: [
       {
         name: "sections",
-        type: "readonly { title?: string; items: readonly { value: Value; label: string; icon: IconName; count?: number }[] }[]",
+        type: "readonly { title?: string; items: readonly { value: Value; label: string; icon: IconGlyph; count?: number }[] }[]",
         description:
           "Required. Section titles collapse into hairline dividers when `collapsed` is set.",
       },

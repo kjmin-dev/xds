@@ -1,8 +1,9 @@
+import { fileText, flag, image, link, mapPin, music, video } from "@acme/tokens/icons";
 import {
   // keep-sorted start case=no ignore_prefixes=type
   Chip,
   ChipBar,
-  type IconName,
+  type IconGlyph,
   // keep-sorted end
 } from "@acme/ui-native";
 import { useState } from "react";
@@ -10,14 +11,14 @@ import { View } from "react-native";
 import { Section, useLayout } from "./Section.tsx";
 
 /** More kinds than fit across a phone, so the bar has something to scroll. */
-const KINDS: { key: string; label: string; icon?: IconName }[] = [
+const KINDS: { key: string; label: string; icon?: IconGlyph }[] = [
   { key: "all", label: "All" },
-  { key: "photos", label: "Photos", icon: "image" },
-  { key: "videos", label: "Videos", icon: "video" },
-  { key: "documents", label: "Documents", icon: "file-text" },
-  { key: "music", label: "Music", icon: "music" },
-  { key: "links", label: "Links", icon: "link" },
-  { key: "places", label: "Places", icon: "map-pin" },
+  { key: "photos", label: "Photos", icon: image },
+  { key: "videos", label: "Videos", icon: video },
+  { key: "documents", label: "Documents", icon: fileText },
+  { key: "music", label: "Music", icon: music },
+  { key: "links", label: "Links", icon: link },
+  { key: "places", label: "Places", icon: mapPin },
 ];
 
 export function ChipsSection() {
@@ -28,8 +29,8 @@ export function ChipsSection() {
       <View style={layout.row}>
         <Chip label="Unselected" />
         <Chip label="Selected" selected />
-        <Chip label="With icon" iconStart="flag" />
-        <Chip label="Selected" iconStart="flag" selected />
+        <Chip label="With icon" iconStart={flag} />
+        <Chip label="Selected" iconStart={flag} selected />
         <Chip label="Off" disabled />
         <Chip label="Off" selected disabled />
       </View>

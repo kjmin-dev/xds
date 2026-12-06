@@ -1,4 +1,5 @@
 import { space } from "@acme/tokens";
+import { calendar, chevronLeft, chevronRight } from "@acme/tokens/icons";
 import {
   classes,
   DATE_PICKER_NAV_CLASS,
@@ -126,7 +127,7 @@ export function DateRangePicker({ onChange, className, style, ...props }: DateRa
           <span id={ids.value} className="acme-date-picker__value">
             {value === undefined ? placeholder : formatRange(value, locale)}
           </span>
-          <Icon name="calendar" size="sm" className="text-acme-field-placeholder" />
+          <Icon icon={calendar} size="sm" className="text-acme-field-placeholder" />
         </button>
       </div>
       {/* One line under the box: the help, or the error in its place. The error stays mounted as
@@ -184,7 +185,7 @@ export function DateRangePicker({ onChange, className, style, ...props }: DateRa
                           type="button"
                           className={DATE_PICKER_NAV_CLASS}
                         >
-                          <Icon name="chevron-left" size="sm" />
+                          <Icon icon={chevronLeft} size="sm" />
                         </button>
                       ) : (
                         <span className="acme-date-range-picker__nav-space" />
@@ -202,7 +203,7 @@ export function DateRangePicker({ onChange, className, style, ...props }: DateRa
                           type="button"
                           className={DATE_PICKER_NAV_CLASS}
                         >
-                          <Icon name="chevron-right" size="sm" />
+                          <Icon icon={chevronRight} size="sm" />
                         </button>
                       ) : (
                         <span className="acme-date-range-picker__nav-space" />

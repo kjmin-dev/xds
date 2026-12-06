@@ -1,3 +1,5 @@
+import { chevronLeft, chevronRight } from "@acme/tokens/icons";
+
 /** Pagination's props in every framework, short of its change handler. */
 export type PaginationBaseProps = {
   /** How many pages there are. */
@@ -59,7 +61,7 @@ export const PAGINATION_PARTS = {
  * is the icon of a small control.
  */
 export const PAGINATION_STEPS = {
-  previous: "chevron-left",
-  next: "chevron-right",
+  previous: chevronLeft,
+  next: chevronRight,
   size: "sm",
 } as const;

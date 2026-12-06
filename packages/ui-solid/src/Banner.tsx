@@ -1,3 +1,4 @@
+import { x } from "@acme/tokens/icons";
 import {
   BANNER_PARTS,
   type BannerBaseProps,
@@ -103,7 +104,7 @@ export function Banner(props: BannerProps) {
       <Show when={props.onDismiss}>
         <div class={BANNER_PARTS.dismiss}>
           <IconButton
-            icon="x"
+            icon={x}
             label={props.dismissLabel ?? labels().dismiss}
             variant="ghost"
             size="sm"

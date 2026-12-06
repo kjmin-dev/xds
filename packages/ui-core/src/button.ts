@@ -1,4 +1,4 @@
-import type { ColorName, IconName } from "@acme/tokens";
+import type { ColorName, IconGlyph } from "@acme/tokens";
 import type { IconSize } from "./icon.ts";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
@@ -162,9 +162,9 @@ export type ButtonBaseProps = {
   variant?: ButtonVariantStyle;
   size?: ControlSize;
   /** An icon in front of the label. */
-  iconStart?: IconName;
+  iconStart?: IconGlyph;
   /** An icon after the label. */
-  iconEnd?: IconName;
+  iconEnd?: IconGlyph;
   /**
    * Makes the button a toggle: given at all, its state is reported to assistive technology.
    * While `true`, a `secondary` or a `ghost` button (or a custom variant with a selected state)
@@ -186,7 +186,7 @@ export type ButtonBaseProps = {
 
 /** IconButton's props in every framework, short of its press handler. */
 export type IconButtonBaseProps = {
-  icon: IconName;
+  icon: IconGlyph;
   /** The accessible name: there is no visible text. Say what pressing it does. */
   label: string;
   /** As Button's. Defaults to `ghost`, since an icon button usually stays out of the way. */

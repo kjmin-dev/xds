@@ -1,3 +1,4 @@
+import { x } from "@acme/tokens/icons";
 import { isValidElement, type ReactNode, useEffect } from "react";
 import {
   AccessibilityInfo,
@@ -145,7 +146,7 @@ export function Banner({
         <IconButton
           variant="ghost"
           size="sm"
-          icon="x"
+          icon={x}
           label={dismissLabel}
           onPress={onDismiss}
           style={styles.dismiss}

@@ -1,3 +1,4 @@
+import { clock, ellipsisVertical, history, share2 } from "@acme/tokens/icons";
 import type { ThumbnailRatio } from "../../thumbnail.ts";
 import { BROKEN, DAY, NIGHT, PORTRAIT } from "../fixtures.ts";
 import { el, ui } from "../kit.ts";
@@ -14,14 +15,14 @@ const videoActions = (title: string) =>
   ui.Menu({
     label: `Actions for ${title}`,
     align: "end",
-    trigger: ui.IconButton({ icon: "ellipsis-vertical", label: "More actions" }),
+    trigger: ui.IconButton({ icon: ellipsisVertical, label: "More actions" }),
     items: [
       {
         label: "Save to watch later",
-        icon: "clock",
+        icon: clock,
         onSelect: () => ({ opened: `Saved ${title}.` }),
       },
-      { label: "Share", icon: "share-2", onSelect: () => ({ opened: `Shared ${title}.` }) },
+      { label: "Share", icon: share2, onSelect: () => ({ opened: `Shared ${title}.` }) },
     ],
   });
 
@@ -121,7 +122,7 @@ export const media = () => [
   ),
   ui.Text({ variant: "detail", tone: "secondary" }, (state) => state.opened),
   ui.SectionHeader({
-    icon: "history",
+    icon: history,
     title: "On its own",
     description: "An icon, a description and an action, at heading level 3.",
     action: { label: "Clear history", onPress: opens("Cleared the history.") },

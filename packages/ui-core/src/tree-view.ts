@@ -1,11 +1,11 @@
-import type { IconName } from "@acme/tokens";
+import type { IconGlyph } from "@acme/tokens";
 import * as tree from "@zag-js/tree-view";
 import { isControlled } from "./root.ts";
 
 export type TreeNode = {
   id: string;
   label: string;
-  icon?: IconName;
+  icon?: IconGlyph;
   disabled?: boolean;
   children?: readonly TreeNode[];
 };

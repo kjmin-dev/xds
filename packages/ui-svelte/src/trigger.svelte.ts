@@ -3,19 +3,30 @@
 // <IconButton … /></Tooltip>`. The overlay's machine has props for that control (its id, aria
 // and event handlers), and they reach the Button or IconButton through this context, so an app
 // never wires them up itself.
+//
+// The overlay injects its own `mergeProps` function alongside the props so non-overlay controls
+// like Button and IconButton do not depend on Zag when rendered outside an overlay.
 
-import { mergeProps } from "@zag-js/svelte";
 import { createContext } from "svelte";
 
 /** The props an overlay's machine has for the control that opens it. */
 export type TriggerProps = Record<string, unknown>;
 
-type Trigger = (() => TriggerProps) | null;
+/** Framework/overlay-supplied merger that composes handlers, classes, styles, and Zag attributes. */
+export type TriggerMerge = (...sets: TriggerProps[]) => TriggerProps;
+
+/** Trigger props getter together with the merger supplied by the enclosing overlay. */
+export type TriggerBinding = {
+  readonly props: () => TriggerProps;
+  readonly merge: TriggerMerge;
+};
+
+type Trigger = TriggerBinding | null;
 
 // Not exported from the package: only this package's controls and overlays use it.
 const [getTrigger, setTrigger, hasTrigger] = createContext<Trigger>();
 
-/** The trigger props of the overlays around the component being set up, if any. */
+/** The trigger binding of the overlays around the component being set up, if any. */
 function outerTrigger(): Trigger {
   return hasTrigger() ? getTrigger() : null;
 }
@@ -25,10 +36,10 @@ function outerTrigger(): Trigger {
  * overlay around this one. A Tooltip around a Menu's button gives the button both sets; the
  * handlers of both run. Call it while the component is set up.
  */
-export function provideTrigger(own: () => TriggerProps): void {
+export function provideTrigger(own: () => TriggerProps, merge: TriggerMerge): void {
   const outer = outerTrigger();
-  const merged = $derived(mergeProps(outer?.() ?? {}, own()) as TriggerProps);
-  setTrigger(() => merged);
+  const merged = $derived(outer ? merge(outer.props(), own()) : own());
+  setTrigger({ props: () => merged, merge });
 }
 
 /**
@@ -47,15 +58,16 @@ export function resetTrigger(): void {
  * element.
  */
 export function withTrigger<T extends object>(own: () => T, inert?: () => boolean): () => T {
-  const trigger = outerTrigger();
+  const binding = outerTrigger();
+  if (!binding) return own;
   const merged = $derived.by(() => {
-    let overlays = trigger?.() ?? {};
+    let overlays = binding.props();
     if (inert?.()) {
       overlays = Object.fromEntries(
         Object.entries(overlays).filter(([key]) => !key.startsWith("on")),
       );
     }
-    return mergeProps(overlays, own()) as T;
+    return binding.merge(overlays, own() as TriggerProps) as T;
   });
   return () => merged;
 }

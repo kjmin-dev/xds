@@ -1,3 +1,4 @@
+import { fileText, mail } from "@acme/tokens/icons";
 import { Avatar, Badge, Card, CountBadge, Divider, Icon, ListRow, Switch, Text } from "@acme/ui";
 import { useState } from "react";
 import { Column } from "./layout.tsx";
@@ -30,7 +31,7 @@ export function ListRowDemo() {
       <Card flush>
         <ListRow
           compact
-          leading={<Icon name="mail" size="sm" className="text-acme-text-secondary" />}
+          leading={<Icon icon={mail} size="sm" className="text-acme-text-secondary" />}
           title="Inbox"
           trailing={<CountBadge count={12} label="12 unread" />}
           selected
@@ -38,7 +39,7 @@ export function ListRowDemo() {
         />
         <ListRow
           compact
-          leading={<Icon name="file-text" size="sm" className="text-acme-text-secondary" />}
+          leading={<Icon icon={fileText} size="sm" className="text-acme-text-secondary" />}
           title="Drafts"
           onPress={() => {}}
         />

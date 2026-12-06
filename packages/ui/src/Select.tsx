@@ -1,4 +1,5 @@
 import { space } from "@acme/tokens";
+import { check, chevronsUpDown } from "@acme/tokens/icons";
 import {
   classes,
   createRowScroller,
@@ -231,7 +232,7 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
         <span {...api.getValueTextProps()} id={valueId} className="acme-select__value">
           {(multiple ? selectedLabels(options, values) : api.valueAsString) || placeholder}
         </span>
-        <Icon name="chevrons-up-down" size="sm" className="text-acme-field-placeholder" />
+        <Icon icon={chevronsUpDown} size="sm" className="text-acme-field-placeholder" />
       </button>
       {/* One line under the box: the help, or the error in its place. The error stays mounted as
           a live region so assistive technology announces it when it appears. */}
@@ -334,7 +335,7 @@ const SelectRow = memo((props: SelectRowProps) => {
         )}
       </span>
       {/* Unnamed, unlike a Menu's: the option itself reports that it is selected. */}
-      {selected && <Icon name="check" size="sm" />}
+      {selected && <Icon icon={check} size="sm" />}
     </div>
   );
 }, sameRowProps);

@@ -1,7 +1,17 @@
 // The sections that show the design tokens, built from the token data: a token added to
 // design/tokens shows up here without a change to this file.
 
-import { colors, type IconName, icons, radius, size, space, typography } from "@acme/tokens";
+import {
+  colors,
+  type IconGlyph,
+  type IconName,
+  radius,
+  size,
+  space,
+  typography,
+} from "@acme/tokens";
+import { bell, bookmark, heart, house, star, thumbsUp } from "@acme/tokens/icons";
+import { icons } from "@acme/tokens/icons-all";
 import type { IconSize } from "../icon.ts";
 import type { CustomTextVariant, TextVariant } from "../text.ts";
 import { el, kebab, row, ui } from "./kit.ts";
@@ -19,7 +29,13 @@ const COLOR_GROUPS = Object.entries(
 
 const ICON_SIZES: IconSize[] = ["xs", "sm", "md", "lg", "xl"];
 /** Icons made of closed shapes, which is what `filled` is for. */
-const FILLABLE_ICONS: IconName[] = ["heart", "star", "bookmark", "thumbs-up", "bell"];
+const FILLABLE_ICONS: readonly (readonly [IconName, IconGlyph])[] = [
+  ["heart", heart],
+  ["star", star],
+  ["bookmark", bookmark],
+  ["thumbs-up", thumbsUp],
+  ["bell", bell],
+];
 
 export const colorSpecimens = () =>
   COLOR_GROUPS.map(([group, names]) =>
@@ -118,11 +134,11 @@ export const iconSpecimens = () => [
   el(
     "div",
     { class: "grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-3" },
-    ...(Object.keys(icons) as IconName[]).map((name) =>
+    ...(Object.entries(icons) as [IconName, IconGlyph][]).map(([name, icon]) =>
       el(
         "span",
         { class: "flex items-center gap-2 text-acme-text-primary" },
-        ui.Icon({ name }),
+        ui.Icon({ icon }),
         ui.Text({ variant: "detail", tone: "secondary", as: "span" }, name),
       ),
     ),
@@ -133,7 +149,7 @@ export const iconSpecimens = () => [
       "span",
       { class: "flex items-end gap-3 text-acme-text-primary" },
       ...ICON_SIZES.map((iconSize) =>
-        ui.Icon({ name: "house", size: iconSize, label: `house, ${iconSize}` }),
+        ui.Icon({ icon: house, size: iconSize, label: `house, ${iconSize}` }),
       ),
     ),
   ),
@@ -142,12 +158,12 @@ export const iconSpecimens = () => [
     el(
       "span",
       { class: "flex items-center gap-3 text-acme-text-primary" },
-      ...FILLABLE_ICONS.map((name) =>
+      ...FILLABLE_ICONS.map(([name, icon]) =>
         el(
           "span",
           { class: "flex items-center gap-1" },
-          ui.Icon({ name }),
-          ui.Icon({ name, filled: true, label: `${name}, filled` }),
+          ui.Icon({ icon }),
+          ui.Icon({ icon, filled: true, label: `${name}, filled` }),
         ),
       ),
     ),

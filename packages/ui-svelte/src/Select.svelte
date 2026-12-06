@@ -30,6 +30,7 @@
 
 <script lang="ts" generics="Value extends string = string">
   import { space } from "@acme/tokens";
+  import { check, chevronsUpDown } from "@acme/tokens/icons";
   import {
     classes,
     createItemPropsCache,
@@ -233,7 +234,7 @@
     <span {...api.getValueTextProps()} id={valueId} class="acme-select__value"
       >{(multiple ? selectedLabels(options, values) : api.valueAsString) || placeholder}</span
     >
-    <Icon name="chevrons-up-down" size="sm" class="text-acme-field-placeholder" />
+    <Icon icon={chevronsUpDown} size="sm" class="text-acme-field-placeholder" />
   </button>
   <!-- One line under the box: the help, or the error in its place. The error stays mounted as
        a live region so assistive technology announces it when it appears. -->
@@ -303,7 +304,7 @@
               </span>
               <!-- Unnamed, unlike a Menu's: the option itself reports that it is selected. -->
               {#if api.getItemState({ item: option }).selected}
-                <Icon name="check" size="sm" />
+                <Icon icon={check} size="sm" />
               {/if}
             </div>
           {/each}

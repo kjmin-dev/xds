@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { chevronDown, chevronRight } from "@acme/tokens/icons";
 import {
   enterTreeBranch,
   treeCollection,
@@ -80,11 +81,11 @@ watch(root, (element, _, onCleanup) => {
         :title="api.getNodeState(row).expanded ? labels.collapse : labels.expand"
       >
         <Icon
-          :name="api.getNodeState(row).expanded ? 'chevron-down' : 'chevron-right'"
+          :icon="api.getNodeState(row).expanded ? chevronDown : chevronRight"
           size="sm"
         /> </span
       ><span v-else class="acme-tree-view__indent" />
-      <Icon v-if="row.node.icon" :name="row.node.icon" size="sm" />{{ row.node.label }}
+      <Icon v-if="row.node.icon" :icon="row.node.icon" size="sm" />{{ row.node.label }}
     </div>
   </div>
 </template>

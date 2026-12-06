@@ -1,3 +1,4 @@
+import { check } from "@acme/tokens/icons";
 import {
   cloneElement,
   Fragment,
@@ -19,7 +20,7 @@ import {
 } from "react-native";
 import { FlatList, ScrollView } from "react-native-gesture-handler";
 import { BottomSheet, useSheetList } from "./BottomSheet.tsx";
-import { Icon, type IconName } from "./Icon.tsx";
+import { Icon, type IconGlyph } from "./Icon.tsx";
 import { contextMenuActions, opensContextMenu, type TriggerAction } from "./menuTrigger.ts";
 import { useLatest } from "./motion.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
@@ -35,7 +36,7 @@ export type MenuItem =
       type?: never;
       label: string;
       /** An icon before the label. */
-      icon?: IconName;
+      icon?: IconGlyph;
       shortcut?: string;
       /** Called when the person chooses the item. The menu closes itself. */
       onSelect: () => void;
@@ -251,7 +252,7 @@ export type MenuRowProps = {
   /** A line under the label, for an option that needs one. */
   description?: string | undefined;
   /** An icon before the label. */
-  icon?: IconName | undefined;
+  icon?: IconGlyph | undefined;
   danger?: boolean;
   disabled?: boolean;
   /** The current choice: a check mark is drawn at its end. */
@@ -304,7 +305,7 @@ export const MenuRow = memo(
           },
         ]}
       >
-        {icon && <Icon name={icon} size="md" color={iconColor} />}
+        {icon && <Icon icon={icon} size="md" color={iconColor} />}
         <View style={styles.label}>
           <Text tone="inherit" numberOfLines={1} style={{ color: text }}>
             {label}
@@ -320,7 +321,7 @@ export const MenuRow = memo(
           )}
         </View>
         {/* A mark, so the current choice does not depend on color. */}
-        {selected && <Icon name="check" size="md" color={text} />}
+        {selected && <Icon icon={check} size="md" color={text} />}
       </Pressable>
     );
   },

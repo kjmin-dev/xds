@@ -759,6 +759,10 @@ importers:
         version: 8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)
 
   packages/a2ui-react:
+    dependencies:
+      '@acme/tokens':
+        specifier: workspace:*
+        version: link:../tokens
     devDependencies:
       '@a2ui/react':
         specifier: 0.17.0
@@ -766,9 +770,6 @@ importers:
       '@a2ui/web_core':
         specifier: 0.17.0
         version: 0.17.0
-      '@acme/tokens':
-        specifier: workspace:*
-        version: link:../tokens
       '@acme/ui':
         specifier: workspace:*
         version: link:../ui

@@ -46,7 +46,7 @@ export function Breadcrumb(props: BreadcrumbProps) {
                   {item.label}
                 </Link>
                 <Icon
-                  name={BREADCRUMB_SEPARATOR.name}
+                  icon={BREADCRUMB_SEPARATOR.icon}
                   size={BREADCRUMB_SEPARATOR.size}
                   class={BREADCRUMB_PARTS.separator}
                 />

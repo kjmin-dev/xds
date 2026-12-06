@@ -1,4 +1,4 @@
-import type { IconName } from "@acme/tokens";
+import type { IconGlyph } from "@acme/tokens";
 import {
   classes,
   rootPart,
@@ -92,7 +92,7 @@ export function Sidebar<Value extends string = string>(props: SidebarProps<Value
                                 title={item.label}
                                 leading={
                                   <Icon
-                                    name={item.icon}
+                                    icon={item.icon}
                                     size="md"
                                     filled={selected()}
                                     class={sidebarIconClass(selected())}
@@ -135,7 +135,7 @@ export function Sidebar<Value extends string = string>(props: SidebarProps<Value
 /** A row of the collapsed rail. It is the trigger of the Tooltip that names it. */
 function RailButton(props: {
   label: string;
-  icon: IconName;
+  icon: IconGlyph;
   selected: boolean;
   onPress: () => void;
 }) {
@@ -150,7 +150,7 @@ function RailButton(props: {
   );
   return (
     <button {...attributes}>
-      <Icon name={props.icon} size="md" filled={props.selected} />
+      <Icon icon={props.icon} size="md" filled={props.selected} />
     </button>
   );
 }

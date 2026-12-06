@@ -28,7 +28,7 @@ export function Chip(props: ChipProps) {
       style={props.style}
     >
       <Show when={chipIcon({ selected: props.selected, iconStart: props.iconStart })}>
-        {(name) => <Icon name={name()} size="sm" />}
+        {(name) => <Icon icon={name()} size="sm" />}
       </Show>
       {props.label}
     </button>

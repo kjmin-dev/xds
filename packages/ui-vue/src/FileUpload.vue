@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { fileText, upload, x } from "@acme/tokens/icons";
 // Lets a person drag and drop files or open the system file picker, inspect chosen files with
 // their sizes, and remove them.
 import {
@@ -137,7 +138,7 @@ const describedBy = computed(() =>
   >
     <label v-bind="api.getLabelProps()" :class="PARTS.label">{{ label }}</label>
     <div v-bind="dropzoneProps" :class="PARTS.dropzone">
-      <Icon name="upload" size="lg" :class="PARTS.dropIcon" />
+      <Icon :icon="upload" size="lg" :class="PARTS.dropIcon" />
       <span :class="PARTS.dropText">{{ dropLabel ?? labels.dropFiles }}</span>
       <button v-bind="api.getTriggerProps()" :aria-describedby="describedBy" :class="PARTS.trigger">
         {{ browseLabel ?? labels.browseFiles }}
@@ -150,7 +151,7 @@ const describedBy = computed(() =>
         :key="`${file.name}-${file.size ?? 'na'}-${index}`"
         :class="PARTS.item"
       >
-        <Icon name="file-text" size="sm" :class="PARTS.itemIcon" />
+        <Icon :icon="fileText" size="sm" :class="PARTS.itemIcon" />
         <div :class="PARTS.itemInfo">
           <span :class="PARTS.itemName">{{ file.name }}</span>
           <span v-if="file.size !== undefined" :class="PARTS.itemSize">{{
@@ -164,7 +165,7 @@ const describedBy = computed(() =>
           :class="PARTS.remove"
           @click="setFiles(removeUploadedFile(files, index))"
         >
-          <Icon name="x" size="sm" />
+          <Icon :icon="x" size="sm" />
         </button>
       </li>
     </ul>

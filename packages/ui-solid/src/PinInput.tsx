@@ -20,7 +20,8 @@ import {
   untrack,
 } from "solid-js";
 import { useLabels } from "./Labels.tsx";
-import { type RootProps, rootAttributes, withStyle } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
+import { withStyle } from "./zag-style.ts";
 export type PinInputProps = PinInputBaseProps &
   RootProps & { onChange?: (value: string) => void; onComplete?: (value: string) => void };
 export function PinInput(props: PinInputProps) {

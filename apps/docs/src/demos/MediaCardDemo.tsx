@@ -1,3 +1,4 @@
+import { clock, ellipsisVertical, share2 } from "@acme/tokens/icons";
 import { Avatar, IconButton, MediaCard, Menu, Text } from "@acme/ui";
 import { useState } from "react";
 import { NIGHT, PORTRAIT } from "./pictures.ts";
@@ -8,14 +9,14 @@ export function MediaCardDemo() {
     <Menu
       label={`Actions for ${title}`}
       align="end"
-      trigger={<IconButton icon="ellipsis-vertical" label="More actions" />}
+      trigger={<IconButton icon={ellipsisVertical} label="More actions" />}
       items={[
         {
           label: "Save to watch later",
-          icon: "clock",
+          icon: clock,
           onSelect: () => setOpened(`Saved ${title}.`),
         },
-        { label: "Share", icon: "share-2", onSelect: () => setOpened(`Shared ${title}.`) },
+        { label: "Share", icon: share2, onSelect: () => setOpened(`Shared ${title}.`) },
       ]}
     />
   );

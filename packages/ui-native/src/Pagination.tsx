@@ -1,6 +1,7 @@
+import { chevronLeft, chevronRight } from "@acme/tokens/icons";
 import { memo } from "react";
 import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
-import { Icon, type IconName } from "./Icon.tsx";
+import { Icon, type IconGlyph } from "./Icon.tsx";
 import { useLabels } from "./labels.ts";
 import { clampPage, paginationEntries } from "./paginationPages.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
@@ -50,7 +51,7 @@ export function Pagination({
   return (
     <View role="navigation" aria-label={label ?? labels.pagination} style={[styles.row, style]}>
       <Step
-        icon="chevron-left"
+        icon={chevronLeft}
         label={previousLabel ?? labels.previousPage}
         disabled={page <= 1}
         target={page - 1}
@@ -69,7 +70,7 @@ export function Pagination({
         ),
       )}
       <Step
-        icon="chevron-right"
+        icon={chevronRight}
         label={nextLabel ?? labels.nextPage}
         disabled={page >= last}
         target={page + 1}
@@ -115,7 +116,7 @@ const PageButton = memo(({ page, current, onPress }: PageButtonProps) => {
 });
 
 type StepProps = {
-  icon: IconName;
+  icon: IconGlyph;
   label: string;
   disabled: boolean;
   target: number;
@@ -142,7 +143,7 @@ function Step({ icon, label, disabled, target, onPress }: StepProps) {
       ]}
     >
       <Icon
-        name={icon}
+        icon={icon}
         size="sm"
         color={disabled ? colors.paginationTextDisabled : colors.paginationText}
         directional

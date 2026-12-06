@@ -1,3 +1,4 @@
+import { chevronDown, chevronRight } from "@acme/tokens/icons";
 import {
   classes,
   rootAttributes,
@@ -97,12 +98,12 @@ const TreeRow = memo(
     >
       {toggle ? (
         <span {...toggle} title={label} className="acme-tree-view__toggle">
-          <Icon name={expanded ? "chevron-down" : "chevron-right"} size="sm" />
+          <Icon icon={expanded ? chevronDown : chevronRight} size="sm" />
         </span>
       ) : (
         <span className="acme-tree-view__indent" />
       )}
-      {node.icon && <Icon name={node.icon} size="sm" />}
+      {node.icon && <Icon icon={node.icon} size="sm" />}
       {node.label}
     </div>
   ),

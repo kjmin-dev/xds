@@ -1,3 +1,4 @@
+import { bookmark, chevronDown, download, heart, plus, settings } from "@acme/tokens/icons";
 import { Button } from "@acme/ui";
 import { useState } from "react";
 import { Row } from "./layout.tsx";
@@ -31,22 +32,22 @@ export function ButtonDemo() {
         </Button>
       </Row>
       <Row>
-        <Button variant="primary" iconStart="plus">
+        <Button variant="primary" iconStart={plus}>
           New
         </Button>
-        <Button iconEnd="chevron-down">Options</Button>
-        <Button iconStart="download" loading>
+        <Button iconEnd={chevronDown}>Options</Button>
+        <Button iconStart={download} loading>
           Export
         </Button>
-        <Button variant="ghost" iconStart="settings" aria-label="Settings" />
+        <Button variant="ghost" iconStart={settings} aria-label="Settings" />
       </Row>
       <Row>
-        <Button iconStart="heart" selected={liked} onPress={() => setLiked(!liked)}>
+        <Button iconStart={heart} selected={liked} onPress={() => setLiked(!liked)}>
           Like
         </Button>
         <Button
           variant="ghost"
-          iconStart="bookmark"
+          iconStart={bookmark}
           selected={saved}
           onPress={() => setSaved(!saved)}
         >

@@ -1,7 +1,7 @@
+import { calendar } from "@acme/tokens/icons";
 // What DatePicker and DateRangePicker share: the field that opens the calendar, and the parts of
 // the calendar drawn from the `date-picker` tokens (a month's heading, the weekday initials, the
 // days of a month with their circles and a range's band).
-
 import { memo, useCallback, useMemo, useState } from "react";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import {
@@ -143,7 +143,7 @@ export function DateField({
         >
           {text}
         </Text>
-        <Icon name="calendar" size="sm" color={colors.fieldPlaceholder} />
+        <Icon icon={calendar} size="sm" color={colors.fieldPlaceholder} />
       </Pressable>
       <FieldMessage error={error} description={description} />
     </>

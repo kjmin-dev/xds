@@ -48,7 +48,7 @@
     positioning: { placement: placement(), gutter: readCssPx(null, "--acme-space-1", space[1]) },
   }));
   const api = $derived(tooltip.connect(service, normalizeProps));
-  provideTrigger(() => api.getTriggerProps() as TriggerProps);
+  provideTrigger(() => api.getTriggerProps() as TriggerProps, mergeProps);
   let content = $state<HTMLDivElement>();
   const present = createPresence(
     () => api.open,

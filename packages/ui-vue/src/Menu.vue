@@ -6,6 +6,7 @@
 // The trigger reports that it opens a menu and whether the menu is open. The arrow keys move
 // the highlight and Enter chooses.
 import { space } from "@acme/tokens";
+import { check } from "@acme/tokens/icons";
 import {
   contextMenuKey,
   contextRegionPress,
@@ -156,7 +157,7 @@ const content = computed(() =>
   >
     <slot name="trigger" />
   </div>
-  <TriggerScope v-else :trigger="trigger"><slot name="trigger" /></TriggerScope>
+  <TriggerScope v-else :trigger="trigger" :merge="mergeProps"><slot name="trigger" /></TriggerScope>
   <Portal>
     <!-- Nothing inside opens an overlay from a control outside it. -->
     <TriggerScope :trigger="null">
@@ -187,11 +188,11 @@ const content = computed(() =>
               v-bind="api.getItemProps({ value: String(index), disabled: item.disabled })"
               :class="menuItemClass(item.danger)"
             >
-              <Icon v-if="item.icon" :name="item.icon" size="sm" class="acme-menu__item-icon" />
+              <Icon v-if="item.icon" :icon="item.icon" size="sm" class="acme-menu__item-icon" />
               <span class="flex-1">{{ item.label }}</span>
               <kbd v-if="item.shortcut" class="acme-menu__shortcut">{{ item.shortcut }}</kbd>
               <!-- Named, so a screen reader hears the state that the check shows. -->
-              <Icon v-if="item.selected" name="check" size="sm" label="Selected" />
+              <Icon v-if="item.selected" :icon="check" size="sm" label="Selected" />
             </div>
           </template>
         </div>

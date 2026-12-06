@@ -1,3 +1,14 @@
+import {
+  bell,
+  bookmark,
+  heart,
+  house,
+  messageSquare,
+  settings,
+  sparkles,
+  star,
+  users,
+} from "@acme/tokens/icons";
 import type { SidebarSection } from "../../sidebar.ts";
 import { PORTRAIT } from "../fixtures.ts";
 import { bind, el, ui } from "../kit.ts";
@@ -6,24 +17,24 @@ import { bind, el, ui } from "../kit.ts";
 const PLACES: readonly SidebarSection[] = [
   {
     items: [
-      { value: "home", label: "Home", icon: "house" },
-      { value: "messages", label: "Messages", icon: "message-square", count: 12 },
-      { value: "activity", label: "Activity", icon: "bell", count: 3 },
+      { value: "home", label: "Home", icon: house },
+      { value: "messages", label: "Messages", icon: messageSquare, count: 12 },
+      { value: "activity", label: "Activity", icon: bell, count: 3 },
     ],
   },
   {
     title: "Library",
     items: [
-      { value: "saved", label: "Saved", icon: "bookmark", count: 128 },
-      { value: "starred", label: "Starred", icon: "star" },
-      { value: "liked", label: "Liked", icon: "heart" },
+      { value: "saved", label: "Saved", icon: bookmark, count: 128 },
+      { value: "starred", label: "Starred", icon: star },
+      { value: "liked", label: "Liked", icon: heart },
     ],
   },
   {
     title: "Workspace",
     items: [
-      { value: "members", label: "Members", icon: "users" },
-      { value: "settings", label: "Settings", icon: "settings" },
+      { value: "members", label: "Members", icon: users },
+      { value: "settings", label: "Settings", icon: settings },
     ],
   },
 ];
@@ -59,7 +70,7 @@ export const sidebar = () => [
                 class:
                   "flex size-acme-avatar-md items-center justify-center rounded-acme-md bg-acme-accent-default text-acme-text-on-accent",
               },
-              ui.Icon({ name: "sparkles", size: "sm" }),
+              ui.Icon({ icon: sparkles, size: "sm" }),
             ),
             ...(collapsed ? [] : [ui.Text({ variant: "label", as: "span" }, "Acme")]),
           ),

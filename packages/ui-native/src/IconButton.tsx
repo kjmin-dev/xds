@@ -13,7 +13,7 @@ import {
   resolveButtonAppearance,
 } from "./button-variants.ts";
 import { useDefaults } from "./defaults.ts";
-import { Icon, type IconName } from "./Icon.tsx";
+import { Icon, type IconGlyph } from "./Icon.tsx";
 import { useSpring } from "./motion.ts";
 import {
   controlHeight,
@@ -29,7 +29,7 @@ import {
 } from "./theme.ts";
 
 export type IconButtonProps = {
-  icon: IconName;
+  icon: IconGlyph;
   /** What a screen reader says: the button shows no text, so this is its only name. */
   label: string;
   /** As Button's. An icon alone is quiet by default, so it starts as `ghost`. */
@@ -151,7 +151,7 @@ export function IconButton({
         {loading ? (
           <ActivityIndicator size="small" color={iconColor} />
         ) : (
-          <Icon name={icon} size={size} color={iconColor} filled={fillIcon} />
+          <Icon icon={icon} size={size} color={iconColor} filled={fillIcon} />
         )}
       </Pressable>
     </Animated.View>

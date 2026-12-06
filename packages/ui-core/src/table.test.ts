@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { arrowDown, arrowUp, arrowUpDown } from "@acme/tokens/icons";
 import { columnSort, nextSort, sortIcon } from "./table.ts";
 
 test("a press asks for the rows ascending, then the other way", () => {
@@ -14,7 +15,7 @@ test("only the column the rows are sorted by has an order and an arrow of its ow
   const sort = { column: "size", direction: "descending" } as const;
   assert.equal(columnSort(sort, "size"), "descending");
   assert.equal(columnSort(sort, "name"), undefined);
-  assert.equal(sortIcon("ascending"), "arrow-up");
-  assert.equal(sortIcon("descending"), "arrow-down");
-  assert.equal(sortIcon(undefined), "arrow-up-down");
+  assert.equal(sortIcon("ascending"), arrowUp);
+  assert.equal(sortIcon("descending"), arrowDown);
+  assert.equal(sortIcon(undefined), arrowUpDown);
 });

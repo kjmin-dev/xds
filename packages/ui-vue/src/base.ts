@@ -31,15 +31,28 @@ export { usePresence } from "./presence.ts";
 export { type TriggerProps, TriggerScope, useTrigger, withAttributes } from "./trigger.ts";
 export { useVirtualRows } from "./virtual-rows.ts";
 export { Wrap } from "./wrap.ts";
+export { blackHex, type ColorName, type IconName, motion, normalizeHex, space } from "@acme/tokens";
 export {
-  blackHex,
-  type ColorName,
-  type IconName,
-  icons,
-  motion,
-  normalizeHex,
-  space,
-} from "@acme/tokens";
+  arrowDown,
+  arrowUp,
+  arrowUpDown,
+  calendar,
+  check,
+  chevronDown,
+  chevronLeft,
+  chevronRight,
+  chevronsUpDown,
+  circleX,
+  clock,
+  externalLink,
+  fileText,
+  type IconGlyph,
+  image,
+  search,
+  star,
+  upload,
+  x,
+} from "@acme/tokens/icons";
 export {
   isControlled,
   AVATAR_SIZE,

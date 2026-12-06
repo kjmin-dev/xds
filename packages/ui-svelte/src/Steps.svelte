@@ -6,6 +6,7 @@
 </script>
 
 <script lang="ts">
+  import { check } from "@acme/tokens/icons";
   import { classes, rootAttributes, stepDescribedBy, validateSteps } from "@acme/ui-core";
   import { useDefaults } from "./defaults.svelte.ts";
   import Icon from "./Icon.svelte";
@@ -37,7 +38,7 @@
     >
       <span class="acme-steps__indicator" aria-hidden="true"
         >{#if item.completed && item.error === undefined}<Icon
-            name="check"
+            icon={check}
             size="sm"
           />{:else}{item.error !== undefined ? "!" : index + 1}{/if}</span
       >

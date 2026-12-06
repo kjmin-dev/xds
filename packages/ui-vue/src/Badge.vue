@@ -30,7 +30,7 @@ const options = useDefaults("Badge", () => ({ tone }));
     :style="badgeStyle(options.tone)"
   >
     <span v-if="dot" aria-hidden="true" :class="badgeDotClass" />
-    <Icon v-if="icon" :name="icon" size="xs" />
+    <Icon v-if="icon" :icon="icon" size="xs" />
     <slot />
   </span>
 </template>

@@ -1,4 +1,4 @@
-import type { IconName } from "@acme/tokens";
+import type { IconGlyph } from "@acme/tokens";
 
 /** SectionHeader's props in every framework, short of its action. */
 export type SectionHeaderBaseProps = {
@@ -6,7 +6,7 @@ export type SectionHeaderBaseProps = {
   /** A line under the title. */
   description?: string;
   /** Before the title. */
-  icon?: IconName;
+  icon?: IconGlyph;
   /** The heading level in the document outline. Defaults to 2. */
   level?: 1 | 2 | 3 | 4 | 5 | 6;
 };

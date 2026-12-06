@@ -72,7 +72,7 @@ export { Drawer, type DrawerProps } from "./Drawer.tsx";
 export { EmptyState, type EmptyStateProps } from "./EmptyState.tsx";
 export { FileUpload, type FileUploadProps, type UploadFile } from "./FileUpload.tsx";
 export { HoverCard, type HoverCardProps } from "./HoverCard.tsx";
-export { Icon, type IconName, type IconProps, type IconSize } from "./Icon.tsx";
+export { Icon, type IconGlyph, type IconName, type IconProps, type IconSize } from "./Icon.tsx";
 export { IconButton, type IconButtonProps } from "./IconButton.tsx";
 export { Kbd, type KbdProps } from "./Kbd.tsx";
 export {

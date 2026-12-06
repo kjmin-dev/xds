@@ -1,17 +1,18 @@
+import { bookmark, flag, layoutGrid, list, slidersHorizontal, star } from "@acme/tokens/icons";
 import { ToggleGroup, type ToggleGroupOption } from "@acme/ui-native";
 import { useState } from "react";
 import { Section } from "./Section.tsx";
 
 const VIEW_OPTIONS: readonly ToggleGroupOption<"grid" | "list" | "filters">[] = [
-  { value: "grid", label: "Grid view", icon: "layout-grid", iconOnly: true },
-  { value: "list", label: "List view", icon: "list", iconOnly: true },
-  { value: "filters", label: "Filter view", icon: "sliders-horizontal", iconOnly: true },
+  { value: "grid", label: "Grid view", icon: layoutGrid, iconOnly: true },
+  { value: "list", label: "List view", icon: list, iconOnly: true },
+  { value: "filters", label: "Filter view", icon: slidersHorizontal, iconOnly: true },
 ];
 
 const TAG_OPTIONS: readonly ToggleGroupOption<"starred" | "saved" | "flagged">[] = [
-  { value: "starred", label: "Starred", icon: "star" },
-  { value: "saved", label: "Saved", icon: "bookmark" },
-  { value: "flagged", label: "Flagged", icon: "flag", disabled: true },
+  { value: "starred", label: "Starred", icon: star },
+  { value: "saved", label: "Saved", icon: bookmark },
+  { value: "flagged", label: "Flagged", icon: flag, disabled: true },
 ];
 
 const SIZE_OPTIONS: readonly ToggleGroupOption<"day" | "week" | "month">[] = [

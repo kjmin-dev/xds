@@ -1,3 +1,4 @@
+import { circleX, search } from "@acme/tokens/icons";
 import { type ComponentRef, useRef, useState } from "react";
 import {
   Pressable,
@@ -84,7 +85,7 @@ export function SearchBox({
         style,
       ]}
     >
-      <Icon name="search" size="sm" color={colors.fieldPlaceholder} />
+      <Icon icon={search} size="sm" color={colors.fieldPlaceholder} />
       <TextInput
         ref={input}
         aria-label={label}
@@ -121,7 +122,7 @@ export function SearchBox({
         >
           {({ pressed }) => (
             <Icon
-              name="circle-x"
+              icon={circleX}
               size="sm"
               color={pressed ? colors.fieldText : colors.fieldPlaceholder}
             />

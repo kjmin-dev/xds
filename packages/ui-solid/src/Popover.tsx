@@ -1,4 +1,5 @@
 import { space } from "@acme/tokens";
+import { x } from "@acme/tokens/icons";
 import {
   classes,
   isControlled,
@@ -15,8 +16,9 @@ import { IconButton } from "./IconButton.tsx";
 import { useLabels } from "./Labels.tsx";
 import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
-import { type RootProps, rootAttributes, withStyle } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 import { provideTrigger, TriggerContext, type TriggerProps } from "./trigger.ts";
+import { withStyle } from "./zag-style.ts";
 
 /** `class` and `style` are for the popover's surface, not for its trigger. */
 export type PopoverProps = PopoverBaseProps &
@@ -67,6 +69,7 @@ export function Popover(props: PopoverProps) {
       mergeProps(api().getTriggerProps() as TriggerProps, {
         class: POPOVER_PARTS.trigger,
       }) as TriggerProps,
+    mergeProps,
   );
   const contentProps = withStyle(
     () => api().getContentProps(),
@@ -97,7 +100,7 @@ export function Popover(props: PopoverProps) {
                     {props.title}
                   </h2>
                   <IconButton
-                    icon="x"
+                    icon={x}
                     label={props.closeLabel ?? labels().close}
                     variant="ghost"
                     size="sm"

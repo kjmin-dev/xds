@@ -1,3 +1,4 @@
+import { fileText, upload, x } from "@acme/tokens/icons";
 import { memo, useCallback } from "react";
 import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { Button } from "./Button.tsx";
@@ -174,7 +175,7 @@ export function FileUpload({
         <Button
           variant="secondary"
           size="md"
-          iconStart="upload"
+          iconStart={upload}
           label={browseLabel ?? labels.browseFiles}
           disabled={disabled}
           onPress={handlePress}
@@ -228,7 +229,7 @@ const FileUploadRow = memo(
           },
         ]}
       >
-        <Icon name="file-text" size="md" color={iconColor} />
+        <Icon icon={fileText} size="md" color={iconColor} />
         <View style={styles.fileInfo}>
           <Text
             variant="body"
@@ -252,7 +253,7 @@ const FileUploadRow = memo(
         <IconButton
           variant="ghost"
           size="sm"
-          icon="x"
+          icon={x}
           label={removeButtonLabel}
           disabled={disabled}
           onPress={() => onRemove(index)}

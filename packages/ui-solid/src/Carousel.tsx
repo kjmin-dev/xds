@@ -1,10 +1,12 @@
+import { chevronLeft, chevronRight } from "@acme/tokens/icons";
 import { classes, type CarouselBaseProps, carouselOptions, carouselMachine } from "@acme/ui-core";
 import * as machine from "@zag-js/carousel";
 import { normalizeProps, useMachine } from "@zag-js/solid";
 import { createMemo, createUniqueId, For, Show, type Element } from "solid-js";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
-import { type RootProps, rootAttributes, withStyle } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
+import { withStyle } from "./zag-style.ts";
 export type { CarouselItem } from "@acme/ui-core";
 export type CarouselProps = CarouselBaseProps<Element> &
   RootProps & { onIndexChange?: (index: number) => void };
@@ -47,10 +49,10 @@ export function Carousel(props: CarouselProps) {
       <Show when={props.showControls !== false}>
         <div class="acme-carousel__controls">
           <button type="button" {...api().getPreviousTriggerProps()} class="acme-carousel__step">
-            <Icon name="chevron-left" size="sm" />
+            <Icon icon={chevronLeft} size="sm" />
           </button>
           <button type="button" {...api().getNextTriggerProps()} class="acme-carousel__step">
-            <Icon name="chevron-right" size="sm" />
+            <Icon icon={chevronRight} size="sm" />
           </button>
         </div>
       </Show>

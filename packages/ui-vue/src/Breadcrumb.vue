@@ -32,7 +32,7 @@ const labels = useLabels();
         <template v-else>
           <Link :href="item.href" @press="item.onPress?.()">{{ item.label }}</Link>
           <Icon
-            :name="BREADCRUMB_SEPARATOR.name"
+            :icon="BREADCRUMB_SEPARATOR.icon"
             :size="BREADCRUMB_SEPARATOR.size"
             :class="BREADCRUMB_PARTS.separator"
           />

@@ -1,3 +1,4 @@
+import { chevronLeft, chevronRight } from "@acme/tokens/icons";
 import { useState } from "react";
 import {
   AccessibilityInfo,
@@ -159,8 +160,8 @@ function Month({
   };
   // The chevrons point the way the months run, which is mirrored right to left.
   const [back, on] = I18nManager.isRTL
-    ? (["chevron-right", "chevron-left"] as const)
-    : (["chevron-left", "chevron-right"] as const);
+    ? ([chevronRight, chevronLeft] as const)
+    : ([chevronLeft, chevronRight] as const);
 
   return (
     <View style={styles.calendar} onLayout={(event) => measure(event.nativeEvent.layout.width)}>

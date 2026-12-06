@@ -6,6 +6,7 @@
 </script>
 
 <script lang="ts">
+  import { star } from "@acme/tokens/icons";
   import {
     classes,
     rootAttributes,
@@ -50,8 +51,8 @@
           if (!props.readOnly && !props.disabled)
             api.setValue(ratingAtClick(e, index, props.allowHalf ?? false));
         }}
-        ><Icon name="star" {size} /><span class="acme-rating__fill"
-          ><Icon name="star" {size} filled /></span
+        ><Icon icon={star} {size} /><span class="acme-rating__fill"
+          ><Icon icon={star} {size} filled /></span
         ></button
       >
     {/each}

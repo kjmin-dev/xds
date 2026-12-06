@@ -1,3 +1,4 @@
+import { fileText, upload, x } from "@acme/tokens/icons";
 import {
   classes,
   FILE_UPLOAD_PARTS as PARTS,
@@ -21,7 +22,8 @@ import { createEffect, createMemo, createUniqueId, For, Show, untrack } from "so
 import { createControllable } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
-import { type RootProps, rootAttributes, withStyle } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
+import { withStyle } from "./zag-style.ts";
 
 export type { UploadFile } from "@acme/ui-core";
 
@@ -134,7 +136,7 @@ export function FileUpload(props: FileUploadProps) {
         {props.label}
       </label>
       <div {...dropzoneProps()} class={PARTS.dropzone}>
-        <Icon name="upload" size="lg" class={PARTS.dropIcon} />
+        <Icon icon={upload} size="lg" class={PARTS.dropIcon} />
         <span class={PARTS.dropText}>{props.dropLabel ?? labels().dropFiles}</span>
         <button {...api().getTriggerProps()} aria-describedby={describedBy()} class={PARTS.trigger}>
           {props.browseLabel ?? labels().browseFiles}
@@ -146,7 +148,7 @@ export function FileUpload(props: FileUploadProps) {
           <For each={state.value()}>
             {(file, index) => (
               <li class={PARTS.item}>
-                <Icon name="file-text" size="sm" class={PARTS.itemIcon} />
+                <Icon icon={fileText} size="sm" class={PARTS.itemIcon} />
                 <div class={PARTS.itemInfo}>
                   <span class={PARTS.itemName}>{file.name}</span>
                   <Show when={file.size !== undefined}>
@@ -160,7 +162,7 @@ export function FileUpload(props: FileUploadProps) {
                   onClick={() => state.set(removeUploadedFile(state.value(), index()))}
                   class={PARTS.remove}
                 >
-                  <Icon name="x" size="sm" />
+                  <Icon icon={x} size="sm" />
                 </button>
               </li>
             )}

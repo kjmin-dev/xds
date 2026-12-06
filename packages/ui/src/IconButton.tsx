@@ -77,7 +77,7 @@ export function IconButton(props: IconButtonProps) {
           <Spinner size="sm" />
         </span>
       ) : (
-        <Icon name={icon} size={size} filled={isHeld({ variant, selected, disabled })} />
+        <Icon icon={icon} size={size} filled={isHeld({ variant, selected, disabled })} />
       )}
     </button>
   );

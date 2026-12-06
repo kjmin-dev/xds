@@ -506,16 +506,6 @@ export function emitTypeScript(model: Model): string {
     " */",
     `export const defaultTheme = { ${groups.map(([name]) => name).join(", ")} } as const;`,
   );
-  if (model.icons?.length) {
-    const icons = Object.fromEntries(model.icons.map((icon) => [icon.name, icon.paths]));
-    lines.push(
-      "",
-      `/** Icons as SVG path data on a ${ICON_GRID} by ${ICON_GRID} grid, stroked ${ICON_STROKE} wide with round caps and joins. */`,
-      `export const icons = ${JSON.stringify(icons, null, 2)} as const;`,
-      "",
-      "export type IconName = keyof typeof icons;",
-    );
-  }
   if (model.locales?.entries.length) {
     const localeTags = model.locales.entries.map((entry) => entry.tag);
     const directions = Object.fromEntries(
@@ -537,6 +527,70 @@ export function emitTypeScript(model: Model): string {
       "",
       "/** Built-in component label presets from design/locales.json. */",
       `export const LABEL_PRESETS = ${JSON.stringify(presets, null, 2)} as const;`,
+    );
+  }
+  lines.push("");
+  return lines.join("\n");
+}
+
+function camelIconName(name: string): string {
+  return name.replace(/-([a-z0-9])/g, (_, char: string) => char.toUpperCase());
+}
+
+/**
+ * Tree-shakeable icon glyphs as individual TypeScript exports: one `IconGlyph` constant per SVG
+ * file in `design/icons`, so importing a single icon never pulls the full icon registry.
+ */
+export function emitTypeScriptIcons(model: Model): string {
+  const icons = model.icons ?? [];
+  const lines = [
+    `// ${HEADER}`,
+    `// Icons as SVG path data on a ${ICON_GRID} by ${ICON_GRID} grid, stroked ${ICON_STROKE} wide with round caps and joins.`,
+    "",
+    "/** SVG path data for one icon on a 24 by 24 grid. */",
+    "export type IconGlyph = readonly string[];",
+    "",
+    icons.length > 0
+      ? `export type IconName = ${icons.map((icon) => JSON.stringify(icon.name)).join(" | ")};`
+      : "export type IconName = never;",
+    "",
+  ];
+  for (const icon of icons) {
+    lines.push(
+      `export const ${camelIconName(icon.name)}: IconGlyph = ${JSON.stringify(icon.paths)};`,
+    );
+  }
+  lines.push("");
+  return lines.join("\n");
+}
+
+/**
+ * Full runtime icon registry keyed by `IconName`, for icon galleries and server-driven catalogs
+ * (such as A2UI) that look up icons by string name at runtime.
+ */
+export function emitTypeScriptIconsAll(model: Model): string {
+  const icons = model.icons ?? [];
+  const lines = [`// ${HEADER}`, ""];
+  if (icons.length > 0) {
+    lines.push(
+      "import {",
+      ...icons.map((icon) => `  ${camelIconName(icon.name)},`),
+      "  type IconGlyph,",
+      "  type IconName,",
+      '} from "./icons.ts";',
+      "",
+      `/** Full icon registry keyed by \`IconName\` (${icons.length} icons). Prefer \`@acme/tokens/icons\` for tree-shaking. */`,
+      "export const icons: Record<IconName, IconGlyph> = {",
+      ...icons.map((icon) => `  ${JSON.stringify(icon.name)}: ${camelIconName(icon.name)},`),
+      "} as const;",
+      "",
+      'export type { IconGlyph, IconName } from "./icons.ts";',
+    );
+  } else {
+    lines.push(
+      'import type { IconGlyph, IconName } from "./icons.ts";',
+      "export const icons: Record<IconName, IconGlyph> = {} as const;",
+      'export type { IconGlyph, IconName } from "./icons.ts";',
     );
   }
   lines.push("");

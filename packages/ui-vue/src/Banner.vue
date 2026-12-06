@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { x } from "@acme/tokens/icons";
 // A message about the whole view or a section of it. Each tone has its own icon shape, so the
 // tone does not depend on color. Problems (`warning`, `danger`) interrupt a screen reader;
 // `info` and `success` wait their turn.
@@ -62,7 +63,7 @@ const labels = useLabels();
     </div>
     <div v-if="onDismiss" :class="BANNER_PARTS.dismiss">
       <IconButton
-        icon="x"
+        :icon="x"
         :label="dismissLabel ?? labels.dismiss"
         variant="ghost"
         size="sm"

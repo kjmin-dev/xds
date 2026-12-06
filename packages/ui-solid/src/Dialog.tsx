@@ -10,8 +10,9 @@ import { normalizeProps, useMachine } from "@zag-js/solid";
 import { createEffect, createMemo, createUniqueId, type Element, onSettled, Show } from "solid-js";
 import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
-import { type RootProps, rootAttributes, withStyle } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 import { TriggerContext } from "./trigger.ts";
+import { withStyle } from "./zag-style.ts";
 
 export type DialogProps = DialogBaseProps &
   RootProps & {

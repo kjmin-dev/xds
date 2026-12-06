@@ -1,3 +1,4 @@
+import { fileText, upload, x } from "@acme/tokens/icons";
 import {
   classes,
   FILE_UPLOAD_PARTS as PARTS,
@@ -135,7 +136,7 @@ export function FileUpload(props: FileUploadProps) {
         {label}
       </label>
       <div {...dropzoneProps} className={PARTS.dropzone}>
-        <Icon name="upload" size="lg" className={PARTS.dropIcon} />
+        <Icon icon={upload} size="lg" className={PARTS.dropIcon} />
         <span className={PARTS.dropText}>{dropLabel ?? labels.dropFiles}</span>
         <button
           {...api.getTriggerProps()}
@@ -151,7 +152,7 @@ export function FileUpload(props: FileUploadProps) {
         <ul className={PARTS.list}>
           {files.map((file, index) => (
             <li key={`${file.name}-${file.size ?? "na"}-${index}`} className={PARTS.item}>
-              <Icon name="file-text" size="sm" className={PARTS.itemIcon} />
+              <Icon icon={fileText} size="sm" className={PARTS.itemIcon} />
               <div className={PARTS.itemInfo}>
                 <span className={PARTS.itemName}>{file.name}</span>
                 {file.size !== undefined && (
@@ -165,7 +166,7 @@ export function FileUpload(props: FileUploadProps) {
                 onClick={() => setFiles(removeUploadedFile(files, index))}
                 className={PARTS.remove}
               >
-                <Icon name="x" size="sm" />
+                <Icon icon={x} size="sm" />
               </button>
             </li>
           ))}

@@ -4,7 +4,8 @@ import * as tabs from "@zag-js/tabs";
 import { createMemo, createUniqueId, For, Show } from "solid-js";
 import { createControllable } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
-import { type RootProps, rootAttributes, withStyle } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
+import { withStyle } from "./zag-style.ts";
 
 export type TabsProps<Value extends string> = TabsBaseProps<Value> &
   RootProps & {
@@ -65,7 +66,7 @@ export function Tabs<Value extends string>(props: TabsProps<Value>) {
                 aria-controls={undefined}
                 class="acme-tabs__tab"
               >
-                <Show when={item.icon}>{(name) => <Icon name={name()} size="sm" />}</Show>
+                <Show when={item.icon}>{(name) => <Icon icon={name()} size="sm" />}</Show>
                 {item.label}
               </button>
             );

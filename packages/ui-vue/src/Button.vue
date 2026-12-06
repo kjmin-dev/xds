@@ -95,8 +95,8 @@ const attributes = useTrigger(
       <span v-if="iconStart" :class="icon.box"><Spinner size="sm" /></span>
       <Spinner v-else size="sm" />
     </template>
-    <Icon v-else-if="iconStart" :name="iconStart" :size="icon.size" :filled="held" />
+    <Icon v-else-if="iconStart" :icon="iconStart" :size="icon.size" :filled="held" />
     <slot />
-    <Icon v-if="iconEnd" :name="iconEnd" :size="icon.size" />
+    <Icon v-if="iconEnd" :icon="iconEnd" :size="icon.size" />
   </button>
 </template>

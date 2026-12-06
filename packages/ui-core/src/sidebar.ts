@@ -1,10 +1,10 @@
-import type { IconName } from "@acme/tokens";
+import type { IconGlyph } from "@acme/tokens";
 import { PRESSABLE_ROW } from "./list-row.ts";
 
 export type SidebarItem<Value extends string = string> = {
   value: Value;
   label: string;
-  icon: IconName;
+  icon: IconGlyph;
   /** How many things the place holds, at the end of the row. Zero or less shows none. */
   count?: number;
 };

@@ -1,10 +1,10 @@
-import type { IconName } from "@acme/tokens";
+import type { IconGlyph } from "@acme/tokens";
 
 export type MenuItem =
   | "separator"
   | {
       label: string;
-      icon?: IconName;
+      icon?: IconGlyph;
       shortcut?: string;
       onSelect: () => void;
       /** An action that destroys something. Drawn in the danger color. */

@@ -1,3 +1,4 @@
+import { info } from "@acme/tokens/icons";
 import { builder, type Screen } from "../../src/preview/model.ts";
 import { keep } from "./keep.ts";
 
@@ -35,7 +36,7 @@ export function popover(): Screen {
       {
         title: "Due dates",
         closeLabel: "Hide",
-        trigger: ui.IconButton({ icon: "info", label: "About due dates" }),
+        trigger: ui.IconButton({ icon: info, label: "About due dates" }),
       },
       ui.Text({}, "A report is due on Friday."),
     ),

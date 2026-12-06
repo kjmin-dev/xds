@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { image } from "@acme/tokens/icons";
 // A picture in a fixed shape, for a video, an article or a product. It fills the width it is
 // given and takes its height from `ratio`, and crops the picture to fill it.
 import {
@@ -37,7 +38,7 @@ const watched = computed(() => thumbnailWatched(progress));
       :aria-label="alt || undefined"
       :aria-hidden="alt ? undefined : 'true'"
     >
-      <Icon v-if="picture.loaded.value !== true" name="image" size="lg" />
+      <Icon v-if="picture.loaded.value !== true" :icon="image" size="lg" />
       <img
         v-if="picture.loaded.value !== false && src"
         :ref="(el) => picture.sync(el, src)"

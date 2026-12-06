@@ -1,3 +1,4 @@
+import { house, menu, messageSquare, search, settings, user } from "@acme/tokens/icons";
 import {
   // keep-sorted start case=no ignore_prefixes=type
   Icon,
@@ -17,22 +18,22 @@ const DESTINATIONS = [
   {
     key: "home",
     label: "Home",
-    icon: (color: string) => <Icon name="house" size="lg" color={color} />,
+    icon: (color: string) => <Icon icon={house} size="lg" color={color} />,
   },
   {
     key: "search",
     label: "Search",
-    icon: (color: string) => <Icon name="search" size="lg" color={color} />,
+    icon: (color: string) => <Icon icon={search} size="lg" color={color} />,
   },
   {
     key: "inbox",
     label: "Inbox",
-    icon: (color: string) => <Icon name="message-square" size="lg" color={color} />,
+    icon: (color: string) => <Icon icon={messageSquare} size="lg" color={color} />,
   },
   {
     key: "profile",
     label: "Profile",
-    icon: (color: string) => <Icon name="user" size="lg" color={color} />,
+    icon: (color: string) => <Icon icon={user} size="lg" color={color} />,
   },
 ] as const;
 
@@ -53,8 +54,8 @@ export function NavigationRailSection() {
           items={DESTINATIONS}
           value={place}
           onChange={setPlace}
-          header={<IconButton variant="ghost" size="sm" icon="menu" label="Menu" />}
-          footer={<IconButton variant="ghost" size="sm" icon="settings" label="Settings" />}
+          header={<IconButton variant="ghost" size="sm" icon={menu} label="Menu" />}
+          footer={<IconButton variant="ghost" size="sm" icon={settings} label="Settings" />}
         />
         <View style={styles.pane}>
           <Text variant="heading">{current.label}</Text>
@@ -75,8 +76,8 @@ export function NavigationRailSection() {
             items={DESTINATIONS}
             value={glassPlace}
             onChange={setGlassPlace}
-            header={<IconButton variant="ghost" size="sm" icon="menu" label="Menu" />}
-            footer={<IconButton variant="ghost" size="sm" icon="settings" label="Settings" />}
+            header={<IconButton variant="ghost" size="sm" icon={menu} label="Menu" />}
+            footer={<IconButton variant="ghost" size="sm" icon={settings} label="Settings" />}
           />
           <View style={styles.pane}>
             <Text variant="heading">{glassCurrent.label}</Text>

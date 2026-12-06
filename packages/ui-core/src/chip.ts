@@ -1,4 +1,4 @@
-import type { IconName } from "@acme/tokens";
+import { check, type IconGlyph } from "@acme/tokens/icons";
 
 /** Chip's props in every framework, short of `onPress`. */
 export type ChipBaseProps = {
@@ -6,7 +6,7 @@ export type ChipBaseProps = {
   /** Whether the chip's filter is on. The app holds this state. */
   selected?: boolean;
   /** An icon in front of the label. A selected chip shows a check mark in its place. */
-  iconStart?: IconName;
+  iconStart?: IconGlyph;
   disabled?: boolean;
 };
 
@@ -26,7 +26,7 @@ export function chipClass(selected = false): string {
 /** The icon in front of the label: a check while selected, so the state is not color alone. */
 export function chipIcon(options: {
   selected?: boolean | undefined;
-  iconStart?: IconName | undefined;
-}): IconName | undefined {
-  return options.selected ? "check" : options.iconStart;
+  iconStart?: IconGlyph | undefined;
+}): IconGlyph | undefined {
+  return options.selected ? check : options.iconStart;
 }

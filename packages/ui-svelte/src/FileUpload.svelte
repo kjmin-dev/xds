@@ -16,6 +16,7 @@
 </script>
 
 <script lang="ts">
+  import { fileText, upload, x } from "@acme/tokens/icons";
   import {
     classes,
     FILE_UPLOAD_PARTS as PARTS,
@@ -131,7 +132,7 @@
 >
   <label {...api.getLabelProps()} class={PARTS.label}>{label}</label>
   <div {...dropzoneProps} class={PARTS.dropzone}>
-    <Icon name="upload" size="lg" class={PARTS.dropIcon} />
+    <Icon icon={upload} size="lg" class={PARTS.dropIcon} />
     <span class={PARTS.dropText}>{dropLabel ?? labels().dropFiles}</span>
     <button {...api.getTriggerProps()} aria-describedby={describedBy} class={PARTS.trigger}>
       {browseLabel ?? labels().browseFiles}
@@ -142,7 +143,7 @@
     <ul class={PARTS.list}>
       {#each files as file, index (`${file.name}-${file.size ?? "na"}-${index}`)}
         <li class={PARTS.item}>
-          <Icon name="file-text" size="sm" class={PARTS.itemIcon} />
+          <Icon icon={fileText} size="sm" class={PARTS.itemIcon} />
           <div class={PARTS.itemInfo}>
             <span class={PARTS.itemName}>{file.name}</span>
             {#if file.size !== undefined}
@@ -156,7 +157,7 @@
             onclick={() => control.set(removeUploadedFile(files, index))}
             class={PARTS.remove}
           >
-            <Icon name="x" size="sm" />
+            <Icon icon={x} size="sm" />
           </button>
         </li>
       {/each}

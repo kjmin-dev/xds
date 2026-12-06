@@ -58,7 +58,7 @@ const present = usePresence(
 </script>
 
 <template>
-  <TriggerScope :trigger="trigger"><slot /></TriggerScope>
+  <TriggerScope :trigger="trigger" :merge="mergeProps"><slot /></TriggerScope>
   <Portal v-if="present">
     <TriggerScope :trigger="null">
       <div v-bind="api.getPositionerProps()" class="acme-tooltip__positioner">

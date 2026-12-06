@@ -54,7 +54,7 @@ export function Link(props: LinkProps) {
   const content = (
     <>
       {children}
-      {external && <Icon name={LINK_ICON.name} size={LINK_ICON.size} className={LINK_PARTS.icon} />}
+      {external && <Icon icon={LINK_ICON.icon} size={LINK_ICON.size} className={LINK_PARTS.icon} />}
     </>
   );
   return element.tag === "button" ? (

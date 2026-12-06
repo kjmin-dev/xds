@@ -68,7 +68,7 @@ export function Tabs<Value extends string>(props: TabsProps<Value>) {
               type="button"
               className="acme-tabs__tab"
             >
-              {item.icon && <Icon name={item.icon} size="sm" />}
+              {item.icon && <Icon icon={item.icon} size="sm" />}
               {item.label}
             </button>
           );

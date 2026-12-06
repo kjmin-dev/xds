@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { chevronLeft, chevronRight } from "@acme/tokens/icons";
 import { type CarouselBaseProps, carouselOptions, carouselMachine } from "@acme/ui-core";
 import * as machine from "@zag-js/carousel";
 import { normalizeProps, useMachine } from "@zag-js/vue";
@@ -51,9 +52,9 @@ const api = computed(() => machine.connect(service, normalizeProps));
     </div>
     <div v-if="showControls !== false" class="acme-carousel__controls">
       <button type="button" v-bind="api.getPreviousTriggerProps()" class="acme-carousel__step">
-        <Icon name="chevron-left" size="sm" /></button
+        <Icon :icon="chevronLeft" size="sm" /></button
       ><button type="button" v-bind="api.getNextTriggerProps()" class="acme-carousel__step">
-        <Icon name="chevron-right" size="sm" />
+        <Icon :icon="chevronRight" size="sm" />
       </button>
     </div>
     <div

@@ -1,3 +1,4 @@
+import { chevronRight } from "@acme/tokens/icons";
 import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./labels.ts";
@@ -54,7 +55,7 @@ export function Breadcrumb({ items, label, style }: BreadcrumbProps) {
                   {...(item.onPress === undefined ? {} : { onPress: item.onPress })}
                 />
               </Text>
-              <Icon name="chevron-right" size="xs" color={colors.breadcrumbSeparator} directional />
+              <Icon icon={chevronRight} size="xs" color={colors.breadcrumbSeparator} directional />
             </>
           )}
         </View>

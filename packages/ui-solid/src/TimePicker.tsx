@@ -1,4 +1,5 @@
 import { space } from "@acme/tokens";
+import { check, clock } from "@acme/tokens/icons";
 import {
   classes,
   createRowScroller,
@@ -24,9 +25,10 @@ import { Icon } from "./Icon.tsx";
 import { modalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
-import { type RootProps, rootAttributes, withStyle } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 import { createItemProps } from "./rows.ts";
 import { createVirtualRows } from "./virtual-rows.ts";
+import { withStyle } from "./zag-style.ts";
 
 export type { IsoTime } from "@acme/ui-core";
 
@@ -187,7 +189,7 @@ export function TimePicker(props: TimePickerProps) {
         <span {...api().getValueTextProps()} id={ids.value} class="acme-time-picker__value">
           {api().valueAsString || props.placeholder}
         </span>
-        <Icon name="clock" size="sm" class="text-acme-field-placeholder" />
+        <Icon icon={clock} size="sm" class="text-acme-field-placeholder" />
       </button>
       <div class="acme-time-picker__footer">
         <Show when={!invalid() && props.description}>
@@ -242,7 +244,7 @@ export function TimePicker(props: TimePickerProps) {
                         </span>
                       </span>
                       <Show when={selected()}>
-                        <Icon name="check" size="sm" />
+                        <Icon icon={check} size="sm" />
                       </Show>
                     </div>
                   );

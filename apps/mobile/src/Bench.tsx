@@ -1,8 +1,8 @@
+import { heart, search } from "@acme/tokens/icons";
 // The cases of the `/bench` screen. Each one draws a screen of the library's components, changes
 // it on a schedule, and times every render and commit that follows. The functions that drive a
 // case and keep its clock opt out of React Compiler (`"use no memo"`): they read the time while
 // they render, and they stand for the same thing whether the compiler is on or off.
-
 import {
   Accordion,
   type AccordionItem,
@@ -195,9 +195,9 @@ function PlainRow({ index, onOpen }: { index: number; onOpen: () => void }) {
         onPress={() => onOpen()}
       />
       <View style={styles.actions}>
-        <Button variant="primary" size="sm" label="Open" iconStart="search" onPress={onOpen} />
+        <Button variant="primary" size="sm" label="Open" iconStart={search} onPress={onOpen} />
         <Button size="sm" label="Share" onPress={() => onOpen()} />
-        <IconButton icon="heart" label="Like" variant="ghost" size="sm" onPress={() => onOpen()} />
+        <IconButton icon={heart} label="Like" variant="ghost" size="sm" onPress={() => onOpen()} />
         <Badge tone="accent" label="New" />
         <Chip label="Filter" selected={index % 3 === 0} onPress={() => onOpen()} />
       </View>
@@ -232,9 +232,9 @@ function CompiledRow({ index, onOpen }: { index: number; onOpen: () => void }) {
         onPress={() => onOpen()}
       />
       <View style={styles.actions}>
-        <Button variant="primary" size="sm" label="Open" iconStart="search" onPress={onOpen} />
+        <Button variant="primary" size="sm" label="Open" iconStart={search} onPress={onOpen} />
         <Button size="sm" label="Share" onPress={() => onOpen()} />
-        <IconButton icon="heart" label="Like" variant="ghost" size="sm" onPress={() => onOpen()} />
+        <IconButton icon={heart} label="Like" variant="ghost" size="sm" onPress={() => onOpen()} />
         <Badge tone="accent" label="New" />
         <Chip label="Filter" selected={index % 3 === 0} onPress={() => onOpen()} />
       </View>

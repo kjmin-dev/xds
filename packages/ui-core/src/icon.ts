@@ -1,4 +1,4 @@
-import type { IconName } from "@acme/tokens";
+import type { IconGlyph, IconName } from "@acme/tokens";
 
 // Written out in full: Tailwind only generates the classes it can find as whole strings.
 const SIZE = {
@@ -9,11 +9,11 @@ const SIZE = {
   xl: "size-acme-icon-xl",
 } as const;
 
-export type { IconName };
+export type { IconGlyph, IconName };
 export type IconSize = keyof typeof SIZE;
 
 export type IconBaseProps = {
-  name: IconName;
+  icon: IconGlyph;
   /**
    * `xs` fits inside a badge, `sm` and `md` sit beside text, `lg` stands alone, as in a tab
    * bar, and `xl` illustrates, as in an empty state.

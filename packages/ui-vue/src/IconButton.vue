@@ -72,7 +72,7 @@ const attributes = useTrigger(
     <span v-if="loading" :class="ICON_BUTTON_BOX[options.size]"><Spinner size="sm" /></span>
     <Icon
       v-else
-      :name="icon"
+      :icon="icon"
       :size="options.size"
       :filled="isHeld({ variant: options.variant, selected, disabled })"
     />

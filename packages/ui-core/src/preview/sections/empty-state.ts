@@ -1,3 +1,4 @@
+import { mail, plus, search } from "@acme/tokens/icons";
 import { el, ui } from "../kit.ts";
 
 export const emptyState = () => [
@@ -7,16 +8,16 @@ export const emptyState = () => [
     ui.Card(
       {},
       ui.EmptyState({
-        icon: "mail",
+        icon: mail,
         title: "No messages yet",
         description: "When someone writes to you, the conversation shows up here.",
-        action: ui.Button({ variant: "primary", iconStart: "plus" }, "New message"),
+        action: ui.Button({ variant: "primary", iconStart: plus }, "New message"),
       }),
     ),
     ui.Card(
       {},
       ui.EmptyState({
-        icon: "search",
+        icon: search,
         title: "No results",
         description: "Try fewer words, or check the spelling.",
       }),

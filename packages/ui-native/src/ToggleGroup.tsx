@@ -1,7 +1,7 @@
 import { memo, useCallback } from "react";
 import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { useDefaults } from "./defaults.ts";
-import { Icon, type IconName, type IconSize } from "./Icon.tsx";
+import { Icon, type IconGlyph, type IconSize } from "./Icon.tsx";
 import { useLatest } from "./motion.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
@@ -20,7 +20,7 @@ export type ToggleGroupOption<Value extends string = string> = {
   /** Visible label, and accessible name when `iconOnly` is true. */
   label: string;
   /** Optional icon drawn before the label, or alone when `iconOnly` is true. */
-  icon?: IconName;
+  icon?: IconGlyph;
   /** Draws only `icon` while keeping `label` as the button's accessible name. */
   iconOnly?: boolean;
   disabled?: boolean;
@@ -111,7 +111,7 @@ export function ToggleGroup<Value extends string = string>({
 type ToggleGroupButtonProps = {
   index: number;
   label: string;
-  icon: IconName | undefined;
+  icon: IconGlyph | undefined;
   iconOnly: boolean;
   selected: boolean;
   disabled: boolean;
@@ -194,7 +194,7 @@ const ToggleGroupButton = memo(
           },
         ]}
       >
-        {icon && <Icon name={icon} size={ICON_SIZE[size]} color={foreground} />}
+        {icon && <Icon icon={icon} size={ICON_SIZE[size]} color={foreground} />}
         {!showIconOnly && (
           <Text
             variant={size === "lg" ? "body-strong" : "label"}

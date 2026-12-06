@@ -53,7 +53,7 @@ const go = (next: number) => {
           :aria-disabled="page <= 1 ? true : undefined"
           @click="go(page - 1)"
         >
-          <Icon :name="PAGINATION_STEPS.previous" :size="PAGINATION_STEPS.size" />
+          <Icon :icon="PAGINATION_STEPS.previous" :size="PAGINATION_STEPS.size" />
         </button>
       </li>
       <!-- A gap is known by where it is; a page by its number. -->
@@ -77,7 +77,7 @@ const go = (next: number) => {
           :aria-disabled="page >= last ? true : undefined"
           @click="go(page + 1)"
         >
-          <Icon :name="PAGINATION_STEPS.next" :size="PAGINATION_STEPS.size" />
+          <Icon :icon="PAGINATION_STEPS.next" :size="PAGINATION_STEPS.size" />
         </button>
       </li>
     </ul>

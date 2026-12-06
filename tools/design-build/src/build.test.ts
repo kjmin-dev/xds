@@ -18,6 +18,8 @@ import {
   emitTailwind,
   emitThemeCss,
   emitTypeScript,
+  emitTypeScriptIcons,
+  emitTypeScriptIconsAll,
   emitTypeScriptTheme,
   rustThemeConstant,
   swiftThemeConstant,
@@ -698,4 +700,23 @@ test("a theme stylesheet sets every token on the elements that name the theme", 
   assert.ok(unlayered.includes('\n:root[data-acme-theme="ocean"],\n'));
   assert.doesNotMatch(unlayered, /@layer/);
   assert.throws(() => emitThemeCss(model, { name: "Ocean Blue", source: "x" }), TokenError);
+});
+
+test("emitTypeScriptIcons and emitTypeScriptIconsAll split icon glyphs from tokens.ts", async () => {
+  const model = {
+    ...(await loadModel(tokensDir)),
+    icons: [
+      { name: "arrow-right", paths: ["M5 12h14"] },
+      { name: "share-2", paths: ["M1 2"] },
+    ],
+  };
+  assert.doesNotMatch(emitTypeScript(model), /export const icons\b/);
+  const glyphs = emitTypeScriptIcons(model);
+  assert.match(glyphs, /export type IconGlyph = readonly string\[\];/);
+  assert.match(glyphs, /export type IconName = "arrow-right" \| "share-2";/);
+  assert.match(glyphs, /export const arrowRight: IconGlyph = \["M5 12h14"\];/);
+  assert.match(glyphs, /export const share2: IconGlyph = \["M1 2"\];/);
+  const registry = emitTypeScriptIconsAll(model);
+  assert.match(registry, /"arrow-right": arrowRight,/);
+  assert.match(registry, /"share-2": share2,/);
 });

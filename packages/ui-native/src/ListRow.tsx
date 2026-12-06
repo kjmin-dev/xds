@@ -1,3 +1,4 @@
+import { chevronRight } from "@acme/tokens/icons";
 import type { ReactNode } from "react";
 import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { Icon } from "./Icon.tsx";
@@ -77,7 +78,7 @@ export function ListRow({
         )}
       </View>
       {trailing}
-      {chevron && <Icon name="chevron-right" size="sm" color={colors.textTertiary} directional />}
+      {chevron && <Icon icon={chevronRight} size="sm" color={colors.textTertiary} directional />}
     </>
   );
   if (!onPress) {

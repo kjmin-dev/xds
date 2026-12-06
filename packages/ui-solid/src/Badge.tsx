@@ -66,7 +66,7 @@ export function Badge(props: BadgeProps) {
       <Show when={props.dot}>
         <span aria-hidden="true" class={badgeDotClass} />
       </Show>
-      <Show when={props.icon}>{(name) => <Icon name={name()} size="xs" />}</Show>
+      <Show when={props.icon}>{(name) => <Icon icon={name()} size="xs" />}</Show>
       {props.children}
     </span>
   );

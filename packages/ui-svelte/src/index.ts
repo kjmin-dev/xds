@@ -170,6 +170,6 @@ export {
 export { default as Tooltip, type TooltipProps } from "./Tooltip.svelte";
 export { default as TreeView, type TreeNode, type TreeViewProps } from "./TreeView.svelte";
 export type { RootProps } from "./root.ts";
-export type { IconName, IconSize } from "@acme/ui-core";
+export type { IconGlyph, IconName, IconSize } from "@acme/ui-core";
 export { type QueuedToast, queueToast } from "@acme/ui-core";
 // keep-sorted end

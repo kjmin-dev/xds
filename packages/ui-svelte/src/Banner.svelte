@@ -34,6 +34,7 @@
 </script>
 
 <script lang="ts">
+  import { x } from "@acme/tokens/icons";
   import {
     BANNER_PARTS,
     bannerClass,
@@ -100,7 +101,7 @@
   {#if onDismiss}
     <div class={BANNER_PARTS.dismiss}>
       <IconButton
-        icon="x"
+        icon={x}
         label={dismissLabel ?? labels().dismiss}
         variant="ghost"
         size="sm"

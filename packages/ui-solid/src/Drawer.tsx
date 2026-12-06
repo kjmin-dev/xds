@@ -11,8 +11,9 @@ import { createEffect, createMemo, createUniqueId, type Element, onSettled, Show
 import { useLabels } from "./Labels.tsx";
 import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
-import { type RootProps, rootAttributes, withStyle } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 import { TriggerContext } from "./trigger.ts";
+import { withStyle } from "./zag-style.ts";
 
 export type DrawerProps = DrawerBaseProps &
   RootProps & {

@@ -15,6 +15,7 @@
 </script>
 
 <script lang="ts">
+  import { chevronRight } from "@acme/tokens/icons";
   import { classes, rootAttributes, rootPart, SECTION_HEADER_PARTS } from "@acme/ui-core";
   import Button from "./Button.svelte";
   import Icon from "./Icon.svelte";
@@ -38,7 +39,7 @@
 >
   <div class={SECTION_HEADER_PARTS.lead}>
     {#if icon}
-      <span class={SECTION_HEADER_PARTS.icon}><Icon name={icon} size="md" /></span>
+      <span class={SECTION_HEADER_PARTS.icon}><Icon {icon} size="md" /></span>
     {/if}
     <div class={SECTION_HEADER_PARTS.text}>
       <svelte:element this={`h${level}`} class={SECTION_HEADER_PARTS.title}>{title}</svelte:element>
@@ -51,7 +52,7 @@
     <span class={SECTION_HEADER_PARTS.action}>
       <Button variant="ghost" size="sm" onPress={() => action.onPress()}
         >{action.label}<Icon
-          name="chevron-right"
+          icon={chevronRight}
           size="sm"
           class={SECTION_HEADER_PARTS.chevron}
         /></Button

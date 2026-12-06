@@ -1,3 +1,4 @@
+import { star } from "@acme/tokens/icons";
 import {
   classes,
   type RatingBaseProps,
@@ -48,9 +49,9 @@ export function Rating(props: RatingProps) {
                 api.setValue(ratingAtClick(e, index, props.allowHalf ?? false));
             }}
           >
-            <Icon name="star" size={props.size ?? defaults.size ?? "md"} />
+            <Icon icon={star} size={props.size ?? defaults.size ?? "md"} />
             <span className="acme-rating__fill">
-              <Icon name="star" size={props.size ?? defaults.size ?? "md"} filled />
+              <Icon icon={star} size={props.size ?? defaults.size ?? "md"} filled />
             </span>
           </button>
         ))}

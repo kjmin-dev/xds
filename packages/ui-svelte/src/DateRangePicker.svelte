@@ -29,6 +29,7 @@
 
 <script lang="ts">
   import { space } from "@acme/tokens";
+  import { calendar, chevronLeft, chevronRight } from "@acme/tokens/icons";
   import {
     classes,
     DATE_PICKER_NAV_CLASS,
@@ -147,7 +148,7 @@
       <span id={ids.value} class="acme-date-picker__value"
         >{props.value === undefined ? props.placeholder : formatRange(props.value, locale)}</span
       >
-      <Icon name="calendar" size="sm" class="text-acme-field-placeholder" />
+      <Icon icon={calendar} size="sm" class="text-acme-field-placeholder" />
     </button>
   </div>
   <!-- One line under the box: the help, or the error in its place. The error stays mounted as
@@ -201,7 +202,7 @@
                     type="button"
                     class={DATE_PICKER_NAV_CLASS}
                   >
-                    <Icon name="chevron-left" size="sm" />
+                    <Icon icon={chevronLeft} size="sm" />
                   </button>
                 {:else}
                   <span class="acme-date-range-picker__nav-space"></span>
@@ -217,7 +218,7 @@
                     type="button"
                     class={DATE_PICKER_NAV_CLASS}
                   >
-                    <Icon name="chevron-right" size="sm" />
+                    <Icon icon={chevronRight} size="sm" />
                   </button>
                 {:else}
                   <span class="acme-date-range-picker__nav-space"></span>

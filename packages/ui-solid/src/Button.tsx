@@ -104,10 +104,10 @@ export function Button(props: ButtonProps) {
         </Show>
       </Show>
       <Show when={!props.loading && props.iconStart}>
-        {(name) => <Icon name={name()} size={icon().size} filled={held()} />}
+        {(name) => <Icon icon={name()} size={icon().size} filled={held()} />}
       </Show>
       {label()}
-      <Show when={props.iconEnd}>{(name) => <Icon name={name()} size={icon().size} />}</Show>
+      <Show when={props.iconEnd}>{(name) => <Icon icon={name()} size={icon().size} />}</Show>
     </button>
   );
 }

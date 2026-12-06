@@ -1,3 +1,4 @@
+import { image } from "@acme/tokens/icons";
 import {
   classes,
   pictureClass,
@@ -41,7 +42,7 @@ export function Thumbnail(props: ThumbnailProps) {
         className={THUMBNAIL_PARTS.placeholder}
         {...(alt ? { role: "img", "aria-label": alt } : { "aria-hidden": true })}
       >
-        {picture.loaded !== true && <Icon name="image" size="lg" />}
+        {picture.loaded !== true && <Icon icon={image} size="lg" />}
         {src && picture.loaded !== false && (
           <img
             src={src}

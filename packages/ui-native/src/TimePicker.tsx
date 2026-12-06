@@ -1,3 +1,4 @@
+import { clock } from "@acme/tokens/icons";
 import { useCallback, useMemo, useState } from "react";
 import {
   Platform,
@@ -144,7 +145,7 @@ export function TimePicker({
         >
           {shown}
         </Text>
-        <Icon name="clock" size="sm" color={colors.fieldPlaceholder} />
+        <Icon icon={clock} size="sm" color={colors.fieldPlaceholder} />
       </Pressable>
       <FieldMessage error={error} description={description} />
       <BottomSheet open={isOpen} onClose={() => setOpen(false)} title={label}>

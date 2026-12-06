@@ -58,7 +58,7 @@ export function Link(props: LinkProps) {
     >
       {props.children}
       <Show when={props.external}>
-        <Icon name={LINK_ICON.name} size={LINK_ICON.size} class={LINK_PARTS.icon} />
+        <Icon icon={LINK_ICON.icon} size={LINK_ICON.size} class={LINK_PARTS.icon} />
       </Show>
     </Tag>
   );

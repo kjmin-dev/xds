@@ -15,7 +15,7 @@ const slots = defineSlots<{
 
 <template>
   <div :class="classes(rootPart('EmptyState'), EMPTY_STATE_PARTS.root)">
-    <Icon :name="icon" size="xl" :class="EMPTY_STATE_PARTS.icon" />
+    <Icon :icon="icon" size="xl" :class="EMPTY_STATE_PARTS.icon" />
     <p :class="EMPTY_STATE_PARTS.title">{{ title }}</p>
     <p v-if="description" :class="EMPTY_STATE_PARTS.description">{{ description }}</p>
     <div v-if="slots.action" :class="EMPTY_STATE_PARTS.action"><slot name="action" /></div>

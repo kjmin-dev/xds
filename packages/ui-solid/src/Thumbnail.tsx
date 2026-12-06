@@ -1,3 +1,4 @@
+import { image } from "@acme/tokens/icons";
 import {
   classes,
   pictureClass,
@@ -44,7 +45,7 @@ export function Thumbnail(props: ThumbnailProps) {
         aria-hidden={props.alt ? undefined : "true"}
       >
         <Show when={picture.loaded() !== true}>
-          <Icon name="image" size="lg" />
+          <Icon icon={image} size="lg" />
         </Show>
         <Show when={picture.loaded() !== false && props.src}>
           {(src) => (

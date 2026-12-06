@@ -1,3 +1,4 @@
+import { check } from "@acme/tokens/icons";
 import {
   classes,
   rootAttributes,
@@ -39,7 +40,7 @@ export function Steps(props: StepsProps) {
             {item.error !== undefined ? (
               "!"
             ) : item.completed ? (
-              <Icon name="check" size="sm" />
+              <Icon icon={check} size="sm" />
             ) : (
               index + 1
             )}

@@ -16,7 +16,7 @@ import {
   resolveButtonAppearance,
 } from "./button-variants.ts";
 import { useDefaults } from "./defaults.ts";
-import { Icon, type IconName, type IconSize } from "./Icon.tsx";
+import { Icon, type IconGlyph, type IconSize } from "./Icon.tsx";
 import { useSpring } from "./motion.ts";
 import {
   type Colors,
@@ -103,9 +103,9 @@ export type ButtonProps = {
    */
   fullWidth?: boolean;
   /** An icon before the label. */
-  iconStart?: IconName;
+  iconStart?: IconGlyph;
   /** An icon after the label. */
-  iconEnd?: IconName;
+  iconEnd?: IconGlyph;
   /**
    * Makes the button a toggle that says whether it is on. A `secondary` or `ghost` button that
    * is on is tinted and outlined, and its `iconStart` is filled; `primary` and `danger` keep
@@ -247,7 +247,7 @@ export function Button({
           )
         ) : (
           iconStart && (
-            <Icon name={iconStart} size={ICON[size]} color={labelColor} filled={fillIcon} />
+            <Icon icon={iconStart} size={ICON[size]} color={labelColor} filled={fillIcon} />
           )
         )}
         {label !== undefined && (
@@ -261,7 +261,7 @@ export function Button({
             {label}
           </Text>
         )}
-        {iconEnd && <Icon name={iconEnd} size={ICON[size]} color={labelColor} />}
+        {iconEnd && <Icon icon={iconEnd} size={ICON[size]} color={labelColor} />}
       </Pressable>
     </Animated.View>
   );

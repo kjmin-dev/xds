@@ -26,6 +26,7 @@
 
 <script lang="ts">
   import { space } from "@acme/tokens";
+  import { calendar, chevronLeft, chevronRight } from "@acme/tokens/icons";
   import {
     classes,
     DATE_PICKER_NAV_CLASS,
@@ -118,7 +119,7 @@
       <span id={ids.value} class="acme-date-picker__value"
         >{props.value === undefined ? props.placeholder : formatDay(props.value, locale)}</span
       >
-      <Icon name="calendar" size="sm" class="text-acme-field-placeholder" />
+      <Icon icon={calendar} size="sm" class="text-acme-field-placeholder" />
     </button>
   </div>
   <!-- One line under the box: the help, or the error in its place. The error stays mounted as
@@ -156,13 +157,13 @@
       >
         <div class="acme-date-picker__header">
           <button {...api.getPreviousTriggerProps()} type="button" class={DATE_PICKER_NAV_CLASS}>
-            <Icon name="chevron-left" size="sm" />
+            <Icon icon={chevronLeft} size="sm" />
           </button>
           <span {...api.getRangeTextProps()} aria-live="polite" class="acme-date-picker__heading"
             >{api.visibleRangeText.start}</span
           >
           <button {...api.getNextTriggerProps()} type="button" class={DATE_PICKER_NAV_CLASS}>
-            <Icon name="chevron-right" size="sm" />
+            <Icon icon={chevronRight} size="sm" />
           </button>
         </div>
         <table {...api.getTableProps({ view: "day" })} class="acme-date-picker__grid">

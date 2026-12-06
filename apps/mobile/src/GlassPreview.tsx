@@ -1,3 +1,4 @@
+import { house, search, user } from "@acme/tokens/icons";
 import {
   BottomSheet,
   Button,
@@ -32,9 +33,9 @@ import Animated, {
 import { scheduleOnRN } from "react-native-worklets";
 
 const tabs = [
-  { key: "home", label: "Home", icon: (color: string) => <Icon name="house" color={color} /> },
-  { key: "search", label: "Search", icon: (color: string) => <Icon name="search" color={color} /> },
-  { key: "profile", label: "Profile", icon: (color: string) => <Icon name="user" color={color} /> },
+  { key: "home", label: "Home", icon: (color: string) => <Icon icon={house} color={color} /> },
+  { key: "search", label: "Search", icon: (color: string) => <Icon icon={search} color={color} /> },
+  { key: "profile", label: "Profile", icon: (color: string) => <Icon icon={user} color={color} /> },
 ];
 
 type Props = {

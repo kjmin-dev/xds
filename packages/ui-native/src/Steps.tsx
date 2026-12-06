@@ -1,3 +1,4 @@
+import { check } from "@acme/tokens/icons";
 import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { useDefaults } from "./defaults.ts";
 import { Icon } from "./Icon.tsx";
@@ -64,7 +65,7 @@ export function Steps({
               ]}
             >
               {completed ? (
-                <Icon name="check" size="sm" color={colors.textPrimary} />
+                <Icon icon={check} size="sm" color={colors.textPrimary} />
               ) : (
                 <PartText variant="body" tone="primary">
                   {item.error !== undefined ? "!" : index + 1}

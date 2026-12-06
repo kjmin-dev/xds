@@ -64,7 +64,7 @@
                 onclick={() => onSortChange?.(nextSort(sort, column.key))}
               >
                 {column.label}
-                <Icon name={sortIcon(direction)} size="xs" />
+                <Icon icon={sortIcon(direction)} size="xs" />
               </button>
             {:else}
               {column.label}

@@ -18,9 +18,32 @@ export {
   hexHsv,
   hsvHex,
   type IconName,
-  icons,
   normalizeHex,
 } from "@acme/tokens";
+export {
+  arrowDown,
+  arrowUp,
+  arrowUpDown,
+  calendar,
+  check,
+  chevronDown,
+  chevronLeft,
+  chevronRight,
+  chevronsUpDown,
+  circleX,
+  clock,
+  externalLink,
+  fileText,
+  type IconGlyph,
+  image,
+  minus,
+  plus,
+  search,
+  star,
+  starHalf,
+  upload,
+  x,
+} from "@acme/tokens/icons";
 export { avatarSize, avatarText } from "./Avatar.tsx";
 export { TallSheet, useSheetPan } from "./BottomSheet.tsx";
 export {

@@ -1,3 +1,4 @@
+import { chevronLeft, chevronRight } from "@acme/tokens/icons";
 import {
   I18nManager,
   type StyleProp,
@@ -7,7 +8,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { Button } from "./Button.tsx";
-import { Icon, type IconName } from "./Icon.tsx";
+import { Icon, type IconGlyph } from "./Icon.tsx";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors, useControl, useTheme } from "./theme.ts";
@@ -17,7 +18,7 @@ export type SectionHeaderProps = {
   /** A line under the title. */
   description?: string;
   /** Before the title. */
-  icon?: IconName;
+  icon?: IconGlyph;
   /** A way into more of the content, such as "See all": a small ghost button at the end edge. */
   action?: { label: string; onPress: () => void };
   /**
@@ -48,7 +49,7 @@ export function SectionHeader({ title, description, icon, action, style }: Secti
     <View style={[styles.header, style]}>
       {icon && (
         <View style={[styles.icon, { height: line, marginTop: lower }]}>
-          <Icon name={icon} size="md" color={colors.textSecondary} />
+          <Icon icon={icon} size="md" color={colors.textSecondary} />
         </View>
       )}
       <View style={[styles.titles, { paddingTop: lower }]}>
@@ -68,7 +69,7 @@ export function SectionHeader({ title, description, icon, action, style }: Secti
             size="sm"
             label={action.label}
             // Points to the end edge, which is on the left in a right-to-left layout.
-            iconEnd={I18nManager.isRTL ? "chevron-left" : "chevron-right"}
+            iconEnd={I18nManager.isRTL ? chevronLeft : chevronRight}
             onPress={action.onPress}
           />
         </View>

@@ -231,7 +231,13 @@ export {
   hoverCardOptions,
   leaveHoverCard,
 } from "./hover-card.ts";
-export { type IconBaseProps, type IconName, type IconSize, iconClass } from "./icon.ts";
+export {
+  type IconBaseProps,
+  type IconGlyph,
+  type IconName,
+  type IconSize,
+  iconClass,
+} from "./icon.ts";
 export { initials } from "./initials.ts";
 export type { KbdBaseProps } from "./kbd.ts";
 export {

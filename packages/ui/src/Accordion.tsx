@@ -1,3 +1,4 @@
+import { chevronDown } from "@acme/tokens/icons";
 import {
   ACCORDION_PARTS,
   type AccordionBaseProps,
@@ -81,7 +82,7 @@ export function Accordion<Value extends string = string>(props: AccordionProps<V
                     <span className={ACCORDION_PARTS.description}>{item.description}</span>
                   )}
                 </span>
-                <Icon name="chevron-down" size="sm" className={ACCORDION_PARTS.chevron} />
+                <Icon icon={chevronDown} size="sm" className={ACCORDION_PARTS.chevron} />
               </button>
             </h3>
             <Panel

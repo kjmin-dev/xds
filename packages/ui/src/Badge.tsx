@@ -47,7 +47,7 @@ export function Badge(props: BadgeProps) {
       style={toneStyle ? { ...(toneStyle as CSSProperties), ...style } : style}
     >
       {dot && <span aria-hidden className={badgeDotClass} />}
-      {icon && <Icon name={icon} size="xs" />}
+      {icon && <Icon icon={icon} size="xs" />}
       {children}
     </span>
   );

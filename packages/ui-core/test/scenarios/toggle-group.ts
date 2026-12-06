@@ -1,3 +1,4 @@
+import { layoutGrid, list } from "@acme/tokens/icons";
 import { builder, type Screen } from "../../src/preview/model.ts";
 
 const FORMAT = [
@@ -8,8 +9,8 @@ const FORMAT = [
 ];
 
 const VIEW = [
-  { value: "list", label: "List", icon: "list" as const, iconOnly: true },
-  { value: "grid", label: "Grid", icon: "layout-grid" as const, iconOnly: true },
+  { value: "list", label: "List", icon: list, iconOnly: true },
+  { value: "grid", label: "Grid", icon: layoutGrid, iconOnly: true },
 ];
 
 export function toggleGroup(): Screen {

@@ -1,3 +1,4 @@
+import { chevronLeft, chevronRight } from "@acme/tokens/icons";
 import {
   classes,
   type CarouselBaseProps,
@@ -48,10 +49,10 @@ export function Carousel(props: CarouselProps) {
       {props.showControls !== false && (
         <div className="acme-carousel__controls">
           <button type="button" {...api.getPreviousTriggerProps()} className="acme-carousel__step">
-            <Icon name="chevron-left" size="sm" />
+            <Icon icon={chevronLeft} size="sm" />
           </button>
           <button type="button" {...api.getNextTriggerProps()} className="acme-carousel__step">
-            <Icon name="chevron-right" size="sm" />
+            <Icon icon={chevronRight} size="sm" />
           </button>
         </div>
       )}

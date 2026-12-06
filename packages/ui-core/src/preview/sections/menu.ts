@@ -1,3 +1,14 @@
+import {
+  chevronDown,
+  copy,
+  ellipsis,
+  info,
+  layoutGrid,
+  list,
+  pencil,
+  share2,
+  trash,
+} from "@acme/tokens/icons";
 import { el, keep, row, ui } from "../kit.ts";
 
 const chooses = (chosen: string) => () => ({ chosen });
@@ -10,33 +21,33 @@ export const menu = () => [
       { class: "flex" },
       ui.Menu({
         label: "Report actions",
-        trigger: ui.Button({ iconEnd: "chevron-down" }, "Actions"),
+        trigger: ui.Button({ iconEnd: chevronDown }, "Actions"),
         items: [
-          { label: "Rename", icon: "pencil", onSelect: chooses("Rename") },
-          { label: "Duplicate", icon: "copy", onSelect: chooses("Duplicate") },
-          { label: "Share", icon: "share-2", onSelect: keep, disabled: true },
+          { label: "Rename", icon: pencil, onSelect: chooses("Rename") },
+          { label: "Duplicate", icon: copy, onSelect: chooses("Duplicate") },
+          { label: "Share", icon: share2, onSelect: keep, disabled: true },
           "separator",
           {
             label: "Comfortable",
-            icon: "list",
+            icon: list,
             selected: (state) => state.density === "comfortable",
             onSelect: () => ({ density: "comfortable" }),
           },
           {
             label: "Compact",
-            icon: "layout-grid",
+            icon: layoutGrid,
             selected: (state) => state.density === "compact",
             onSelect: () => ({ density: "compact" }),
           },
           "separator",
-          { label: "Delete", icon: "trash", danger: true, onSelect: chooses("Delete") },
+          { label: "Delete", icon: trash, danger: true, onSelect: chooses("Delete") },
         ],
       }),
     ),
     ui.Menu({
       label: "More actions",
       align: "end",
-      trigger: ui.IconButton({ icon: "ellipsis", label: "More actions", variant: "secondary" }),
+      trigger: ui.IconButton({ icon: ellipsis, label: "More actions", variant: "secondary" }),
       items: [
         { label: "Copy the link", onSelect: chooses("Copy the link") },
         { label: "Open in a new window", onSelect: chooses("Open in a new window") },
@@ -61,7 +72,7 @@ export const menu = () => [
     ui.Popover(
       {
         title: "Share the report",
-        trigger: ui.Button({ iconStart: "share-2" }, "Share"),
+        trigger: ui.Button({ iconStart: share2 }, "Share"),
         open: (state) => state.sharing,
         onOpenChange: (_, open) => ({ sharing: open }),
       },
@@ -78,7 +89,7 @@ export const menu = () => [
       {
         title: "Due dates",
         placement: "top",
-        trigger: ui.IconButton({ icon: "info", label: "About due dates", variant: "secondary" }),
+        trigger: ui.IconButton({ icon: info, label: "About due dates", variant: "secondary" }),
       },
       ui.Text(
         { variant: "detail", tone: "secondary" },

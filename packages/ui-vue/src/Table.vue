@@ -46,7 +46,7 @@ const end = (align: string | undefined) => (align === "end" ? TABLE_PARTS.end : 
               @click="emit('sortChange', nextSort(sort, column.key))"
             >
               {{ column.label }}
-              <Icon :name="sortIcon(columnSort(sort, column.key))" size="xs" />
+              <Icon :icon="sortIcon(columnSort(sort, column.key))" size="xs" />
             </button>
             <template v-else>{{ column.label }}</template>
           </th>

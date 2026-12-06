@@ -22,7 +22,7 @@ export function EmptyState(props: EmptyStateProps) {
       class={classes(ROOT, EMPTY_STATE_PARTS.root, props.class)}
       style={props.style}
     >
-      <Icon name={props.icon} size="xl" class={EMPTY_STATE_PARTS.icon} />
+      <Icon icon={props.icon} size="xl" class={EMPTY_STATE_PARTS.icon} />
       <p class={EMPTY_STATE_PARTS.title}>{props.title}</p>
       <Show when={props.description}>
         {(description) => <p class={EMPTY_STATE_PARTS.description}>{description()}</p>}

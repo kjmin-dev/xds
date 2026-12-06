@@ -12,8 +12,9 @@ import { createMemo, createUniqueId, type Element, Show } from "solid-js";
 import { createControllable } from "./controllable.ts";
 import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
-import { type RootProps, rootAttributes, withStyle } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 import { provideTrigger, TriggerContext, type TriggerProps } from "./trigger.ts";
+import { withStyle } from "./zag-style.ts";
 
 /** `class` and `style` are for the hover card's surface, not for its trigger. */
 export type HoverCardProps = HoverCardBaseProps &
@@ -51,6 +52,7 @@ export function HoverCard(props: HoverCardProps) {
         "aria-controls": props.id ?? `${id}:content`,
         onKeyDown: enterHoverCard,
       }) as TriggerProps,
+    mergeProps,
   );
   const contentProps = withStyle(
     () => mergeProps(api().getContentProps(), { onKeyDown: leaveHoverCard }),

@@ -11,15 +11,28 @@
 // is used by no copy.
 // @endif
 
+export { blackHex, type ColorName, type IconName, motion, normalizeHex, space } from "@acme/tokens";
 export {
-  blackHex,
-  type ColorName,
-  type IconName,
-  icons,
-  motion,
-  normalizeHex,
-  space,
-} from "@acme/tokens";
+  arrowDown,
+  arrowUp,
+  arrowUpDown,
+  calendar,
+  check,
+  chevronDown,
+  chevronLeft,
+  chevronRight,
+  chevronsUpDown,
+  circleX,
+  clock,
+  externalLink,
+  fileText,
+  type IconGlyph,
+  image,
+  search,
+  star,
+  upload,
+  x,
+} from "@acme/tokens/icons";
 export {
   AVATAR_SIZE,
   type AvatarSize,
@@ -66,11 +79,6 @@ export { Portal } from "./portal.tsx";
 export { usePresence } from "./presence.ts";
 export type { RootProps } from "./root.ts";
 export { TooltipBeside } from "./Tooltip.tsx";
-export {
-  TriggerContext,
-  type TriggerProps,
-  useMergedProps,
-  useProvideTrigger,
-  useTrigger,
-} from "./trigger.ts";
+export { useMergedProps } from "./merged-props.ts";
+export { TriggerContext, type TriggerProps, useProvideTrigger, useTrigger } from "./trigger.ts";
 export { useVirtualRows } from "./virtual-rows.ts";

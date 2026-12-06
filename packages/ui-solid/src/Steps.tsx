@@ -1,3 +1,4 @@
+import { check } from "@acme/tokens/icons";
 import { classes, stepDescribedBy, type StepsBaseProps, validateSteps } from "@acme/ui-core";
 import { createMemo, createUniqueId, For, Show } from "solid-js";
 import { useDefaults } from "./Defaults.tsx";
@@ -36,7 +37,7 @@ export function Steps(props: StepsProps) {
               {item.error !== undefined ? (
                 "!"
               ) : item.completed ? (
-                <Icon name="check" size="sm" />
+                <Icon icon={check} size="sm" />
               ) : (
                 index() + 1
               )}

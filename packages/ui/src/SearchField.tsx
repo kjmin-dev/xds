@@ -1,3 +1,4 @@
+import { circleX, search } from "@acme/tokens/icons";
 import {
   classes,
   isControlled,
@@ -67,7 +68,7 @@ export function SearchField(props: SearchFieldProps) {
     >
       <div className="acme-text-field__control acme-text-field__control--pill acme-text-field__group">
         <span className="acme-text-field__slot acme-text-field__slot--leading">
-          <Icon name="search" size="sm" />
+          <Icon icon={search} size="sm" />
         </span>
         <input
           ref={composeRefs(input, ref)}
@@ -111,7 +112,7 @@ export function SearchField(props: SearchFieldProps) {
               }}
               className="-me-1 flex size-acme-target-min cursor-pointer items-center justify-center rounded-acme-full hover:text-acme-field-text focus-visible:outline-(length:--acme-focus-width) focus-visible:outline-acme-border-focus focus-visible:outline-solid"
             >
-              <Icon name="circle-x" size="sm" />
+              <Icon icon={circleX} size="sm" />
             </button>
           </span>
         )}

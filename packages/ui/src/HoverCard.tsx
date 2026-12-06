@@ -53,6 +53,7 @@ export function HoverCard(props: HoverCardProps) {
       "aria-controls": props.id ?? `${id}:content`,
       onKeyDown: enterHoverCard,
     }),
+    mergeProps,
   );
   const present = usePresence(api.open, () => [content.current]);
   return (

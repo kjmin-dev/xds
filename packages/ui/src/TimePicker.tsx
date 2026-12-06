@@ -1,4 +1,5 @@
 import { space } from "@acme/tokens";
+import { check, clock } from "@acme/tokens/icons";
 import {
   classes,
   createRowScroller,
@@ -194,7 +195,7 @@ export function TimePicker(props: TimePickerProps) {
         <span {...api.getValueTextProps()} id={ids.value} className="acme-time-picker__value">
           {api.valueAsString || placeholder}
         </span>
-        <Icon name="clock" size="sm" className="text-acme-field-placeholder" />
+        <Icon icon={clock} size="sm" className="text-acme-field-placeholder" />
       </button>
       <div className="acme-time-picker__footer">
         {!invalid && description && (
@@ -264,7 +265,7 @@ const TimePickerRow = memo((props: TimePickerRowProps) => {
           {label}
         </span>
       </span>
-      {selected && <Icon name="check" size="sm" />}
+      {selected && <Icon icon={check} size="sm" />}
     </div>
   );
 }, sameRowProps);

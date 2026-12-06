@@ -4,6 +4,7 @@
 // focus goes back to the trigger. It is a dialog named by its title, and not modal: the page
 // stays as it is behind it. Without `open` it keeps its own, from `defaultOpen`.
 import { space } from "@acme/tokens";
+import { x } from "@acme/tokens/icons";
 import {
   leaveEscapeToFields,
   POPOVER_PARTS,
@@ -84,7 +85,7 @@ const present = usePresence(
 </script>
 
 <template>
-  <TriggerScope :trigger="trigger"><slot name="trigger" /></TriggerScope>
+  <TriggerScope :trigger="trigger" :merge="mergeProps"><slot name="trigger" /></TriggerScope>
   <Portal v-if="present">
     <!-- Nothing inside opens an overlay from a control outside it. -->
     <TriggerScope :trigger="null">
@@ -99,7 +100,7 @@ const present = usePresence(
           <div :class="POPOVER_PARTS.header">
             <h2 v-bind="api.getTitleProps()" :class="POPOVER_PARTS.title">{{ title }}</h2>
             <IconButton
-              icon="x"
+              :icon="x"
               :label="closeLabel ?? labels.close"
               variant="ghost"
               size="sm"

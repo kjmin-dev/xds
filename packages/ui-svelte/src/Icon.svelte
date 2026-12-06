@@ -11,12 +11,11 @@
 </script>
 
 <script lang="ts">
-  import { icons } from "@acme/tokens";
   import { classes, iconClass, rootAttributes, rootPart } from "@acme/ui-core";
   import { useDefaults } from "./defaults.svelte.ts";
 
   let {
-    name,
+    icon,
     size: ownSize,
     filled,
     label,
@@ -43,5 +42,5 @@
   aria-label={label || undefined}
   aria-hidden={label ? undefined : "true"}
 >
-  {#each icons[name] as path, index (index)}<path d={path} />{/each}
+  {#each icon as path, index (index)}<path d={path} />{/each}
 </svg>

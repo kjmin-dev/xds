@@ -1,4 +1,7 @@
+import type { CustomBadgeTone } from "../badge.ts";
+import type { CustomBannerTone } from "../banner.ts";
 import type { CustomButtonVariant } from "../button.ts";
+import type { CustomTextVariant } from "../text.ts";
 import { type DesignState, el, screen, ui } from "./kit.ts";
 import type { Child, Screen } from "./model.ts";
 import {
@@ -113,6 +116,12 @@ export type DesignPreviewOptions = {
   search?: string;
   /** Project-defined custom Button/IconButton variants to render in the Buttons section. */
   extraButtonVariants?: readonly CustomButtonVariant[];
+  /** Project-defined custom Badge tones to render in the Badges section. */
+  extraBadgeTones?: readonly CustomBadgeTone[];
+  /** Project-defined custom Banner tones to render in the Banners section. */
+  extraBannerTones?: readonly CustomBannerTone[];
+  /** Project-defined custom Text variants to render in the Typography section. */
+  extraTextVariants?: readonly CustomTextVariant[];
 };
 
 export function designPreview(options: DesignPreviewOptions = {}): Screen {
@@ -247,7 +256,13 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
         ui.Text({ variant: "title", as: "h2" }, title),
         ...(title === "Buttons" && options.extraButtonVariants?.length
           ? buttons(open, options.extraButtonVariants)
-          : content(open)),
+          : title === "Badges" && options.extraBadgeTones?.length
+            ? badges(open, options.extraBadgeTones)
+            : title === "Banners" && options.extraBannerTones?.length
+              ? banners(open, options.extraBannerTones)
+              : title === "Typography" && options.extraTextVariants?.length
+                ? [...typographySpecimens(options.extraTextVariants), ...links()]
+                : content(open)),
       ),
     ),
   );

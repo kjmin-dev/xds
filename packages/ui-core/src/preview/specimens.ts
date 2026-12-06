@@ -3,7 +3,7 @@
 
 import { colors, type IconName, icons, radius, size, space, typography } from "@acme/tokens";
 import type { IconSize } from "../icon.ts";
-import type { TextVariant } from "../text.ts";
+import type { CustomTextVariant, TextVariant } from "../text.ts";
 import { el, kebab, row, ui } from "./kit.ts";
 
 /** Semantic colors by group. Component colors are shown by the components that use them. */
@@ -48,8 +48,8 @@ export const colorSpecimens = () =>
     ),
   );
 
-export const typographySpecimens = () =>
-  (Object.keys(typography) as (keyof typeof typography)[]).map((name) =>
+export const typographySpecimens = (extraVariants: readonly CustomTextVariant[] = []) => [
+  ...(Object.keys(typography) as (keyof typeof typography)[]).map((name) =>
     row(
       `${kebab(name)} ${typography[name].fontSize}`,
       ui.Text(
@@ -57,7 +57,14 @@ export const typographySpecimens = () =>
         "다람쥐 헌 쳇바퀴에 타고파. The quick brown fox 123",
       ),
     ),
-  );
+  ),
+  ...extraVariants.map((variant) =>
+    row(
+      variant.name,
+      ui.Text({ variant, as: "span" }, variant.description ?? variant.name),
+    ),
+  ),
+];
 
 export const spaceSpecimens = () => [
   row(

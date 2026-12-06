@@ -227,18 +227,48 @@ export default function RootLayout() {
   exportVariants(xds, join(dir, "src/variants.ts"));
   await writeFile(
     join(dir, "src/CustomVariantsSmoke.tsx"),
-    `import { Button, Defaults, IconButton } from "${NAME}";
-import { buttonVariants, ghostDangerButton, promotionButton } from "./variants";
+    `import { Badge, Banner, Button, Defaults, IconButton, Labels, Text } from "${NAME}";
+import {
+  announcementBanner,
+  badgeTones,
+  bannerTones,
+  betaBadge,
+  buttonVariants,
+  eyebrowText,
+  ghostDangerButton,
+  promotionButton,
+  textVariants,
+} from "./variants";
 
 export function CustomVariantsSmoke() {
   return (
-    <Defaults value={{ Button: { variant: promotionButton } }}>
-      <Button variant={promotionButton} label="Upgrade" onPress={() => {}} />
-      <IconButton variant={ghostDangerButton} icon="trash" label="Delete" onPress={() => {}} />
-      {buttonVariants.map((variant) => (
-        <Button key={variant.name} variant={variant} label={variant.name} onPress={() => {}} />
-      ))}
-    </Defaults>
+    <Labels locale="ar-SA" applyDirection>
+      <Defaults
+        value={{
+          Button: { variant: promotionButton },
+          Badge: { tone: betaBadge },
+          Banner: { tone: announcementBanner },
+          Text: { variant: eyebrowText },
+        }}
+      >
+        <Button variant={promotionButton} label="Upgrade" onPress={() => {}} />
+        <IconButton variant={ghostDangerButton} icon="trash" label="Delete" onPress={() => {}} />
+        {buttonVariants.map((variant) => (
+          <Button key={variant.name} variant={variant} label={variant.name} onPress={() => {}} />
+        ))}
+        {badgeTones.map((tone) => (
+          <Badge key={tone.name} tone={tone} label={tone.name} />
+        ))}
+        {bannerTones.map((tone) => (
+          <Banner key={tone.name} tone={tone} message={tone.name} />
+        ))}
+        {textVariants.map((variant) => (
+          <Text key={variant.name} variant={variant}>
+            {variant.name}
+          </Text>
+        ))}
+      </Defaults>
+    </Labels>
   );
 }
 `,

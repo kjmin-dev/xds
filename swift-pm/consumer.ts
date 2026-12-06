@@ -300,11 +300,26 @@ public struct ConsumerRootView: View {
 
     public var body: some View {
         XdsTheme(theme: .brand) {
-            XdsDefaults(ComponentDefaults(button: ButtonDefaults(variant: .promotion))) {
-                VStack {
-                    XdsButton("Upgrade", variant: .promotion) {}
-                    XdsIconButton(icon: .trash, label: "Delete", variant: .ghostDanger) {}
-                    DesignPreview(extraButtonVariants: ConsumerVariants.buttonVariants)
+            XdsLabels(locale: "ar-SA", applyDirection: true) {
+                XdsDefaults(
+                    ComponentDefaults(
+                        badge: BadgeDefaults(tone: .beta),
+                        banner: BannerDefaults(tone: .announcement),
+                        button: ButtonDefaults(variant: .promotion),
+                        text: TextDefaults(variant: .eyebrow)
+                    )
+                ) {
+                    VStack {
+                        XdsButton("Upgrade", variant: .promotion) {}
+                        XdsIconButton(icon: .trash, label: "Delete", variant: .ghostDanger) {}
+                        XdsBadge("Beta", tone: .beta)
+                        XdsBanner("Release 1.4", tone: .announcement)
+                        XdsText("Eyebrow", variant: .eyebrow)
+                        DesignPreview(
+                            extraButtonVariants: ConsumerVariants.buttonVariants,
+                            locale: "ar-SA"
+                        )
+                    }
                 }
             }
         }

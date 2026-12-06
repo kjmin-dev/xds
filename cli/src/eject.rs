@@ -1,6 +1,6 @@
-//! `xds eject`: copies components from the installed web library (`@xds/react`, `@xds/solid`,
-//! `@xds/vue` or `@xds/svelte`) into an app, as the app's own sources (docs/web-library.md,
-//! "Eject a component").
+//! `xds eject`: copies components from an installed JS/TS library (`@xds/react`, `@xds/solid`,
+//! `@xds/vue`, `@xds/svelte` or `@xds/react-native`) into an app, as the app's own sources
+//! (docs/web-library.md and docs/react-native-library.md, "Eject a component").
 //!
 //! The package carries the copies (`eject/files`) and a manifest that says what goes with what
 //! (`eject/manifest.json`, written by npm/web/eject.ts). Each copy is taken from the version the
@@ -21,8 +21,14 @@ use crate::error::{Context as _, Error, Result};
 use crate::output::Out;
 use crate::say;
 
-/// The packages that carry copies, one per framework.
-pub const LIBRARIES: [&str; 4] = ["@xds/react", "@xds/solid", "@xds/vue", "@xds/svelte"];
+/// The packages that carry copies, one per supported JS/TS library.
+pub const LIBRARIES: [&str; 5] = [
+    "@xds/react",
+    "@xds/solid",
+    "@xds/vue",
+    "@xds/svelte",
+    "@xds/react-native",
+];
 /// The app's record of what it ejected, beside its package.json.
 pub const RECORD: &str = "xds-eject.json";
 /// The shape of `eject/manifest.json` that this CLI reads.
@@ -65,8 +71,8 @@ pub struct Args {
     /// Print what would be written and write nothing
     #[arg(long)]
     pub dry_run: bool,
-    /// The library to copy from, when the app has more than one: react, solid, vue or svelte
-    /// [default: the record's, or the one the app depends on]
+    /// The library to copy from, when the app has more than one: react, solid, vue, svelte or
+    /// react-native [default: the record's, or the one the app depends on]
     #[arg(long, value_name = "LIBRARY")]
     pub library: Option<String>,
 }
@@ -81,6 +87,8 @@ struct Manifest {
     library: String,
     base: Option<String>,
     version: String,
+    #[serde(default)]
+    prefix: Option<String>,
     support: Vec<String>,
     styles: Vec<String>,
     groups: Vec<Group>,
@@ -121,7 +129,8 @@ fn library_named(name: &str) -> Result<&'static str> {
         .find(|library| *library == name || library.strip_prefix("@xds/") == Some(name))
         .ok_or_else(|| {
             Error::Message(format!(
-                "There is no library \"{name}\" to eject from. Libraries: react, solid, vue, svelte"
+                "There is no library \"{name}\" to eject from. Libraries: react, solid, vue, \
+                 svelte, react-native"
             ))
         })
 }
@@ -269,6 +278,7 @@ impl Package {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Record {
     library: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     prefix: String,
     dir: String,
     /// Each ejected component, with the version it was copied from.
@@ -601,7 +611,7 @@ pub fn run(args: &Args, out: Out) -> Result<Value> {
     let package_json = project.join("package.json");
     if !package_json.is_file() {
         return Err(Error::Message(format!(
-            "{} has no package.json. Run xds eject in the directory of a web app, or point at one \
+            "{} has no package.json. Run xds eject in the directory of an app, or point at one \
              with --project.",
             project.display()
         )));
@@ -621,32 +631,47 @@ pub fn run(args: &Args, out: Out) -> Result<Value> {
         )));
     }
 
-    let prefix = match (&args.prefix, &record) {
-        (Some(prefix), Some(record)) if *prefix != record.prefix => {
+    let manifest = &package.manifest;
+    let has_styles = !manifest.styles.is_empty();
+    let uses_prefix = manifest.prefix.is_some() || has_styles;
+
+    let prefix = if uses_prefix {
+        let prefix = match (&args.prefix, &record) {
+            (Some(prefix), Some(record)) if *prefix != record.prefix => {
+                return Err(Error::Message(format!(
+                    "The components of this app were ejected with the prefix \"{}\", which their \
+                     class names start with. One app keeps one prefix: leave --prefix out.",
+                    record.prefix
+                )));
+            }
+            (Some(prefix), _) => prefix.clone(),
+            (None, Some(record)) => record.prefix.clone(),
+            (None, None) => app["name"]
+                .as_str()
+                .and_then(prefix_from_package)
+                .ok_or_else(|| {
+                    Error::Message(
+                        "The app's package name makes no prefix for the copies' class names. \
+                         Choose one with --prefix: lowercase letters and digits, starting with a \
+                         letter."
+                            .to_owned(),
+                    )
+                })?,
+        };
+        if let Some(problem) = prefix_problem(&prefix) {
             return Err(Error::Message(format!(
-                "The components of this app were ejected with the prefix \"{}\", which their \
-                 class names start with. One app keeps one prefix: leave --prefix out.",
-                record.prefix
+                "The prefix \"{prefix}\" {problem}. The copies' class names start with it."
             )));
         }
-        (Some(prefix), _) => prefix.clone(),
-        (None, Some(record)) => record.prefix.clone(),
-        (None, None) => app["name"]
-            .as_str()
-            .and_then(prefix_from_package)
-            .ok_or_else(|| {
-                Error::Message(
-                    "The app's package name makes no prefix for the copies' class names. Choose \
-                     one with --prefix: lowercase letters and digits, starting with a letter."
-                        .to_owned(),
-                )
-            })?,
+        prefix
+    } else {
+        if args.prefix.is_some() {
+            return Err(Error::Message(format!(
+                "{library} does not use CSS class prefixes; leave --prefix out."
+            )));
+        }
+        String::new()
     };
-    if let Some(problem) = prefix_problem(&prefix) {
-        return Err(Error::Message(format!(
-            "The prefix \"{prefix}\" {problem}. The copies' class names start with it."
-        )));
-    }
     let dir = match (&args.dir, &record) {
         (Some(dir), Some(record)) if normalize_dir(dir)? != record.dir => {
             return Err(Error::Message(format!(
@@ -666,7 +691,6 @@ pub fn run(args: &Args, out: Out) -> Result<Value> {
         dir: dir.clone(),
         ..Record::default()
     });
-    let manifest = &package.manifest;
 
     // The groups asked for, each once, in the manifest's order.
     let mut wanted: BTreeSet<usize> = BTreeSet::new();
@@ -718,7 +742,12 @@ pub fn run(args: &Args, out: Out) -> Result<Value> {
     let mut planned: Vec<(String, String)> = Vec::new();
     for group in &groups {
         for file in &group.files {
-            let mut text = package.copy(&file.path)?.replace(PREFIX, &prefix);
+            let copied = package.copy(&file.path)?;
+            let mut text = if uses_prefix {
+                copied.replace(PREFIX, &prefix)
+            } else {
+                copied
+            };
             for import in &file.imports {
                 if ejected.contains(import.component.as_str()) {
                     continue;
@@ -750,7 +779,12 @@ pub fn run(args: &Args, out: Out) -> Result<Value> {
     }
     if !groups.is_empty() {
         for path in &manifest.support {
-            let text = package.copy(path)?.replace(PREFIX, &prefix);
+            let copied = package.copy(path)?;
+            let text = if uses_prefix {
+                copied.replace(PREFIX, &prefix)
+            } else {
+                copied
+            };
             if !directory.join(path).exists() {
                 planned.push((path.clone(), text));
                 continue;
@@ -784,7 +818,7 @@ pub fn run(args: &Args, out: Out) -> Result<Value> {
         .map(|(path, _)| path.as_str())
         .chain(record.files.keys().map(String::as_str))
         .collect();
-    if !groups.is_empty() {
+    if has_styles && !groups.is_empty() {
         let mut sheets: Vec<&str> = manifest
             .styles
             .iter()
@@ -900,6 +934,8 @@ pub fn run(args: &Args, out: Out) -> Result<Value> {
             package: &package,
             dry_run: args.dry_run,
             version: &manifest.version,
+            uses_prefix,
+            has_styles,
             prefix: &prefix,
             dir: &dir,
             groups: &groups,
@@ -921,6 +957,8 @@ struct Report<'a> {
     package: &'a Package,
     dry_run: bool,
     version: &'a str,
+    uses_prefix: bool,
+    has_styles: bool,
     prefix: &'a str,
     dir: &'a str,
     groups: &'a [&'a Group],
@@ -944,12 +982,14 @@ fn report(out: Out, report: &Report<'_>) -> Value {
         .iter()
         .map(|(path, _)| path.as_str())
         .collect();
-    let stylesheet = format!("{}/{STYLES}", report.dir);
+    let stylesheet = report
+        .has_styles
+        .then(|| format!("{}/{STYLES}", report.dir));
     let result = json!({
         "dryRun": report.dry_run,
         "library": library,
         "version": report.version,
-        "prefix": report.prefix,
+        "prefix": report.uses_prefix.then_some(report.prefix),
         "dir": report.dir,
         "ejected": report.groups.iter().map(|group| json!({
             "components": group.components,
@@ -961,7 +1001,7 @@ fn report(out: Out, report: &Report<'_>) -> Value {
         "conflicts": report.conflicts,
         "dependencies": report.missing,
         "install": report.install,
-        "tailwind": report.tailwind,
+        "tailwind": report.has_styles.then_some(report.tailwind),
         "stylesheet": stylesheet,
         "stale": report.stale.iter().map(|(file, component)| json!({
             "file": file,
@@ -1030,11 +1070,15 @@ fn report(out: Out, report: &Report<'_>) -> Value {
         );
     }
     let copies: usize = report.groups.iter().map(|group| group.files.len()).sum();
-    say!(
-        out,
-        "  {copies} files, their class names starting {}-",
-        report.prefix
-    );
+    if report.uses_prefix {
+        say!(
+            out,
+            "  {copies} files, their class names starting {}-",
+            report.prefix
+        );
+    } else {
+        say!(out, "  {copies} files");
+    }
     for path in report.kept {
         say!(
             out,
@@ -1073,7 +1117,9 @@ fn report(out: Out, report: &Report<'_>) -> Value {
     if let Some(install) = &report.install {
         say!(out, "  {install}");
     }
-    if report.stylesheet_new {
+    if report.stylesheet_new
+        && let Some(stylesheet) = &stylesheet
+    {
         // As a stylesheet in src/ imports it, or one beside package.json.
         let (from, path) = match report.dir.strip_prefix("src/") {
             Some(rest) => ("src/", format!("./{rest}/{STYLES}")),
@@ -1088,7 +1134,7 @@ fn report(out: Out, report: &Report<'_>) -> Value {
             "    @import \"{library}/tailwind.css\";\n    @import \"tailwindcss\";\n    @import \"{path}\";"
         );
     }
-    if !report.tailwind {
+    if report.has_styles && !report.tailwind {
         say!(
             out,
             "  {} The copies take their utilities from the app's Tailwind CSS (4.1 or later), which \
@@ -1138,7 +1184,7 @@ fn list(project: &Path, package: &Package, record: Option<&Record>, out: Out) ->
     let result = json!({
         "library": library,
         "installed": installed,
-        "prefix": record.prefix,
+        "prefix": (!record.prefix.is_empty()).then_some(&record.prefix),
         "dir": record.dir,
         "components": components,
         "files": files,
@@ -1147,12 +1193,20 @@ fn list(project: &Path, package: &Package, record: Option<&Record>, out: Out) ->
         return result;
     }
     let style = out.style;
-    say!(
-        out,
-        "Ejected into {}, class names {}-*; {library} {installed} is installed",
-        style.bold(&record.dir),
-        record.prefix
-    );
+    if record.prefix.is_empty() {
+        say!(
+            out,
+            "Ejected into {}; {library} {installed} is installed",
+            style.bold(&record.dir)
+        );
+    } else {
+        say!(
+            out,
+            "Ejected into {}, class names {}-*; {library} {installed} is installed",
+            style.bold(&record.dir),
+            record.prefix
+        );
+    }
     for (name, version) in &record.components {
         let note = if version == installed {
             String::new()
@@ -1509,5 +1563,118 @@ mod tests {
                 "buttonClass"
             ]
         );
+    }
+
+    #[test]
+    fn ejects_from_react_native_without_prefix_or_stylesheets() {
+        let temp = tempfile::tempdir().expect("a temporary directory");
+        let write = |path: &str, text: &str| {
+            let path = temp.path().join(path);
+            fs::create_dir_all(path.parent().expect("a parent")).expect("a directory");
+            fs::write(path, text).expect("a file");
+        };
+        write(
+            "package.json",
+            r#"{ "name": "2048-mobile", "dependencies": { "@xds/react-native": "1.3.0" } }"#,
+        );
+        write(
+            "node_modules/@xds/react-native/package.json",
+            r#"{ "name": "@xds/react-native", "version": "1.3.0" }"#,
+        );
+        write(
+            "node_modules/@xds/react-native/eject/manifest.json",
+            r#"{
+              "format": 1,
+              "library": "@xds/react-native",
+              "base": "@xds/react-native/base",
+              "version": "1.3.0",
+              "support": [],
+              "styles": [],
+              "groups": [
+                {
+                  "components": ["Avatar"],
+                  "files": [{ "path": "Avatar.tsx", "imports": [] }],
+                  "dependencies": {}
+                },
+                {
+                  "components": ["AvatarStack"],
+                  "files": [{
+                    "path": "AvatarStack.tsx",
+                    "imports": [{
+                      "component": "Avatar",
+                      "local": "import { Avatar, avatarSize } from \"./Avatar\";",
+                      "library": "import { Avatar } from \"@xds/react-native\";\nimport { avatarSize } from \"@xds/react-native/base\";"
+                    }]
+                  }],
+                  "dependencies": {}
+                }
+              ]
+            }"#,
+        );
+        write(
+            "node_modules/@xds/react-native/eject/files/Avatar.tsx",
+            "import { useColors } from \"@xds/react-native/base\";\nexport function Avatar() { return useColors; }\n",
+        );
+        write(
+            "node_modules/@xds/react-native/eject/files/AvatarStack.tsx",
+            "import { useTheme } from \"@xds/react-native/base\";\nimport { Avatar, avatarSize } from \"./Avatar\";\nexport function AvatarStack() { return [useTheme, Avatar, avatarSize]; }\n",
+        );
+
+        let out = Out::new(crate::style::Style::detect(true), true);
+        // Passing --prefix for a library without CSS class prefixes is rejected.
+        run(
+            &Args {
+                components: vec!["AvatarStack".to_owned()],
+                project: Some(temp.path().to_path_buf()),
+                prefix: Some("mobile".to_owned()),
+                ..Args::default()
+            },
+            out,
+        )
+        .unwrap_err();
+
+        // Ejecting without --prefix succeeds even when the package name cannot make a CSS prefix.
+        let report = run(
+            &Args {
+                components: vec!["AvatarStack".to_owned()],
+                project: Some(temp.path().to_path_buf()),
+                ..Args::default()
+            },
+            out,
+        )
+        .expect("react-native eject succeeds");
+        assert_eq!(report["library"], "@xds/react-native");
+        assert!(report["prefix"].is_null(), "{report}");
+        assert!(report["stylesheet"].is_null(), "{report}");
+        assert!(report["tailwind"].is_null(), "{report}");
+        assert!(!temp.path().join("src/components/xds/styles.css").exists());
+
+        // Cross-component imports split cleanly across @xds/react-native and @xds/react-native/base and merge.
+        let copy = fs::read_to_string(temp.path().join("src/components/xds/AvatarStack.tsx"))
+            .expect("copied file");
+        assert!(
+            copy.contains("import { avatarSize, useTheme } from \"@xds/react-native/base\";"),
+            "{copy}"
+        );
+        assert!(
+            copy.contains("import { Avatar } from \"@xds/react-native\";"),
+            "{copy}"
+        );
+
+        // Record omits prefix, and --list works cleanly.
+        let record_text = fs::read_to_string(temp.path().join(RECORD)).expect("record");
+        assert!(!record_text.contains("\"prefix\""), "{record_text}");
+        let listed = run(
+            &Args {
+                list: true,
+                project: Some(temp.path().to_path_buf()),
+                ..Args::default()
+            },
+            out,
+        )
+        .expect("list succeeds");
+        assert!(listed["prefix"].is_null(), "{listed}");
+        assert_eq!(listed["components"][0]["name"], "AvatarStack");
+        assert_eq!(listed["files"][0]["state"], "unchanged");
     }
 }

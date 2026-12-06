@@ -175,14 +175,16 @@ struct EjectRequest {
     /// Every component.
     #[serde(default)]
     all: bool,
-    /// The web app: the directory of its package.json, with @xds/react, @xds/solid, @xds/vue or
-    /// @xds/svelte installed.
+    /// The app: the directory of its package.json, with @xds/react, @xds/solid, @xds/vue,
+    /// @xds/svelte or @xds/react-native installed.
     project: Option<PathBuf>,
-    /// The library to copy from (react, solid, vue or svelte), when the app has more than one.
+    /// The library to copy from (react, solid, vue, svelte or react-native), when the app has more
+    /// than one.
     library: Option<String>,
     /// Where the copies go, relative to the app. Defaults to src/components/xds.
     dir: Option<PathBuf>,
-    /// What the copies' class names start with. Defaults to the app's package name.
+    /// What the copies' class names start with (web libraries only). Defaults to the app's package
+    /// name.
     prefix: Option<String>,
     /// Copy again over a component already ejected.
     #[serde(default)]
@@ -573,9 +575,9 @@ impl Server {
     }
 
     #[tool(
-        description = "Copy components from the app's web library (@xds/react, @xds/solid, \
-                       @xds/vue or @xds/svelte) into the app as its own sources. Dry run unless \
-                       `write` is true."
+        description = "Copy components from the app's library (@xds/react, @xds/solid, @xds/vue, \
+                       @xds/svelte or @xds/react-native) into the app as its own sources. Dry run \
+                       unless `write` is true."
     )]
     fn eject(&self, Parameters(request): Parameters<EjectRequest>) -> CallToolResult {
         reply(eject::run(
@@ -594,7 +596,7 @@ impl Server {
         ))
     }
 
-    #[tool(description = "What was ejected into a web app, and which copies the app changed.")]
+    #[tool(description = "What was ejected into an app, and which copies the app changed.")]
     fn ejected(&self, Parameters(request): Parameters<ProjectRequest>) -> CallToolResult {
         reply(eject::run(
             &eject::Args {

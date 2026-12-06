@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./base": "./src/base.ts",
     "./scheme": "./src/scheme.ts",
     "./glass-preview": "./src/glassPreview.ts",
     "./glass": "./src/glassScene.ts"

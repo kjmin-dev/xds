@@ -140,8 +140,8 @@ Ejecting copies one component's sources out of the installed library into the ap
 | Channel | Eject |
 | --- | --- |
 | npm, web: React, Solid, Vue, Svelte | `preview`: [`xds eject`](web-library.md#eject-a-component) |
-| npm, React Native | Not yet |
-| crates.io, Maven Central, pub.dev | Not yet |
+| npm, React Native | `preview`: [`xds eject`](react-native-library.md#eject-a-component) |
+| crates.io, Maven Central, pub.dev, SwiftPM | Not yet |
 
 A channel gets eject when apps ask for it, and only with a consumer check of its own: every component is ejected into a new app, which must draw the design preview as the scaffolded app does, pixel for pixel.
 

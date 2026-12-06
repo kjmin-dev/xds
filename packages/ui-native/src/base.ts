@@ -1,0 +1,77 @@
+// What an ejected React Native component takes from the library: the hooks, contexts, and types
+// the components share, the parts of a component that another draws, the native glass surface
+// wrapper, and the token values a component reads. `xds eject` copies a component's own sources
+// into an app; every other import of the copy comes from here (`@xds/react-native/base` once
+// published), so the copy keeps working as the library moves on.
+//
+// What is here is public: a release that removes or changes a name breaks the apps that ejected
+// a component that uses it, as a change to a component's props does.
+// @if template
+// npm/react-native/eject.test.ts fails when a copy imports a name that is not here, and when a
+// name here is used by no copy.
+// @endif
+
+export {
+  blackHex,
+  colorFraction,
+  type Hsv,
+  hexHsv,
+  hsvHex,
+  type IconName,
+  icons,
+  normalizeHex,
+} from "@acme/tokens";
+export { avatarSize, avatarText } from "./Avatar.tsx";
+export { TallSheet, useSheetPan } from "./BottomSheet.tsx";
+export {
+  type ButtonAppearanceSpec,
+  type ButtonBorderWidthRef,
+  type ButtonColorRef,
+  type ButtonDisabledStateSpec,
+  type ButtonRadiusRef,
+  type ButtonSelectedStateSpec,
+  type ButtonShadowRef,
+  type ButtonStateSpec,
+  type ButtonVariant,
+  type ButtonVariantStyle,
+  type CustomButtonVariant,
+  defineButtonVariant,
+  isCustomButtonVariant,
+  resolveButtonAppearance,
+} from "./button-variants.ts";
+export { useDefaults } from "./defaults.ts";
+export { EntryField } from "./entry-field.tsx";
+export { GlassMaterial, type Surface } from "./Glass";
+export { PreviewGlassTier } from "./glassPreview.ts";
+export { type ComponentLabels, useLabels } from "./labels.ts";
+export { MenuList, MenuRow } from "./Menu.tsx";
+export {
+  useAnimated,
+  useKeyboardHeight,
+  useLatest,
+  usePanHandlers,
+  useReducedMotion,
+  useSpring,
+} from "./motion.ts";
+export { SearchBox } from "./SearchField.tsx";
+export { PartText } from "./Text.tsx";
+export { FieldMessage, fieldOutline } from "./TextField.tsx";
+export {
+  type Colors,
+  ContentColor,
+  type Control,
+  type ControlSize,
+  controlHeight,
+  InText,
+  MenuLongPress,
+  MenuOpen,
+  type Theme,
+  themed,
+  useColors,
+  useContrast,
+  useControl,
+  useMenuLongPress,
+  useScheme,
+  useTheme,
+} from "./theme.ts";
+export { type QueuedToast, type ToastQueueBaseProps, toastQueueStep } from "./toast-queue.ts";

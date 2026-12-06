@@ -8,7 +8,10 @@ import {
   bannerClass,
   bannerIconClass,
   bannerIconPath,
+  bannerIconStyle,
   bannerRole,
+  bannerStyle,
+  bannerToneAttributes,
   classes,
   rootPart,
 } from "@acme/ui-core";
@@ -17,7 +20,7 @@ import { useDefaults } from "./defaults.ts";
 import IconButton from "./IconButton.vue";
 import { useLabels } from "./labels.ts";
 
-export type { BannerTone } from "@acme/ui-core";
+export type { BannerTone, BannerToneStyle, CustomBannerTone } from "@acme/ui-core";
 
 export type BannerProps = BannerBaseProps & {
   /** What the person can do about the message. Drawn under it as a small secondary button. */
@@ -37,10 +40,17 @@ const labels = useLabels();
 
 <template>
   <div
+    v-bind="bannerToneAttributes(options.tone)"
     :role="bannerRole(options.tone)"
     :class="classes(rootPart('Banner'), bannerClass(options.tone))"
+    :style="bannerStyle(options.tone)"
   >
-    <svg viewBox="0 0 24 24" aria-hidden="true" :class="bannerIconClass(options.tone)">
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      :class="bannerIconClass(options.tone)"
+      :style="bannerIconStyle(options.tone)"
+    >
       <path fill="currentColor" :d="bannerIconPath(options.tone)" />
     </svg>
     <div :class="BANNER_PARTS.body">

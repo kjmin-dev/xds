@@ -24,6 +24,12 @@ export {
 export { avatarSize, avatarText } from "./Avatar.tsx";
 export { TallSheet, useSheetPan } from "./BottomSheet.tsx";
 export {
+  type BadgeAppearanceSpec,
+  type BadgeTone,
+  type BadgeToneStyle,
+  type BannerAppearanceSpec,
+  type BannerTone,
+  type BannerToneStyle,
   type ButtonAppearanceSpec,
   type ButtonBorderWidthRef,
   type ButtonColorRef,
@@ -34,9 +40,17 @@ export {
   type ButtonStateSpec,
   type ButtonVariant,
   type ButtonVariantStyle,
+  type CustomBadgeTone,
+  type CustomBannerTone,
   type CustomButtonVariant,
+  defineBadgeTone,
+  defineBannerTone,
   defineButtonVariant,
+  isCustomBadgeTone,
+  isCustomBannerTone,
   isCustomButtonVariant,
+  resolveBadgeAppearance,
+  resolveBannerAppearance,
   resolveButtonAppearance,
 } from "./button-variants.ts";
 export { useDefaults } from "./defaults.ts";

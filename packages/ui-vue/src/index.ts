@@ -18,8 +18,20 @@
 export { default as Accordion, type AccordionItem, type AccordionProps } from "./Accordion.vue";
 export { default as Avatar, type AvatarProps, type AvatarSize } from "./Avatar.vue";
 export { default as AvatarStack, type AvatarStackProps } from "./AvatarStack.vue";
-export { default as Badge, type BadgeProps, type BadgeTone } from "./Badge.vue";
-export { default as Banner, type BannerProps, type BannerTone } from "./Banner.vue";
+export {
+  default as Badge,
+  type BadgeProps,
+  type BadgeTone,
+  type BadgeToneStyle,
+  type CustomBadgeTone,
+} from "./Badge.vue";
+export {
+  default as Banner,
+  type BannerProps,
+  type BannerTone,
+  type BannerToneStyle,
+  type CustomBannerTone,
+} from "./Banner.vue";
 export { type BreadcrumbItem, type BreadcrumbProps, default as Breadcrumb } from "./Breadcrumb.vue";
 export { default as Button, type ButtonProps } from "./Button.vue";
 export { default as Card, type CardProps } from "./Card.vue";
@@ -110,6 +122,27 @@ export type { ComponentDefaults } from "@acme/ui-core";
 export type { IconName, IconSize, TextTone, TextVariant } from "@acme/ui-core";
 export { type QueuedToast, queueToast } from "@acme/ui-core";
 export {
+  type BadgeAppearanceSpec,
+  type BadgeBorderWidthRef,
+  type BadgeColorRef,
+  type BannerAppearanceSpec,
+  type BannerBorderWidthRef,
+  type BannerColorRef,
+  type ComponentLabels,
+  defineBadgeTone,
+  defineBannerTone,
+  directionForLocale,
+  isCustomBadgeTone,
+  isCustomBannerTone,
+  LABEL_LOCALES,
+  type LabelLocale,
+  LABELS_BY_LOCALE,
+  LOCALE_DIRECTION,
+  type LocaleDirection,
+  labelsForLocale,
+  resolveLabelLocale,
+} from "@acme/ui-core";
+export {
   type ButtonAppearanceSpec,
   type ButtonBorderWidthRef,
   type ButtonColorRef,
@@ -124,16 +157,5 @@ export {
   type CustomButtonVariant,
   defineButtonVariant,
   isCustomButtonVariant,
-} from "@acme/ui-core";
-export {
-  type ComponentLabels,
-  directionForLocale,
-  LABEL_LOCALES,
-  type LabelLocale,
-  LABELS_BY_LOCALE,
-  LOCALE_DIRECTION,
-  type LocaleDirection,
-  labelsForLocale,
-  resolveLabelLocale,
 } from "@acme/ui-core";
 // keep-sorted end

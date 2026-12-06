@@ -11,8 +11,30 @@
 export { default as Accordion, type AccordionItem, type AccordionProps } from "./Accordion.svelte";
 export { default as Avatar, type AvatarProps, type AvatarSize } from "./Avatar.svelte";
 export { default as AvatarStack, type AvatarStackProps } from "./AvatarStack.svelte";
-export { default as Badge, type BadgeProps, type BadgeTone } from "./Badge.svelte";
-export { default as Banner, type BannerProps, type BannerTone } from "./Banner.svelte";
+export {
+  default as Badge,
+  type BadgeAppearanceSpec,
+  type BadgeBorderWidthRef,
+  type BadgeColorRef,
+  type BadgeProps,
+  type BadgeTone,
+  type BadgeToneStyle,
+  type CustomBadgeTone,
+  defineBadgeTone,
+  isCustomBadgeTone,
+} from "./Badge.svelte";
+export {
+  default as Banner,
+  type BannerAppearanceSpec,
+  type BannerBorderWidthRef,
+  type BannerColorRef,
+  type BannerProps,
+  type BannerTone,
+  type BannerToneStyle,
+  type CustomBannerTone,
+  defineBannerTone,
+  isCustomBannerTone,
+} from "./Banner.svelte";
 export {
   type BreadcrumbItem,
   type BreadcrumbProps,

@@ -108,4 +108,76 @@ final class ButtonVariantsTests: XCTestCase {
         let overridden = outer.merging(ComponentDefaults(button: ButtonDefaults(variant: .primary)))
         XCTAssertEqual(overridden.button.resolvedVariant(), .builtIn(.primary))
     }
+
+    @MainActor
+    func testCustomBadgeAndBannerTonesResolveAndMergeDefaults() {
+        let beta = CustomBadgeTone(
+            name: "beta",
+            base: .accent,
+            appearance: BadgeAppearanceSpec(
+                background: .custom(
+                    name: "beta.background",
+                    light: srgb(0xEEF2FF),
+                    dark: srgb(0x312E81),
+                    lightMore: srgb(0xE0E7FF),
+                    darkMore: srgb(0x1E1B4B)
+                ),
+                foreground: .custom(
+                    name: "beta.text",
+                    light: srgb(0x3730A3),
+                    dark: srgb(0xE0E7FF),
+                    lightMore: srgb(0x312E81),
+                    darkMore: srgb(0xEEF2FF)
+                )
+            )
+        )
+        let announcement = CustomBannerTone(
+            name: "announcement",
+            base: .warning,
+            appearance: BannerAppearanceSpec(
+                background: .custom(
+                    name: "announce.background",
+                    light: srgb(0xEFF6FF),
+                    dark: srgb(0x172554),
+                    lightMore: srgb(0xDBEAFE),
+                    darkMore: srgb(0x0F172A)
+                ),
+                foreground: .custom(
+                    name: "announce.text",
+                    light: srgb(0x1E3A8A),
+                    dark: srgb(0xDBEAFE),
+                    lightMore: srgb(0x1E3A8A),
+                    darkMore: srgb(0xEFF6FF)
+                ),
+                accent: .custom(
+                    name: "announce.accent",
+                    light: srgb(0x1D4ED8),
+                    dark: srgb(0x93C5FD),
+                    lightMore: srgb(0x1E40AF),
+                    darkMore: srgb(0xBFDBFE)
+                )
+            )
+        )
+
+        _ = AcmeBadge("Beta", tone: beta)
+        _ = AcmeBanner("Update", tone: announcement)
+
+        let lightTheme = AcmeThemeData(tokens: defaultTheme, colorScheme: .light, input: .touch, contrast: .standard)
+        let badgeLook = resolveBadgeAppearance(.custom(beta), theme: lightTheme)
+        XCTAssertEqual(badgeLook.background, srgb(0xEEF2FF))
+        XCTAssertEqual(badgeLook.foreground, srgb(0x3730A3))
+
+        let darkTheme = AcmeThemeData(tokens: defaultTheme, colorScheme: .dark, input: .touch, contrast: .standard)
+        let bannerLook = resolveBannerAppearance(.custom(announcement), theme: darkTheme)
+        XCTAssertEqual(bannerLook.base, .warning)
+        XCTAssertEqual(bannerLook.background, srgb(0x172554))
+        XCTAssertEqual(bannerLook.accent, srgb(0x93C5FD))
+
+        let defaults = ComponentDefaults(
+            badge: BadgeDefaults(tone: beta),
+            banner: BannerDefaults(tone: announcement)
+        )
+        XCTAssertEqual(defaults.badge.resolvedTone, .custom(beta))
+        XCTAssertEqual(defaults.banner.resolvedTone, .custom(announcement))
+    }
 }

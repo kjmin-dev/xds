@@ -9,7 +9,16 @@
   import type { Snippet } from "svelte";
   import type { RootProps } from "./root.ts";
 
-  export type { BadgeTone } from "@acme/ui-core";
+  export {
+    type BadgeAppearanceSpec,
+    type BadgeBorderWidthRef,
+    type BadgeColorRef,
+    type BadgeTone,
+    type BadgeToneStyle,
+    type CustomBadgeTone,
+    defineBadgeTone,
+    isCustomBadgeTone,
+  } from "@acme/ui-core";
 
   export type BadgeProps = BadgeBaseProps &
     RootProps & {
@@ -18,7 +27,15 @@
 </script>
 
 <script lang="ts">
-  import { badgeClass, badgeDotClass, classes, rootAttributes, rootPart } from "@acme/ui-core";
+  import {
+    badgeClass,
+    badgeDotClass,
+    badgeStyleString,
+    badgeToneAttributes,
+    classes,
+    rootAttributes,
+    rootPart,
+  } from "@acme/ui-core";
   import { useDefaults } from "./defaults.svelte.ts";
   import Icon from "./Icon.svelte";
 
@@ -37,9 +54,10 @@
 </script>
 
 <span
+  {...badgeToneAttributes(tone)}
   {...rootAttributes(rest)}
   class={classes(rootPart("Badge"), badgeClass(tone), className)}
-  {style}
+  style={badgeStyleString(tone, style)}
   >{#if dot}<span aria-hidden="true" class={badgeDotClass}></span>{/if}{#if icon}<Icon
       name={icon}
       size="xs"

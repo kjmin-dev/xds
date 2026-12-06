@@ -127,5 +127,33 @@ export function describeCustomVariants(mount: Mount) {
       expect(dismiss.className).toContain("acme-button--ghost");
       expect(dismiss.getAttribute("data-variant")).toBeNull();
     });
+
+    test("applies custom Badge and Banner tones directly and via Defaults while preserving ARIA roles", async () => {
+      await mount("custom-variants");
+      const badge = page.getByText("Beta badge").element();
+      expect(badge.getAttribute("data-tone")).toBe("beta");
+      expect(badge.getAttribute("data-base-tone")).toBe("accent");
+      document.documentElement.dataset.theme = "light";
+      await expect.poll(() => getComputedStyle(badge).backgroundColor).toBe("rgb(238, 242, 255)");
+      await expect.poll(() => getComputedStyle(badge).color).toBe("rgb(55, 48, 163)");
+
+      const banner = page.getByText("Announcement body").element().closest(".acme-banner");
+      if (!banner) throw new Error("expected custom announcement banner");
+      expect(banner.getAttribute("data-tone")).toBe("announcement");
+      expect(banner.getAttribute("data-base-tone")).toBe("warning");
+      expect(banner.getAttribute("role")).toBe("alert");
+      await expect.poll(() => getComputedStyle(banner).backgroundColor).toBe("rgb(239, 246, 255)");
+      delete document.documentElement.dataset.theme;
+
+      const defaultBadge = page.getByText("Default beta badge").element();
+      expect(defaultBadge.getAttribute("data-tone")).toBe("beta");
+      const defaultBanner = page
+        .getByText("Default announcement body")
+        .element()
+        .closest(".acme-banner");
+      if (!defaultBanner) throw new Error("expected default announcement banner");
+      expect(defaultBanner.getAttribute("data-tone")).toBe("announcement");
+      expect(defaultBanner.getAttribute("role")).toBe("alert");
+    });
   });
 }

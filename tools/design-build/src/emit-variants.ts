@@ -18,9 +18,13 @@ import {
 import { TokenError } from "./model.ts";
 import type {
   BorderWidthRef,
+  BuiltInBadgeTone,
+  BuiltInBannerTone,
   BuiltInButtonVariant,
   ColorRef,
   RadiusRef,
+  ResolvedBadgeAppearance,
+  ResolvedBannerAppearance,
   ResolvedButtonAppearance,
   ResolvedButtonSelectedState,
   ResolvedButtonState,
@@ -204,14 +208,46 @@ function tsAppearance(appearance: ResolvedButtonAppearance, indent: string): str
   ].join("\n");
 }
 
+function tsBadgeAppearance(appearance: ResolvedBadgeAppearance, indent: string): string {
+  const inner = `${indent}  `;
+  return [
+    "{",
+    `${inner}background: ${tsColorRef(appearance.background)},`,
+    `${inner}foreground: ${tsColorRef(appearance.foreground)},`,
+    `${inner}borderColor: ${tsColorRef(appearance.borderColor)},`,
+    `${inner}borderWidth: ${JSON.stringify(appearance.borderWidth)},`,
+    `${indent}}`,
+  ].join("\n");
+}
+
+function tsBannerAppearance(appearance: ResolvedBannerAppearance, indent: string): string {
+  const inner = `${indent}  `;
+  return [
+    "{",
+    `${inner}background: ${tsColorRef(appearance.background)},`,
+    `${inner}foreground: ${tsColorRef(appearance.foreground)},`,
+    `${inner}accent: ${tsColorRef(appearance.accent)},`,
+    `${inner}borderColor: ${tsColorRef(appearance.borderColor)},`,
+    `${inner}borderWidth: ${JSON.stringify(appearance.borderWidth)},`,
+    `${indent}}`,
+  ].join("\n");
+}
+
 function emitTsVariants(
   manifest: ResolvedVariantManifest,
   options: { source: string; importFrom: string },
 ): string {
+  const typeImports: string[] = [];
+  if (manifest.badgeTones.length > 0) typeImports.push("CustomBadgeTone");
+  if (manifest.bannerTones.length > 0) typeImports.push("CustomBannerTone");
+  if (manifest.buttonVariants.length > 0 || typeImports.length === 0) {
+    typeImports.push("CustomButtonVariant");
+  }
+  typeImports.sort();
   const lines = [
     commentHeader(options.source),
     "",
-    `import type { CustomButtonVariant } from ${JSON.stringify(options.importFrom)};`,
+    `import type { ${typeImports.join(", ")} } from ${JSON.stringify(options.importFrom)};`,
     "",
   ];
   const exportNames: string[] = [];
@@ -230,10 +266,59 @@ function emitTsVariants(
       "",
     );
   }
-  lines.push(
-    `export const buttonVariants: readonly CustomButtonVariant[] = Object.freeze([${exportNames.join(", ")}]);`,
-    "",
-  );
+  if (
+    manifest.buttonVariants.length > 0 ||
+    (manifest.badgeTones.length === 0 && manifest.bannerTones.length === 0)
+  ) {
+    lines.push(
+      `export const buttonVariants: readonly CustomButtonVariant[] = Object.freeze([${exportNames.join(", ")}]);`,
+      "",
+    );
+  }
+  if (manifest.badgeTones.length > 0) {
+    const badgeNames: string[] = [];
+    for (const tone of manifest.badgeTones) {
+      const ident = `${camel(tone.name)}Badge`;
+      badgeNames.push(ident);
+      if (tone.description) lines.push(`/** ${tone.description} */`);
+      lines.push(
+        `export const ${ident}: CustomBadgeTone<${JSON.stringify(tone.name)}> = Object.freeze<CustomBadgeTone<${JSON.stringify(tone.name)}>>({`,
+        '  kind: "xds-badge-tone",',
+        `  name: ${JSON.stringify(tone.name)},`,
+        `  base: ${JSON.stringify(tone.base)},`,
+        ...(tone.description ? [`  description: ${JSON.stringify(tone.description)},`] : []),
+        `  appearance: ${tsBadgeAppearance(tone.appearance, "  ")},`,
+        "});",
+        "",
+      );
+    }
+    lines.push(
+      `export const badgeTones: readonly CustomBadgeTone[] = Object.freeze([${badgeNames.join(", ")}]);`,
+      "",
+    );
+  }
+  if (manifest.bannerTones.length > 0) {
+    const bannerNames: string[] = [];
+    for (const tone of manifest.bannerTones) {
+      const ident = `${camel(tone.name)}Banner`;
+      bannerNames.push(ident);
+      if (tone.description) lines.push(`/** ${tone.description} */`);
+      lines.push(
+        `export const ${ident}: CustomBannerTone<${JSON.stringify(tone.name)}> = Object.freeze<CustomBannerTone<${JSON.stringify(tone.name)}>>({`,
+        '  kind: "xds-banner-tone",',
+        `  name: ${JSON.stringify(tone.name)},`,
+        `  base: ${JSON.stringify(tone.base)},`,
+        ...(tone.description ? [`  description: ${JSON.stringify(tone.description)},`] : []),
+        `  appearance: ${tsBannerAppearance(tone.appearance, "  ")},`,
+        "});",
+        "",
+      );
+    }
+    lines.push(
+      `export const bannerTones: readonly CustomBannerTone[] = Object.freeze([${bannerNames.join(", ")}]);`,
+      "",
+    );
+  }
   return lines.join("\n");
 }
 
@@ -315,6 +400,14 @@ function kotlinSelected(selected: ResolvedButtonSelectedState | null, indent: st
   ].join("\n");
 }
 
+function kotlinBuiltInBadge(base: BuiltInBadgeTone): string {
+  return `BadgeTone.${pascal(base)}`;
+}
+
+function kotlinBuiltInBanner(base: BuiltInBannerTone): string {
+  return `BannerTone.${pascal(base)}`;
+}
+
 export function emitKotlinVariants(
   manifest: ResolvedVariantManifest,
   options: {
@@ -327,19 +420,40 @@ export function emitKotlinVariants(
 ): string {
   const objectName = `${pascal(options.name)}Variants`;
   const hasCustom = manifestHasCustomTokens(manifest);
+  const hasButtons = manifest.buttonVariants.length > 0;
+  const hasBadges = manifest.badgeTones.length > 0;
+  const hasBanners = manifest.bannerTones.length > 0;
   const imports = [
     ...(hasCustom ? ["androidx.compose.ui.graphics.Color"] : []),
     `${options.tokensPackage}.ColorToken`,
-    `${options.uiPackage}.ButtonAppearanceSpec`,
     `${options.uiPackage}.ButtonBorderWidthRef`,
     `${options.uiPackage}.ButtonColorRef`,
-    `${options.uiPackage}.ButtonDisabledStateSpec`,
-    `${options.uiPackage}.ButtonRadiusRef`,
-    `${options.uiPackage}.ButtonSelectedStateSpec`,
-    `${options.uiPackage}.ButtonShadowRef`,
-    `${options.uiPackage}.ButtonStateSpec`,
-    `${options.uiPackage}.ButtonVariant`,
-    `${options.uiPackage}.CustomButtonVariant`,
+    ...(hasButtons
+      ? [
+          `${options.uiPackage}.ButtonAppearanceSpec`,
+          `${options.uiPackage}.ButtonDisabledStateSpec`,
+          `${options.uiPackage}.ButtonRadiusRef`,
+          `${options.uiPackage}.ButtonSelectedStateSpec`,
+          `${options.uiPackage}.ButtonShadowRef`,
+          `${options.uiPackage}.ButtonStateSpec`,
+          `${options.uiPackage}.ButtonVariant`,
+          `${options.uiPackage}.CustomButtonVariant`,
+        ]
+      : []),
+    ...(hasBadges
+      ? [
+          `${options.uiPackage}.BadgeAppearanceSpec`,
+          `${options.uiPackage}.BadgeTone`,
+          `${options.uiPackage}.CustomBadgeTone`,
+        ]
+      : []),
+    ...(hasBanners
+      ? [
+          `${options.uiPackage}.BannerAppearanceSpec`,
+          `${options.uiPackage}.BannerTone`,
+          `${options.uiPackage}.CustomBannerTone`,
+        ]
+      : []),
   ].sort();
 
   const lines = [
@@ -385,11 +499,61 @@ export function emitKotlinVariants(
       "",
     );
   }
-  lines.push(
-    `    val buttonVariants: List<CustomButtonVariant> = listOf(${propNames.join(", ")})`,
-    "}",
-    "",
-  );
+  if (hasButtons) {
+    lines.push(
+      `    val buttonVariants: List<CustomButtonVariant> = listOf(${propNames.join(", ")})`,
+    );
+  }
+  if (hasBadges) {
+    const badgeProps: string[] = [];
+    if (hasButtons) lines.push("");
+    for (const tone of manifest.badgeTones) {
+      const prop = `${pascal(tone.name)}Badge`;
+      badgeProps.push(prop);
+      if (tone.description) lines.push(`    /** ${tone.description} */`);
+      lines.push(
+        `    val ${prop} = CustomBadgeTone(`,
+        `        name = ${JSON.stringify(tone.name)},`,
+        `        base = ${kotlinBuiltInBadge(tone.base)},`,
+        ...(tone.description ? [`        description = ${JSON.stringify(tone.description)},`] : []),
+        "        appearance = BadgeAppearanceSpec(",
+        `            background = ${kotlinColorRef(tone.appearance.background)},`,
+        `            foreground = ${kotlinColorRef(tone.appearance.foreground)},`,
+        `            borderColor = ${kotlinColorRef(tone.appearance.borderColor)},`,
+        `            borderWidth = ${kotlinBorderWidth(tone.appearance.borderWidth)},`,
+        "        ),",
+        "    )",
+        "",
+      );
+    }
+    lines.push(`    val badgeTones: List<CustomBadgeTone> = listOf(${badgeProps.join(", ")})`);
+  }
+  if (hasBanners) {
+    const bannerProps: string[] = [];
+    if (hasButtons || hasBadges) lines.push("");
+    for (const tone of manifest.bannerTones) {
+      const prop = `${pascal(tone.name)}Banner`;
+      bannerProps.push(prop);
+      if (tone.description) lines.push(`    /** ${tone.description} */`);
+      lines.push(
+        `    val ${prop} = CustomBannerTone(`,
+        `        name = ${JSON.stringify(tone.name)},`,
+        `        base = ${kotlinBuiltInBanner(tone.base)},`,
+        ...(tone.description ? [`        description = ${JSON.stringify(tone.description)},`] : []),
+        "        appearance = BannerAppearanceSpec(",
+        `            background = ${kotlinColorRef(tone.appearance.background)},`,
+        `            foreground = ${kotlinColorRef(tone.appearance.foreground)},`,
+        `            accent = ${kotlinColorRef(tone.appearance.accent)},`,
+        `            borderColor = ${kotlinColorRef(tone.appearance.borderColor)},`,
+        `            borderWidth = ${kotlinBorderWidth(tone.appearance.borderWidth)},`,
+        "        ),",
+        "    )",
+        "",
+      );
+    }
+    lines.push(`    val bannerTones: List<CustomBannerTone> = listOf(${bannerProps.join(", ")})`);
+  }
+  lines.push("}", "");
   return lines.join("\n");
 }
 
@@ -494,11 +658,59 @@ export function emitDartVariants(
       "",
     );
   }
-  lines.push(
-    `  static const buttonVariants = <CustomButtonVariant>[${fields.join(", ")}];`,
-    "}",
-    "",
-  );
+  if (manifest.buttonVariants.length > 0) {
+    lines.push(`  static const buttonVariants = <CustomButtonVariant>[${fields.join(", ")}];`);
+  }
+  if (manifest.badgeTones.length > 0) {
+    const badgeFields: string[] = [];
+    if (manifest.buttonVariants.length > 0) lines.push("");
+    for (const tone of manifest.badgeTones) {
+      const field = `${camel(tone.name)}Badge`;
+      badgeFields.push(field);
+      if (tone.description) lines.push(`  /// ${tone.description}`);
+      lines.push(
+        `  static const ${field} = CustomBadgeTone(`,
+        `    name: ${dartString(tone.name)},`,
+        `    base: BadgeTone.${tone.base},`,
+        ...(tone.description ? [`    description: ${dartString(tone.description)},`] : []),
+        "    appearance: BadgeAppearanceSpec(",
+        `      background: ${dartColorRef(tone.appearance.background)},`,
+        `      foreground: ${dartColorRef(tone.appearance.foreground)},`,
+        `      borderColor: ${dartColorRef(tone.appearance.borderColor)},`,
+        `      borderWidth: ButtonBorderWidthRef.${tone.appearance.borderWidth},`,
+        "    ),",
+        "  );",
+        "",
+      );
+    }
+    lines.push(`  static const badgeTones = <CustomBadgeTone>[${badgeFields.join(", ")}];`);
+  }
+  if (manifest.bannerTones.length > 0) {
+    const bannerFields: string[] = [];
+    if (manifest.buttonVariants.length > 0 || manifest.badgeTones.length > 0) lines.push("");
+    for (const tone of manifest.bannerTones) {
+      const field = `${camel(tone.name)}Banner`;
+      bannerFields.push(field);
+      if (tone.description) lines.push(`  /// ${tone.description}`);
+      lines.push(
+        `  static const ${field} = CustomBannerTone(`,
+        `    name: ${dartString(tone.name)},`,
+        `    base: BannerTone.${tone.base},`,
+        ...(tone.description ? [`    description: ${dartString(tone.description)},`] : []),
+        "    appearance: BannerAppearanceSpec(",
+        `      background: ${dartColorRef(tone.appearance.background)},`,
+        `      foreground: ${dartColorRef(tone.appearance.foreground)},`,
+        `      accent: ${dartColorRef(tone.appearance.accent)},`,
+        `      borderColor: ${dartColorRef(tone.appearance.borderColor)},`,
+        `      borderWidth: ButtonBorderWidthRef.${tone.appearance.borderWidth},`,
+        "    ),",
+        "  );",
+        "",
+      );
+    }
+    lines.push(`  static const bannerTones = <CustomBannerTone>[${bannerFields.join(", ")}];`);
+  }
+  lines.push("}", "");
   return lines.join("\n");
 }
 
@@ -559,19 +771,28 @@ export function emitRustVariants(
   },
 ): string {
   const hasCustom = manifestHasCustomTokens(manifest);
+  const hasButtons = manifest.buttonVariants.length > 0;
+  const hasBadges = manifest.badgeTones.length > 0;
+  const hasBanners = manifest.bannerTones.length > 0;
   const hasSelected = manifest.buttonVariants.some((v) => v.appearance.states.selected !== null);
   const tokenImports = hasCustom ? ["Color", "ColorToken"] : ["ColorToken"];
   const uiImports = [
-    "ButtonAppearanceSpec",
     "ButtonBorderWidthRef",
     "ButtonColorRef",
-    "ButtonDisabledStateSpec",
-    "ButtonRadiusRef",
-    ...(hasSelected ? ["ButtonSelectedStateSpec"] : []),
-    "ButtonShadowRef",
-    "ButtonStateSpec",
-    "ButtonVariant",
-    "CustomButtonVariant",
+    ...(hasButtons
+      ? [
+          "ButtonAppearanceSpec",
+          "ButtonDisabledStateSpec",
+          "ButtonRadiusRef",
+          ...(hasSelected ? ["ButtonSelectedStateSpec"] : []),
+          "ButtonShadowRef",
+          "ButtonStateSpec",
+          "ButtonVariant",
+          "CustomButtonVariant",
+        ]
+      : []),
+    ...(hasBadges ? ["BadgeAppearanceSpec", "BadgeTone", "CustomBadgeTone"] : []),
+    ...(hasBanners ? ["BannerAppearanceSpec", "BannerTone", "CustomBannerTone"] : []),
   ].sort();
 
   const lines = [
@@ -613,10 +834,65 @@ export function emitRustVariants(
       "",
     );
   }
-  lines.push(
-    `pub const BUTTON_VARIANTS: &[&CustomButtonVariant] = &[${constNames.map((n) => `&${n}`).join(", ")}];`,
-    "",
-  );
+  if (hasButtons) {
+    lines.push(
+      `pub const BUTTON_VARIANTS: &[&CustomButtonVariant] = &[${constNames.map((n) => `&${n}`).join(", ")}];`,
+      "",
+    );
+  }
+  if (hasBadges) {
+    const badgeConsts: string[] = [];
+    for (const tone of manifest.badgeTones) {
+      const name = `${upperSnake(tone.name)}_BADGE`;
+      badgeConsts.push(name);
+      if (tone.description) lines.push(`/// ${tone.description}`);
+      lines.push(
+        `pub const ${name}: CustomBadgeTone = CustomBadgeTone {`,
+        `    name: ${rustString(tone.name)},`,
+        `    base: BadgeTone::${pascal(tone.base)},`,
+        `    description: ${tone.description ? `Some(${rustString(tone.description)})` : "None"},`,
+        "    appearance: BadgeAppearanceSpec {",
+        `        background: ${rustColorRef(tone.appearance.background)},`,
+        `        foreground: ${rustColorRef(tone.appearance.foreground)},`,
+        `        border_color: ${rustColorRef(tone.appearance.borderColor)},`,
+        `        border_width: ButtonBorderWidthRef::${pascal(tone.appearance.borderWidth)},`,
+        "    },",
+        "};",
+        "",
+      );
+    }
+    lines.push(
+      `pub const BADGE_TONES: &[&CustomBadgeTone] = &[${badgeConsts.map((n) => `&${n}`).join(", ")}];`,
+      "",
+    );
+  }
+  if (hasBanners) {
+    const bannerConsts: string[] = [];
+    for (const tone of manifest.bannerTones) {
+      const name = `${upperSnake(tone.name)}_BANNER`;
+      bannerConsts.push(name);
+      if (tone.description) lines.push(`/// ${tone.description}`);
+      lines.push(
+        `pub const ${name}: CustomBannerTone = CustomBannerTone {`,
+        `    name: ${rustString(tone.name)},`,
+        `    base: BannerTone::${pascal(tone.base)},`,
+        `    description: ${tone.description ? `Some(${rustString(tone.description)})` : "None"},`,
+        "    appearance: BannerAppearanceSpec {",
+        `        background: ${rustColorRef(tone.appearance.background)},`,
+        `        foreground: ${rustColorRef(tone.appearance.foreground)},`,
+        `        accent: ${rustColorRef(tone.appearance.accent)},`,
+        `        border_color: ${rustColorRef(tone.appearance.borderColor)},`,
+        `        border_width: ButtonBorderWidthRef::${pascal(tone.appearance.borderWidth)},`,
+        "    },",
+        "};",
+        "",
+      );
+    }
+    lines.push(
+      `pub const BANNER_TONES: &[&CustomBannerTone] = &[${bannerConsts.map((n) => `&${n}`).join(", ")}];`,
+      "",
+    );
+  }
   return lines.join("\n");
 }
 
@@ -684,52 +960,120 @@ export function emitSwiftVariants(
     "import SwiftUI",
     `import ${options.uiModule}`,
     "",
-    "public extension CustomButtonVariant {",
   ];
 
   const memberNames: string[] = [];
-  for (const variant of manifest.buttonVariants) {
-    const prop = swiftIdentifier(camel(variant.name));
-    memberNames.push(`.${prop}`);
-    if (variant.description) lines.push(`    /// ${variant.description}`);
+  if (manifest.buttonVariants.length > 0) {
+    lines.push("public extension CustomButtonVariant {");
+    for (const variant of manifest.buttonVariants) {
+      const prop = swiftIdentifier(camel(variant.name));
+      memberNames.push(`.${prop}`);
+      if (variant.description) lines.push(`    /// ${variant.description}`);
+      lines.push(
+        `    static let ${prop} = CustomButtonVariant(`,
+        `        name: ${swiftString(variant.name)},`,
+        `        base: .${variant.base},`,
+        `        description: ${variant.description ? swiftString(variant.description) : "nil"},`,
+        "        appearance: ButtonAppearanceSpec(",
+        `            background: ${swiftColorRef(variant.appearance.background)},`,
+        `            foreground: ${swiftColorRef(variant.appearance.foreground)},`,
+        `            borderColor: ${swiftColorRef(variant.appearance.borderColor)},`,
+        `            borderWidth: .${variant.appearance.borderWidth},`,
+        `            shadow: .${variant.appearance.shadow},`,
+        `            radius: .${variant.appearance.radius},`,
+        `            hover: ${swiftState(variant.appearance.states.hover, "            ")},`,
+        `            pressed: ${swiftState(variant.appearance.states.pressed, "            ")},`,
+        `            selected: ${swiftSelected(variant.appearance.states.selected, "            ")},`,
+        "            disabled: ButtonDisabledStateSpec(",
+        `                background: ${swiftColorRef(variant.appearance.states.disabled.background)},`,
+        `                foreground: ${swiftColorRef(variant.appearance.states.disabled.foreground)},`,
+        `                borderColor: ${swiftColorRef(variant.appearance.states.disabled.borderColor)}`,
+        "            ),",
+        `            reserveBorderWhenSelectable: ${String(variant.appearance.reserveBorderWhenSelectable)}`,
+        "        )",
+        "    )",
+        "",
+      );
+    }
+    lines.push("}", "");
+  }
+
+  const badgeMembers: string[] = [];
+  if (manifest.badgeTones.length > 0) {
+    lines.push("public extension CustomBadgeTone {");
+    for (const tone of manifest.badgeTones) {
+      const prop = swiftIdentifier(camel(tone.name));
+      badgeMembers.push(`.${prop}`);
+      if (tone.description) lines.push(`    /// ${tone.description}`);
+      lines.push(
+        `    static let ${prop} = CustomBadgeTone(`,
+        `        name: ${swiftString(tone.name)},`,
+        `        base: .${tone.base},`,
+        `        description: ${tone.description ? swiftString(tone.description) : "nil"},`,
+        "        appearance: BadgeAppearanceSpec(",
+        `            background: ${swiftColorRef(tone.appearance.background)},`,
+        `            foreground: ${swiftColorRef(tone.appearance.foreground)},`,
+        `            borderColor: ${swiftColorRef(tone.appearance.borderColor)},`,
+        `            borderWidth: .${tone.appearance.borderWidth}`,
+        "        )",
+        "    )",
+        "",
+      );
+    }
+    lines.push("}", "");
+  }
+
+  const bannerMembers: string[] = [];
+  if (manifest.bannerTones.length > 0) {
+    lines.push("public extension CustomBannerTone {");
+    for (const tone of manifest.bannerTones) {
+      const prop = swiftIdentifier(camel(tone.name));
+      bannerMembers.push(`.${prop}`);
+      if (tone.description) lines.push(`    /// ${tone.description}`);
+      lines.push(
+        `    static let ${prop} = CustomBannerTone(`,
+        `        name: ${swiftString(tone.name)},`,
+        `        base: .${tone.base},`,
+        `        description: ${tone.description ? swiftString(tone.description) : "nil"},`,
+        "        appearance: BannerAppearanceSpec(",
+        `            background: ${swiftColorRef(tone.appearance.background)},`,
+        `            foreground: ${swiftColorRef(tone.appearance.foreground)},`,
+        `            accent: ${swiftColorRef(tone.appearance.accent)},`,
+        `            borderColor: ${swiftColorRef(tone.appearance.borderColor)},`,
+        `            borderWidth: .${tone.appearance.borderWidth}`,
+        "        )",
+        "    )",
+        "",
+      );
+    }
+    lines.push("}", "");
+  }
+
+  lines.push(`public enum ${enumName} {`);
+  if (manifest.buttonVariants.length > 0) {
     lines.push(
-      `    static let ${prop} = CustomButtonVariant(`,
-      `        name: ${swiftString(variant.name)},`,
-      `        base: .${variant.base},`,
-      `        description: ${variant.description ? swiftString(variant.description) : "nil"},`,
-      "        appearance: ButtonAppearanceSpec(",
-      `            background: ${swiftColorRef(variant.appearance.background)},`,
-      `            foreground: ${swiftColorRef(variant.appearance.foreground)},`,
-      `            borderColor: ${swiftColorRef(variant.appearance.borderColor)},`,
-      `            borderWidth: .${variant.appearance.borderWidth},`,
-      `            shadow: .${variant.appearance.shadow},`,
-      `            radius: .${variant.appearance.radius},`,
-      `            hover: ${swiftState(variant.appearance.states.hover, "            ")},`,
-      `            pressed: ${swiftState(variant.appearance.states.pressed, "            ")},`,
-      `            selected: ${swiftSelected(variant.appearance.states.selected, "            ")},`,
-      "            disabled: ButtonDisabledStateSpec(",
-      `                background: ${swiftColorRef(variant.appearance.states.disabled.background)},`,
-      `                foreground: ${swiftColorRef(variant.appearance.states.disabled.foreground)},`,
-      `                borderColor: ${swiftColorRef(variant.appearance.states.disabled.borderColor)}`,
-      "            ),",
-      `            reserveBorderWhenSelectable: ${String(variant.appearance.reserveBorderWhenSelectable)}`,
-      "        )",
-      "    )",
-      "",
+      `    public static let buttonVariants: [CustomButtonVariant] = [${memberNames.join(", ")}]`,
     );
   }
-  lines.push(
-    "}",
-    "",
-    `public enum ${enumName} {`,
-    `    public static let buttonVariants: [CustomButtonVariant] = [${memberNames.join(", ")}]`,
-    "}",
-    "",
-  );
+  if (manifest.badgeTones.length > 0) {
+    lines.push(
+      `    public static let badgeTones: [CustomBadgeTone] = [${badgeMembers.join(", ")}]`,
+    );
+  }
+  if (manifest.bannerTones.length > 0) {
+    lines.push(
+      `    public static let bannerTones: [CustomBannerTone] = [${bannerMembers.join(", ")}]`,
+    );
+  }
+  lines.push("}", "");
   return lines.join("\n");
 }
 
 // ---------------------------------------------------------------- A2UI Extended Catalog
+
+type CatalogSchemaPart = {
+  properties?: Record<string, { enum?: string[]; description?: string }>;
+};
 
 type CatalogShape = {
   $id: string;
@@ -738,13 +1082,42 @@ type CatalogShape = {
     string,
     {
       description?: string;
-      allOf?: Array<{
-        properties?: Record<string, { enum?: string[]; description?: string }>;
-      }>;
+      properties?: Record<string, { enum?: string[]; description?: string }>;
+      allOf?: CatalogSchemaPart[];
     }
   >;
   [key: string]: unknown;
 };
+
+function extendCatalogPropEnum(
+  schema:
+    | {
+        properties?: Record<string, { enum?: string[]; description?: string }>;
+        allOf?: CatalogSchemaPart[];
+      }
+    | undefined,
+  propName: string,
+  extraNames: string[],
+  extraDocs: string,
+  docsLabel: string,
+) {
+  if (!schema || extraNames.length === 0) return;
+  const targets: CatalogSchemaPart[] = [
+    ...(schema.properties ? [{ properties: schema.properties }] : []),
+    ...(schema.allOf ?? []),
+  ];
+  for (const part of targets) {
+    const prop = part.properties?.[propName];
+    if (prop?.enum) {
+      prop.enum = [...prop.enum, ...extraNames];
+      if (extraDocs) {
+        prop.description = prop.description
+          ? `${prop.description} ${docsLabel}: ${extraDocs}`
+          : `${docsLabel}: ${extraDocs}`;
+      }
+    }
+  }
+}
 
 /**
  * Produces an opt-in extended A2UI catalog document under the application's own catalog ID.
@@ -775,21 +1148,31 @@ export function emitExtendedA2uiCatalog(
     .map((variant) => `\`${variant.name}\`: ${variant.description}`)
     .join(" ");
 
-  for (const componentName of ["Button", "IconButton"] as const) {
-    const schema = clone.components[componentName];
-    if (!schema?.allOf) continue;
-    for (const part of schema.allOf) {
-      const variantProp = part.properties?.variant;
-      if (variantProp?.enum) {
-        variantProp.enum = [...variantProp.enum, ...extraNames];
-        if (extraDocs) {
-          variantProp.description = variantProp.description
-            ? `${variantProp.description} Project variants: ${extraDocs}`
-            : `Project variants: ${extraDocs}`;
-        }
-      }
+  if (extraNames.length > 0) {
+    for (const componentName of ["Button", "IconButton"] as const) {
+      extendCatalogPropEnum(
+        clone.components[componentName],
+        "variant",
+        extraNames,
+        extraDocs,
+        "Project variants",
+      );
     }
   }
+
+  const badgeNames = manifest.badgeTones.map((tone) => tone.name);
+  const badgeDocs = manifest.badgeTones
+    .filter((tone) => tone.description)
+    .map((tone) => `\`${tone.name}\`: ${tone.description}`)
+    .join(" ");
+  extendCatalogPropEnum(clone.components.Badge, "tone", badgeNames, badgeDocs, "Project tones");
+
+  const bannerNames = manifest.bannerTones.map((tone) => tone.name);
+  const bannerDocs = manifest.bannerTones
+    .filter((tone) => tone.description)
+    .map((tone) => `\`${tone.name}\`: ${tone.description}`)
+    .join(" ");
+  extendCatalogPropEnum(clone.components.Banner, "tone", bannerNames, bannerDocs, "Project tones");
 
   clone["x-xds-extension"] = {
     baseCatalogId,
@@ -797,8 +1180,9 @@ export function emitExtendedA2uiCatalog(
     contractVersion: manifest.contractVersion,
     ...(manifest.extensionId ? { extensionId: manifest.extensionId } : {}),
     variants: {
-      Button: extraNames,
-      IconButton: extraNames,
+      ...(extraNames.length > 0 ? { Button: extraNames, IconButton: extraNames } : {}),
+      ...(badgeNames.length > 0 ? { Badge: badgeNames } : {}),
+      ...(bannerNames.length > 0 ? { Banner: bannerNames } : {}),
     },
   };
 

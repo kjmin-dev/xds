@@ -12,7 +12,7 @@ public enum BadgeTone: String, Sendable, Hashable, CaseIterable {
 /// Compact status or metadata pill with optional leading dot or icon.
 public struct AcmeBadge: View {
     private let text: String
-    private let tone: BadgeTone?
+    private let tone: BadgeToneStyle?
     private let dot: Bool
     private let icon: IconName?
 
@@ -26,29 +26,42 @@ public struct AcmeBadge: View {
         icon: IconName? = nil
     ) {
         self.text = label
+        self.tone = tone.map(BadgeToneStyle.builtIn)
+        self.dot = dot
+        self.icon = icon
+    }
+
+    public init(
+        _ label: String,
+        tone: CustomBadgeTone,
+        dot: Bool = false,
+        icon: IconName? = nil
+    ) {
+        self.text = label
+        self.tone = .custom(tone)
+        self.dot = dot
+        self.icon = icon
+    }
+
+    public init(
+        _ label: String,
+        tone: BadgeToneStyle,
+        dot: Bool = false,
+        icon: IconName? = nil
+    ) {
+        self.text = label
         self.tone = tone
         self.dot = dot
         self.icon = icon
     }
 
-    private var resolvedTone: BadgeTone {
-        tone ?? defaults.badge.tone ?? .neutral
-    }
-
-    private var palette: (background: Color, foreground: Color) {
-        let c = theme.colors
-        switch resolvedTone {
-        case .neutral: return (c.badgeNeutralBackground, c.badgeNeutralText)
-        case .accent: return (c.badgeAccentBackground, c.badgeAccentText)
-        case .success: return (c.badgeSuccessBackground, c.badgeSuccessText)
-        case .warning: return (c.badgeWarningBackground, c.badgeWarningText)
-        case .danger: return (c.badgeDangerBackground, c.badgeDangerText)
-        case .overlay: return (c.badgeOverlayBackground, c.badgeOverlayText)
-        }
+    private var resolvedTone: BadgeToneStyle {
+        tone ?? defaults.badge.resolvedTone ?? .builtIn(.neutral)
     }
 
     public var body: some View {
-        let look = palette
+        let look = resolveBadgeAppearance(resolvedTone, theme: theme)
+        let shape = RoundedRectangle(cornerRadius: theme.radius.sm, style: .continuous)
         HStack(spacing: theme.space.s1) {
             if dot {
                 Circle()
@@ -62,10 +75,12 @@ public struct AcmeBadge: View {
         }
         .padding(.horizontal, theme.space.s2)
         .frame(minHeight: theme.sizes.badge)
-        .background(
-            RoundedRectangle(cornerRadius: theme.radius.sm, style: .continuous)
-                .fill(look.background)
-        )
+        .background(shape.fill(look.background))
+        .overlay {
+            if let borderColor = look.borderColor, look.borderWidth > 0 {
+                shape.strokeBorder(borderColor, lineWidth: look.borderWidth)
+            }
+        }
         .accessibilityElement(children: .combine)
     }
 }

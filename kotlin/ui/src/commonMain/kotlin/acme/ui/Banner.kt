@@ -1,11 +1,13 @@
 package acme.ui
 
 import acme.tokens.IconName
+import acme.tokens.LocalTheme
 import acme.tokens.Radius
 import acme.tokens.Space
 import acme.tokens.Typography
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,7 +32,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 
-enum class BannerTone { Info, Success, Warning, Danger }
+enum class BannerTone : BannerToneStyle { Info, Success, Warning, Danger }
 
 /** What a [Banner] offers to do about its message: the button's label and what it does. */
 class BannerAction(val label: String, val onClick: () -> Unit)
@@ -48,37 +50,47 @@ class BannerAction(val label: String, val onClick: () -> Unit)
 fun Banner(
     message: String,
     modifier: Modifier = Modifier,
-    tone: BannerTone = LocalComponentDefaults.current.banner.tone ?: BannerTone.Info,
+    tone: BannerToneStyle = LocalComponentDefaults.current.banner.tone ?: BannerTone.Info,
     title: String? = null,
     action: BannerAction? = null,
     onDismiss: (() -> Unit)? = null,
     dismissLabel: String = LocalLabels.current.dismiss,
 ) {
-    val colors = LocalColors.current
-    val (background, accent) = when (tone) {
-        BannerTone.Info -> colors.bannerInfoBackground to colors.bannerInfoAccent
-        BannerTone.Success -> colors.bannerSuccessBackground to colors.bannerSuccessAccent
-        BannerTone.Warning -> colors.bannerWarningBackground to colors.bannerWarningAccent
-        BannerTone.Danger -> colors.bannerDangerBackground to colors.bannerDangerAccent
-    }
-    val urgent = tone == BannerTone.Danger || tone == BannerTone.Warning
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .semantics(mergeDescendants = true) {
-                liveRegion = if (urgent) LiveRegionMode.Assertive else LiveRegionMode.Polite
+    val appearance = resolveBannerAppearance(
+        tone = tone,
+        theme = LocalTheme.current,
+        colors = LocalColors.current,
+        mode = LocalMode.current,
+        contrast = LocalContrast.current,
+    )
+    val urgent = appearance.base == BannerTone.Danger || appearance.base == BannerTone.Warning
+    val shape = RoundedCornerShape(Radius.md)
+    val rowModifier = modifier
+        .fillMaxWidth()
+        .semantics(mergeDescendants = true) {
+            liveRegion = if (urgent) LiveRegionMode.Assertive else LiveRegionMode.Polite
+        }
+        .background(appearance.background, shape)
+        .let {
+            val borderColor = appearance.borderColor
+            if (borderColor != null && appearance.borderWidth > 0.dp) {
+                it.border(appearance.borderWidth, borderColor, shape)
+            } else {
+                it
             }
-            .background(background, RoundedCornerShape(Radius.md))
-            .padding(Space.s3),
+        }
+        .padding(Space.s3)
+    Row(
+        modifier = rowModifier,
         horizontalArrangement = Arrangement.spacedBy(Space.s3),
     ) {
         Canvas(Modifier.size(LocalSizes.current.iconMd)) {
-            drawCircle(accent)
-            mark(tone, background)
+            drawCircle(appearance.accent)
+            mark(appearance.base, appearance.background)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.s0_5)) {
-            if (title != null) BasicText(title, style = Typography.label.resolved(colors.bannerText))
-            BasicText(message, style = Typography.detail.resolved(colors.bannerText))
+            if (title != null) BasicText(title, style = Typography.label.resolved(appearance.foreground))
+            BasicText(message, style = Typography.detail.resolved(appearance.foreground))
             if (action != null) {
                 Button(
                     label = action.label,

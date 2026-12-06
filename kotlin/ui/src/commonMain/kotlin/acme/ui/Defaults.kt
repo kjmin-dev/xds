@@ -21,11 +21,11 @@ class AvatarStackDefaults(val size: AvatarSize? = null)
 
 /** The defaults of a [Badge]. */
 @Immutable
-class BadgeDefaults(val tone: BadgeTone? = null)
+class BadgeDefaults(val tone: BadgeToneStyle? = null)
 
 /** The defaults of a [Banner]. */
 @Immutable
-class BannerDefaults(val tone: BannerTone? = null)
+class BannerDefaults(val tone: BannerToneStyle? = null)
 
 /** The defaults of a [Button]. */
 @Immutable

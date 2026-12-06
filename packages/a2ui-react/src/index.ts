@@ -13,7 +13,17 @@
 // agent prompted with a document reaches the same components here. See docs/a2ui-react.md.
 
 import { Catalog, type CatalogApi } from "@a2ui/web_core";
-import { type ButtonVariantStyle, type CustomButtonVariant, isCustomButtonVariant } from "@acme/ui";
+import {
+  type BadgeToneStyle,
+  type BannerToneStyle,
+  type ButtonVariantStyle,
+  type CustomBadgeTone,
+  type CustomBannerTone,
+  type CustomButtonVariant,
+  isCustomBadgeTone,
+  isCustomBannerTone,
+  isCustomButtonVariant,
+} from "@acme/ui";
 import {
   CORE_CATALOG,
   type CatalogDocument,
@@ -64,6 +74,15 @@ export type { CatalogDocument, ResolvedProps } from "./generated/catalogs.ts";
 
 const BUILT_IN_A2UI_PREFIX = "https://xds.studiocyf.app/a2ui/";
 const BUILT_IN_BUTTON_VARIANTS = new Set(["primary", "secondary", "ghost", "danger"]);
+const BUILT_IN_BADGE_TONES = new Set([
+  "neutral",
+  "accent",
+  "success",
+  "warning",
+  "danger",
+  "overlay",
+]);
+const BUILT_IN_BANNER_TONES = new Set(["info", "success", "warning", "danger"]);
 
 export type ExtendXdsCatalogOptions = {
   /** Application-owned URI for the extended catalog. Must not reuse the built-in xds URI prefix. */
@@ -71,7 +90,11 @@ export type ExtendXdsCatalogOptions = {
   /** Optional project extension identifier recorded in catalog metadata. */
   extensionId?: string;
   /** Project-defined Button/IconButton variants to expose to A2UI agents. */
-  variants: readonly CustomButtonVariant[];
+  variants?: readonly CustomButtonVariant[];
+  /** Project-defined Badge tones to expose to A2UI agents. */
+  badgeTones?: readonly CustomBadgeTone[];
+  /** Project-defined Banner tones to expose to A2UI agents. */
+  bannerTones?: readonly CustomBannerTone[];
 };
 
 export type ExtendedXdsCatalog = {
@@ -80,13 +103,42 @@ export type ExtendedXdsCatalog = {
   readonly catalogId: string;
 };
 
+type SchemaPart = {
+  properties?: Record<string, { enum?: string[]; description?: string }>;
+};
+
+function appendEnumValues(
+  schema: { properties?: SchemaPart["properties"]; allOf?: SchemaPart[] } | undefined,
+  propName: string,
+  extraNames: string[],
+  extraDocs: string,
+  docsLabel: string,
+) {
+  if (!schema || extraNames.length === 0) return;
+  const parts: SchemaPart[] = [
+    ...(schema.properties ? [{ properties: schema.properties }] : []),
+    ...(schema.allOf ?? []),
+  ];
+  for (const part of parts) {
+    const prop = part.properties?.[propName];
+    if (prop?.enum) {
+      prop.enum = [...prop.enum, ...extraNames];
+      if (extraDocs) {
+        prop.description = prop.description
+          ? `${prop.description} ${docsLabel}: ${extraDocs}`
+          : `${docsLabel}: ${extraDocs}`;
+      }
+    }
+  }
+}
+
 /**
  * Builds an opt-in extended A2UI catalog under an application-owned `catalogId`, exposing
- * registered project Button/IconButton variants to A2UI schema validation and React rendering
- * without mutating `xdsCatalog` or `XDS_CATALOG_ID`.
+ * registered project Button/IconButton variants, Badge tones, and Banner tones to A2UI schema
+ * validation and React rendering without mutating `xdsCatalog` or `XDS_CATALOG_ID`.
  */
 export function extendXdsCatalog(options: ExtendXdsCatalogOptions): ExtendedXdsCatalog {
-  const { catalogId, extensionId, variants } = options;
+  const { catalogId, extensionId, variants = [], badgeTones = [], bannerTones = [] } = options;
   if (!catalogId || !/^https?:\/\/\S+$/.test(catalogId)) {
     throw new Error("extendXdsCatalog requires a valid http(s) catalogId URI");
   }
@@ -110,10 +162,48 @@ export function extendXdsCatalog(options: ExtendXdsCatalogOptions): ExtendedXdsC
     byName.set(variant.name, variant);
   }
 
+  const badgesByName = new Map<string, CustomBadgeTone>();
+  for (const tone of badgeTones) {
+    if (!isCustomBadgeTone(tone)) {
+      throw new Error("extendXdsCatalog received an invalid CustomBadgeTone descriptor");
+    }
+    if (BUILT_IN_BADGE_TONES.has(tone.name)) {
+      throw new Error(`custom Badge tone "${tone.name}" collides with a built-in Badge tone`);
+    }
+    if (badgesByName.has(tone.name)) {
+      throw new Error(`duplicate custom Badge tone "${tone.name}" in extendXdsCatalog`);
+    }
+    badgesByName.set(tone.name, tone);
+  }
+
+  const bannersByName = new Map<string, CustomBannerTone>();
+  for (const tone of bannerTones) {
+    if (!isCustomBannerTone(tone)) {
+      throw new Error("extendXdsCatalog received an invalid CustomBannerTone descriptor");
+    }
+    if (BUILT_IN_BANNER_TONES.has(tone.name)) {
+      throw new Error(`custom Banner tone "${tone.name}" collides with a built-in Banner tone`);
+    }
+    if (bannersByName.has(tone.name)) {
+      throw new Error(`duplicate custom Banner tone "${tone.name}" in extendXdsCatalog`);
+    }
+    bannersByName.set(tone.name, tone);
+  }
+
   const extraNames = [...byName.keys()];
   const extraDocs = [...byName.values()]
     .filter((variant) => variant.description)
     .map((variant) => `\`${variant.name}\`: ${variant.description}`)
+    .join(" ");
+  const badgeNames = [...badgesByName.keys()];
+  const badgeDocs = [...badgesByName.values()]
+    .filter((tone) => tone.description)
+    .map((tone) => `\`${tone.name}\`: ${tone.description}`)
+    .join(" ");
+  const bannerNames = [...bannersByName.keys()];
+  const bannerDocs = [...bannersByName.values()]
+    .filter((tone) => tone.description)
+    .map((tone) => `\`${tone.name}\`: ${tone.description}`)
     .join(" ");
 
   const cloned = structuredClone(CORE_CATALOG) as unknown as {
@@ -122,9 +212,8 @@ export function extendXdsCatalog(options: ExtendXdsCatalogOptions): ExtendedXdsC
     components: Record<
       string,
       {
-        allOf?: Array<{
-          properties?: Record<string, { enum?: string[]; description?: string }>;
-        }>;
+        properties?: SchemaPart["properties"];
+        allOf?: SchemaPart[];
       }
     >;
     "x-xds-extension"?: unknown;
@@ -132,26 +221,23 @@ export function extendXdsCatalog(options: ExtendXdsCatalogOptions): ExtendedXdsC
   cloned.$id = catalogId;
   cloned.catalogId = catalogId;
   for (const componentName of ["Button", "IconButton"] as const) {
-    const schema = cloned.components[componentName];
-    if (!schema?.allOf) continue;
-    for (const part of schema.allOf) {
-      const prop = part.properties?.variant;
-      if (prop?.enum) {
-        prop.enum = [...prop.enum, ...extraNames];
-        if (extraDocs) {
-          prop.description = prop.description
-            ? `${prop.description} Project variants: ${extraDocs}`
-            : `Project variants: ${extraDocs}`;
-        }
-      }
-    }
+    appendEnumValues(
+      cloned.components[componentName],
+      "variant",
+      extraNames,
+      extraDocs,
+      "Project variants",
+    );
   }
+  appendEnumValues(cloned.components.Badge, "tone", badgeNames, badgeDocs, "Project tones");
+  appendEnumValues(cloned.components.Banner, "tone", bannerNames, bannerDocs, "Project tones");
   cloned["x-xds-extension"] = {
     baseCatalogId: CORE_CATALOG.catalogId,
     ...(extensionId ? { extensionId } : {}),
     variants: {
-      Button: extraNames,
-      IconButton: extraNames,
+      ...(extraNames.length > 0 ? { Button: extraNames, IconButton: extraNames } : {}),
+      ...(badgeNames.length > 0 ? { Badge: badgeNames } : {}),
+      ...(bannerNames.length > 0 ? { Banner: bannerNames } : {}),
     },
   };
 
@@ -159,10 +245,18 @@ export function extendXdsCatalog(options: ExtendXdsCatalogOptions): ExtendedXdsC
     if (name === undefined) return undefined;
     return byName.get(name) ?? (name as ButtonVariantStyle);
   };
+  const resolveBadge = (name: string | undefined): BadgeToneStyle | undefined => {
+    if (name === undefined) return undefined;
+    return badgesByName.get(name) ?? (name as BadgeToneStyle);
+  };
+  const resolveBanner = (name: string | undefined): BannerToneStyle | undefined => {
+    if (name === undefined) return undefined;
+    return bannersByName.get(name) ?? (name as BannerToneStyle);
+  };
 
   const document = cloned as unknown as CatalogDocument;
   return {
-    catalog: catalog(document, createCoreViews(resolveVariant)),
+    catalog: catalog(document, createCoreViews(resolveVariant, resolveBadge, resolveBanner)),
     document,
     catalogId,
   };

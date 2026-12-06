@@ -15,7 +15,9 @@ import {
   Avatar,
   AvatarStack,
   Badge,
+  type BadgeToneStyle,
   Banner,
+  type BannerToneStyle,
   Button,
   type ButtonVariantStyle,
   Card,
@@ -174,9 +176,34 @@ const toggle =
 export function createCoreViews(
   resolveButtonVariant: (name: string | undefined) => ButtonVariantStyle | undefined = (name) =>
     name as ButtonVariantStyle | undefined,
+  resolveBadgeTone: (name: string | undefined) => BadgeToneStyle | undefined = (name) =>
+    name as BadgeToneStyle | undefined,
+  resolveBannerTone: (name: string | undefined) => BannerToneStyle | undefined = (name) =>
+    name as BannerToneStyle | undefined,
 ): Views<CoreComponent> {
   return {
     ...CORE_VIEWS,
+    Badge: ({ props }) => (
+      <Badge tone={resolveBadgeTone(props.tone)} dot={props.dot} icon={props.icon}>
+        {props.label}
+      </Badge>
+    ),
+    Banner: ({ props }) => (
+      <Banner
+        tone={resolveBannerTone(props.tone)}
+        title={props.title}
+        action={
+          props.action && {
+            label: props.action.label ?? "",
+            onPress: () => void props.action?.onPress?.(),
+          }
+        }
+        onDismiss={props.onDismiss ? () => void props.onDismiss?.() : undefined}
+        dismissLabel={props.dismissLabel}
+      >
+        {props.message}
+      </Banner>
+    ),
     Button: ({ props }) => (
       <Button
         variant={resolveButtonVariant(props.variant)}

@@ -9,10 +9,14 @@ use gpui_kit::{App, Global};
 
 use crate::AvatarSize;
 use crate::BadgeTone;
+use crate::BadgeToneStyle;
 use crate::BannerTone;
+use crate::BannerToneStyle;
 use crate::ButtonVariant;
 use crate::ButtonVariantStyle;
 use crate::ControlSize;
+use crate::CustomBadgeTone;
+use crate::CustomBannerTone;
 use crate::CustomButtonVariant;
 use crate::IconSize;
 use crate::MediaCardLayout;
@@ -40,12 +44,54 @@ pub struct AvatarStackDefaults {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct BadgeDefaults {
     pub tone: Option<BadgeTone>,
+    pub custom_tone: Option<&'static CustomBadgeTone>,
+}
+
+impl BadgeDefaults {
+    /// Creates badge defaults with a project-defined [`CustomBadgeTone`].
+    pub const fn custom(tone: &'static CustomBadgeTone) -> Self {
+        Self {
+            tone: None,
+            custom_tone: Some(tone),
+        }
+    }
+
+    pub(crate) const fn resolved_tone(self) -> Option<BadgeToneStyle> {
+        if let Some(custom) = self.custom_tone {
+            Some(BadgeToneStyle::Custom(custom))
+        } else if let Some(built_in) = self.tone {
+            Some(BadgeToneStyle::BuiltIn(built_in))
+        } else {
+            None
+        }
+    }
 }
 
 /// The defaults of a [`Banner`](crate::Banner).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct BannerDefaults {
     pub tone: Option<BannerTone>,
+    pub custom_tone: Option<&'static CustomBannerTone>,
+}
+
+impl BannerDefaults {
+    /// Creates banner defaults with a project-defined [`CustomBannerTone`].
+    pub const fn custom(tone: &'static CustomBannerTone) -> Self {
+        Self {
+            tone: None,
+            custom_tone: Some(tone),
+        }
+    }
+
+    pub(crate) const fn resolved_tone(self) -> Option<BannerToneStyle> {
+        if let Some(custom) = self.custom_tone {
+            Some(BannerToneStyle::Custom(custom))
+        } else if let Some(built_in) = self.tone {
+            Some(BannerToneStyle::BuiltIn(built_in))
+        } else {
+            None
+        }
+    }
 }
 
 /// The defaults of a [`button`](crate::button).
@@ -236,8 +282,16 @@ mod tests {
         let Defaults {
             avatar: AvatarDefaults { size: _ },
             avatar_stack: AvatarStackDefaults { size: _ },
-            badge: BadgeDefaults { tone: _ },
-            banner: BannerDefaults { tone: _ },
+            badge:
+                BadgeDefaults {
+                    tone: _,
+                    custom_tone: _,
+                },
+            banner:
+                BannerDefaults {
+                    tone: _,
+                    custom_tone: _,
+                },
             button:
                 ButtonDefaults {
                     variant: _,

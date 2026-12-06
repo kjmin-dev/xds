@@ -11,8 +11,30 @@
 export { Accordion, type AccordionItem, type AccordionProps } from "./Accordion.tsx";
 export { Avatar, type AvatarProps, type AvatarSize } from "./Avatar.tsx";
 export { AvatarStack, type AvatarStackProps } from "./AvatarStack.tsx";
-export { Badge, type BadgeProps, type BadgeTone } from "./Badge.tsx";
-export { Banner, type BannerProps, type BannerTone } from "./Banner.tsx";
+export {
+  Badge,
+  type BadgeAppearanceSpec,
+  type BadgeBorderWidthRef,
+  type BadgeColorRef,
+  type BadgeProps,
+  type BadgeTone,
+  type BadgeToneStyle,
+  type CustomBadgeTone,
+  defineBadgeTone,
+  isCustomBadgeTone,
+} from "./Badge.tsx";
+export {
+  Banner,
+  type BannerAppearanceSpec,
+  type BannerBorderWidthRef,
+  type BannerColorRef,
+  type BannerProps,
+  type BannerTone,
+  type BannerToneStyle,
+  type CustomBannerTone,
+  defineBannerTone,
+  isCustomBannerTone,
+} from "./Banner.tsx";
 export { Breadcrumb, type BreadcrumbItem, type BreadcrumbProps } from "./Breadcrumb.tsx";
 export {
   Button,

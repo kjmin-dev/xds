@@ -110,4 +110,37 @@ class ButtonVariantsTest {
         val overrideToBuiltIn = outer.with(ComponentDefaults(button = ButtonDefaults(variant = ButtonVariant.Primary)))
         assertEquals(ButtonVariant.Primary, overrideToBuiltIn.button.variant)
     }
+
+    @Test
+    fun customBadgeAndBannerTonesResolveAcrossModesAndDefaults() {
+        val beta = CustomBadgeTone(
+            name = "beta",
+            base = BadgeTone.Accent,
+            appearance = BadgeAppearanceSpec(
+                background = ButtonColorRef.Custom("beta.background", Color(0xFFEEF2FF), Color(0xFF312E81), Color(0xFFE0E7FF), Color(0xFF1E1B4B)),
+                foreground = ButtonColorRef.Custom("beta.text", Color(0xFF3730A3), Color(0xFFE0E7FF), Color(0xFF312E81), Color(0xFFEEF2FF)),
+            ),
+        )
+        val announcement = CustomBannerTone(
+            name = "announcement",
+            base = BannerTone.Warning,
+            appearance = BannerAppearanceSpec(
+                background = ButtonColorRef.Custom("announce.background", Color(0xFFEFF6FF), Color(0xFF172554), Color(0xFFDBEAFE), Color(0xFF0F172A)),
+                foreground = ButtonColorRef.Custom("announce.text", Color(0xFF1E3A8A), Color(0xFFDBEAFE), Color(0xFF1E3A8A), Color(0xFFEFF6FF)),
+                accent = ButtonColorRef.Custom("announce.accent", Color(0xFF1D4ED8), Color(0xFF93C5FD), Color(0xFF1E40AF), Color(0xFFBFDBFE)),
+            ),
+        )
+        val badgeLight = resolveBadgeAppearance(beta, DefaultTheme, DefaultTheme.light, Mode.Light, Contrast.Standard)
+        assertEquals(Color(0xFFEEF2FF), badgeLight.background)
+        assertEquals(Color(0xFF3730A3), badgeLight.foreground)
+
+        val bannerDark = resolveBannerAppearance(announcement, DefaultTheme, DefaultTheme.dark, Mode.Dark, Contrast.Standard)
+        assertEquals(BannerTone.Warning, bannerDark.base)
+        assertEquals(Color(0xFF172554), bannerDark.background)
+        assertEquals(Color(0xFF93C5FD), bannerDark.accent)
+
+        val defaults = ComponentDefaults(badge = BadgeDefaults(tone = beta), banner = BannerDefaults(tone = announcement))
+        assertEquals(beta, defaults.badge.tone)
+        assertEquals(announcement, defaults.banner.tone)
+    }
 }

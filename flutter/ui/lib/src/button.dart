@@ -340,6 +340,16 @@ class _ResolvedAppearance {
   final Color? disabledBorderColor;
 }
 
+/// Resolves a [ButtonColorRef] against [theme] (shared by custom Button, Badge, and Banner specs).
+Color? resolveVariantColor(ButtonColorRef ref, AcmeThemeData theme) =>
+    _resolveColor(ref, theme);
+
+/// Resolves a [ButtonBorderWidthRef] against [theme].
+double resolveVariantBorderWidth(
+  ButtonBorderWidthRef ref,
+  AcmeThemeData theme,
+) => _resolveBorderWidth(ref, theme);
+
 Color? _resolveColor(ButtonColorRef ref, AcmeThemeData theme) => switch (ref) {
   _NoneButtonColorRef() => null,
   _TransparentButtonColorRef() => const Color(0x00000000),

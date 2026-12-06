@@ -1,6 +1,6 @@
 import { A2uiSurface } from "@a2ui/react";
 import { MessageProcessor } from "@a2ui/web_core";
-import { defineButtonVariant } from "@acme/ui";
+import { defineBadgeTone, defineBannerTone, defineButtonVariant } from "@acme/ui";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, test } from "vitest";
@@ -49,6 +49,31 @@ const PROMOTION = defineButtonVariant({
       },
     },
     reserveBorderWhenSelectable: false,
+  },
+});
+
+const BETA_BADGE = defineBadgeTone({
+  name: "beta",
+  base: "accent",
+  description: "Preview feature badge.",
+  appearance: {
+    background: { custom: "beta-background", light: "#eef2ff", dark: "#312e81" },
+    foreground: { custom: "beta-text", light: "#3730a3", dark: "#e0e7ff" },
+    borderColor: "none",
+    borderWidth: "none",
+  },
+});
+
+const ANNOUNCEMENT_BANNER = defineBannerTone({
+  name: "announcement",
+  base: "info",
+  description: "Release announcement banner.",
+  appearance: {
+    background: { custom: "announce-background", light: "#eff6ff", dark: "#172554" },
+    foreground: { custom: "announce-text", light: "#1e3a8a", dark: "#dbeafe" },
+    accent: { custom: "announce-accent", light: "#1d4ed8", dark: "#93c5fd" },
+    borderColor: "none",
+    borderWidth: "none",
   },
 });
 
@@ -143,5 +168,47 @@ describe("extendXdsCatalog", () => {
         },
       ]),
     ).toThrow();
+  });
+
+  test("renders registered custom Badge and Banner tones under the extended catalog", () => {
+    const extended = extendXdsCatalog({
+      catalogId: "https://shop.example.com/a2ui/v1/tones-catalog.json",
+      extensionId: "shop",
+      badgeTones: [BETA_BADGE],
+      bannerTones: [ANNOUNCEMENT_BANNER],
+    });
+    const processor = new MessageProcessor([extended.catalog]);
+    processor.processMessages([
+      {
+        version: "1.0",
+        createSurface: {
+          surfaceId: "tones",
+          catalogId: extended.catalogId,
+        },
+      },
+      {
+        version: "1.0",
+        updateComponents: {
+          surfaceId: "tones",
+          components: [
+            {
+              id: "root",
+              component: "Banner",
+              message: "Version 1.4 is live",
+              tone: "announcement",
+            },
+          ],
+        },
+      },
+    ]);
+    const surface = processor.model.getSurface("tones");
+    if (!surface) throw new Error("expected tones surface");
+    const container = document.body.appendChild(document.createElement("main"));
+    root = createRoot(container);
+    flushSync(() => root?.render(<A2uiSurface surface={surface} />));
+    const banner = page.getByText("Version 1.4 is live").element().closest(".acme-banner");
+    if (!banner) throw new Error("expected extended banner");
+    expect(banner.getAttribute("data-tone")).toBe("announcement");
+    expect(banner.getAttribute("data-base-tone")).toBe("info");
   });
 });

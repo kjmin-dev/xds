@@ -35,6 +35,51 @@
       "color.promo.text": {
         "$type": "color",
         "$value": "{color.text.on-accent}"
+      },
+      "color.beta.background": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.933, 0.949, 1],
+          "alpha": 1,
+          "hex": "#eef2ff"
+        }
+      },
+      "color.beta.text": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.216, 0.188, 0.639],
+          "alpha": 1,
+          "hex": "#3730a3"
+        }
+      },
+      "color.announce.background": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.937, 0.965, 1],
+          "alpha": 1,
+          "hex": "#eff6ff"
+        }
+      },
+      "color.announce.text": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.118, 0.227, 0.541],
+          "alpha": 1,
+          "hex": "#1e3a8a"
+        }
+      },
+      "color.announce.accent": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.114, 0.306, 0.847],
+          "alpha": 1,
+          "hex": "#1d4ed8"
+        }
       }
     },
     "dark": {
@@ -73,6 +118,51 @@
           "components": [0.094, 0.094, 0.11],
           "alpha": 1,
           "hex": "#18181c"
+        }
+      },
+      "color.beta.background": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.192, 0.18, 0.506],
+          "alpha": 1,
+          "hex": "#312e81"
+        }
+      },
+      "color.beta.text": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.878, 0.906, 1],
+          "alpha": 1,
+          "hex": "#e0e7ff"
+        }
+      },
+      "color.announce.background": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.09, 0.145, 0.329],
+          "alpha": 1,
+          "hex": "#172554"
+        }
+      },
+      "color.announce.text": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.859, 0.918, 0.996],
+          "alpha": 1,
+          "hex": "#dbeafe"
+        }
+      },
+      "color.announce.accent": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.576, 0.773, 0.992],
+          "alpha": 1,
+          "hex": "#93c5fd"
         }
       }
     },
@@ -131,6 +221,31 @@
               "hover": { "background": "{color.status.danger-subtle}" },
               "pressed": { "background": "{color.status.danger-subtle}" }
             }
+          }
+        }
+      }
+    },
+    "Badge": {
+      "tones": {
+        "beta": {
+          "description": "Feature preview badge tone.",
+          "extends": "accent",
+          "appearance": {
+            "background": "{color.beta.background}",
+            "foreground": "{color.beta.text}"
+          }
+        }
+      }
+    },
+    "Banner": {
+      "tones": {
+        "announcement": {
+          "description": "Release announcement banner tone.",
+          "extends": "info",
+          "appearance": {
+            "background": "{color.announce.background}",
+            "foreground": "{color.announce.text}",
+            "accent": "{color.announce.accent}"
           }
         }
       }

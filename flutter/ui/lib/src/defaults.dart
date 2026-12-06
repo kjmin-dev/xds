@@ -5,7 +5,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'avatars.dart' show AvatarSize;
-import 'badges.dart' show BadgeTone, BannerTone;
+import 'badges.dart' show BadgeToneStyle, BannerToneStyle;
 import 'button.dart' show ButtonVariantStyle, ControlSize;
 import 'cards.dart' show MediaLayout, ThumbnailRatio;
 import 'icon.dart' show IconSize;
@@ -32,14 +32,14 @@ final class AvatarStackDefaults {
 @immutable
 final class BadgeDefaults {
   const BadgeDefaults({this.tone});
-  final BadgeTone? tone;
+  final BadgeToneStyle? tone;
 }
 
 /// The defaults of a `Banner`.
 @immutable
 final class BannerDefaults {
   const BannerDefaults({this.tone});
-  final BannerTone? tone;
+  final BannerToneStyle? tone;
 }
 
 /// The defaults of a `Button`.

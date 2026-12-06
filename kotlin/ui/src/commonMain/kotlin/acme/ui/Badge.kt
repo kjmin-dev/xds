@@ -1,10 +1,12 @@
 package acme.ui
 
 import acme.tokens.IconName
+import acme.tokens.LocalTheme
 import acme.tokens.Space
 import acme.tokens.Radius
 import acme.tokens.Typography
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -17,8 +19,9 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 
-enum class BadgeTone {
+enum class BadgeTone : BadgeToneStyle {
     Neutral,
     Accent,
     Success,
@@ -39,29 +42,37 @@ enum class BadgeTone {
 fun Badge(
     label: String,
     modifier: Modifier = Modifier,
-    tone: BadgeTone = LocalComponentDefaults.current.badge.tone ?: BadgeTone.Neutral,
+    tone: BadgeToneStyle = LocalComponentDefaults.current.badge.tone ?: BadgeTone.Neutral,
     dot: Boolean = false,
     icon: IconName? = null,
 ) {
-    val colors = LocalColors.current
-    val (background, text) = when (tone) {
-        BadgeTone.Neutral -> colors.badgeNeutralBackground to colors.badgeNeutralText
-        BadgeTone.Accent -> colors.badgeAccentBackground to colors.badgeAccentText
-        BadgeTone.Success -> colors.badgeSuccessBackground to colors.badgeSuccessText
-        BadgeTone.Warning -> colors.badgeWarningBackground to colors.badgeWarningText
-        BadgeTone.Danger -> colors.badgeDangerBackground to colors.badgeDangerText
-        BadgeTone.Overlay -> colors.badgeOverlayBackground to colors.badgeOverlayText
-    }
+    val appearance = resolveBadgeAppearance(
+        tone = tone,
+        theme = LocalTheme.current,
+        colors = LocalColors.current,
+        mode = LocalMode.current,
+        contrast = LocalContrast.current,
+    )
+    val shape = RoundedCornerShape(Radius.full)
+    val baseModifier = modifier
+        .defaultMinSize(minHeight = LocalSizes.current.badge)
+        .background(appearance.background, shape)
+        .let {
+            val borderColor = appearance.borderColor
+            if (borderColor != null && appearance.borderWidth > 0.dp) {
+                it.border(appearance.borderWidth, borderColor, shape)
+            } else {
+                it
+            }
+        }
+        .padding(horizontal = Space.s2_5)
     Row(
-        modifier = modifier
-            .defaultMinSize(minHeight = LocalSizes.current.badge)
-            .background(background, RoundedCornerShape(Radius.full))
-            .padding(horizontal = Space.s2_5),
+        modifier = baseModifier,
         horizontalArrangement = Arrangement.spacedBy(Space.s1_5),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (dot) Box(Modifier.size(Space.s1_5).background(text, CircleShape))
-        if (icon != null) Icon(icon, size = IconSize.Xs, color = text)
-        BasicText(label, style = Typography.footnote.resolved(text), maxLines = 1)
+        if (dot) Box(Modifier.size(Space.s1_5).background(appearance.foreground, CircleShape))
+        if (icon != null) Icon(icon, size = IconSize.Xs, color = appearance.foreground)
+        BasicText(label, style = Typography.footnote.resolved(appearance.foreground), maxLines = 1)
     }
 }

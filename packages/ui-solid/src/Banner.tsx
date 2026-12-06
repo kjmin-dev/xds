@@ -4,7 +4,10 @@ import {
   bannerClass,
   bannerIconClass,
   bannerIconPath,
+  bannerIconStyle,
   bannerRole,
+  bannerStyle,
+  bannerToneAttributes,
   classes,
   rootPart,
 } from "@acme/ui-core";
@@ -15,7 +18,16 @@ import { IconButton } from "./IconButton.tsx";
 import { useLabels } from "./Labels.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
 
-export type { BannerTone } from "@acme/ui-core";
+export {
+  type BannerAppearanceSpec,
+  type BannerBorderWidthRef,
+  type BannerColorRef,
+  type BannerTone,
+  type BannerToneStyle,
+  type CustomBannerTone,
+  defineBannerTone,
+  isCustomBannerTone,
+} from "@acme/ui-core";
 
 export type BannerProps = BannerBaseProps &
   RootProps & {
@@ -31,6 +43,21 @@ export type BannerProps = BannerBaseProps &
 
 const ROOT = rootPart("Banner");
 
+function mergeStyle(
+  tone: BannerBaseProps["tone"],
+  appStyle: RootProps["style"],
+): RootProps["style"] {
+  const vars = bannerStyle(tone);
+  if (!vars) return appStyle;
+  if (typeof appStyle === "string") {
+    const own = Object.entries(vars)
+      .map(([k, v]) => `${k.replaceAll(/([A-Z])/g, "-$1").toLowerCase()}:${v}`)
+      .join(";");
+    return `${own};${appStyle}`;
+  }
+  return { ...(vars as Exclude<RootProps["style"], string | undefined>), ...appStyle };
+}
+
 /**
  * A message about the whole view or a section of it. Each tone has its own icon shape, so the
  * tone does not depend on color. Problems (`warning`, `danger`) interrupt a screen reader;
@@ -42,12 +69,18 @@ export function Banner(props: BannerProps) {
   const tone = () => props.tone ?? defaults().tone;
   return (
     <div
+      {...bannerToneAttributes(tone())}
       {...rootAttributes(props)}
       role={bannerRole(tone())}
       class={classes(ROOT, bannerClass(tone()), props.class)}
-      style={props.style}
+      style={mergeStyle(tone(), props.style)}
     >
-      <svg viewBox="0 0 24 24" aria-hidden="true" class={bannerIconClass(tone())}>
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        class={bannerIconClass(tone())}
+        style={bannerIconStyle(tone()) as Exclude<RootProps["style"], string | undefined>}
+      >
         <path fill="currentColor" d={bannerIconPath(tone())} />
       </svg>
       <div class={BANNER_PARTS.body}>

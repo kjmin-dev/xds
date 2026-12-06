@@ -488,3 +488,150 @@ test("emits all 8 target formats cleanly and protects built-in A2UI catalog IDs"
     "ghost-danger",
   ]);
 });
+
+test("validates, contrast-checks, and emits custom Badge and Banner tones across all 8 formats", async () => {
+  const color = (hex: string) => {
+    const r = Number.parseInt(hex.slice(1, 3), 16) / 255;
+    const g = Number.parseInt(hex.slice(3, 5), 16) / 255;
+    const b = Number.parseInt(hex.slice(5, 7), 16) / 255;
+    return {
+      $type: "color",
+      $value: { colorSpace: "srgb", components: [r, g, b], alpha: 1, hex },
+    };
+  };
+  const manifestInput = {
+    schemaVersion: 1,
+    contractVersion: contract.version,
+    extensionId: "phase2-demo",
+    tokens: {
+      light: {
+        "color.beta.background": color("#eef2ff"),
+        "color.beta.text": color("#3730a3"),
+        "color.beta.border": color("#4f46e5"),
+        "color.announce.background": color("#eff6ff"),
+        "color.announce.text": color("#1e3a8a"),
+        "color.announce.accent": color("#1d4ed8"),
+      },
+      dark: {
+        "color.beta.background": color("#312e81"),
+        "color.beta.text": color("#e0e7ff"),
+        "color.beta.border": color("#818cf8"),
+        "color.announce.background": color("#172554"),
+        "color.announce.text": color("#dbeafe"),
+        "color.announce.accent": color("#93c5fd"),
+      },
+    },
+    components: {
+      Badge: {
+        tones: {
+          beta: {
+            description: "Feature preview badge.",
+            extends: "accent",
+            appearance: {
+              background: "{color.beta.background}",
+              foreground: "{color.beta.text}",
+              borderColor: "{color.beta.border}",
+              borderWidth: "{border.width.thin}",
+            },
+          },
+          "beta-quiet": {
+            extends: "beta",
+            appearance: {
+              borderColor: "none",
+              borderWidth: "none",
+            },
+          },
+        },
+      },
+      Banner: {
+        tones: {
+          announcement: {
+            description: "Product release announcement banner.",
+            extends: "info",
+            appearance: {
+              background: "{color.announce.background}",
+              foreground: "{color.announce.text}",
+              accent: "{color.announce.accent}",
+            },
+          },
+        },
+      },
+    },
+  };
+
+  const { result, manifest } = checkVariants(manifestInput, model, contract);
+  assert.equal(result.ok, true, result.failures.join("\n"));
+  assert.equal(manifest.badgeTones.length, 2);
+  assert.equal(manifest.bannerTones.length, 1);
+  assert.equal(manifest.badgeTones[1]?.base, "accent");
+  assert.deepEqual(manifest.badgeTones[1]?.chain, ["beta", "accent"]);
+  assert.equal(manifest.bannerTones[0]?.base, "info");
+
+  const web = emitWebVariants(manifest, { source: "xds.variants.json", importFrom: "@xds/react" });
+  assert.match(web, /export const betaBadge: CustomBadgeTone<"beta">/);
+  assert.match(web, /export const announcementBanner: CustomBannerTone<"announcement">/);
+  assert.match(web, /export const badgeTones:/);
+  assert.match(web, /export const bannerTones:/);
+
+  const rn = emitReactNativeVariants(manifest, {
+    source: "xds.variants.json",
+    importFrom: "@xds/react-native",
+  });
+  assert.match(rn, /betaBadge/);
+  assert.match(rn, /announcementBanner/);
+
+  const kotlin = emitKotlinVariants(manifest, {
+    name: "brand",
+    source: "xds.variants.json",
+    packageName: "acme.variants",
+    tokensPackage: "acme.tokens",
+    uiPackage: "acme.ui",
+  });
+  assert.match(kotlin, /val BetaBadge = CustomBadgeTone/);
+  assert.match(kotlin, /val AnnouncementBanner = CustomBannerTone/);
+
+  const dart = emitDartVariants(manifest, {
+    name: "brand",
+    source: "xds.variants.json",
+    uiLibrary: "package:acme_ui/acme_ui.dart",
+    tokensLibrary: "package:acme_ui/tokens.dart",
+  });
+  assert.match(dart, /static const betaBadge = CustomBadgeTone/);
+  assert.match(dart, /static const announcementBanner = CustomBannerTone/);
+
+  const rust = emitRustVariants(manifest, {
+    source: "xds.variants.json",
+    uiPath: "acme_ui",
+    tokensPath: "acme_tokens",
+  });
+  assert.match(rust, /pub const BETA_BADGE: CustomBadgeTone/);
+  assert.match(rust, /pub const ANNOUNCEMENT_BANNER: CustomBannerTone/);
+
+  const swift = emitSwiftVariants(manifest, {
+    name: "brand",
+    source: "xds.variants.json",
+    uiModule: "AcmeUI",
+  });
+  assert.match(swift, /public extension CustomBadgeTone/);
+  assert.match(swift, /public extension CustomBannerTone/);
+
+  const baseCatalog = JSON.parse(
+    await readFile(join(root, "a2ui/generated/v1/catalog.json"), "utf8"),
+  );
+  const extended = JSON.parse(
+    emitExtendedA2uiCatalog(baseCatalog, manifest, "https://shop.example.com/a2ui/v1/catalog.json"),
+  );
+  assert.deepEqual(extended["x-xds-extension"].variants.Badge, ["beta", "beta-quiet"]);
+  assert.deepEqual(extended["x-xds-extension"].variants.Banner, ["announcement"]);
+  const badgeEnum = extended.components.Badge.properties.tone.enum;
+  assert.ok(badgeEnum.includes("beta") && badgeEnum.includes("beta-quiet"));
+  const bannerEnum = extended.components.Banner.properties.tone.enum;
+  assert.ok(bannerEnum.includes("announcement"));
+
+  // Low contrast failure on Banner accent and Badge text is caught.
+  const bad = structuredClone(manifestInput);
+  bad.tokens.light["color.announce.accent"] = color("#dbeafe");
+  const badResult = checkVariants(bad, model, contract).result;
+  assert.equal(badResult.ok, false);
+  assert.ok(badResult.failures.some((line) => line.startsWith("Banner.announcement (accent):")));
+});

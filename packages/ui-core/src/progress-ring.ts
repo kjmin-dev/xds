@@ -1,5 +1,3 @@
-import type * as progress from "@zag-js/progress";
-
 export type ProgressRingSize = "sm" | "md" | "lg";
 
 /** ProgressRing's props in every framework. */
@@ -27,14 +25,7 @@ export function progressRingPercent(value: number): number {
   return Math.round(Math.min(1, Math.max(0, value)) * 100);
 }
 
-/** Machine props shared across the web frameworks for `@zag-js/progress`. */
-export function progressRingMachineProps(value: number): Omit<progress.Props, "id"> {
-  return {
-    min: 0,
-    max: 100,
-    value: progressRingPercent(value),
-    translations: {
-      value: ({ percent }) => `${Math.round(percent)}%`,
-    },
-  };
+/** Progress state attribute matching 0..100 percent (`complete` at 100, `loading` otherwise). */
+export function progressRingState(percent: number): "complete" | "loading" {
+  return percent === 100 ? "complete" : "loading";
 }

@@ -1,5 +1,3 @@
-import { COMPLETE, type Props } from "@zag-js/steps";
-
 export type StepsLayout = "horizontal" | "vertical";
 export type StepItem = {
   value: string;
@@ -18,24 +16,15 @@ export type StepsBaseProps = {
   completedLabel?: string;
 };
 
-/** The app owns validation and completion; the machine only requests an eligible destination. */
-export function stepsMachineProps(props: StepsBaseProps, layout: StepsLayout): Omit<Props, "id"> {
+/** Validates that step values are unique and `value` names a step or is null. */
+export function validateSteps(props: StepsBaseProps): void {
   const values = props.steps.map((item) => item.value);
-  if (new Set(values).size !== values.length || values.includes(COMPLETE))
-    throw new RangeError("Steps values must be unique and cannot be __complete__");
-  if (props.value !== null && !values.includes(props.value))
+  if (new Set(values).size !== values.length) {
+    throw new RangeError("Steps values must be unique");
+  }
+  if (props.value !== null && !values.includes(props.value)) {
     throw new RangeError("Steps value must name an item or be null");
-  return {
-    items: props.steps.map((item) => ({
-      value: item.value,
-      title: item.label,
-      disabled: item.disabled,
-    })),
-    value: props.value ?? COMPLETE,
-    completedValues: props.steps.filter((item) => item.completed).map((item) => item.value),
-    linear: false,
-    orientation: layout,
-  };
+  }
 }
 
 /** Connects an interactive step trigger to whichever status, description, or error notes exist. */

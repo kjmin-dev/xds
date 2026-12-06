@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { stepDescribedBy, stepsMachineProps } from "./steps.ts";
+import { stepDescribedBy, validateSteps } from "./steps.ts";
+
 test("step completion is explicit and duplicate or missing destinations are rejected", () => {
   const props = {
     label: "Flow",
@@ -10,20 +11,18 @@ test("step completion is explicit and duplicate or missing destinations are reje
     ],
     value: "b",
   };
-  assert.deepEqual(stepsMachineProps(props, "vertical").completedValues, []);
-  assert.throws(() => stepsMachineProps({ ...props, value: "missing" }, "horizontal"), RangeError);
+  assert.doesNotThrow(() => validateSteps(props));
+  assert.doesNotThrow(() => validateSteps({ ...props, value: null }));
+  assert.throws(() => validateSteps({ ...props, value: "missing" }), RangeError);
   assert.throws(
     () =>
-      stepsMachineProps(
-        {
-          ...props,
-          steps: [
-            { value: "b", label: "B" },
-            { value: "b", label: "B" },
-          ],
-        },
-        "horizontal",
-      ),
+      validateSteps({
+        ...props,
+        steps: [
+          { value: "b", label: "B" },
+          { value: "b", label: "B" },
+        ],
+      }),
     RangeError,
   );
   assert.equal(stepDescribedBy("s", 0, { value: "a", label: "A" }), undefined);

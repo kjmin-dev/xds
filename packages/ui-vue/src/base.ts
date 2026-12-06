@@ -54,6 +54,7 @@ export {
   initials,
   keepListKeys,
   leaveEscapeToFields,
+  moveRovingFocus,
   onFormReset,
   PEER_FOCUS,
   PRESSABLE_ROW,

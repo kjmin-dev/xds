@@ -59,3 +59,53 @@ export function captureFocusOrigin(exclude?: Element | null): HTMLElement | null
   }
   return null;
 }
+
+/**
+ * Moves keyboard focus across enabled items matching `selector` within `container` on arrow,
+ * Home, and End keys. Returns the newly focused element, or null when the key is not a roving
+ * navigation key (or while IME composition / modifier keys are active).
+ */
+export function moveRovingFocus(
+  container: HTMLElement | null | undefined,
+  selector: string,
+  current: HTMLElement,
+  event: {
+    key: string;
+    altKey?: boolean;
+    ctrlKey?: boolean;
+    metaKey?: boolean;
+    isComposing?: boolean;
+    defaultPrevented?: boolean;
+  },
+  options?: { orientation?: "horizontal" | "vertical"; loop?: boolean },
+): HTMLElement | null {
+  if (!container || event.defaultPrevented || event.isComposing) return null;
+  if (event.altKey || event.ctrlKey || event.metaKey) return null;
+  const items = [...container.querySelectorAll<HTMLElement>(selector)].filter(
+    (element) =>
+      !(element as HTMLButtonElement).disabled && element.getAttribute("aria-disabled") !== "true",
+  );
+  const index = items.indexOf(current);
+  if (index === -1 || items.length === 0) return null;
+  const orientation = options?.orientation ?? "horizontal";
+  const loop = options?.loop ?? true;
+  const rtl = orientation === "horizontal" && getComputedStyle(container).direction === "rtl";
+  const nextKey = orientation === "vertical" ? "ArrowDown" : rtl ? "ArrowLeft" : "ArrowRight";
+  const prevKey = orientation === "vertical" ? "ArrowUp" : rtl ? "ArrowRight" : "ArrowLeft";
+  let nextIndex = -1;
+  if (event.key === nextKey) {
+    nextIndex = index + 1 < items.length ? index + 1 : loop ? 0 : index;
+  } else if (event.key === prevKey) {
+    nextIndex = index - 1 >= 0 ? index - 1 : loop ? items.length - 1 : index;
+  } else if (event.key === "Home") {
+    nextIndex = 0;
+  } else if (event.key === "End") {
+    nextIndex = items.length - 1;
+  } else {
+    return null;
+  }
+  const target = items[nextIndex];
+  if (!target) return null;
+  target.focus();
+  return target;
+}

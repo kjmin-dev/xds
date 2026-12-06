@@ -2,15 +2,12 @@ import {
   classes,
   PROGRESS_RING_PARTS as PARTS,
   type ProgressRingBaseProps,
-  progressRingMachineProps,
   progressRingPercent,
+  progressRingState,
 } from "@acme/ui-core";
-import type { JSX } from "@solidjs/web";
-import * as progress from "@zag-js/progress";
-import { normalizeProps, useMachine } from "@zag-js/solid";
-import { createMemo, createUniqueId, Show } from "solid-js";
+import { Show } from "solid-js";
 import { useDefaults } from "./Defaults.tsx";
-import { type RootProps, rootAttributes, withStyle } from "./root.ts";
+import { type RootProps, rootAttributes } from "./root.ts";
 
 export type { ProgressRingSize } from "@acme/ui-core";
 
@@ -22,28 +19,31 @@ export type ProgressRingProps = ProgressRingBaseProps & RootProps;
 export function ProgressRing(props: ProgressRingProps) {
   const defaults = useDefaults("ProgressRing");
   const size = () => props.size ?? defaults().size ?? "md";
-  const id = createUniqueId();
-  const service = useMachine(progress.machine, () => ({
-    id,
-    ...progressRingMachineProps(props.value),
-  }));
-  const api = createMemo(() => progress.connect(service, normalizeProps));
-  const root = withStyle(
-    () => api().getRootProps(),
-    () => props.style,
-    rootAttributes(props),
-  );
-  const circleProps = createMemo(() => {
-    const { "aria-labelledby": _labelledBy, ...rest } = api().getCircleProps();
-    return rest as JSX.SVGAttributes<SVGSVGElement>;
-  });
   const percent = () => progressRingPercent(props.value);
+  const state = () => progressRingState(percent());
 
   return (
-    <div {...root} class={classes("acme-progress-ring", props.class)} data-size={size()}>
-      <svg {...circleProps()} aria-label={props.label} class={PARTS.circle}>
-        <circle {...api().getCircleTrackProps()} class={PARTS.track} />
-        <circle {...api().getCircleRangeProps()} class={PARTS.range} />
+    <div
+      {...rootAttributes(props)}
+      class={classes("acme-progress-ring", props.class)}
+      style={props.style}
+      data-size={size()}
+      data-value={percent()}
+      data-max={100}
+      data-state={state()}
+    >
+      <svg
+        role="progressbar"
+        aria-label={props.label}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent()}
+        aria-valuetext={`${percent()}%`}
+        data-state={state()}
+        class={PARTS.circle}
+      >
+        <circle class={PARTS.track} />
+        <circle class={PARTS.range} style={{ "--percent": String(percent()) }} />
       </svg>
       <Show when={props.showValue}>
         <span aria-hidden="true" class={PARTS.value}>

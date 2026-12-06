@@ -15,13 +15,10 @@
   import {
     classes,
     PROGRESS_RING_PARTS as PARTS,
-    progressRingMachineProps,
     progressRingPercent,
+    progressRingState,
     rootAttributes,
   } from "@acme/ui-core";
-  import * as progress from "@zag-js/progress";
-  import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
-  import type { SVGAttributes } from "svelte/elements";
   import { useDefaults } from "./defaults.svelte.ts";
 
   let {
@@ -36,33 +33,31 @@
 
   const defaults = useDefaults("ProgressRing");
   const size = $derived(givenSize ?? defaults().size ?? "md");
-  const id = $props.id();
-  const service = useMachine(progress.machine, () => ({
-    id,
-    ids: rest.id !== undefined ? { root: rest.id } : undefined,
-    ...progressRingMachineProps(value),
-  }));
-  const api = $derived(progress.connect(service, normalizeProps));
-  const circleProps = $derived.by(() => {
-    const { "aria-labelledby": _labelledBy, ...circle } = api.getCircleProps();
-    return circle as SVGAttributes<SVGSVGElement>;
-  });
-  const trackProps = $derived(api.getCircleTrackProps() as SVGAttributes<SVGCircleElement>);
-  const rangeProps = $derived(api.getCircleRangeProps() as SVGAttributes<SVGCircleElement>);
   const percent = $derived(progressRingPercent(value));
+  const state = $derived(progressRingState(percent));
 </script>
 
 <div
-  {...mergeProps(api.getRootProps(), {
-    ...rootAttributes(rest),
-    class: classes("acme-progress-ring", className),
-    style,
-  })}
+  {...rootAttributes(rest)}
+  class={classes("acme-progress-ring", className)}
+  {style}
   data-size={size}
+  data-value={percent}
+  data-max={100}
+  data-state={state}
 >
-  <svg {...circleProps} aria-label={label} class={PARTS.circle}>
-    <circle {...trackProps} class={PARTS.track}></circle>
-    <circle {...rangeProps} class={PARTS.range}></circle>
+  <svg
+    role="progressbar"
+    aria-label={label}
+    aria-valuemin={0}
+    aria-valuemax={100}
+    aria-valuenow={percent}
+    aria-valuetext={`${percent}%`}
+    data-state={state}
+    class={PARTS.circle}
+  >
+    <circle class={PARTS.track}></circle>
+    <circle class={PARTS.range} style:--percent={percent}></circle>
   </svg>
   {#if showValue}
     <span aria-hidden="true" class={PARTS.value}>{percent}%</span>

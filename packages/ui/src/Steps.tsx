@@ -2,11 +2,9 @@ import {
   classes,
   rootAttributes,
   stepDescribedBy,
-  stepsMachineProps,
   type StepsBaseProps,
+  validateSteps,
 } from "@acme/ui-core";
-import { normalizeProps, useMachine } from "@zag-js/react";
-import * as steps from "@zag-js/steps";
 import { useId } from "react";
 import { useDefaults } from "./Defaults.tsx";
 import { Icon } from "./Icon.tsx";
@@ -19,15 +17,7 @@ export function Steps(props: StepsProps) {
   const defaults = useDefaults("Steps");
   const labels = useLabels();
   const layout = props.layout ?? defaults.layout ?? "horizontal";
-  const service = useMachine(steps.machine, {
-    ...stepsMachineProps(props, layout),
-    id,
-    onValueChange: (details) => {
-      if (details.value !== null && details.value !== steps.COMPLETE)
-        props.onChange?.(details.value);
-    },
-  });
-  const api = steps.connect(service, normalizeProps);
+  validateSteps(props);
   return (
     <ol
       {...rootAttributes(props)}
@@ -63,7 +53,9 @@ export function Steps(props: StepsProps) {
                 aria-describedby={stepDescribedBy(id, index, item)}
                 // oxlint-disable-next-line jsx-a11y/role-supports-aria-props -- marks an errored step trigger so screen readers announce its invalid state on focus
                 aria-invalid={item.error !== undefined ? "true" : undefined}
-                onClick={() => api.setValue(item.value)}
+                onClick={() => {
+                  if (!item.disabled && props.value !== item.value) props.onChange?.(item.value);
+                }}
               >
                 {item.label}
               </button>

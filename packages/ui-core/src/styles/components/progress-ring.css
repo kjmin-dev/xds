@@ -1,5 +1,5 @@
 /*
- * ProgressRing: Zag's circular progress machine.
+ * ProgressRing: determinate circular progress indicator.
  *
  * Parts: `.acme-progress-ring`, `__circle` (SVG), `__track`, `__range`, `__value`.
  * Sizes: `[data-size="sm" | "md" | "lg"]` set `--size` and `--thickness` from the ring tokens.
@@ -29,7 +29,19 @@
   .acme-progress-ring__circle {
     display: block;
     flex: none;
+    width: var(--size);
+    height: var(--size);
     overflow: visible;
+  }
+
+  .acme-progress-ring__track,
+  .acme-progress-ring__range {
+    --radius: calc(var(--size) / 2 - var(--thickness) / 2);
+    cx: calc(var(--size) / 2);
+    cy: calc(var(--size) / 2);
+    r: var(--radius);
+    fill: transparent;
+    stroke-width: var(--thickness);
   }
 
   .acme-progress-ring__track {
@@ -37,10 +49,20 @@
   }
 
   .acme-progress-ring__range {
+    --circumference: calc(2 * 3.14159 * var(--radius));
+    --offset: calc(var(--circumference) * (100 - var(--percent)) / 100);
     stroke: var(--acme-color-progress-fill);
     stroke-linecap: round;
+    stroke-dasharray: var(--circumference);
+    stroke-dashoffset: var(--offset);
+    transform-origin: center;
+    transform: rotate(-90deg);
     transition: stroke-dashoffset var(--acme-motion-duration-normal)
       var(--acme-motion-easing-standard);
+  }
+
+  .acme-progress-ring[data-value="0"] .acme-progress-ring__range {
+    opacity: 0;
   }
 
   @media (prefers-reduced-motion: reduce) {

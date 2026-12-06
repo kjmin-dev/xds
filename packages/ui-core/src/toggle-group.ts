@@ -1,5 +1,4 @@
 import type { IconName } from "@acme/tokens";
-import type * as toggleGroup from "@zag-js/toggle-group";
 import type { ControlSize } from "./button.ts";
 
 export type ToggleGroupOption<Value extends string = string> = {
@@ -49,23 +48,37 @@ export function toggleGroupValues<Value extends string>(
   return multiple ? ordered : ordered.slice(0, 1);
 }
 
-/** Machine props shared across web frameworks for `@zag-js/toggle-group`. */
-export function toggleGroupMachineProps<Value extends string>(
-  props: {
-    multiple?: boolean;
-    disabled?: boolean;
-    dir?: "ltr" | "rtl";
-  },
+/** Computes the next selection in options order after pressing `value`. */
+export function toggleGroupNextValues<Value extends string>(
+  options: readonly ToggleGroupOption<Value>[],
   current: readonly Value[],
-): Omit<toggleGroup.Props, "id" | "onValueChange"> {
-  return {
-    value: [...current],
-    multiple: props.multiple ?? false,
-    deselectable: true,
-    disabled: props.disabled ?? false,
-    rovingFocus: true,
-    loopFocus: true,
-    orientation: "horizontal",
-    dir: props.dir,
-  };
+  value: Value,
+  multiple = false,
+): Value[] {
+  const pressed = current.includes(value);
+  const next = multiple
+    ? pressed
+      ? current.filter((item) => item !== value)
+      : [...current, value]
+    : pressed
+      ? []
+      : [value];
+  return toggleGroupValues(options, next, multiple);
+}
+
+/** Picks the single roving tab stop for the toggle group, skipping disabled items. */
+export function toggleGroupTabStop<Value extends string>(
+  options: readonly ToggleGroupOption<Value>[],
+  active: readonly Value[],
+  focused: Value | undefined,
+  disabled = false,
+): Value | undefined {
+  if (disabled) return undefined;
+  const enabled = new Set(
+    options.filter((option) => !option.disabled).map((option) => option.value),
+  );
+  if (focused !== undefined && enabled.has(focused)) return focused;
+  const activeStop = active.find((value) => enabled.has(value));
+  if (activeStop !== undefined) return activeStop;
+  return options.find((option) => !option.disabled)?.value;
 }

@@ -12,8 +12,8 @@ export {
   ACCORDION_PARTS,
   type AccordionBaseProps,
   type AccordionItemBase,
-  focusTitleOnClick,
   setPanelOpen,
+  toggleAccordionValue,
 } from "./accordion.ts";
 export { afterAnimations } from "./animation.ts";
 export {
@@ -219,7 +219,12 @@ export {
   type UploadFile,
   uploadFileFromNative,
 } from "./file-upload.ts";
-export { captureFocusOrigin, focusWithoutRing, trackPointerFocus } from "./focus.ts";
+export {
+  captureFocusOrigin,
+  focusWithoutRing,
+  moveRovingFocus,
+  trackPointerFocus,
+} from "./focus.ts";
 export {
   enterHoverCard,
   type HoverCardBaseProps,
@@ -315,8 +320,8 @@ export {
   PROGRESS_RING_PARTS,
   type ProgressRingBaseProps,
   type ProgressRingSize,
-  progressRingMachineProps,
   progressRingPercent,
+  progressRingState,
 } from "./progress-ring.ts";
 export type { RadioGroupBaseProps, RadioOption } from "./radio-group.ts";
 export {
@@ -381,7 +386,7 @@ export {
   stepDescribedBy,
   type StepsBaseProps,
   type StepsLayout,
-  stepsMachineProps,
+  validateSteps,
 } from "./steps.ts";
 export {
   PEER_FOCUS,
@@ -468,7 +473,8 @@ export {
   TOGGLE_GROUP_PARTS,
   type ToggleGroupBaseProps,
   type ToggleGroupOption,
-  toggleGroupMachineProps,
+  toggleGroupNextValues,
+  toggleGroupTabStop,
   toggleGroupValues,
 } from "./toggle-group.ts";
 export { type TooltipBaseProps, tooltipEndSide } from "./tooltip.ts";

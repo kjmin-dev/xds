@@ -6,9 +6,7 @@
 </script>
 
 <script lang="ts">
-  import { classes, rootAttributes, stepDescribedBy, stepsMachineProps } from "@acme/ui-core";
-  import * as steps from "@zag-js/steps";
-  import { normalizeProps, useMachine } from "@zag-js/svelte";
+  import { classes, rootAttributes, stepDescribedBy, validateSteps } from "@acme/ui-core";
   import { useDefaults } from "./defaults.svelte.ts";
   import Icon from "./Icon.svelte";
   import { useLabels } from "./labels.svelte.ts";
@@ -17,14 +15,10 @@
   const labels = useLabels();
   const layout = $derived(rest.layout ?? defaults().layout ?? "horizontal");
   const id = $props.id();
-  const service = useMachine(steps.machine, () => ({
-    ...stepsMachineProps(rest, layout),
-    id,
-    onValueChange: (details) => {
-      if (details.value !== null && details.value !== steps.COMPLETE) onChange?.(details.value);
-    },
-  }));
-  const api = $derived(steps.connect(service, normalizeProps));
+  const steps = $derived.by(() => {
+    validateSteps(rest);
+    return rest.steps;
+  });
 </script>
 
 <ol
@@ -34,7 +28,7 @@
   {style}
   data-layout={layout}
 >
-  {#each rest.steps as item, index (item.value)}<li
+  {#each steps as item, index (item.value)}<li
       class="acme-steps__item"
       aria-current={rest.value === item.value ? "step" : undefined}
       data-current={rest.value === item.value || undefined}
@@ -54,7 +48,9 @@
             disabled={item.disabled}
             aria-describedby={stepDescribedBy(id, index, item)}
             aria-invalid={item.error !== undefined ? "true" : undefined}
-            onclick={() => api.setValue(item.value)}>{item.label}</button
+            onclick={() => {
+              if (!item.disabled && rest.value !== item.value) onChange?.(item.value);
+            }}>{item.label}</button
           >{:else}<span class="acme-steps__label">{item.label}</span>{/if}
         {#if item.completed}<span id={`${id}-${index}-status`} class="acme-steps__status"
             >{rest.completedLabel ?? labels().stepCompleted}</span

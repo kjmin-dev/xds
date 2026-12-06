@@ -1,12 +1,15 @@
-import type { BadgeTone } from "../../badge.ts";
+import type { BadgeTone, CustomBadgeTone } from "../../badge.ts";
 import { DAY, NIGHT } from "../fixtures.ts";
 import { el, row, ui } from "../kit.ts";
 
 // `overlay` is shown apart from these, on the pictures it is for.
 const BADGE_TONES: BadgeTone[] = ["neutral", "accent", "success", "warning", "danger"];
 
-export const badges = () => [
+export const badges = (_open?: unknown, extraTones: readonly CustomBadgeTone[] = []) => [
   row("tone", ...BADGE_TONES.map((tone) => ui.Badge({ tone }, tone))),
+  ...(extraTones.length > 0
+    ? [row("custom", ...extraTones.map((tone) => ui.Badge({ tone }, tone.name)))]
+    : []),
   row(
     "dot",
     ui.Badge({ tone: "success", dot: true }, "Online"),

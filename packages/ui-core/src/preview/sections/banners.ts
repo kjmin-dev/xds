@@ -1,14 +1,17 @@
-import type { BannerTone } from "../../banner.ts";
+import type { BannerTone, CustomBannerTone } from "../../banner.ts";
 import { keep, show, ui } from "../kit.ts";
 
 const BANNER_TONES: BannerTone[] = ["info", "success", "warning", "danger"];
 
-export const banners = () => [
+export const banners = (_open?: unknown, extraTones: readonly CustomBannerTone[] = []) => [
   ...BANNER_TONES.map((tone) =>
     ui.Banner(
       { tone, title: tone },
       "Your changes are saved on this device. They sync when you are back online.",
     ),
+  ),
+  ...extraTones.map((tone) =>
+    ui.Banner({ tone, title: tone.name }, tone.description ?? "Project-defined banner tone."),
   ),
   show(
     (state) => !state.dismissed,

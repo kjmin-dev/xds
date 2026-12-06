@@ -443,6 +443,7 @@ public struct BuiltInLabels: Sendable, Equatable {
 /// Provides localized built-in component labels to its subtree, merging with enclosing scopes.
 public struct AcmeLabels<Content: View>: View {
     private let locale: LabelLocale?
+    private let applyDirection: Bool
     private let value: ComponentLabels
     private let content: Content
 
@@ -450,6 +451,7 @@ public struct AcmeLabels<Content: View>: View {
 
     public init(_ value: ComponentLabels, @ViewBuilder content: () -> Content) {
         self.locale = nil
+        self.applyDirection = false
         self.value = value
         self.content = content()
     }
@@ -457,9 +459,11 @@ public struct AcmeLabels<Content: View>: View {
     public init(
         locale: LabelLocale,
         _ value: ComponentLabels = ComponentLabels(),
+        applyDirection: Bool = false,
         @ViewBuilder content: () -> Content
     ) {
         self.locale = locale
+        self.applyDirection = applyDirection
         self.value = value
         self.content = content()
     }
@@ -467,9 +471,11 @@ public struct AcmeLabels<Content: View>: View {
     public init(
         locale identifier: String,
         _ value: ComponentLabels = ComponentLabels(),
+        applyDirection: Bool = false,
         @ViewBuilder content: () -> Content
     ) {
         self.locale = LabelLocale.fromTag(identifier)
+        self.applyDirection = applyDirection
         self.value = value
         self.content = content()
     }
@@ -477,16 +483,26 @@ public struct AcmeLabels<Content: View>: View {
     public init(
         locale: Locale,
         _ value: ComponentLabels = ComponentLabels(),
+        applyDirection: Bool = false,
         @ViewBuilder content: () -> Content
     ) {
         self.locale = LabelLocale.fromTag(locale.identifier)
+        self.applyDirection = applyDirection
         self.value = value
         self.content = content()
     }
 
     public var body: some View {
         let base = locale.map(BuiltInLabels.forLocale) ?? outer
-        content.environment(\.acmeLabels, base.merging(value))
+        let labeled = content.environment(\.acmeLabels, base.merging(value))
+        if applyDirection, let locale {
+            labeled.environment(
+                \.layoutDirection,
+                locale.direction == .rtl ? .rightToLeft : .leftToRight
+            )
+        } else {
+            labeled
+        }
     }
 }
 
@@ -497,17 +513,29 @@ public extension View {
     }
 
     /// Applies a built-in locale preset and optional overrides to this view subtree.
-    func acmeLabels(locale: LabelLocale, _ overrides: ComponentLabels = ComponentLabels()) -> some View {
-        AcmeLabels(locale: locale, overrides) { self }
+    func acmeLabels(
+        locale: LabelLocale,
+        _ overrides: ComponentLabels = ComponentLabels(),
+        applyDirection: Bool = false
+    ) -> some View {
+        AcmeLabels(locale: locale, overrides, applyDirection: applyDirection) { self }
     }
 
     /// Applies a built-in locale preset resolved from a BCP-47 tag and optional overrides.
-    func acmeLabels(locale identifier: String, _ overrides: ComponentLabels = ComponentLabels()) -> some View {
-        AcmeLabels(locale: identifier, overrides) { self }
+    func acmeLabels(
+        locale identifier: String,
+        _ overrides: ComponentLabels = ComponentLabels(),
+        applyDirection: Bool = false
+    ) -> some View {
+        AcmeLabels(locale: identifier, overrides, applyDirection: applyDirection) { self }
     }
 
     /// Applies a built-in locale preset resolved from a Foundation `Locale` and optional overrides.
-    func acmeLabels(locale: Locale, _ overrides: ComponentLabels = ComponentLabels()) -> some View {
-        AcmeLabels(locale: locale, overrides) { self }
+    func acmeLabels(
+        locale: Locale,
+        _ overrides: ComponentLabels = ComponentLabels(),
+        applyDirection: Bool = false
+    ) -> some View {
+        AcmeLabels(locale: locale, overrides, applyDirection: applyDirection) { self }
     }
 }

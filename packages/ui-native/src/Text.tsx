@@ -1,17 +1,44 @@
 import { type ReactNode, useContext } from "react";
-import { Text as NativeText, type StyleProp, type TextStyle } from "react-native";
+import { Text as NativeText, Platform, type StyleProp, type TextStyle } from "react-native";
+import {
+  type CustomTextVariant,
+  defineTextVariant,
+  isCustomTextVariant,
+  resolveTextAppearance,
+  type TextAppearanceSpec,
+  type TextColorRef,
+  type TextFontFamilyRef,
+  type TextFontSizeRef,
+  type TextFontWeightRef,
+  type TextLineHeightRef,
+  type TextVariant,
+  type TextVariantStyle,
+} from "./button-variants.ts";
 import { useDefaults } from "./defaults.ts";
-import { type Colors, ContentColor, InText, type Theme, useColors, useTheme } from "./theme.ts";
+import {
+  type Colors,
+  ContentColor,
+  InText,
+  type Theme,
+  useColors,
+  useContrast,
+  useScheme,
+  useTheme,
+} from "./theme.ts";
 
-export type TextVariant =
-  | "display"
-  | "title"
-  | "heading"
-  | "body"
-  | "body-strong"
-  | "label"
-  | "detail"
-  | "footnote";
+export {
+  type CustomTextVariant,
+  defineTextVariant,
+  isCustomTextVariant,
+  type TextAppearanceSpec,
+  type TextColorRef,
+  type TextFontFamilyRef,
+  type TextFontSizeRef,
+  type TextFontWeightRef,
+  type TextLineHeightRef,
+  type TextVariant,
+  type TextVariantStyle,
+};
 
 export type TextTone =
   | "primary"
@@ -65,7 +92,7 @@ function toneColor(colors: Colors, tone: TextTone): string | undefined {
 
 export type TextProps = {
   /** What the text is for. Sets size, weight, line height and tracking together. */
-  variant?: TextVariant;
+  variant?: TextVariantStyle;
   /** Defaults to `primary`, or to the color of the slot the text is in. */
   tone?: TextTone;
   /** Marks the text as a heading for screen readers. */
@@ -82,13 +109,14 @@ export type TextProps = {
  */
 export function Text(props: TextProps) {
   const defaults = useDefaults("Text");
-  return (
-    <PartText
-      {...props}
-      variant={props.variant ?? defaults.variant}
-      tone={props.tone ?? defaults.tone}
-    />
-  );
+  const variant = props.variant ?? defaults.variant;
+  const tone =
+    props.tone !== undefined
+      ? props.tone
+      : isCustomTextVariant(variant) && variant.appearance.color !== "inherit"
+        ? undefined
+        : defaults.tone;
+  return <PartText {...props} variant={variant} tone={tone} />;
 }
 
 /**
@@ -106,9 +134,18 @@ export function PartText({
   children,
 }: TextProps & { allowFontScaling?: boolean }) {
   const colors = useColors();
-  const { typography } = useTheme();
+  const theme = useTheme();
+  const mode = useScheme();
+  const contrast = useContrast();
   const inherited = useContext(ContentColor);
-  const color = tone ? toneColor(colors, tone) : (inherited ?? colors.textPrimary);
+  const monoFamily = Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" });
+  const custom = isCustomTextVariant(variant)
+    ? resolveTextAppearance(variant, theme, colors, mode, contrast, monoFamily)
+    : undefined;
+  const resolvedStyle = custom
+    ? custom.style
+    : variantStyle(theme.typography, variant as TextVariant);
+  const color = tone ? toneColor(colors, tone) : (custom?.color ?? inherited ?? colors.textPrimary);
   return (
     <NativeText
       {...(heading ? { role: "heading" as const } : {})}
@@ -116,7 +153,7 @@ export function PartText({
       {...(allowFontScaling === undefined ? {} : { allowFontScaling })}
       // Android has no equivalent yet.
       lineBreakStrategyIOS="hangul-word"
-      style={[variantStyle(typography, variant), color ? { color } : null, style]}
+      style={[resolvedStyle, color ? { color } : null, style]}
     >
       <InText value>{children}</InText>
     </NativeText>

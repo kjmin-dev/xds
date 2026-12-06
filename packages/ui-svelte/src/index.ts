@@ -141,7 +141,22 @@ export {
   type TableSort,
 } from "./Table.svelte";
 export { default as Tabs, type TabsProps } from "./Tabs.svelte";
-export { default as Text, type TextProps } from "./Text.svelte";
+export {
+  type CustomTextVariant,
+  default as Text,
+  defineTextVariant,
+  isCustomTextVariant,
+  type TextAppearanceSpec,
+  type TextColorRef,
+  type TextFontFamilyRef,
+  type TextFontSizeRef,
+  type TextFontWeightRef,
+  type TextLineHeightRef,
+  type TextProps,
+  type TextTone,
+  type TextVariant,
+  type TextVariantStyle,
+} from "./Text.svelte";
 export { default as TextField, type TextFieldProps } from "./TextField.svelte";
 export { default as Thumbnail, type ThumbnailProps, type ThumbnailRatio } from "./Thumbnail.svelte";
 export { type IsoTime, default as TimePicker, type TimePickerProps } from "./TimePicker.svelte";
@@ -155,6 +170,6 @@ export {
 export { default as Tooltip, type TooltipProps } from "./Tooltip.svelte";
 export { default as TreeView, type TreeNode, type TreeViewProps } from "./TreeView.svelte";
 export type { RootProps } from "./root.ts";
-export type { IconName, IconSize, TextTone, TextVariant } from "@acme/ui-core";
+export type { IconName, IconSize } from "@acme/ui-core";
 export { type QueuedToast, queueToast } from "@acme/ui-core";
 // keep-sorted end

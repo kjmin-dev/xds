@@ -32,6 +32,8 @@ struct Options {
     contrast: Option<acme_tokens::Contrast>,
     /// Right to left or left to right, whatever the system's language.
     direction: Option<acme_ui::Direction>,
+    /// Optional BCP-47 locale tag for built-in labels (and RTL when no explicit direction is given).
+    locale: Option<String>,
     /// How far down the design preview starts.
     scroll: f32,
     /// An overlay the design preview starts with open.
@@ -77,12 +79,14 @@ impl Options {
         } else {
             None
         };
+        let locale = value("--locale").cloned();
         Ok(Self {
             // An overlay only opens in the preview, so asking for one asks for the preview.
             design: has("--design") || open.is_some(),
             mode,
             contrast,
             direction,
+            locale,
             scroll,
             open,
             exit_after,
@@ -109,6 +113,9 @@ fn main() {
         }
         if let Some(contrast) = options.contrast {
             acme_ui::set_contrast(contrast, cx);
+        }
+        if let Some(locale) = options.locale.as_deref() {
+            acme_ui::set_locale_tag(locale, options.direction.is_none(), cx);
         }
         if let Some(direction) = options.direction {
             acme_ui::set_direction(direction, cx);

@@ -13,7 +13,7 @@ import type { ProgressRingSize } from "./ProgressRing.tsx";
 import type { RatingSize } from "./Rating.tsx";
 import type { SkeletonProps } from "./Skeleton.tsx";
 import type { SpinnerSize } from "./Spinner.tsx";
-import type { TextTone, TextVariant } from "./Text.tsx";
+import type { TextTone, TextVariantStyle } from "./Text.tsx";
 import type { ControlSize } from "./theme.ts";
 import type { ThumbnailRatio } from "./Thumbnail.tsx";
 
@@ -55,7 +55,7 @@ export type ComponentDefaults = {
   Skeleton?: { shape?: NonNullable<SkeletonProps["shape"]> };
   Spinner?: { size?: SpinnerSize };
   Steps?: { layout?: "horizontal" | "vertical" };
-  Text?: { variant?: TextVariant; tone?: TextTone };
+  Text?: { variant?: TextVariantStyle; tone?: TextTone };
   Thumbnail?: { ratio?: ThumbnailRatio };
   ToggleGroup?: { size?: ControlSize };
 };

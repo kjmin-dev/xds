@@ -108,6 +108,7 @@ final class ContractTests: XCTestCase {
         XCTAssertEqual(keys, keys.sorted(), "keep `labels` keys in alphabetical order")
     }
 
+    @MainActor
     func testBuiltInLocalePresetsResolveBcp47TagsAndDirection() {
         XCTAssertEqual(LabelLocale.fromTag("ko-KR"), .ko)
         XCTAssertEqual(LabelLocale.fromTag("zh-CN"), .zhHans)
@@ -120,5 +121,6 @@ final class ContractTests: XCTestCase {
         XCTAssertEqual(BuiltInLabels.forLocale("ko-KR").close, "닫기")
         XCTAssertEqual(BuiltInLabels.forLocale("ar-SA").close, "إغلاق")
         XCTAssertEqual(ComponentLabels.forLocale(Locale(identifier: "ja_JP")).close, "閉じる")
+        _ = AcmeLabels(locale: "ar-SA", applyDirection: true) { AcmeText("RTL") }
     }
 }

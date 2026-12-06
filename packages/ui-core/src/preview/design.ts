@@ -1,7 +1,19 @@
+import type { CustomBadgeTone } from "../badge.ts";
+import type { CustomBannerTone } from "../banner.ts";
 import type { CustomButtonVariant } from "../button.ts";
+import type { CustomTextVariant } from "../text.ts";
 import { type DesignState, el, screen, ui } from "./kit.ts";
 import type { Child, Screen } from "./model.ts";
-import { anchor, openOnLoad, type Overlay, OVERLAYS, overlayParam, scrollToHash } from "./page.ts";
+import {
+  anchor,
+  directionParam,
+  localeParam,
+  openOnLoad,
+  type Overlay,
+  OVERLAYS,
+  overlayParam,
+  scrollToHash,
+} from "./page.ts";
 import { accordion } from "./sections/accordion.ts";
 // The design preview of every web app, at `/design`: every token group and every component in
 // every variant and state. The mobile app has the same screen at `/design`, and the desktop app
@@ -45,7 +57,10 @@ import { colorSpecimens, iconSpecimens, spaceSpecimens, typographySpecimens } fr
 type Content = (open: Overlay | undefined) => readonly Child<DesignState>[];
 
 // Links after the type styles, since a link takes the type of the text around it.
-const typography = () => [...typographySpecimens(), ...links()];
+const typography = (_open?: unknown, extraVariants?: readonly CustomTextVariant[]) => [
+  ...typographySpecimens(extraVariants),
+  ...links(),
+];
 
 // The titles keep their literal types here, so that page.ts can only name a section that exists.
 // Each entry stays `["Title", name],` on one line: the documentation site reads them so.
@@ -104,10 +119,19 @@ export type DesignPreviewOptions = {
   search?: string;
   /** Project-defined custom Button/IconButton variants to render in the Buttons section. */
   extraButtonVariants?: readonly CustomButtonVariant[];
+  /** Project-defined custom Badge tones to render in the Badges section. */
+  extraBadgeTones?: readonly CustomBadgeTone[];
+  /** Project-defined custom Banner tones to render in the Banners section. */
+  extraBannerTones?: readonly CustomBannerTone[];
+  /** Project-defined custom Text variants to render in the Typography section. */
+  extraTextVariants?: readonly CustomTextVariant[];
 };
 
 export function designPreview(options: DesignPreviewOptions = {}): Screen {
-  const open = overlayParam(options.search ?? location.search);
+  const search = options.search ?? location.search;
+  const open = overlayParam(search);
+  const locale = localeParam(search);
+  const dir = directionParam(search, locale);
   const links = [{ label: "Back to the app", href: "/" }, ...(options.links ?? [])];
   // With `?open=` for an overlay beside its control, the page starts at the control's section.
   const first = SECTIONS.findIndex(([title]) => title === (open && OVERLAYS[open].section));
@@ -178,9 +202,12 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     volume: 60,
     // keep-sorted end
   };
-  const page = el(
+  const main = el(
     "main",
-    { class: "acme-preview mx-auto flex max-w-4xl flex-col gap-12 p-6" },
+    {
+      ...(dir ? { dir } : {}),
+      class: "acme-preview mx-auto flex max-w-4xl flex-col gap-12 p-6",
+    },
     el(
       "header",
       { class: "flex items-center justify-between" },
@@ -232,10 +259,17 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
         ui.Text({ variant: "title", as: "h2" }, title),
         ...(title === "Buttons" && options.extraButtonVariants?.length
           ? buttons(open, options.extraButtonVariants)
-          : content(open)),
+          : title === "Badges" && options.extraBadgeTones?.length
+            ? badges(open, options.extraBadgeTones)
+            : title === "Banners" && options.extraBannerTones?.length
+              ? banners(open, options.extraBannerTones)
+              : title === "Typography" && options.extraTextVariants?.length
+                ? typography(open, options.extraTextVariants)
+                : content(open)),
       ),
     ),
   );
+  const page = locale ? ui.Labels({ locale, applyDirection: false }, main) : main;
   return screen(state, page, () => {
     scrollToHash();
     return openOnLoad(open);

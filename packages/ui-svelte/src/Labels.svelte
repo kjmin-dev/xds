@@ -24,6 +24,8 @@
   export type LabelsProps = {
     /** Optional BCP-47 locale tag (such as `"ko"`, `"ja"`, or `"ar"`) selecting a built-in label preset. */
     locale?: string;
+    /** When true and `locale` is set, applies `dir="ltr" | "rtl"` for that locale to the subtree. */
+    applyDirection?: boolean;
     /** The labels, by key: `{ dismiss: "닫기" }`. It may change; the components follow it. */
     value?: Partial<ComponentLabels>;
     children: Snippet;
@@ -31,14 +33,23 @@
 </script>
 
 <script lang="ts">
+  import { directionForLocale } from "@acme/ui-core";
   import { provideLabels } from "./labels.svelte.ts";
 
-  let { locale, value, children }: LabelsProps = $props();
+  let { locale, applyDirection = false, value, children }: LabelsProps = $props();
 
   provideLabels(
     () => value,
     () => locale,
   );
+
+  const dir = $derived(
+    applyDirection && locale !== undefined ? directionForLocale(locale) : undefined,
+  );
 </script>
 
-{@render children()}
+{#if dir}
+  <div {dir} style="display: contents">{@render children()}</div>
+{:else}
+  {@render children()}
+{/if}

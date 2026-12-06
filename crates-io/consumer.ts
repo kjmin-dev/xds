@@ -81,7 +81,21 @@ function consumerProgram(renderer: string): string {
         let _ghost_danger = xds_ui::icon_button("del", xds_ui::tokens::Icon::Trash, "Delete")
             .variant(&variants::GHOST_DANGER);
         let _defaults = xds_ui::ButtonDefaults::custom(&variants::PROMOTION);
-        assert_eq!(variants::BUTTON_VARIANTS.len(), 2);`,
+        let _badge = xds_ui::Badge::new("Beta").tone(&variants::BETA_BADGE);
+        let _badge_defaults = xds_ui::BadgeDefaults::custom(&variants::BETA_BADGE);
+        let _banner = xds_ui::Banner::new("Update").tone(&variants::ANNOUNCEMENT_BANNER);
+        let _banner_defaults = xds_ui::BannerDefaults::custom(&variants::ANNOUNCEMENT_BANNER);
+        let _text = xds_ui::text("Eyebrow").variant(&variants::EYEBROW_TEXT);
+        let _text_defaults = xds_ui::TextDefaults::custom(&variants::EYEBROW_TEXT);
+        let _more = &brand::BRAND_MORE_CONTRAST;
+        assert_eq!(variants::BUTTON_VARIANTS.len(), 2);
+        assert_eq!(variants::BADGE_TONES.len(), 1);
+        assert_eq!(variants::BANNER_TONES.len(), 1);
+        assert_eq!(variants::TEXT_VARIANTS.len(), 1);
+        assert_eq!(
+            xds_ui::direction_for_locale(xds_ui::LabelLocale::Ar),
+            xds_ui::Direction::Rtl
+        );`,
   );
   // The module goes after the program's own documentation, which only a file's start may hold.
   const start = program.match(/^(?:\/\/!.*\n)*\n?/)?.[0].length ?? 0;

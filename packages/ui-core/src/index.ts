@@ -409,7 +409,26 @@ export {
   type TextFieldType,
   textFieldInputType,
 } from "./text-field.ts";
-export { type TextBaseProps, type TextTone, type TextVariant, textClass } from "./text.ts";
+export {
+  type CustomTextVariant,
+  defineTextVariant,
+  isCustomTextVariant,
+  type TextAppearanceSpec,
+  type TextBaseProps,
+  type TextColorRef,
+  type TextFontFamilyRef,
+  type TextFontSizeRef,
+  type TextFontWeightRef,
+  type TextLineHeightRef,
+  type TextTone,
+  type TextVariant,
+  type TextVariantAttributes,
+  type TextVariantStyle,
+  textClass,
+  textStyle,
+  textStyleString,
+  textVariantAttributes,
+} from "./text.ts";
 export {
   readCssMs,
   readCssPx,

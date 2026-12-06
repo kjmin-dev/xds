@@ -13,6 +13,12 @@ export function describeLabels(mount: Mount) {
       expect(dismiss("Own")?.getAttribute("aria-label")).toBe("Own");
       expect(dismiss("Korean preset")?.getAttribute("aria-label")).toBe("닫기");
       expect(dismiss("Arabic override")?.getAttribute("aria-label")).toBe("إخفاء");
+      expect(dismiss("Arabic RTL")?.getAttribute("aria-label")).toBe("تجاهل");
+      const arabicNoDir = page.getByText("Arabic override").element().closest(".acme-banner");
+      const arabicRtl = page.getByText("Arabic RTL").element().closest(".acme-banner");
+      if (!arabicNoDir || !arabicRtl) throw new Error("expected Arabic banners");
+      expect(getComputedStyle(arabicNoDir).direction).toBe("ltr");
+      expect(getComputedStyle(arabicRtl).direction).toBe("rtl");
       expect(dismiss("Outside")?.getAttribute("aria-label")).toBe("Dismiss");
       await expect.element(page.getByRole("button", { name: "지우기" })).toBeInTheDocument();
       await page.getByRole("button", { name: /Day/ }).click();

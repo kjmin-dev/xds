@@ -41,6 +41,18 @@ export type BuiltInBadgeTone = (typeof BUILT_IN_BADGE_TONES)[number];
 export const BUILT_IN_BANNER_TONES = ["info", "success", "warning", "danger"] as const;
 export type BuiltInBannerTone = (typeof BUILT_IN_BANNER_TONES)[number];
 
+export const BUILT_IN_TEXT_VARIANTS = [
+  "display",
+  "title",
+  "heading",
+  "body",
+  "body-strong",
+  "label",
+  "detail",
+  "footnote",
+] as const;
+export type BuiltInTextVariant = (typeof BUILT_IN_TEXT_VARIANTS)[number];
+
 export const KNOWN_CLIENTS = [
   "web-react",
   "web-solid",
@@ -76,6 +88,39 @@ export const RADIUS_TOKENS = {
   "radius.full": "full",
 } as const;
 export type RadiusRef = "inherit" | "sm" | "md" | "lg" | "xl" | "full";
+
+export const FONT_FAMILY_TOKENS = {
+  "font.family.sans": "sans",
+  "font.family.mono": "mono",
+} as const;
+export type TextFontFamilyRef = "sans" | "mono";
+
+export const FONT_SIZE_TOKENS = {
+  "font.size.xs": "xs",
+  "font.size.sm": "sm",
+  "font.size.md": "md",
+  "font.size.lg": "lg",
+  "font.size.xl": "xl",
+  "font.size.2xl": "2xl",
+} as const;
+export type TextFontSizeRef = "xs" | "sm" | "md" | "lg" | "xl" | "2xl";
+
+export const FONT_WEIGHT_TOKENS = {
+  "font.weight.regular": "regular",
+  "font.weight.medium": "medium",
+  "font.weight.semibold": "semibold",
+  "font.weight.bold": "bold",
+} as const;
+export type TextFontWeightRef = "regular" | "medium" | "semibold" | "bold";
+
+export const LINE_HEIGHT_TOKENS = {
+  "font.line-height.tight": "tight",
+  "font.line-height.snug": "snug",
+  "font.line-height.normal": "normal",
+} as const;
+export type TextLineHeightRef = "tight" | "snug" | "normal";
+
+export type TextColorRef = { kind: "inherit" } | ColorRef;
 
 export type ColorRef =
   | { kind: "transparent" }
@@ -209,6 +254,28 @@ export type ResolvedBannerTone = {
   referencedTokens: string[];
 };
 
+export type ResolvedTextAppearance = {
+  fontFamily: TextFontFamilyRef;
+  fontSize: TextFontSizeRef;
+  fontWeight: TextFontWeightRef;
+  lineHeight: TextLineHeightRef;
+  letterSpacing: number;
+  color: TextColorRef;
+};
+
+export type ResolvedTextVariant = {
+  name: string;
+  description?: string;
+  extends: string;
+  base: BuiltInTextVariant;
+  chain: string[];
+  appliesTo: ["Text"];
+  clients: ClientId[];
+  appearance: ResolvedTextAppearance;
+  contrastSurfaces: string[];
+  referencedTokens: string[];
+};
+
 export type ResolvedVariantManifest = {
   schemaVersion: 1;
   contractVersion: string;
@@ -217,6 +284,7 @@ export type ResolvedVariantManifest = {
   buttonVariants: ResolvedButtonVariant[];
   badgeTones: ResolvedBadgeTone[];
   bannerTones: ResolvedBannerTone[];
+  textVariants: ResolvedTextVariant[];
   warnings: string[];
 };
 
@@ -259,6 +327,19 @@ export type VariantCheckResult = {
         description?: string;
         extends: string;
         base: BuiltInBannerTone;
+        chain: string[];
+        clients: ClientId[];
+        tokens: string[];
+        contrastSurfaces: string[];
+        hasSelectedState: false;
+      }
+    | {
+        component: "Text";
+        appliesTo: ["Text"];
+        name: string;
+        description?: string;
+        extends: string;
+        base: BuiltInTextVariant;
         chain: string[];
         clients: ClientId[];
         tokens: string[];
@@ -330,6 +411,132 @@ const RESERVED_BANNER_TONE_NAMES = new Set<string>([
   ...BUILT_IN_BANNER_TONES,
   ...RESERVED_COMMON_NAMES,
 ]);
+
+const RESERVED_TEXT_VARIANT_NAMES = new Set<string>([
+  ...BUILT_IN_TEXT_VARIANTS,
+  ...RESERVED_COMMON_NAMES,
+]);
+
+const FONT_SIZE_PX: Record<TextFontSizeRef, number> = {
+  xs: 12,
+  sm: 14,
+  md: 16,
+  lg: 18,
+  xl: 22,
+  "2xl": 28,
+};
+
+const FONT_WEIGHT_NUM: Record<TextFontWeightRef, number> = {
+  regular: 400,
+  medium: 500,
+  semibold: 600,
+  bold: 700,
+};
+
+/** Exact built-in Text appearances matching design/tokens/base.json across all nine clients. */
+export const BUILT_IN_TEXT_APPEARANCES: Record<BuiltInTextVariant, ResolvedTextAppearance> = {
+  display: {
+    fontFamily: "sans",
+    fontSize: "2xl",
+    fontWeight: "bold",
+    lineHeight: "tight",
+    letterSpacing: -0.3,
+    color: { kind: "inherit" },
+  },
+  title: {
+    fontFamily: "sans",
+    fontSize: "xl",
+    fontWeight: "bold",
+    lineHeight: "tight",
+    letterSpacing: -0.2,
+    color: { kind: "inherit" },
+  },
+  heading: {
+    fontFamily: "sans",
+    fontSize: "lg",
+    fontWeight: "semibold",
+    lineHeight: "snug",
+    letterSpacing: 0,
+    color: { kind: "inherit" },
+  },
+  body: {
+    fontFamily: "sans",
+    fontSize: "md",
+    fontWeight: "regular",
+    lineHeight: "normal",
+    letterSpacing: 0,
+    color: { kind: "inherit" },
+  },
+  "body-strong": {
+    fontFamily: "sans",
+    fontSize: "md",
+    fontWeight: "semibold",
+    lineHeight: "normal",
+    letterSpacing: 0,
+    color: { kind: "inherit" },
+  },
+  label: {
+    fontFamily: "sans",
+    fontSize: "sm",
+    fontWeight: "medium",
+    lineHeight: "snug",
+    letterSpacing: 0,
+    color: { kind: "inherit" },
+  },
+  detail: {
+    fontFamily: "sans",
+    fontSize: "sm",
+    fontWeight: "regular",
+    lineHeight: "normal",
+    letterSpacing: 0,
+    color: { kind: "inherit" },
+  },
+  footnote: {
+    fontFamily: "sans",
+    fontSize: "xs",
+    fontWeight: "medium",
+    lineHeight: "snug",
+    letterSpacing: 0,
+    color: { kind: "inherit" },
+  },
+};
+
+function parseFontTokenRef<T extends string>(
+  raw: unknown,
+  label: string,
+  table: Record<string, T>,
+  referenced: Set<string>,
+): T {
+  if (typeof raw !== "string") {
+    fail(
+      `${label} must be a token alias (${Object.keys(table)
+        .map((k) => `{${k}}`)
+        .join(", ")})`,
+    );
+  }
+  const match = ALIAS.exec(raw);
+  if (!match) {
+    fail(
+      `${label}: expected a token alias (${Object.keys(table)
+        .map((k) => `{${k}}`)
+        .join(", ")})`,
+    );
+  }
+  const path = match[1];
+  if (!path || !Object.hasOwn(table, path)) {
+    fail(
+      `${label}: unknown token "{${path ?? ""}}" (allowed: ${Object.keys(table)
+        .map((k) => `{${k}}`)
+        .join(", ")})`,
+    );
+  }
+  const resolved = table[path];
+  if (resolved === undefined) {
+    fail(`${label}: unknown token "{${path}}"`);
+  }
+  referenced.add(path);
+  return resolved;
+}
 
 function fail(message: string): never {
   throw new TokenError(message);
@@ -1060,9 +1267,14 @@ export function resolveVariantManifest(
 
   const components = asObject(root.components, "variants.components");
   for (const compName of Object.keys(components)) {
-    if (compName !== "Button" && compName !== "Badge" && compName !== "Banner") {
+    if (
+      compName !== "Button" &&
+      compName !== "Badge" &&
+      compName !== "Banner" &&
+      compName !== "Text"
+    ) {
       fail(
-        `variants.components.${compName}: component "${compName}" does not support visual variant extensions in schemaVersion ${VARIANT_SCHEMA_VERSION}. Supported components: Button (applies to Button and IconButton), Badge, Banner.`,
+        `variants.components.${compName}: component "${compName}" does not support visual variant extensions in schemaVersion ${VARIANT_SCHEMA_VERSION}. Supported components: Button (applies to Button and IconButton), Badge, Banner, Text.`,
       );
     }
   }
@@ -1831,9 +2043,186 @@ export function resolveVariantManifest(
   }
   const bannerTones = Object.keys(rawBannerTones).map((name) => resolveBanner(name, []));
 
-  if (buttonVariants.length === 0 && badgeTones.length === 0 && bannerTones.length === 0) {
+  // ---- Text variants ----
+  const textGroup =
+    components.Text !== undefined ? asObject(components.Text, "variants.components.Text") : {};
+  checkAllowedKeys(textGroup, ["variants"], "variants.components.Text");
+  const rawTextVariants =
+    textGroup.variants !== undefined
+      ? asObject(textGroup.variants, "variants.components.Text.variants")
+      : {};
+
+  for (const name of Object.keys(rawTextVariants)) {
+    if (!SLUG.test(name)) {
+      fail(
+        `variants.components.Text.variants.${name}: variant name must match /^[a-z][a-z0-9-]*$/`,
+      );
+    }
+    if (RESERVED_TEXT_VARIANT_NAMES.has(name)) {
+      fail(
+        `variants.components.Text.variants.${name}: collides with built-in or reserved name "${name}"`,
+      );
+    }
+  }
+
+  const resolvedTextMap = new Map<string, ResolvedTextVariant>();
+  function resolveText(name: string, trail: string[]): ResolvedTextVariant {
+    const existing = resolvedTextMap.get(name);
+    if (existing) return existing;
+    if (trail.includes(name)) {
+      fail(
+        `variants.components.Text.variants.${name}: inheritance cycle detected (${[...trail, name].join(" -> ")})`,
+      );
+    }
+
+    const label = `variants.components.Text.variants.${name}`;
+    const entry = asObject(rawTextVariants[name], label);
+    checkAllowedKeys(entry, ["description", "extends", "clients", "appearance", "contrast"], label);
+    if (entry.description !== undefined && typeof entry.description !== "string") {
+      fail(`${label}.description must be a string`);
+    }
+    if (typeof entry.extends !== "string" || !entry.extends) {
+      fail(
+        `${label}.extends must name a built-in Text variant (${BUILT_IN_TEXT_VARIANTS.join(", ")}) or another Text variant in this manifest`,
+      );
+    }
+
+    let parentAppearance: ResolvedTextAppearance;
+    let base: BuiltInTextVariant;
+    let chain: string[];
+    if ((BUILT_IN_TEXT_VARIANTS as readonly string[]).includes(entry.extends)) {
+      base = entry.extends as BuiltInTextVariant;
+      parentAppearance = BUILT_IN_TEXT_APPEARANCES[base];
+      chain = [base];
+    } else if (Object.hasOwn(rawTextVariants, entry.extends)) {
+      const parent = resolveText(entry.extends, [...trail, name]);
+      base = parent.base;
+      parentAppearance = parent.appearance;
+      chain = [entry.extends, ...parent.chain];
+    } else {
+      fail(
+        `${label}.extends references unknown Text variant "${entry.extends}" (expected one of ${BUILT_IN_TEXT_VARIANTS.join(", ")} or a variant in this manifest)`,
+      );
+    }
+
+    const clients = parseClients(entry.clients, `${label}.clients`);
+    const rawApp =
+      entry.appearance !== undefined ? asObject(entry.appearance, `${label}.appearance`) : {};
+    checkAllowedKeys(
+      rawApp,
+      ["fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "color"],
+      `${label}.appearance`,
+    );
+
+    const referenced = new Set<string>();
+    const fontFamily = Object.hasOwn(rawApp, "fontFamily")
+      ? parseFontTokenRef(
+          rawApp.fontFamily,
+          `${label}.appearance.fontFamily`,
+          FONT_FAMILY_TOKENS,
+          referenced,
+        )
+      : parentAppearance.fontFamily;
+    const fontSize = Object.hasOwn(rawApp, "fontSize")
+      ? parseFontTokenRef(
+          rawApp.fontSize,
+          `${label}.appearance.fontSize`,
+          FONT_SIZE_TOKENS,
+          referenced,
+        )
+      : parentAppearance.fontSize;
+    const fontWeight = Object.hasOwn(rawApp, "fontWeight")
+      ? parseFontTokenRef(
+          rawApp.fontWeight,
+          `${label}.appearance.fontWeight`,
+          FONT_WEIGHT_TOKENS,
+          referenced,
+        )
+      : parentAppearance.fontWeight;
+    const lineHeight = Object.hasOwn(rawApp, "lineHeight")
+      ? parseFontTokenRef(
+          rawApp.lineHeight,
+          `${label}.appearance.lineHeight`,
+          LINE_HEIGHT_TOKENS,
+          referenced,
+        )
+      : parentAppearance.lineHeight;
+
+    let letterSpacing = parentAppearance.letterSpacing;
+    if (Object.hasOwn(rawApp, "letterSpacing")) {
+      if (
+        typeof rawApp.letterSpacing !== "number" ||
+        !Number.isFinite(rawApp.letterSpacing) ||
+        rawApp.letterSpacing < -2 ||
+        rawApp.letterSpacing > 4
+      ) {
+        fail(`${label}.appearance.letterSpacing must be a finite number between -2 and 4 (px)`);
+      }
+      letterSpacing = rawApp.letterSpacing;
+    }
+
+    let color: TextColorRef = parentAppearance.color;
+    if (Object.hasOwn(rawApp, "color")) {
+      if (rawApp.color === "inherit") {
+        color = { kind: "inherit" };
+      } else {
+        color = parseColorRef(
+          rawApp.color,
+          `${label}.appearance.color`,
+          {},
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        );
+      }
+    }
+
+    const appearance: ResolvedTextAppearance = {
+      fontFamily,
+      fontSize,
+      fontWeight,
+      lineHeight,
+      letterSpacing,
+      color,
+    };
+    const { surfaces } = parseContrastSurfaces(
+      entry.contrast,
+      `${label}.contrast`,
+      contract,
+      custom.byFullPath,
+      referenced,
+    );
+    if (color.kind !== "inherit") {
+      const path = colorRefPath(color);
+      if (path) referenced.add(`color.${path}`);
+    }
+
+    const resolved: ResolvedTextVariant = {
+      name,
+      ...(typeof entry.description === "string" ? { description: entry.description } : {}),
+      extends: entry.extends,
+      base,
+      chain,
+      appliesTo: ["Text"],
+      clients,
+      appearance,
+      contrastSurfaces: surfaces,
+      referencedTokens: [...referenced].sort(),
+    };
+    resolvedTextMap.set(name, resolved);
+    return resolved;
+  }
+  const textVariants = Object.keys(rawTextVariants).map((name) => resolveText(name, []));
+
+  if (
+    buttonVariants.length === 0 &&
+    badgeTones.length === 0 &&
+    bannerTones.length === 0 &&
+    textVariants.length === 0
+  ) {
     fail(
-      "variants.components must declare at least one Button variant, Badge tone, or Banner tone",
+      "variants.components must declare at least one Button variant, Badge tone, Banner tone, or Text variant",
     );
   }
 
@@ -1846,6 +2235,7 @@ export function resolveVariantManifest(
       buttonVariants,
       badgeTones,
       bannerTones,
+      textVariants,
       warnings,
     },
     combinedModel,
@@ -2083,6 +2473,27 @@ export function checkVariantContrast(
     }
   }
 
+  for (const variant of manifest.textVariants) {
+    const { appearance, contrastSurfaces, name } = variant;
+    if (appearance.color.kind === "inherit") continue;
+    const fg = colorRefPath(appearance.color);
+    if (!fg) continue;
+    const sizePx = FONT_SIZE_PX[appearance.fontSize];
+    const weightNum = FONT_WEIGHT_NUM[appearance.fontWeight];
+    // WCAG AA large text: >= 24px (18pt) or >= 18.67px (14pt) bold.
+    const minimum = sizePx >= 24 || (sizePx >= 18.67 && weightNum >= 700) ? PART : TEXT;
+    const pairs = pairsForForegroundOnBg(
+      combinedModel,
+      fg,
+      { kind: "transparent" },
+      contrastSurfaces,
+      minimum,
+    );
+    for (const failure of checkContrastPairs(combinedModel, pairs)) {
+      failures.push(`Text.${name} (color): ${failure}`);
+    }
+  }
+
   return failures;
 }
 
@@ -2141,6 +2552,19 @@ export function checkVariants(
         clients: tone.clients,
         tokens: tone.referencedTokens,
         contrastSurfaces: tone.contrastSurfaces,
+        hasSelectedState: false as const,
+      })),
+      ...manifest.textVariants.map((variant) => ({
+        component: "Text" as const,
+        appliesTo: variant.appliesTo,
+        name: variant.name,
+        ...(variant.description ? { description: variant.description } : {}),
+        extends: variant.extends,
+        base: variant.base,
+        chain: variant.chain,
+        clients: variant.clients,
+        tokens: variant.referencedTokens,
+        contrastSurfaces: variant.contrastSurfaces,
         hasSelectedState: false as const,
       })),
     ],

@@ -143,4 +143,27 @@ class ButtonVariantsTest {
         assertEquals(beta, defaults.badge.tone)
         assertEquals(announcement, defaults.banner.tone)
     }
+
+    @Test
+    fun customTextVariantResolvesAndMergesDefaults() {
+        val eyebrow = CustomTextVariant(
+            name = "eyebrow",
+            base = TextVariant.Footnote,
+            appearance = TextAppearanceSpec(
+                fontFamily = TextFontFamilyRef.Mono,
+                fontSize = TextFontSizeRef.Xs,
+                fontWeight = TextFontWeightRef.Semibold,
+                lineHeight = TextLineHeightRef.Snug,
+                letterSpacing = 0.8f,
+                color = TextColorRef.Color(ButtonColorRef.Token(ColorToken.TextAccent)),
+            ),
+        )
+        val resolved = resolveTextAppearance(eyebrow, DefaultTheme, DefaultTheme.light, Mode.Light, Contrast.Standard)
+        assertEquals(DefaultTheme.font.sizeXs, resolved.style.fontSize)
+        assertEquals(DefaultTheme.font.weightSemibold, resolved.style.fontWeight)
+        assertEquals(DefaultTheme.light.textAccent, resolved.color)
+
+        val defaults = ComponentDefaults(text = TextDefaults(style = eyebrow))
+        assertEquals(eyebrow, defaults.text.customVariant)
+    }
 }

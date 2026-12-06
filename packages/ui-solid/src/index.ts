@@ -124,7 +124,22 @@ export {
   type TableSort,
 } from "./Table.tsx";
 export { Tabs, type TabsProps } from "./Tabs.tsx";
-export { Text, type TextProps } from "./Text.tsx";
+export {
+  type CustomTextVariant,
+  defineTextVariant,
+  isCustomTextVariant,
+  Text,
+  type TextAppearanceSpec,
+  type TextColorRef,
+  type TextFontFamilyRef,
+  type TextFontSizeRef,
+  type TextFontWeightRef,
+  type TextLineHeightRef,
+  type TextProps,
+  type TextTone,
+  type TextVariant,
+  type TextVariantStyle,
+} from "./Text.tsx";
 export { TextField, type TextFieldProps } from "./TextField.tsx";
 export { Thumbnail, type ThumbnailProps, type ThumbnailRatio } from "./Thumbnail.tsx";
 export { type IsoTime, TimePicker, type TimePickerProps } from "./TimePicker.tsx";
@@ -133,5 +148,5 @@ export { type QueuedToast, queueToast, ToastQueue, type ToastQueueProps } from "
 export { ToggleGroup, type ToggleGroupOption, type ToggleGroupProps } from "./ToggleGroup.tsx";
 export { Tooltip, type TooltipProps } from "./Tooltip.tsx";
 export { TreeView, type TreeNode, type TreeViewProps } from "./TreeView.tsx";
-export type { IconName, IconSize, TextTone, TextVariant } from "@acme/ui-core";
+export type { IconName, IconSize } from "@acme/ui-core";
 // keep-sorted end

@@ -1,5 +1,9 @@
 package acme.ui
 
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.LayoutDirection
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -66,5 +70,21 @@ class LabelsContractTest {
             ResolvedLabels.English.close,
             ResolvedLabels.fromPreset(acme.tokens.LabelLocale.En.preset).close,
         )
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun labelsApplyDirectionSetsRtlLayoutDirectionForArabic() = runComposeUiTest {
+        var observedDir: LayoutDirection? = null
+        var observedDismiss: String? = null
+        setContent {
+            Labels(locale = "ar-SA", applyDirection = true) {
+                observedDir = LocalLayoutDirection.current
+                observedDismiss = LocalLabels.current.dismiss
+            }
+        }
+        waitForIdle()
+        assertEquals(LayoutDirection.Rtl, observedDir)
+        assertEquals("تجاهل", observedDismiss)
     }
 }

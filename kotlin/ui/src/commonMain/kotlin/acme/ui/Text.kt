@@ -1,6 +1,7 @@
 package acme.ui
 
 import acme.tokens.Colors
+import acme.tokens.LocalTheme
 import acme.tokens.Typography
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -57,10 +58,70 @@ fun Text(
     heading: Boolean = false,
     maxLines: Int = Int.MAX_VALUE,
 ) {
+    val defaultCustom = LocalComponentDefaults.current.text.customVariant
+    val customResolved = if (
+        defaultCustom != null &&
+        LocalComponentDefaults.current.text.style == null &&
+        style == LocalTextStyle.current
+    ) {
+        resolveTextAppearance(
+            variant = defaultCustom,
+            theme = LocalTheme.current,
+            colors = LocalColors.current,
+            mode = LocalMode.current,
+            contrast = LocalContrast.current,
+        )
+    } else {
+        null
+    }
+    val effectiveStyle = customResolved?.style ?: style
+    val effectiveColor = if (
+        customResolved?.color != null &&
+        tone == TextTone.Inherit &&
+        LocalComponentDefaults.current.text.tone == null
+    ) {
+        customResolved.color
+    } else {
+        toneColor(LocalColors.current, tone)
+    }
     BasicText(
         text = text,
         modifier = if (heading) modifier.semantics { heading() } else modifier,
-        style = style.resolved(toneColor(LocalColors.current, tone)),
+        style = effectiveStyle.resolved(effectiveColor),
+        overflow = TextOverflow.Ellipsis,
+        maxLines = maxLines,
+    )
+}
+
+/**
+ * Renders [text] with a project-defined [CustomTextVariant] exported by
+ * `xds export-variants --format compose`. An explicit [tone] overrides the variant's default color.
+ */
+@Composable
+fun Text(
+    text: String,
+    style: CustomTextVariant,
+    modifier: Modifier = Modifier,
+    tone: TextTone? = null,
+    heading: Boolean = false,
+    maxLines: Int = Int.MAX_VALUE,
+) {
+    val resolved = resolveTextAppearance(
+        variant = style,
+        theme = LocalTheme.current,
+        colors = LocalColors.current,
+        mode = LocalMode.current,
+        contrast = LocalContrast.current,
+    )
+    val effectiveColor = when {
+        tone != null -> toneColor(LocalColors.current, tone)
+        resolved.color != null -> resolved.color
+        else -> toneColor(LocalColors.current, LocalComponentDefaults.current.text.tone ?: TextTone.Inherit)
+    }
+    BasicText(
+        text = text,
+        modifier = if (heading) modifier.semantics { heading() } else modifier,
+        style = resolved.style.resolved(effectiveColor),
         overflow = TextOverflow.Ellipsis,
         maxLines = maxLines,
     )

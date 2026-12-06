@@ -245,4 +245,37 @@ void main() {
       );
     },
   );
+
+  testWidgets('Text renders custom variants directly and via Defaults', (
+    tester,
+  ) async {
+    const eyebrow = CustomTextVariant(
+      name: 'eyebrow',
+      base: TextVariant.footnote,
+      appearance: TextAppearanceSpec(
+        fontFamily: TextFontFamilyRef.mono,
+        fontSize: TextFontSizeRef.xs,
+        fontWeight: TextFontWeightRef.semibold,
+        lineHeight: TextLineHeightRef.snug,
+        letterSpacing: 0.8,
+        color: ButtonColorRef.token(ColorToken.textAccent),
+      ),
+    );
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: AcmeTheme(
+          brightness: Brightness.light,
+          child: const Defaults(
+            value: ComponentDefaults(text: TextDefaults(variant: eyebrow)),
+            child: Text('Kicker'),
+          ),
+        ),
+      ),
+    );
+    final rendered = tester.widget<RichText>(find.byType(RichText));
+    expect(rendered.text.style?.fontSize, defaultTheme.font.sizeXs);
+    expect(rendered.text.style?.letterSpacing, 0.8);
+    expect(rendered.text.style?.color, defaultTheme.light.textAccent);
+  });
 }

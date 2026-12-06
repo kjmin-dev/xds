@@ -12,7 +12,7 @@ import 'icon.dart' show IconSize;
 import 'indicators.dart' show SkeletonShape;
 import 'progress_ring.dart' show ProgressRingSize;
 import 'steps.dart' show StepsLayout;
-import 'text.dart' show TextTone, TextVariant;
+import 'text.dart' show TextTone, TextVariantStyle;
 
 /// The defaults of an `Avatar`.
 @immutable
@@ -110,7 +110,7 @@ final class SpinnerDefaults {
 @immutable
 final class TextDefaults {
   const TextDefaults({this.variant, this.tone});
-  final TextVariant? variant;
+  final TextVariantStyle? variant;
   final TextTone? tone;
 }
 

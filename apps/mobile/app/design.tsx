@@ -4,6 +4,8 @@ import {
   BottomSheet,
   Button,
   Dialog,
+  directionForLocale,
+  Labels,
   type QueuedToast,
   Text,
   themed,
@@ -69,13 +71,24 @@ import { GlassPreview } from "../src/GlassPreview.tsx";
 
 /** `?contrast=more` or `?contrast=standard` draws the screen at that contrast, whatever the system's. */
 export default function DesignScreen() {
-  const { contrast } = useLocalSearchParams<{ contrast?: string }>();
+  const { contrast, locale, dir } = useLocalSearchParams<{
+    contrast?: string;
+    locale?: string;
+    dir?: string;
+  }>();
+  const explicitDir = dir === "rtl" || dir === "ltr" ? dir : undefined;
+  const resolvedDir = explicitDir ?? (locale ? directionForLocale(locale) : undefined);
+  let content = <Design />;
+  if (locale) {
+    content = <Labels locale={locale}>{content}</Labels>;
+  }
+  if (resolvedDir) {
+    content = <View style={{ flex: 1, direction: resolvedDir }}>{content}</View>;
+  }
   return contrast === "more" || contrast === "standard" ? (
-    <AcmeTheme contrast={contrast}>
-      <Design />
-    </AcmeTheme>
+    <AcmeTheme contrast={contrast}>{content}</AcmeTheme>
   ) : (
-    <Design />
+    content
   );
 }
 

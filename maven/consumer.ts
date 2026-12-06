@@ -257,24 +257,47 @@ val consumerTheme: Theme = if (System.getProperty("xds.consumer.theme") == "bran
 
 import androidx.compose.runtime.Composable
 import xds.tokens.IconName
+import xds.ui.Badge
+import xds.ui.BadgeDefaults
+import xds.ui.Banner
+import xds.ui.BannerDefaults
 import xds.ui.Button
 import xds.ui.ButtonDefaults
 import xds.ui.ComponentDefaults
 import xds.ui.Defaults
 import xds.ui.DesignPreview
 import xds.ui.IconButton
+import xds.ui.Labels
+import xds.ui.Text
+import xds.ui.TextDefaults
 
 @Composable
 fun CustomVariantsSmoke() {
-    Defaults(ComponentDefaults(button = ButtonDefaults(variant = ConsumerVariants.Promotion))) {
-        Button("Upgrade", onClick = {}, variant = ConsumerVariants.Promotion)
-        IconButton(
-            icon = IconName.Trash,
-            label = "Delete",
-            onClick = {},
-            variant = ConsumerVariants.GhostDanger,
-        )
-        DesignPreview(onBack = {}, extraButtonVariants = ConsumerVariants.buttonVariants)
+    Labels(locale = "ar-SA", applyDirection = true) {
+        Defaults(
+            ComponentDefaults(
+                button = ButtonDefaults(variant = ConsumerVariants.Promotion),
+                badge = BadgeDefaults(tone = ConsumerVariants.BetaBadge),
+                banner = BannerDefaults(tone = ConsumerVariants.AnnouncementBanner),
+                text = TextDefaults(style = ConsumerVariants.EyebrowText),
+            ),
+        ) {
+            Button("Upgrade", onClick = {}, variant = ConsumerVariants.Promotion)
+            IconButton(
+                icon = IconName.Trash,
+                label = "Delete",
+                onClick = {},
+                variant = ConsumerVariants.GhostDanger,
+            )
+            Badge("Beta", tone = ConsumerVariants.BetaBadge)
+            Banner("Release 1.4", tone = ConsumerVariants.AnnouncementBanner)
+            Text("Eyebrow", style = ConsumerVariants.EyebrowText)
+            DesignPreview(
+                onBack = {},
+                extraButtonVariants = ConsumerVariants.buttonVariants,
+                locale = "ar-SA",
+            )
+        }
     }
 }
 `,

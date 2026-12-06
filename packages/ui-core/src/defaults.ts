@@ -8,7 +8,7 @@ import type { ProgressRingSize } from "./progress-ring.ts";
 import type { RatingSize } from "./rating.ts";
 import type { SkeletonShape } from "./skeleton.ts";
 import type { SpinnerSize } from "./spinner.ts";
-import type { TextTone, TextVariant } from "./text.ts";
+import type { TextTone, TextVariantStyle } from "./text.ts";
 import type { ThumbnailRatio } from "./thumbnail.ts";
 
 /**
@@ -54,7 +54,7 @@ export type ComponentDefaults = {
   Skeleton?: { shape?: SkeletonShape };
   Spinner?: { size?: SpinnerSize };
   Steps?: { layout?: "horizontal" | "vertical" };
-  Text?: { variant?: TextVariant; tone?: TextTone };
+  Text?: { variant?: TextVariantStyle; tone?: TextTone };
   Thumbnail?: { ratio?: ThumbnailRatio };
   ToggleGroup?: { size?: ControlSize };
 };

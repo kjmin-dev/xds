@@ -6,11 +6,14 @@ package acme.ui
 
 import acme.tokens.LabelLocale
 import acme.tokens.LabelPreset
+import acme.tokens.LocaleDirection
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 
 /**
  * The labels the components inside [Labels] give their own parts, by key. A label left null
@@ -267,16 +270,27 @@ fun Labels(value: ComponentLabels, content: @Composable () -> Unit) {
 
 /**
  * Gives the components inside it the built-in labels for [locale], with any fields in [value]
- * overriding the preset.
+ * overriding the preset. When [applyDirection] is true, also provides [LocalLayoutDirection]
+ * matching [locale]'s writing direction (`Rtl` for Arabic, `Ltr` otherwise).
  */
 @Composable
 fun Labels(
     locale: LabelLocale,
     value: ComponentLabels = ComponentLabels(),
+    applyDirection: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val merged = remember(locale, value) { ResolvedLabels.fromPreset(locale.preset).with(value) }
-    CompositionLocalProvider(LocalLabels provides merged, content = content)
+    if (applyDirection) {
+        val dir = if (locale.direction == LocaleDirection.Rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+        CompositionLocalProvider(
+            LocalLabels provides merged,
+            LocalLayoutDirection provides dir,
+            content = content,
+        )
+    } else {
+        CompositionLocalProvider(LocalLabels provides merged, content = content)
+    }
 }
 
 /**
@@ -287,9 +301,15 @@ fun Labels(
 fun Labels(
     locale: String,
     value: ComponentLabels = ComponentLabels(),
+    applyDirection: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    Labels(locale = LabelLocale.fromTag(locale), value = value, content = content)
+    Labels(
+        locale = LabelLocale.fromTag(locale),
+        value = value,
+        applyDirection = applyDirection,
+        content = content,
+    )
 }
 
 /** Substitutes `{name}` in a `removeItem` label template with the item's label. */

@@ -25,7 +25,7 @@ public enum TextTone: String, Sendable, Hashable, CaseIterable {
 /// and Bold Text automatically.
 public struct AcmeText: View {
     private let content: String
-    private let variant: TextVariant?
+    private let variant: TextVariantStyle?
     private let tone: TextTone?
     private let colorOverride: Color?
     private let alignment: TextAlignment
@@ -39,6 +39,36 @@ public struct AcmeText: View {
     public init(
         _ text: String,
         variant: TextVariant? = nil,
+        tone: TextTone? = nil,
+        alignment: TextAlignment = .leading,
+        lineLimit: Int? = nil
+    ) {
+        self.content = text
+        self.variant = variant.map(TextVariantStyle.builtIn)
+        self.tone = tone
+        self.colorOverride = nil
+        self.alignment = alignment
+        self.lineLimit = lineLimit
+    }
+
+    public init(
+        _ text: String,
+        variant: CustomTextVariant,
+        tone: TextTone? = nil,
+        alignment: TextAlignment = .leading,
+        lineLimit: Int? = nil
+    ) {
+        self.content = text
+        self.variant = .custom(variant)
+        self.tone = tone
+        self.colorOverride = nil
+        self.alignment = alignment
+        self.lineLimit = lineLimit
+    }
+
+    public init(
+        _ text: String,
+        variant: TextVariantStyle,
         tone: TextTone? = nil,
         alignment: TextAlignment = .leading,
         lineLimit: Int? = nil
@@ -60,36 +90,24 @@ public struct AcmeText: View {
         lineLimit: Int? = nil
     ) {
         self.content = text
-        self.variant = variant
+        self.variant = variant.map(TextVariantStyle.builtIn)
         self.tone = tone
         self.colorOverride = color
         self.alignment = alignment
         self.lineLimit = lineLimit
     }
 
-    private var resolvedVariant: TextVariant {
-        variant ?? defaults.text.variant ?? .body
+    private var resolvedVariant: TextVariantStyle {
+        variant ?? defaults.text.resolvedVariant() ?? .builtIn(.body)
     }
 
     private var resolvedTone: TextTone {
         tone ?? defaults.text.tone ?? .primary
     }
 
-    private var role: TypographyToken {
-        switch resolvedVariant {
-        case .display: theme.typography.display
-        case .title: theme.typography.title
-        case .heading: theme.typography.heading
-        case .body: theme.typography.body
-        case .bodyStrong: theme.typography.bodyStrong
-        case .label: theme.typography.label
-        case .detail: theme.typography.detail
-        case .footnote: theme.typography.footnote
-        }
-    }
-
-    private var resolvedColor: Color? {
+    private func resolvedColor(customColor: Color?) -> Color? {
         if let colorOverride { return colorOverride }
+        if tone == nil, let customColor { return customColor }
         let c = theme.colors
         switch resolvedTone {
         case .primary: return c.textPrimary
@@ -103,22 +121,26 @@ public struct AcmeText: View {
     }
 
     public var body: some View {
-        let token = role
-        let base = SwiftUI.Text(content)
-            .font(
-                theme.resolvedFont(
-                    token,
-                    dynamicTypeSize: dynamicTypeSize,
-                    boldText: legibilityWeight == .bold
-                )
+        let look = resolveTextAppearance(resolvedVariant, theme: theme)
+        let token = look.token
+        let resolvedFont: Font = if look.mono {
+            .system(size: token.fontSize, weight: token.weight, design: .monospaced)
+        } else {
+            theme.resolvedFont(
+                token,
+                dynamicTypeSize: dynamicTypeSize,
+                boldText: legibilityWeight == .bold
             )
+        }
+        let base = SwiftUI.Text(content)
+            .font(resolvedFont)
             .tracking(token.letterSpacing)
             .lineSpacing(theme.lineSpacing(for: token, dynamicTypeSize: dynamicTypeSize))
             .multilineTextAlignment(alignment)
             .lineLimit(lineLimit)
 
-        if let resolvedColor {
-            base.foregroundStyle(resolvedColor)
+        if let color = resolvedColor(customColor: look.color) {
+            base.foregroundStyle(color)
         } else {
             base
         }

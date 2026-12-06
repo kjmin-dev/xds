@@ -43,6 +43,7 @@ const SHARED_MODULES = new Set([
   "glassScene.ts",
   "glassTier.ts",
   "index.ts",
+  "labels-core.ts",
   "labels.ts",
   "motion.ts",
   "scheme.ts",

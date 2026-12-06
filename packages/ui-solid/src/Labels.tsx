@@ -1,4 +1,9 @@
-import { type ComponentLabels, DEFAULT_LABELS, resolveProvidedLabels } from "@acme/ui-core";
+import {
+  type ComponentLabels,
+  DEFAULT_LABELS,
+  directionForLocale,
+  resolveProvidedLabels,
+} from "@acme/ui-core";
 import { type Accessor, createContext, createMemo, type Element, useContext } from "solid-js";
 
 export {
@@ -18,6 +23,8 @@ const LabelsContext = createContext<Accessor<ComponentLabels>>(() => DEFAULT_LAB
 export type LabelsProps = {
   /** Optional BCP-47 locale tag (such as `"ko"`, `"ja"`, or `"ar"`) selecting a built-in label preset. */
   locale?: string;
+  /** When true and `locale` is set, applies `dir="ltr" | "rtl"` for that locale to the subtree. */
+  applyDirection?: boolean;
   /** The labels the components give their own parts, by key: `{ dismiss: "닫기" }`. */
   value?: Partial<ComponentLabels>;
   children: Element;
@@ -33,7 +40,17 @@ export type LabelsProps = {
 export function Labels(props: LabelsProps) {
   const outer = useContext(LabelsContext);
   const merged = createMemo(() => resolveProvidedLabels(outer(), props.locale, props.value));
-  return <LabelsContext value={merged}>{props.children}</LabelsContext>;
+  return (
+    <LabelsContext value={merged}>
+      {props.applyDirection && props.locale !== undefined ? (
+        <div dir={directionForLocale(props.locale)} style={{ display: "contents" }}>
+          {props.children}
+        </div>
+      ) : (
+        props.children
+      )}
+    </LabelsContext>
+  );
 }
 
 /** The labels the closest Labels gives, read where a label is read so that a change updates it. */

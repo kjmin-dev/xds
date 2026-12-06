@@ -2,6 +2,21 @@ import { defineBadgeTone } from "../../src/badge.ts";
 import { defineBannerTone } from "../../src/banner.ts";
 import { defineButtonVariant } from "../../src/button.ts";
 import { builder, type Screen } from "../../src/preview/model.ts";
+import { defineTextVariant } from "../../src/text.ts";
+
+export const TEST_EYEBROW_TEXT = defineTextVariant({
+  name: "eyebrow",
+  base: "footnote",
+  description: "Compact section kicker.",
+  appearance: {
+    fontFamily: "sans",
+    fontSize: "xs",
+    fontWeight: "semibold",
+    lineHeight: "snug",
+    letterSpacing: 0.8,
+    color: { custom: "editorial-kicker", light: "#3730a3", dark: "#c7d2fe" },
+  },
+});
 
 export const TEST_BETA_BADGE = defineBadgeTone({
   name: "beta",
@@ -199,15 +214,19 @@ export function customVariants(): Screen {
     ),
     ui.Badge({ tone: TEST_BETA_BADGE }, "Beta badge"),
     ui.Banner({ tone: TEST_ANNOUNCEMENT_BANNER }, "Announcement body"),
+    ui.Text({ variant: TEST_EYEBROW_TEXT }, "Eyebrow text"),
+    ui.Text({ variant: TEST_EYEBROW_TEXT, tone: "danger" }, "Eyebrow danger text"),
     ui.Defaults(
       {
         value: {
           Badge: { tone: TEST_BETA_BADGE },
           Banner: { tone: TEST_ANNOUNCEMENT_BANNER },
+          Text: { variant: TEST_EYEBROW_TEXT },
         },
       },
       ui.Badge({}, "Default beta badge"),
       ui.Banner({}, "Default announcement body"),
+      ui.Text({}, "Default eyebrow text"),
     ),
   ]);
 }

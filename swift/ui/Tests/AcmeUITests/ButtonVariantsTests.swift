@@ -180,4 +180,30 @@ final class ButtonVariantsTests: XCTestCase {
         XCTAssertEqual(defaults.badge.resolvedTone(), .custom(beta))
         XCTAssertEqual(defaults.banner.resolvedTone(), .custom(announcement))
     }
+
+    @MainActor
+    func testCustomTextVariantResolvesAndMergesDefaults() {
+        let eyebrow = CustomTextVariant(
+            name: "eyebrow",
+            base: .footnote,
+            appearance: TextAppearanceSpec(
+                fontFamily: .mono,
+                fontSize: .xs,
+                fontWeight: .semibold,
+                lineHeight: .snug,
+                letterSpacing: 0.8,
+                color: .color(.token(.textAccent))
+            )
+        )
+        _ = AcmeText("Kicker", variant: eyebrow)
+        let lightTheme = AcmeThemeData(tokens: defaultTheme, colorScheme: .light, input: .touch, contrast: .standard)
+        let resolved = resolveTextAppearance(.custom(eyebrow), theme: lightTheme)
+        XCTAssertTrue(resolved.mono)
+        XCTAssertEqual(resolved.token.fontSize, defaultTheme.font.sizeXs)
+        XCTAssertEqual(resolved.token.letterSpacing, 0.8)
+        XCTAssertEqual(resolved.color, lightTheme.colors.textAccent)
+
+        let defaults = ComponentDefaults(text: TextDefaults(variant: eyebrow))
+        XCTAssertEqual(defaults.text.resolvedVariant(), .custom(eyebrow))
+    }
 }

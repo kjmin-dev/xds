@@ -119,7 +119,7 @@ export {
 export { default as Tooltip, type TooltipProps } from "./Tooltip.vue";
 export { default as TreeView, type TreeNode, type TreeViewProps } from "./TreeView.vue";
 export type { ComponentDefaults } from "@acme/ui-core";
-export type { IconName, IconSize, TextTone, TextVariant } from "@acme/ui-core";
+export type { IconName, IconSize } from "@acme/ui-core";
 export { type QueuedToast, queueToast } from "@acme/ui-core";
 export {
   type BadgeAppearanceSpec,
@@ -131,9 +131,21 @@ export {
   type ComponentLabels,
   defineBadgeTone,
   defineBannerTone,
+  defineTextVariant,
   directionForLocale,
   isCustomBadgeTone,
   isCustomBannerTone,
+  isCustomTextVariant,
+  type CustomTextVariant,
+  type TextAppearanceSpec,
+  type TextColorRef,
+  type TextFontFamilyRef,
+  type TextFontSizeRef,
+  type TextFontWeightRef,
+  type TextLineHeightRef,
+  type TextTone,
+  type TextVariant,
+  type TextVariantStyle,
   LABEL_LOCALES,
   type LabelLocale,
   LABELS_BY_LOCALE,

@@ -78,6 +78,7 @@ export function describeCustomVariants(mount: Mount) {
       expect(deleteToggle.dataset.holdable).toBe("");
       expect(deleteToggle.dataset.reserveBorder).toBe("");
       expect(deleteToggle.getAttribute("aria-pressed")).toBe("false");
+      const offsetWidthBefore = deleteToggle.offsetWidth;
       const widthBefore = deleteToggle.getBoundingClientRect().width;
       expect(getComputedStyle(deleteToggle).backgroundColor).toBe("rgba(0, 0, 0, 0)");
 
@@ -86,7 +87,11 @@ export function describeCustomVariants(mount: Mount) {
       await expect
         .poll(() => getComputedStyle(deleteToggle).backgroundColor)
         .not.toBe("rgba(0, 0, 0, 0)");
-      expect(Math.abs(deleteToggle.getBoundingClientRect().width - widthBefore)).toBeLessThan(0.5);
+      expect(deleteToggle.offsetWidth).toBe(offsetWidthBefore);
+      // Wait for the :active press-scale transition to settle before comparing bounding rects.
+      await expect
+        .poll(() => Math.abs(deleteToggle.getBoundingClientRect().width - widthBefore))
+        .toBeLessThan(0.5);
 
       // Variant extending primary keeps rest appearance when selected while reporting aria-pressed.
       // Activate via keyboard so a lingering mouse pointer does not keep :hover active in WebKit.
@@ -154,6 +159,22 @@ export function describeCustomVariants(mount: Mount) {
       if (!defaultBanner) throw new Error("expected default announcement banner");
       expect(defaultBanner.getAttribute("data-tone")).toBe("announcement");
       expect(defaultBanner.getAttribute("role")).toBe("alert");
+
+      const eyebrow = page.getByText("Eyebrow text").element();
+      expect(eyebrow.getAttribute("data-acme-text-variant")).toBe("eyebrow");
+      document.documentElement.dataset.theme = "light";
+      await expect.poll(() => getComputedStyle(eyebrow).color).toBe("rgb(55, 48, 163)");
+      await expect.poll(() => getComputedStyle(eyebrow).fontSize).toBe("12px");
+      await expect.poll(() => getComputedStyle(eyebrow).fontWeight).toBe("600");
+      await expect.poll(() => getComputedStyle(eyebrow).letterSpacing).toBe("0.8px");
+
+      const eyebrowDanger = page.getByText("Eyebrow danger text").element();
+      expect(eyebrowDanger.getAttribute("data-acme-text-variant")).toBe("eyebrow");
+      await expect.poll(() => getComputedStyle(eyebrowDanger).color).not.toBe("rgb(55, 48, 163)");
+      delete document.documentElement.dataset.theme;
+
+      const defaultEyebrow = page.getByText("Default eyebrow text").element();
+      expect(defaultEyebrow.getAttribute("data-acme-text-variant")).toBe("eyebrow");
     });
   });
 }

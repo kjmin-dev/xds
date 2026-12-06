@@ -635,3 +635,136 @@ test("validates, contrast-checks, and emits custom Badge and Banner tones across
   assert.equal(badResult.ok, false);
   assert.ok(badResult.failures.some((line) => line.startsWith("Banner.announcement (accent):")));
 });
+
+test("supports custom Text variants with WCAG contrast and emits all 8 formats", async () => {
+  const color = (hex: string) => {
+    const r = Number.parseInt(hex.slice(1, 3), 16) / 255;
+    const g = Number.parseInt(hex.slice(3, 5), 16) / 255;
+    const b = Number.parseInt(hex.slice(5, 7), 16) / 255;
+    return {
+      $type: "color",
+      $value: { colorSpace: "srgb", components: [r, g, b], alpha: 1, hex },
+    };
+  };
+  const manifestInput = {
+    schemaVersion: 1,
+    contractVersion: contract.version,
+    extensionId: "editorial",
+    tokens: {
+      light: {
+        "color.editorial.kicker": color("#3730a3"),
+      },
+      dark: {
+        "color.editorial.kicker": color("#c7d2fe"),
+      },
+      lightContrast: {
+        "color.editorial.kicker": color("#312e81"),
+      },
+      darkContrast: {
+        "color.editorial.kicker": color("#e0e7ff"),
+      },
+    },
+    components: {
+      Text: {
+        variants: {
+          eyebrow: {
+            description: "Compact section kicker.",
+            extends: "footnote",
+            appearance: {
+              fontWeight: "{font.weight.semibold}",
+              letterSpacing: 0.8,
+              color: "{color.editorial.kicker}",
+            },
+          },
+          code: {
+            description: "Monospaced inline technical value.",
+            extends: "detail",
+            appearance: {
+              fontFamily: "{font.family.mono}",
+            },
+          },
+          "eyebrow-large": {
+            extends: "eyebrow",
+            appearance: {
+              fontSize: "{font.size.2xl}",
+              lineHeight: "{font.line-height.tight}",
+            },
+          },
+        },
+      },
+    },
+  };
+
+  const { result, manifest } = checkVariants(manifestInput, model, contract);
+  assert.equal(result.ok, true, result.failures.join("\n"));
+  assert.equal(manifest.textVariants.length, 3);
+  assert.equal(manifest.textVariants[2]?.base, "footnote");
+  assert.deepEqual(manifest.textVariants[2]?.chain, ["eyebrow", "footnote"]);
+  assert.equal(manifest.textVariants[1]?.appearance.fontFamily, "mono");
+
+  const web = emitWebVariants(manifest, { source: "xds.variants.json", importFrom: "@xds/react" });
+  assert.match(web, /export const eyebrowText: CustomTextVariant<"eyebrow">/);
+  assert.match(web, /export const codeText: CustomTextVariant<"code">/);
+  assert.match(web, /export const textVariants:/);
+
+  const rn = emitReactNativeVariants(manifest, {
+    source: "xds.variants.json",
+    importFrom: "@xds/react-native",
+  });
+  assert.match(rn, /eyebrowText/);
+
+  const kotlin = emitKotlinVariants(manifest, {
+    name: "brand",
+    source: "xds.variants.json",
+    packageName: "acme.variants",
+    tokensPackage: "acme.tokens",
+    uiPackage: "acme.ui",
+  });
+  assert.match(kotlin, /val EyebrowText = CustomTextVariant/);
+  assert.match(kotlin, /TextFontSizeRef\.Xxl/);
+
+  const dart = emitDartVariants(manifest, {
+    name: "brand",
+    source: "xds.variants.json",
+    uiLibrary: "package:acme_ui/acme_ui.dart",
+    tokensLibrary: "package:acme_ui/tokens.dart",
+  });
+  assert.match(dart, /static const eyebrowText = CustomTextVariant/);
+  assert.match(dart, /TextFontSizeRef\.xxl/);
+
+  const rust = emitRustVariants(manifest, {
+    source: "xds.variants.json",
+    uiPath: "acme_ui",
+    tokensPath: "acme_tokens",
+  });
+  assert.match(rust, /pub const EYEBROW_TEXT: CustomTextVariant/);
+  assert.match(rust, /TextFontSizeRef::Xxl/);
+
+  const swift = emitSwiftVariants(manifest, {
+    name: "brand",
+    source: "xds.variants.json",
+    uiModule: "AcmeUI",
+  });
+  assert.match(swift, /public extension CustomTextVariant/);
+  assert.match(swift, /fontSize: \.xxl/);
+
+  const baseCatalog = JSON.parse(
+    await readFile(join(root, "a2ui/generated/v1/catalog.json"), "utf8"),
+  );
+  const extended = JSON.parse(
+    emitExtendedA2uiCatalog(baseCatalog, manifest, "https://shop.example.com/a2ui/v1/catalog.json"),
+  );
+  assert.deepEqual(extended["x-xds-extension"].variants.Text, ["eyebrow", "code", "eyebrow-large"]);
+
+  // Low contrast text color fails WCAG 4.5:1 on normal text.
+  const bad = structuredClone(manifestInput);
+  bad.tokens.light["color.editorial.kicker"] = color("#a5b4fc");
+  const badResult = checkVariants(bad, model, contract).result;
+  assert.equal(badResult.ok, false);
+  assert.ok(badResult.failures.some((line) => line.startsWith("Text.eyebrow (color):")));
+
+  // Invalid letterSpacing is rejected.
+  const badTracking = structuredClone(manifestInput);
+  badTracking.components.Text.variants.eyebrow.appearance.letterSpacing = 9;
+  assert.throws(() => checkVariants(badTracking, model, contract), /letterSpacing/);
+});

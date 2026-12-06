@@ -103,8 +103,8 @@ An app reaches for the first layer that does what it needs. Each layer is narrow
 | 3. Foundation | The scales every component reads: corner radius, type families and type scale, density (control heights and spacing), motion durations and easing, elevation | Token values | Parity between clients. Legibility at extreme values is the app's to check |
 | 4. Semantic colors | Individual color roles (surface, text, border, status colors) in either mode | Token values | Parity. Contrast only if the theme is checked again |
 | 5. Component tokens | One component's own colors and sizes | Token values | Parity. Contrast only if checked again |
-| 5b. Visual variants | Project-defined visual variants for `Button` / `IconButton` and custom tones for `Badge` / `Banner` declared in a manifest (`design/variants.json` or `xds.variants.json`) | Token-driven appearance specs, optional custom color tokens (`color.*`), and state/tone inheritance | Parity across all nine clients, interaction/accessibility semantics, and WCAG contrast (light, dark, and more-contrast) once validated by `xds check-variants` |
-| 6. Component defaults | Which variant, size or tone a component takes when the app passes none (including custom button variants), and the names it gives its own parts (`Labels`), in the app's language | A setting per component, or per label | All |
+| 5b. Visual variants | Project-defined visual variants for `Button` / `IconButton` / `Text` and custom tones for `Badge` / `Banner` declared in a manifest (`design/variants.json` or `xds.variants.json`) | Token-driven appearance specs, optional custom color tokens (`color.*`), and state/tone/typography inheritance | Parity across all nine clients, interaction/accessibility semantics, and WCAG contrast (light, dark, and more-contrast) once validated by `xds check-variants` |
+| 6. Component defaults | Which variant, size or tone a component takes when the app passes none (including custom button/text variants and custom badge/banner tones), and the names it gives its own parts (`Labels`), with built-in locale presets and opt-in RTL direction (`applyDirection`) | A setting per component, locale preset, or per label | All |
 | 7. Instance | Layout around a component, and the platform's own styling hook on a component or one of its parts | Per use | The component's behavior and accessibility. The look is the app's |
 | 8. Eject | Anything in one component | `xds eject <component>`: its sources in the app | None for that component: the app owns its sources. The other components keep theirs |
 
@@ -124,8 +124,7 @@ Visual variants use a bounded extension boundary so the core component contract 
 
 | Scope | Components | Why |
 | --- | --- | --- |
-| **Supported (v1 / Phase 2)** | `Button`, `IconButton`, `Badge`, `Banner` | Visual-only surface variants (`Button`/`IconButton`) and visual tones (`Badge`/`Banner`) with uniform WCAG contrast rules across all nine clients |
-| **Planned (Phase 2b)** | `Text` | Text-role visual extensions mapped cleanly to token-driven typography specs |
+| **Supported (v1 / Phase 2b)** | `Button`, `IconButton`, `Badge`, `Banner`, `Text` | Visual-only surface variants (`Button`/`IconButton`), visual tones (`Badge`/`Banner`), and token-driven typography roles (`Text`) with uniform WCAG contrast rules across all nine clients |
 | **Future candidates (Phase 3)** | `Card`, `Chip`, `Tooltip` | Surface components that would introduce a new visual variant axis |
 | **Out of scope** | Form controls, navigation, overlays, and structural data display (`TextField`, `Select`, `Dialog`, `BottomSheet`, `Table`, `Sidebar`, `TopBar`, `TabBar`, etc.) | Structure, focus management, platform-native chrome, and interaction semantics are contract-owned; compose a wrapper or `xds eject` instead |
 

@@ -7,6 +7,7 @@ use gpui_kit::Hsla;
 use crate::BadgeTone;
 use crate::BannerTone;
 use crate::ButtonVariant;
+use crate::TextVariant;
 use crate::color;
 
 /// A token-driven color reference in a [`ButtonAppearanceSpec`].
@@ -366,6 +367,163 @@ pub(crate) fn resolve_banner_appearance(
                 accent: resolve_fill(app.accent, palette, mode, contrast),
                 border_color,
                 border_width,
+            }
+        }
+    }
+}
+
+/// Font family token reference for a [`CustomTextVariant`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TextFontFamilyRef {
+    Sans,
+    Mono,
+}
+
+/// Font size token reference for a [`CustomTextVariant`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TextFontSizeRef {
+    Xs,
+    Sm,
+    Md,
+    Lg,
+    Xl,
+    Xxl,
+}
+
+/// Font weight token reference for a [`CustomTextVariant`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TextFontWeightRef {
+    Regular,
+    Medium,
+    Semibold,
+    Bold,
+}
+
+/// Line height token reference for a [`CustomTextVariant`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TextLineHeightRef {
+    Tight,
+    Snug,
+    Normal,
+}
+
+/// Color token reference for a [`CustomTextVariant`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TextColorRef {
+    Inherit,
+    Color(ButtonColorRef),
+}
+
+/// Appearance specification of a [`CustomTextVariant`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TextAppearanceSpec {
+    pub font_family: TextFontFamilyRef,
+    pub font_size: TextFontSizeRef,
+    pub font_weight: TextFontWeightRef,
+    pub line_height: TextLineHeightRef,
+    pub letter_spacing: f32,
+    pub color: TextColorRef,
+}
+
+/// A validated, project-defined visual variant for [`Text`](crate::Text).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CustomTextVariant {
+    pub name: &'static str,
+    pub base: TextVariant,
+    pub description: Option<&'static str>,
+    pub appearance: TextAppearanceSpec,
+}
+
+/// Either a built-in [`TextVariant`] or a project-defined [`CustomTextVariant`].
+#[derive(Debug, Clone, Copy)]
+pub enum TextVariantStyle {
+    BuiltIn(TextVariant),
+    Custom(&'static CustomTextVariant),
+}
+
+impl Default for TextVariantStyle {
+    fn default() -> Self {
+        Self::BuiltIn(TextVariant::Body)
+    }
+}
+
+impl PartialEq for TextVariantStyle {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::BuiltIn(a), Self::BuiltIn(b)) => a == b,
+            (Self::Custom(a), Self::Custom(b)) => a.name == b.name,
+            _ => false,
+        }
+    }
+}
+
+impl Eq for TextVariantStyle {}
+
+impl From<TextVariant> for TextVariantStyle {
+    fn from(variant: TextVariant) -> Self {
+        Self::BuiltIn(variant)
+    }
+}
+
+impl From<&'static CustomTextVariant> for TextVariantStyle {
+    fn from(variant: &'static CustomTextVariant) -> Self {
+        Self::Custom(variant)
+    }
+}
+
+pub(crate) struct ResolvedTextAppearance {
+    pub(crate) typography: tokens::Typography,
+    pub(crate) mono: bool,
+    pub(crate) color: Option<Hsla>,
+}
+
+pub(crate) fn resolve_text_appearance(
+    variant: TextVariantStyle,
+    theme: &tokens::Theme,
+    palette: &tokens::Colors,
+    mode: tokens::Mode,
+    contrast: tokens::Contrast,
+) -> ResolvedTextAppearance {
+    match variant {
+        TextVariantStyle::BuiltIn(built_in) => ResolvedTextAppearance {
+            typography: built_in.typography(theme),
+            mono: false,
+            color: None,
+        },
+        TextVariantStyle::Custom(custom) => {
+            let app = &custom.appearance;
+            let size = match app.font_size {
+                TextFontSizeRef::Xs => theme.font.size_xs,
+                TextFontSizeRef::Sm => theme.font.size_sm,
+                TextFontSizeRef::Md => theme.font.size_md,
+                TextFontSizeRef::Lg => theme.font.size_lg,
+                TextFontSizeRef::Xl => theme.font.size_xl,
+                TextFontSizeRef::Xxl => theme.font.size_2xl,
+            };
+            let weight = match app.font_weight {
+                TextFontWeightRef::Regular => theme.font.weight_regular,
+                TextFontWeightRef::Medium => theme.font.weight_medium,
+                TextFontWeightRef::Semibold => theme.font.weight_semibold,
+                TextFontWeightRef::Bold => theme.font.weight_bold,
+            };
+            let line_height = match app.line_height {
+                TextLineHeightRef::Tight => theme.font.line_height_tight,
+                TextLineHeightRef::Snug => theme.font.line_height_snug,
+                TextLineHeightRef::Normal => theme.font.line_height_normal,
+            };
+            let resolved_color = match app.color {
+                TextColorRef::Inherit => None,
+                TextColorRef::Color(ref_color) => resolve_color(ref_color, palette, mode, contrast),
+            };
+            ResolvedTextAppearance {
+                typography: tokens::Typography {
+                    size,
+                    weight,
+                    line_height,
+                    letter_spacing: app.letter_spacing,
+                },
+                mono: app.font_family == TextFontFamilyRef::Mono,
+                color: resolved_color,
             }
         }
     }
@@ -855,6 +1013,42 @@ mod tests {
         assert_eq!(
             crate::BannerDefaults::custom(&ANNOUNCEMENT).resolved_tone(),
             Some(BannerToneStyle::Custom(&ANNOUNCEMENT))
+        );
+    }
+
+    #[test]
+    fn custom_text_variant_resolves_and_applies_defaults() {
+        static EYEBROW: CustomTextVariant = CustomTextVariant {
+            name: "eyebrow",
+            base: TextVariant::Footnote,
+            description: Some("Compact accented section kicker"),
+            appearance: TextAppearanceSpec {
+                font_family: TextFontFamilyRef::Mono,
+                font_size: TextFontSizeRef::Xs,
+                font_weight: TextFontWeightRef::Semibold,
+                line_height: TextLineHeightRef::Snug,
+                letter_spacing: 0.8,
+                color: TextColorRef::Color(ButtonColorRef::Token(tokens::ColorToken::TextAccent)),
+            },
+        };
+        let theme = &tokens::DEFAULT_THEME;
+        let resolved = resolve_text_appearance(
+            TextVariantStyle::from(&EYEBROW),
+            theme,
+            theme.colors(tokens::Mode::Light),
+            tokens::Mode::Light,
+            tokens::Contrast::Standard,
+        );
+        assert!(resolved.mono);
+        assert!((resolved.typography.size - theme.font.size_xs).abs() < f32::EPSILON);
+        assert!((resolved.typography.weight - theme.font.weight_semibold).abs() < f32::EPSILON);
+        assert_eq!(
+            resolved.color,
+            Some(color(theme.colors(tokens::Mode::Light).text_accent))
+        );
+        assert_eq!(
+            crate::TextDefaults::custom(&EYEBROW).resolved_variant(),
+            Some(TextVariantStyle::Custom(&EYEBROW))
         );
     }
 }

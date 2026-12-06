@@ -154,11 +154,16 @@ const MAIN: Record<Framework, [file: string, source: string]> = {
     `import { createRoot } from "react-dom/client";
 import { designPreview, Preview } from "@xds/react/preview";
 import "./styles.js";
-import { buttonVariants } from "./variants.ts";
+import { badgeTones, bannerTones, buttonVariants, textVariants } from "./variants.ts";
 
 const screen = designPreview(
   new URLSearchParams(location.search).get("variants") === "1"
-    ? { extraButtonVariants: buttonVariants }
+    ? {
+        extraButtonVariants: buttonVariants,
+        extraBadgeTones: badgeTones,
+        extraBannerTones: bannerTones,
+        extraTextVariants: textVariants,
+      }
     : undefined,
 );
 createRoot(document.getElementById("root")).render(<Preview screen={screen} />);
@@ -169,11 +174,16 @@ createRoot(document.getElementById("root")).render(<Preview screen={screen} />);
     `import { render } from "@solidjs/web";
 import { designPreview, Preview } from "@xds/solid/preview";
 import "./styles.js";
-import { buttonVariants } from "./variants.ts";
+import { badgeTones, bannerTones, buttonVariants, textVariants } from "./variants.ts";
 
 const screen = designPreview(
   new URLSearchParams(location.search).get("variants") === "1"
-    ? { extraButtonVariants: buttonVariants }
+    ? {
+        extraButtonVariants: buttonVariants,
+        extraBadgeTones: badgeTones,
+        extraBannerTones: bannerTones,
+        extraTextVariants: textVariants,
+      }
     : undefined,
 );
 render(() => <Preview screen={screen} />, document.getElementById("root"));
@@ -184,11 +194,16 @@ render(() => <Preview screen={screen} />, document.getElementById("root"));
     `import { createApp, h } from "vue";
 import { designPreview, Preview } from "@xds/vue/preview";
 import "./styles.js";
-import { buttonVariants } from "./variants.ts";
+import { badgeTones, bannerTones, buttonVariants, textVariants } from "./variants.ts";
 
 const screen = designPreview(
   new URLSearchParams(location.search).get("variants") === "1"
-    ? { extraButtonVariants: buttonVariants }
+    ? {
+        extraButtonVariants: buttonVariants,
+        extraBadgeTones: badgeTones,
+        extraBannerTones: bannerTones,
+        extraTextVariants: textVariants,
+      }
     : undefined,
 );
 createApp({ render: () => h(Preview, { screen }) }).mount("#root");
@@ -199,11 +214,16 @@ createApp({ render: () => h(Preview, { screen }) }).mount("#root");
     `import { mount } from "svelte";
 import { designPreview, Preview } from "@xds/svelte/preview";
 import "./styles.js";
-import { buttonVariants } from "./variants.ts";
+import { badgeTones, bannerTones, buttonVariants, textVariants } from "./variants.ts";
 
 const screen = designPreview(
   new URLSearchParams(location.search).get("variants") === "1"
-    ? { extraButtonVariants: buttonVariants }
+    ? {
+        extraButtonVariants: buttonVariants,
+        extraBadgeTones: badgeTones,
+        extraBannerTones: bannerTones,
+        extraTextVariants: textVariants,
+      }
     : undefined,
 );
 mount(Preview, { target: document.getElementById("root"), props: { screen } });
@@ -689,6 +709,40 @@ try {
             `  ${framework}, ${label}, custom variant (${query}): expected background ${expectedBg}, got ${actualBg}`,
           );
         }
+        if (query === "?theme=light&variants=1#buttons") {
+          const betaBadge = page.locator('[data-tone="beta"]').first();
+          await betaBadge.waitFor({ state: "attached", timeout: 10000 });
+          const betaBg = await betaBadge.evaluate((el) => getComputedStyle(el).backgroundColor);
+          if (betaBg !== "rgb(238, 242, 255)") {
+            differences++;
+            console.log(`  ${framework}, ${label}, custom Badge beta: got ${betaBg}`);
+          }
+          const announceBanner = page.locator('[data-tone="announcement"]').first();
+          await announceBanner.waitFor({ state: "attached", timeout: 10000 });
+          const bannerBg = await announceBanner.evaluate(
+            (el) => getComputedStyle(el).backgroundColor,
+          );
+          if (bannerBg !== "rgb(239, 246, 255)") {
+            differences++;
+            console.log(`  ${framework}, ${label}, custom Banner announcement: got ${bannerBg}`);
+          }
+          const eyebrow = page.locator('[data-xds-text-variant="eyebrow"]').first();
+          await eyebrow.waitFor({ state: "attached", timeout: 10000 });
+          const eyebrowTracking = await eyebrow.evaluate(
+            (el) => getComputedStyle(el).letterSpacing,
+          );
+          if (eyebrowTracking !== "0.8px") {
+            differences++;
+            console.log(`  ${framework}, ${label}, custom Text eyebrow: got ${eyebrowTracking}`);
+          }
+        }
+      }
+      // Verify `?locale=ar` applies RTL direction and Arabic component labels.
+      await page.goto(`${url}/?theme=light&locale=ar#banners`, { waitUntil: "networkidle" });
+      const rtlDir = await page.locator("main").evaluate((el) => getComputedStyle(el).direction);
+      if (rtlDir !== "rtl") {
+        differences++;
+        console.log(`  ${framework}, ${label}, locale=ar direction: expected rtl, got ${rtlDir}`);
       }
     }
     await Promise.all(servers.splice(0).map((server) => server.close()));

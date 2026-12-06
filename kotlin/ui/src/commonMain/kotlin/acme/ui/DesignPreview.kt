@@ -32,15 +32,28 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 
 /** Shows every token and every component. [onBack] is called by the back mark in its top bar. */
 @Composable
 fun DesignPreview(
     onBack: () -> Unit,
     extraButtonVariants: List<CustomButtonVariant> = emptyList(),
-) = DesignPreview(null, null, false, onBack = onBack, extraButtonVariants = extraButtonVariants)
+    locale: String? = null,
+    layoutDirection: LayoutDirection? = null,
+) = DesignPreview(
+    null,
+    null,
+    false,
+    onBack = onBack,
+    extraButtonVariants = extraButtonVariants,
+    locale = locale,
+    layoutDirection = layoutDirection,
+)
 
 @Composable
 fun DesignPreview(
@@ -49,6 +62,8 @@ fun DesignPreview(
     autoscroll: Boolean,
     sheet: Boolean = false,
     extraButtonVariants: List<CustomButtonVariant> = emptyList(),
+    locale: String? = null,
+    layoutDirection: LayoutDirection? = null,
     onBack: () -> Unit,
 ) {
     DesignPreviewScreen(
@@ -59,6 +74,8 @@ fun DesignPreview(
         glass = glass,
         autoscroll = autoscroll,
         extraButtonVariants = extraButtonVariants,
+        locale = locale,
+        layoutDirection = layoutDirection,
     )
 }
 
@@ -83,6 +100,8 @@ fun DesignPreviewScreen(
     glass: String? = null,
     autoscroll: Boolean = false,
     extraButtonVariants: List<CustomButtonVariant> = emptyList(),
+    locale: String? = null,
+    layoutDirection: LayoutDirection? = null,
 ) {
     val ambient = LocalMode.current
     // The switch in the top bar pins a mode for this screen only. Until it is used, the screen
@@ -90,19 +109,20 @@ fun DesignPreviewScreen(
     var pinned by remember { mutableStateOf<Mode?>(null) }
     val mode = pinned ?: ambient
 
-    AcmeTheme(mode = mode) {
-        val colors = LocalColors.current
-        Column(
-            Modifier
-                .fillMaxSize()
-                .background(colors.backgroundBase)
-                .windowInsetsPadding(WindowInsets.safeDrawing),
-        ) {
-            TopBar(
-                title = "Design system",
-                onBack = onBack,
-                trailing = {
-                    Button(
+    val render: @Composable () -> Unit = {
+        AcmeTheme(mode = mode) {
+            val colors = LocalColors.current
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .background(colors.backgroundBase)
+                    .windowInsetsPadding(WindowInsets.safeDrawing),
+            ) {
+                TopBar(
+                    title = "Design system",
+                    onBack = onBack,
+                    trailing = {
+                        Button(
                         label = if (mode == Mode.Dark) "Switch to light" else "Switch to dark",
                         onClick = { pinned = if (mode == Mode.Dark) Mode.Light else Mode.Dark },
                         variant = ButtonVariant.Ghost,
@@ -167,6 +187,17 @@ fun DesignPreviewScreen(
                 }
             }
         }
+    }
+    }
+    val withLocale: @Composable () -> Unit = if (!locale.isNullOrBlank()) {
+        { Labels(locale = locale, applyDirection = layoutDirection == null, content = render) }
+    } else {
+        render
+    }
+    if (layoutDirection != null) {
+        CompositionLocalProvider(LocalLayoutDirection provides layoutDirection, content = withLocale)
+    } else {
+        withLocale()
     }
 }
 

@@ -12,6 +12,7 @@ import {
   resolveLabelLocale,
   resolveProvidedLabels,
 } from "./labels.ts";
+import { directionParam, localeParam } from "./preview/page.ts";
 
 type Contract = { labels: Record<string, { default: string } | string> };
 
@@ -66,4 +67,14 @@ test("locale presets resolve BCP-47 tags, direction, and overrides", () => {
   const resolved = resolveProvidedLabels(DEFAULT_LABELS, "ar-SA", { dismiss: "إخفاء" });
   assert.equal(resolved.close, LABELS_BY_LOCALE.ar.close);
   assert.equal(resolved.dismiss, "إخفاء");
+});
+
+test("preview query helpers resolve locale and writing direction with explicit ?dir override", () => {
+  assert.equal(localeParam(""), undefined);
+  assert.equal(directionParam("", undefined), undefined);
+  assert.equal(localeParam("?locale=ar-SA"), "ar-SA");
+  assert.equal(directionParam("?locale=ar-SA", "ar-SA"), "rtl");
+  assert.equal(directionParam("?locale=ar-SA&dir=ltr", "ar-SA"), "ltr");
+  assert.equal(directionParam("?locale=ko&dir=rtl", "ko"), "rtl");
+  assert.equal(directionParam("?dir=rtl", undefined), "rtl");
 });

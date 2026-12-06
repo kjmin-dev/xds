@@ -2,6 +2,7 @@
 // earlier, by the inline script of each app's index.html, so that the first paint is already
 // in the right mode; the preview starts from the data-theme it set.
 
+import { directionForLocale, type LocaleDirection } from "../labels.ts";
 import type { SectionTitle } from "./design.ts";
 
 /** The overlays `?open=` can name. */
@@ -60,6 +61,22 @@ export const OVERLAYS: {
 export function overlayParam(search: string): Overlay | undefined {
   const open = new URLSearchParams(search).get("open");
   return open !== null && open in OVERLAYS ? (open as Overlay) : undefined;
+}
+
+/** The BCP-47 locale tag `?locale=` names in `search`, if any. */
+export function localeParam(search: string): string | undefined {
+  const locale = new URLSearchParams(search).get("locale")?.trim();
+  return locale ? locale : undefined;
+}
+
+/**
+ * The writing direction for the preview: an explicit `?dir=ltr|rtl` wins, otherwise a `?locale=`
+ * resolves via `directionForLocale`, and without either returns `undefined`.
+ */
+export function directionParam(search: string, locale?: string): LocaleDirection | undefined {
+  const dir = new URLSearchParams(search).get("dir")?.trim().toLowerCase();
+  if (dir === "ltr" || dir === "rtl") return dir;
+  return locale ? directionForLocale(locale) : undefined;
 }
 
 /** The id of a section, for `/design#text-fields`. */

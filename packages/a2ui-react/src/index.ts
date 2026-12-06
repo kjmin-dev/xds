@@ -20,9 +20,12 @@ import {
   type CustomBadgeTone,
   type CustomBannerTone,
   type CustomButtonVariant,
+  type CustomTextVariant,
   isCustomBadgeTone,
   isCustomBannerTone,
   isCustomButtonVariant,
+  isCustomTextVariant,
+  type TextVariantStyle,
 } from "@acme/ui";
 import {
   CORE_CATALOG,
@@ -83,6 +86,16 @@ const BUILT_IN_BADGE_TONES = new Set([
   "overlay",
 ]);
 const BUILT_IN_BANNER_TONES = new Set(["info", "success", "warning", "danger"]);
+const BUILT_IN_TEXT_VARIANTS = new Set([
+  "display",
+  "title",
+  "heading",
+  "body",
+  "body-strong",
+  "label",
+  "detail",
+  "footnote",
+]);
 
 export type ExtendXdsCatalogOptions = {
   /** Application-owned URI for the extended catalog. Must not reuse the built-in xds URI prefix. */
@@ -95,6 +108,8 @@ export type ExtendXdsCatalogOptions = {
   badgeTones?: readonly CustomBadgeTone[];
   /** Project-defined Banner tones to expose to A2UI agents. */
   bannerTones?: readonly CustomBannerTone[];
+  /** Project-defined Text variants to expose to A2UI agents. */
+  textVariants?: readonly CustomTextVariant[];
 };
 
 export type ExtendedXdsCatalog = {
@@ -138,7 +153,14 @@ function appendEnumValues(
  * validation and React rendering without mutating `xdsCatalog` or `XDS_CATALOG_ID`.
  */
 export function extendXdsCatalog(options: ExtendXdsCatalogOptions): ExtendedXdsCatalog {
-  const { catalogId, extensionId, variants = [], badgeTones = [], bannerTones = [] } = options;
+  const {
+    catalogId,
+    extensionId,
+    variants = [],
+    badgeTones = [],
+    bannerTones = [],
+    textVariants = [],
+  } = options;
   if (!catalogId || !/^https?:\/\/\S+$/.test(catalogId)) {
     throw new Error("extendXdsCatalog requires a valid http(s) catalogId URI");
   }
@@ -190,6 +212,22 @@ export function extendXdsCatalog(options: ExtendXdsCatalogOptions): ExtendedXdsC
     bannersByName.set(tone.name, tone);
   }
 
+  const textsByName = new Map<string, CustomTextVariant>();
+  for (const variant of textVariants) {
+    if (!isCustomTextVariant(variant)) {
+      throw new Error("extendXdsCatalog received an invalid CustomTextVariant descriptor");
+    }
+    if (BUILT_IN_TEXT_VARIANTS.has(variant.name)) {
+      throw new Error(
+        `custom Text variant "${variant.name}" collides with a built-in Text variant`,
+      );
+    }
+    if (textsByName.has(variant.name)) {
+      throw new Error(`duplicate custom Text variant "${variant.name}" in extendXdsCatalog`);
+    }
+    textsByName.set(variant.name, variant);
+  }
+
   const extraNames = [...byName.keys()];
   const extraDocs = [...byName.values()]
     .filter((variant) => variant.description)
@@ -204,6 +242,11 @@ export function extendXdsCatalog(options: ExtendXdsCatalogOptions): ExtendedXdsC
   const bannerDocs = [...bannersByName.values()]
     .filter((tone) => tone.description)
     .map((tone) => `\`${tone.name}\`: ${tone.description}`)
+    .join(" ");
+  const textNames = [...textsByName.keys()];
+  const textDocs = [...textsByName.values()]
+    .filter((variant) => variant.description)
+    .map((variant) => `\`${variant.name}\`: ${variant.description}`)
     .join(" ");
 
   const cloned = structuredClone(CORE_CATALOG) as unknown as {
@@ -231,6 +274,7 @@ export function extendXdsCatalog(options: ExtendXdsCatalogOptions): ExtendedXdsC
   }
   appendEnumValues(cloned.components.Badge, "tone", badgeNames, badgeDocs, "Project tones");
   appendEnumValues(cloned.components.Banner, "tone", bannerNames, bannerDocs, "Project tones");
+  appendEnumValues(cloned.components.Text, "variant", textNames, textDocs, "Project variants");
   cloned["x-xds-extension"] = {
     baseCatalogId: CORE_CATALOG.catalogId,
     ...(extensionId ? { extensionId } : {}),
@@ -238,6 +282,7 @@ export function extendXdsCatalog(options: ExtendXdsCatalogOptions): ExtendedXdsC
       ...(extraNames.length > 0 ? { Button: extraNames, IconButton: extraNames } : {}),
       ...(badgeNames.length > 0 ? { Badge: badgeNames } : {}),
       ...(bannerNames.length > 0 ? { Banner: bannerNames } : {}),
+      ...(textNames.length > 0 ? { Text: textNames } : {}),
     },
   };
 
@@ -253,10 +298,17 @@ export function extendXdsCatalog(options: ExtendXdsCatalogOptions): ExtendedXdsC
     if (name === undefined) return undefined;
     return bannersByName.get(name) ?? (name as BannerToneStyle);
   };
+  const resolveText = (name: string | undefined): TextVariantStyle | undefined => {
+    if (name === undefined) return undefined;
+    return textsByName.get(name) ?? (name as TextVariantStyle);
+  };
 
   const document = cloned as unknown as CatalogDocument;
   return {
-    catalog: catalog(document, createCoreViews(resolveVariant, resolveBadge, resolveBanner)),
+    catalog: catalog(
+      document,
+      createCoreViews(resolveVariant, resolveBadge, resolveBanner, resolveText),
+    ),
     document,
     catalogId,
   };

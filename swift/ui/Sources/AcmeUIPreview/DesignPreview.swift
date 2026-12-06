@@ -55,6 +55,8 @@ public struct DesignPreview: View {
     private let onBack: (() -> Void)?
     private let onToggleTheme: (() -> Void)?
     private let extraButtonVariants: [CustomButtonVariant]
+    private let locale: String?
+    private let layoutDirection: LayoutDirection?
 
     @Environment(\.acmeTheme) private var theme
     @State private var previewMonth = CalendarDate(
@@ -70,7 +72,9 @@ public struct DesignPreview: View {
         scrolls: Bool = true,
         onBack: (() -> Void)? = nil,
         onToggleTheme: (() -> Void)? = nil,
-        extraButtonVariants: [CustomButtonVariant] = []
+        extraButtonVariants: [CustomButtonVariant] = [],
+        locale: String? = nil,
+        layoutDirection: LayoutDirection? = nil
     ) {
         self.section = section
         self.openOverlay = openOverlay
@@ -78,9 +82,27 @@ public struct DesignPreview: View {
         self.onBack = onBack
         self.onToggleTheme = onToggleTheme
         self.extraButtonVariants = extraButtonVariants
+        self.locale = locale
+        self.layoutDirection = layoutDirection
     }
 
     public var body: some View {
+        let content = previewContent
+        if let locale, let layoutDirection {
+            content
+                .acmeLabels(locale: locale, applyDirection: false)
+                .environment(\.layoutDirection, layoutDirection)
+        } else if let locale {
+            content.acmeLabels(locale: locale, applyDirection: true)
+        } else if let layoutDirection {
+            content.environment(\.layoutDirection, layoutDirection)
+        } else {
+            content
+        }
+    }
+
+    @ViewBuilder
+    private var previewContent: some View {
         let c = theme.colors
 
         ZStack {

@@ -264,6 +264,48 @@ void main() {
     expect(await backgroundFor(Brightness.light, Contrast.standard), const Color(0xFFB45309));
     expect(await backgroundFor(Brightness.dark, Contrast.standard), const Color(0xFFFBBF24));
     expect(await backgroundFor(Brightness.dark, Contrast.more), const Color(0xFFFDE047));
+
+    TextDirection? observedDir;
+    BuiltInLabels? observedLabels;
+    await tester.pumpWidget(
+      Labels(
+        locale: 'ar-SA',
+        applyDirection: true,
+        child: XdsTheme(
+          brightness: Brightness.light,
+          child: Defaults(
+            value: const ComponentDefaults(
+              badge: BadgeDefaults(tone: ConsumerVariants.betaBadge),
+              banner: BannerDefaults(tone: ConsumerVariants.announcementBanner),
+              text: TextDefaults(variant: ConsumerVariants.eyebrowText),
+            ),
+            child: Builder(
+              builder: (context) {
+                observedDir = Directionality.of(context);
+                observedLabels = Labels.of(context);
+                return const Column(
+                  children: [
+                    Badge(label: 'Beta'),
+                    Banner(message: 'Update'),
+                    Text('Eyebrow'),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(observedDir, TextDirection.rtl);
+    expect(observedLabels?.dismiss, 'تجاهل');
+    final badgeBox = tester.widget<Container>(
+      find.descendant(of: find.byType(Badge), matching: find.byType(Container)).first,
+    );
+    expect((badgeBox.decoration! as BoxDecoration).color, const Color(0xFFEEF2FF));
+    final bannerBox = tester.widget<Container>(
+      find.descendant(of: find.byType(Banner), matching: find.byType(Container)).first,
+    );
+    expect((bannerBox.decoration! as BoxDecoration).color, const Color(0xFFEFF6FF));
   });
 }
 `,

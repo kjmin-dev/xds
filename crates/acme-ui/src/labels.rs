@@ -6,7 +6,7 @@
 //! GPUI has no context that reaches a part of the window and the overlays opened from it, so the
 //! labels apply to the whole app, as the theme and the defaults do.
 
-use acme_tokens::LabelLocale;
+use acme_tokens::{LabelLocale, LocaleDirection};
 use gpui_kit::{App, Global, SharedString};
 
 /// The labels the components give their own parts, by key. Register them with [`set_labels`];
@@ -156,6 +156,30 @@ pub fn set_labels(labels: Labels, cx: &mut App) {
     cx.refresh_windows();
 }
 
+/// Maps a built-in [`LabelLocale`] to its GPUI [`Direction`](crate::Direction).
+#[must_use]
+pub const fn direction_for_locale(locale: LabelLocale) -> crate::Direction {
+    match locale.direction() {
+        LocaleDirection::Ltr => crate::Direction::Ltr,
+        LocaleDirection::Rtl => crate::Direction::Rtl,
+    }
+}
+
+/// Applies a built-in [`LabelLocale`] preset and, when `apply_direction` is true, updates the
+/// app's writing direction to match (`Rtl` for Arabic, `Ltr` otherwise).
+pub fn set_locale(locale: LabelLocale, apply_direction: bool, cx: &mut App) {
+    set_labels(Labels::from_preset(locale), cx);
+    if apply_direction {
+        crate::set_direction(direction_for_locale(locale), cx);
+    }
+}
+
+/// Resolves a BCP-47 locale tag (such as `"ar-SA"` or `"ko-KR"`) and applies its built-in labels
+/// (and optionally its writing direction when `apply_direction` is true).
+pub fn set_locale_tag(tag: &str, apply_direction: bool, cx: &mut App) {
+    set_locale(LabelLocale::from_tag(tag), apply_direction, cx);
+}
+
 /// The labels in effect: the registered ones, or the English ones.
 pub fn labels(cx: &App) -> Labels {
     cx.try_global::<Labels>().cloned().unwrap_or_default()
@@ -294,5 +318,13 @@ mod tests {
         assert_eq!(Labels::for_locale("en"), Labels::default());
         assert_eq!(Labels::for_locale("ko-KR").close.as_ref(), "닫기");
         assert_eq!(Labels::for_locale("ar-SA").close.as_ref(), "إغلاق");
+        assert_eq!(
+            super::direction_for_locale(LabelLocale::Ar),
+            crate::Direction::Rtl
+        );
+        assert_eq!(
+            super::direction_for_locale(LabelLocale::Ko),
+            crate::Direction::Ltr
+        );
     }
 }

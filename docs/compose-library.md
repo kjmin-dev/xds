@@ -15,7 +15,7 @@ Maven Central has every release from 0.2.0 on but 1.0.0, whose check on Android 
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.kjmin-dev:xds-ui:1.3.0")
+            implementation("io.github.kjmin-dev:xds-ui:1.4.0")
         }
     }
 }

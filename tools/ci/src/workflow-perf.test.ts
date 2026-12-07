@@ -83,6 +83,23 @@ test("every job in ci.yml and release.yml declares a bounded timeout-minutes", (
   }
 });
 
+test("the release checks both Expo consumers separately within the three-emulator budget", () => {
+  const android = releaseJobs.get("react-native-android") ?? "";
+  assert.match(android, /max-parallel:\s*2\b/);
+  assert.match(android, /label: expo\s+app: expo\s+expo-mode: library/);
+  assert.match(android, /label: expo-ejected\s+app: expo\s+expo-mode: ejected/);
+  assert.match(android, /label: oldest\s+app: oldest/);
+  assert.ok(android.includes('--app "$APP" --expo-mode "$EXPO_MODE"'));
+  assert.match(android, /EXPO_MODE: \$\{\{ matrix\.expo-mode \}\}/);
+  assert.match(android, /react-native-differences-\$\{\{ matrix\.label \}\}/);
+  assert.ok(
+    (releaseJobs.get("react-native-publish") ?? "").includes(
+      "needs: [react-native, react-native-android]",
+    ),
+    "publishing must wait for every Android consumer, including the ejected app",
+  );
+});
+
 test("ci.yml never saves caches on pull requests (prevents 10 GB cache eviction storms)", () => {
   const saveDirectives = ciYaml.match(/^\s+(?:cache_save|save-if):.+$/gm) ?? [];
   assert.ok(saveDirectives.length > 0, "expected cache_save / save-if directives in ci.yml");

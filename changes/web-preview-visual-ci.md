@@ -1,1 +1,0 @@
-- **Web visual regression CI** — Added a `web-previews` CI job running `mise run compare:previews` on web changes to verify pixel-for-pixel parity across React, Solid, Vue, and Svelte previews at desktop and phone widths in both light and dark modes, with anti-aliasing tolerance, retake retries, `--strict` / `--out` options, and failure diff artifact uploads.

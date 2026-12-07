@@ -343,7 +343,7 @@ jobs:
         run: mise exec -- node npm/publish.ts a2ui-react --dry-run
 
   # Builds @xds/react-native once and verifies newest bare React Native TypeScript + Metro bundles
-  # without booting a third Android emulator; `expo` and `oldest` run on emulators below.
+  # without another Android emulator; the Expo consumers and `oldest` run below.
   react-native:
     name: React Native library
     needs: release
@@ -390,14 +390,25 @@ jobs:
           --xds binary/xds --app newest
 
   react-native-android:
-    name: React Native library (${{ matrix.app }})
+    name: React Native library (${{ matrix.label }})
     needs: react-native
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
+      # Leave room for Compose's emulator while keeping each Expo native build within 30 minutes.
+      max-parallel: 2
       matrix:
-        app: [expo, oldest]
+        include:
+          - label: expo
+            app: expo
+            expo-mode: library
+          - label: expo-ejected
+            app: expo
+            expo-mode: ejected
+          - label: oldest
+            app: oldest
+            expo-mode: library
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -456,14 +467,15 @@ jobs:
       - name: Check the package on Android (default and custom themes)
         env:
           APP: ${{ matrix.app }}
+          EXPO_MODE: ${{ matrix.expo-mode }}
         run: >-
           mise exec -- node npm/react-native/consumer.ts --skip-build --xds binary/xds
-          --app "$APP"
+          --app "$APP" --expo-mode "$EXPO_MODE"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: react-native-differences-${{ matrix.app }}
+          name: react-native-differences-${{ matrix.label }}
           path: /tmp/xds-rn-consumer-compare/
           if-no-files-found: ignore
 

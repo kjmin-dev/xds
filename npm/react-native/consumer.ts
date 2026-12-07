@@ -3,13 +3,15 @@
 //
 //   node npm/react-native/consumer.ts [--skip-build] [--skip-android] [--xds <binary>] [--full]
 //                                     [--app expo|oldest|newest|bare]... [--theme default|brand]... [--screen name]...
+//                                     [--expo-mode library|ejected]
 //
-// It packs @xds/react-native as build.ts built it and installs it with npm into three new apps
+// It packs @xds/react-native as build.ts built it and installs it with npm into four new apps
 // outside this repository. The bare apps also host an independent source reference:
 //
 // - an Expo app on the template's Expo SDK and React Native, with the Expo modules the glass
 //   surfaces use: the scaffolded project's app/ and src/, with their imports of the project's
 //   packages turned into imports of the library;
+// - the same Expo app with every component ejected into the app;
 // - a React Native app without Expo on the newest React Native the package supports, and one on
 //   the oldest, made from the React Native template, with only the required peers. They show
 //   the same design screen, through a small stand-in for the two Expo Router calls it makes,
@@ -29,9 +31,10 @@
 //
 // `--app` and `--theme` narrow a run to some apps (`expo`, `oldest`, `newest`, or `bare` for
 // both without Expo) and themes. Each may be given more than once; by default all are checked.
-// The release runs each app and theme in its own job and publishes once all six pass. A custom
-// theme run also draws the default theme until a screen differs. `--screen` narrows a local
-// diagnosis to named screens; CI and releases always draw every screen.
+// `--expo-mode` checks only the library or ejected Expo app; by default both are checked. The
+// release separates them so each job can finish its native builds and screen comparisons within
+// its timeout. A custom theme run also draws the default theme until a screen differs. `--screen`
+// narrows a local diagnosis; `--full` draws every screen instead of the representative smoke set.
 
 import { execFileSync } from "node:child_process";
 import { copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -73,6 +76,7 @@ const { values: options } = parseArgs({
     "skip-android": { type: "boolean", default: false },
     xds: { type: "string" },
     app: { type: "string", multiple: true },
+    "expo-mode": { type: "string" },
     theme: { type: "string", multiple: true },
     screen: { type: "string", multiple: true },
     quick: { type: "boolean", default: false },
@@ -96,11 +100,18 @@ const kinds = chosen(
   KINDS,
 );
 const themes = chosen("theme", options.theme, THEMES);
+const expoModes = chosen("expo-mode", options["expo-mode"] ? [options["expo-mode"]] : undefined, [
+  "library",
+  "ejected",
+]);
 
 /** The apps this run makes, as its messages name them. */
 function apps(): string {
   const names = [
-    ...(kinds.includes("expo") ? ["an Expo app"] : []),
+    ...(kinds.includes("expo") && expoModes.includes("library") ? ["an Expo app"] : []),
+    ...(kinds.includes("expo") && expoModes.includes("ejected")
+      ? ["an Expo app with ejected components"]
+      : []),
     ...(kinds.includes("oldest") ? [`a React Native ${OLDEST} app`] : []),
     ...(kinds.includes("newest") ? [`a React Native ${NEWEST} app`] : []),
   ];
@@ -820,10 +831,20 @@ brandModel.icons = await loadIcons(join(project, "design/icons"));
 brandModel.locales = await loadLocales(project);
 const brandTokens = emitTypeScript(brandModel);
 
-const expo = kinds.includes("expo") ? await expoConsumer(xds, project, tarball) : undefined;
-const expoEjected = kinds.includes("expo")
-  ? await expoConsumer(xds, project, tarball, true)
-  : undefined;
+const expoApps: {
+  label: string;
+  app: App;
+  drawn: Map<Theme, Map<string, Buffer>>;
+}[] = [];
+if (kinds.includes("expo")) {
+  for (const mode of expoModes) {
+    expoApps.push({
+      label: mode === "ejected" ? "expo ejected" : "expo",
+      app: await expoConsumer(xds, project, tarball, mode === "ejected"),
+      drawn: new Map(),
+    });
+  }
+}
 const bare: {
   version: string;
   app: App;
@@ -847,8 +868,7 @@ if (kinds.some((kind) => kind !== "expo")) {
     });
   }
 }
-if (expo) checkJavaScript(expo, true);
-if (expoEjected) checkJavaScript(expoEjected, true);
+for (const { app } of expoApps) checkJavaScript(app, true);
 for (const { app } of bare) checkJavaScript(app, false);
 console.log(`${apps()} type-check against the package and bundle for iOS and Android.`);
 
@@ -857,7 +877,7 @@ if (!options["skip-android"]) {
   const mobile = join(project, "apps/mobile");
   const scaffolded = new Map<Theme, string>();
   const apks = new Map<App, string>();
-  if (expo) {
+  if (expoApps.length > 0) {
     run("pnpm", ["exec", "expo", "prebuild", "--platform", "android", "--no-install"], mobile);
     for (const theme of themes) {
       await writeFile(tokensFile, theme === "brand" ? brandTokens : defaultTokens);
@@ -867,11 +887,9 @@ if (!options["skip-android"]) {
       scaffolded.set(theme, apk);
     }
     await writeFile(tokensFile, defaultTokens);
-    run("npx", ["expo", "prebuild", "--platform", "android", "--no-install"], expo.dir);
-    apks.set(expo, assemble(join(expo.dir, "android")));
-    if (expoEjected) {
-      run("npx", ["expo", "prebuild", "--platform", "android", "--no-install"], expoEjected.dir);
-      apks.set(expoEjected, assemble(join(expoEjected.dir, "android")));
+    for (const { app } of expoApps) {
+      run("npx", ["expo", "prebuild", "--platform", "android", "--no-install"], app.dir);
+      apks.set(app, assemble(join(app.dir, "android")));
     }
   }
   for (const { app } of bare) apks.set(app, assemble(join(app.dir, "android")));
@@ -892,25 +910,18 @@ if (!options["skip-android"]) {
   const emulator = await startEmulator(work, log);
   try {
     for (const apk of apks.values()) emulator.adb(["install", "-r", "-t", apk]);
-    const expoDrawn = new Map<Theme, Map<string, Buffer>>();
     for (const theme of themes) {
-      if (expo) {
+      if (expoApps.length > 0) {
         emulator.adb(["install", "-r", "-t", scaffolded.get(theme) ?? ""]);
-        expoDrawn.set(
-          theme,
-          await compareApps(
-            emulator,
-            `expo, ${theme} theme`,
-            [reference, "default", expo, theme],
-            list,
-          ),
-        );
-        if (expoEjected) {
-          await compareApps(
-            emulator,
-            `expo ejected, ${theme} theme`,
-            [reference, "default", expoEjected, theme],
-            list,
+        for (const { label, app, drawn } of expoApps) {
+          drawn.set(
+            theme,
+            await compareApps(
+              emulator,
+              `${label}, ${theme} theme`,
+              [reference, "default", app, theme],
+              list,
+            ),
           );
         }
       }
@@ -928,7 +939,10 @@ if (!options["skip-android"]) {
     }
     // The app whose pictures compareApps keeps is the second of its pair.
     const themed: [string, App | undefined, Map<Theme, Map<string, Buffer>>][] = [
-      ["expo", expo, expoDrawn],
+      ...expoApps.map(
+        ({ label, app, drawn }) =>
+          [label, app, drawn] as [string, App, Map<Theme, Map<string, Buffer>>],
+      ),
       ...bare.map(
         ({ app, version, drawn }) =>
           [`react native ${version}`, app, drawn] as [string, App, Map<Theme, Map<string, Buffer>>],

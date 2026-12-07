@@ -76,9 +76,11 @@ test("every job in ci.yml and release.yml declares a bounded timeout-minutes", (
     const match = block.match(/^\s+timeout-minutes:\s*(\d+)\s*$/m);
     assert.ok(match, `release.yml job "${id}" must set timeout-minutes`);
     const minutes = Number(match[1]);
+    // Expo builds a scaffold and a consumer before comparing both themes on the emulator.
+    const maximum = id === "react-native-android" ? 40 : 30;
     assert.ok(
-      minutes >= 1 && minutes <= 30,
-      `release.yml job "${id}" timeout-minutes (${minutes}) must be between 1 and 30`,
+      minutes >= 1 && minutes <= maximum,
+      `release.yml job "${id}" timeout-minutes (${minutes}) must be between 1 and ${maximum}`,
     );
   }
 });

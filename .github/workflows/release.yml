@@ -393,10 +393,11 @@ jobs:
     name: React Native library (${{ matrix.label }})
     needs: react-native
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Cold native builds can leave too little of 30 minutes for both themes and screenshot retries.
+    timeout-minutes: 40
     strategy:
       fail-fast: false
-      # Leave room for Compose's emulator while keeping each Expo native build within 30 minutes.
+      # Leave room for Compose's emulator while the Expo consumers build independently.
       max-parallel: 2
       matrix:
         include:

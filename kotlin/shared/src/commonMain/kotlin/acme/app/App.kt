@@ -10,6 +10,7 @@ import acme.ui.DesignPreview
 import acme.ui.PreviewOverlay
 import acme.ui.systemMode
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -30,10 +31,12 @@ fun App(
     open: PreviewOverlay? = null,
     contrast: Contrast? = null,
     locale: String? = null,
+    onScreenChange: ((Boolean) -> Unit)? = null,
 ) {
     // Two screens need no navigation library: which one is showing is a single flag. It is
     // saved, so turning an Android phone does not drop back to the home screen.
     var design by rememberSaveable { mutableStateOf(startInDesign) }
+    LaunchedEffect(design) { onScreenChange?.invoke(design) }
     val body: @Composable () -> Unit = {
         if (design) {
             BackHandler { design = false }

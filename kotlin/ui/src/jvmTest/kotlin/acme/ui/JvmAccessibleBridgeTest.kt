@@ -6,9 +6,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -279,5 +282,30 @@ class JvmAccessibleBridgeTest {
             .toAwtAccessibleContext()
         assertNotNull(dialogRoot.accessibleName)
         assertEquals("Delete project?", dialogRoot.accessibleName)
+    }
+
+    @Test
+    fun unlabeledTrailingSwitchWithContentDescriptionExposesAwtName() = runComposeUiTest {
+        setContent {
+            AcmeTheme(Mode.Light, Input.Pointer) {
+                Card(flush = true) {
+                    ListRow(
+                        title = "Notifications",
+                        description = "Sign-in codes and weekly reports.",
+                        trailing = {
+                            Switch(
+                                checked = true,
+                                onCheckedChange = {},
+                                modifier = Modifier.semantics { contentDescription = "Notifications" },
+                            )
+                        },
+                    )
+                }
+            }
+        }
+
+        val toggle = onNodeWithContentDescription("Notifications").fetchSemanticsNode().toAwtAccessibleContext()
+        assertEquals(AccessibleRole.CHECK_BOX, toggle.accessibleRole)
+        assertEquals("Notifications", toggle.accessibleName)
     }
 }

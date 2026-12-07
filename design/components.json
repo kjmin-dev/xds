@@ -555,6 +555,13 @@
           ],
           "kind": "adapts",
           "note": "The tone's mark is a sign inside a circle of the tone's accent: i, a check, ! and a cross. The web clients draw an icon of its own shape for each tone instead: a circled i, a circled check, a triangle with !, and a circled !."
+        },
+        {
+          "clients": [
+            "kotlin-compose"
+          ],
+          "kind": "system",
+          "note": "Compose Multiplatform’s JVM AWT accessibility bridge does not forward LiveRegion semantics to desktop screen readers; banners remain in the semantics tree for Android and iOS, while live macOS AXObserver checks confirm no desktop live-region notification fires."
         }
       ],
       "a2ui": {
@@ -2290,6 +2297,13 @@
           ],
           "kind": "adapts",
           "note": "A list of 500 options or more draws only the rows in view and keeps the room of the others. The arrow keys move the highlight through the options, so it reaches a row that is not drawn, and each row tells assistive technology where it is among them all. The options' labels are compared as they were folded when the list was first searched, not folded again at each key."
+        },
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "system",
+          "note": "Deferred option overlays mount under the GPUI window root rather than the field node, so AccessKit omits an active_descendant relation from the input to the highlighted option; the listbox and option nodes remain individually accessible."
         }
       ],
       "a2ui": {
@@ -3062,6 +3076,13 @@
           ],
           "kind": "only",
           "note": "Overrides the dialog's close action label per instance. The other clients read it from `Labels`."
+        },
+        {
+          "clients": [
+            "kotlin-compose"
+          ],
+          "kind": "system",
+          "note": "Compose Multiplatform’s JVM AWT bridge exposes dialog panes via ContentDescription folded from PaneTitle rather than a modal AXDialog role, and background window semantics remain in the AWT tree while the dialog is open."
         }
       ],
       "a2ui": {
@@ -4550,6 +4571,13 @@
           ],
           "kind": "adapts",
           "note": "In context mode the region is not a tab stop of its own: Shift+F10 and the ContextMenu key open the menu while a control inside it has focus. The web and Flutter make the region a tab stop."
+        },
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "system",
+          "note": "GPUI sets expanded and has_popup on the menu trigger button in AccessKit, but accesskit_macos 0.26 does not map those attributes onto macOS AXButton properties; the menu and menu-item roles, selection state, and focus transitions remain exposed."
         }
       ],
       "a2ui": {
@@ -4875,6 +4903,13 @@
           ],
           "kind": "adapts",
           "note": "A native text editor with a numeric keyboard and accessible increment/decrement buttons. The platform provides text selection and IME; the buttons provide bounded stepping."
+        },
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "system",
+          "note": "GPUI inputs built on gpui-base Input omit disabled, read_only, invalid, and description flags on the AccessKit text-input node; validation errors are still announced via the sibling Role::Alert live-region node."
         }
       ],
       "a2ui": {
@@ -5226,6 +5261,13 @@
           ],
           "kind": "adapts",
           "note": "One native text input rather than separate cells, preserving platform selection, IME and code autofill where available."
+        },
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "system",
+          "note": "GPUI inputs built on gpui-base Input omit disabled, read_only, invalid, and description flags on the AccessKit text-input node; validation errors are still announced via the sibling Role::Alert live-region node."
         }
       ],
       "a2ui": {
@@ -5360,6 +5402,20 @@
           ],
           "kind": "only",
           "note": "Initial open state for an uncontrolled popover on the web and React Native."
+        },
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "system",
+          "note": "GPUI sets expanded and has_popup on the popover trigger button in AccessKit, but accesskit_macos 0.26 does not map those attributes onto macOS AXButton properties; the popover exposes a single named AXDialog surface."
+        },
+        {
+          "clients": [
+            "kotlin-compose"
+          ],
+          "kind": "system",
+          "note": "Compose Multiplatform’s JVM AWT bridge exposes popover panes via ContentDescription folded from PaneTitle rather than an AXDialog role."
         }
       ],
       "a2ui": {
@@ -6099,6 +6155,13 @@
           ],
           "kind": "only",
           "note": "Focuses the underlying UITextField when the search field mounts."
+        },
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "system",
+          "note": "GPUI inputs built on gpui-base Input omit disabled, read_only, invalid, and description flags on the AccessKit text-input node; validation errors are still announced via the sibling Role::Alert live-region node."
         }
       ]
     },
@@ -7001,6 +7064,13 @@
           ],
           "kind": "only",
           "note": "Initial bounds for an uncontrolled web range slider, restored on form reset."
+        },
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "system",
+          "note": "GPUI sliders expose AccessKit Increment and Decrement actions (matching gpui-base Slider) and omit direct SetValue."
         }
       ],
       "a2ui": {
@@ -7749,6 +7819,13 @@
           ],
           "kind": "adapts",
           "note": "`rows` also takes a reference to a `TableData`, in which the app keeps its own records, sorted and filtered as they change one at a time: the table reads from it only the rows it draws, and `TableData::stale` says whether a change reached them. A table of 200 rows or more draws only the rows in view and keeps the room of the others; it still tells assistive technology how many rows there are and which each one is."
+        },
+        {
+          "clients": [
+            "kotlin-compose"
+          ],
+          "kind": "system",
+          "note": "Compose Multiplatform’s JVM AWT bridge does not forward CollectionInfo, CollectionItemInfo, or Heading semantics to desktop screen readers; sortable column headers fold their sort direction into JVM ContentDescription."
         }
       ],
       "a2ui": {
@@ -8542,6 +8619,13 @@
           ],
           "kind": "only",
           "note": "UIKit keyboard, autocapitalization, autocorrection, content type, return key, and secure-entry configuration."
+        },
+        {
+          "clients": [
+            "desktop-gpui"
+          ],
+          "kind": "system",
+          "note": "GPUI inputs built on gpui-base Input/Textarea omit disabled, read_only, invalid, and description flags on the AccessKit text-input node; validation errors are still announced via the sibling Role::Alert live-region node."
         }
       ],
       "a2ui": {
@@ -9007,7 +9091,16 @@
       },
       "a2ui": {
         "omit": "A toast reports what the app did, and the app decides when one shows. A surface that needs to say something keeps it on screen with a Banner."
-      }
+      },
+      "differences": [
+        {
+          "clients": [
+            "kotlin-compose"
+          ],
+          "kind": "system",
+          "note": "Compose Multiplatform’s JVM AWT bridge does not forward LiveRegion semantics to desktop screen readers (confirmed live on macOS with AXObserver), and non-focusable toast popups cannot take Tab focus."
+        }
+      ]
     },
     {
       "name": "ToastQueue",
@@ -9086,6 +9179,13 @@
           ],
           "kind": "adapts",
           "note": "A toast's id is a `u64`, where the other clients take any value the app compares: a number the app counts up is what the other clients' previews give too, and it keeps `QueuedToast` cheap to clone on every frame."
+        },
+        {
+          "clients": [
+            "kotlin-compose"
+          ],
+          "kind": "system",
+          "note": "Compose Multiplatform’s JVM AWT bridge does not forward LiveRegion semantics to desktop screen readers (confirmed live on macOS with AXObserver), and non-focusable toast popups cannot take Tab focus."
         }
       ],
       "a2ui": {

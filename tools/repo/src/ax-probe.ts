@@ -1,16 +1,17 @@
 // Live macOS NSAccessibility (AXUIElement) bridge inspector for the four desktop clients
 // (GPUI, Compose desktop, Electron, and Tauri).
 //
-//   node tools/repo/src/ax-probe.ts --app acme [--interactive-only] [--json] [--max-depth 16]
-//   node tools/repo/src/ax-probe.ts --pid 12345
+//   node tools/repo/src/ax-probe.ts --app acme [--interactive-only] [--json] [--max-depth 24]
+//   node tools/repo/src/ax-probe.ts --pid 12345 [--press "Delete a draft"] [--observe-ms 1000]
 
 import { execFileSync } from "node:child_process";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export interface AxNode {
   role: string;
   subrole?: string | null;
+  roleDescription?: string | null;
   title?: string | null;
   description?: string | null;
   value?: string | null;
@@ -23,11 +24,22 @@ export interface AxNode {
   children: AxNode[];
 }
 
+export interface AxObservedEvent {
+  notification: string;
+  role: string;
+  subrole?: string | null;
+  name?: string | null;
+  announcement?: string | null;
+  priority?: number | null;
+}
+
 export interface AxProbePayload {
   pid: number;
   appName: string;
   windowTitle?: string | null;
   root: AxNode;
+  pressed?: string | null;
+  events?: AxObservedEvent[] | null;
 }
 
 export interface AxCliOptions {
@@ -36,6 +48,9 @@ export interface AxCliOptions {
   json: boolean;
   interactiveOnly: boolean;
   maxDepth: number;
+  waitMs: number;
+  press?: string;
+  observeMs: number;
   help: boolean;
 }
 
@@ -72,11 +87,28 @@ const INTERACTIVE_ROLES = new Set([
   "AXTextField",
 ]);
 
+// macOS native window traffic-light buttons are OS-owned chrome without client-supplied titles.
+const WINDOW_CHROME_SUBROLES = new Set([
+  "AXCloseButton",
+  "AXFullScreenButton",
+  "AXMinimizeButton",
+  "AXZoomButton",
+]);
+
+function isWindowChromeButton(node: AxNode): boolean {
+  return (
+    node.role === "AXButton" &&
+    typeof node.subrole === "string" &&
+    WINDOW_CHROME_SUBROLES.has(node.subrole)
+  );
+}
+
 function isDialogNode(node: AxNode): boolean {
   return (
     node.role === "AXSheet" ||
     node.role === "AXDialog" ||
     node.subrole === "AXDialog" ||
+    node.subrole === "AXApplicationDialog" ||
     node.subrole === "AXSystemDialog"
   );
 }
@@ -90,7 +122,9 @@ export function parseAxArgs(argv: readonly string[]): AxCliOptions {
   const options: AxCliOptions = {
     json: false,
     interactiveOnly: false,
-    maxDepth: 16,
+    maxDepth: 24,
+    waitMs: 350,
+    observeMs: 1000,
     help: false,
   };
   for (let i = 0; i < argv.length; i += 1) {
@@ -119,6 +153,24 @@ export function parseAxArgs(argv: readonly string[]): AxCliOptions {
         throw new Error("--max-depth requires a positive integer");
       }
       options.maxDepth = parsed;
+    } else if (arg === "--wait-ms") {
+      const next = argv[++i];
+      const parsed = Number(next);
+      if (!next || !Number.isInteger(parsed) || parsed < 0) {
+        throw new Error("--wait-ms requires a non-negative integer");
+      }
+      options.waitMs = parsed;
+    } else if (arg === "--press") {
+      const next = argv[++i];
+      if (!next) throw new Error("--press requires a control name");
+      options.press = next;
+    } else if (arg === "--observe-ms") {
+      const next = argv[++i];
+      const parsed = Number(next);
+      if (!next || !Number.isInteger(parsed) || parsed < 0) {
+        throw new Error("--observe-ms requires a non-negative integer");
+      }
+      options.observeMs = parsed;
     } else {
       throw new Error(`Unknown option: ${arg}`);
     }
@@ -146,7 +198,7 @@ export function analyzeAxTree(root: AxNode): AxAnalysis {
     if (node.focused) {
       focusedNode = { role: node.role, name, path: currentPath };
     }
-    if (INTERACTIVE_ROLES.has(node.role)) {
+    if (INTERACTIVE_ROLES.has(node.role) && !isWindowChromeButton(node)) {
       interactiveNodes += 1;
       if (!name) {
         issues.push({
@@ -210,10 +262,27 @@ export function formatAxReport(
     }
   }
 
+  if (payload.pressed) {
+    const events = payload.events ?? [];
+    lines.push(`Pressed: "${payload.pressed}" (${events.length} event(s))`);
+    for (const event of events) {
+      const target = `${event.role}${event.subrole ? `:${event.subrole}` : ""}`;
+      const detail = event.announcement
+        ? `announcement=${JSON.stringify(event.announcement)}${event.priority !== null && event.priority !== undefined ? ` priority=${event.priority}` : ""}`
+        : event.name
+          ? `name=${JSON.stringify(event.name)}`
+          : "";
+      lines.push(`  - ${event.notification} ${target}${detail ? ` (${detail})` : ""}`);
+    }
+  }
+
   lines.push("");
   lines.push("Tree:");
   function dump(node: AxNode, depth: number): void {
-    const show = !options.interactiveOnly || INTERACTIVE_ROLES.has(node.role) || isDialogNode(node);
+    const show =
+      !options.interactiveOnly ||
+      (INTERACTIVE_ROLES.has(node.role) && !isWindowChromeButton(node)) ||
+      isDialogNode(node);
     if (show) {
       const attrs: string[] = [];
       if (node.subrole) attrs.push(`subrole=${node.subrole}`);
@@ -243,10 +312,13 @@ function usage(): string {
     "Usage: node tools/repo/src/ax-probe.ts (--app <name> | --pid <pid>) [options]",
     "",
     "Options:",
-    "  --app <name>        Match a running macOS app by name or executable (e.g. acme, java, Electron)",
+    "  --app <name>        Match a running macOS app by name or executable (e.g. acme, MainKt, Acme, acme-desktop-tauri)",
     "  --pid <pid>         Inspect a specific process ID",
     "  --interactive-only  Print only interactive controls and dialogs in the tree dump",
-    "  --max-depth <n>     Maximum AX tree depth to walk (default: 16)",
+    "  --max-depth <n>     Maximum AX tree depth to walk (default: 24)",
+    "  --wait-ms <n>       Warmup retry wait in ms for lazy AX bridges (default: 350)",
+    "  --press <name>      Invoke AXPress on a named control and record live AXObserver events",
+    "  --observe-ms <n>    Duration in ms to observe AX events after --press (default: 1000)",
     "  --json              Emit raw JSON payload plus analysis summary",
     "  -h, --help          Show this help message",
   ].join("\n");
@@ -272,17 +344,27 @@ function main(): void {
 
   const here = dirname(fileURLToPath(import.meta.url));
   const swiftScript = join(here, "ax-probe.swift");
-  const swiftArgs = [swiftScript, "--max-depth", String(options.maxDepth)];
+  const swiftArgs = [
+    swiftScript,
+    "--max-depth",
+    String(options.maxDepth),
+    "--wait-ms",
+    String(options.waitMs),
+  ];
   if (options.pid !== undefined) {
     swiftArgs.push("--pid", String(options.pid));
   } else if (options.app) {
     swiftArgs.push("--app", options.app);
+  }
+  if (options.press) {
+    swiftArgs.push("--press", options.press, "--observe-ms", String(options.observeMs));
   }
 
   let raw: string;
   try {
     raw = execFileSync("swift", swiftArgs, {
       encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
       stdio: ["ignore", "pipe", "inherit"],
     });
   } catch (error) {
@@ -298,6 +380,6 @@ function main(): void {
   }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   main();
 }

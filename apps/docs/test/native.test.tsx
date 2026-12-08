@@ -6,18 +6,21 @@
 import { colors } from "@acme/tokens";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, test } from "vitest";
+import { Animated } from "react-native";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { commands, page, userEvent } from "vitest/browser";
 import type { NativeDemoName } from "../src/demos/native-names.ts";
 import { NativeDemo } from "../src/demos/native.tsx";
 
 let root: Root | undefined;
 
-afterEach(() => {
+afterEach(async () => {
+  await commands.releasePointer();
   root?.unmount();
   root = undefined;
   document.body.replaceChildren();
   delete document.documentElement.dataset.theme;
+  vi.restoreAllMocks();
 });
 
 function mount(name: NativeDemoName) {
@@ -113,6 +116,82 @@ describe("NavigationRail", () => {
 });
 
 describe("BottomSheet", () => {
+  test.each(["light", "dark"])(
+    "%s: follows the held pointer even when stopping the native animation never returns its value",
+    async (scheme) => {
+      holdNativeValueQuery();
+      document.documentElement.dataset.theme = scheme;
+      mount("bottom-sheet");
+      await page.getByRole("button", { name: "Share" }).click();
+      const title = page.getByRole("heading", { name: "Share report" });
+      await expect.element(title).toBeVisible();
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const top = title.element().getBoundingClientRect().top;
+
+      // Checking only after release misses the bug: distance-based dismissal still works.
+      await drag(title.element(), 40, false);
+      await expect
+        .poll(() => title.element().getBoundingClientRect().top)
+        .toBeGreaterThan(top + 20);
+      await commands.releasePointer();
+      await expect
+        .poll(() => Math.abs(title.element().getBoundingClientRect().top - top))
+        .toBeLessThan(1);
+
+      // A new drag starts from the returned position.
+      await drag(title.element(), 40, false);
+      await expect
+        .poll(() => title.element().getBoundingClientRect().top)
+        .toBeGreaterThan(top + 20);
+      await commands.releasePointer();
+      await expect
+        .poll(() => Math.abs(title.element().getBoundingClientRect().top - top))
+        .toBeLessThan(1);
+      await drag(title.element(), 180);
+      await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+    },
+  );
+
+  test("takes over from the entrance and return positions without waiting for a value query", async () => {
+    const stopping = holdNativeValueQuery();
+    const timing = Animated.timing;
+    // Slow the real animation so a browser gesture can reliably interrupt it halfway through.
+    vi.spyOn(Animated, "timing").mockImplementation((value, config) =>
+      timing(value, { ...config, duration: 2000, easing: (t) => t }),
+    );
+    mount("bottom-sheet");
+    await page.getByRole("button", { name: "Share" }).click();
+    const title = page.getByRole("heading", { name: "Share report" });
+    await expect.element(title).toBeVisible();
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    const entering = title.element().getBoundingClientRect().top;
+    await drag(title.element(), 40, false);
+    const held = title.element().getBoundingClientRect().top;
+    expect(held).toBeGreaterThan(entering + 5);
+    expect(held).toBeLessThan(entering + 45);
+    // It stays at the finger while held, instead of continuing the interrupted entrance.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(Math.abs(title.element().getBoundingClientRect().top - held)).toBeLessThan(1);
+    await commands.releasePointer();
+
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const returning = title.element().getBoundingClientRect().top;
+    expect(returning).toBeLessThan(held - 5);
+    await drag(title.element(), 40, false);
+    const heldAgain = title.element().getBoundingClientRect().top;
+    expect(heldAgain).toBeGreaterThan(returning + 5);
+    expect(heldAgain).toBeLessThan(returning + 45);
+    await commands.releasePointer();
+    await expect.element(page.getByRole("dialog")).toBeVisible();
+    const progress = stopping.mock.contexts.at(-1);
+    if (!(progress instanceof Animated.Value))
+      throw new Error("the sheet did not stop its animation");
+    expect(progress.hasListeners()).toBe(true);
+    flushSync(() => root?.unmount());
+    root = undefined;
+    expect(progress.hasListeners()).toBe(false);
+  });
+
   test("Enter on the trigger opens a modal dialog that keeps focus inside it", async () => {
     mount("bottom-sheet");
     const share = page.getByRole("button", { name: "Share" });
@@ -168,15 +247,28 @@ describe("BottomSheet", () => {
   });
 });
 
+function holdNativeValueQuery() {
+  // Android's native Animated queue can hold getValue until the next write. Keep the
+  // real animation and gestures, but reproduce that missing stopAnimation callback.
+  // oxlint-disable-next-line typescript/unbound-method -- Called below with its Animated.Value receiver.
+  const stop = Animated.Value.prototype.stopAnimation;
+  return vi.spyOn(Animated.Value.prototype, "stopAnimation").mockImplementation(function (
+    this: Animated.Value,
+  ) {
+    stop.call(this);
+  });
+}
+
 /** A mouse drag straight down from the middle of `element` (`dragDown` in vitest.config.ts). */
-async function drag(element: Element, distance: number) {
+async function drag(element: Element, distance: number, release = true) {
   const box = element.getBoundingClientRect();
-  await commands.dragDown(box.left + box.width / 2, box.top + box.height / 2, distance);
+  await commands.dragDown(box.left + box.width / 2, box.top + box.height / 2, distance, release);
 }
 
 declare module "vitest/browser" {
   interface BrowserCommands {
-    dragDown: (x: number, y: number, distance: number) => Promise<void>;
+    dragDown: (x: number, y: number, distance: number, release?: boolean) => Promise<void>;
+    releasePointer: () => Promise<void>;
   }
 }
 

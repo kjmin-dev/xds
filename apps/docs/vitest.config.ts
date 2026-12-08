@@ -15,12 +15,9 @@ import { reactNativeWebPlugin } from "./scripts/react-native-web.ts";
  * has to be one the browser has, so events made in the page cannot stand in for it. Ten steps,
  * 30 ms apart, slowly enough not to be a flick.
  */
-const dragDown: BrowserCommand<[x: number, y: number, distance: number]> = async (
-  context,
-  x,
-  y,
-  distance,
-) => {
+const dragDown: BrowserCommand<
+  [x: number, y: number, distance: number, release?: boolean]
+> = async (context, x, y, distance, release = true) => {
   const frame = await (await context.frame()).frameElement();
   const box = await frame.boundingBox();
   if (!box) throw new Error("the test's frame is not on the page");
@@ -34,7 +31,11 @@ const dragDown: BrowserCommand<[x: number, y: number, distance: number]> = async
     await new Promise((resolve) => setTimeout(resolve, 30));
     await mouse.move(...at((distance * step) / 10));
   }
-  await mouse.up();
+  if (release) await mouse.up();
+};
+
+const releasePointer: BrowserCommand<[]> = async (context) => {
+  await context.page.mouse.up();
 };
 
 export default defineConfig({
@@ -84,7 +85,7 @@ export default defineConfig({
       // The screen inside the phone frame on a wide page.
       viewport: { width: 370, height: 620 },
       screenshotFailures: false,
-      commands: { dragDown },
+      commands: { dragDown, releasePointer },
     },
   },
 });

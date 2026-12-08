@@ -455,6 +455,7 @@ jobs:
           path: ${{ runner.temp }}/rn-android/${{ matrix.role }}/
           if-no-files-found: error
           compression-level: 0
+          retention-days: 7
 
   react-native-android-oldest:
     name: React Native Android oldest

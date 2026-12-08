@@ -91,6 +91,7 @@ test("Android builds share one reference and reserve concurrency only for live e
   assert.match(build, /role: \[reference, expo, expo-ejected\]/);
   assert.ok(!build.includes("max-parallel"), "APK compilation must not wait for an emulator slot");
   assert.ok(!build.includes("system-images;") && !build.includes("Let the emulator use KVM"));
+  assert.match(build, /retention-days:\s*7\b/);
   assert.ok(
     build.includes('--android-build "$ROLE" --android-artifacts "$RUNNER_TEMP/rn-android"'),
   );

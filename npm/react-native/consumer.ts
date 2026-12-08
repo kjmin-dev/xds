@@ -4,6 +4,8 @@
 //   node npm/react-native/consumer.ts [--skip-build] [--skip-android] [--xds <binary>] [--full]
 //                                     [--app expo|oldest|newest|bare]... [--theme default|brand]... [--screen name]...
 //                                     [--expo-mode library|ejected]
+//                                     [--android-build reference|expo|expo-ejected|oldest|newest]
+//                                     [--android-artifacts <directory>]
 //
 // It packs @xds/react-native as build.ts built it and installs it with npm into four new apps
 // outside this repository. The bare apps also host an independent source reference:
@@ -32,28 +34,33 @@
 // `--app` and `--theme` narrow a run to some apps (`expo`, `oldest`, `newest`, or `bare` for
 // both without Expo) and themes. Each may be given more than once; by default all are checked.
 // `--expo-mode` checks only the library or ejected Expo app; by default both are checked. The
-// release separates them so each job can finish its native builds and screen comparisons within
-// its timeout. A custom theme run also draws the default theme until a screen differs. `--screen`
+// release builds them and the shared scaffold APKs independently, then compares the artifacts
+// in separate jobs so native compilation does not occupy emulator slots. A custom theme run also draws the default theme until a screen differs. `--screen`
 // narrows a local diagnosis; `--full` draws every screen instead of the representative smoke set.
 
 import { execFileSync } from "node:child_process";
 import { copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, relative } from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { runGradle } from "../../maven/downloads.ts";
-import { type Emulator, startEmulator, takeSame } from "../../maven/emulator.ts";
-import { decodePng, describeDifference, difference, isBlank } from "../../maven/png.ts";
 import { emitTypeScript } from "../../tools/design-build/src/emit.ts";
 import { loadIcons } from "../../tools/design-build/src/icons.ts";
 import { loadLocales } from "../../tools/design-build/src/locales.ts";
 import { readContract, themeModel } from "../../tools/design-build/src/theme-contract.ts";
+import {
+  ANDROID_ROLES,
+  THEMES,
+  type AndroidRole,
+  type ConsumerRole,
+  type Theme,
+  androidInput,
+  writeAndroidBundle,
+} from "./android-artifacts.ts";
+import { compareAndroid } from "./android-compare.ts";
+import { timed, timedAsync } from "./android-timings.ts";
 import { buildPackage, NAME, nativeModuleVersions, PEERS, root } from "./build.ts";
 import { sourceImports, sourceLibrary } from "./source.ts";
-
-type Theme = "default" | "brand";
-const THEMES: Theme[] = ["default", "brand"];
 type Kind = "expo" | "oldest" | "newest";
 const KINDS: Kind[] = ["expo", "oldest", "newest"];
 
@@ -77,13 +84,25 @@ const { values: options } = parseArgs({
     xds: { type: "string" },
     app: { type: "string", multiple: true },
     "expo-mode": { type: "string" },
+    "android-build": { type: "string" },
+    "android-artifacts": { type: "string" },
     theme: { type: "string", multiple: true },
     screen: { type: "string", multiple: true },
     quick: { type: "boolean", default: false },
     full: { type: "boolean", default: false },
   },
 });
-const SMOKE_SCREENS = ["colors", "buttons", "controls", "sheet"];
+const buildRole = options["android-build"] as AndroidRole | undefined;
+if (buildRole && !ANDROID_ROLES.includes(buildRole))
+  throw new Error("unknown --android-build role");
+if (
+  buildRole &&
+  (!options["android-artifacts"] || options["skip-android"] || options.app || options["expo-mode"])
+) {
+  throw new Error(
+    "--android-build needs --android-artifacts and cannot be combined with --app, --expo-mode or --skip-android",
+  );
+}
 
 /** The values an option names, or all of them when it is not given. */
 function chosen<T extends string>(option: string, given: string[] | undefined, all: T[]): T[] {
@@ -96,14 +115,23 @@ function chosen<T extends string>(option: string, given: string[] | undefined, a
 }
 const kinds = chosen(
   "app",
-  options.app?.flatMap((app) => (app === "bare" ? ["oldest", "newest"] : [app])),
+  buildRole
+    ? buildRole === "reference"
+      ? []
+      : [buildRole === "expo-ejected" ? "expo" : buildRole]
+    : options.app?.flatMap((app) => (app === "bare" ? ["oldest", "newest"] : [app])),
   KINDS,
 );
 const themes = chosen("theme", options.theme, THEMES);
-const expoModes = chosen("expo-mode", options["expo-mode"] ? [options["expo-mode"]] : undefined, [
-  "library",
-  "ejected",
-]);
+const expoModes = chosen(
+  "expo-mode",
+  buildRole
+    ? [buildRole === "expo-ejected" ? "ejected" : "library"]
+    : options["expo-mode"]
+      ? [options["expo-mode"]]
+      : undefined,
+  ["library", "ejected"],
+);
 
 /** The apps this run makes, as its messages name them. */
 function apps(): string {
@@ -177,7 +205,7 @@ type App = {
   /** What starts it on Android, as `am start -n` takes it. */
   activity: string;
   /** The address of a screen of the design preview, with the theme the check gives it. */
-  link: (query: string, theme: Theme) => string;
+  uri: string;
 };
 
 /** The custom theme as the library's apps take it: the value `xds export-theme` writes. */
@@ -414,7 +442,7 @@ export function CustomVariantsSmoke() {
   return {
     dir,
     activity: `${bundleId}/.MainActivity`,
-    link: (query, theme) => `${scheme}://design?${query}&theme=${theme}`,
+    uri: `${scheme}://design?{query}&theme={theme}`,
   };
 }
 
@@ -569,36 +597,40 @@ export default function App() {
   return {
     dir,
     activity: `${id}/.MainActivity`,
-    link: (query, theme) => `xdsbare://design?${query}&theme=${theme}`,
+    uri: "xdsbare://design?{query}&theme={theme}",
   };
 }
 
 /** Type-checks an app with its own TypeScript and bundles it with Metro for both systems. */
 function checkJavaScript(app: App, expo: boolean) {
-  run("npx", ["tsc", "--noEmit"], app.dir);
+  timed(`typescript.${basename(app.dir)}`, () => run("npx", ["tsc", "--noEmit"], app.dir));
   if (expo) {
     const args = ["expo", "export", "--platform", "android", "--platform", "ios"];
-    run("npx", [...args, "--output-dir", join(app.dir, "dist")], app.dir);
+    timed(`metro.${basename(app.dir)}`, () =>
+      run("npx", [...args, "--output-dir", join(app.dir, "dist")], app.dir),
+    );
     return;
   }
   for (const platform of ["android", "ios"]) {
-    run(
-      "npx",
-      [
-        "react-native",
-        "bundle",
-        "--platform",
-        platform,
-        "--dev",
-        "false",
-        "--entry-file",
-        "index.js",
-        "--bundle-output",
-        join(app.dir, `dist/index.${platform}.js`),
-        "--assets-dest",
-        join(app.dir, "dist", platform),
-      ],
-      app.dir,
+    timed(`metro.${basename(app.dir)}.${platform}`, () =>
+      run(
+        "npx",
+        [
+          "react-native",
+          "bundle",
+          "--platform",
+          platform,
+          "--dev",
+          "false",
+          "--entry-file",
+          "index.js",
+          "--bundle-output",
+          join(app.dir, `dist/index.${platform}.js`),
+          "--assets-dest",
+          join(app.dir, "dist", platform),
+        ],
+        app.dir,
+      ),
     );
   }
 }
@@ -608,7 +640,7 @@ function checkJavaScript(app: App, expo: boolean) {
  * emulator starts, and leaves no Gradle daemon behind to hold the memory the emulator needs, nor
  * the Kotlin daemon, which stops with the last Gradle daemon that uses it (maven/consumer.ts).
  */
-function assemble(android: string, rebundle = false): string {
+function assemble(android: string, rebundle = false, phase = relative(work, android)): string {
   const gradlew = join(android, "gradlew");
   const args = [
     ...(rebundle ? [":app:createBundleReleaseJsAndAssets", "--rerun"] : []),
@@ -619,7 +651,7 @@ function assemble(android: string, rebundle = false): string {
     "--quiet",
   ];
   console.log(`  $ ${[gradlew, ...args].join(" ")}`);
-  runGradle(gradlew, args, android);
+  timed(`apk.${phase}`, () => runGradle(gradlew, args, android));
   return join(android, "app/build/outputs/apk/release/app-release.apk");
 }
 
@@ -648,139 +680,6 @@ async function screens(project: string): Promise<{ name: string; query: string }
     { name: "toast-open", query: "section=toast&toast=1" },
     { name: "glass-solid", query: "section=glass&glass=solid" },
   ];
-}
-
-/**
- * Opens a screen afresh at its address and waits until it shows the activity's first frames
- * and stops changing, as the Compose library's check does.
- */
-async function shoot(emulator: Emulator, app: App, uri: string): Promise<Buffer> {
-  const [pkg = app.activity, activity = app.activity] = app.activity.split("/");
-  emulator.adb(["shell", "am", "force-stop", pkg]);
-  try {
-    // The device's shell reads the command line: the address is quoted for its `&`s.
-    emulator.adb([
-      "shell",
-      "am",
-      "start",
-      "-W",
-      "-a",
-      "android.intent.action.VIEW",
-      "-d",
-      `'${uri}'`,
-      "-n",
-      app.activity,
-    ]);
-  } catch {
-    console.log(`  ${uri}: the launch was not reported`);
-  }
-  const ready = (picture: Buffer) => {
-    if (isBlank(decodePng(picture))) return false;
-    const windows = emulator.adb(["shell", "dumpsys", "window"]).toString();
-    return (
-      !windows.includes(`Splash Screen ${pkg}`) &&
-      (windows.match(/mCurrentFocus=.*/)?.[0].includes(activity) ?? false)
-    );
-  };
-  await sleep(2000);
-  let last = emulator.screenshot();
-  for (let tries = 0; tries < 40; tries++) {
-    await sleep(700);
-    const next = emulator.screenshot();
-    if (next.equals(last) && ready(next) && (await emulator.demoMode())) return next;
-    last = next;
-  }
-  throw new Error(`${uri} did not settle on a drawn screen`);
-}
-
-let differences = 0;
-
-/**
- * Each screen of one app beside the same screen of the other, in both modes, one right after
- * the other, until a picture of the one is the same as a picture of the other (`takeSame`),
- * three times each at most. Every picture of a screen that never matched is kept.
- */
-async function compareApps(
-  emulator: Emulator,
-  label: string,
-  pair: [reference: App, referenceTheme: Theme, library: App, libraryTheme: Theme],
-  list: { name: string; query: string }[],
-): Promise<Map<string, Buffer>> {
-  const [reference, referenceTheme, library, libraryTheme] = pair;
-  const drawn = new Map<string, Buffer>();
-  let differ = 0;
-  for (const mode of ["light", "dark"]) {
-    emulator.adb(["shell", "cmd", "uimode", "night", mode === "dark" ? "yes" : "no"]);
-    await sleep(1500);
-    for (const screen of list) {
-      const name = `${screen.name}-${mode}.png`;
-      const takes = await takeSame(
-        async () => [
-          await shoot(emulator, reference, reference.link(screen.query, referenceTheme)),
-          await shoot(emulator, library, library.link(screen.query, libraryTheme)),
-        ],
-        (found) =>
-          console.log(`  ${label}: ${name} differs in ${describeDifference(found)}; taken again`),
-      );
-      drawn.set(name, takes.pair[1]);
-      if (takes.same) continue;
-      differ++;
-      const where = join(out, label.replaceAll(/\W+/g, "-"));
-      await mkdir(where, { recursive: true });
-      for (const [side, pictures] of [
-        ["reference", takes.reference],
-        ["library", takes.library],
-      ] as const) {
-        for (const [index, picture] of pictures.entries()) {
-          const suffix = index === pictures.length - 1 ? "" : `-take${index + 1}`;
-          await writeFile(
-            join(where, `${side}-${name.replace(/\.png$/, "")}${suffix}.png`),
-            picture,
-          );
-        }
-      }
-      const found = difference(decodePng(takes.pair[0]), decodePng(takes.pair[1]));
-      console.log(`  ${label}: ${name} differs in ${describeDifference(found)}`);
-    }
-  }
-  differences += differ;
-  console.log(`${label}: ${list.length * 2} screens compared, ${differ} differ`);
-  return drawn;
-}
-
-/**
- * Fails the run when the custom theme changed none of an app's screens. Without the default
- * theme's pictures from this run, it draws the app with the default theme in the mode the
- * emulator is left in, screen after screen, until one differs from the custom theme's.
- */
-async function checkThemed(
-  emulator: Emulator,
-  label: string,
-  app: App,
-  list: { name: string; query: string }[],
-  branded: Map<string, Buffer>,
-  plain: Map<string, Buffer> | undefined,
-) {
-  if (plain) {
-    const same = [...plain].filter(([name, picture]) => branded.get(name)?.equals(picture));
-    console.log(
-      `${label}: the custom theme changes ${plain.size - same.length} of ${plain.size} screens`,
-    );
-    if (same.length < plain.size) return;
-  } else {
-    const mode = "dark";
-    emulator.adb(["shell", "cmd", "uimode", "night", "yes"]);
-    await sleep(1500);
-    for (const screen of list) {
-      const picture = await shoot(emulator, app, app.link(screen.query, "default"));
-      if (!picture.equals(branded.get(`${screen.name}-${mode}.png`) ?? Buffer.alloc(0))) {
-        console.log(`${label}: the custom theme changes ${screen.name}-${mode}.png`);
-        return;
-      }
-    }
-  }
-  differences++;
-  console.log(`  ${label}: the custom theme changed nothing`);
 }
 
 // ----------------------------------------------------------------------------- the run
@@ -834,22 +733,21 @@ const brandTokens = emitTypeScript(brandModel);
 const expoApps: {
   label: string;
   app: App;
-  drawn: Map<Theme, Map<string, Buffer>>;
+  id: ConsumerRole;
 }[] = [];
 if (kinds.includes("expo")) {
   for (const mode of expoModes) {
     expoApps.push({
       label: mode === "ejected" ? "expo ejected" : "expo",
       app: await expoConsumer(xds, project, tarball, mode === "ejected"),
-      drawn: new Map(),
+      id: mode === "ejected" ? "expo-ejected" : "expo",
     });
   }
 }
 const bare: {
   version: string;
   app: App;
-  reference: App;
-  drawn: Map<Theme, Map<string, Buffer>>;
+  id: ConsumerRole;
 }[] = [];
 if (kinds.some((kind) => kind !== "expo")) {
   const source = join(work, "source-ui");
@@ -863,112 +761,95 @@ if (kinds.some((kind) => kind !== "expo")) {
     bare.push({
       version,
       app,
-      reference: { ...app, link: (query, theme) => app.link(`${query}&source=1`, theme) },
-      drawn: new Map(),
+      id: kind,
     });
   }
 }
 for (const { app } of expoApps) checkJavaScript(app, true);
 for (const { app } of bare) checkJavaScript(app, false);
-console.log(`${apps()} type-check against the package and bundle for iOS and Android.`);
+if (expoApps.length + bare.length > 0) {
+  console.log(`${apps()} type-check against the package and bundle for iOS and Android.`);
+}
 
-if (!options["skip-android"]) {
-  // The scaffolded app, built once for each theme, which the Expo app is compared with.
+if (options["skip-android"]) {
+  console.log(`${NAME} installs, type-checks and bundles in ${apps()}.`);
+} else {
+  const artifacts = resolve(options["android-artifacts"] ?? join(work, "android"));
+  const input = await androidInput(root, xds, packageDir);
+  const available = await screens(project);
   const mobile = join(project, "apps/mobile");
-  const scaffolded = new Map<Theme, string>();
-  const apks = new Map<App, string>();
-  if (expoApps.length > 0) {
+  if (buildRole === "reference" || (!buildRole && expoApps.length > 0)) {
+    const apks = new Map<Theme, string>();
     run("pnpm", ["exec", "expo", "prebuild", "--platform", "android", "--no-install"], mobile);
     for (const theme of themes) {
       await writeFile(tokensFile, theme === "brand" ? brandTokens : defaultTokens);
       const apk = join(work, `scaffold-${theme}.apk`);
-      // Metro reads the workspace's packages, which Gradle does not watch: the bundle is made again.
-      await copyFile(assemble(join(mobile, "android"), true), apk);
-      scaffolded.set(theme, apk);
+      await copyFile(assemble(join(mobile, "android"), true, `reference.${theme}`), apk);
+      apks.set(theme, apk);
     }
     await writeFile(tokensFile, defaultTokens);
-    for (const { app } of expoApps) {
-      run("npx", ["expo", "prebuild", "--platform", "android", "--no-install"], app.dir);
-      apks.set(app, assemble(join(app.dir, "android")));
-    }
+    await writeAndroidBundle(
+      artifacts,
+      {
+        id: "reference",
+        label: "scaffold",
+        input,
+        themes,
+        screens: available,
+        app: { activity: "com.example.xds.mobile/.MainActivity", uri: "xds://design?{query}" },
+      },
+      apks,
+    );
   }
-  for (const { app } of bare) apks.set(app, assemble(join(app.dir, "android")));
-  const reference: App = {
-    dir: mobile,
-    activity: "com.example.xds.mobile/.MainActivity",
-    link: (query) => `xds://design?${query}`,
-  };
-
-  const available = await screens(project);
-  const selected = chosen(
-    "screen",
-    options.screen ?? (options.full ? undefined : SMOKE_SCREENS),
-    available.map(({ name }) => name),
-  );
-  const list = available.filter(({ name }) => selected.includes(name));
-  const log = join(work, "emulator.log");
-  const emulator = await startEmulator(work, log);
-  try {
-    for (const apk of apks.values()) emulator.adb(["install", "-r", "-t", apk]);
-    for (const theme of themes) {
-      if (expoApps.length > 0) {
-        emulator.adb(["install", "-r", "-t", scaffolded.get(theme) ?? ""]);
-        for (const { label, app, drawn } of expoApps) {
-          drawn.set(
-            theme,
-            await compareApps(
-              emulator,
-              `${label}, ${theme} theme`,
-              [reference, "default", app, theme],
-              list,
-            ),
-          );
-        }
-      }
-      for (const { app, reference, version, drawn } of bare) {
-        drawn.set(
-          theme,
-          await compareApps(
-            emulator,
-            `react native ${version}, ${theme} theme`,
-            [reference, theme, app, theme],
-            list,
-          ),
-        );
-      }
-    }
-    // The app whose pictures compareApps keeps is the second of its pair.
-    const themed: [string, App | undefined, Map<Theme, Map<string, Buffer>>][] = [
-      ...expoApps.map(
-        ({ label, app, drawn }) =>
-          [label, app, drawn] as [string, App, Map<Theme, Map<string, Buffer>>],
-      ),
-      ...bare.map(
-        ({ app, version, drawn }) =>
-          [`react native ${version}`, app, drawn] as [string, App, Map<Theme, Map<string, Buffer>>],
-      ),
-    ];
-    for (const [label, app, drawn] of themed) {
-      const branded = drawn.get("brand");
-      if (app && branded) {
-        await checkThemed(emulator, label, app, list, branded, drawn.get("default"));
-      }
-    }
-  } finally {
-    emulator.stop();
+  const consumerIds: ConsumerRole[] = [];
+  for (const { id, app, label } of expoApps) {
+    run("npx", ["expo", "prebuild", "--platform", "android", "--no-install"], app.dir);
+    const apk = assemble(join(app.dir, "android"), false, id);
+    await writeAndroidBundle(
+      artifacts,
+      {
+        id,
+        label,
+        input,
+        themes,
+        screens: available,
+        app: { activity: app.activity, uri: app.uri },
+      },
+      new Map(themes.map((theme) => [theme, apk])),
+    );
+    consumerIds.push(id);
+  }
+  for (const { id, version, app } of bare) {
+    const apk = assemble(join(app.dir, "android"), false, id);
+    await writeAndroidBundle(
+      artifacts,
+      {
+        id,
+        label: `react native ${version}`,
+        input,
+        themes,
+        screens: available,
+        app: { activity: app.activity, uri: app.uri },
+        referenceUri: "xdsbare://design?{query}&source=1&theme={theme}",
+      },
+      new Map(themes.map((theme) => [theme, apk])),
+    );
+    consumerIds.push(id);
+  }
+  if (buildRole) {
+    console.log(`Android artifact ${buildRole}: ${artifacts}`);
+  } else {
+    const differences = await timedAsync("android.compare", () =>
+      compareAndroid({
+        artifacts,
+        apps: consumerIds,
+        themes,
+        screen: options.screen,
+        full: options.full,
+        work,
+        out,
+      }),
+    );
+    process.exitCode = differences === 0 ? 0 : 1;
   }
 }
-
-const drawnWith =
-  themes.length === 2
-    ? "the default theme and a custom one"
-    : themes[0] === "brand"
-      ? "a custom theme"
-      : "the default theme";
-const drawnAs = "as the scaffolded sources do on each React Native version";
-console.log(
-  differences === 0
-    ? `${NAME} installs, type-checks and bundles in ${apps()}${options["skip-android"] ? "" : `, and draws the design preview ${drawnAs}, with ${drawnWith}`}.`
-    : `${differences} screens differ. Both sides of each are in ${out}.`,
-);
-process.exitCode = differences === 0 ? 0 : 1;

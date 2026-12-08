@@ -76,8 +76,7 @@ test("every job in ci.yml and release.yml declares a bounded timeout-minutes", (
     const match = block.match(/^\s+timeout-minutes:\s*(\d+)\s*$/m);
     assert.ok(match, `release.yml job "${id}" must set timeout-minutes`);
     const minutes = Number(match[1]);
-    // Expo builds a scaffold and a consumer before comparing both themes on the emulator.
-    const maximum = id === "react-native-android" ? 40 : 30;
+    const maximum = 30;
     assert.ok(
       minutes >= 1 && minutes <= maximum,
       `release.yml job "${id}" timeout-minutes (${minutes}) must be between 1 and ${maximum}`,
@@ -85,20 +84,43 @@ test("every job in ci.yml and release.yml declares a bounded timeout-minutes", (
   }
 });
 
-test("the release checks both Expo consumers separately within the three-emulator budget", () => {
-  const android = releaseJobs.get("react-native-android") ?? "";
-  assert.match(android, /max-parallel:\s*2\b/);
-  assert.match(android, /label: expo\s+app: expo\s+expo-mode: library/);
-  assert.match(android, /label: expo-ejected\s+app: expo\s+expo-mode: ejected/);
-  assert.match(android, /label: oldest\s+app: oldest/);
-  assert.ok(android.includes('--app "$APP" --expo-mode "$EXPO_MODE"'));
-  assert.match(android, /EXPO_MODE: \$\{\{ matrix\.expo-mode \}\}/);
-  assert.match(android, /react-native-differences-\$\{\{ matrix\.label \}\}/);
+test("Android builds share one reference and reserve concurrency only for live emulators", () => {
+  const build = releaseJobs.get("react-native-android-build") ?? "";
+  const compare = releaseJobs.get("react-native-android") ?? "";
+  const oldest = releaseJobs.get("react-native-android-oldest") ?? "";
+  assert.match(build, /role: \[reference, expo, expo-ejected\]/);
+  assert.ok(!build.includes("max-parallel"), "APK compilation must not wait for an emulator slot");
+  assert.ok(!build.includes("system-images;") && !build.includes("Let the emulator use KVM"));
+  assert.match(build, /retention-days:\s*7\b/);
   assert.ok(
-    (releaseJobs.get("react-native-publish") ?? "").includes(
-      "needs: [react-native, react-native-android]",
-    ),
-    "publishing must wait for every Android consumer, including the ejected app",
+    build.includes('--android-build "$ROLE" --android-artifacts "$RUNNER_TEMP/rn-android"'),
+  );
+  assert.match(compare, /needs: \[react-native-android-build, react-native-android-oldest\]/);
+  assert.match(oldest, /needs: react-native\n/);
+  assert.ok(oldest.includes("--app oldest"));
+  assert.match(compare, /max-parallel:\s*2\b/);
+  assert.match(compare, /app: \[expo, expo-ejected\]/);
+  assert.ok(compare.includes("react-native-android-reference"));
+  assert.ok(compare.includes('android-compare.ts --artifacts android --app "$APP"'));
+  assert.ok(
+    !compare.includes("pnpm install") && !compare.includes("gradle"),
+    "renderers consume verified APKs without rebuilding them",
+  );
+  const needs = (releaseJobs.get("react-native-publish") ?? "").match(
+    /^\s+needs:\s*\[([^\]]+)\]/m,
+  )?.[1];
+  assert.deepEqual(
+    needs
+      ?.split(",")
+      .map((job) => job.trim())
+      .filter(Boolean),
+    [
+      "react-native",
+      "react-native-android-build",
+      "react-native-android-oldest",
+      "react-native-android",
+    ],
+    "publishing must wait for every build and comparison",
   );
 });
 

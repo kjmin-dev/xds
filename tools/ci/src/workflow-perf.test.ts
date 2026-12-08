@@ -87,25 +87,38 @@ test("every job in ci.yml and release.yml declares a bounded timeout-minutes", (
 test("Android builds share one reference and reserve concurrency only for live emulators", () => {
   const build = releaseJobs.get("react-native-android-build") ?? "";
   const compare = releaseJobs.get("react-native-android") ?? "";
-  assert.match(build, /role: \[reference, expo, expo-ejected, oldest\]/);
+  const oldest = releaseJobs.get("react-native-android-oldest") ?? "";
+  assert.match(build, /role: \[reference, expo, expo-ejected\]/);
   assert.ok(!build.includes("max-parallel"), "APK compilation must not wait for an emulator slot");
   assert.ok(!build.includes("system-images;") && !build.includes("Let the emulator use KVM"));
   assert.ok(
     build.includes('--android-build "$ROLE" --android-artifacts "$RUNNER_TEMP/rn-android"'),
   );
-  assert.match(compare, /needs: react-native-android-build/);
+  assert.match(compare, /needs: \[react-native-android-build, react-native-android-oldest\]/);
+  assert.match(oldest, /needs: react-native\n/);
+  assert.ok(oldest.includes("--app oldest"));
   assert.match(compare, /max-parallel:\s*2\b/);
-  assert.match(compare, /app: \[expo, expo-ejected, oldest\]/);
+  assert.match(compare, /app: \[expo, expo-ejected\]/);
   assert.ok(compare.includes("react-native-android-reference"));
   assert.ok(compare.includes('android-compare.ts --artifacts android --app "$APP"'));
   assert.ok(
     !compare.includes("pnpm install") && !compare.includes("gradle"),
     "renderers consume verified APKs without rebuilding them",
   );
-  assert.ok(
-    (releaseJobs.get("react-native-publish") ?? "").includes(
-      "needs: [react-native, react-native-android-build, react-native-android]",
-    ),
+  const needs = (releaseJobs.get("react-native-publish") ?? "").match(
+    /^\s+needs:\s*\[([^\]]+)\]/m,
+  )?.[1];
+  assert.deepEqual(
+    needs
+      ?.split(",")
+      .map((job) => job.trim())
+      .filter(Boolean),
+    [
+      "react-native",
+      "react-native-android-build",
+      "react-native-android-oldest",
+      "react-native-android",
+    ],
     "publishing must wait for every build and comparison",
   );
 });

@@ -612,23 +612,25 @@ function checkJavaScript(app: App, expo: boolean) {
     return;
   }
   for (const platform of ["android", "ios"]) {
-    run(
-      "npx",
-      [
-        "react-native",
-        "bundle",
-        "--platform",
-        platform,
-        "--dev",
-        "false",
-        "--entry-file",
-        "index.js",
-        "--bundle-output",
-        join(app.dir, `dist/index.${platform}.js`),
-        "--assets-dest",
-        join(app.dir, "dist", platform),
-      ],
-      app.dir,
+    timed(`metro.${basename(app.dir)}.${platform}`, () =>
+      run(
+        "npx",
+        [
+          "react-native",
+          "bundle",
+          "--platform",
+          platform,
+          "--dev",
+          "false",
+          "--entry-file",
+          "index.js",
+          "--bundle-output",
+          join(app.dir, `dist/index.${platform}.js`),
+          "--assets-dest",
+          join(app.dir, "dist", platform),
+        ],
+        app.dir,
+      ),
     );
   }
 }
@@ -638,7 +640,7 @@ function checkJavaScript(app: App, expo: boolean) {
  * emulator starts, and leaves no Gradle daemon behind to hold the memory the emulator needs, nor
  * the Kotlin daemon, which stops with the last Gradle daemon that uses it (maven/consumer.ts).
  */
-function assemble(android: string, rebundle = false): string {
+function assemble(android: string, rebundle = false, phase = relative(work, android)): string {
   const gradlew = join(android, "gradlew");
   const args = [
     ...(rebundle ? [":app:createBundleReleaseJsAndAssets", "--rerun"] : []),
@@ -649,9 +651,7 @@ function assemble(android: string, rebundle = false): string {
     "--quiet",
   ];
   console.log(`  $ ${[gradlew, ...args].join(" ")}`);
-  timed(`apk.${relative(work, android)}${rebundle ? ".rebundle" : ""}`, () =>
-    runGradle(gradlew, args, android),
-  );
+  timed(`apk.${phase}`, () => runGradle(gradlew, args, android));
   return join(android, "app/build/outputs/apk/release/app-release.apk");
 }
 
@@ -784,7 +784,7 @@ if (options["skip-android"]) {
     for (const theme of themes) {
       await writeFile(tokensFile, theme === "brand" ? brandTokens : defaultTokens);
       const apk = join(work, `scaffold-${theme}.apk`);
-      await copyFile(assemble(join(mobile, "android"), true), apk);
+      await copyFile(assemble(join(mobile, "android"), true, `reference.${theme}`), apk);
       apks.set(theme, apk);
     }
     await writeFile(tokensFile, defaultTokens);
@@ -804,7 +804,7 @@ if (options["skip-android"]) {
   const consumerIds: ConsumerRole[] = [];
   for (const { id, app, label } of expoApps) {
     run("npx", ["expo", "prebuild", "--platform", "android", "--no-install"], app.dir);
-    const apk = assemble(join(app.dir, "android"));
+    const apk = assemble(join(app.dir, "android"), false, id);
     await writeAndroidBundle(
       artifacts,
       {
@@ -820,7 +820,7 @@ if (options["skip-android"]) {
     consumerIds.push(id);
   }
   for (const { id, version, app } of bare) {
-    const apk = assemble(join(app.dir, "android"));
+    const apk = assemble(join(app.dir, "android"), false, id);
     await writeAndroidBundle(
       artifacts,
       {

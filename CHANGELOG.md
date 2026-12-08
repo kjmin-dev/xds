@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0
+
+- **React Native library** — Drive `BottomSheet`, `Dialog`, and `Toast` transitions with a critically damped `Animated.spring` instead of `Animated.timing`, so they animate smoothly at 120Hz on Android instead of stepping at `FrameBasedAnimationDriver`'s 60fps cadence, and start `BottomSheet` and `Dialog` entrances only after the modal has shown and measured its layout. `@xds/react-native/base` now exports `settledSpring(durationMs, velocity?)`, which derives the native spring configuration from a duration token for ejected components.
+- **React Native library** — BottomSheet follows the finger on Android even when the native animation driver's value query is queued: previously the sheet stayed still during a drag and only closed on release. Dragging takes over from the last observed animation position without waiting for that query, including while the sheet is entering or returning from a short drag.
+- **Release** — React Native Android checks build the scaffold's default and custom-theme APKs once and share them with the packaged and ejected Expo consumers. Expo compilation runs independently of the two-emulator limit, while the oldest-supported React Native builds and compares immediately without waiting for Expo; the two Expo comparisons start after it finishes. Comparison jobs preserve both themes, light and dark modes, screenshot retries, and the custom-theme effectiveness check. Artifacts carry the source revision, recipe, CLI and package identities, screen contract, architecture and APK checksums, all checked before rendering. Each build and comparison records phase timings. Publishing still requires every build and comparison to pass.
+
 ## 1.4.0
 
 - **Built-in `Labels` locale presets** — Added `design/locales.json` with 8 built-in locales (`ar`, `de`, `en`, `es`, `fr`, `ja`, `ko`, `zh-Hans`) and LTR/RTL writing-direction metadata validated against `design/components.json` during `mise run tokens`. Every client (`@xds/react`, `@xds/solid`, `@xds/vue`, `@xds/svelte`, `@xds/react-native`, `xds-ui` GPUI, `xds-ui` Compose, `xds_ui` Flutter, and `XdsUI` SwiftUI) now exposes BCP-47 locale resolution, direction helpers, and `locale` preset support on `Labels`.

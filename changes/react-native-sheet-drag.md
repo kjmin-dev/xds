@@ -1,1 +1,0 @@
-- **React Native library** — BottomSheet follows the finger on Android even when the native animation driver's value query is queued: previously the sheet stayed still during a drag and only closed on release. Dragging takes over from the last observed animation position without waiting for that query, including while the sheet is entering or returning from a short drag.

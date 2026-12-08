@@ -13,7 +13,7 @@ The Swift channel has `stable` stability: it depends solely on Apple's system fr
 ```swift
 // Package.swift
 dependencies: [
-    .package(url: "https://github.com/kjmin-dev/xds-swift.git", from: "1.4.0"),
+    .package(url: "https://github.com/kjmin-dev/xds-swift.git", from: "1.5.0"),
 ]
 ```
 

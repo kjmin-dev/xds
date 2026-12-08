@@ -45,6 +45,7 @@ const SHARED_MODULES = new Set([
   "index.ts",
   "labels-core.ts",
   "labels.ts",
+  "motion-core.ts",
   "motion.ts",
   "scheme.ts",
   "theme.ts",

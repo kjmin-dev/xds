@@ -95,6 +95,7 @@ export { PreviewGlassTier } from "./glassPreview.ts";
 export { type ComponentLabels, useLabels } from "./labels.ts";
 export { MenuList, MenuRow } from "./Menu.tsx";
 export {
+  settledSpring,
   useAnimated,
   useKeyboardHeight,
   useLatest,

@@ -154,16 +154,25 @@ describe("BottomSheet", () => {
 
   test("takes over from the entrance and return positions without waiting for a value query", async () => {
     const stopping = holdNativeValueQuery();
-    const timing = Animated.timing;
-    // Slow the real animation so a browser gesture can reliably interrupt it halfway through.
-    vi.spyOn(Animated, "timing").mockImplementation((value, config) =>
-      timing(value, { ...config, duration: 2000, easing: (t) => t }),
+    const timing = vi.spyOn(Animated, "timing");
+    const spring = Animated.spring;
+    // Slow the real spring so a browser gesture can reliably interrupt it halfway through.
+    vi.spyOn(Animated, "spring").mockImplementation((value, config) =>
+      spring(value, {
+        ...config,
+        stiffness: 4,
+        damping: 4,
+        mass: 1,
+        overshootClamping: true,
+        restDisplacementThreshold: 0.001,
+        restSpeedThreshold: 0.005,
+      }),
     );
     mount("bottom-sheet");
     await page.getByRole("button", { name: "Share" }).click();
     const title = page.getByRole("heading", { name: "Share report" });
     await expect.element(title).toBeVisible();
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await new Promise((resolve) => setTimeout(resolve, 800));
     const entering = title.element().getBoundingClientRect().top;
     await drag(title.element(), 40, false);
     const held = title.element().getBoundingClientRect().top;
@@ -183,6 +192,7 @@ describe("BottomSheet", () => {
     expect(heldAgain).toBeLessThan(returning + 45);
     await commands.releasePointer();
     await expect.element(page.getByRole("dialog")).toBeVisible();
+    expect(timing).not.toHaveBeenCalled();
     const progress = stopping.mock.contexts.at(-1);
     if (!(progress instanceof Animated.Value))
       throw new Error("the sheet did not stop its animation");
@@ -190,6 +200,44 @@ describe("BottomSheet", () => {
     flushSync(() => root?.unmount());
     root = undefined;
     expect(progress.hasListeners()).toBe(false);
+  });
+
+  test("opens, settles, and closes with a critically damped native spring after layout", async () => {
+    const timing = vi.spyOn(Animated, "timing");
+    const spring = Animated.spring;
+    const seen: { toValue: unknown; native: boolean; clamped: boolean; height: number }[] = [];
+    vi.spyOn(Animated, "spring").mockImplementation((value, config) => {
+      const dialog = document.querySelector('[role="dialog"]');
+      seen.push({
+        toValue: config.toValue,
+        native: config.useNativeDriver,
+        clamped: Boolean(config.overshootClamping),
+        height: dialog ? dialog.getBoundingClientRect().height : 0,
+      });
+      return spring(value, config);
+    });
+    mount("bottom-sheet");
+    await page.getByRole("button", { name: "Share" }).click();
+    const title = page.getByRole("heading", { name: "Share report" });
+    await expect.element(title).toBeVisible();
+    // Filter out the trigger Button's own press-scale spring (`toValue: 0.97 | 1`).
+    await expect.poll(() => seen.some((call) => call.toValue === 0)).toBe(true);
+    const entered = seen.find((call) => call.toValue === 0);
+    expect(entered).toMatchObject({ toValue: 0, native: true, clamped: true });
+    expect(entered?.height).toBeGreaterThan(0);
+
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    seen.length = 0;
+    await drag(title.element(), 20);
+    await expect.poll(() => seen.length).toBeGreaterThanOrEqual(1);
+    expect(seen.at(-1)).toMatchObject({ toValue: 0, native: true, clamped: true });
+
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    seen.length = 0;
+    await drag(title.element(), 200);
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+    expect(seen.at(-1)).toMatchObject({ toValue: 1, native: true, clamped: true });
+    expect(timing).not.toHaveBeenCalled();
   });
 
   test("Enter on the trigger opens a modal dialog that keeps focus inside it", async () => {

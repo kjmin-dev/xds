@@ -8,7 +8,10 @@ import {
   type PanResponderCallbacks,
   Platform,
 } from "react-native";
+import { type SettledSpringConfig, settledSpring } from "./motion-core.ts";
 import { useTheme } from "./theme.ts";
+
+export { type SettledSpringConfig, settledSpring };
 
 // One answer for the whole app, and one listener: a screen may hold dozens of buttons and
 // switches, and each asking the system for itself would cost a native call and a subscription

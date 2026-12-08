@@ -1,1 +1,0 @@
-- **React Native library** — Drive `BottomSheet`, `Dialog`, and `Toast` transitions with a critically damped `Animated.spring` instead of `Animated.timing`, so they animate smoothly at 120Hz on Android instead of stepping at `FrameBasedAnimationDriver`'s 60fps cadence, and start `BottomSheet` and `Dialog` entrances only after the modal has shown and measured its layout.

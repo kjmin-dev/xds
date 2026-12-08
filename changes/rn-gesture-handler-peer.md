@@ -1,0 +1,1 @@
+- **React Native library** — Widen the `react-native-gesture-handler` peer dependency of `@xds/react-native` and `packages/ui-native` to `^3.0.0` (matching the Gesture Handler v3 hook API floor), add build tests ensuring it stays externalized, and document Expo (`npx expo install`), bare React Native (`pod install`), and `GestureHandlerRootView` setup.

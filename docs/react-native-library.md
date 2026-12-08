@@ -6,11 +6,22 @@ The xds components for React Native and Expo apps are published on npm as `@xds/
 | --- | --- |
 | `@xds/react-native` | The components, the theme provider and `Defaults`, the tokens (`@xds/react-native/tokens`), the preset themes (`@xds/react-native/themes`), and the native module the glass surfaces read the system's settings with |
 
-The React Native channel has `preview` stability while React Native is 0.x, whose minor releases change its APIs. Its packages are published under `latest`, as every release is:
+The React Native channel has `preview` stability while React Native is 0.x, whose minor releases change its APIs. Its packages are published under `latest`, as every release is.
+
+### Expo
+
+```sh
+npx expo install @xds/react-native react-native-gesture-handler react-native-safe-area-context react-native-svg
+```
+
+### Bare React Native
 
 ```sh
 npm install @xds/react-native react-native-gesture-handler react-native-safe-area-context react-native-svg
+cd ios && pod install
 ```
+
+Android links native peers automatically via Gradle.
 
 ## What the app needs
 
@@ -18,13 +29,13 @@ npm install @xds/react-native react-native-gesture-handler react-native-safe-are
 | --- | --- | --- |
 | React Native | 0.86 to 0.88 | The oldest minor release the React Native team supports, to the one the template's Expo SDK runs. The release is checked at both ends |
 | React | 19.2.3 or later 19 | What React Native 0.86 asks for |
-| `react-native-gesture-handler` | 3.3.0 or later 3 | A sheet's drag is recognized natively, beside the scroll view of a list in it |
+| `react-native-gesture-handler` | 3.0.0 or later 3 (`^3.0.0`) | `BottomSheet`, `ColorPicker`, `Menu`, and `DateRangePicker` (and the sheet-backed components built on them) use Gesture Handler v3 APIs so a sheet's drag is recognized natively beside scrolling lists |
 | `react-native-safe-area-context` | 5.11.1 or later 5 | |
 | `react-native-svg` | 15.16.0 or later 15 | Icons are SVG paths |
 | `expo`, `expo-blur`, `expo-glass-effect`, `expo-linear-gradient` | Expo SDK 58 | Optional. The glass surfaces draw with them. Without them, `surface="glass"` takes the opaque material, and every other component is the same |
 | `expo-document-picker` | Expo SDK 58 | Optional. `FileUpload` calls it when no `onPick` handler is passed; without it, `FileUpload` still renders chosen files and degrades cleanly |
 
-Nothing else from xds is required: no token build and no CLI. The package's native module is an Expo module, which Expo's autolinking links. An app without Expo leaves it out and does not build it. Gesture Handler needs no `GestureHandlerRootView` from the app for the components: a sheet is a window of its own, and puts one in it.
+Nothing else from xds is required: no token build and no CLI. The package's native module is an Expo module, which Expo's autolinking links. An app without Expo leaves it out and does not build it. `@xds/react-native` embeds `GestureHandlerRootView` inside each `BottomSheet` `Modal` (required on Android because a `Modal` opens a separate native window), so no app-level `GestureHandlerRootView` is required for xds components alone; if your app uses `react-native-gesture-handler` directly outside xds sheets, wrap your root component in `<GestureHandlerRootView style={{ flex: 1 }}>`.
 
 ## Use the components
 

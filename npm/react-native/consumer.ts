@@ -76,6 +76,12 @@ if (!PEERS["react-native"].startsWith(`>=${OLDEST.replace(/\.\d+$/, ".0")}`)) {
  * reach the check the moment it was published, before npm had all of its packages.
  */
 const CLI = "20.2.0";
+/**
+ * Concrete RNGH version installed in bare consumer apps: `PEERS["react-native-gesture-handler"]`
+ * declares the `^3.0.0` v3 API floor, while bare checks install the workspace's tested 3.3.0
+ * release so both OLDEST (0.86.3) and NEWEST (0.88.1) stay on a verified native build.
+ */
+const GESTURE_HANDLER = "3.3.0";
 
 const { values: options } = parseArgs({
   options: {
@@ -483,7 +489,7 @@ async function bareConsumer(
   manifest.dependencies = {
     ...manifest.dependencies,
     [NAME]: `file:${tarball}`,
-    "react-native-gesture-handler": PEERS["react-native-gesture-handler"].slice(1),
+    "react-native-gesture-handler": GESTURE_HANDLER,
     "react-native-safe-area-context": PEERS["react-native-safe-area-context"].slice(1),
     "react-native-svg": PEERS["react-native-svg"].slice(1),
   };

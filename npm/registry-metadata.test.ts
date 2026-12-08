@@ -81,7 +81,10 @@ test("npm @xds/react-native and @xds/cli have docs-site homepages, keywords, and
   assert.ok(RN_KEYWORDS.includes("react-native") && RN_KEYWORDS.includes("expo"));
   assert.equal(new Set(RN_KEYWORDS).size, RN_KEYWORDS.length);
   assert.ok(rnDoc.includes(SOCIAL_IMAGE));
+  assert.ok(rnDoc.includes("npx expo install @xds/react-native react-native-gesture-handler"));
   assert.ok(rnDoc.includes("npm install @xds/react-native"));
+  assert.ok(rnDoc.includes("pod install"));
+  assert.ok(rnDoc.includes("GestureHandlerRootView"));
   assertCleanMetadata("@xds/react-native", `${RN_DESCRIPTION}\n${RN_HOMEPAGE}\n${rnDoc}`);
 
   const cliDoc = await readFile(join(root, "npm/cli/launcher/README.md"), "utf8");

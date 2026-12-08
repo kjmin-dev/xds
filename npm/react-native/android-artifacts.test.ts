@@ -146,6 +146,11 @@ test("missing themes and independent bare-app references cannot silently drop co
     () => apkPath(consumer.dir, incomplete, "brand"),
     /does not include the brand theme/,
   );
+  const extra = await fixture(t);
+  await extra.edit((bundle) => {
+    bundle.themes = ["default"];
+  });
+  await assert.rejects(extra.read, /theme coverage differs/);
 });
 
 test("artifact paths and preview URIs cannot escape their declared files or shell arguments", async (t) => {
@@ -183,10 +188,14 @@ test("the comparison CLI validates artifacts in a checkout without JS dependenci
     "npm/react-native/android-artifacts.ts",
     "npm/react-native/android-compare.ts",
     "npm/react-native/android-timings.ts",
+    "npm/react-native/build.ts",
+    "npm/react-native/source.ts",
+    "npm/react-native/eject.ts",
     "npm/release-version.ts",
     "npm/web/consumer/brand.json",
     "npm/web/consumer/variants.json",
     "maven/emulator.ts",
+    "maven/downloads.ts",
     "maven/png.ts",
     "cli/Cargo.toml",
   ]) {

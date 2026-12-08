@@ -31,16 +31,20 @@ export type AndroidBundle = {
 const hash = (data: string | Buffer) => createHash("sha256").update(data).digest("hex");
 export const androidAbi = () => (process.arch === "arm64" ? "arm64-v8a" : "x86_64");
 
-/** Every recipe input is checked again on the comparison runner, before it boots an emulator. */
+/** Check the consumer recipes and theme inputs again before booting a comparison emulator. */
 export async function androidRecipe(root: string): Promise<Recipe> {
   const paths = [
     "npm/react-native/consumer.ts",
     "npm/react-native/android-artifacts.ts",
     "npm/react-native/android-compare.ts",
     "npm/react-native/android-timings.ts",
+    "npm/react-native/build.ts",
+    "npm/react-native/source.ts",
+    "npm/react-native/eject.ts",
     "npm/web/consumer/brand.json",
     "npm/web/consumer/variants.json",
     "maven/emulator.ts",
+    "maven/downloads.ts",
     "maven/png.ts",
   ];
   const digest = createHash("sha256");
@@ -169,6 +173,11 @@ export async function readAndroidBundle(
       `${id}: ${theme} APK checksum mismatch`,
     );
   }
+  assert.deepEqual(
+    Object.keys(bundle.apks).sort(),
+    [...bundle.themes].sort(),
+    `${id}: APK theme coverage differs from the manifest`,
+  );
   return bundle;
 }
 

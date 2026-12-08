@@ -87,6 +87,7 @@ function Sheet({
   const { height: windowHeight } = useWindowDimensions();
   // 0 is fully open, 1 fully off screen. The modal stays mounted until the way out has played.
   const progress = useAnimated(1);
+  const position = useRef(1);
   const [mounted, setMounted] = useState(open);
   const [height, setHeight] = useState(windowHeight);
   const keyboard = useKeyboardHeight(mounted);
@@ -96,20 +97,32 @@ function Sheet({
   const [releases, setReleases] = useState(0);
 
   useEffect(() => {
+    // Android can queue stopAnimation's getValue until the next Animated write. Waiting for
+    // it before moving the sheet leaves both sides waiting. Subscribe ahead of the drag so
+    // it can take over immediately, including halfway through an entrance or a return.
+    const listener = progress.addListener(({ value }) => {
+      position.current = value;
+    });
+    return () => progress.removeListener(listener);
+  }, [progress]);
+
+  useEffect(() => {
     if (open) setMounted(true);
     else onSheetEvent?.("closing");
     const [x1, y1, x2, y2] = open ? motion.easing.enter : motion.easing.exit;
-    Animated.timing(progress, {
+    const animation = Animated.timing(progress, {
       toValue: open ? 0 : 1,
       // With less motion asked for, the sheet appears in place instead of sliding.
       duration: reduced ? 0 : motion.duration.slow,
       easing: Easing.bezier(x1, y1, x2, y2),
       useNativeDriver: true,
-    }).start(({ finished }) => {
+    });
+    animation.start(({ finished }) => {
       if (!finished) return;
       if (open) onSheetEvent?.("entered");
       else setMounted(false);
     });
+    return () => animation.stop();
   }, [motion, open, progress, reduced, releases, onSheetEvent]);
 
   const bottom = keyboard > 0 ? keyboard + space[2] : Math.max(insets.bottom, space[2]);
@@ -124,18 +137,15 @@ function Sheet({
   // Whether the list in the sheet, if it has one, is scrolled away from its top (`useSheetList`).
   const [listScrolled, setListScrolled] = useState(false);
   const drag = useRef({
-    // Where `progress` was when the drag began: undefined while `stopAnimation` is in flight.
-    from: undefined as number | undefined,
-    // The finger's travel when the sheet took the drag, and its latest.
+    from: 1,
+    // The finger's travel when the sheet took the drag.
     startY: 0,
-    y: 0,
-    // Bumped as each drag begins and ends, so that a late `stopAnimation` callback is ignored.
-    gestureId: 0,
   });
-  const follow = () => {
-    const { from, startY, y } = drag.current;
-    if (from === undefined) return;
-    progress.setValue(clamp(from + Math.max(0, y - startY) / latestRef.current.travel));
+  const follow = (y: number) => {
+    const { from, startY } = drag.current;
+    // Keep JS writes immediately available to another drag, without waiting for a native event.
+    position.current = clamp(from + Math.max(0, y - startY) / latestRef.current.travel);
+    progress.setValue(position.current);
   };
   // Recognized natively, beside the scroll view of a list in the sheet (`useSheetList`), so that
   // the two cannot both take a drag, nor leave it to the other too late.
@@ -148,24 +158,16 @@ function Sheet({
     // The sheet moves with React Native's Animated, from JavaScript, as its opening does.
     disableReanimated: true,
     onActivate: (event) => {
-      drag.current.gestureId += 1;
-      const id = drag.current.gestureId;
-      drag.current.from = undefined;
+      progress.stopAnimation();
+      drag.current.from = position.current;
       drag.current.startY = event.translationY;
-      drag.current.y = event.translationY;
       // The sheet may still be on its way in: the drag goes on from where it is.
-      progress.stopAnimation((value) => {
-        if (drag.current.gestureId !== id) return;
-        drag.current.from = value;
-        follow();
-      });
+      follow(event.translationY);
     },
     onUpdate: (event) => {
-      drag.current.y = event.translationY;
-      follow();
+      follow(event.translationY);
     },
     onDeactivate: (event) => {
-      drag.current.gestureId += 1;
       const { height, reduced, onClose, motion } = latestRef.current;
       // A quarter of the way down, or a quick flick, is a decision to close. The way is counted
       // from where the sheet took the drag: iOS counts the slop in the translation, Android not.

@@ -1,7 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import {
   Animated,
-  Easing,
   Modal,
   Pressable,
   ScrollView,
@@ -11,7 +10,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useAnimated, useKeyboardHeight, useReducedMotion } from "./motion.ts";
+import { settledSpring, useAnimated, useKeyboardHeight, useReducedMotion } from "./motion.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors, useTheme } from "./theme.ts";
@@ -58,21 +57,48 @@ export function Dialog({
   // 0 is hidden, 1 shown. The modal stays mounted until the way out has played.
   const progress = useAnimated(0);
   const [mounted, setMounted] = useState(open);
+  const [shown, setShown] = useState(false);
+  const ready = mounted && shown;
   const keyboard = useKeyboardHeight(mounted);
 
   useEffect(() => {
     if (open) setMounted(true);
-    const [x1, y1, x2, y2] = open ? motion.easing.enter : motion.easing.exit;
-    Animated.timing(progress, {
-      toValue: open ? 1 : 0,
-      // With less motion asked for, the dialog just appears.
-      duration: reduced ? 0 : motion.duration.normal,
-      easing: Easing.bezier(x1, y1, x2, y2),
-      useNativeDriver: true,
-    }).start(({ finished }) => {
-      if (finished && !open) setMounted(false);
+  }, [open]);
+
+  useEffect(() => {
+    if (!mounted) return;
+    if (open) {
+      // Wait for Modal's onShow so Android has presented the dialog window before animating in.
+      if (!ready) return;
+      if (reduced) {
+        // With less motion asked for, the dialog just appears.
+        progress.setValue(1);
+        return;
+      }
+      const animation = Animated.spring(progress, {
+        toValue: 1,
+        ...settledSpring(motion.duration.normal),
+      });
+      animation.start();
+      return () => animation.stop();
+    }
+    if (reduced || !ready) {
+      progress.setValue(0);
+      setMounted(false);
+      setShown(false);
+      return;
+    }
+    const animation = Animated.spring(progress, {
+      toValue: 0,
+      ...settledSpring(motion.duration.normal),
     });
-  }, [motion, open, progress, reduced]);
+    animation.start(({ finished }) => {
+      if (!finished) return;
+      setMounted(false);
+      setShown(false);
+    });
+    return () => animation.stop();
+  }, [motion, mounted, open, progress, ready, reduced]);
 
   const dismiss = () => {
     if (dismissible) onClose();
@@ -80,7 +106,13 @@ export function Dialog({
 
   if (!mounted) return null;
   return (
-    <Modal transparent statusBarTranslucent animationType="none" onRequestClose={dismiss}>
+    <Modal
+      transparent
+      statusBarTranslucent
+      animationType="none"
+      onRequestClose={dismiss}
+      onShow={() => setShown(true)}
+    >
       <Animated.View
         style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim, opacity: progress }]}
       >

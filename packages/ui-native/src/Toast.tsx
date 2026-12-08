@@ -2,7 +2,6 @@ import { useEffect, useEffectEvent, useState } from "react";
 import {
   AccessibilityInfo,
   Animated,
-  Easing,
   Platform,
   Pressable,
   type StyleProp,
@@ -10,7 +9,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useAnimated, useReducedMotion } from "./motion.ts";
+import { settledSpring, useAnimated, useReducedMotion } from "./motion.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors, useTheme } from "./theme.ts";
@@ -49,17 +48,25 @@ export function Toast({ open, onClose, message, action, duration: given, style }
 
   useEffect(() => {
     if (open) setMounted(true);
-    const [x1, y1, x2, y2] = open ? motion.easing.enter : motion.easing.exit;
-    Animated.timing(progress, {
-      toValue: open ? 1 : 0,
+  }, [open]);
+
+  useEffect(() => {
+    if (!mounted) return;
+    if (reduced) {
       // With less motion asked for, the toast just appears.
-      duration: reduced ? 0 : motion.duration.normal,
-      easing: Easing.bezier(x1, y1, x2, y2),
-      useNativeDriver: true,
-    }).start(({ finished }) => {
+      progress.setValue(open ? 1 : 0);
+      if (!open) setMounted(false);
+      return;
+    }
+    const animation = Animated.spring(progress, {
+      toValue: open ? 1 : 0,
+      ...settledSpring(motion.duration.normal),
+    });
+    animation.start(({ finished }) => {
       if (finished && !open) setMounted(false);
     });
-  }, [motion, open, progress, reduced]);
+    return () => animation.stop();
+  }, [motion, mounted, open, progress, reduced]);
 
   useEffect(() => {
     if (!open || duration <= 0) return;

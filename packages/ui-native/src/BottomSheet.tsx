@@ -1,7 +1,6 @@
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import {
   Animated,
-  Easing,
   Modal,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -22,7 +21,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassMaterial, type Surface } from "./Glass";
 import { PreviewGlassTier } from "./glassPreview.ts";
 import { useLabels } from "./labels.ts";
-import { useAnimated, useKeyboardHeight, useLatest, useReducedMotion } from "./motion.ts";
+import {
+  settledSpring,
+  useAnimated,
+  useKeyboardHeight,
+  useLatest,
+  useReducedMotion,
+} from "./motion.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { type Theme, themed, useColors, useTheme } from "./theme.ts";
@@ -89,8 +94,16 @@ function Sheet({
   const progress = useAnimated(1);
   const position = useRef(1);
   const [mounted, setMounted] = useState(open);
-  const [height, setHeight] = useState(windowHeight);
+  // Reset whenever the modal unmounts so every opening waits for the new native window to show
+  // and measure its real height before the entrance spring starts.
+  const [shown, setShown] = useState(false);
+  const [measuredHeight, setMeasuredHeight] = useState<number | null>(null);
+  const height = measuredHeight ?? windowHeight;
+  const ready = mounted && shown && measuredHeight !== null;
   const keyboard = useKeyboardHeight(mounted);
+  // Normalized downward flick velocity (in progress units/sec) carried from a drag release into
+  // the closing spring, then cleared once consumed.
+  const releaseVelocity = useRef(0);
 
   // Each drag that let go asking to close counts here, so that the effect below runs again
   // even when the owner keeps the sheet open, and puts it back in place.
@@ -108,22 +121,54 @@ function Sheet({
 
   useEffect(() => {
     if (open) setMounted(true);
-    else onSheetEvent?.("closing");
-    const [x1, y1, x2, y2] = open ? motion.easing.enter : motion.easing.exit;
-    const animation = Animated.timing(progress, {
-      toValue: open ? 0 : 1,
-      // With less motion asked for, the sheet appears in place instead of sliding.
-      duration: reduced ? 0 : motion.duration.slow,
-      easing: Easing.bezier(x1, y1, x2, y2),
-      useNativeDriver: true,
+  }, [open]);
+
+  useEffect(() => {
+    if (!mounted) return;
+    if (open) {
+      // Wait for Modal's onShow and the sheet's first onLayout so Android has presented the
+      // dialog window and `travel` reflects the real height before the first animated frame.
+      if (!ready) return;
+      releaseVelocity.current = 0;
+      if (reduced) {
+        // With less motion asked for, the sheet appears in place instead of sliding.
+        position.current = 0;
+        progress.setValue(0);
+        onSheetEvent?.("entered");
+        return;
+      }
+      const animation = Animated.spring(progress, {
+        toValue: 0,
+        ...settledSpring(motion.duration.slow),
+      });
+      animation.start(({ finished }) => {
+        if (finished) onSheetEvent?.("entered");
+      });
+      return () => animation.stop();
+    }
+    onSheetEvent?.("closing");
+    const velocity = releaseVelocity.current;
+    releaseVelocity.current = 0;
+    if (reduced || !ready) {
+      position.current = 1;
+      progress.setValue(1);
+      setMounted(false);
+      setShown(false);
+      setMeasuredHeight(null);
+      return;
+    }
+    const animation = Animated.spring(progress, {
+      toValue: 1,
+      ...settledSpring(motion.duration.slow, velocity),
     });
     animation.start(({ finished }) => {
       if (!finished) return;
-      if (open) onSheetEvent?.("entered");
-      else setMounted(false);
+      setMounted(false);
+      setShown(false);
+      setMeasuredHeight(null);
     });
     return () => animation.stop();
-  }, [motion, open, progress, reduced, releases, onSheetEvent]);
+  }, [motion, mounted, open, progress, ready, reduced, releases, onSheetEvent]);
 
   const bottom = keyboard > 0 ? keyboard + space[2] : Math.max(insets.bottom, space[2]);
   // A tall sheet stops short of the status bar, with the margin it keeps from the other edges.
@@ -168,15 +213,16 @@ function Sheet({
       follow(event.translationY);
     },
     onDeactivate: (event) => {
-      const { height, reduced, onClose, motion } = latestRef.current;
+      const { travel, height, reduced, onClose, motion } = latestRef.current;
       // A quarter of the way down, or a quick flick, is a decision to close. The way is counted
       // from where the sheet took the drag: iOS counts the slop in the translation, Android not.
       const moved = event.translationY - drag.current.startY;
       if (!event.canceled && (moved > height / 4 || event.velocityY > FLICK)) {
+        releaseVelocity.current = travel > 0 ? Math.max(0, event.velocityY) / travel : 0;
         setReleases((count) => count + 1);
         onClose();
       } else {
-        settle(progress, reduced, motion);
+        settle(progress, position, reduced, motion);
       }
     },
   });
@@ -203,7 +249,10 @@ function Sheet({
       statusBarTranslucent
       animationType="none"
       onRequestClose={onClose}
-      onShow={onSheetEvent && (() => onSheetEvent("shown"))}
+      onShow={() => {
+        setShown(true);
+        onSheetEvent?.("shown");
+      }}
     >
       {/* A Modal is a window of its own on Android, where gestures are recognized only under a
           root view of their own. */}
@@ -230,7 +279,10 @@ function Sheet({
             // not on a View, so the sheet keeps the older prop.
             accessibilityViewIsModal
             onAccessibilityEscape={onClose}
-            onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
+            onLayout={(event) => {
+              const next = event.nativeEvent.layout.height;
+              if (next > 0) setMeasuredHeight(next);
+            }}
             style={[
               styles.sheet,
               surface === "solid" && styles.solid,
@@ -327,13 +379,20 @@ const FLICK = 1000;
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
 /** Puts a sheet a drag moved back in place. */
-function settle(progress: Animated.Value, reduced: boolean, motion: Theme["motion"]) {
-  const [x1, y1, x2, y2] = motion.easing.standard;
-  Animated.timing(progress, {
+function settle(
+  progress: Animated.Value,
+  position: { current: number },
+  reduced: boolean,
+  motion: Theme["motion"],
+) {
+  if (reduced) {
+    position.current = 0;
+    progress.setValue(0);
+    return;
+  }
+  Animated.spring(progress, {
     toValue: 0,
-    duration: reduced ? 0 : motion.duration.fast,
-    easing: Easing.bezier(x1, y1, x2, y2),
-    useNativeDriver: true,
+    ...settledSpring(motion.duration.fast),
   }).start();
 }
 

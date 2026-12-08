@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { test, type TestContext } from "node:test";
 import {
   type AndroidBundle,
@@ -140,22 +141,9 @@ test("missing themes and independent bare-app references cannot silently drop co
     bundle.themes = ["default"];
     delete bundle.apks.brand;
   });
+  const incomplete = await consumer.read();
   assert.throws(
-    () =>
-      apkPath(
-        consumer.dir,
-        {
-          schemaVersion: 1,
-          id: "expo",
-          label: "expo",
-          input,
-          app: { activity: "", uri: "" },
-          themes: ["default"],
-          screens,
-          apks: {},
-        },
-        "brand",
-      ),
+    () => apkPath(consumer.dir, incomplete, "brand"),
     /does not include the brand theme/,
   );
 });
@@ -184,4 +172,40 @@ test("screen selection preserves smoke and full coverage and rejects empty or un
   assert.deepEqual(selectAndroidScreens(screens, ["text"]), [screens[4]]);
   assert.throws(() => selectAndroidScreens(screens, []), /at least one/);
   assert.throws(() => selectAndroidScreens(screens, ["missing"]), /unknown Android screens/);
+});
+
+test("the comparison CLI validates artifacts in a checkout without JS dependencies or an Android SDK", async (t) => {
+  const f = await fixture(t);
+  const checkout = join(f.dir, "checkout");
+  const root = resolve(import.meta.dirname, "../..");
+  for (const path of [
+    "npm/react-native/consumer.ts",
+    "npm/react-native/android-artifacts.ts",
+    "npm/react-native/android-compare.ts",
+    "npm/react-native/android-timings.ts",
+    "npm/release-version.ts",
+    "npm/web/consumer/brand.json",
+    "npm/web/consumer/variants.json",
+    "maven/emulator.ts",
+    "maven/png.ts",
+    "cli/Cargo.toml",
+  ]) {
+    await mkdir(dirname(join(checkout, path)), { recursive: true });
+    await copyFile(join(root, path), join(checkout, path));
+  }
+  const result = spawnSync(
+    process.execPath,
+    [join(checkout, "npm/react-native/android-compare.ts"), "--artifacts", f.dir, "--app", "expo"],
+    {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        GITHUB_SHA: "different-revision",
+        ANDROID_HOME: join(f.dir, "no-sdk"),
+      },
+    },
+  );
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /stale artifact \(revision\)/);
+  assert.ok(!result.stderr.includes("ERR_MODULE_NOT_FOUND"));
 });

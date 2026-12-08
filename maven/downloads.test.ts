@@ -136,7 +136,13 @@ test("every Gradle job in CI and release installs the Maven Central mirror init 
   }
 
   const release = await readFile(join(root, ".github/workflows/release.yml"), "utf8");
-  for (const job of ["react-native-android", "maven", "maven-apple", "maven-android", "flutter"]) {
+  for (const job of [
+    "react-native-android-build",
+    "maven",
+    "maven-apple",
+    "maven-android",
+    "flutter",
+  ]) {
     assert.ok(
       workflowJob(release, job).includes(install),
       `release.yml job "${job}" must install maven/mirror.init.gradle`,

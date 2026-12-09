@@ -44,6 +44,22 @@ pub enum Contrast {
     More,
 }
 
+/// Layout density scale: comfortable (default) or tightened compact chrome.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum Density {
+    #[default]
+    Comfortable,
+    Compact,
+}
+
+/// Motion preference: standard animated transitions or reduced/instant transitions.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum MotionPreference {
+    #[default]
+    Standard,
+    Reduced,
+}
+
 impl MoreContrast {
     /// The color tokens at more contrast for one [`Mode`].
     pub const fn colors(&self, mode: Mode) -> &Colors {
@@ -60,6 +76,22 @@ impl Theme {
         match mode {
             Mode::Light => &self.light,
             Mode::Dark => &self.dark,
+        }
+    }
+
+    /// The pointer control sizes for one [`Density`].
+    pub const fn sizes(&self, density: Density) -> &Sizes {
+        match density {
+            Density::Comfortable => &self.pointer,
+            Density::Compact => &self.pointer_compact,
+        }
+    }
+
+    /// The motion tokens for one [`MotionPreference`].
+    pub const fn motion_for(&self, preference: MotionPreference) -> &MotionTokens {
+        match preference {
+            MotionPreference::Standard => &self.motion,
+            MotionPreference::Reduced => &self.motion_reduced,
         }
     }
 }

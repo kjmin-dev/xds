@@ -11,6 +11,8 @@ export type { IconGlyph, IconName } from "./generated/icons.ts";
 
 export type ColorMode = Exclude<keyof typeof colors, "more">;
 export type ColorName = keyof (typeof colors)["light"];
+export type Density = "comfortable" | "compact";
+export type MotionPreference = "standard" | "reduced";
 
 /** The weights a font has a face for, as React Native's text style takes them. */
 export type FontWeight = 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900;

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -719,4 +719,47 @@ test("emitTypeScriptIcons and emitTypeScriptIconsAll split icon glyphs from toke
   const registry = emitTypeScriptIconsAll(model);
   assert.match(registry, /"arrow-right": arrowRight,/);
   assert.match(registry, /"share-2": share2,/);
+});
+
+test("compact density and reduced motion tokens emit across CSS and native targets and enforce invariants", async () => {
+  const model = await loadModel(tokensDir);
+  const css = emitCss(model);
+  assert.match(css, /\[data-density="compact"\]/);
+  assert.match(css, /\[data-density="comfortable"\]/);
+  assert.match(css, /--acme-size-control-sm: 24px;/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(css, /\[data-motion="reduced"\]/);
+  assert.match(css, /--acme-motion-duration-fast: 0ms;/);
+  assert.match(css, /--acme-motion-press-scale: 1;/);
+  assert.doesNotMatch(
+    css.slice(css.indexOf('[data-motion="reduced"]'), css.indexOf('[data-motion="standard"]')),
+    /--acme-motion-duration-toast:/,
+  );
+  assert.match(emitTypeScript(model), /export const motionReduced\b/);
+  assert.match(emitKotlin(model, "acme.tokens"), /pointerCompact/);
+  assert.match(emitRust(model), /pub pointer_compact: Sizes/);
+  assert.match(emitDart(model), /pointerCompact/);
+  assert.match(emitSwift(model), /public var pointerCompact: SizeTokens\?/);
+
+  const dir = await mkdtemp(join(tmpdir(), "xds-compact-bad-"));
+  try {
+    await cp(tokensDir, dir, { recursive: true });
+    await writeFile(
+      join(dir, "size.pointer.compact.json"),
+      JSON.stringify({
+        size: { $type: "dimension", control: { sm: { $value: { value: 20, unit: "px" } } } },
+      }),
+    );
+    await assert.rejects(loadModel(dir), /target-min/);
+
+    await writeFile(
+      join(dir, "size.pointer.compact.json"),
+      JSON.stringify({
+        size: { $type: "dimension", control: { md: { $value: { value: 99, unit: "px" } } } },
+      }),
+    );
+    await assert.rejects(loadModel(dir), /exceeds comfortable/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

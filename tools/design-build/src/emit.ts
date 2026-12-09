@@ -153,6 +153,8 @@ function declarations(model: Model) {
     }
   }
   const values: Declaration[] = [];
+  const reducedMotion: Declaration[] = [];
+  const standardMotion: Declaration[] = [];
   for (const token of model.values) {
     const note = deprecationNote(token);
     if (token.value.kind === "typography") {
@@ -164,7 +166,12 @@ function declarations(model: Model) {
         ]),
       );
     } else {
-      values.push([valueVariable(token), cssValue(token.value), note]);
+      const decl: Declaration = [valueVariable(token), cssValue(token.value), note];
+      values.push(decl);
+      if (token.reduced) {
+        reducedMotion.push([valueVariable(token), cssValue(token.reduced), note]);
+        standardMotion.push(decl);
+      }
     }
   }
   const pointer = model.sizes.map((token): Declaration => [
@@ -177,7 +184,37 @@ function declarations(model: Model) {
     `${token.touch}px`,
     deprecationNote(token),
   ]);
-  return { colors: shared, values, pointer, touch, more, standard };
+  const compactPointer: Declaration[] = [];
+  const comfortablePointer: Declaration[] = [];
+  const compactTouch: Declaration[] = [];
+  const comfortableTouch: Declaration[] = [];
+  for (const token of model.sizes) {
+    if (!token.compact) continue;
+    const note = deprecationNote(token);
+    const variable = sizeVariable(token);
+    if (token.compact.pointer !== token.pointer) {
+      compactPointer.push([variable, `${token.compact.pointer}px`, note]);
+      comfortablePointer.push([variable, `${token.pointer}px`, note]);
+    }
+    if (token.compact.touch !== token.touch) {
+      compactTouch.push([variable, `${token.compact.touch}px`, note]);
+      comfortableTouch.push([variable, `${token.touch}px`, note]);
+    }
+  }
+  return {
+    colors: shared,
+    values,
+    pointer,
+    touch,
+    more,
+    standard,
+    compactPointer,
+    comfortablePointer,
+    compactTouch,
+    comfortableTouch,
+    reducedMotion,
+    standardMotion,
+  };
 }
 
 /** Declarations as lines, each deprecated one after a comment that says so. */
@@ -203,12 +240,35 @@ const TOUCH_COMMENT = [
   "   screen width: a small window on a laptop keeps the pointer sizes. */",
 ];
 
+const DENSITY_COMMENT = [
+  '/* Compact density for dense layouts, wherever data-density="compact" is set on the root or a',
+  '   subtree; data-density="comfortable" restores standard sizes inside a compact subtree. */',
+];
+
+const REDUCED_MOTION_COMMENT = [
+  '/* Reduced motion, following prefers-reduced-motion: reduce or data-motion="reduced";',
+  '   data-motion="standard" restores animated durations in a subtree. */',
+];
+
 /**
  * Custom properties for every token. Colors follow the color scheme through `light-dark()`, and
  * sizes follow the input device through a media query.
  */
 export function emitCss(model: Model): string {
-  const { colors, values, pointer, touch, more, standard } = declarations(model);
+  const {
+    colors,
+    values,
+    pointer,
+    touch,
+    more,
+    standard,
+    compactPointer,
+    comfortablePointer,
+    compactTouch,
+    comfortableTouch,
+    reducedMotion,
+    standardMotion,
+  } = declarations(model);
   const block = (list: Declaration[], indent: string) => declarationLines(list, indent);
   const lines = [`/* ${HEADER} */`, "", ":root {", "  color-scheme: light dark;", ""];
   lines.push(...block(colors, "  "), "", ...block(values, "  "));
@@ -217,6 +277,25 @@ export function emitCss(model: Model): string {
   if (touch.length > 0) {
     lines.push(...TOUCH_COMMENT, "@media (pointer: coarse) {", "  :root {");
     lines.push(...block(touch, "    "), "  }", "}", "");
+  }
+  if (compactPointer.length > 0 || compactTouch.length > 0) {
+    lines.push(...DENSITY_COMMENT);
+    if (compactPointer.length > 0) {
+      lines.push('[data-density="compact"] {', ...block(compactPointer, "  "), "}", "");
+      lines.push('[data-density="comfortable"] {', ...block(comfortablePointer, "  "), "}", "");
+    }
+    if (compactTouch.length > 0) {
+      lines.push("@media (pointer: coarse) {");
+      lines.push('  [data-density="compact"] {', ...block(compactTouch, "    "), "  }");
+      lines.push('  [data-density="comfortable"] {', ...block(comfortableTouch, "    "), "  }");
+      lines.push("}", "");
+    }
+  }
+  if (reducedMotion.length > 0) {
+    lines.push(...REDUCED_MOTION_COMMENT, "@media (prefers-reduced-motion: reduce) {", "  :root {");
+    lines.push(...block(reducedMotion, "    "), "  }", "}", "");
+    lines.push('[data-motion="reduced"] {', ...block(reducedMotion, "  "), "}", "");
+    lines.push('[data-motion="standard"] {', ...block(standardMotion, "  "), "}", "");
   }
   if (more.length > 0) {
     lines.push(...CONTRAST_COMMENT, "@media (prefers-contrast: more) {", "  :root {");
@@ -257,16 +336,29 @@ export function emitThemeCss(
   }
   const prefix = options.prefix ?? "acme";
   const rename = (text: string) => text.replace(/^--acme-/, `--${prefix}-`);
-  const { colors, values, pointer, touch, more, standard } = declarations(model);
+  const {
+    colors,
+    values,
+    pointer,
+    touch,
+    more,
+    standard,
+    compactPointer,
+    comfortablePointer,
+    compactTouch,
+    comfortableTouch,
+    reducedMotion,
+    standardMotion,
+  } = declarations(model);
   const outer = options.layer ? "  " : "";
   const theme = `[data-${prefix}-theme="${options.name}"]`;
   const selector = (indent: string) => [`${indent}:root${theme},`, `${indent}${theme} {`];
-  // The theme sets every token on its own element, so a contrast set around it or inside it is
-  // written with the theme in the selector, as the theme's own colors at that contrast.
-  const at = (indent: string, contrast: string) => [
-    `${indent}[data-contrast="${contrast}"]${theme},`,
-    `${indent}[data-contrast="${contrast}"] ${theme},`,
-    `${indent}${theme} [data-contrast="${contrast}"] {`,
+  // The theme sets every token on its own element, so a contrast, density or motion attribute set
+  // around it or inside it is written with the theme in the selector.
+  const atAttr = (indent: string, attr: string, value: string) => [
+    `${indent}[${attr}="${value}"]${theme},`,
+    `${indent}[${attr}="${value}"] ${theme},`,
+    `${indent}${theme} [${attr}="${value}"] {`,
   ];
   const block = (list: Declaration[], indent: string) => declarationLines(list, indent, rename);
   const body = [...selector(outer), ...block([...colors, ...values, ...pointer], `${outer}  `)];
@@ -276,12 +368,69 @@ export function emitThemeCss(
     body.push(`${outer}@media (pointer: coarse) {`, ...selector(`${outer}  `));
     body.push(...block(touch, `${outer}    `), `${outer}  }`, `${outer}}`);
   }
+  if (compactPointer.length > 0 || compactTouch.length > 0) {
+    body.push("", ...DENSITY_COMMENT.map((line) => `${outer}${line}`));
+    if (compactPointer.length > 0) {
+      body.push(
+        ...atAttr(outer, "data-density", "compact"),
+        ...block(compactPointer, `${outer}  `),
+        `${outer}}`,
+      );
+      body.push(
+        "",
+        ...atAttr(outer, "data-density", "comfortable"),
+        ...block(comfortablePointer, `${outer}  `),
+        `${outer}}`,
+      );
+    }
+    if (compactTouch.length > 0) {
+      body.push("", `${outer}@media (pointer: coarse) {`);
+      body.push(
+        ...atAttr(`${outer}  `, "data-density", "compact"),
+        ...block(compactTouch, `${outer}    `),
+        `${outer}  }`,
+      );
+      body.push(
+        ...atAttr(`${outer}  `, "data-density", "comfortable"),
+        ...block(comfortableTouch, `${outer}    `),
+        `${outer}  }`,
+      );
+      body.push(`${outer}}`);
+    }
+  }
+  if (reducedMotion.length > 0) {
+    body.push("", ...REDUCED_MOTION_COMMENT.map((line) => `${outer}${line}`));
+    body.push(`${outer}@media (prefers-reduced-motion: reduce) {`, ...selector(`${outer}  `));
+    body.push(...block(reducedMotion, `${outer}    `), `${outer}  }`, `${outer}}`);
+    body.push(
+      "",
+      ...atAttr(outer, "data-motion", "reduced"),
+      ...block(reducedMotion, `${outer}  `),
+      `${outer}}`,
+    );
+    body.push(
+      "",
+      ...atAttr(outer, "data-motion", "standard"),
+      ...block(standardMotion, `${outer}  `),
+      `${outer}}`,
+    );
+  }
   if (more.length > 0) {
     body.push("", ...CONTRAST_COMMENT.map((line) => `${outer}${line}`));
     body.push(`${outer}@media (prefers-contrast: more) {`, ...selector(`${outer}  `));
     body.push(...block(more, `${outer}    `), `${outer}  }`, `${outer}}`);
-    body.push("", ...at(outer, "more"), ...block(more, `${outer}  `), `${outer}}`);
-    body.push("", ...at(outer, "standard"), ...block(standard, `${outer}  `), `${outer}}`);
+    body.push(
+      "",
+      ...atAttr(outer, "data-contrast", "more"),
+      ...block(more, `${outer}  `),
+      `${outer}}`,
+    );
+    body.push(
+      "",
+      ...atAttr(outer, "data-contrast", "standard"),
+      ...block(standard, `${outer}  `),
+      `${outer}}`,
+    );
   }
   const lines = [`/* Generated by xds from ${options.source}. Do not edit. */`, ""];
   if (options.layer) lines.push(`@layer ${options.layer} {`, ...body, "}", "");
@@ -418,15 +567,43 @@ function typeScriptGroups(model: Model): [name: string, value: unknown][] {
     ],
     ...Object.entries(groups),
   ];
+  if (model.values.some((token) => token.path[0] === "motion")) {
+    const reducedMotion: Tree = {};
+    for (const token of model.values) {
+      if (token.path[0] !== "motion") continue;
+      let node = reducedMotion;
+      for (const segment of token.path.slice(1, -1)) {
+        const key = camel(segment);
+        node[key] ??= {};
+        node = node[key] as Tree;
+      }
+      node[camel(token.path.at(-1) as string)] = jsValue(token.reduced ?? token.value);
+    }
+    entries.push(["motionReduced", reducedMotion]);
+  }
   if (model.sizes.length > 0) {
+    const compact = Object.fromEntries(
+      INPUT_MODES.map((mode) => [
+        mode,
+        Object.fromEntries(
+          model.sizes.map((token) => [
+            camel(kebab(token.path)),
+            token.compact ? token.compact[mode] : token[mode],
+          ]),
+        ),
+      ]),
+    );
     entries.push([
       "size",
-      Object.fromEntries(
-        INPUT_MODES.map((mode) => [
-          mode,
-          Object.fromEntries(model.sizes.map((token) => [camel(kebab(token.path)), token[mode]])),
-        ]),
-      ),
+      {
+        ...Object.fromEntries(
+          INPUT_MODES.map((mode) => [
+            mode,
+            Object.fromEntries(model.sizes.map((token) => [camel(kebab(token.path)), token[mode]])),
+          ]),
+        ),
+        compact,
+      },
     ]);
   }
   return entries;
@@ -783,6 +960,14 @@ function kotlinThemeValue(model: Model, name: string, doc: string[]): string[] {
       }
       lines.push("    ),");
     }
+    for (const mode of INPUT_MODES) {
+      lines.push(`    ${mode}Compact = Sizes(`);
+      for (const token of model.sizes) {
+        const value = token.compact ? token.compact[mode] : token[mode];
+        lines.push(`        ${property(token.path)} = ${value}.dp,`);
+      }
+      lines.push("    ),");
+    }
   }
   for (const [group, tokens] of valueGroups(model)) {
     lines.push(`    ${camel(group)} = ${kotlinGroupClass(group)}(`);
@@ -790,6 +975,14 @@ function kotlinThemeValue(model: Model, name: string, doc: string[]): string[] {
       lines.push(`        ${kotlinMember(group, token)} = ${kotlinValue(token)[1]},`);
     }
     lines.push("    ),");
+    if (group === "motion") {
+      lines.push(`    motionReduced = ${kotlinGroupClass(group)}(`);
+      for (const token of tokens) {
+        const reducedToken = token.reduced ? { ...token, value: token.reduced } : token;
+        lines.push(`        ${kotlinMember(group, token)} = ${kotlinValue(reducedToken)[1]},`);
+      }
+      lines.push("    ),");
+    }
   }
   lines.push(")");
   for (const mode of MODES) {
@@ -911,9 +1104,19 @@ export function emitKotlin(model: Model, packageName: string): string {
     "    val light: Colors,",
     "    val dark: Colors,",
   );
-  if (model.sizes.length > 0) lines.push("    val pointer: Sizes,", "    val touch: Sizes,");
+  if (model.sizes.length > 0) {
+    lines.push(
+      "    val pointer: Sizes,",
+      "    val touch: Sizes,",
+      "    val pointerCompact: Sizes = pointer,",
+      "    val touchCompact: Sizes = touch,",
+    );
+  }
   for (const group of groups.keys()) {
     lines.push(`    val ${camel(group)}: ${kotlinGroupClass(group)},`);
+    if (group === "motion") {
+      lines.push(`    val motionReduced: ${kotlinGroupClass(group)} = ${camel(group)},`);
+    }
   }
   lines.push("    val lightMore: Colors = light,", "    val darkMore: Colors = dark,", ")", "");
   lines.push(
@@ -1169,6 +1372,14 @@ function rustThemeValue(model: Model, constant: string, doc: string[]): string[]
       }
       lines.push("    },");
     }
+    for (const mode of INPUT_MODES) {
+      lines.push(`    ${mode}_compact: Sizes {`);
+      for (const token of model.sizes) {
+        const value = token.compact ? token.compact[mode] : token[mode];
+        lines.push(`        ${rustField(token.path)}: ${float(value)},`);
+      }
+      lines.push("    },");
+    }
   }
   for (const [group, tokens] of valueGroups(model)) {
     lines.push(`    ${rustField([group])}: ${rustGroupStruct(group)} {`);
@@ -1176,6 +1387,14 @@ function rustThemeValue(model: Model, constant: string, doc: string[]): string[]
       lines.push(`        ${rustMember(group, token)}: ${rustValue(token)[1]},`);
     }
     lines.push("    },");
+    if (group === "motion") {
+      lines.push(`    motion_reduced: ${rustGroupStruct(group)} {`);
+      for (const token of tokens) {
+        const reducedToken = token.reduced ? { ...token, value: token.reduced } : token;
+        lines.push(`        ${rustMember(group, token)}: ${rustValue(reducedToken)[1]},`);
+      }
+      lines.push("    },");
+    }
   }
   lines.push("};");
   return lines;
@@ -1343,9 +1562,19 @@ export function emitRust(model: Model): string {
     "    pub light: Colors,",
     "    pub dark: Colors,",
   );
-  if (model.sizes.length > 0) lines.push("    pub pointer: Sizes,", "    pub touch: Sizes,");
+  if (model.sizes.length > 0) {
+    lines.push(
+      "    pub pointer: Sizes,",
+      "    pub touch: Sizes,",
+      "    pub pointer_compact: Sizes,",
+      "    pub touch_compact: Sizes,",
+    );
+  }
   for (const group of groups.keys()) {
     lines.push(`    pub ${rustField([group])}: ${rustGroupStruct(group)},`);
+    if (group === "motion") {
+      lines.push(`    pub motion_reduced: ${rustGroupStruct(group)},`);
+    }
   }
   lines.push("}", "");
   lines.push(
@@ -1677,6 +1906,14 @@ function dartThemeValue(model: Model, name: string, doc: string[]): string[] {
       for (const token of model.sizes) lines.push(`    ${property(token.path)}: ${token[mode]},`);
       lines.push("  ),");
     }
+    for (const mode of INPUT_MODES) {
+      lines.push(`  ${mode}Compact: SizeTokens(`);
+      for (const token of model.sizes) {
+        const value = token.compact ? token.compact[mode] : token[mode];
+        lines.push(`    ${property(token.path)}: ${value},`);
+      }
+      lines.push("  ),");
+    }
   }
   for (const [group, tokens] of valueGroups(model)) {
     lines.push(`  ${camel(group)}: ${dartGroupClass(group)}(`);
@@ -1684,6 +1921,14 @@ function dartThemeValue(model: Model, name: string, doc: string[]): string[] {
       lines.push(`    ${dartMember(group, token)}: ${dartValue(token)[1]},`);
     }
     lines.push("  ),");
+    if (group === "motion") {
+      lines.push(`  motionReduced: ${dartGroupClass(group)}(`);
+      for (const token of tokens) {
+        const reducedToken = token.reduced ? { ...token, value: token.reduced } : token;
+        lines.push(`    ${dartMember(group, token)}: ${dartValue(reducedToken)[1]},`);
+      }
+      lines.push("  ),");
+    }
   }
   lines.push(");");
   return lines;
@@ -1814,12 +2059,31 @@ export function emitDart(model: Model): string {
     "final class ThemeTokens {",
     "  const ThemeTokens({",
     ...fields.map(([, name]) => `    required this.${name},`),
+    ...(model.sizes.length > 0 ? ["    this.pointerCompact,", "    this.touchCompact,"] : []),
+    ...(groups.has("motion") ? ["    this.motionReduced,"] : []),
     "    this.lightMore,",
     "    this.darkMore,",
     "  });",
   );
   for (const [type, name, doc] of fields)
     lines.push("", `  /// ${doc}`, `  final ${type} ${name};`);
+  if (model.sizes.length > 0) {
+    lines.push(
+      "",
+      "  /// The compact sizes for a mouse or a trackpad.",
+      "  final SizeTokens? pointerCompact;",
+      "",
+      "  /// The compact sizes for fingers.",
+      "  final SizeTokens? touchCompact;",
+    );
+  }
+  if (groups.has("motion")) {
+    lines.push(
+      "",
+      "  /// The motion tokens under reduced motion.",
+      "  final MotionTokens? motionReduced;",
+    );
+  }
   lines.push(
     "",
     "  /// The colors of light mode at more contrast.",
@@ -1837,11 +2101,18 @@ export function emitDart(model: Model): string {
   if (model.sizes.length > 0) {
     lines.push(
       "",
-      "  /// The sizes for an input device.",
-      "  SizeTokens sizes(Input input) => switch (input) {",
-      "    Input.pointer => pointer,",
-      "    Input.touch => touch,",
+      "  /// The sizes for an input device and density.",
+      "  SizeTokens sizes(Input input, {Density density = Density.comfortable}) => switch (input) {",
+      "    Input.pointer => density == Density.compact ? (pointerCompact ?? pointer) : pointer,",
+      "    Input.touch => density == Density.compact ? (touchCompact ?? touch) : touch,",
       "  };",
+    );
+  }
+  if (groups.has("motion")) {
+    lines.push(
+      "",
+      "  /// The motion tokens for the reduced-motion setting in effect.",
+      "  MotionTokens motionFor({required bool reduced}) => reduced ? (motionReduced ?? motion) : motion;",
     );
   }
   lines.push("}", "");
@@ -2194,6 +2465,31 @@ function swiftThemeValue(model: Model, name: string, doc: string[]): string[] {
     groupLines.push("    )");
     args.push(groupLines.join("\n"));
   }
+  if (model.sizes.length > 0) {
+    for (const mode of INPUT_MODES) {
+      const sizeLines = [`    ${mode}Compact: SizeTokens(`];
+      model.sizes.forEach((token, index) => {
+        const comma = index === model.sizes.length - 1 ? "" : ",";
+        const value = token.compact ? token.compact[mode] : token[mode];
+        sizeLines.push(`        ${property(token.path)}: ${value}${comma}`);
+      });
+      sizeLines.push("    )");
+      args.push(sizeLines.join("\n"));
+    }
+  }
+  const motionTokens = valueGroups(model).get("motion");
+  if (motionTokens) {
+    const reducedLines = [`    motionReduced: ${swiftGroupStruct("motion")}(`];
+    motionTokens.forEach((token, index) => {
+      const comma = index === motionTokens.length - 1 ? "" : ",";
+      const reducedToken = token.reduced ? { ...token, value: token.reduced } : token;
+      reducedLines.push(
+        `        ${swiftMember("motion", token)}: ${swiftValue(reducedToken)[1]}${comma}`,
+      );
+    });
+    reducedLines.push("    )");
+    args.push(reducedLines.join("\n"));
+  }
   if (more) {
     args.push(`    lightMore: ${name}LightMoreColors`, `    darkMore: ${name}DarkMoreColors`);
   }
@@ -2337,30 +2633,73 @@ export function emitSwift(model: Model): string {
       `The \`${group}\` tokens.`,
     ]);
   }
+  const allFields: Array<[string, string, string]> = [
+    ...fields,
+    ...(model.sizes.length > 0
+      ? ([
+          ["SizeTokens?", "pointerCompact", "The compact sizes for a mouse or a trackpad."],
+          ["SizeTokens?", "touchCompact", "The compact sizes for fingers."],
+        ] as Array<[string, string, string]>)
+      : []),
+    ...(groups.has("motion")
+      ? ([["MotionTokens?", "motionReduced", "The motion tokens under reduced motion."]] as Array<
+          [string, string, string]
+        >)
+      : []),
+    ["ColorTokens?", "lightMore", "The colors of light mode at more contrast."],
+    ["ColorTokens?", "darkMore", "The colors of dark mode at more contrast."],
+  ];
   lines.push(
     "",
     "/// A full set of token values: the colors of both modes, the sizes of both input devices and",
     "/// the shared values. `lightMore` and `darkMore` are the colors at more contrast, which the",
     "/// components draw when Increase Contrast is enabled; a theme without them keeps its colors.",
+    "/// Backed by immutable heap storage so passing `ThemeTokens` through SwiftUI `@Environment`",
+    "/// stays pointer-sized instead of copying ~40 KB of color and size tables on the stack.",
     "public struct ThemeTokens: Sendable, Equatable {",
+    "    private final class Storage: Sendable, Equatable {",
+    ...allFields.map(([type, name]) => `        let ${name}: ${type}`),
+    "",
+    "        init(",
+    ...allFields.map(
+      ([type, name], idx) => `            ${name}: ${type}${idx + 1 < allFields.length ? "," : ""}`,
+    ),
+    "        ) {",
+    ...allFields.map(([, name]) => `            self.${name} = ${name}`),
+    "        }",
+    "",
+    "        static func == (lhs: Storage, rhs: Storage) -> Bool {",
+    "            if lhs === rhs { return true }",
+    `            return ${allFields.map(([, name]) => `lhs.${name} == rhs.${name}`).join("\n                && ")}`,
+    "        }",
+    "    }",
+    "",
+    "    private let storage: Storage",
+    "",
   );
-  for (const [type, name, doc] of fields) {
-    lines.push(`    /// ${doc}`, `    public let ${name}: ${type}`);
+  for (const [type, name, doc] of allFields) {
+    lines.push(`    /// ${doc}`, `    public var ${name}: ${type} { storage.${name} }`);
   }
   lines.push(
-    "    /// The colors of light mode at more contrast.",
-    "    public let lightMore: ColorTokens?",
-    "    /// The colors of dark mode at more contrast.",
-    "    public let darkMore: ColorTokens?",
     "",
     "    public init(",
     ...fields.map(([type, name]) => `        ${name}: ${type},`),
+    ...(model.sizes.length > 0
+      ? ["        pointerCompact: SizeTokens? = nil,", "        touchCompact: SizeTokens? = nil,"]
+      : []),
+    ...(groups.has("motion") ? ["        motionReduced: MotionTokens? = nil,"] : []),
     "        lightMore: ColorTokens? = nil,",
     "        darkMore: ColorTokens? = nil",
     "    ) {",
-    ...fields.map(([, name]) => `        self.${name} = ${name}`),
-    "        self.lightMore = lightMore",
-    "        self.darkMore = darkMore",
+    "        self.storage = Storage(",
+    ...allFields.map(
+      ([, name], idx) => `            ${name}: ${name}${idx + 1 < allFields.length ? "," : ""}`,
+    ),
+    "        )",
+    "    }",
+    "",
+    "    public static func == (lhs: ThemeTokens, rhs: ThemeTokens) -> Bool {",
+    "        lhs.storage == rhs.storage",
     "    }",
     "",
     "    /// The colors of a color scheme, at more contrast when `more` is true.",
@@ -2376,12 +2715,21 @@ export function emitSwift(model: Model): string {
   if (model.sizes.length > 0) {
     lines.push(
       "",
-      "    /// The sizes for an input device.",
-      "    public func sizes(for input: Input) -> SizeTokens {",
+      "    /// The sizes for an input device and density.",
+      "    public func sizes(for input: Input, density: Density = .comfortable) -> SizeTokens {",
       "        switch input {",
-      "        case .pointer: pointer",
-      "        case .touch: touch",
+      "        case .pointer: density == .compact ? (pointerCompact ?? pointer) : pointer",
+      "        case .touch: density == .compact ? (touchCompact ?? touch) : touch",
       "        }",
+      "    }",
+    );
+  }
+  if (groups.has("motion")) {
+    lines.push(
+      "",
+      "    /// The motion tokens for the reduced-motion setting in effect.",
+      "    public func motion(reduced: Bool) -> MotionTokens {",
+      "        reduced ? (motionReduced ?? motion) : motion",
       "    }",
     );
   }

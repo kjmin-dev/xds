@@ -53,6 +53,7 @@ export {
   PEER_FOCUS,
   PRESSABLE_ROW,
   pictureClass,
+  prefersReducedMotion,
   readCssMs,
   readCssPx,
   rootAttributes,

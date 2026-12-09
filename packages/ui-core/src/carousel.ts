@@ -1,6 +1,7 @@
 import * as carousel from "@zag-js/carousel";
 import { getReleaseSnapIndex } from "@zag-js/scroll-snap";
 import { isControlled } from "./root.ts";
+import { prefersReducedMotion } from "./theme-scope.ts";
 export type CarouselItem<Node> = { id: string; label: string; content: Node };
 export type CarouselBaseProps<Node> = {
   label: string;
@@ -38,8 +39,7 @@ export function carouselOptions(
     },
   };
 }
-const reducedMotion = () =>
-  globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+const reducedMotion = () => prefersReducedMotion();
 const actions = carousel.machine.implementations?.actions;
 const { itemGroup, item } = carousel.anatomy.build();
 

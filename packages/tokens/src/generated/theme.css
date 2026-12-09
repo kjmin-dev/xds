@@ -445,6 +445,89 @@
   }
 }
 
+/* Compact density for dense layouts, wherever data-density="compact" is set on the root or a
+   subtree; data-density="comfortable" restores standard sizes inside a compact subtree. */
+[data-density="compact"] {
+  --acme-size-control-sm: 24px;
+  --acme-size-control-md: 30px;
+  --acme-size-control-lg: 38px;
+  --acme-size-list-row: 32px;
+  --acme-size-list-row-compact: 26px;
+  --acme-size-bar: 40px;
+  --acme-size-badge: 20px;
+  --acme-size-chip: 26px;
+  --acme-size-tab: 34px;
+  --acme-size-calendar-day: 30px;
+}
+
+[data-density="comfortable"] {
+  --acme-size-control-sm: 28px;
+  --acme-size-control-md: 36px;
+  --acme-size-control-lg: 44px;
+  --acme-size-list-row: 40px;
+  --acme-size-list-row-compact: 32px;
+  --acme-size-bar: 48px;
+  --acme-size-badge: 24px;
+  --acme-size-chip: 32px;
+  --acme-size-tab: 40px;
+  --acme-size-calendar-day: 36px;
+}
+
+@media (pointer: coarse) {
+  [data-density="compact"] {
+    --acme-size-control-sm: 32px;
+    --acme-size-control-md: 40px;
+    --acme-size-control-lg: 48px;
+    --acme-size-list-row: 42px;
+    --acme-size-list-row-compact: 36px;
+    --acme-size-bar: 48px;
+    --acme-size-badge: 22px;
+    --acme-size-chip: 32px;
+    --acme-size-tab: 42px;
+    --acme-size-calendar-day: 40px;
+  }
+  [data-density="comfortable"] {
+    --acme-size-control-sm: 40px;
+    --acme-size-control-md: 48px;
+    --acme-size-control-lg: 56px;
+    --acme-size-list-row: 56px;
+    --acme-size-list-row-compact: 44px;
+    --acme-size-bar: 56px;
+    --acme-size-badge: 24px;
+    --acme-size-chip: 40px;
+    --acme-size-tab: 48px;
+    --acme-size-calendar-day: 48px;
+  }
+}
+
+/* Reduced motion, following prefers-reduced-motion: reduce or data-motion="reduced";
+   data-motion="standard" restores animated durations in a subtree. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --acme-motion-duration-fast: 0ms;
+    --acme-motion-duration-normal: 0ms;
+    --acme-motion-duration-slow: 0ms;
+    --acme-motion-duration-pulse: 0ms;
+    --acme-motion-press-scale: 1;
+  }
+}
+
+[data-motion="reduced"] {
+  --acme-motion-duration-fast: 0ms;
+  --acme-motion-duration-normal: 0ms;
+  --acme-motion-duration-slow: 0ms;
+  --acme-motion-duration-pulse: 0ms;
+  --acme-motion-press-scale: 1;
+}
+
+[data-motion="standard"] {
+  --acme-motion-duration-fast: 120ms;
+  --acme-motion-duration-normal: 200ms;
+  --acme-motion-duration-slow: 320ms;
+  --acme-motion-duration-pulse: 1200ms;
+  --acme-motion-press-scale: 0.97;
+}
+
 /* More contrast, for a person whose system asks for it, or wherever data-contrast="more" is
    set: on the root element for the whole page or on any element for what is inside it.
    data-contrast="standard" keeps the standard contrast in the same way. */

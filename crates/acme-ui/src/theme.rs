@@ -23,6 +23,13 @@ struct Registered {
     /// Whether the contrast follows the system's setting. Turns `false` once the app chooses one
     /// with [`set_contrast`].
     follow_system_contrast: bool,
+    /// The layout density the components draw at.
+    density: tokens::Density,
+    /// The motion preference the components draw with.
+    motion: tokens::MotionPreference,
+    /// Whether motion follows the system's Reduce Motion setting. Turns `false` once the app
+    /// chooses one with [`set_motion`].
+    follow_system_motion: bool,
     /// The family the components draw text in: the first of the theme's list that GPUI draws
     /// itself. GPUI takes one family, not a CSS list, and when that family is missing it draws
     /// its own fallback (Helvetica on macOS) at regular weight, whatever weight was asked for. So
@@ -110,6 +117,7 @@ impl AppearancePlugin {
         let activation = cx.observe_window_activation(window, |_, window, cx| {
             if window.is_window_active() {
                 follow_contrast(system_contrast(), cx);
+                follow_motion(system_motion(), cx);
             }
         });
         Self {
@@ -148,6 +156,8 @@ pub fn init(cx: &mut App) {
     let registered = cx.global_mut::<Registered>();
     registered.contrast = system_contrast();
     registered.follow_system_contrast = true;
+    registered.motion = system_motion();
+    registered.follow_system_motion = true;
     apply_mode(mode_for_appearance(cx.window_appearance()), cx);
     Root::register_plugin::<AppearancePlugin>(cx, AppearancePlugin::new);
 }
@@ -177,17 +187,34 @@ pub fn set_more_contrast(more: &'static tokens::MoreContrast, cx: &mut App) {
 
 fn register(theme: &'static tokens::Theme, follow_system: bool, cx: &mut App) {
     let family = first_drawn(theme.font.family_sans, |family| draws(cx, family)).into();
-    let (contrast, follow_system_contrast) = cx
-        .try_global::<Registered>()
-        .map_or((tokens::Contrast::Standard, true), |registered| {
-            (registered.contrast, registered.follow_system_contrast)
-        });
+    let (contrast, follow_system_contrast, density, motion, follow_system_motion) =
+        cx.try_global::<Registered>().map_or(
+            (
+                tokens::Contrast::Standard,
+                true,
+                tokens::Density::Comfortable,
+                tokens::MotionPreference::Standard,
+                true,
+            ),
+            |registered| {
+                (
+                    registered.contrast,
+                    registered.follow_system_contrast,
+                    registered.density,
+                    registered.motion,
+                    registered.follow_system_motion,
+                )
+            },
+        );
     cx.set_global(Registered {
         theme,
         // The default theme's are known; another theme's come with `set_more_contrast`.
         more: std::ptr::eq(theme, &tokens::DEFAULT_THEME).then_some(&tokens::DEFAULT_MORE_CONTRAST),
         contrast,
         follow_system_contrast,
+        density,
+        motion,
+        follow_system_motion,
         family,
         follow_system,
     });
@@ -298,6 +325,76 @@ fn follow_contrast(system: tokens::Contrast, cx: &mut App) {
     };
     if registered.follow_system_contrast && registered.contrast != system {
         cx.global_mut::<Registered>().contrast = system;
+        apply_mode(mode(cx), cx);
+    }
+}
+
+/// The layout density the components draw at.
+pub fn density(cx: &App) -> tokens::Density {
+    cx.try_global::<Registered>()
+        .map_or_default(|registered| registered.density)
+}
+
+/// Switches every component to comfortable or compact density and redraws the windows.
+pub fn set_density(density: tokens::Density, cx: &mut App) {
+    if cx.has_global::<Registered>() {
+        cx.global_mut::<Registered>().density = density;
+        apply_mode(mode(cx), cx);
+    }
+}
+
+/// The control sizes of the theme and density in effect.
+pub fn sizes(cx: &App) -> &'static tokens::Sizes {
+    theme(cx).sizes(density(cx))
+}
+
+/// The motion preference in effect.
+pub fn motion(cx: &App) -> tokens::MotionPreference {
+    cx.try_global::<Registered>()
+        .map_or_default(|registered| registered.motion)
+}
+
+/// Whether reduced motion is active.
+pub fn reduced_motion(cx: &App) -> bool {
+    motion(cx) == tokens::MotionPreference::Reduced
+}
+
+/// Switches every component to standard or reduced motion, stops following the system's setting,
+/// and redraws the windows.
+pub fn set_motion(motion: tokens::MotionPreference, cx: &mut App) {
+    if cx.has_global::<Registered>() {
+        let registered = cx.global_mut::<Registered>();
+        registered.motion = motion;
+        registered.follow_system_motion = false;
+        apply_mode(mode(cx), cx);
+    }
+}
+
+/// The motion tokens of the theme and motion preference in effect.
+pub fn motion_tokens(cx: &App) -> &'static tokens::MotionTokens {
+    theme(cx).motion_for(motion(cx))
+}
+
+#[cfg(all(target_os = "macos", not(test)))]
+fn system_motion() -> tokens::MotionPreference {
+    if objc2_app_kit::NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceMotion() {
+        tokens::MotionPreference::Reduced
+    } else {
+        tokens::MotionPreference::Standard
+    }
+}
+
+#[cfg(not(all(target_os = "macos", not(test))))]
+const fn system_motion() -> tokens::MotionPreference {
+    tokens::MotionPreference::Standard
+}
+
+fn follow_motion(system: tokens::MotionPreference, cx: &mut App) {
+    let Some(registered) = cx.try_global::<Registered>() else {
+        return;
+    };
+    if registered.follow_system_motion && registered.motion != system {
+        cx.global_mut::<Registered>().motion = system;
         apply_mode(mode(cx), cx);
     }
 }
@@ -564,5 +661,19 @@ mod tests {
         for weight in [400.0, 600.0, 700.0] {
             assert_eq!(gpui_weight(weight).0, weight);
         }
+    }
+
+    #[test]
+    fn compact_density_and_reduced_motion_resolve_from_tokens() {
+        let compact = tokens::DEFAULT_THEME.sizes(tokens::Density::Compact);
+        assert_eq!(compact.control_sm, 24.0);
+        assert_eq!(compact.control_md, 30.0);
+        let reduced = tokens::DEFAULT_THEME.motion_for(tokens::MotionPreference::Reduced);
+        assert_eq!(reduced.duration_fast, std::time::Duration::ZERO);
+        assert_eq!(
+            reduced.duration_toast,
+            std::time::Duration::from_millis(5000)
+        );
+        assert_eq!(reduced.press_scale, 1.0);
     }
 }

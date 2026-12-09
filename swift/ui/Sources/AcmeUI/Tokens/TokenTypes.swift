@@ -21,6 +21,18 @@ public enum Contrast: String, Sendable, Hashable, CaseIterable {
     case more
 }
 
+/// Layout density scale: comfortable (default) or tightened compact chrome.
+public enum Density: String, Sendable, Hashable, CaseIterable {
+    case comfortable
+    case compact
+}
+
+/// Motion preference: standard animated transitions or reduced/instant transitions.
+public enum MotionPreference: String, Sendable, Hashable, CaseIterable {
+    case standard
+    case reduced
+}
+
 /// A drop shadow as the token files describe it: lengths in points, blur as CSS Gaussian diameter.
 public struct ShadowToken: Sendable, Equatable, Hashable {
     public let color: Color

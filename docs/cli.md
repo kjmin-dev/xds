@@ -518,10 +518,29 @@ Describes one of the [A2UI](https://a2ui.org/) catalogs, the documents an agent 
 ```sh
 xds a2ui catalog
 xds a2ui catalog pointer --json > pointer.json
+xds a2ui catalog --only Card,Text,Button --json > approval.json
 xds a2ui catalog --variants xds.variants.json --catalog-id https://shop.example.com/a2ui/v1/catalog.json --json > catalog.json
 ```
 
-The built-in catalogs are compiled into `xds` and are the documents served at their IDs, so without `--variants` the command reads no project and needs no network. Passing `--variants` and `--catalog-id` extends `Button` and `IconButton` on the `core` catalog under your application's own catalog URI (rejecting any URI under `https://xds.studiocyf.app/a2ui/`). [A2UI for React](a2ui-react.md) says how an app draws what an agent sends.
+The built-in catalogs are compiled into `xds` and are the documents served at their IDs, so without `--variants` the command reads no project and needs no network. Passing `--only <COMPONENT,...>` narrows `components` and trims the `## Accessibility` bullets in `instructions` to the selected components, recording `x-xds-subset` metadata (and accepts an optional application-owned `--catalog-id`). Passing `--variants` and `--catalog-id` extends visual variants on the `core` or `pointer` catalog under your application's own catalog URI (rejecting any URI under `https://xds.studiocyf.app/a2ui/`). [A2UI for React](a2ui-react.md) says how an app draws what an agent sends.
+
+### `xds a2ui mcp-app`
+
+Generates an MCP Apps (`text/html;profile=mcp-app`) HTML host resource wired to `@xds/a2ui-react/mcp-app` (`mountXdsMcpApp`), optionally narrowed to a sub-catalog with `--only`.
+
+```sh
+xds a2ui mcp-app --out mcp-app.html
+xds a2ui mcp-app --only Card,Text,Button --title "Approval" --resource-uri ui://app/approval.html --out approval.html
+xds a2ui mcp-app --only Card,Text,Button --json
+```
+
+| Flag | Meaning |
+| --- | --- |
+| `--name <catalog>` | Base catalog to embed (`core`, `pointer`, or `touch`; defaults to `core`) |
+| `--only <COMPONENT,...>` | Narrow the embedded catalog and `mountXdsMcpApp` registration to specific components |
+| `--title <title>` | HTML document `<title>` (defaults to `xds MCP App`) |
+| `--resource-uri <uri>` | Resource URI recorded in `--json` metadata (defaults to `ui://xds/a2ui-app.html`) |
+| `--out <path>` | Write the generated HTML resource to a file instead of printing it to stdout |
 
 ### `xds self-update`
 
@@ -632,7 +651,8 @@ claude mcp add xds -- npx -y @xds/cli@latest mcp
 | `export_theme` | Checks a theme file and returns it for a client, in `format` `css`, `compose`, `react-native`, `gpui`, `flutter` or `swift`, as `xds export-theme` does; writes to `out` only with `"write": true` |
 | `check_variants` | Checks a visual variant manifest against the token contract and WCAG contrast rules, as `xds check-variants` does |
 | `export_variants` | Checks a visual variant manifest and exports `web`, `css`, `react-native`, `compose`, `flutter`, `gpui`, `swift`, or `a2ui`, as `xds export-variants` does; writes to `out` only with `"write": true` |
-| `a2ui_catalog` | Returns an A2UI catalog of the components (`core`, `pointer` or `touch`), or an application-owned extended catalog when `variants` and `catalog_id` are supplied |
+| `a2ui_catalog` | Returns an A2UI catalog of the components (`core`, `pointer` or `touch`), optionally narrowed with `only` or extended when `variants` and `catalog_id` are supplied |
+| `a2ui_mcp_app` | Generates an MCP Apps (`text/html;profile=mcp-app`) HTML host resource wired to `@xds/a2ui-react/mcp-app`, optionally narrowed with `only`; writes to `out` only with `"write": true` |
 | `self_update` | Checks whether a newer release of the `xds` CLI and MCP server is available, and updates it when `"write": true` (setting `restartRequired: true` so the client knows to restart the server) |
 
 Each tool returns the same JSON payload as the corresponding CLI command with `--json`. `create`, `add`, `remove`, `upgrade`, `theme`, `eject`, `export_theme`, `export_variants` and `self_update` run in dry-run mode unless `"write": true` is passed. The read-only tools accept an optional `project` directory; when omitted, they inspect the server's working directory, or fall back to the embedded template if the working directory is not a project.

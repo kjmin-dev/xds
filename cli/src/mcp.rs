@@ -12,7 +12,7 @@ use rmcp::{ServerHandler, ServiceExt as _, schemars, tool, tool_handler, tool_ro
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::a2ui::{self, CatalogArgs};
+use crate::a2ui::{self, CatalogArgs, McpAppArgs};
 use crate::check_theme::{self, ExportArgs, Format};
 use crate::commands::{self, AddArgs, CreateArgs, RemoveArgs, ThemeArgs};
 use crate::eject;
@@ -198,12 +198,28 @@ struct EjectRequest {
 struct A2uiCatalogRequest {
     /// `core` (every client's components, the default), `pointer` or `touch`.
     name: Option<String>,
+    /// Keep only these components to shrink the catalog for tighter LLM prompt budgets.
+    #[serde(default)]
+    only: Vec<String>,
     /// Extend the core catalog with project-defined visual variants from this manifest.
     variants: Option<PathBuf>,
-    /// Application-owned A2UI catalog URI, required when `variants` is set.
+    /// Application-owned A2UI catalog URI, required when `variants` is set and optional with `only`.
     catalog_id: Option<String>,
     /// Project directory to read tokens from when validating `variants`.
     project: Option<PathBuf>,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct A2uiMcpAppRequest {
+    /// `core` (default), `pointer` or `touch`.
+    name: Option<String>,
+    /// Optional component subset to embed in the MCP App template.
+    #[serde(default)]
+    only: Vec<String>,
+    /// Document `<title>` for the generated MCP App HTML page.
+    title: Option<String>,
+    /// MCP Apps resource URI (`ui://...`).
+    resource_uri: Option<String>,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
@@ -367,15 +383,36 @@ impl Server {
     }
 
     #[tool(
-        description = "The A2UI catalog of the xds components: the document an agent writes A2UI messages from."
+        description = "The A2UI catalog of the xds components: the document an agent writes A2UI \
+                       messages from. Pass `only` to filter to a smaller sub-catalog."
     )]
     fn a2ui_catalog(&self, Parameters(request): Parameters<A2uiCatalogRequest>) -> CallToolResult {
         reply(a2ui::catalog(
             &CatalogArgs {
                 name: request.name,
+                only: request.only,
                 variants: request.variants,
                 catalog_id: request.catalog_id,
                 project: request.project,
+            },
+            out(),
+        ))
+    }
+
+    #[tool(
+        description = "Generate a self-contained MCP Apps (`text/html;profile=mcp-app`) host HTML \
+                       template wired to `@xds/a2ui-react/mcp-app`."
+    )]
+    fn a2ui_mcp_app(&self, Parameters(request): Parameters<A2uiMcpAppRequest>) -> CallToolResult {
+        reply(a2ui::mcp_app(
+            &McpAppArgs {
+                name: request.name.unwrap_or_else(|| "core".to_owned()),
+                only: request.only,
+                title: request.title.unwrap_or_else(|| "xds MCP App".to_owned()),
+                resource_uri: request
+                    .resource_uri
+                    .unwrap_or_else(|| "ui://xds/app".to_owned()),
+                out: None,
             },
             out(),
         ))

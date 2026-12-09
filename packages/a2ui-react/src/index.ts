@@ -485,3 +485,115 @@ export function extendXdsPointerCatalog(
     catalogId,
   };
 }
+
+export type SubsetXdsCatalogOptions = {
+  /** Component names to keep in the sub-catalog (for example `["Card", "Text", "Button"]`). */
+  components: readonly string[];
+  /** Optional application-owned URI for the sub-catalog. Must not reuse the built-in xds URI prefix. */
+  catalogId?: string;
+  /** Optional base catalog to subset; defaults to `xdsCatalog` (`CORE_CATALOG`). */
+  base?: ExtendedXdsCatalog;
+};
+
+function filterAccessibilityInstructions(
+  instructions: string,
+  selected: ReadonlySet<string>,
+): string {
+  const marker = "## Accessibility\n\n";
+  const index = instructions.indexOf(marker);
+  if (index === -1) return instructions;
+  const head = instructions.slice(0, index);
+  const tail = instructions.slice(index + marker.length);
+  const kept = tail.split("\n").filter((line) => {
+    const match = /^- ([A-Za-z0-9_]+):/.exec(line);
+    return match?.[1] ? selected.has(match[1]) : true;
+  });
+  const trimmed = kept.join("\n").trim();
+  return trimmed.length > 0 ? `${head}${marker}${trimmed}` : head.trimEnd();
+}
+
+/**
+ * Returns a cloned A2UI catalog document narrowed to `components`, trimming the
+ * `## Accessibility` section of `instructions` to match and recording `x-xds-subset` metadata.
+ */
+export function subsetCatalogDocument(
+  document: CatalogDocument,
+  components: readonly string[],
+  catalogId?: string,
+): CatalogDocument {
+  const requested = [
+    ...new Set(components.map((name) => name.trim()).filter((name) => name.length > 0)),
+  ];
+  if (requested.length === 0) {
+    throw new Error("subsetCatalogDocument requires at least one component name");
+  }
+  const sourceComponents = document.components as Record<string, unknown>;
+  for (const name of requested) {
+    if (!Object.prototype.hasOwnProperty.call(sourceComponents, name)) {
+      throw new Error(`unknown component "${name}" in catalog ${document.catalogId}`);
+    }
+  }
+  if (catalogId !== undefined) {
+    if (!/^https?:\/\/\S+$/.test(catalogId)) {
+      throw new Error("subsetCatalogDocument requires a valid http(s) catalogId URI");
+    }
+    if (catalogId.startsWith(BUILT_IN_A2UI_PREFIX)) {
+      throw new Error(
+        `subsetCatalogDocument cannot reuse the built-in catalog namespace "${BUILT_IN_A2UI_PREFIX}"`,
+      );
+    }
+  }
+
+  const selected = new Set(requested);
+  const cloned = structuredClone(document) as unknown as {
+    $id: string;
+    catalogId: string;
+    instructions?: string;
+    components: Record<string, unknown>;
+    "x-xds-subset"?: {
+      baseCatalogId: string;
+      components: string[];
+    };
+  };
+  const keptNames: string[] = [];
+  const filteredComponents: Record<string, unknown> = {};
+  for (const [name, schema] of Object.entries(cloned.components)) {
+    if (selected.has(name)) {
+      filteredComponents[name] = schema;
+      keptNames.push(name);
+    }
+  }
+  cloned.components = filteredComponents;
+  if (typeof cloned.instructions === "string") {
+    cloned.instructions = filterAccessibilityInstructions(cloned.instructions, selected);
+  }
+  cloned["x-xds-subset"] = {
+    baseCatalogId: document.catalogId,
+    components: keptNames,
+  };
+  if (catalogId !== undefined) {
+    cloned.$id = catalogId;
+    cloned.catalogId = catalogId;
+  }
+  return cloned as unknown as CatalogDocument;
+}
+
+/**
+ * Builds a narrowed A2UI catalog + React renderer binding containing only `components`, reducing
+ * agent prompt size while keeping schema validation and React implementations in sync.
+ */
+export function subsetXdsCatalog(options: SubsetXdsCatalogOptions): ExtendedXdsCatalog {
+  const sourceDocument = options.base?.document ?? CORE_CATALOG;
+  const sourceCatalog = options.base?.catalog ?? xdsCatalog;
+  const document = subsetCatalogDocument(sourceDocument, options.components, options.catalogId);
+  const selected = new Set(Object.keys(document.components));
+  const loaded: CatalogApi = Catalog.fromJson(document);
+  const entries = [...sourceCatalog.components.values()].filter((entry) =>
+    selected.has(entry.name),
+  );
+  return {
+    catalog: loaded.withEntries(entries, []),
+    document,
+    catalogId: document.catalogId,
+  };
+}

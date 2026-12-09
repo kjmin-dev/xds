@@ -1,6 +1,8 @@
 import {
   classes,
   columnSort,
+  createRowScroller,
+  isVirtualTable,
   nextSort,
   rootPart,
   sortIcon,
@@ -11,6 +13,7 @@ import {
 import { For, Show } from "solid-js";
 import { Icon } from "./Icon.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
+import { createVirtualRows } from "./virtual-rows.ts";
 
 export type { SortDirection, TableColumn, TableRow, TableSort } from "@acme/ui-core";
 
@@ -24,6 +27,7 @@ export type TableProps = TableBaseProps &
   };
 
 const ROOT = rootPart("Table");
+const TABLE_ROW_SELECTOR = `tr.${TABLE_PARTS.row}`;
 
 /**
  * Rows of data under a row of column headers, to read and compare across. The header of a
@@ -33,9 +37,24 @@ const ROOT = rootPart("Table");
  */
 export function Table(props: TableProps) {
   const end = (align: string | undefined) => align === "end" && TABLE_PARTS.end;
+  const virtual = () => isVirtualTable(props.rows);
+  const scroller = createRowScroller({ rowHeight: 40, followAncestor: true });
+  let body: HTMLTableSectionElement | undefined;
+  const drawn = createVirtualRows(
+    scroller,
+    virtual,
+    () => props.rows,
+    () => true,
+    () => body,
+    TABLE_ROW_SELECTOR,
+  );
   return (
     <div {...rootAttributes(props)} class={classes(ROOT, props.class)} style={props.style}>
-      <table class={TABLE_PARTS.table} aria-label={props.label}>
+      <table
+        class={TABLE_PARTS.table}
+        aria-label={props.label}
+        aria-rowcount={virtual() ? props.rows.length + 1 : undefined}
+      >
         <thead>
           <tr class={TABLE_PARTS.row}>
             <For each={props.columns}>
@@ -64,7 +83,11 @@ export function Table(props: TableProps) {
             </For>
           </tr>
         </thead>
-        <tbody>
+        <tbody
+          ref={(element) => {
+            body = element;
+          }}
+        >
           <Show
             when={props.rows.length > 0 || props.empty === undefined}
             fallback={
@@ -75,9 +98,18 @@ export function Table(props: TableProps) {
               </tr>
             }
           >
-            <For each={props.rows}>
-              {(row) => (
-                <tr class={TABLE_PARTS.row}>
+            <Show when={virtual() && drawn.before() > 0}>
+              <tr aria-hidden="true" class="acme-table__spacer">
+                {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- aria-hidden virtual-row spacer cell */}
+                <td colspan={props.columns.length} style={{ height: `${drawn.before()}px` }} />
+              </tr>
+            </Show>
+            <For each={drawn.items()}>
+              {(row, rowIndex) => (
+                <tr
+                  aria-rowindex={virtual() ? drawn.start() + rowIndex() + 2 : undefined}
+                  class={TABLE_PARTS.row}
+                >
                   <For each={props.columns}>
                     {(column, index) => (
                       <td class={classes(TABLE_PARTS.cell, end(column.align))}>
@@ -88,6 +120,12 @@ export function Table(props: TableProps) {
                 </tr>
               )}
             </For>
+            <Show when={virtual() && drawn.after() > 0}>
+              <tr aria-hidden="true" class="acme-table__spacer">
+                {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- aria-hidden virtual-row spacer cell */}
+                <td colspan={props.columns.length} style={{ height: `${drawn.after()}px` }} />
+              </tr>
+            </Show>
           </Show>
         </tbody>
       </table>

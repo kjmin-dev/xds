@@ -158,7 +158,7 @@ TextField, SearchField, Checkbox, Switch, RadioGroup, SegmentedControl, Tabs, Se
 
 A RadioGroup or Select given `value={undefined}` is controlled and shows nothing chosen; leaving `value` out is what makes it keep its own choice.
 
-A Select, a Combobox or a TimePicker with 500 options or more draws only the rows in view and keeps the room of the others, so a list of ten thousand opens and moves its highlight about as fast as a list of a hundred. Nothing sets this: the arrow keys, Home and End, the page keys and a search by typing work on the options, not on the rows drawn, and each row tells assistive technology where it is among them all. A Select still gives its form a native `<select>` with every option, submitted and reset as any other; for a list this long it is taken out of the page's layout, so the browser's autofill does not fill it.
+A Select, a Combobox, a TimePicker, a TreeView or a Sidebar with 500 rows or more (and a Table with 200 rows or more) draws only the rows in view and keeps the room of the others, so a list of ten thousand opens and moves its highlight about as fast as a list of a hundred. Nothing sets this: the arrow keys, Home and End, the page keys and a search by typing work on the options, not on the rows drawn, and each row tells assistive technology where it is among them all (`aria-posinset`/`aria-setsize` or `aria-rowindex`/`aria-rowcount`). A Select still gives its form a native `<select>` with every option, submitted and reset as any other; for a list this long it is taken out of the page's layout, so the browser's autofill does not fill it.
 
 ## Eject a component
 

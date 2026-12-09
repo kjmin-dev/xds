@@ -13,6 +13,8 @@ export type VirtualRows<Option> = {
   /** The options to draw, and where the first of them is among them all. */
   items: ComputedRef<readonly Option[]>;
   start: ComputedRef<number>;
+  before: ComputedRef<number>;
+  after: ComputedRef<number>;
   /** The room of the rows left out, for the list element. None for a list that draws them all. */
   style: ComputedRef<Record<string, string> | undefined>;
   /** For a row's `aria-setsize`, which says how many rows there are when not all are drawn. */
@@ -27,7 +29,7 @@ const NO_OFFSETS = new Float64Array(1);
  * the list scrolls in, which `element` returns once the list is drawn, and `rows` selects the
  * rows in it.
  */
-export function useVirtualRows<Option extends { description?: string | undefined }>(
+export function useVirtualRows<Option>(
   scroller: RowScroller,
   virtual: () => boolean,
   options: () => readonly Option[],
@@ -70,6 +72,8 @@ export function useVirtualRows<Option extends { description?: string | undefined
       virtual() ? options().slice(drawn.value.start, drawn.value.end) : options(),
     ),
     start: computed(() => drawn.value.start),
+    before: computed(() => drawn.value.before),
+    after: computed(() => drawn.value.after),
     style: computed(() => (virtual() ? rowWindowStyle(drawn.value) : undefined)),
     count: computed(() => (virtual() ? options().length : undefined)),
   };

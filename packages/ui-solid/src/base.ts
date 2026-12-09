@@ -81,6 +81,8 @@ export {
   underlayLayerStyle,
   createRowScroller,
   isVirtual,
+  isVirtualTable,
   pageRowValue,
+  VIRTUAL_ROWS_FROM,
 } from "@acme/ui-core";
 // keep-sorted end

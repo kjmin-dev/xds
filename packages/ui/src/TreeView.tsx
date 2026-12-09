@@ -1,9 +1,11 @@
 import { chevronDown, chevronRight } from "@acme/tokens/icons";
 import {
   classes,
+  createRowScroller,
+  enterTreeBranch,
+  isVirtual,
   rootAttributes,
   sameRowProps,
-  enterTreeBranch,
   treeCollection,
   treeOptions,
   treeSelection,
@@ -12,10 +14,11 @@ import {
 } from "@acme/ui-core";
 import { normalizeProps, useMachine, type PropTypes } from "@zag-js/react";
 import * as tree from "@zag-js/tree-view";
-import { type CSSProperties, memo, useId, useMemo, useState } from "react";
+import { type CSSProperties, memo, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import type { RootProps } from "./root.ts";
+import { useVirtualRows } from "./virtual-rows.ts";
 
 export type { TreeNode } from "@acme/ui-core";
 export type TreeViewProps = TreeViewBaseProps &
@@ -25,6 +28,10 @@ export type TreeViewProps = TreeViewBaseProps &
   };
 
 export function TreeView(props: TreeViewProps) {
+  const [ranges] = useState(treeSelection);
+  const [scroller] = useState(() => createRowScroller({ rowHeight: 36 }));
+  const rootRef = useRef<HTMLDivElement>(null);
+  const visibleNodesRef = useRef<readonly { node: TreeNode }[]>([]);
   const collection = useMemo(() => treeCollection(props.nodes), [props.nodes]);
   const service = useMachine(tree.machine, {
     id: useId(),
@@ -32,30 +39,78 @@ export function TreeView(props: TreeViewProps) {
     collection,
     onExpandedChange: (details) => props.onExpandedChange?.(details.expandedValue),
     onSelectionChange: (details) => props.onSelectedChange?.(details.selectedValue),
+    onFocusChange: (details) => {
+      const focused = details.focusedValue;
+      const nodes = visibleNodesRef.current;
+      if (!focused || !isVirtual(nodes)) return;
+      const index = nodes.findIndex((row) => row.node.id === focused);
+      if (index < 0) return;
+      scroller.reveal({ index });
+      queueMicrotask(() => {
+        const root = rootRef.current;
+        if (!root) return;
+        const active = document.activeElement;
+        if (active && active !== document.body && !root.contains(active)) return;
+        const target = root.querySelector<HTMLElement>(
+          `[data-tree-view-node][data-value="${CSS.escape(focused)}"]`,
+        );
+        if (target && document.activeElement !== target) target.focus({ preventScroll: true });
+      });
+    },
   });
   const api = tree.connect<PropTypes, TreeNode>(service, normalizeProps);
   const labels = useLabels();
-  const [ranges] = useState(treeSelection);
+  const visibleNodes = api.getVisibleNodes();
+  const virtual = isVirtual(visibleNodes);
+  const drawn = useVirtualRows(
+    scroller,
+    virtual,
+    visibleNodes,
+    true,
+    () => rootRef.current,
+    ".acme-tree-view__item",
+  );
+
+  useLayoutEffect(() => {
+    visibleNodesRef.current = visibleNodes;
+  }, [visibleNodes]);
+
   return (
     <div
       {...api.getTreeProps()}
       {...rootAttributes(props)}
-      ref={(root) =>
-        root
+      ref={(root) => {
+        rootRef.current = root;
+        return root
           ? ranges.follow(root, {
               multiple: () => props.multiple === true,
               selected: () => api.selectedValue,
               select: (ids) => api.setSelectedValue(ids),
+              visibleRows: virtual
+                ? () =>
+                    visibleNodesRef.current.map((row) => ({
+                      id: row.node.id,
+                      disabled: Boolean(row.node.disabled),
+                    }))
+                : undefined,
+              reveal: virtual
+                ? (nodeId) => {
+                    const index = visibleNodesRef.current.findIndex(
+                      (row) => row.node.id === nodeId,
+                    );
+                    if (index >= 0) scroller.reveal({ index });
+                  }
+                : undefined,
             })
-          : undefined
-      }
+          : undefined;
+      }}
       role="tree"
       aria-label={props.label}
       aria-labelledby={undefined}
       className={classes("acme-tree-view", props.className)}
-      style={props.style}
+      style={drawn.style ? { ...props.style, ...drawn.style } : props.style}
     >
-      {api.getVisibleNodes().map((row) => {
+      {drawn.items.map((row) => {
         const state = api.getNodeState(row);
         // Zag makes the style anew for every row on every change, and it holds the depth alone.
         // Given as a number, a row whose depth is the same compares the same and is not drawn

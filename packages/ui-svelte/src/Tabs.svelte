@@ -18,9 +18,16 @@
 </script>
 
 <script lang="ts" generics="Value extends string">
-  import { classes, rootAttributes, tabStopIndex, tabsClass } from "@acme/ui-core";
-  import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
-  import * as tabs from "@zag-js/tabs";
+  import {
+    classes,
+    moveRovingFocus,
+    observeTabIndicator,
+    rootAttributes,
+    TAB_SELECTOR,
+    type TabIndicatorObserver,
+    tabStopIndex,
+    tabsClass,
+  } from "@acme/ui-core";
   import { controllable } from "./controllable.svelte.ts";
   import Icon from "./Icon.svelte";
 
@@ -43,38 +50,66 @@
     () => defaultValue ?? items[0]?.value,
     () => onChange,
   );
-  const id = $props.id();
-  const service = useMachine(tabs.machine, () => ({
-    id,
-    value: control.current ?? null,
-    onValueChange: (details: tabs.ValueChangeDetails) => control.set(details.value as Value),
-  }));
-  const api = $derived(tabs.connect(service, normalizeProps));
-  // Merged, so that the app's style joins any the machine writes on the root. The recipe gives
-  // the root part, `acme-tabs`.
-  const root = $derived(
-    mergeProps(api.getRootProps(), {
-      ...rootAttributes(rest),
-      class: classes(tabsClass(fullWidth), className),
-      style,
-    }),
-  );
+
+  let focused = $state<string | null>(null);
+  let list = $state<HTMLDivElement>();
+  let indicator = $state<HTMLDivElement>();
+  let observer: TabIndicatorObserver | undefined;
+
+  $effect(() => {
+    if (!list || !indicator) return;
+    observer = observeTabIndicator(list, indicator);
+    return () => {
+      observer?.disconnect();
+      observer = undefined;
+    };
+  });
+
+  $effect(() => {
+    void control.current;
+    void items;
+    void fullWidth;
+    observer?.sync(false);
+  });
 </script>
 
-<div {...root}>
-  <div {...api.getListProps()} aria-label={label} class="acme-tabs__list">
+<div {...rootAttributes(rest)} class={classes(tabsClass(fullWidth), className)} {style}>
+  <div
+    bind:this={list}
+    role="tablist"
+    aria-label={label}
+    aria-orientation="horizontal"
+    class="acme-tabs__list"
+    onfocusout={(event) => {
+      if (!list?.contains(event.relatedTarget as Node | null)) focused = null;
+    }}
+  >
     {#each items as item (item.value)}
-      {@const trigger = api.getTriggerProps({ value: item.value })}
-      <!-- Zag points the selected tab at its panel, which this row never renders: the app shows
-           the view. A reference to an element that does not exist is invalid. -->
+      {@const selected = item.value === control.current}
       <button
-        {...trigger}
-        tabindex={tabStopIndex(api.focusedValue, item.value, trigger.tabindex)}
-        aria-controls={undefined}
+        type="button"
+        role="tab"
+        aria-selected={selected}
+        data-value={item.value}
+        tabindex={tabStopIndex(focused, item.value, selected ? 0 : -1)}
         class="acme-tabs__tab"
+        onfocus={() => {
+          focused = item.value;
+        }}
+        onclick={() => control.set(item.value)}
+        onkeydown={(event) => {
+          const target = moveRovingFocus(list, TAB_SELECTOR, event.currentTarget, event, {
+            orientation: "horizontal",
+            loop: true,
+          });
+          if (!target) return;
+          event.preventDefault();
+          const next = target.dataset.value as Value | undefined;
+          if (next !== undefined) control.set(next);
+        }}
         >{#if item.icon}<Icon icon={item.icon} size="sm" />{/if}{item.label}</button
       >
     {/each}
-    <div {...api.getIndicatorProps()} class="acme-tabs__indicator"></div>
+    <div bind:this={indicator} hidden aria-hidden="true" class="acme-tabs__indicator"></div>
   </div>
 </div>

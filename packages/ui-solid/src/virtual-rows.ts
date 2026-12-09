@@ -14,6 +14,8 @@ export type VirtualRows<Option> = {
   /** The options to draw, and where the first of them is among them all. */
   items: Accessor<readonly Option[]>;
   start: Accessor<number>;
+  before: Accessor<number>;
+  after: Accessor<number>;
   /** The room of the rows left out, for the list element. None for a list that draws them all. */
   style: Accessor<JSX.CSSProperties | undefined>;
   /** For a row's `aria-setsize`, which says how many rows there are when not all are drawn. */
@@ -31,7 +33,7 @@ const sameWindow = (a: RowWindow, b: RowWindow) =>
  * the list scrolls in, which `element` returns once the list is drawn, and `rows` selects the
  * rows in it.
  */
-export function createVirtualRows<Option extends { description?: string | undefined }>(
+export function createVirtualRows<Option>(
   scroller: RowScroller,
   virtual: Accessor<boolean>,
   options: Accessor<readonly Option[]>,
@@ -69,6 +71,8 @@ export function createVirtualRows<Option extends { description?: string | undefi
   return {
     items: createMemo(() => (virtual() ? options().slice(drawn().start, drawn().end) : options())),
     start: () => drawn().start,
+    before: () => drawn().before,
+    after: () => drawn().after,
     style: createMemo(() =>
       virtual() ? (rowWindowStyle(drawn()) as JSX.CSSProperties) : undefined,
     ),

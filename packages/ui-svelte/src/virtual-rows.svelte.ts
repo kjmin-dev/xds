@@ -12,6 +12,8 @@ export type VirtualRows<Option> = {
   /** The options to draw, and where the first of them is among them all. */
   readonly items: readonly Option[];
   readonly start: number;
+  readonly before: number;
+  readonly after: number;
   /** The room of the rows left out, for the list element. None for a list that draws them all. */
   readonly style: Record<string, string> | undefined;
   /** For a row's `aria-setsize`, which says how many rows there are when not all are drawn. */
@@ -26,7 +28,7 @@ const NO_OFFSETS = new Float64Array(1);
  * the list scrolls in, which `element` returns once the list is drawn, and `rows` selects the
  * rows in it.
  */
-export function createVirtualRows<Option extends { description?: string | undefined }>(
+export function createVirtualRows<Option>(
   scroller: RowScroller,
   virtual: () => boolean,
   options: () => readonly Option[],
@@ -63,6 +65,12 @@ export function createVirtualRows<Option extends { description?: string | undefi
     },
     get start() {
       return drawn.start;
+    },
+    get before() {
+      return drawn.before;
+    },
+    get after() {
+      return drawn.after;
     },
     get style() {
       return style;

@@ -19,6 +19,7 @@ export {
   hsvHex,
   type IconName,
   normalizeHex,
+  space,
 } from "@acme/tokens";
 export {
   arrowDown,
@@ -30,8 +31,10 @@ export {
   chevronLeft,
   chevronRight,
   chevronsUpDown,
+  chevronUp,
   circleX,
   clock,
+  copy,
   externalLink,
   fileText,
   type IconGlyph,

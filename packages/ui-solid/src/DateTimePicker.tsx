@@ -1,0 +1,99 @@
+import {
+  DATE_TIME_PICKER_PARTS,
+  type DateTimePickerBaseProps,
+  classes,
+  formatDateTimeValue,
+  isControlled,
+  type IsoDate,
+  type IsoTime,
+  parseDateTimeValue,
+  rootPart,
+} from "@acme/ui-core";
+import { createSignal, createUniqueId, Show } from "solid-js";
+import { DatePicker } from "./DatePicker.tsx";
+import { useDefaults } from "./Defaults.tsx";
+import { type RootProps, rootAttributes } from "./root.ts";
+import { TimePicker } from "./TimePicker.tsx";
+
+export type { DateTimePickerSize } from "@acme/ui-core";
+
+export type DateTimePickerProps = DateTimePickerBaseProps &
+  RootProps & {
+    onValueChange?: (value: string) => void;
+  };
+
+const ROOT = rootPart("DateTimePicker");
+
+export function DateTimePicker(props: DateTimePickerProps) {
+  const defaults = useDefaults("DateTimePicker");
+  const [uncontrolled, setUncontrolled] = createSignal(props.defaultValue ?? "");
+  const labelId = createUniqueId();
+  const descriptionId = createUniqueId();
+  const errorId = createUniqueId();
+
+  const current = () => (isControlled(props, "value") ? (props.value ?? "") : uncontrolled());
+  const parts = () => parseDateTimeValue(current());
+  const minParts = () => parseDateTimeValue(props.min);
+  const maxParts = () => parseDateTimeValue(props.max);
+  const size = () => props.size ?? defaults().size ?? "md";
+  const describedBy = () => (props.error ? errorId : props.description ? descriptionId : undefined);
+
+  const update = (nextDate: string, nextTime: string) => {
+    const next = formatDateTimeValue(nextDate, nextTime);
+    if (!isControlled(props, "value")) setUncontrolled(next);
+    props.onValueChange?.(next);
+  };
+
+  return (
+    <div
+      {...rootAttributes(props)}
+      role="group"
+      aria-labelledby={labelId}
+      aria-describedby={describedBy()}
+      data-size={size()}
+      data-invalid={props.error ? "true" : undefined}
+      data-disabled={props.disabled ? "true" : undefined}
+      class={classes(ROOT, props.class)}
+      style={props.style}
+    >
+      <span id={labelId} class={DATE_TIME_PICKER_PARTS.label}>
+        {props.label}
+      </span>
+      <div class={DATE_TIME_PICKER_PARTS.controls}>
+        <div class={DATE_TIME_PICKER_PARTS.slot}>
+          <DatePicker
+            label={`${props.label} date`}
+            value={(parts().date || undefined) as IsoDate | undefined}
+            min={(minParts().date || undefined) as IsoDate | undefined}
+            max={(maxParts().date || undefined) as IsoDate | undefined}
+            placeholder={props.placeholder}
+            disabled={props.disabled}
+            onChange={(date) => update(date, parts().time || "09:00")}
+          />
+        </div>
+        <div class={DATE_TIME_PICKER_PARTS.slot}>
+          <TimePicker
+            label={`${props.label} time`}
+            value={(parts().time || undefined) as IsoTime | undefined}
+            min={(minParts().time || undefined) as IsoTime | undefined}
+            max={(maxParts().time || undefined) as IsoTime | undefined}
+            step={props.step ?? 30}
+            locale={props.use24Hour ? "en-GB" : undefined}
+            disabled={props.disabled}
+            onChange={(time) => update(parts().date || "2026-01-01", time)}
+          />
+        </div>
+      </div>
+      <Show when={props.description && !props.error}>
+        <p id={descriptionId} class={DATE_TIME_PICKER_PARTS.description}>
+          {props.description}
+        </p>
+      </Show>
+      <Show when={props.error}>
+        <p id={errorId} role="alert" class={DATE_TIME_PICKER_PARTS.error}>
+          {props.error}
+        </p>
+      </Show>
+    </div>
+  );
+}

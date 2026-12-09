@@ -2,6 +2,7 @@ import '../../acme_ui.dart';
 
 // keep-sorted start
 import 'specimens/accordion.dart';
+import 'specimens/alert_dialog.dart';
 import 'specimens/avatar.dart';
 import 'specimens/avatar_stack.dart';
 import 'specimens/badge.dart';
@@ -15,15 +16,21 @@ import 'specimens/checkbox.dart';
 import 'specimens/checkbox_group.dart';
 import 'specimens/chip.dart';
 import 'specimens/chip_bar.dart';
+import 'specimens/code_block.dart';
+import 'specimens/collapsible.dart';
 import 'specimens/color_picker.dart';
 import 'specimens/combobox.dart';
+import 'specimens/copy_button.dart';
 import 'specimens/count_badge.dart';
 import 'specimens/date_picker.dart';
 import 'specimens/date_range_picker.dart';
+import 'specimens/date_time_picker.dart';
 import 'specimens/dialog.dart';
 import 'specimens/divider.dart';
 import 'specimens/empty_state.dart';
+import 'specimens/fieldset.dart';
 import 'specimens/file_upload.dart';
+import 'specimens/form_field.dart';
 import 'specimens/icon.dart';
 import 'specimens/icon_button.dart';
 import 'specimens/link.dart';
@@ -51,6 +58,7 @@ import 'specimens/switch.dart';
 import 'specimens/tab_bar.dart';
 import 'specimens/table.dart';
 import 'specimens/tabs.dart';
+import 'specimens/tag_input.dart';
 import 'specimens/text.dart';
 import 'specimens/text_field.dart';
 import 'specimens/thumbnail.dart';
@@ -76,6 +84,7 @@ class ComponentSpecimen extends StatelessWidget {
   Widget build(BuildContext context) => switch (name) {
     // keep-sorted start
     'Accordion' => const AccordionSpecimen(),
+    'AlertDialog' => AlertDialogSpecimen(initiallyOpen: initiallyOpen),
     'Avatar' => const AvatarSpecimen(),
     'AvatarStack' => const AvatarStackSpecimen(),
     'Badge' => const BadgeSpecimen(),
@@ -89,15 +98,21 @@ class ComponentSpecimen extends StatelessWidget {
     'CheckboxGroup' => const CheckboxGroupSpecimen(),
     'Chip' => const ChipSpecimen(),
     'ChipBar' => const ChipBarSpecimen(),
+    'CodeBlock' => const CodeBlockSpecimen(),
+    'Collapsible' => const CollapsibleSpecimen(),
     'ColorPicker' => const ColorPickerSpecimen(),
     'Combobox' => const ComboboxSpecimen(),
+    'CopyButton' => const CopyButtonSpecimen(),
     'CountBadge' => const CountBadgeSpecimen(),
     'DatePicker' => DatePickerSpecimen(initiallyOpen: initiallyOpen),
     'DateRangePicker' => DateRangePickerSpecimen(initiallyOpen: initiallyOpen),
+    'DateTimePicker' => const DateTimePickerSpecimen(),
     'Dialog' => DialogSpecimen(initiallyOpen: initiallyOpen),
     'Divider' => const DividerSpecimen(),
     'EmptyState' => const EmptyStateSpecimen(),
+    'Fieldset' => const FieldsetSpecimen(),
     'FileUpload' => const FileUploadSpecimen(),
+    'FormField' => const FormFieldSpecimen(),
     'Icon' => const IconSpecimen(),
     'IconButton' => const IconButtonSpecimen(),
     'Link' => const LinkSpecimen(),
@@ -125,6 +140,7 @@ class ComponentSpecimen extends StatelessWidget {
     'TabBar' => const TabBarSpecimen(),
     'Table' => const TableSpecimen(),
     'Tabs' => const TabsSpecimen(),
+    'TagInput' => const TagInputSpecimen(),
     'Text' => const TextSpecimen(),
     'TextField' => const TextFieldSpecimen(),
     'Thumbnail' => const ThumbnailSpecimen(),

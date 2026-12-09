@@ -5,8 +5,79 @@
   "title": "xds for a pointer",
   "description": "The xds components that only clients with a mouse or a trackpad have: the web and the desktop.",
   "catalogId": "https://xds.studiocyf.app/a2ui/v1/pointer.json",
-  "instructions": "These are the xds components that only clients with a pointer have, beside those of the xds catalog. The app draws them in its own theme, in light and dark mode, so a component takes no colors, fonts or sizes: choose among its variants, sizes and tones instead.\n\nLay them out with Row, Column and List from A2UI's basic catalog, which has no xds counterpart. A surface mixes catalogs: create it with the xds catalog (https://xds.studiocyf.app/a2ui/v1/catalog.json) as its default, give Row, Column and List `\"@catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`, and give a function call, such as `required` in a check or `formatString`, `\"catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`. Give each component of this catalog `\"@catalogId\": \"https://xds.studiocyf.app/a2ui/v1/pointer.json\"`. Leave out a component's options to take the app's defaults.\n\nA component that a person changes (a field, a switch, a select) reads its value from a path in the data model and writes it back there: bind `value`, or `checked`, `selected`, `open` or `expanded`, with `{\"@path\": ...}`. An action, such as a Button's `onPress`, sends an event to the agent; put the paths it needs in the event's `context`. A field shows the message of a failing check in `@checks` as its error, and a Button with checks is disabled while one fails.\n\n## Accessibility\n\n- Drawer: A modal dialog. Focus enters the panel, stays inside and returns to the opener. Escape dismisses the innermost overlay first. Escape, scrim and the labelled close action are disabled when dismissible is false.\n- HoverCard: Remains open while the pointer or focus is in its content. Escape dismisses it.\n- Kbd: Readable key names, marked as keyboard input on the web.\n- Tooltip: Describes the control; it is not the control's name, which the control still needs.\n- TreeView: Tree items expose their depth, expansion and selection. Arrow keys move through the hierarchy, Home and End jump to the ends, and typing finds a label. With `multiple` on the web, Shift with a click, an arrow, Home or End selects the rows from the row last chosen on its own to that row, and Ctrl or Cmd with A selects every row shown; a disabled row is never selected.",
+  "instructions": "These are the xds components that only clients with a pointer have, beside those of the xds catalog. The app draws them in its own theme, in light and dark mode, so a component takes no colors, fonts or sizes: choose among its variants, sizes and tones instead.\n\nLay them out with Row, Column and List from A2UI's basic catalog, which has no xds counterpart. A surface mixes catalogs: create it with the xds catalog (https://xds.studiocyf.app/a2ui/v1/catalog.json) as its default, give Row, Column and List `\"@catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`, and give a function call, such as `required` in a check or `formatString`, `\"catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`. Give each component of this catalog `\"@catalogId\": \"https://xds.studiocyf.app/a2ui/v1/pointer.json\"`. Leave out a component's options to take the app's defaults.\n\nA component that a person changes (a field, a switch, a select) reads its value from a path in the data model and writes it back there: bind `value`, or `checked`, `selected`, `open` or `expanded`, with `{\"@path\": ...}`. An action, such as a Button's `onPress`, sends an event to the agent; put the paths it needs in the event's `context`. A field shows the message of a failing check in `@checks` as its error, and a Button with checks is disabled while one fails.\n\n## Accessibility\n\n- CommandPalette: A modal dialog (`role=\"dialog\"`, `aria-modal=\"true\"`) containing a search combobox (`aria-controls`, `aria-activedescendant`) and grouped listbox. Arrow keys, Home and End move the active command skipping disabled items; Enter selects and closes; Escape or clicking the scrim closes.\n- Drawer: A modal dialog. Focus enters the panel, stays inside and returns to the opener. Escape dismisses the innermost overlay first. Escape, scrim and the labelled close action are disabled when dismissible is false.\n- HoverCard: Remains open while the pointer or focus is in its content. Escape dismisses it.\n- Kbd: Readable key names, marked as keyboard input on the web.\n- Tooltip: Describes the control; it is not the control's name, which the control still needs.\n- TreeView: Tree items expose their depth, expansion and selection. Arrow keys move through the hierarchy, Home and End jump to the ends, and typing finds a label. With `multiple` on the web, Shift with a click, an arrow, Home or End selects the rows from the row last chosen on its own to that row, and Ctrl or Cmd with A selects every row shown; a disabled row is never selected.",
   "components": {
+    "CommandPalette": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "CommandPalette"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Command identifier passed to `onSelect`."
+              },
+              "label": {
+                "$ref": "common_types.json#/$defs/DynamicString",
+                "description": "Command title."
+              },
+              "description": {
+                "$ref": "common_types.json#/$defs/DynamicString",
+                "description": "Optional secondary line."
+              },
+              "group": {
+                "$ref": "common_types.json#/$defs/DynamicString",
+                "description": "Optional group heading."
+              },
+              "shortcut": {
+                "$ref": "common_types.json#/$defs/DynamicString",
+                "description": "Optional shortcut label."
+              },
+              "disabled": {
+                "$ref": "common_types.json#/$defs/DynamicBoolean",
+                "description": "Disables selection of this command."
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "placeholder": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "empty": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "onSelect": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent when a command is selected."
+        },
+        "open": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Bind it to a path, which the component writes."
+        },
+        "shortcut": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "commands"
+      ],
+      "description": "A keyboard-first modal command search palette (`Cmd+K` / `Ctrl+K`) for filtering and running grouped application commands on pointer clients."
+    },
     "Drawer": {
       "type": "object",
       "properties": {
@@ -182,6 +253,9 @@
   "$defs": {
     "anyComponent": {
       "oneOf": [
+        {
+          "$ref": "#/components/CommandPalette"
+        },
         {
           "$ref": "#/components/Drawer"
         },

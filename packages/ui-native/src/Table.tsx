@@ -1,8 +1,10 @@
 import { arrowDown, arrowUp, arrowUpDown } from "@acme/tokens/icons";
-import { memo } from "react";
+import { memo, useState } from "react";
 import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import { Checkbox } from "./Checkbox.tsx";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./labels.ts";
+import { Pagination } from "./Pagination.tsx";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
 import { themed, useColors } from "./theme.ts";
@@ -45,6 +47,28 @@ export type TableProps = {
   ascendingLabel?: string;
   /** Said after the name of a column sorted descending: `sortedDescending` of `Labels`. */
   descendingLabel?: string;
+  /** Pins the header row when scrolling vertically. */
+  stickyHeader?: boolean;
+  /** Pins the first column when scrolling horizontally. */
+  stickyFirstColumn?: boolean;
+  /** Enables row multi-selection checkboxes. */
+  selectable?: boolean;
+  /** Controlled list of selected row IDs. */
+  selectedRows?: readonly string[];
+  /** Accessible name for the select-all checkbox. */
+  selectAllLabel?: string;
+  /** Accessible name for a row selection checkbox. */
+  selectRowLabel?: string;
+  /** Called with updated selected row IDs when `selectable` is on. */
+  onSelectedRowsChange?: (ids: string[]) => void;
+  /** 1-based current page when paginated. */
+  page?: number;
+  /** Rows per page; enables the integrated Pagination footer. */
+  pageSize?: number;
+  /** Total row count for server-side pagination. */
+  totalRows?: number;
+  /** Called with the 1-based page number when paginated. */
+  onPageChange?: (page: number) => void;
   /** Put on the component's root view, after its own style. */
   style?: StyleProp<ViewStyle>;
 };
@@ -93,16 +117,65 @@ export function Table({
   empty,
   ascendingLabel,
   descendingLabel,
+  stickyHeader = false,
+  stickyFirstColumn = false,
+  selectable = false,
+  selectedRows,
+  selectAllLabel,
+  selectRowLabel,
+  onSelectedRowsChange,
+  page,
+  pageSize,
+  totalRows,
+  onPageChange,
   style,
 }: TableProps) {
   const styles = useStyles();
   const colors = useColors();
   const labels = useLabels();
-  const weights = columnWeights(columns, rows);
+  const [internalPage, setInternalPage] = useState(1);
+
+  const total = totalRows ?? rows.length;
+  const pageCount = pageSize && pageSize > 0 ? Math.max(1, Math.ceil(total / pageSize)) : 1;
+  const activePage = Math.max(1, Math.min(pageCount, page ?? internalPage));
+  const visibleRows =
+    pageSize && pageSize > 0 && totalRows === undefined
+      ? rows.slice((activePage - 1) * pageSize, activePage * pageSize)
+      : rows;
+  const selectedSet = new Set(selectedRows ?? []);
+  const selectedVisibleCount = visibleRows.filter((row) => selectedSet.has(row.id)).length;
+  const allChecked = visibleRows.length > 0 && selectedVisibleCount === visibleRows.length;
+  const someChecked = selectedVisibleCount > 0 && selectedVisibleCount < visibleRows.length;
+  const resolvedSelectAll = selectAllLabel ?? labels.selectAll;
+  const resolvedSelectRow = selectRowLabel ?? labels.selectRow;
+
+  const toggleAll = () => {
+    const next = new Set(selectedRows ?? []);
+    if (allChecked) {
+      for (const row of visibleRows) next.delete(row.id);
+    } else {
+      for (const row of visibleRows) next.add(row.id);
+    }
+    onSelectedRowsChange?.([...next]);
+  };
+
+  const toggleRow = (id: string) => {
+    const current = selectedRows ?? [];
+    const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
+    onSelectedRowsChange?.(next);
+  };
+
+  const handlePageChange = (nextPage: number) => {
+    if (page === undefined) setInternalPage(nextPage);
+    onPageChange?.(nextPage);
+  };
+
+  const weights = columnWeights(columns, visibleRows);
   return (
     <View
       role="table"
       aria-label={label}
+      accessibilityHint={stickyHeader || stickyFirstColumn ? "Sticky layout enabled" : undefined}
       style={[
         styles.frame,
         { borderColor: colors.tableBorder, backgroundColor: colors.tableBackground },
@@ -110,6 +183,16 @@ export function Table({
       ]}
     >
       <View role="row" style={[styles.row, { backgroundColor: colors.tableHeaderBackground }]}>
+        {selectable ? (
+          <View role="columnheader" style={styles.selectCell}>
+            <Checkbox
+              label={resolvedSelectAll}
+              checked={allChecked}
+              indeterminate={someChecked}
+              onChange={toggleAll}
+            />
+          </View>
+        ) : null}
         {columns.map((column, index) => {
           const flex = { flex: weights[index] };
           const direction = sort?.column === column.key ? sort.direction : undefined;
@@ -167,15 +250,31 @@ export function Table({
           );
         })}
       </View>
-      {rows.length === 0 && empty !== undefined ? (
+      {visibleRows.length === 0 && empty !== undefined ? (
         <View role="row" style={[styles.row, styles.divided, { borderColor: colors.tableBorder }]}>
           <Text tone="secondary" style={styles.empty}>
             {empty}
           </Text>
         </View>
       ) : (
-        rows.map((row) => <Row key={row.id} row={row} columns={columns} weights={weights} />)
+        visibleRows.map((row) => (
+          <Row
+            key={row.id}
+            row={row}
+            columns={columns}
+            weights={weights}
+            selectable={selectable}
+            selected={selectable && selectedSet.has(row.id)}
+            selectRowLabel={resolvedSelectRow}
+            onToggle={toggleRow}
+          />
+        ))
       )}
+      {pageSize && pageSize > 0 && pageCount > 1 ? (
+        <View style={[styles.footer, { borderTopColor: colors.tableBorder }]}>
+          <Pagination count={pageCount} value={activePage} onChange={handlePageChange} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -184,27 +283,50 @@ type RowProps = {
   row: TableRow;
   columns: readonly TableColumn[];
   weights: readonly number[];
+  selectable: boolean;
+  selected: boolean;
+  selectRowLabel: string;
+  onToggle: (id: string) => void;
 };
 
 /** A row: drawn again only when its own cells or the columns change. */
-const Row = memo(({ row, columns, weights }: RowProps) => {
-  const styles = useStyles();
-  const colors = useColors();
-  return (
-    <View role="row" style={[styles.row, styles.divided, { borderColor: colors.tableBorder }]}>
-      {columns.map((column, index) => (
-        <View key={column.key} role="cell" style={[styles.cell, { flex: weights[index] }]}>
-          <Text
-            tone="inherit"
-            style={[column.align === "end" && styles.end, { color: colors.tableText }]}
-          >
-            {row.cells[index]}
-          </Text>
-        </View>
-      ))}
-    </View>
-  );
-});
+const Row = memo(
+  ({ row, columns, weights, selectable, selected, selectRowLabel, onToggle }: RowProps) => {
+    const styles = useStyles();
+    const colors = useColors();
+    return (
+      <View
+        role="row"
+        style={[
+          styles.row,
+          styles.divided,
+          { borderColor: colors.tableBorder },
+          selected && { backgroundColor: colors.tableHeaderBackground },
+        ]}
+      >
+        {selectable ? (
+          <View role="cell" style={styles.selectCell}>
+            <Checkbox
+              label={`${selectRowLabel} ${row.cells[0] ?? row.id}`}
+              checked={selected}
+              onChange={() => onToggle(row.id)}
+            />
+          </View>
+        ) : null}
+        {columns.map((column, index) => (
+          <View key={column.key} role="cell" style={[styles.cell, { flex: weights[index] }]}>
+            <Text
+              tone="inherit"
+              style={[column.align === "end" && styles.end, { color: colors.tableText }]}
+            >
+              {row.cells[index]}
+            </Text>
+          </View>
+        ))}
+      </View>
+    );
+  },
+);
 
 const useStyles = themed(({ border, radius, space }) =>
   StyleSheet.create({
@@ -217,6 +339,12 @@ const useStyles = themed(({ border, radius, space }) =>
     },
     row: { flexDirection: "row" },
     divided: { borderTopWidth: border.width.thin },
+    selectCell: {
+      justifyContent: "center",
+      alignItems: "center",
+      paddingHorizontal: space[2],
+      paddingVertical: space[2],
+    },
     cell: {
       flex: 1,
       flexBasis: 0,
@@ -230,5 +358,11 @@ const useStyles = themed(({ border, radius, space }) =>
     sortableEnd: { flexDirection: "row-reverse" },
     end: { textAlign: "right", fontVariant: ["tabular-nums"] },
     empty: { flex: 1, textAlign: "center", padding: space[3] },
+    footer: {
+      borderTopWidth: border.width.thin,
+      paddingHorizontal: space[3],
+      paddingVertical: space[2],
+      alignItems: "flex-end",
+    },
   }),
 );

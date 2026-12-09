@@ -1,0 +1,62 @@
+import { chevronDown } from "@acme/tokens/icons";
+import {
+  COLLAPSIBLE_PARTS,
+  type CollapsibleBaseProps,
+  classes,
+  isControlled,
+  rootPart,
+} from "@acme/ui-core";
+import { createSignal, createUniqueId, type Element, Show } from "solid-js";
+import { Icon } from "./Icon.tsx";
+import { type RootProps, rootAttributes } from "./root.ts";
+
+export type CollapsibleProps = CollapsibleBaseProps &
+  RootProps & {
+    children?: Element;
+    onOpenChange?: (open: boolean) => void;
+  };
+
+const ROOT = rootPart("Collapsible");
+
+export function Collapsible(props: CollapsibleProps) {
+  const [uncontrolledOpen, setUncontrolledOpen] = createSignal(props.defaultOpen ?? false);
+  const open = () => (isControlled(props, "open") ? Boolean(props.open) : uncontrolledOpen());
+  const panelId = createUniqueId();
+  const triggerId = createUniqueId();
+
+  const toggle = () => {
+    if (props.disabled) return;
+    const next = !open();
+    if (!isControlled(props, "open")) setUncontrolledOpen(next);
+    props.onOpenChange?.(next);
+  };
+
+  return (
+    <div
+      {...rootAttributes(props)}
+      class={classes(ROOT, props.class)}
+      style={props.style}
+      data-open={open() ? "true" : "false"}
+    >
+      <button
+        id={triggerId}
+        type="button"
+        class={COLLAPSIBLE_PARTS.trigger}
+        aria-expanded={open() ? "true" : "false"}
+        aria-controls={panelId}
+        disabled={props.disabled}
+        onClick={toggle}
+      >
+        <span class={COLLAPSIBLE_PARTS.title}>{props.title}</span>
+        <span class={COLLAPSIBLE_PARTS.chevron} aria-hidden="true">
+          <Icon icon={chevronDown} size="sm" />
+        </span>
+      </button>
+      <Show when={open()}>
+        <div id={panelId} role="region" aria-labelledby={triggerId} class={COLLAPSIBLE_PARTS.panel}>
+          <div class={COLLAPSIBLE_PARTS.content}>{props.children}</div>
+        </div>
+      </Show>
+    </div>
+  );
+}

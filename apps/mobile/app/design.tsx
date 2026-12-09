@@ -55,6 +55,7 @@ import { MediaSection } from "../src/design/MediaSection.tsx";
 import { MenuSection } from "../src/design/MenuSection.tsx";
 import { NavigationRailSection } from "../src/design/NavigationRailSection.tsx";
 import { NavigationSection } from "../src/design/NavigationSection.tsx";
+import { NewComponentsSection } from "../src/design/NewComponentsSection.tsx";
 import { NumberFieldSection } from "../src/design/NumberFieldSection.tsx";
 import { PinInputSection } from "../src/design/PinInputSection.tsx";
 import { ProgressRingSection } from "../src/design/ProgressRingSection.tsx";
@@ -163,6 +164,7 @@ function Design() {
     <NavigationRailSection key="navigation-rail" />,
     <MenuSection key="menu" openMenu={params.menu === "1"} openPopover={params.popover === "1"} />,
     <DialogSection key="dialog" onOpenDialog={() => setDialog(true)} />,
+    <NewComponentsSection key="extended-components" />,
     <ToastSection
       key="toast"
       onOpenToast={() => setToast(true)}

@@ -7,6 +7,7 @@
 
 use gpui_kit::{App, Global};
 
+use crate::AlertDialogTone;
 use crate::AvatarSize;
 use crate::BadgeTone;
 use crate::BadgeToneStyle;
@@ -19,23 +20,52 @@ use crate::CardVariantStyle;
 use crate::ChipVariant;
 use crate::ChipVariantStyle;
 use crate::ControlSize;
+use crate::CopyButtonSize;
+use crate::CopyButtonVariant;
 use crate::CustomBadgeTone;
 use crate::CustomBannerTone;
 use crate::CustomButtonVariant;
 use crate::CustomCardVariant;
 use crate::CustomChipVariant;
 use crate::CustomTooltipVariant;
+use crate::DateTimePickerSize;
 use crate::IconSize;
 use crate::MediaCardLayout;
 use crate::ProgressRingSize;
 use crate::SkeletonShape;
 use crate::SpinnerSize;
 use crate::StepsLayout;
+use crate::TagInputSize;
 use crate::TextTone;
 use crate::TextVariant;
 use crate::ThumbnailRatio;
 use crate::TooltipVariant;
 use crate::TooltipVariantStyle;
+
+/// The defaults of an [`AlertDialog`](crate::AlertDialog).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct AlertDialogDefaults {
+    pub tone: Option<AlertDialogTone>,
+}
+
+/// The defaults of a [`CopyButton`](crate::CopyButton).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct CopyButtonDefaults {
+    pub variant: Option<CopyButtonVariant>,
+    pub size: Option<CopyButtonSize>,
+}
+
+/// The defaults of a [`DateTimePicker`](crate::DateTimePicker).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct DateTimePickerDefaults {
+    pub size: Option<DateTimePickerSize>,
+}
+
+/// The defaults of a [`TagInput`](crate::TagInput).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct TagInputDefaults {
+    pub size: Option<TagInputSize>,
+}
 
 /// The defaults of an [`Avatar`](crate::Avatar).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -372,6 +402,7 @@ pub struct ToggleGroupDefaults {
 /// banner's action, keep their own options.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Defaults {
+    pub alert_dialog: AlertDialogDefaults,
     pub avatar: AvatarDefaults,
     pub avatar_stack: AvatarStackDefaults,
     pub badge: BadgeDefaults,
@@ -379,6 +410,8 @@ pub struct Defaults {
     pub button: ButtonDefaults,
     pub card: CardDefaults,
     pub chip: ChipDefaults,
+    pub copy_button: CopyButtonDefaults,
+    pub date_time_picker: DateTimePickerDefaults,
     pub icon: IconDefaults,
     pub icon_button: IconButtonDefaults,
     pub media_card: MediaCardDefaults,
@@ -387,6 +420,7 @@ pub struct Defaults {
     pub steps: StepsDefaults,
     pub skeleton: SkeletonDefaults,
     pub spinner: SpinnerDefaults,
+    pub tag_input: TagInputDefaults,
     pub text: TextDefaults,
     pub thumbnail: ThumbnailDefaults,
     pub toggle_group: ToggleGroupDefaults,
@@ -412,9 +446,10 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::{
-        AvatarDefaults, AvatarStackDefaults, BadgeDefaults, BannerDefaults, ButtonDefaults,
-        CardDefaults, ChipDefaults, Defaults, IconButtonDefaults, IconDefaults, MediaCardDefaults,
-        ProgressRingDefaults, RatingDefaults, SkeletonDefaults, SpinnerDefaults, StepsDefaults,
+        AlertDialogDefaults, AvatarDefaults, AvatarStackDefaults, BadgeDefaults, BannerDefaults,
+        ButtonDefaults, CardDefaults, ChipDefaults, CopyButtonDefaults, DateTimePickerDefaults,
+        Defaults, IconButtonDefaults, IconDefaults, MediaCardDefaults, ProgressRingDefaults,
+        RatingDefaults, SkeletonDefaults, SpinnerDefaults, StepsDefaults, TagInputDefaults,
         TextDefaults, ThumbnailDefaults, ToggleGroupDefaults, TooltipDefaults,
     };
 
@@ -426,6 +461,7 @@ mod tests {
     /// every field, so a field added to `Defaults` does not compile until it is listed here.
     fn listed() -> BTreeMap<&'static str, Vec<&'static str>> {
         let Defaults {
+            alert_dialog: AlertDialogDefaults { tone: _ },
             avatar: AvatarDefaults { size: _ },
             avatar_stack: AvatarStackDefaults { size: _ },
             badge:
@@ -454,6 +490,12 @@ mod tests {
                     variant: _,
                     custom_variant: _,
                 },
+            copy_button:
+                CopyButtonDefaults {
+                    variant: _,
+                    size: _,
+                },
+            date_time_picker: DateTimePickerDefaults { size: _ },
             icon: IconDefaults { size: _ },
             icon_button:
                 IconButtonDefaults {
@@ -467,6 +509,7 @@ mod tests {
             steps: StepsDefaults { layout: _ },
             skeleton: SkeletonDefaults { shape: _ },
             spinner: SpinnerDefaults { size: _ },
+            tag_input: TagInputDefaults { size: _ },
             text:
                 TextDefaults {
                     variant: _,
@@ -482,6 +525,7 @@ mod tests {
                 },
         } = Defaults::default();
         BTreeMap::from([
+            ("AlertDialog", vec!["tone"]),
             ("Avatar", vec!["size"]),
             ("AvatarStack", vec!["size"]),
             ("Badge", vec!["tone"]),
@@ -489,6 +533,8 @@ mod tests {
             ("Button", vec!["size", "variant"]),
             ("Card", vec!["variant"]),
             ("Chip", vec!["variant"]),
+            ("CopyButton", vec!["size", "variant"]),
+            ("DateTimePicker", vec!["size"]),
             ("Icon", vec!["size"]),
             ("IconButton", vec!["size", "variant"]),
             ("MediaCard", vec!["layout"]),
@@ -497,6 +543,7 @@ mod tests {
             ("Skeleton", vec!["shape"]),
             ("Spinner", vec!["size"]),
             ("Steps", vec!["layout"]),
+            ("TagInput", vec!["size"]),
             ("Text", vec!["tone", "variant"]),
             ("Thumbnail", vec!["ratio"]),
             ("ToggleGroup", vec!["size"]),

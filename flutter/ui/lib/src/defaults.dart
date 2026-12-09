@@ -4,16 +4,49 @@
 
 import 'package:flutter/widgets.dart';
 
+import 'alert_dialog.dart' show AlertDialogTone;
 import 'avatars.dart' show AvatarSize;
 import 'badges.dart' show BadgeToneStyle, BannerToneStyle;
 import 'button.dart' show ButtonVariantStyle, ControlSize;
 import 'cards.dart' show CardVariantStyle, MediaLayout, ThumbnailRatio;
 import 'choices.dart' show ChipVariantStyle;
+import 'copy_button.dart' show CopyButtonSize, CopyButtonVariant;
+import 'date_time_picker.dart' show DateTimePickerSize;
 import 'icon.dart' show IconSize;
 import 'indicators.dart' show SkeletonShape;
 import 'progress_ring.dart' show ProgressRingSize;
 import 'steps.dart' show StepsLayout;
+import 'tag_input.dart' show TagInputSize;
 import 'text.dart' show TextTone, TextVariantStyle;
+
+/// The defaults of an `AlertDialog`.
+@immutable
+final class AlertDialogDefaults {
+  const AlertDialogDefaults({this.tone});
+  final AlertDialogTone? tone;
+}
+
+/// The defaults of a `CopyButton`.
+@immutable
+final class CopyButtonDefaults {
+  const CopyButtonDefaults({this.variant, this.size});
+  final CopyButtonVariant? variant;
+  final CopyButtonSize? size;
+}
+
+/// The defaults of a `DateTimePicker`.
+@immutable
+final class DateTimePickerDefaults {
+  const DateTimePickerDefaults({this.size});
+  final DateTimePickerSize? size;
+}
+
+/// The defaults of a `TagInput`.
+@immutable
+final class TagInputDefaults {
+  const TagInputDefaults({this.size});
+  final TagInputSize? size;
+}
 
 /// The defaults of an `Avatar`.
 @immutable
@@ -149,6 +182,7 @@ final class ToggleGroupDefaults {
 @immutable
 final class ComponentDefaults {
   const ComponentDefaults({
+    this.alertDialog = const AlertDialogDefaults(),
     this.avatar = const AvatarDefaults(),
     this.avatarStack = const AvatarStackDefaults(),
     this.badge = const BadgeDefaults(),
@@ -156,6 +190,8 @@ final class ComponentDefaults {
     this.button = const ButtonDefaults(),
     this.card = const CardDefaults(),
     this.chip = const ChipDefaults(),
+    this.copyButton = const CopyButtonDefaults(),
+    this.dateTimePicker = const DateTimePickerDefaults(),
     this.icon = const IconDefaults(),
     this.iconButton = const IconButtonDefaults(),
     this.mediaCard = const MediaCardDefaults(),
@@ -164,11 +200,13 @@ final class ComponentDefaults {
     this.steps = const StepsDefaults(),
     this.skeleton = const SkeletonDefaults(),
     this.spinner = const SpinnerDefaults(),
+    this.tagInput = const TagInputDefaults(),
     this.text = const TextDefaults(),
     this.thumbnail = const ThumbnailDefaults(),
     this.toggleGroup = const ToggleGroupDefaults(),
   });
 
+  final AlertDialogDefaults alertDialog;
   final AvatarDefaults avatar;
   final AvatarStackDefaults avatarStack;
   final BadgeDefaults badge;
@@ -176,6 +214,8 @@ final class ComponentDefaults {
   final ButtonDefaults button;
   final CardDefaults card;
   final ChipDefaults chip;
+  final CopyButtonDefaults copyButton;
+  final DateTimePickerDefaults dateTimePicker;
   final IconDefaults icon;
   final IconButtonDefaults iconButton;
   final MediaCardDefaults mediaCard;
@@ -184,12 +224,16 @@ final class ComponentDefaults {
   final StepsDefaults steps;
   final SkeletonDefaults skeleton;
   final SpinnerDefaults spinner;
+  final TagInputDefaults tagInput;
   final TextDefaults text;
   final ThumbnailDefaults thumbnail;
   final ToggleGroupDefaults toggleGroup;
 
   /// These defaults with every option [inner] gives in place of this one's.
   ComponentDefaults merge(ComponentDefaults inner) => ComponentDefaults(
+    alertDialog: AlertDialogDefaults(
+      tone: inner.alertDialog.tone ?? alertDialog.tone,
+    ),
     avatar: AvatarDefaults(size: inner.avatar.size ?? avatar.size),
     avatarStack: AvatarStackDefaults(
       size: inner.avatarStack.size ?? avatarStack.size,
@@ -202,6 +246,13 @@ final class ComponentDefaults {
     ),
     card: CardDefaults(variant: inner.card.variant ?? card.variant),
     chip: ChipDefaults(variant: inner.chip.variant ?? chip.variant),
+    copyButton: CopyButtonDefaults(
+      variant: inner.copyButton.variant ?? copyButton.variant,
+      size: inner.copyButton.size ?? copyButton.size,
+    ),
+    dateTimePicker: DateTimePickerDefaults(
+      size: inner.dateTimePicker.size ?? dateTimePicker.size,
+    ),
     icon: IconDefaults(size: inner.icon.size ?? icon.size),
     iconButton: IconButtonDefaults(
       variant: inner.iconButton.variant ?? iconButton.variant,
@@ -217,6 +268,7 @@ final class ComponentDefaults {
     rating: RatingDefaults(size: inner.rating.size ?? rating.size),
     skeleton: SkeletonDefaults(shape: inner.skeleton.shape ?? skeleton.shape),
     spinner: SpinnerDefaults(size: inner.spinner.size ?? spinner.size),
+    tagInput: TagInputDefaults(size: inner.tagInput.size ?? tagInput.size),
     text: TextDefaults(
       variant: inner.text.variant ?? text.variant,
       tone: inner.text.tone ?? text.tone,
@@ -261,6 +313,7 @@ class _DefaultsScope extends InheritedWidget {
 }
 
 bool _same(ComponentDefaults a, ComponentDefaults b) =>
+    a.alertDialog.tone == b.alertDialog.tone &&
     a.avatar.size == b.avatar.size &&
     a.avatarStack.size == b.avatarStack.size &&
     a.badge.tone == b.badge.tone &&
@@ -269,6 +322,9 @@ bool _same(ComponentDefaults a, ComponentDefaults b) =>
     a.button.size == b.button.size &&
     a.card.variant == b.card.variant &&
     a.chip.variant == b.chip.variant &&
+    a.copyButton.variant == b.copyButton.variant &&
+    a.copyButton.size == b.copyButton.size &&
+    a.dateTimePicker.size == b.dateTimePicker.size &&
     a.icon.size == b.icon.size &&
     a.iconButton.variant == b.iconButton.variant &&
     a.iconButton.size == b.iconButton.size &&
@@ -278,6 +334,7 @@ bool _same(ComponentDefaults a, ComponentDefaults b) =>
     a.steps.layout == b.steps.layout &&
     a.skeleton.shape == b.skeleton.shape &&
     a.spinner.size == b.spinner.size &&
+    a.tagInput.size == b.tagInput.size &&
     a.text.variant == b.text.variant &&
     a.text.tone == b.text.tone &&
     a.thumbnail.ratio == b.thumbnail.ratio &&

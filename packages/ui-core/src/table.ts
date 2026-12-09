@@ -24,7 +24,7 @@ export type SortDirection = "ascending" | "descending";
 /** The column the rows are sorted by, by its `key`, and in which order. */
 export type TableSort = { column: string; direction: SortDirection };
 
-/** Table's props in every framework, short of `onSortChange`. */
+/** Table's props in every framework, short of event handlers. */
 export type TableBaseProps = {
   /** Names the table for assistive technology. */
   label: string;
@@ -35,7 +35,94 @@ export type TableBaseProps = {
   sort?: TableSort | undefined;
   /** Said in the table while it has no rows. */
   empty?: string;
+  /** Pins the header row while scrolling vertically. */
+  stickyHeader?: boolean;
+  /** Pins the first column while scrolling horizontally. */
+  stickyFirstColumn?: boolean;
+  /** Adds column width resize handles on pointer clients. */
+  resizableColumns?: boolean;
+  /** Accessible name for pointer column resize handles. */
+  resizeColumnLabel?: string;
+  /** Enables row selection checkboxes and a select-all header checkbox. */
+  selectable?: boolean;
+  /** Controlled list of selected row IDs. */
+  selectedRows?: readonly string[];
+  /** Accessible name for the header select-all checkbox. */
+  selectAllLabel?: string;
+  /** Accessible name for a row selection checkbox. */
+  selectRowLabel?: string;
+  /** 1-based current page when paginated. */
+  page?: number;
+  /** Rows per page; enables the integrated Pagination footer. */
+  pageSize?: number;
+  /** Total row count for server-side pagination (when omitted, slices `rows` client-side). */
+  totalRows?: number;
 };
+
+export const TABLE_MIN_COLUMN_WIDTH = 72;
+export const TABLE_MAX_COLUMN_WIDTH = 640;
+
+export function clampColumnWidth(width: number): number {
+  return Math.max(TABLE_MIN_COLUMN_WIDTH, Math.min(TABLE_MAX_COLUMN_WIDTH, Math.round(width)));
+}
+
+export function paginatedTableRows(
+  rows: readonly TableRow[],
+  page: number | undefined,
+  pageSize: number | undefined,
+  totalRows: number | undefined,
+): { rows: readonly TableRow[]; page: number; pageCount: number } {
+  if (!pageSize || pageSize <= 0) {
+    return { rows, page: 1, pageCount: 1 };
+  }
+  const total = totalRows ?? rows.length;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const current = Math.max(1, Math.min(pageCount, page ?? 1));
+  if (totalRows !== undefined) {
+    return { rows, page: current, pageCount };
+  }
+  const start = (current - 1) * pageSize;
+  return { rows: rows.slice(start, start + pageSize), page: current, pageCount };
+}
+
+export function tableSelectAllState(
+  visibleRows: readonly TableRow[],
+  selectedRows: readonly string[] | undefined,
+): { checked: boolean; indeterminate: boolean } {
+  if (visibleRows.length === 0 || !selectedRows || selectedRows.length === 0) {
+    return { checked: false, indeterminate: false };
+  }
+  const selected = new Set(selectedRows);
+  let count = 0;
+  for (const row of visibleRows) {
+    if (selected.has(row.id)) count++;
+  }
+  if (count === 0) return { checked: false, indeterminate: false };
+  if (count === visibleRows.length) return { checked: true, indeterminate: false };
+  return { checked: false, indeterminate: true };
+}
+
+export function toggleTableRowSelection(
+  selectedRows: readonly string[] | undefined,
+  id: string,
+): string[] {
+  const current = selectedRows ?? [];
+  return current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
+}
+
+export function toggleAllTableRows(
+  visibleRows: readonly TableRow[],
+  selectedRows: readonly string[] | undefined,
+): string[] {
+  const current = new Set(selectedRows ?? []);
+  const allSelected = visibleRows.length > 0 && visibleRows.every((row) => current.has(row.id));
+  if (allSelected) {
+    for (const row of visibleRows) current.delete(row.id);
+  } else {
+    for (const row of visibleRows) current.add(row.id);
+  }
+  return [...current];
+}
 
 /**
  * The sort a press on a sortable column's header asks for: ascending, or the other way for
@@ -76,4 +163,10 @@ export const TABLE_PARTS = {
   cell: "acme-table__cell",
   empty: "acme-table__empty",
   end: "acme-table__cell--end",
+  select: "acme-table__select",
+  resize: "acme-table__resize",
+  footer: "acme-table__footer",
+  stickyHeader: "acme-table--sticky-header",
+  stickyFirstColumn: "acme-table--sticky-first-column",
+  rowSelected: "acme-table__row--selected",
 } as const;

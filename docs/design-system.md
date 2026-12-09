@@ -61,7 +61,7 @@ The three-tier token structure follows the same model used in Material Design 3 
 
 ### Desktop accessibility
 
-Each desktop client is verified automatically in CI against its accessibility tree or browser engine across all 65 contract components (including `NumberField`, `PinInput`, `Steps`, `CheckboxGroup`, `Drawer`, `ToggleGroup`, `FileUpload`, `ProgressRing`, `NavigationRail`, `Kbd`, `HoverCard`, context `Menu`, `TreeView`, `Splitter`, `Rating`, `Carousel`, and `ColorPicker`):
+Each desktop client is verified automatically in CI against its accessibility tree or browser engine across all 74 contract components (including `AlertDialog`, `CodeBlock`, `Collapsible`, `CommandPalette`, `CopyButton`, `DateTimePicker`, `Fieldset`, `FormField`, `TagInput`, `NumberField`, `PinInput`, `Steps`, `CheckboxGroup`, `Drawer`, `ToggleGroup`, `FileUpload`, `ProgressRing`, `NavigationRail`, `Kbd`, `HoverCard`, context `Menu`, `TreeView`, `Splitter`, `Rating`, `Carousel`, and `ColorPicker`):
 
 | Client | Automated verification | Known upstream platform limits |
 | --- | --- | --- |

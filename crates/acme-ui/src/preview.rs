@@ -50,6 +50,7 @@ mod controls;
 mod dialog;
 mod drawer;
 mod empty_state;
+mod extended_components;
 mod file_upload;
 mod hover_card;
 mod icons;
@@ -526,6 +527,7 @@ impl Render for DesignPreview {
             .child(this.mark_section("splitter", splitter::render(this, look, cx)))
             .child(this.mark_section("menu", menu::render(this, look, cx)))
             .child(this.mark_section("dialog", dialog::render(this, look, cx)))
+            .child(this.mark_section("extended-components", extended_components::render(cx)))
             .child(this.mark_section("toast", toast::render(this, look, cx)))
             .child(this.mark_section("skeleton", skeleton::render(look, cx)))
             .child(this.mark_section("media", media::render(this, look, cx)))

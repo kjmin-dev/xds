@@ -1,16 +1,20 @@
 import type { Screen } from "../src/preview/model.ts";
 import { accessibility } from "./scenarios/accessibility.ts";
 import { accordion } from "./scenarios/accordion.ts";
+import { alertDialog } from "./scenarios/alert-dialog.ts";
 import { breadcrumb } from "./scenarios/breadcrumb.ts";
 import { carousel } from "./scenarios/carousel.ts";
 import { checkboxGroup } from "./scenarios/checkbox-group.ts";
+import { collapsible } from "./scenarios/collapsible.ts";
 import { colorPicker } from "./scenarios/color-picker.ts";
 // What each scenario of the behavior tests draws. The screens are data in the form of the
 // design preview's (@acme/ui-core/preview), so every web library draws the same labels and
 // options with the renderer of its design preview, and runs behavior.ts against them. They
 // follow the design preview of the web apps.
 import { comboboxScreen } from "./scenarios/combobox.ts";
+import { commandPalette } from "./scenarios/command-palette.ts";
 import { controlled } from "./scenarios/controlled.ts";
+import { copyButton } from "./scenarios/copy-button.ts";
 import { customVariants } from "./scenarios/custom-variants.ts";
 import { datePicker } from "./scenarios/date-picker.ts";
 import { dateRangePicker } from "./scenarios/date-range-picker.ts";
@@ -39,6 +43,7 @@ import { splitter } from "./scenarios/splitter.ts";
 import { steps } from "./scenarios/steps.ts";
 import { table } from "./scenarios/table.ts";
 import { tabs } from "./scenarios/tabs.ts";
+import { tagInput } from "./scenarios/tag-input.ts";
 import { timePicker } from "./scenarios/time-picker.ts";
 import { toastQueue } from "./scenarios/toast-queue.ts";
 import { toast } from "./scenarios/toast.ts";
@@ -56,12 +61,16 @@ export const SCREENS = {
   // keep-sorted start by_regex=['^\s*"?([\w-]+)']
   accessibility: accessibility(),
   accordion: accordion(),
+  "alert-dialog": alertDialog(),
   breadcrumb: breadcrumb(),
   carousel: carousel(),
   "checkbox-group": checkboxGroup(),
+  collapsible: collapsible(),
   "color-picker": colorPicker(),
   combobox: comboboxScreen(),
+  "command-palette": commandPalette(),
   controlled: controlled(),
+  "copy-button": copyButton(),
   "custom-variants": customVariants(),
   "date-picker": datePicker(),
   "date-range-picker": dateRangePicker(),
@@ -90,6 +99,7 @@ export const SCREENS = {
   steps: steps(),
   table: table(),
   tabs: tabs(),
+  "tag-input": tagInput(),
   "time-picker": timePicker(),
   toast: toast(),
   "toast-queue": toastQueue(),

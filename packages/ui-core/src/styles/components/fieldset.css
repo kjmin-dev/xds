@@ -1,0 +1,51 @@
+/*
+ * Fieldset: semantic group of related form controls with legend, description, and error.
+ */
+@layer components {
+  .acme-fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-3);
+    margin: 0;
+    padding: var(--acme-space-4);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    border-radius: var(--acme-radius-md);
+    min-width: 0;
+  }
+
+  .acme-fieldset[data-invalid="true"] {
+    border-color: var(--acme-color-field-border-error);
+  }
+
+  .acme-fieldset:disabled {
+    opacity: 0.6;
+  }
+
+  .acme-fieldset__legend {
+    padding: 0 var(--acme-space-1);
+    color: var(--acme-color-text-primary);
+    font-size: var(--acme-typography-body-strong-size);
+    font-weight: var(--acme-typography-body-strong-weight);
+    line-height: var(--acme-typography-body-strong-line-height);
+  }
+
+  .acme-fieldset__description {
+    margin: 0;
+    color: var(--acme-color-field-description);
+    font-size: var(--acme-typography-detail-size);
+    line-height: var(--acme-typography-detail-line-height);
+  }
+
+  .acme-fieldset__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-3);
+  }
+
+  .acme-fieldset__error {
+    margin: 0;
+    color: var(--acme-color-field-error);
+    font-size: var(--acme-typography-detail-size);
+    line-height: var(--acme-typography-detail-line-height);
+  }
+}

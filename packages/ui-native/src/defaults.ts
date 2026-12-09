@@ -3,18 +3,22 @@
 // `Defaults` do the same, for the same components and options.
 
 import { createContext, createElement, type ReactNode, useContext, useMemo } from "react";
+import type { AlertDialogTone } from "./AlertDialog.tsx";
 import type { AvatarSize } from "./Avatar.tsx";
 import type { BadgeToneStyle } from "./Badge.tsx";
 import type { BannerToneStyle } from "./Banner.tsx";
 import type { ButtonVariantStyle } from "./Button.tsx";
 import type { CardVariantStyle } from "./Card.tsx";
 import type { ChipVariantStyle } from "./Chip.tsx";
+import type { CopyButtonSize, CopyButtonVariant } from "./CopyButton.tsx";
+import type { DateTimePickerSize } from "./DateTimePicker.tsx";
 import type { IconSize } from "./Icon.tsx";
 import type { MediaCardProps } from "./MediaCard.tsx";
 import type { ProgressRingSize } from "./ProgressRing.tsx";
 import type { RatingSize } from "./Rating.tsx";
 import type { SkeletonProps } from "./Skeleton.tsx";
 import type { SpinnerSize } from "./Spinner.tsx";
+import type { TagInputSize } from "./TagInput.tsx";
 import type { TextTone, TextVariantStyle } from "./Text.tsx";
 import type { ControlSize } from "./theme.ts";
 import type { ThumbnailRatio } from "./Thumbnail.tsx";
@@ -24,6 +28,7 @@ import type { ThumbnailRatio } from "./Thumbnail.tsx";
  * contract lists as a set of values. `defaults.test.ts` holds this to design/components.json.
  */
 export const DEFAULT_OPTIONS = {
+  AlertDialog: ["tone"],
   Avatar: ["size"],
   AvatarStack: ["size"],
   Badge: ["tone"],
@@ -31,6 +36,8 @@ export const DEFAULT_OPTIONS = {
   Button: ["variant", "size"],
   Card: ["variant"],
   Chip: ["variant"],
+  CopyButton: ["variant", "size"],
+  DateTimePicker: ["size"],
   Icon: ["size"],
   IconButton: ["variant", "size"],
   MediaCard: ["layout"],
@@ -39,6 +46,7 @@ export const DEFAULT_OPTIONS = {
   Skeleton: ["shape"],
   Spinner: ["size"],
   Steps: ["layout"],
+  TagInput: ["size"],
   Text: ["variant", "tone"],
   Thumbnail: ["ratio"],
   ToggleGroup: ["size"],
@@ -46,6 +54,7 @@ export const DEFAULT_OPTIONS = {
 
 /** What each component takes when the app passes nothing for an option. */
 export type ComponentDefaults = {
+  AlertDialog?: { tone?: AlertDialogTone };
   Avatar?: { size?: AvatarSize };
   AvatarStack?: { size?: AvatarSize };
   Badge?: { tone?: BadgeToneStyle };
@@ -53,6 +62,8 @@ export type ComponentDefaults = {
   Button?: { variant?: ButtonVariantStyle; size?: ControlSize };
   Card?: { variant?: CardVariantStyle };
   Chip?: { variant?: ChipVariantStyle };
+  CopyButton?: { variant?: CopyButtonVariant; size?: CopyButtonSize };
+  DateTimePicker?: { size?: DateTimePickerSize };
   Icon?: { size?: IconSize };
   IconButton?: { variant?: ButtonVariantStyle; size?: ControlSize };
   MediaCard?: { layout?: NonNullable<MediaCardProps["layout"]> };
@@ -61,6 +72,7 @@ export type ComponentDefaults = {
   Skeleton?: { shape?: NonNullable<SkeletonProps["shape"]> };
   Spinner?: { size?: SpinnerSize };
   Steps?: { layout?: "horizontal" | "vertical" };
+  TagInput?: { size?: TagInputSize };
   Text?: { variant?: TextVariantStyle; tone?: TextTone };
   Thumbnail?: { ratio?: ThumbnailRatio };
   ToggleGroup?: { size?: ControlSize };

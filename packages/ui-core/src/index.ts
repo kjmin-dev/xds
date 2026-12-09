@@ -15,6 +15,11 @@ export {
   setPanelOpen,
   toggleAccordionValue,
 } from "./accordion.ts";
+export {
+  ALERT_DIALOG_PARTS,
+  type AlertDialogBaseProps,
+  type AlertDialogTone,
+} from "./alert-dialog.ts";
 export { afterAnimations } from "./animation.ts";
 export {
   type AvatarStackBaseProps,
@@ -168,6 +173,8 @@ export {
   defineChipVariant,
   isCustomChipVariant,
 } from "./chip.ts";
+export { CODE_BLOCK_PARTS, type CodeBlockBaseProps, splitCodeLines } from "./code-block.ts";
+export { COLLAPSIBLE_PARTS, type CollapsibleBaseProps } from "./collapsible.ts";
 export {
   type ColorPickerBaseProps,
   type ColorPickerEmit,
@@ -188,6 +195,25 @@ export {
   shouldRemoveLastComboboxTag,
   syncComboboxInput,
 } from "./combobox.ts";
+export {
+  COMMAND_PALETTE_PARTS,
+  type CommandPaletteBaseProps,
+  type CommandPaletteGroup,
+  type CommandPaletteItem,
+  filterCommands,
+  firstEnabledCommandIndex,
+  groupCommands,
+  lastEnabledCommandIndex,
+  nextEnabledCommandIndex,
+} from "./command-palette.ts";
+export {
+  COPY_BUTTON_PARTS,
+  type CopyButtonBaseProps,
+  type CopyButtonSize,
+  type CopyButtonVariant,
+  copyTextToClipboard,
+  DEFAULT_COPIED_DURATION_MS,
+} from "./copy-button.ts";
 export {
   type CountBadgeBaseProps,
   countBadgeAnchorClass,
@@ -234,6 +260,14 @@ export {
   shownRange,
 } from "./date-range-picker.ts";
 export {
+  DATE_TIME_PICKER_PARTS,
+  type DateTimeParts,
+  type DateTimePickerBaseProps,
+  type DateTimePickerSize,
+  formatDateTimeValue,
+  parseDateTimeValue,
+} from "./date-time-picker.ts";
+export {
   type ComponentDefaults,
   DEFAULT_OPTIONS,
   type DefaultedComponent,
@@ -244,6 +278,7 @@ export { dividerClass } from "./divider.ts";
 export type { DrawerBaseProps } from "./drawer.ts";
 export { EMPTY_STATE_PARTS, type EmptyStateBaseProps } from "./empty-state.ts";
 export { leaveEscapeToFields } from "./escape.ts";
+export { FIELDSET_PARTS, type FieldsetBaseProps } from "./fieldset.ts";
 export {
   FILE_UPLOAD_PARTS,
   type FileUploadBaseProps,
@@ -265,6 +300,7 @@ export {
   moveRovingFocus,
   trackPointerFocus,
 } from "./focus.ts";
+export { FORM_FIELD_PARTS, type FormFieldBaseProps } from "./form-field.ts";
 export {
   enterHoverCard,
   type HoverCardBaseProps,
@@ -444,17 +480,33 @@ export {
   switchTrackClass,
 } from "./switch.ts";
 export {
+  clampColumnWidth,
   columnSort,
   nextSort,
+  paginatedTableRows,
   type SortDirection,
   sortIcon,
+  TABLE_MAX_COLUMN_WIDTH,
+  TABLE_MIN_COLUMN_WIDTH,
   TABLE_PARTS,
   type TableBaseProps,
   type TableColumn,
   type TableRow,
   type TableSort,
+  tableSelectAllState,
+  toggleAllTableRows,
+  toggleTableRowSelection,
 } from "./table.ts";
 export { type TabsBaseProps, tabStopIndex, tabsClass } from "./tabs.ts";
+export {
+  addTagValue,
+  filterTagSuggestions,
+  formatRemoveTagLabel,
+  removeTagAt,
+  TAG_INPUT_PARTS,
+  type TagInputBaseProps,
+  type TagInputSize,
+} from "./tag-input.ts";
 export {
   type SearchFieldBaseProps,
   type TextFieldBaseProps,

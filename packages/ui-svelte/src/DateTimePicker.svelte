@@ -1,0 +1,112 @@
+<script module lang="ts">
+  import type { DateTimePickerBaseProps } from "@acme/ui-core";
+  import type { RootProps } from "./root.ts";
+
+  export type { DateTimePickerSize } from "@acme/ui-core";
+
+  export type DateTimePickerProps = DateTimePickerBaseProps &
+    RootProps & {
+      onValueChange?: (value: string) => void;
+    };
+</script>
+
+<script lang="ts">
+  import {
+    DATE_TIME_PICKER_PARTS,
+    classes,
+    formatDateTimeValue,
+    type IsoDate,
+    type IsoTime,
+    parseDateTimeValue,
+    rootAttributes,
+    rootPart,
+  } from "@acme/ui-core";
+  import { untrack } from "svelte";
+  import DatePicker from "./DatePicker.svelte";
+  import { useDefaults } from "./defaults.svelte.ts";
+  import TimePicker from "./TimePicker.svelte";
+
+  let {
+    label,
+    value,
+    defaultValue = "",
+    min,
+    max,
+    step = 30,
+    use24Hour,
+    placeholder,
+    description,
+    error,
+    disabled = false,
+    size,
+    onValueChange,
+    class: className,
+    style,
+    ...rest
+  }: DateTimePickerProps = $props();
+
+  const defaults = useDefaults("DateTimePicker");
+  let uncontrolled = $state(untrack(() => defaultValue));
+  const baseId = $props.id();
+  const labelId = `${baseId}-label`;
+  const descriptionId = `${baseId}-desc`;
+  const errorId = `${baseId}-err`;
+
+  const current = $derived(value !== undefined ? value : uncontrolled);
+  const parts = $derived(parseDateTimeValue(current));
+  const minParts = $derived(parseDateTimeValue(min));
+  const maxParts = $derived(parseDateTimeValue(max));
+  const effectiveSize = $derived(size ?? defaults().size ?? "md");
+  const describedBy = $derived(error ? errorId : description ? descriptionId : undefined);
+
+  function update(nextDate: string, nextTime: string) {
+    const next = formatDateTimeValue(nextDate, nextTime);
+    if (value === undefined) uncontrolled = next;
+    onValueChange?.(next);
+  }
+</script>
+
+<div
+  {...rootAttributes(rest)}
+  role="group"
+  aria-labelledby={labelId}
+  aria-describedby={describedBy}
+  data-size={effectiveSize}
+  data-invalid={error ? "true" : undefined}
+  data-disabled={disabled ? "true" : undefined}
+  class={classes(rootPart("DateTimePicker"), className)}
+  {style}
+>
+  <span id={labelId} class={DATE_TIME_PICKER_PARTS.label}>{label}</span>
+  <div class={DATE_TIME_PICKER_PARTS.controls}>
+    <div class={DATE_TIME_PICKER_PARTS.slot}>
+      <DatePicker
+        label={`${label} date`}
+        value={(parts.date || undefined) as IsoDate | undefined}
+        min={(minParts.date || undefined) as IsoDate | undefined}
+        max={(maxParts.date || undefined) as IsoDate | undefined}
+        {placeholder}
+        {disabled}
+        onChange={(date) => update(date, parts.time || "09:00")}
+      />
+    </div>
+    <div class={DATE_TIME_PICKER_PARTS.slot}>
+      <TimePicker
+        label={`${label} time`}
+        value={(parts.time || undefined) as IsoTime | undefined}
+        min={(minParts.time || undefined) as IsoTime | undefined}
+        max={(maxParts.time || undefined) as IsoTime | undefined}
+        {step}
+        locale={use24Hour ? "en-GB" : undefined}
+        {disabled}
+        onChange={(time) => update(parts.date || "2026-01-01", time)}
+      />
+    </div>
+  </div>
+  {#if description && !error}
+    <p id={descriptionId} class={DATE_TIME_PICKER_PARTS.description}>{description}</p>
+  {/if}
+  {#if error}
+    <p id={errorId} role="alert" class={DATE_TIME_PICKER_PARTS.error}>{error}</p>
+  {/if}
+</div>

@@ -7,22 +7,30 @@
 #![forbid(unsafe_code)]
 
 mod a11y;
+mod alert_dialog;
 #[cfg(test)]
 mod api_contract;
 mod breadcrumb;
 mod button_variants;
 mod carousel;
 mod checkbox_group;
+mod code_block;
+mod collapsible;
 mod color_picker;
 mod combobox;
+mod command_palette;
 mod components;
 mod controls;
+mod copy_button;
 mod date_picker;
 mod date_range_picker;
+mod date_time_picker;
 mod defaults;
 mod direction;
 mod drawer;
+mod fieldset;
 mod file_upload;
+mod form_field;
 mod hover_card;
 mod kbd;
 mod labels;
@@ -41,6 +49,7 @@ mod srgb;
 mod steps;
 mod table;
 mod table_data;
+mod tag_input;
 mod theme;
 mod time_picker;
 mod toast_queue;
@@ -49,6 +58,7 @@ mod tree_view;
 mod virtual_rows;
 
 pub use acme_tokens::{LabelLocale, LocaleDirection};
+pub use alert_dialog::{AlertDialog, AlertDialogTone};
 pub use breadcrumb::{Breadcrumb, BreadcrumbItem};
 pub use button_variants::{
     BadgeAppearanceSpec, BadgeToneStyle, BannerAppearanceSpec, BannerToneStyle,
@@ -64,8 +74,11 @@ pub use button_variants::{
 pub use carousel::{Carousel, CarouselItem};
 pub use checkbox_group::CheckboxGroup;
 pub use checkbox_group::CheckboxOption;
+pub use code_block::CodeBlock;
+pub use collapsible::Collapsible;
 pub use color_picker::ColorPicker;
 pub use combobox::Combobox;
+pub use command_palette::{CommandPalette, CommandPaletteItem};
 pub use components::{
     Badge, BadgeTone, Banner, BannerTone, Button, ButtonVariant, Card, ControlSize, CountBadge,
     EmptyState, MediaCard, MediaCardLayout, SearchField, SectionHeader, Text, TextField, TextTone,
@@ -77,21 +90,26 @@ pub use controls::{
     SkeletonShape, Slider, Spinner, SpinnerSize, TabItem, Tabs, checkbox, icon, icon_filled,
     initials, spinner, switch,
 };
+pub use copy_button::{CopyButton, CopyButtonSize, CopyButtonVariant};
 pub use date_picker::DatePicker;
 pub use date_range_picker::{DateRange, DateRangePicker};
+pub use date_time_picker::{DateTimePicker, DateTimePickerSize};
 pub use defaults::RatingDefaults;
 pub use defaults::{
-    AvatarDefaults, AvatarStackDefaults, BadgeDefaults, BannerDefaults, ButtonDefaults,
-    CardDefaults, ChipDefaults, Defaults, IconButtonDefaults, IconDefaults, MediaCardDefaults,
-    ProgressRingDefaults, SkeletonDefaults, SpinnerDefaults, StepsDefaults, TextDefaults,
+    AlertDialogDefaults, AvatarDefaults, AvatarStackDefaults, BadgeDefaults, BannerDefaults,
+    ButtonDefaults, CardDefaults, ChipDefaults, CopyButtonDefaults, DateTimePickerDefaults,
+    Defaults, IconButtonDefaults, IconDefaults, MediaCardDefaults, ProgressRingDefaults,
+    SkeletonDefaults, SpinnerDefaults, StepsDefaults, TagInputDefaults, TextDefaults,
     ThumbnailDefaults, ToggleGroupDefaults, TooltipDefaults, defaults, set_defaults,
 };
 pub use direction::{Direction, DirectionalExt, direction, set_direction};
 pub use drawer::Drawer;
 pub use drawer::DrawerSide;
+pub use fieldset::Fieldset;
 pub use file_upload::FileUpload;
 pub use file_upload::UploadFile;
 pub use file_upload::format_file_size;
+pub use form_field::FormField;
 pub use hover_card::HoverCard;
 pub use kbd::Kbd;
 pub use labels::{Labels, direction_for_locale, labels, set_labels, set_locale, set_locale_tag};
@@ -117,6 +135,7 @@ pub use steps::Steps;
 pub use steps::StepsLayout;
 pub use table::{SortDirection, Table, TableColumn, TableRow, TableRows, TableSort};
 pub use table_data::TableData;
+pub use tag_input::{TagInput, TagInputSize};
 pub use theme::{
     TypographyExt, color, contrast, font, init, mode, palette, set_contrast, set_mode,
     set_more_contrast, set_theme, theme,

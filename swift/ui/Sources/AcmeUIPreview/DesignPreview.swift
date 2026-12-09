@@ -10,6 +10,7 @@ public enum DesignPreviewSection: String, Sendable, Hashable, CaseIterable, Iden
     case colors
     case containers
     case controls
+    case extended
     case feedback
     case fields
     case fileUpload = "file-upload"
@@ -163,6 +164,7 @@ public struct DesignPreview: View {
                 NavigationSection()
                 NavigationRailSection()
                 OverlaysSection()
+                ExtendedComponentsSection()
                 IconsSection()
             }
         }
@@ -195,6 +197,7 @@ public struct DesignPreview: View {
         case .navigation: NavigationSection()
         case .navigationRail: NavigationRailSection()
         case .overlays: OverlaysSection()
+        case .extended: ExtendedComponentsSection()
         case .icons: IconsSection()
         }
     }

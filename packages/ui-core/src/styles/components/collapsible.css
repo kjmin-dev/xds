@@ -1,0 +1,73 @@
+/*
+ * Collapsible: single-region disclosure with header trigger and content panel.
+ */
+@layer components {
+  .acme-collapsible {
+    display: flex;
+    flex-direction: column;
+    border: var(--acme-border-width-thin) solid var(--acme-color-accordion-border);
+    border-radius: var(--acme-radius-md);
+    background-color: var(--acme-color-accordion-background);
+    overflow: hidden;
+  }
+
+  .acme-collapsible__trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--acme-space-2);
+    width: 100%;
+    min-height: var(--acme-size-control-md);
+    padding: var(--acme-space-2) var(--acme-space-3);
+    border: none;
+    background: transparent;
+    color: var(--acme-color-accordion-text);
+    font-size: var(--acme-typography-body-strong-size);
+    font-weight: var(--acme-typography-body-strong-weight);
+    line-height: var(--acme-typography-body-strong-line-height);
+    text-align: start;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .acme-collapsible__trigger:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  @media (hover: hover) {
+    .acme-collapsible__trigger:not(:disabled):hover {
+      background-color: var(--acme-color-accordion-hover);
+    }
+  }
+
+  .acme-collapsible__trigger:focus-visible {
+    box-shadow: inset 0 0 0 var(--acme-focus-width) var(--acme-color-border-focus);
+  }
+
+  .acme-collapsible__title {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .acme-collapsible__chevron {
+    display: inline-flex;
+    color: var(--acme-color-accordion-icon);
+    transition: transform var(--acme-motion-duration-fast) var(--acme-motion-easing-standard);
+  }
+
+  .acme-collapsible__trigger[aria-expanded="true"] .acme-collapsible__chevron {
+    transform: rotate(180deg);
+  }
+
+  .acme-collapsible__panel {
+    border-top: var(--acme-border-width-thin) solid var(--acme-color-accordion-border);
+  }
+
+  .acme-collapsible__content {
+    padding: var(--acme-space-3);
+    color: var(--acme-color-text-primary);
+    font-size: var(--acme-typography-body-size);
+    line-height: var(--acme-typography-body-line-height);
+  }
+}

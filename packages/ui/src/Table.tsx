@@ -1,15 +1,24 @@
 import {
+  clampColumnWidth,
   classes,
   columnSort,
   nextSort,
+  paginatedTableRows,
   rootAttributes,
   rootPart,
   sortIcon,
   TABLE_PARTS,
   type TableBaseProps,
   type TableSort,
+  tableSelectAllState,
+  toggleAllTableRows,
+  toggleTableRowSelection,
 } from "@acme/ui-core";
+import { type KeyboardEvent, type PointerEvent, useState } from "react";
+import { Checkbox } from "./Checkbox.tsx";
 import { Icon } from "./Icon.tsx";
+import { useLabels } from "./Labels.tsx";
+import { Pagination } from "./Pagination.tsx";
 import type { RootProps } from "./root.ts";
 
 export type { SortDirection, TableColumn, TableRow, TableSort } from "@acme/ui-core";
@@ -21,29 +30,121 @@ export type TableProps = TableBaseProps &
      * rows and gives the table the new `sort`.
      */
     onSortChange?: (sort: TableSort) => void;
+    /** Called with the updated list of selected row IDs when `selectable` is on. */
+    onSelectedRowsChange?: (ids: string[]) => void;
+    /** Called with the 1-based page number when paginated. */
+    onPageChange?: (page: number) => void;
   };
 
 /**
- * Rows of data under a row of column headers, to read and compare across. The header of a
- * sortable column is a button that asks for the rows sorted by it, ascending first and then the
- * other way, and the header they are sorted by says so with `aria-sort` and an arrow. The rows
- * are shown in the order given. Where the columns do not fit, the table scrolls sideways.
+ * Rows of data under a row of column headers, to read and compare across. Supports sortable
+ * columns, optional sticky header/first column, pointer column resizing, row multi-selection,
+ * and integrated pagination.
  */
 export function Table(props: TableProps) {
-  const { label, columns, rows, sort, empty, onSortChange, className, style } = props;
+  const labels = useLabels();
+  const {
+    label,
+    columns,
+    rows,
+    sort,
+    empty,
+    stickyHeader = false,
+    stickyFirstColumn = false,
+    resizableColumns = false,
+    selectable = false,
+    selectedRows,
+    page,
+    pageSize,
+    totalRows,
+    onSortChange,
+    onSelectedRowsChange,
+    onPageChange,
+    className,
+    style,
+  } = props;
+  const resizeColumnLabel = props.resizeColumnLabel ?? labels.resizeColumn;
+  const selectAllLabel = props.selectAllLabel ?? labels.selectAll;
+  const selectRowLabel = props.selectRowLabel ?? labels.selectRow;
+
+  const [internalPage, setInternalPage] = useState(1);
+  const [columnWidths, setColumnWidths] = useState<Record<string, number>>({});
+
+  const activePage = page ?? internalPage;
+  const paged = paginatedTableRows(rows, activePage, pageSize, totalRows);
+  const visibleRows = paged.rows;
+  const selectAll = tableSelectAllState(visibleRows, selectedRows);
+  const selectedSet = new Set(selectedRows ?? []);
+  const colSpan = columns.length + (selectable ? 1 : 0);
+
+  const handlePageChange = (nextPage: number) => {
+    if (page === undefined) setInternalPage(nextPage);
+    onPageChange?.(nextPage);
+  };
+
+  const startResize = (key: string, event: PointerEvent<HTMLButtonElement>) => {
+    const header = event.currentTarget.parentElement;
+    if (!header) return;
+    event.preventDefault();
+    const startX = event.clientX;
+    const startWidth = columnWidths[key] ?? header.getBoundingClientRect().width;
+    const onMove = (moveEvent: globalThis.PointerEvent) => {
+      const next = clampColumnWidth(startWidth + (moveEvent.clientX - startX));
+      setColumnWidths((prev) => ({ ...prev, [key]: next }));
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  const keyResize = (key: string, event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const header = event.currentTarget.parentElement;
+    const current = columnWidths[key] ?? header?.getBoundingClientRect().width ?? 160;
+    const delta = event.key === "ArrowRight" ? 16 : -16;
+    setColumnWidths((prev) => ({ ...prev, [key]: clampColumnWidth(current + delta) }));
+  };
+
   return (
-    <div {...rootAttributes(props)} className={classes(rootPart("Table"), className)} style={style}>
+    <div
+      {...rootAttributes(props)}
+      className={classes(
+        rootPart("Table"),
+        stickyHeader && TABLE_PARTS.stickyHeader,
+        stickyFirstColumn && TABLE_PARTS.stickyFirstColumn,
+        className,
+      )}
+      style={style}
+    >
       <table className={TABLE_PARTS.table} aria-label={label}>
         <thead>
           <tr className={TABLE_PARTS.row}>
+            {selectable && (
+              <th scope="col" className={classes(TABLE_PARTS.header, TABLE_PARTS.select)}>
+                <Checkbox
+                  aria-label={selectAllLabel}
+                  checked={selectAll.checked}
+                  indeterminate={selectAll.indeterminate}
+                  onChange={() =>
+                    onSelectedRowsChange?.(toggleAllTableRows(visibleRows, selectedRows))
+                  }
+                />
+              </th>
+            )}
             {columns.map((column) => {
               const direction = columnSort(sort, column.key);
+              const width = columnWidths[column.key];
               return (
                 <th
                   key={column.key}
                   scope="col"
                   aria-sort={direction}
                   className={classes(TABLE_PARTS.header, column.align === "end" && TABLE_PARTS.end)}
+                  style={width ? { width: `${width}px`, minWidth: `${width}px` } : undefined}
                 >
                   {column.sortable ? (
                     <button
@@ -57,34 +158,71 @@ export function Table(props: TableProps) {
                   ) : (
                     column.label
                   )}
+                  {resizableColumns && (
+                    <button
+                      type="button"
+                      role="separator"
+                      aria-orientation="vertical"
+                      aria-label={`${resizeColumnLabel}: ${column.label}`}
+                      className={TABLE_PARTS.resize}
+                      onPointerDown={(event) => startResize(column.key, event)}
+                      onKeyDown={(event) => keyResize(column.key, event)}
+                    />
+                  )}
                 </th>
               );
             })}
           </tr>
         </thead>
         <tbody>
-          {rows.length === 0 && empty !== undefined ? (
+          {visibleRows.length === 0 && empty !== undefined ? (
             <tr className={TABLE_PARTS.row}>
-              <td className={TABLE_PARTS.empty} colSpan={columns.length}>
+              <td className={TABLE_PARTS.empty} colSpan={colSpan}>
                 {empty}
               </td>
             </tr>
           ) : (
-            rows.map((row) => (
-              <tr key={row.id} className={TABLE_PARTS.row}>
-                {columns.map((column, index) => (
-                  <td
-                    key={column.key}
-                    className={classes(TABLE_PARTS.cell, column.align === "end" && TABLE_PARTS.end)}
-                  >
-                    {row.cells[index]}
-                  </td>
-                ))}
-              </tr>
-            ))
+            visibleRows.map((row) => {
+              const isSelected = selectable && selectedSet.has(row.id);
+              return (
+                <tr
+                  key={row.id}
+                  aria-selected={selectable ? isSelected : undefined}
+                  className={classes(TABLE_PARTS.row, isSelected && TABLE_PARTS.rowSelected)}
+                >
+                  {selectable && (
+                    <td className={classes(TABLE_PARTS.cell, TABLE_PARTS.select)}>
+                      <Checkbox
+                        aria-label={`${selectRowLabel} ${row.cells[0] ?? row.id}`}
+                        checked={isSelected}
+                        onChange={() =>
+                          onSelectedRowsChange?.(toggleTableRowSelection(selectedRows, row.id))
+                        }
+                      />
+                    </td>
+                  )}
+                  {columns.map((column, index) => (
+                    <td
+                      key={column.key}
+                      className={classes(
+                        TABLE_PARTS.cell,
+                        column.align === "end" && TABLE_PARTS.end,
+                      )}
+                    >
+                      {row.cells[index]}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })
           )}
         </tbody>
       </table>
+      {pageSize && pageSize > 0 && paged.pageCount > 1 && (
+        <div className={TABLE_PARTS.footer}>
+          <Pagination count={paged.pageCount} value={paged.page} onChange={handlePageChange} />
+        </div>
+      )}
     </div>
   );
 }

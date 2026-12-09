@@ -1,0 +1,79 @@
+/*
+ * CodeBlock: formatted monospace code viewer with optional header, line numbers, and copy action.
+ */
+@layer components {
+  .acme-code-block {
+    display: flex;
+    flex-direction: column;
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    border-radius: var(--acme-radius-md);
+    background-color: var(--acme-color-kbd-background);
+    color: var(--acme-color-text-primary);
+    overflow: hidden;
+  }
+
+  .acme-code-block__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--acme-space-2);
+    padding: var(--acme-space-2) var(--acme-space-3);
+    border-bottom: var(--acme-border-width-thin) solid var(--acme-color-border-subtle);
+    background-color: var(--acme-color-background-subtle);
+  }
+
+  .acme-code-block__meta {
+    display: flex;
+    align-items: center;
+    gap: var(--acme-space-2);
+    min-width: 0;
+  }
+
+  .acme-code-block__title {
+    font-size: var(--acme-typography-label-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-label-line-height);
+    color: var(--acme-color-text-primary);
+  }
+
+  .acme-code-block__language {
+    font-family: var(--acme-font-family-mono);
+    font-size: var(--acme-typography-footnote-size);
+    line-height: var(--acme-typography-footnote-line-height);
+    color: var(--acme-color-text-secondary);
+    text-transform: uppercase;
+  }
+
+  .acme-code-block__pre {
+    margin: 0;
+    padding: var(--acme-space-3);
+    overflow-x: auto;
+    font-family: var(--acme-font-family-mono);
+    font-size: var(--acme-typography-detail-size);
+    line-height: var(--acme-typography-body-line-height);
+    tab-size: 2;
+  }
+
+  .acme-code-block__code {
+    display: block;
+    font-family: inherit;
+  }
+
+  .acme-code-block__line {
+    display: flex;
+    gap: var(--acme-space-3);
+  }
+
+  .acme-code-block__line-number {
+    flex-shrink: 0;
+    min-width: 2ch;
+    text-align: end;
+    color: var(--acme-color-text-secondary);
+    user-select: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .acme-code-block__line-content {
+    white-space: pre;
+  }
+}

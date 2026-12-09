@@ -1,0 +1,42 @@
+/*
+ * DateTimePicker: combined date + time picker layout.
+ */
+@layer components {
+  .acme-date-time-picker {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-1);
+  }
+
+  .acme-date-time-picker__label {
+    color: var(--acme-color-field-label);
+    font-size: var(--acme-typography-label-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-label-line-height);
+  }
+
+  .acme-date-time-picker__controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: var(--acme-space-2);
+    align-items: start;
+  }
+
+  .acme-date-time-picker__slot {
+    min-width: 0;
+  }
+
+  .acme-date-time-picker__description {
+    margin: 0;
+    color: var(--acme-color-field-description);
+    font-size: var(--acme-typography-detail-size);
+    line-height: var(--acme-typography-detail-line-height);
+  }
+
+  .acme-date-time-picker__error {
+    margin: 0;
+    color: var(--acme-color-field-error);
+    font-size: var(--acme-typography-detail-size);
+    line-height: var(--acme-typography-detail-line-height);
+  }
+}

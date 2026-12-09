@@ -1,0 +1,107 @@
+export type CommandPaletteItem = {
+  id: string;
+  label: string;
+  description?: string;
+  group?: string;
+  shortcut?: string;
+  disabled?: boolean;
+  keywords?: readonly string[];
+};
+
+export type CommandPaletteBaseProps = {
+  open: boolean;
+  label: string;
+  commands: readonly CommandPaletteItem[];
+  placeholder?: string;
+  empty?: string;
+  shortcut?: boolean;
+};
+
+export const COMMAND_PALETTE_PARTS = {
+  root: "acme-command-palette",
+  backdrop: "acme-command-palette__backdrop",
+  positioner: "acme-command-palette__positioner",
+  surface: "acme-command-palette__surface",
+  search: "acme-command-palette__search",
+  input: "acme-command-palette__input",
+  list: "acme-command-palette__list",
+  group: "acme-command-palette__group",
+  groupLabel: "acme-command-palette__group-label",
+  item: "acme-command-palette__item",
+  itemText: "acme-command-palette__item-text",
+  itemLabel: "acme-command-palette__item-label",
+  itemDescription: "acme-command-palette__item-description",
+  empty: "acme-command-palette__empty",
+} as const;
+
+function foldQuery(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+export function filterCommands(
+  commands: readonly CommandPaletteItem[],
+  query: string,
+): CommandPaletteItem[] {
+  const needle = foldQuery(query);
+  if (!needle) return [...commands];
+  return commands.filter((item) => {
+    const haystack = [
+      item.label,
+      item.description ?? "",
+      item.group ?? "",
+      ...(item.keywords ?? []),
+    ]
+      .map(foldQuery)
+      .join(" ");
+    return haystack.includes(needle);
+  });
+}
+
+export type CommandPaletteGroup = {
+  label?: string;
+  items: CommandPaletteItem[];
+};
+
+export function groupCommands(commands: readonly CommandPaletteItem[]): CommandPaletteGroup[] {
+  const groups: CommandPaletteGroup[] = [];
+  const byLabel = new Map<string | undefined, CommandPaletteGroup>();
+  for (const item of commands) {
+    let group = byLabel.get(item.group);
+    if (!group) {
+      group = { label: item.group, items: [] };
+      byLabel.set(item.group, group);
+      groups.push(group);
+    }
+    group.items.push(item);
+  }
+  return groups;
+}
+
+export function nextEnabledCommandIndex(
+  commands: readonly CommandPaletteItem[],
+  current: number,
+  step: 1 | -1,
+): number {
+  const len = commands.length;
+  if (len === 0) return -1;
+  for (let offset = 1; offset <= len; offset++) {
+    const idx = (current + step * offset + len) % len;
+    if (!commands[idx]?.disabled) return idx;
+  }
+  return -1;
+}
+
+export function firstEnabledCommandIndex(commands: readonly CommandPaletteItem[]): number {
+  return commands.findIndex((item) => !item.disabled);
+}
+
+export function lastEnabledCommandIndex(commands: readonly CommandPaletteItem[]): number {
+  for (let i = commands.length - 1; i >= 0; i--) {
+    if (!commands[i]?.disabled) return i;
+  }
+  return -1;
+}

@@ -16,6 +16,11 @@
 
 // keep-sorted start block=yes by_regex=['from "([^"]+)"']
 export { default as Accordion, type AccordionItem, type AccordionProps } from "./Accordion.vue";
+export {
+  default as AlertDialog,
+  type AlertDialogProps,
+  type AlertDialogTone,
+} from "./AlertDialog.vue";
 export { default as Avatar, type AvatarProps, type AvatarSize } from "./Avatar.vue";
 export { default as AvatarStack, type AvatarStackProps } from "./AvatarStack.vue";
 export {
@@ -44,8 +49,21 @@ export {
 } from "./CheckboxGroup.vue";
 export { default as Chip, type ChipProps } from "./Chip.vue";
 export { default as ChipBar, type ChipBarProps } from "./ChipBar.vue";
+export { default as CodeBlock, type CodeBlockProps } from "./CodeBlock.vue";
+export { default as Collapsible, type CollapsibleProps } from "./Collapsible.vue";
 export { default as ColorPicker, type ColorPickerProps } from "./ColorPicker.vue";
 export { default as Combobox, type ComboboxProps } from "./Combobox.vue";
+export {
+  default as CommandPalette,
+  type CommandPaletteItem,
+  type CommandPaletteProps,
+} from "./CommandPalette.vue";
+export {
+  default as CopyButton,
+  type CopyButtonProps,
+  type CopyButtonSize,
+  type CopyButtonVariant,
+} from "./CopyButton.vue";
 export { default as CountBadge, type CountBadgeProps } from "./CountBadge.vue";
 export { default as DatePicker, type DatePickerProps, type IsoDate } from "./DatePicker.vue";
 export {
@@ -53,12 +71,19 @@ export {
   default as DateRangePicker,
   type DateRangePickerProps,
 } from "./DateRangePicker.vue";
+export {
+  default as DateTimePicker,
+  type DateTimePickerProps,
+  type DateTimePickerSize,
+} from "./DateTimePicker.vue";
 export { default as Defaults, type DefaultsProps } from "./Defaults.vue";
 export { default as Dialog, type DialogProps } from "./Dialog.vue";
 export { default as Divider, type DividerProps } from "./Divider.vue";
 export { default as Drawer, type DrawerProps } from "./Drawer.vue";
 export { default as EmptyState, type EmptyStateProps } from "./EmptyState.vue";
+export { default as Fieldset, type FieldsetProps } from "./Fieldset.vue";
 export { default as FileUpload, type FileUploadProps, type UploadFile } from "./FileUpload.vue";
+export { default as FormField, type FormFieldProps } from "./FormField.vue";
 export { default as HoverCard, type HoverCardProps } from "./HoverCard.vue";
 export { default as Icon, type IconProps } from "./Icon.vue";
 export { default as IconButton, type IconButtonProps } from "./IconButton.vue";
@@ -105,6 +130,7 @@ export {
   type TableSort,
 } from "./Table.vue";
 export { default as Tabs, type TabsProps } from "./Tabs.vue";
+export { default as TagInput, type TagInputProps, type TagInputSize } from "./TagInput.vue";
 export { default as Text, type TextProps } from "./Text.vue";
 export { default as TextField, type TextFieldProps } from "./TextField.vue";
 export { default as Thumbnail, type ThumbnailProps, type ThumbnailRatio } from "./Thumbnail.vue";

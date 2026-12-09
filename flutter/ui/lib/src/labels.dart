@@ -15,10 +15,14 @@ final class ComponentLabels {
     this.back,
     this.breadcrumb,
     this.browseFiles,
+    this.cancel,
     this.clear,
     this.close,
     this.collapse,
     this.colorArea,
+    this.confirm,
+    this.copied,
+    this.copy,
     this.decrement,
     this.dismiss,
     this.done,
@@ -38,7 +42,10 @@ final class ComponentLabels {
     this.previousPage,
     this.previousSlide,
     this.removeItem,
+    this.resizeColumn,
     this.resizePane,
+    this.selectAll,
+    this.selectRow,
     this.sortedAscending,
     this.sortedDescending,
     this.start,
@@ -52,10 +59,14 @@ final class ComponentLabels {
     back: preset.back,
     breadcrumb: preset.breadcrumb,
     browseFiles: preset.browseFiles,
+    cancel: preset.cancel,
     clear: preset.clear,
     close: preset.close,
     collapse: preset.collapse,
     colorArea: preset.colorArea,
+    confirm: preset.confirm,
+    copied: preset.copied,
+    copy: preset.copy,
     decrement: preset.decrement,
     dismiss: preset.dismiss,
     done: preset.done,
@@ -75,7 +86,10 @@ final class ComponentLabels {
     previousPage: preset.previousPage,
     previousSlide: preset.previousSlide,
     removeItem: preset.removeItem,
+    resizeColumn: preset.resizeColumn,
     resizePane: preset.resizePane,
+    selectAll: preset.selectAll,
+    selectRow: preset.selectRow,
     sortedAscending: preset.sortedAscending,
     sortedDescending: preset.sortedDescending,
     start: preset.start,
@@ -99,10 +113,14 @@ final class ComponentLabels {
   final String? back;
   final String? breadcrumb;
   final String? browseFiles;
+  final String? cancel;
   final String? clear;
   final String? close;
   final String? collapse;
   final String? colorArea;
+  final String? confirm;
+  final String? copied;
+  final String? copy;
   final String? decrement;
   final String? dismiss;
   final String? done;
@@ -122,7 +140,10 @@ final class ComponentLabels {
   final String? previousPage;
   final String? previousSlide;
   final String? removeItem;
+  final String? resizeColumn;
   final String? resizePane;
+  final String? selectAll;
+  final String? selectRow;
   final String? sortedAscending;
   final String? sortedDescending;
   final String? start;
@@ -134,10 +155,14 @@ final class ComponentLabels {
     back,
     breadcrumb,
     browseFiles,
+    cancel,
     clear,
     close,
     collapse,
     colorArea,
+    confirm,
+    copied,
+    copy,
     decrement,
     dismiss,
     done,
@@ -157,7 +182,10 @@ final class ComponentLabels {
     previousPage,
     previousSlide,
     removeItem,
+    resizeColumn,
     resizePane,
+    selectAll,
+    selectRow,
     sortedAscending,
     sortedDescending,
     start,
@@ -170,10 +198,14 @@ final class ComponentLabels {
     String? back,
     String? breadcrumb,
     String? browseFiles,
+    String? cancel,
     String? clear,
     String? close,
     String? collapse,
     String? colorArea,
+    String? confirm,
+    String? copied,
+    String? copy,
     String? decrement,
     String? dismiss,
     String? done,
@@ -193,7 +225,10 @@ final class ComponentLabels {
     String? previousPage,
     String? previousSlide,
     String? removeItem,
+    String? resizeColumn,
     String? resizePane,
+    String? selectAll,
+    String? selectRow,
     String? sortedAscending,
     String? sortedDescending,
     String? start,
@@ -204,10 +239,14 @@ final class ComponentLabels {
     back: back ?? this.back,
     breadcrumb: breadcrumb ?? this.breadcrumb,
     browseFiles: browseFiles ?? this.browseFiles,
+    cancel: cancel ?? this.cancel,
     clear: clear ?? this.clear,
     close: close ?? this.close,
     collapse: collapse ?? this.collapse,
     colorArea: colorArea ?? this.colorArea,
+    confirm: confirm ?? this.confirm,
+    copied: copied ?? this.copied,
+    copy: copy ?? this.copy,
     decrement: decrement ?? this.decrement,
     dismiss: dismiss ?? this.dismiss,
     done: done ?? this.done,
@@ -227,7 +266,10 @@ final class ComponentLabels {
     previousPage: previousPage ?? this.previousPage,
     previousSlide: previousSlide ?? this.previousSlide,
     removeItem: removeItem ?? this.removeItem,
+    resizeColumn: resizeColumn ?? this.resizeColumn,
     resizePane: resizePane ?? this.resizePane,
+    selectAll: selectAll ?? this.selectAll,
+    selectRow: selectRow ?? this.selectRow,
     sortedAscending: sortedAscending ?? this.sortedAscending,
     sortedDescending: sortedDescending ?? this.sortedDescending,
     start: start ?? this.start,
@@ -260,10 +302,14 @@ final class BuiltInLabels {
     required this.back,
     required this.breadcrumb,
     required this.browseFiles,
+    required this.cancel,
     required this.clear,
     required this.close,
     required this.collapse,
     required this.colorArea,
+    required this.confirm,
+    required this.copied,
+    required this.copy,
     required this.decrement,
     required this.dismiss,
     required this.done,
@@ -283,7 +329,10 @@ final class BuiltInLabels {
     required this.previousPage,
     required this.previousSlide,
     required this.removeItem,
+    required this.resizeColumn,
     required this.resizePane,
+    required this.selectAll,
+    required this.selectRow,
     required this.sortedAscending,
     required this.sortedDescending,
     required this.start,
@@ -296,10 +345,14 @@ final class BuiltInLabels {
     back: 'Back',
     breadcrumb: 'Breadcrumb',
     browseFiles: 'Choose files',
+    cancel: 'Cancel',
     clear: 'Clear',
     close: 'Close',
     collapse: 'Collapse',
     colorArea: 'Color area',
+    confirm: 'Confirm',
+    copied: 'Copied',
+    copy: 'Copy',
     decrement: 'Decrease',
     dismiss: 'Dismiss',
     done: 'Done',
@@ -319,7 +372,10 @@ final class BuiltInLabels {
     previousPage: 'Previous page',
     previousSlide: 'Previous slide',
     removeItem: 'Remove {name}',
+    resizeColumn: 'Resize column',
     resizePane: 'Resize pane',
+    selectAll: 'Select all',
+    selectRow: 'Select row',
     sortedAscending: 'Sorted ascending',
     sortedDescending: 'Sorted descending',
     start: 'Start',
@@ -331,10 +387,14 @@ final class BuiltInLabels {
   final String back;
   final String breadcrumb;
   final String browseFiles;
+  final String cancel;
   final String clear;
   final String close;
   final String collapse;
   final String colorArea;
+  final String confirm;
+  final String copied;
+  final String copy;
   final String decrement;
   final String dismiss;
   final String done;
@@ -354,7 +414,10 @@ final class BuiltInLabels {
   final String previousPage;
   final String previousSlide;
   final String removeItem;
+  final String resizeColumn;
   final String resizePane;
+  final String selectAll;
+  final String selectRow;
   final String sortedAscending;
   final String sortedDescending;
   final String start;
@@ -370,10 +433,14 @@ final class BuiltInLabels {
     'back': back,
     'breadcrumb': breadcrumb,
     'browseFiles': browseFiles,
+    'cancel': cancel,
     'clear': clear,
     'close': close,
     'collapse': collapse,
     'colorArea': colorArea,
+    'confirm': confirm,
+    'copied': copied,
+    'copy': copy,
     'decrement': decrement,
     'dismiss': dismiss,
     'done': done,
@@ -393,7 +460,10 @@ final class BuiltInLabels {
     'previousPage': previousPage,
     'previousSlide': previousSlide,
     'removeItem': removeItem,
+    'resizeColumn': resizeColumn,
     'resizePane': resizePane,
+    'selectAll': selectAll,
+    'selectRow': selectRow,
     'sortedAscending': sortedAscending,
     'sortedDescending': sortedDescending,
     'start': start,
@@ -406,10 +476,14 @@ final class BuiltInLabels {
     String? back,
     String? breadcrumb,
     String? browseFiles,
+    String? cancel,
     String? clear,
     String? close,
     String? collapse,
     String? colorArea,
+    String? confirm,
+    String? copied,
+    String? copy,
     String? decrement,
     String? dismiss,
     String? done,
@@ -429,7 +503,10 @@ final class BuiltInLabels {
     String? previousPage,
     String? previousSlide,
     String? removeItem,
+    String? resizeColumn,
     String? resizePane,
+    String? selectAll,
+    String? selectRow,
     String? sortedAscending,
     String? sortedDescending,
     String? start,
@@ -441,10 +518,14 @@ final class BuiltInLabels {
       back: back,
       breadcrumb: breadcrumb,
       browseFiles: browseFiles,
+      cancel: cancel,
       clear: clear,
       close: close,
       collapse: collapse,
       colorArea: colorArea,
+      confirm: confirm,
+      copied: copied,
+      copy: copy,
       decrement: decrement,
       dismiss: dismiss,
       done: done,
@@ -464,7 +545,10 @@ final class BuiltInLabels {
       previousPage: previousPage,
       previousSlide: previousSlide,
       removeItem: removeItem,
+      resizeColumn: resizeColumn,
       resizePane: resizePane,
+      selectAll: selectAll,
+      selectRow: selectRow,
       sortedAscending: sortedAscending,
       sortedDescending: sortedDescending,
       start: start,
@@ -479,10 +563,14 @@ final class BuiltInLabels {
     back: inner.back ?? back,
     breadcrumb: inner.breadcrumb ?? breadcrumb,
     browseFiles: inner.browseFiles ?? browseFiles,
+    cancel: inner.cancel ?? cancel,
     clear: inner.clear ?? clear,
     close: inner.close ?? close,
     collapse: inner.collapse ?? collapse,
     colorArea: inner.colorArea ?? colorArea,
+    confirm: inner.confirm ?? confirm,
+    copied: inner.copied ?? copied,
+    copy: inner.copy ?? copy,
     decrement: inner.decrement ?? decrement,
     dismiss: inner.dismiss ?? dismiss,
     done: inner.done ?? done,
@@ -502,7 +590,10 @@ final class BuiltInLabels {
     previousPage: inner.previousPage ?? previousPage,
     previousSlide: inner.previousSlide ?? previousSlide,
     removeItem: inner.removeItem ?? removeItem,
+    resizeColumn: inner.resizeColumn ?? resizeColumn,
     resizePane: inner.resizePane ?? resizePane,
+    selectAll: inner.selectAll ?? selectAll,
+    selectRow: inner.selectRow ?? selectRow,
     sortedAscending: inner.sortedAscending ?? sortedAscending,
     sortedDescending: inner.sortedDescending ?? sortedDescending,
     start: inner.start ?? start,
@@ -516,10 +607,14 @@ final class BuiltInLabels {
     back: preset.back,
     breadcrumb: preset.breadcrumb,
     browseFiles: preset.browseFiles,
+    cancel: preset.cancel,
     clear: preset.clear,
     close: preset.close,
     collapse: preset.collapse,
     colorArea: preset.colorArea,
+    confirm: preset.confirm,
+    copied: preset.copied,
+    copy: preset.copy,
     decrement: preset.decrement,
     dismiss: preset.dismiss,
     done: preset.done,
@@ -539,7 +634,10 @@ final class BuiltInLabels {
     previousPage: preset.previousPage,
     previousSlide: preset.previousSlide,
     removeItem: preset.removeItem,
+    resizeColumn: preset.resizeColumn,
     resizePane: preset.resizePane,
+    selectAll: preset.selectAll,
+    selectRow: preset.selectRow,
     sortedAscending: preset.sortedAscending,
     sortedDescending: preset.sortedDescending,
     start: preset.start,

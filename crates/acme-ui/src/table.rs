@@ -107,6 +107,8 @@ impl TableRow {
 }
 
 type SortHandler = Rc<dyn Fn(&TableSort, &mut Window, &mut App)>;
+type SelectedRowsHandler = Rc<dyn Fn(&[SharedString], &mut Window, &mut App)>;
+type PageChangeHandler = Rc<dyn Fn(usize, &mut Window, &mut App)>;
 
 /// What a [`Table`] takes as its rows: the rows themselves, or the [`TableData`] an app keeps
 /// them in.
@@ -155,6 +157,19 @@ pub struct Table {
     sort: Option<TableSort>,
     empty: Option<SharedString>,
     on_sort_change: Option<SortHandler>,
+    sticky_header: bool,
+    sticky_first_column: bool,
+    resizable_columns: bool,
+    resize_column_label: Option<SharedString>,
+    selectable: bool,
+    selected_rows: Vec<SharedString>,
+    select_all_label: Option<SharedString>,
+    select_row_label: Option<SharedString>,
+    on_selected_rows_change: Option<SelectedRowsHandler>,
+    page: Option<usize>,
+    page_size: Option<usize>,
+    total_rows: Option<usize>,
+    on_page_change: Option<PageChangeHandler>,
 }
 
 impl Table {
@@ -173,6 +188,19 @@ impl Table {
             sort: None,
             empty: None,
             on_sort_change: None,
+            sticky_header: false,
+            sticky_first_column: false,
+            resizable_columns: false,
+            resize_column_label: None,
+            selectable: false,
+            selected_rows: Vec::new(),
+            select_all_label: None,
+            select_row_label: None,
+            on_selected_rows_change: None,
+            page: None,
+            page_size: None,
+            total_rows: None,
+            on_page_change: None,
         }
     }
 
@@ -204,6 +232,80 @@ impl Table {
         handler: impl Fn(&TableSort, &mut Window, &mut App) + 'static,
     ) -> Self {
         self.on_sort_change = Some(Rc::new(handler));
+        self
+    }
+
+    pub const fn sticky_header(mut self, sticky: bool) -> Self {
+        self.sticky_header = sticky;
+        self
+    }
+
+    pub const fn sticky_first_column(mut self, sticky: bool) -> Self {
+        self.sticky_first_column = sticky;
+        self
+    }
+
+    pub const fn resizable_columns(mut self, resizable: bool) -> Self {
+        self.resizable_columns = resizable;
+        self
+    }
+
+    pub fn resize_column_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.resize_column_label = Some(label.into());
+        self
+    }
+
+    pub const fn selectable(mut self, selectable: bool) -> Self {
+        self.selectable = selectable;
+        self
+    }
+
+    pub fn selected_rows(
+        mut self,
+        rows: impl IntoIterator<Item = impl Into<SharedString>>,
+    ) -> Self {
+        self.selected_rows = rows.into_iter().map(Into::into).collect();
+        self
+    }
+
+    pub fn select_all_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.select_all_label = Some(label.into());
+        self
+    }
+
+    pub fn select_row_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.select_row_label = Some(label.into());
+        self
+    }
+
+    pub fn on_selected_rows_change(
+        mut self,
+        handler: impl Fn(&[SharedString], &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_selected_rows_change = Some(Rc::new(handler));
+        self
+    }
+
+    pub const fn page(mut self, page: usize) -> Self {
+        self.page = Some(page);
+        self
+    }
+
+    pub const fn page_size(mut self, page_size: usize) -> Self {
+        self.page_size = Some(page_size);
+        self
+    }
+
+    pub const fn total_rows(mut self, total_rows: usize) -> Self {
+        self.total_rows = Some(total_rows);
+        self
+    }
+
+    pub fn on_page_change(
+        mut self,
+        handler: impl Fn(usize, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_page_change = Some(Rc::new(handler));
         self
     }
 }

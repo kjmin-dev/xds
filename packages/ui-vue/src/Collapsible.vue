@@ -1,0 +1,59 @@
+<script setup lang="ts">
+import { chevronDown } from "@acme/tokens/icons";
+import { COLLAPSIBLE_PARTS, type CollapsibleBaseProps, rootPart } from "@acme/ui-core";
+import { computed, ref, useId } from "vue";
+import Icon from "./Icon.vue";
+
+export type CollapsibleProps = CollapsibleBaseProps;
+
+const props = withDefaults(defineProps<CollapsibleProps>(), {
+  open: undefined,
+  defaultOpen: false,
+  disabled: false,
+});
+const emit = defineEmits<{
+  openChange: [open: boolean];
+}>();
+
+const uncontrolledOpen = ref(props.defaultOpen);
+const isOpen = computed(() => (props.open !== undefined ? props.open : uncontrolledOpen.value));
+const panelId = useId();
+const triggerId = useId();
+
+const toggle = () => {
+  if (props.disabled) return;
+  const next = !isOpen.value;
+  if (props.open === undefined) uncontrolledOpen.value = next;
+  emit("openChange", next);
+};
+</script>
+
+<template>
+  <div :class="rootPart('Collapsible')" :data-open="isOpen ? 'true' : 'false'">
+    <button
+      :id="triggerId"
+      type="button"
+      :class="COLLAPSIBLE_PARTS.trigger"
+      :aria-expanded="isOpen"
+      :aria-controls="panelId"
+      :disabled="disabled"
+      @click="toggle"
+    >
+      <span :class="COLLAPSIBLE_PARTS.title">{{ title }}</span>
+      <span :class="COLLAPSIBLE_PARTS.chevron" aria-hidden="true">
+        <Icon :icon="chevronDown" size="sm" />
+      </span>
+    </button>
+    <div
+      v-if="isOpen"
+      :id="panelId"
+      role="region"
+      :aria-labelledby="triggerId"
+      :class="COLLAPSIBLE_PARTS.panel"
+    >
+      <div :class="COLLAPSIBLE_PARTS.content">
+        <slot />
+      </div>
+    </div>
+  </div>
+</template>

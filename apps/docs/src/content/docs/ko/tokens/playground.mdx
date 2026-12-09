@@ -1,0 +1,12 @@
+---
+title: "테마 & 변형 플레이그라운드"
+description: "커스텀 xds 테마와 Visual Variant를 실시간으로 설계하고 WCAG 2.2 명도 대비를 검증하는 인터랙티브 플레이그라운드입니다."
+sidebar:
+  order: 6
+---
+
+import ThemePlaygroundFrame from "../../../../components/ThemePlaygroundFrame.astro";
+
+OKLCH 강조/중립 색상(Hue), 채도(Chroma), 모서리 둥글기, 그리고 커스텀 Visual Variant 색상을 실시간으로 조정해 보세요. 생성된 모든 램프는 기준 테마(`indigo`)의 상대 휘도를 단계별로 일치시켜 라이트/다크 모드 모두에서 WCAG 2.2 AA 명도 대비를 유지하며, `xds` CLI에서 바로 검증·내보내기할 수 있는 `brand.json`과 `xds.variants.json`을 생성합니다.
+
+<ThemePlaygroundFrame locale="ko" />

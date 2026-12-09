@@ -1,0 +1,27 @@
+---
+interface Props {
+  locale?: "en" | "ko";
+}
+const { locale = "en" } = Astro.props;
+const title =
+  locale === "ko"
+    ? "테마 및 Visual Variant WCAG 대비 플레이그라운드"
+    : "Theme and visual variant WCAG contrast playground";
+---
+
+<div class="xds-pg-frame">
+  <iframe title={title} src={`/demo/theme-playground-${locale}/`}></iframe>
+</div>
+
+<style>
+  .xds-pg-frame {
+    width: 100%;
+  }
+  iframe {
+    display: block;
+    width: 100%;
+    min-height: 48rem;
+    border: 0;
+    background: transparent;
+  }
+</style>

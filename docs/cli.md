@@ -463,6 +463,30 @@ xds export-variants xds.variants.json --format a2ui --catalog-id https://shop.ex
 
 When a manifest declares custom color tokens (`needsCss: true` in `--json`), also export `--format css` on the web (`@layer xds.variants` outside a project) and import it once so `--xds-ext-color-*` custom properties respond to light, dark, and more-contrast modes.
 
+### `xds init-variants`
+
+Interactively (or non-interactively with `--yes`) scaffolds a WCAG-checked visual variant manifest (`design/variants.json` inside a scaffolded project, or `xds.variants.json` in a library app) and validates it against `--strict` contrast checks before writing:
+
+```sh
+xds init-variants
+xds init-variants --yes --components button,badge,banner,text,card,chip,tooltip --preset emerald
+xds init-variants --yes --dry-run --json
+```
+
+| Flag | Meaning |
+| --- | --- |
+| `--out`, `-o` | Output manifest path (defaults to `design/variants.json` in a scaffolded project, or `xds.variants.json`) |
+| `--extension-id` | Extension identifier recorded in the manifest (defaults to the project directory name) |
+| `--components` | Comma-separated or repeated component families to scaffold: `button`, `badge`, `banner`, `text`, `card`, `chip`, `tooltip` |
+| `--preset` | Starter promotional palette preset: `amber` (default), `emerald`, `crimson`, or `cobalt` |
+| `--yes`, `-y` | Skip interactive prompts and use defaults for any omitted options |
+| `--force` | Overwrite an existing manifest file |
+| `--dry-run` | Render and validate the manifest without writing it to disk |
+| `--no-check` | Skip running the WCAG contrast validator on the generated manifest |
+| `--project <dir>` | Target project directory |
+
+The MCP server also exposes `init_variants` (dry run unless `write: true`).
+
 ### `xds doctor`
 
 Runs a set of health checks on a project and reports each one as `ok`, `warning`, `failed`, or `skipped`:

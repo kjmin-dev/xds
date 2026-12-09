@@ -262,6 +262,59 @@
           }
         }
       }
+    },
+    "Card": {
+      "variants": {
+        "featured": {
+          "description": "Elevated accent-bordered highlight card.",
+          "extends": "standard",
+          "appearance": {
+            "background": "{color.background.raised}",
+            "borderColor": "{color.accent.default}",
+            "shadow": "{shadow.raised}",
+            "radius": "{radius.xl}",
+            "states": {
+              "hover": { "background": "{color.card.background-hover}" },
+              "pressed": { "background": "{color.card.background-pressed}" }
+            }
+          }
+        }
+      }
+    },
+    "Chip": {
+      "variants": {
+        "filter-accent": {
+          "description": "Accent-filled selected filter chip.",
+          "extends": "standard",
+          "appearance": {
+            "states": {
+              "selected": {
+                "background": "{color.beta.background}",
+                "backgroundHover": "{color.beta.background}",
+                "backgroundPressed": "{color.beta.background}",
+                "foreground": "{color.beta.text}",
+                "borderColor": "{color.beta.text}"
+              }
+            }
+          }
+        }
+      }
+    },
+    "Tooltip": {
+      "variants": {
+        "surface": {
+          "description": "Surface-colored tooltip with border.",
+          "extends": "standard",
+          "appearance": {
+            "background": "{color.background.surface}",
+            "foreground": "{color.text.primary}",
+            "borderColor": "{color.border.default}",
+            "borderWidth": "{border.width.thin}",
+            "shadow": "{shadow.raised}",
+            "radius": "{radius.md}"
+          }
+        }
+      }
     }
   }
 }

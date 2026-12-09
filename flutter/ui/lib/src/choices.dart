@@ -3,6 +3,13 @@ import 'dart:ui' show SemanticsRole;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' as w;
 
+import 'button.dart'
+    show
+        ButtonBorderWidthRef,
+        ButtonColorRef,
+        ButtonRadiusRef,
+        resolveVariantColor;
+import 'defaults.dart';
 import 'icon.dart';
 import 'pressable.dart';
 import 'text.dart';
@@ -446,30 +453,150 @@ class SegmentedControl<T> extends w.StatelessWidget {
   }
 }
 
+/// Either a built-in [ChipVariant] or a project-defined [CustomChipVariant] exported by
+/// `xds export-variants --format flutter`.
+sealed class ChipVariantStyle {
+  const ChipVariantStyle();
+}
+
+/// Built-in visual variants of [Chip].
+enum ChipVariant implements ChipVariantStyle { standard }
+
+@w.immutable
+final class ChipStateSpec {
+  const ChipStateSpec({
+    required this.background,
+    required this.foreground,
+    this.borderColor = const ButtonColorRef.none(),
+  });
+  final ButtonColorRef background;
+  final ButtonColorRef foreground;
+  final ButtonColorRef borderColor;
+}
+
+@w.immutable
+final class ChipSelectedStateSpec {
+  const ChipSelectedStateSpec({
+    required this.background,
+    required this.backgroundHover,
+    required this.backgroundPressed,
+    required this.foreground,
+    required this.borderColor,
+  });
+  final ButtonColorRef background;
+  final ButtonColorRef backgroundHover;
+  final ButtonColorRef backgroundPressed;
+  final ButtonColorRef foreground;
+  final ButtonColorRef borderColor;
+}
+
+@w.immutable
+final class ChipDisabledStateSpec {
+  const ChipDisabledStateSpec({
+    required this.background,
+    required this.foreground,
+    this.borderColor = const ButtonColorRef.none(),
+  });
+  final ButtonColorRef background;
+  final ButtonColorRef foreground;
+  final ButtonColorRef borderColor;
+}
+
+@w.immutable
+final class ChipAppearanceSpec {
+  const ChipAppearanceSpec({
+    required this.background,
+    required this.foreground,
+    this.borderColor = const ButtonColorRef.none(),
+    this.borderWidth = ButtonBorderWidthRef.none,
+    this.radius = ButtonRadiusRef.inherit,
+    required this.hover,
+    required this.pressed,
+    required this.selected,
+    required this.disabled,
+  });
+  final ButtonColorRef background;
+  final ButtonColorRef foreground;
+  final ButtonColorRef borderColor;
+  final ButtonBorderWidthRef borderWidth;
+  final ButtonRadiusRef radius;
+  final ChipStateSpec hover;
+  final ChipStateSpec pressed;
+  final ChipSelectedStateSpec selected;
+  final ChipDisabledStateSpec disabled;
+}
+
+/// A validated, project-defined visual variant for [Chip].
+@w.immutable
+final class CustomChipVariant extends ChipVariantStyle {
+  const CustomChipVariant({
+    required this.name,
+    required this.base,
+    this.description,
+    required this.appearance,
+  });
+  final String name;
+  final ChipVariant base;
+  final String? description;
+  final ChipAppearanceSpec appearance;
+}
+
+double _resolveChipRadius(ButtonRadiusRef ref, AcmeThemeData theme) =>
+    switch (ref) {
+      ButtonRadiusRef.inherit => theme.radius.full,
+      ButtonRadiusRef.sm => theme.radius.sm,
+      ButtonRadiusRef.md => theme.radius.md,
+      ButtonRadiusRef.lg => theme.radius.lg,
+      ButtonRadiusRef.xl => theme.radius.xl,
+      ButtonRadiusRef.full => theme.radius.full,
+    };
+
 class Chip extends w.StatelessWidget {
   const Chip({
     super.key,
+    this.variant,
     required this.label,
     required this.onPressed,
     this.selected = false,
     this.disabled = false,
     this.iconStart,
   });
+  final ChipVariantStyle? variant;
   final String label;
   final w.VoidCallback? onPressed;
   final bool selected, disabled;
   final IconName? iconStart;
   @override
   w.Widget build(w.BuildContext context) {
-    final theme = AcmeTheme.of(context),
-        c = theme.colors,
-        corner = w.BorderRadius.circular(theme.radius.full);
+    final theme = AcmeTheme.of(context), c = theme.colors;
+    final effectiveVariant =
+        variant ?? Defaults.of(context).chip.variant ?? ChipVariant.standard;
+    final custom = effectiveVariant is CustomChipVariant
+        ? effectiveVariant.appearance
+        : null;
+    final corner = w.BorderRadius.circular(
+      custom != null
+          ? _resolveChipRadius(custom.radius, theme)
+          : theme.radius.full,
+    );
     final off = disabled || onPressed == null;
-    final ink = off
-        ? c.chipDisabledText
-        : selected
-        ? c.chipSelectedText
-        : c.chipText;
+    final ink = custom != null
+        ? (off
+              ? (resolveVariantColor(custom.disabled.foreground, theme) ??
+                    c.chipDisabledText)
+              : selected
+              ? (resolveVariantColor(custom.selected.foreground, theme) ??
+                    c.chipSelectedText)
+              : (resolveVariantColor(custom.foreground, theme) ?? c.chipText))
+        : (off
+              ? c.chipDisabledText
+              : selected
+              ? c.chipSelectedText
+              : c.chipText);
+    final borderWidth =
+        custom != null && custom.borderWidth == ButtonBorderWidthRef.thick
+        ? theme.border.widthThick
+        : theme.border.widthThin;
     return w.Semantics(
       button: true,
       toggled: selected,
@@ -478,30 +605,68 @@ class Chip extends w.StatelessWidget {
         onPressed: off ? null : onPressed,
         radius: corner,
         builder: (pressed, hovered) {
-          final bg = off
-              ? c.chipDisabledBackground
-              : selected
-              ? (pressed
-                    ? c.chipSelectedBackgroundPressed
+          final bg = custom != null
+              ? (off
+                    ? resolveVariantColor(custom.disabled.background, theme)
+                    : selected
+                    ? (pressed
+                          ? resolveVariantColor(
+                              custom.selected.backgroundPressed,
+                              theme,
+                            )
+                          : hovered
+                          ? resolveVariantColor(
+                              custom.selected.backgroundHover,
+                              theme,
+                            )
+                          : resolveVariantColor(
+                              custom.selected.background,
+                              theme,
+                            ))
+                    : (pressed
+                          ? resolveVariantColor(
+                              custom.pressed.background,
+                              theme,
+                            )
+                          : hovered
+                          ? resolveVariantColor(custom.hover.background, theme)
+                          : resolveVariantColor(custom.background, theme)))
+              : (off
+                    ? c.chipDisabledBackground
+                    : selected
+                    ? (pressed
+                          ? c.chipSelectedBackgroundPressed
+                          : hovered
+                          ? c.chipSelectedBackgroundHover
+                          : c.chipSelectedBackground)
+                    : (pressed
+                          ? c.chipBackgroundPressed
+                          : hovered
+                          ? c.chipBackgroundHover
+                          : c.chipBackground));
+          final borderColor = custom != null
+              ? (off
+                    ? resolveVariantColor(custom.disabled.borderColor, theme)
+                    : selected
+                    ? (resolveVariantColor(
+                            custom.selected.borderColor,
+                            theme,
+                          ) ??
+                          c.chipSelectedBorder)
+                    : pressed
+                    ? resolveVariantColor(custom.pressed.borderColor, theme)
                     : hovered
-                    ? c.chipSelectedBackgroundHover
-                    : c.chipSelectedBackground)
-              : (pressed
-                    ? c.chipBackgroundPressed
-                    : hovered
-                    ? c.chipBackgroundHover
-                    : c.chipBackground);
+                    ? resolveVariantColor(custom.hover.borderColor, theme)
+                    : resolveVariantColor(custom.borderColor, theme))
+              : (selected && !off ? c.chipSelectedBorder : null);
           return w.Container(
             constraints: w.BoxConstraints(minHeight: theme.sizes.chip),
             padding: w.EdgeInsets.symmetric(horizontal: theme.space.s3),
             decoration: w.BoxDecoration(
               color: bg,
               borderRadius: corner,
-              border: selected && !off
-                  ? w.Border.all(
-                      color: c.chipSelectedBorder,
-                      width: theme.border.widthThin,
-                    )
+              border: borderColor != null
+                  ? w.Border.all(color: borderColor, width: borderWidth)
                   : null,
             ),
             child: w.Row(

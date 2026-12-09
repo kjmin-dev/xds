@@ -4,16 +4,34 @@ import {
   readCssMs,
   readCssPx,
   type TooltipBaseProps,
+  tooltipClass,
   tooltipEndSide,
+  tooltipStyle,
+  tooltipVariantAttributes,
+  type TooltipVariantStyle,
 } from "@acme/ui-core";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/solid";
 import * as tooltip from "@zag-js/tooltip";
 import { createMemo, createUniqueId, type Element, Show } from "solid-js";
+import { useDefaults } from "./Defaults.tsx";
 import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
 import { type RootProps, rootAttributes } from "./root.ts";
 import { provideTrigger, TriggerContext, type TriggerProps } from "./trigger.ts";
 import { withStyle } from "./zag-style.ts";
+
+export {
+  type CustomTooltipVariant,
+  defineTooltipVariant,
+  isCustomTooltipVariant,
+  type TooltipAppearanceSpec,
+  type TooltipBorderWidthRef,
+  type TooltipColorRef,
+  type TooltipRadiusRef,
+  type TooltipShadowRef,
+  type TooltipVariant,
+  type TooltipVariantStyle,
+} from "@acme/ui-core";
 
 export type TooltipProps = TooltipBaseProps &
   RootProps & {
@@ -32,9 +50,26 @@ export type TooltipProps = TooltipBaseProps &
  * Its `class` and `style` are the tooltip's, not the control's, and it is in the page only
  * while it shows.
  */
+function mergeStyle(
+  variant: TooltipVariantStyle | undefined,
+  appStyle: RootProps["style"],
+): RootProps["style"] {
+  const vars = tooltipStyle(variant);
+  if (!vars) return appStyle;
+  if (typeof appStyle === "string") {
+    const own = Object.entries(vars)
+      .map(([k, v]) => `${k}:${v}`)
+      .join(";");
+    return `${own};${appStyle}`;
+  }
+  return { ...(vars as Exclude<RootProps["style"], string | undefined>), ...appStyle };
+}
+
 export function Tooltip(props: TooltipProps) {
+  const defaults = useDefaults("Tooltip");
   return (
     <Overlay
+      variant={props.variant ?? defaults().variant}
       label={props.label}
       shortcut={props.shortcut}
       placement={() => props.placement ?? "top"}
@@ -54,7 +89,7 @@ export function Tooltip(props: TooltipProps) {
  */
 export function TooltipBeside(props: { label: string; children: Element }) {
   return (
-    <Overlay label={props.label} placement={tooltipEndSide}>
+    <Overlay variant="standard" label={props.label} placement={tooltipEndSide}>
       {props.children}
     </Overlay>
   );
@@ -63,6 +98,7 @@ export function TooltipBeside(props: { label: string; children: Element }) {
 /** The root element is the tooltip itself, which is in the page only while it shows. */
 function Overlay(
   props: RootProps & {
+    variant?: TooltipVariantStyle | undefined;
     label: string;
     shortcut?: string | undefined;
     placement: () => tooltip.Placement;
@@ -93,7 +129,7 @@ function Overlay(
   const trigger = provideTrigger(() => api().getTriggerProps() as TriggerProps, mergeProps);
   const contentProps = withStyle(
     () => api().getContentProps(),
-    () => props.style,
+    () => mergeStyle(props.variant, props.style),
     rootAttributes(props),
   );
   let content: HTMLDivElement | undefined;
@@ -110,10 +146,11 @@ function Overlay(
             <div {...api().getPositionerProps()} class="acme-tooltip__positioner">
               {/* Shown until its exit animation ends; Zag would hide it as it closes. */}
               <div
+                {...tooltipVariantAttributes(props.variant)}
                 {...contentProps}
                 ref={(element) => (content = element)}
                 hidden={false}
-                class={classes("acme-tooltip", props.class)}
+                class={classes(tooltipClass(props.variant), props.class)}
               >
                 {props.label}
                 <Show when={props.shortcut}>

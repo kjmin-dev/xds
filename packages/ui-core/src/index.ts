@@ -102,7 +102,27 @@ export {
   isCustomButtonVariant,
   isHeld,
 } from "./button.ts";
-export { CARD_PARTS, type CardBaseProps, cardClass, cardMediaClass } from "./card.ts";
+export {
+  CARD_PARTS,
+  type CardAppearanceSpec,
+  type CardBaseProps,
+  type CardBorderWidthRef,
+  type CardColorRef,
+  type CardRadiusRef,
+  type CardShadowRef,
+  type CardStateSpec,
+  type CardVariant,
+  type CardVariantAttributes,
+  type CardVariantStyle,
+  cardClass,
+  cardMediaClass,
+  cardStyle,
+  cardStyleString,
+  cardVariantAttributes,
+  type CustomCardVariant,
+  defineCardVariant,
+  isCustomCardVariant,
+} from "./card.ts";
 export {
   type CarouselItem,
   type CarouselBaseProps,
@@ -127,7 +147,27 @@ export {
   checkboxMarkClass,
 } from "./checkbox.ts";
 export { type ChipBarBaseProps, chipBarClass } from "./chip-bar.ts";
-export { type ChipBaseProps, chipClass, chipIcon } from "./chip.ts";
+export {
+  type ChipAppearanceSpec,
+  type ChipBaseProps,
+  type ChipBorderWidthRef,
+  type ChipColorRef,
+  type ChipDisabledStateSpec,
+  type ChipRadiusRef,
+  type ChipSelectedStateSpec,
+  type ChipStateSpec,
+  type ChipVariant,
+  type ChipVariantAttributes,
+  type ChipVariantStyle,
+  chipClass,
+  chipIcon,
+  chipStyle,
+  chipStyleString,
+  chipVariantAttributes,
+  type CustomChipVariant,
+  defineChipVariant,
+  isCustomChipVariant,
+} from "./chip.ts";
 export {
   type ColorPickerBaseProps,
   type ColorPickerEmit,
@@ -484,7 +524,25 @@ export {
   toggleGroupTabStop,
   toggleGroupValues,
 } from "./toggle-group.ts";
-export { type TooltipBaseProps, tooltipEndSide } from "./tooltip.ts";
+export {
+  type CustomTooltipVariant,
+  defineTooltipVariant,
+  isCustomTooltipVariant,
+  type TooltipAppearanceSpec,
+  type TooltipBaseProps,
+  type TooltipBorderWidthRef,
+  type TooltipColorRef,
+  type TooltipRadiusRef,
+  type TooltipShadowRef,
+  type TooltipVariant,
+  type TooltipVariantAttributes,
+  type TooltipVariantStyle,
+  tooltipClass,
+  tooltipEndSide,
+  tooltipStyle,
+  tooltipStyleString,
+  tooltipVariantAttributes,
+} from "./tooltip.ts";
 export {
   enterTreeBranch,
   treeCollection,

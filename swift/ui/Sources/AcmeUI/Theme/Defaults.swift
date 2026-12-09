@@ -148,6 +148,84 @@ public struct ButtonDefaults: Sendable, Equatable {
     }
 }
 
+/// The defaults of an `AcmeCard`.
+public struct CardDefaults: Sendable, Equatable {
+    public var variant: CardVariant?
+    internal var customVariant: CustomCardVariant?
+
+    public func resolvedVariant() -> CardVariantStyle? {
+        if let customVariant { return .custom(customVariant) }
+        return variant.map(CardVariantStyle.builtIn)
+    }
+
+    public init(variant: CardVariant? = nil) {
+        self.variant = variant
+        self.customVariant = nil
+    }
+
+    public init(variant: CustomCardVariant) {
+        self.variant = nil
+        self.customVariant = variant
+    }
+
+    public init(variant: CardVariantStyle) {
+        switch variant {
+        case .builtIn(let builtIn):
+            self.variant = builtIn
+            self.customVariant = nil
+        case .custom(let custom):
+            self.variant = nil
+            self.customVariant = custom
+        }
+    }
+
+    internal func merging(_ inner: CardDefaults) -> CardDefaults {
+        if let custom = inner.customVariant { return CardDefaults(variant: custom) }
+        if let builtIn = inner.variant { return CardDefaults(variant: builtIn) }
+        if let outerCustom = customVariant { return CardDefaults(variant: outerCustom) }
+        return CardDefaults(variant: variant)
+    }
+}
+
+/// The defaults of an `AcmeChip`.
+public struct ChipDefaults: Sendable, Equatable {
+    public var variant: ChipVariant?
+    internal var customVariant: CustomChipVariant?
+
+    public func resolvedVariant() -> ChipVariantStyle? {
+        if let customVariant { return .custom(customVariant) }
+        return variant.map(ChipVariantStyle.builtIn)
+    }
+
+    public init(variant: ChipVariant? = nil) {
+        self.variant = variant
+        self.customVariant = nil
+    }
+
+    public init(variant: CustomChipVariant) {
+        self.variant = nil
+        self.customVariant = variant
+    }
+
+    public init(variant: ChipVariantStyle) {
+        switch variant {
+        case .builtIn(let builtIn):
+            self.variant = builtIn
+            self.customVariant = nil
+        case .custom(let custom):
+            self.variant = nil
+            self.customVariant = custom
+        }
+    }
+
+    internal func merging(_ inner: ChipDefaults) -> ChipDefaults {
+        if let custom = inner.customVariant { return ChipDefaults(variant: custom) }
+        if let builtIn = inner.variant { return ChipDefaults(variant: builtIn) }
+        if let outerCustom = customVariant { return ChipDefaults(variant: outerCustom) }
+        return ChipDefaults(variant: variant)
+    }
+}
+
 /// The defaults of an `AcmeIcon`.
 public struct IconDefaults: Sendable, Equatable {
     public var size: IconSize?
@@ -328,6 +406,8 @@ public struct ComponentDefaults: Sendable, Equatable {
     public var badge: BadgeDefaults
     public var banner: BannerDefaults
     public var button: ButtonDefaults
+    public var card: CardDefaults
+    public var chip: ChipDefaults
     public var icon: IconDefaults
     public var iconButton: IconButtonDefaults
     public var mediaCard: MediaCardDefaults
@@ -348,6 +428,8 @@ public struct ComponentDefaults: Sendable, Equatable {
         badge: BadgeDefaults = BadgeDefaults(),
         banner: BannerDefaults = BannerDefaults(),
         button: ButtonDefaults = ButtonDefaults(),
+        card: CardDefaults = CardDefaults(),
+        chip: ChipDefaults = ChipDefaults(),
         icon: IconDefaults = IconDefaults(),
         iconButton: IconButtonDefaults = IconButtonDefaults(),
         mediaCard: MediaCardDefaults = MediaCardDefaults(),
@@ -366,6 +448,8 @@ public struct ComponentDefaults: Sendable, Equatable {
         self.badge = badge
         self.banner = banner
         self.button = button
+        self.card = card
+        self.chip = chip
         self.icon = icon
         self.iconButton = iconButton
         self.mediaCard = mediaCard
@@ -387,6 +471,8 @@ public struct ComponentDefaults: Sendable, Equatable {
             badge: badge.merging(inner.badge),
             banner: banner.merging(inner.banner),
             button: button.merging(inner.button),
+            card: card.merging(inner.card),
+            chip: chip.merging(inner.chip),
             icon: IconDefaults(size: inner.icon.size ?? icon.size),
             iconButton: iconButton.merging(inner.iconButton),
             mediaCard: MediaCardDefaults(layout: inner.mediaCard.layout ?? mediaCard.layout),

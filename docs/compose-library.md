@@ -120,7 +120,7 @@ Labels(locale = "ko-KR", value = ComponentLabels(dismiss = "숨기기")) {
 }
 ```
 
-Built-in presets for `ar` (`Rtl`), `de`, `en`, `es`, `fr`, `ja`, `ko`, and `zh-Hans` are generated from `design/locales.json` via `LabelLocale`, `LocaleDirection`, and `ComponentLabels.forLocale(...)`. Passing `applyDirection = true` to `Labels(locale = ...)` also provides `LocalLayoutDirection` for the subtree. Project-defined visual variants exported by `xds export-variants --format compose` also include `CustomTextVariant` for `Text` and `TextDefaults`.
+Built-in presets for `ar` (`Rtl`), `de`, `en`, `es`, `fr`, `ja`, `ko`, and `zh-Hans` are generated from `design/locales.json` via `LabelLocale`, `LocaleDirection`, and `ComponentLabels.forLocale(...)`. Passing `applyDirection = true` to `Labels(locale = ...)` also provides `LocalLayoutDirection` for the subtree. Project-defined visual variants exported by `xds export-variants --format compose` also include `CustomTextVariant`, `CustomCardVariant`, and `CustomChipVariant` for `Text`, `Card`, `Chip`, and their `Defaults`.
 
 ```kotlin
 Labels(ComponentLabels(close = "닫기", back = "뒤로", dismiss = "닫기")) {

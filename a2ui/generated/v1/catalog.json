@@ -319,6 +319,12 @@
           "$ref": "common_types.json#/$defs/ChildList",
           "description": "What the card holds, under its header."
         },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "standard"
+          ]
+        },
         "flush": {
           "$ref": "common_types.json#/$defs/DynamicBoolean"
         },
@@ -486,6 +492,12 @@
         "onPress": {
           "$ref": "common_types.json#/$defs/Action",
           "description": "Sent when the chip is pressed, after a bound `selected` has changed."
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "standard"
+          ]
         },
         "selected": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",

@@ -1,16 +1,102 @@
 import 'package:flutter/widgets.dart' as w;
 
 import 'badges.dart';
+import 'button.dart'
+    show
+        ButtonBorderWidthRef,
+        ButtonColorRef,
+        ButtonRadiusRef,
+        ButtonShadowRef,
+        resolveVariantBorderWidth,
+        resolveVariantColor;
 import 'defaults.dart';
 import 'icon.dart';
 import 'pressable.dart';
 import 'text.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';
+import 'tokens/types.dart' show ShadowToken;
+
+/// Either a built-in [CardVariant] or a project-defined [CustomCardVariant] exported by
+/// `xds export-variants --format flutter`.
+sealed class CardVariantStyle {
+  const CardVariantStyle();
+}
+
+/// Built-in visual surface variants of [Card].
+enum CardVariant implements CardVariantStyle { standard }
+
+@w.immutable
+final class CardStateSpec {
+  const CardStateSpec({
+    required this.background,
+    this.borderColor = const ButtonColorRef.none(),
+    this.shadow = ButtonShadowRef.none,
+  });
+  final ButtonColorRef background;
+  final ButtonColorRef borderColor;
+  final ButtonShadowRef shadow;
+}
+
+@w.immutable
+final class CardAppearanceSpec {
+  const CardAppearanceSpec({
+    required this.background,
+    this.borderColor = const ButtonColorRef.none(),
+    this.borderWidth = ButtonBorderWidthRef.none,
+    this.shadow = ButtonShadowRef.none,
+    this.radius = ButtonRadiusRef.inherit,
+    required this.hover,
+    required this.pressed,
+    required this.selected,
+  });
+  final ButtonColorRef background;
+  final ButtonColorRef borderColor;
+  final ButtonBorderWidthRef borderWidth;
+  final ButtonShadowRef shadow;
+  final ButtonRadiusRef radius;
+  final CardStateSpec hover;
+  final CardStateSpec pressed;
+  final CardStateSpec selected;
+}
+
+/// A validated, project-defined visual variant for [Card].
+@w.immutable
+final class CustomCardVariant extends CardVariantStyle {
+  const CustomCardVariant({
+    required this.name,
+    required this.base,
+    this.description,
+    required this.appearance,
+  });
+  final String name;
+  final CardVariant base;
+  final String? description;
+  final CardAppearanceSpec appearance;
+}
+
+ShadowToken? _resolveCardShadow(ButtonShadowRef ref, AcmeThemeData theme) =>
+    switch (ref) {
+      ButtonShadowRef.none => null,
+      ButtonShadowRef.subtle => theme.shadow.subtle,
+      ButtonShadowRef.raised => theme.shadow.raised,
+      ButtonShadowRef.overlay => theme.shadow.overlay,
+    };
+
+double _resolveCardRadius(ButtonRadiusRef ref, AcmeThemeData theme) =>
+    switch (ref) {
+      ButtonRadiusRef.inherit => theme.radius.lg,
+      ButtonRadiusRef.sm => theme.radius.sm,
+      ButtonRadiusRef.md => theme.radius.md,
+      ButtonRadiusRef.lg => theme.radius.lg,
+      ButtonRadiusRef.xl => theme.radius.xl,
+      ButtonRadiusRef.full => theme.radius.full,
+    };
 
 class Card extends w.StatelessWidget {
   const Card({
     super.key,
+    this.variant,
     this.title,
     this.description,
     this.actions,
@@ -20,6 +106,7 @@ class Card extends w.StatelessWidget {
     this.flush = false,
     this.selected = false,
   }) : assert(onPressed == null || actions == null);
+  final CardVariantStyle? variant;
   final String? title, description;
   final w.Widget? actions, media, child;
   final w.VoidCallback? onPressed;
@@ -27,72 +114,118 @@ class Card extends w.StatelessWidget {
   @override
   w.Widget build(w.BuildContext context) {
     final theme = AcmeTheme.of(context), c = theme.colors;
-    final corner = w.BorderRadius.circular(theme.radius.lg);
-    w.Widget buildCard(bool pressed, bool hovered) => w.Container(
-      decoration: w.BoxDecoration(
-        color: pressed
-            ? c.cardBackgroundPressed
-            : hovered
-            ? c.cardBackgroundHover
-            : c.backgroundSurface,
-        borderRadius: corner,
-        boxShadow: [theme.shadow.subtle.toBoxShadow()],
-      ),
-      foregroundDecoration: w.BoxDecoration(
-        border: w.Border.all(
-          color: selected ? c.cardBorderSelected : c.borderDefault,
-          width: selected ? theme.border.widthThick : theme.border.widthThin,
+    final effectiveVariant =
+        variant ?? Defaults.of(context).card.variant ?? CardVariant.standard;
+    final custom = effectiveVariant is CustomCardVariant
+        ? effectiveVariant.appearance
+        : null;
+    final radiusValue = custom != null
+        ? _resolveCardRadius(custom.radius, theme)
+        : theme.radius.lg;
+    final corner = w.BorderRadius.circular(radiusValue);
+    w.Widget buildCard(bool pressed, bool hovered) {
+      final fill = custom != null
+          ? (pressed
+                ? resolveVariantColor(custom.pressed.background, theme)
+                : hovered
+                ? resolveVariantColor(custom.hover.background, theme)
+                : selected
+                ? resolveVariantColor(custom.selected.background, theme)
+                : resolveVariantColor(custom.background, theme))
+          : (pressed
+                ? c.cardBackgroundPressed
+                : hovered
+                ? c.cardBackgroundHover
+                : c.backgroundSurface);
+      final shadowToken = custom != null
+          ? _resolveCardShadow(
+              pressed
+                  ? custom.pressed.shadow
+                  : hovered
+                  ? custom.hover.shadow
+                  : selected
+                  ? custom.selected.shadow
+                  : custom.shadow,
+              theme,
+            )
+          : theme.shadow.subtle;
+      final borderColor = custom != null
+          ? (selected
+                ? (resolveVariantColor(custom.selected.borderColor, theme) ??
+                      c.cardBorderSelected)
+                : pressed
+                ? resolveVariantColor(custom.pressed.borderColor, theme)
+                : hovered
+                ? resolveVariantColor(custom.hover.borderColor, theme)
+                : resolveVariantColor(custom.borderColor, theme))
+          : (selected ? c.cardBorderSelected : c.borderDefault);
+      final borderWidth = selected
+          ? theme.border.widthThick
+          : custom != null
+          ? resolveVariantBorderWidth(custom.borderWidth, theme)
+          : theme.border.widthThin;
+      return w.Container(
+        decoration: w.BoxDecoration(
+          color: fill,
+          borderRadius: corner,
+          boxShadow: shadowToken != null ? [shadowToken.toBoxShadow()] : null,
         ),
-        borderRadius: corner,
-      ),
-      clipBehavior: w.Clip.antiAlias,
-      child: w.Column(
-        crossAxisAlignment: w.CrossAxisAlignment.stretch,
-        mainAxisSize: w.MainAxisSize.min,
-        children: [
-          ?media,
-          w.Padding(
-            padding: w.EdgeInsets.all(flush ? 0 : theme.space.s4),
-            child: w.Column(
-              crossAxisAlignment: w.CrossAxisAlignment.stretch,
-              spacing: flush ? 0 : theme.space.s4,
-              children: [
-                if (title != null || description != null || actions != null)
-                  w.Row(
-                    crossAxisAlignment: w.CrossAxisAlignment.start,
-                    spacing: theme.space.s3,
-                    children: [
-                      w.Expanded(
-                        child: w.Column(
-                          crossAxisAlignment: w.CrossAxisAlignment.start,
-                          spacing: theme.space.s0_5,
-                          children: [
-                            if (title case final title?)
-                              Text(
-                                title,
-                                variant: TextVariant.heading,
-                                tone: TextTone.inherit,
-                                heading: true,
-                              ),
-                            if (description case final desc?)
-                              Text(
-                                desc,
-                                variant: TextVariant.detail,
-                                tone: TextTone.secondary,
-                              ),
-                          ],
+        foregroundDecoration: borderColor != null && borderWidth > 0
+            ? w.BoxDecoration(
+                border: w.Border.all(color: borderColor, width: borderWidth),
+                borderRadius: corner,
+              )
+            : null,
+        clipBehavior: w.Clip.antiAlias,
+        child: w.Column(
+          crossAxisAlignment: w.CrossAxisAlignment.stretch,
+          mainAxisSize: w.MainAxisSize.min,
+          children: [
+            ?media,
+            w.Padding(
+              padding: w.EdgeInsets.all(flush ? 0 : theme.space.s4),
+              child: w.Column(
+                crossAxisAlignment: w.CrossAxisAlignment.stretch,
+                spacing: flush ? 0 : theme.space.s4,
+                children: [
+                  if (title != null || description != null || actions != null)
+                    w.Row(
+                      crossAxisAlignment: w.CrossAxisAlignment.start,
+                      spacing: theme.space.s3,
+                      children: [
+                        w.Expanded(
+                          child: w.Column(
+                            crossAxisAlignment: w.CrossAxisAlignment.start,
+                            spacing: theme.space.s0_5,
+                            children: [
+                              if (title case final title?)
+                                Text(
+                                  title,
+                                  variant: TextVariant.heading,
+                                  tone: TextTone.inherit,
+                                  heading: true,
+                                ),
+                              if (description case final desc?)
+                                Text(
+                                  desc,
+                                  variant: TextVariant.detail,
+                                  tone: TextTone.secondary,
+                                ),
+                            ],
+                          ),
                         ),
-                      ),
-                      ?actions,
-                    ],
-                  ),
-                ?child,
-              ],
+                        ?actions,
+                      ],
+                    ),
+                  ?child,
+                ],
+              ),
             ),
-          ),
-        ],
-      ),
-    );
+          ],
+        ),
+      );
+    }
+
     return onPressed == null
         ? buildCard(false, false)
         : w.Semantics(

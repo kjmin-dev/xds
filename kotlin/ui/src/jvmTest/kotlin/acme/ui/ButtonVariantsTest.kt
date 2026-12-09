@@ -166,4 +166,71 @@ class ButtonVariantsTest {
         val defaults = ComponentDefaults(text = TextDefaults(style = eyebrow))
         assertEquals(eyebrow, defaults.text.customVariant)
     }
+
+    @Test
+    fun customCardAndChipVariantsResolveAndMergeDefaults() {
+        val featured = CustomCardVariant(
+            name = "featured",
+            base = CardVariant.Standard,
+            appearance = CardAppearanceSpec(
+                background = ButtonColorRef.Custom("surface-card.bg", Color(0xFFF8FAFC), Color(0xFF1E1B2E), Color(0xFFF8FAFC), Color(0xFF1E1B2E)),
+                borderColor = ButtonColorRef.Token(ColorToken.BorderDefault),
+                borderWidth = ButtonBorderWidthRef.Thin,
+                shadow = ButtonShadowRef.Raised,
+                radius = ButtonRadiusRef.Xl,
+                hover = CardStateSpec(background = ButtonColorRef.Token(ColorToken.CardBackgroundHover)),
+                pressed = CardStateSpec(background = ButtonColorRef.Token(ColorToken.CardBackgroundPressed)),
+                selected = CardStateSpec(
+                    background = ButtonColorRef.Token(ColorToken.BackgroundSurface),
+                    borderColor = ButtonColorRef.Token(ColorToken.CardBorderSelected),
+                    shadow = ButtonShadowRef.Raised,
+                ),
+            ),
+        )
+        val accentChip = CustomChipVariant(
+            name = "filter-accent",
+            base = ChipVariant.Standard,
+            appearance = ChipAppearanceSpec(
+                background = ButtonColorRef.Custom("surface-chip.bg", Color(0xFFEEF2FF), Color(0xFF1E1B4B), Color(0xFFEEF2FF), Color(0xFF1E1B4B)),
+                foreground = ButtonColorRef.Custom("surface-chip.text", Color(0xFF312E81), Color(0xFFE0E7FF), Color(0xFF312E81), Color(0xFFE0E7FF)),
+                radius = ButtonRadiusRef.Md,
+                hover = ChipStateSpec(
+                    background = ButtonColorRef.Token(ColorToken.ChipBackgroundHover),
+                    foreground = ButtonColorRef.Token(ColorToken.ChipText),
+                ),
+                pressed = ChipStateSpec(
+                    background = ButtonColorRef.Token(ColorToken.ChipBackgroundPressed),
+                    foreground = ButtonColorRef.Token(ColorToken.ChipText),
+                ),
+                selected = ChipSelectedStateSpec(
+                    background = ButtonColorRef.Token(ColorToken.ChipSelectedBackground),
+                    backgroundHover = ButtonColorRef.Token(ColorToken.ChipSelectedBackgroundHover),
+                    backgroundPressed = ButtonColorRef.Token(ColorToken.ChipSelectedBackgroundPressed),
+                    foreground = ButtonColorRef.Token(ColorToken.ChipSelectedText),
+                    borderColor = ButtonColorRef.Token(ColorToken.ChipSelectedBorder),
+                ),
+                disabled = ChipDisabledStateSpec(
+                    background = ButtonColorRef.Token(ColorToken.ChipDisabledBackground),
+                    foreground = ButtonColorRef.Token(ColorToken.ChipDisabledText),
+                ),
+            ),
+        )
+
+        val cardDark = resolveCardAppearance(featured, DefaultTheme, DefaultTheme.dark, Mode.Dark, Contrast.Standard)
+        assertEquals(Color(0xFF1E1B2E), cardDark.background)
+        assertEquals(DefaultTheme.radius.xl, cardDark.radius)
+        assertEquals(DefaultTheme.shadow.raised, cardDark.shadow)
+
+        val chipLight = resolveChipAppearance(accentChip, DefaultTheme, DefaultTheme.light, Mode.Light, Contrast.Standard)
+        assertEquals(Color(0xFFEEF2FF), chipLight.background)
+        assertEquals(Color(0xFF312E81), chipLight.foreground)
+        assertEquals(DefaultTheme.radius.md, chipLight.radius)
+
+        val defaults = ComponentDefaults(
+            card = CardDefaults(variant = featured),
+            chip = ChipDefaults(variant = accentChip),
+        )
+        assertEquals(featured, defaults.card.variant)
+        assertEquals(accentChip, defaults.chip.variant)
+    }
 }

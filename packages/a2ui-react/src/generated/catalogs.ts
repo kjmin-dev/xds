@@ -338,6 +338,12 @@ export const CORE_CATALOG: CatalogDocument = {
           "$ref": "common_types.json#/$defs/ChildList",
           "description": "What the card holds, under its header."
         },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "standard"
+          ]
+        },
         "flush": {
           "$ref": "common_types.json#/$defs/DynamicBoolean"
         },
@@ -505,6 +511,12 @@ export const CORE_CATALOG: CatalogDocument = {
         "onPress": {
           "$ref": "common_types.json#/$defs/Action",
           "description": "Sent when the chip is pressed, after a bound `selected` has changed."
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "standard"
+          ]
         },
         "selected": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
@@ -2828,6 +2840,12 @@ export const POINTER_CATALOG: CatalogDocument = {
         "children": {
           "$ref": "common_types.json#/$defs/Child",
           "description": "The component the tooltip describes, such as an IconButton."
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "standard"
+          ]
         }
       },
       "required": [
@@ -3200,6 +3218,7 @@ export type ResolvedProps = {
     media?: string;
     onPress?: () => Promise<void>;
     children?: ChildList;
+    variant?: "standard";
     flush?: boolean;
     selected?: boolean;
   };
@@ -3243,6 +3262,7 @@ export type ResolvedProps = {
     label?: string;
     iconStart?: CatalogIcon;
     onPress?: () => Promise<void>;
+    variant?: "standard";
     selected?: boolean;
     disabled?: boolean;
     setSelected: (value: boolean) => void;
@@ -3692,6 +3712,7 @@ export type ResolvedProps = {
     shortcut?: string;
     placement?: "top" | "bottom";
     children?: string;
+    variant?: "standard";
   };
   TreeView: {
     label?: string;

@@ -24,6 +24,7 @@ import {
   type ButtonVariantStyle,
   type TextVariantStyle,
   Card,
+  type CardVariantStyle,
   Checkbox,
   CheckboxGroup,
   NumberField,
@@ -32,6 +33,7 @@ import {
   Drawer,
   Combobox,
   Chip,
+  type ChipVariantStyle,
   ChipBar,
   CountBadge,
   DatePicker,
@@ -72,6 +74,7 @@ import {
   TimePicker,
   ToggleGroup,
   Tooltip,
+  type TooltipVariantStyle,
 } from "@acme/ui";
 import { Fragment, type ReactNode } from "react";
 import type {
@@ -199,6 +202,10 @@ export function createCoreViews(
     name as BannerToneStyle | undefined,
   resolveTextVariant: (name: string | undefined) => TextVariantStyle | undefined = (name) =>
     name as TextVariantStyle | undefined,
+  resolveCardVariant: (name: string | undefined) => CardVariantStyle | undefined = (name) =>
+    name as CardVariantStyle | undefined,
+  resolveChipVariant: (name: string | undefined) => ChipVariantStyle | undefined = (name) =>
+    name as ChipVariantStyle | undefined,
 ): Views<CoreComponent> {
   return {
     ...CORE_VIEWS,
@@ -237,6 +244,30 @@ export function createCoreViews(
       >
         {props.label}
       </Button>
+    ),
+    Card: ({ props, buildChild }) => (
+      <Card
+        title={props.title}
+        description={props.description}
+        actions={children(buildChild, props.actions)}
+        media={child(buildChild, props.media)}
+        onPress={send(props.onPress)}
+        flush={props.flush}
+        selected={props.selected}
+        variant={resolveCardVariant(props.variant)}
+      >
+        {children(buildChild, props.children)}
+      </Card>
+    ),
+    Chip: ({ props }) => (
+      <Chip
+        label={props.label ?? ""}
+        iconStart={glyph(props.iconStart)}
+        selected={props.selected}
+        disabled={props.disabled}
+        variant={resolveChipVariant(props.variant)}
+        onPress={toggle(props)}
+      />
     ),
     IconButton: ({ props }) =>
       props.icon === undefined ? null : (
@@ -394,6 +425,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
       onPress={send(props.onPress)}
       flush={props.flush}
       selected={props.selected}
+      variant={props.variant}
     >
       {children(buildChild, props.children)}
     </Card>
@@ -543,6 +575,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
       iconStart={glyph(props.iconStart)}
       selected={props.selected}
       disabled={props.disabled}
+      variant={props.variant}
       onPress={toggle(props)}
     />
   ),
@@ -858,54 +891,66 @@ export const CORE_VIEWS: Views<CoreComponent> = {
   ),
 };
 
-export const POINTER_VIEWS: Views<PointerComponent> = {
-  Drawer: ({ props, buildChild }) => (
-    <Drawer
-      title={props.title ?? ""}
-      open={props.open ?? false}
-      side={props.side}
-      description={props.description}
-      dismissible={props.dismissible}
-      closeLabel={props.closeLabel}
-      actions={children(buildChild, props.actions)}
-      onClose={() => {
-        props.setOpen(false);
-        void props.onClose?.();
-      }}
-    >
-      {children(buildChild, props.children)}
-    </Drawer>
-  ),
-  TreeView: ({ props }) => (
-    <TreeView
-      label={props.label ?? ""}
-      nodes={mapTreeNodes(props.nodes ?? [])}
-      expanded={props.expanded}
-      selected={props.selected}
-      multiple={props.multiple}
-      onExpandedChange={props.setExpanded}
-      onSelectedChange={props.setSelected}
-    />
-  ),
-  Kbd: ({ props }) => <Kbd label={props.label ?? ""} />,
-  HoverCard: ({ props, buildChild }) => (
-    <HoverCard
-      trigger={child(buildChild, props.trigger)}
-      placement={props.placement}
-      openDelay={props.openDelay}
-      closeDelay={props.closeDelay}
-      open={props.open ?? false}
-      onOpenChange={props.setOpen}
-    >
-      {children(buildChild, props.children)}
-    </HoverCard>
-  ),
-  Tooltip: ({ props, buildChild }) => (
-    <Tooltip label={props.label ?? ""} shortcut={props.shortcut} placement={props.placement}>
-      {child(buildChild, props.children)}
-    </Tooltip>
-  ),
-};
+export function createPointerViews(
+  resolveTooltipVariant: (name: string | undefined) => TooltipVariantStyle | undefined = (name) =>
+    name as TooltipVariantStyle | undefined,
+): Views<PointerComponent> {
+  return {
+    Drawer: ({ props, buildChild }) => (
+      <Drawer
+        title={props.title ?? ""}
+        open={props.open ?? false}
+        side={props.side}
+        description={props.description}
+        dismissible={props.dismissible}
+        closeLabel={props.closeLabel}
+        actions={children(buildChild, props.actions)}
+        onClose={() => {
+          props.setOpen(false);
+          void props.onClose?.();
+        }}
+      >
+        {children(buildChild, props.children)}
+      </Drawer>
+    ),
+    TreeView: ({ props }) => (
+      <TreeView
+        label={props.label ?? ""}
+        nodes={mapTreeNodes(props.nodes ?? [])}
+        expanded={props.expanded}
+        selected={props.selected}
+        multiple={props.multiple}
+        onExpandedChange={props.setExpanded}
+        onSelectedChange={props.setSelected}
+      />
+    ),
+    Kbd: ({ props }) => <Kbd label={props.label ?? ""} />,
+    HoverCard: ({ props, buildChild }) => (
+      <HoverCard
+        trigger={child(buildChild, props.trigger)}
+        placement={props.placement}
+        openDelay={props.openDelay}
+        closeDelay={props.closeDelay}
+        open={props.open ?? false}
+        onOpenChange={props.setOpen}
+      >
+        {children(buildChild, props.children)}
+      </HoverCard>
+    ),
+    Tooltip: ({ props, buildChild }) => (
+      <Tooltip
+        label={props.label ?? ""}
+        shortcut={props.shortcut}
+        placement={props.placement}
+        variant={resolveTooltipVariant(props.variant)}
+      >
+        {child(buildChild, props.children)}
+      </Tooltip>
+    ),
+  };
+}
+
+export const POINTER_VIEWS: Views<PointerComponent> = createPointerViews();
 
 /**
  * The components of a catalog as A2UI's React renderer takes them: each view under the API the

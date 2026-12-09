@@ -87,11 +87,21 @@ function consumerProgram(renderer: string): string {
         let _banner_defaults = xds_ui::BannerDefaults::custom(&variants::ANNOUNCEMENT_BANNER);
         let _text = xds_ui::text("Eyebrow").variant(&variants::EYEBROW_TEXT);
         let _text_defaults = xds_ui::TextDefaults::custom(&variants::EYEBROW_TEXT);
+        let _card = xds_ui::card(cx).variant(&variants::FEATURED_CARD);
+        let _card_defaults = xds_ui::CardDefaults::custom(&variants::FEATURED_CARD);
+        let _chip = xds_ui::Chip::new("chip-accent", "Accent").variant(&variants::FILTER_ACCENT_CHIP);
+        let _chip_defaults = xds_ui::ChipDefaults::custom(&variants::FILTER_ACCENT_CHIP);
+        let _tooltip = xds_ui::tooltip("tip-surface", "Tip", xds_ui::button("tip-btn", "Open"))
+            .variant(&variants::SURFACE_TOOLTIP);
+        let _tooltip_defaults = xds_ui::TooltipDefaults::custom(&variants::SURFACE_TOOLTIP);
         let _more = &brand::BRAND_MORE_CONTRAST;
         assert_eq!(variants::BUTTON_VARIANTS.len(), 2);
         assert_eq!(variants::BADGE_TONES.len(), 1);
         assert_eq!(variants::BANNER_TONES.len(), 1);
         assert_eq!(variants::TEXT_VARIANTS.len(), 1);
+        assert_eq!(variants::CARD_VARIANTS.len(), 1);
+        assert_eq!(variants::CHIP_VARIANTS.len(), 1);
+        assert_eq!(variants::TOOLTIP_VARIANTS.len(), 1);
         assert_eq!(
             xds_ui::direction_for_locale(xds_ui::LabelLocale::Ar),
             xds_ui::Direction::Rtl

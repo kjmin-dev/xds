@@ -21,6 +21,8 @@ import type {
   BuiltInBadgeTone,
   BuiltInBannerTone,
   BuiltInButtonVariant,
+  BuiltInCardVariant,
+  BuiltInChipVariant,
   BuiltInTextVariant,
   ColorRef,
   RadiusRef,
@@ -30,7 +32,13 @@ import type {
   ResolvedButtonSelectedState,
   ResolvedButtonState,
   ResolvedButtonVariant,
+  ResolvedCardAppearance,
+  ResolvedCardState,
+  ResolvedChipAppearance,
+  ResolvedChipSelectedState,
+  ResolvedChipState,
   ResolvedTextAppearance,
+  ResolvedTooltipAppearance,
   ResolvedVariantManifest,
   ShadowRef,
   TextColorRef,
@@ -256,14 +264,107 @@ function tsTextAppearance(appearance: ResolvedTextAppearance, indent: string): s
   ].join("\n");
 }
 
+function tsCardState(state: ResolvedCardState, indent: string): string {
+  return [
+    "{",
+    `${indent}  background: ${tsColorRef(state.background)},`,
+    `${indent}  borderColor: ${tsColorRef(state.borderColor)},`,
+    `${indent}  shadow: ${JSON.stringify(state.shadow)},`,
+    `${indent}}`,
+  ].join("\n");
+}
+
+function tsCardAppearance(appearance: ResolvedCardAppearance, indent: string): string {
+  const inner = `${indent}  `;
+  const stateIndent = `${inner}  `;
+  return [
+    "{",
+    `${inner}background: ${tsColorRef(appearance.background)},`,
+    `${inner}borderColor: ${tsColorRef(appearance.borderColor)},`,
+    `${inner}borderWidth: ${JSON.stringify(appearance.borderWidth)},`,
+    `${inner}shadow: ${JSON.stringify(appearance.shadow)},`,
+    `${inner}radius: ${JSON.stringify(appearance.radius)},`,
+    `${inner}states: {`,
+    `${stateIndent}hover: ${tsCardState(appearance.states.hover, stateIndent)},`,
+    `${stateIndent}pressed: ${tsCardState(appearance.states.pressed, stateIndent)},`,
+    `${stateIndent}selected: ${tsCardState(appearance.states.selected, stateIndent)},`,
+    `${inner}},`,
+    `${indent}}`,
+  ].join("\n");
+}
+
+function tsChipState(state: ResolvedChipState, indent: string): string {
+  return [
+    "{",
+    `${indent}  background: ${tsColorRef(state.background)},`,
+    `${indent}  foreground: ${tsColorRef(state.foreground)},`,
+    `${indent}  borderColor: ${tsColorRef(state.borderColor)},`,
+    `${indent}}`,
+  ].join("\n");
+}
+
+function tsChipSelected(selected: ResolvedChipSelectedState, indent: string): string {
+  return [
+    "{",
+    `${indent}  background: ${tsColorRef(selected.background)},`,
+    `${indent}  backgroundHover: ${tsColorRef(selected.backgroundHover)},`,
+    `${indent}  backgroundPressed: ${tsColorRef(selected.backgroundPressed)},`,
+    `${indent}  foreground: ${tsColorRef(selected.foreground)},`,
+    `${indent}  borderColor: ${tsColorRef(selected.borderColor)},`,
+    `${indent}}`,
+  ].join("\n");
+}
+
+function tsChipAppearance(appearance: ResolvedChipAppearance, indent: string): string {
+  const inner = `${indent}  `;
+  const stateIndent = `${inner}  `;
+  return [
+    "{",
+    `${inner}background: ${tsColorRef(appearance.background)},`,
+    `${inner}foreground: ${tsColorRef(appearance.foreground)},`,
+    `${inner}borderColor: ${tsColorRef(appearance.borderColor)},`,
+    `${inner}borderWidth: ${JSON.stringify(appearance.borderWidth)},`,
+    `${inner}radius: ${JSON.stringify(appearance.radius)},`,
+    `${inner}states: {`,
+    `${stateIndent}hover: ${tsChipState(appearance.states.hover, stateIndent)},`,
+    `${stateIndent}pressed: ${tsChipState(appearance.states.pressed, stateIndent)},`,
+    `${stateIndent}selected: ${tsChipSelected(appearance.states.selected, stateIndent)},`,
+    `${stateIndent}disabled: {`,
+    `${stateIndent}  background: ${tsColorRef(appearance.states.disabled.background)},`,
+    `${stateIndent}  foreground: ${tsColorRef(appearance.states.disabled.foreground)},`,
+    `${stateIndent}  borderColor: ${tsColorRef(appearance.states.disabled.borderColor)},`,
+    `${stateIndent}},`,
+    `${inner}},`,
+    `${indent}}`,
+  ].join("\n");
+}
+
+function tsTooltipAppearance(appearance: ResolvedTooltipAppearance, indent: string): string {
+  const inner = `${indent}  `;
+  return [
+    "{",
+    `${inner}background: ${tsColorRef(appearance.background)},`,
+    `${inner}foreground: ${tsColorRef(appearance.foreground)},`,
+    `${inner}borderColor: ${tsColorRef(appearance.borderColor)},`,
+    `${inner}borderWidth: ${JSON.stringify(appearance.borderWidth)},`,
+    `${inner}shadow: ${JSON.stringify(appearance.shadow)},`,
+    `${inner}radius: ${JSON.stringify(appearance.radius)},`,
+    `${indent}}`,
+  ].join("\n");
+}
+
 function emitTsVariants(
   manifest: ResolvedVariantManifest,
-  options: { source: string; importFrom: string },
+  options: { source: string; importFrom: string; includeTooltip: boolean },
 ): string {
+  const tooltips = options.includeTooltip ? manifest.tooltipVariants : [];
   const typeImports: string[] = [];
   if (manifest.badgeTones.length > 0) typeImports.push("CustomBadgeTone");
   if (manifest.bannerTones.length > 0) typeImports.push("CustomBannerTone");
+  if (manifest.cardVariants.length > 0) typeImports.push("CustomCardVariant");
+  if (manifest.chipVariants.length > 0) typeImports.push("CustomChipVariant");
   if (manifest.textVariants.length > 0) typeImports.push("CustomTextVariant");
+  if (tooltips.length > 0) typeImports.push("CustomTooltipVariant");
   if (manifest.buttonVariants.length > 0 || typeImports.length === 0) {
     typeImports.push("CustomButtonVariant");
   }
@@ -294,7 +395,10 @@ function emitTsVariants(
     manifest.buttonVariants.length > 0 ||
     (manifest.badgeTones.length === 0 &&
       manifest.bannerTones.length === 0 &&
-      manifest.textVariants.length === 0)
+      manifest.textVariants.length === 0 &&
+      manifest.cardVariants.length === 0 &&
+      manifest.chipVariants.length === 0 &&
+      tooltips.length === 0)
   ) {
     lines.push(
       `export const buttonVariants: readonly CustomButtonVariant[] = Object.freeze([${exportNames.join(", ")}]);`,
@@ -367,6 +471,72 @@ function emitTsVariants(
       "",
     );
   }
+  if (manifest.cardVariants.length > 0) {
+    const cardNames: string[] = [];
+    for (const variant of manifest.cardVariants) {
+      const ident = `${camel(variant.name)}Card`;
+      cardNames.push(ident);
+      if (variant.description) lines.push(`/** ${variant.description} */`);
+      lines.push(
+        `export const ${ident}: CustomCardVariant<${JSON.stringify(variant.name)}> = Object.freeze<CustomCardVariant<${JSON.stringify(variant.name)}>>({`,
+        '  kind: "xds-card-variant",',
+        `  name: ${JSON.stringify(variant.name)},`,
+        `  base: ${JSON.stringify(variant.base)},`,
+        ...(variant.description ? [`  description: ${JSON.stringify(variant.description)},`] : []),
+        `  appearance: ${tsCardAppearance(variant.appearance, "  ")},`,
+        "});",
+        "",
+      );
+    }
+    lines.push(
+      `export const cardVariants: readonly CustomCardVariant[] = Object.freeze([${cardNames.join(", ")}]);`,
+      "",
+    );
+  }
+  if (manifest.chipVariants.length > 0) {
+    const chipNames: string[] = [];
+    for (const variant of manifest.chipVariants) {
+      const ident = `${camel(variant.name)}Chip`;
+      chipNames.push(ident);
+      if (variant.description) lines.push(`/** ${variant.description} */`);
+      lines.push(
+        `export const ${ident}: CustomChipVariant<${JSON.stringify(variant.name)}> = Object.freeze<CustomChipVariant<${JSON.stringify(variant.name)}>>({`,
+        '  kind: "xds-chip-variant",',
+        `  name: ${JSON.stringify(variant.name)},`,
+        `  base: ${JSON.stringify(variant.base)},`,
+        ...(variant.description ? [`  description: ${JSON.stringify(variant.description)},`] : []),
+        `  appearance: ${tsChipAppearance(variant.appearance, "  ")},`,
+        "});",
+        "",
+      );
+    }
+    lines.push(
+      `export const chipVariants: readonly CustomChipVariant[] = Object.freeze([${chipNames.join(", ")}]);`,
+      "",
+    );
+  }
+  if (tooltips.length > 0) {
+    const tooltipNames: string[] = [];
+    for (const variant of tooltips) {
+      const ident = `${camel(variant.name)}Tooltip`;
+      tooltipNames.push(ident);
+      if (variant.description) lines.push(`/** ${variant.description} */`);
+      lines.push(
+        `export const ${ident}: CustomTooltipVariant<${JSON.stringify(variant.name)}> = Object.freeze<CustomTooltipVariant<${JSON.stringify(variant.name)}>>({`,
+        '  kind: "xds-tooltip-variant",',
+        `  name: ${JSON.stringify(variant.name)},`,
+        `  base: ${JSON.stringify(variant.base)},`,
+        ...(variant.description ? [`  description: ${JSON.stringify(variant.description)},`] : []),
+        `  appearance: ${tsTooltipAppearance(variant.appearance, "  ")},`,
+        "});",
+        "",
+      );
+    }
+    lines.push(
+      `export const tooltipVariants: readonly CustomTooltipVariant[] = Object.freeze([${tooltipNames.join(", ")}]);`,
+      "",
+    );
+  }
   return lines.join("\n");
 }
 
@@ -374,14 +544,14 @@ export function emitWebVariants(
   manifest: ResolvedVariantManifest,
   options: { source: string; importFrom: string },
 ): string {
-  return emitTsVariants(manifest, options);
+  return emitTsVariants(manifest, { ...options, includeTooltip: true });
 }
 
 export function emitReactNativeVariants(
   manifest: ResolvedVariantManifest,
   options: { source: string; importFrom: string },
 ): string {
-  return emitTsVariants(manifest, options);
+  return emitTsVariants(manifest, { ...options, includeTooltip: false });
 }
 
 // ---------------------------------------------------------------- Kotlin (Compose)
@@ -469,6 +639,46 @@ function kotlinBuiltInBanner(base: BuiltInBannerTone): string {
   return `BannerTone.${pascal(base)}`;
 }
 
+function kotlinBuiltInCard(base: BuiltInCardVariant): string {
+  return `CardVariant.${pascal(base)}`;
+}
+
+function kotlinBuiltInChip(base: BuiltInChipVariant): string {
+  return `ChipVariant.${pascal(base)}`;
+}
+
+function kotlinCardState(state: ResolvedCardState, indent: string): string {
+  return [
+    "CardStateSpec(",
+    `${indent}    background = ${kotlinColorRef(state.background)},`,
+    `${indent}    borderColor = ${kotlinColorRef(state.borderColor)},`,
+    `${indent}    shadow = ${kotlinShadow(state.shadow)},`,
+    `${indent})`,
+  ].join("\n");
+}
+
+function kotlinChipState(state: ResolvedChipState, indent: string): string {
+  return [
+    "ChipStateSpec(",
+    `${indent}    background = ${kotlinColorRef(state.background)},`,
+    `${indent}    foreground = ${kotlinColorRef(state.foreground)},`,
+    `${indent}    borderColor = ${kotlinColorRef(state.borderColor)},`,
+    `${indent})`,
+  ].join("\n");
+}
+
+function kotlinChipSelected(selected: ResolvedChipSelectedState, indent: string): string {
+  return [
+    "ChipSelectedStateSpec(",
+    `${indent}    background = ${kotlinColorRef(selected.background)},`,
+    `${indent}    backgroundHover = ${kotlinColorRef(selected.backgroundHover)},`,
+    `${indent}    backgroundPressed = ${kotlinColorRef(selected.backgroundPressed)},`,
+    `${indent}    foreground = ${kotlinColorRef(selected.foreground)},`,
+    `${indent}    borderColor = ${kotlinColorRef(selected.borderColor)},`,
+    `${indent})`,
+  ].join("\n");
+}
+
 export function emitKotlinVariants(
   manifest: ResolvedVariantManifest,
   options: {
@@ -485,28 +695,39 @@ export function emitKotlinVariants(
   const hasBadges = manifest.badgeTones.length > 0;
   const hasBanners = manifest.bannerTones.length > 0;
   const hasTexts = manifest.textVariants.length > 0;
+  const hasCards = manifest.cardVariants.length > 0;
+  const hasChips = manifest.chipVariants.length > 0;
   const needsColorToken =
     hasButtons ||
     hasBadges ||
     hasBanners ||
+    hasCards ||
+    hasChips ||
     manifest.textVariants.some((variant) => variant.appearance.color.kind === "token");
   const needsButtonColorRef =
     hasButtons ||
     hasBadges ||
     hasBanners ||
+    hasCards ||
+    hasChips ||
     manifest.textVariants.some((variant) => variant.appearance.color.kind !== "inherit");
+  const needsBorderWidthRef = hasButtons || hasBadges || hasBanners || hasCards || hasChips;
+  const needsShadowRef = hasButtons || hasCards;
+  const needsRadiusRef = hasButtons || hasCards || hasChips;
   const imports = [
-    ...(hasCustom ? ["androidx.compose.ui.graphics.Color"] : []),
+    ...(hasCustom && (hasButtons || hasBadges || hasBanners || hasTexts || hasCards || hasChips)
+      ? ["androidx.compose.ui.graphics.Color"]
+      : []),
     ...(needsColorToken ? [`${options.tokensPackage}.ColorToken`] : []),
-    ...(hasButtons || hasBadges || hasBanners ? [`${options.uiPackage}.ButtonBorderWidthRef`] : []),
+    ...(needsBorderWidthRef ? [`${options.uiPackage}.ButtonBorderWidthRef`] : []),
     ...(needsButtonColorRef ? [`${options.uiPackage}.ButtonColorRef`] : []),
+    ...(needsRadiusRef ? [`${options.uiPackage}.ButtonRadiusRef`] : []),
+    ...(needsShadowRef ? [`${options.uiPackage}.ButtonShadowRef`] : []),
     ...(hasButtons
       ? [
           `${options.uiPackage}.ButtonAppearanceSpec`,
           `${options.uiPackage}.ButtonDisabledStateSpec`,
-          `${options.uiPackage}.ButtonRadiusRef`,
           `${options.uiPackage}.ButtonSelectedStateSpec`,
-          `${options.uiPackage}.ButtonShadowRef`,
           `${options.uiPackage}.ButtonStateSpec`,
           `${options.uiPackage}.ButtonVariant`,
           `${options.uiPackage}.CustomButtonVariant`,
@@ -536,6 +757,24 @@ export function emitKotlinVariants(
           `${options.uiPackage}.TextFontWeightRef`,
           `${options.uiPackage}.TextLineHeightRef`,
           `${options.uiPackage}.TextVariant`,
+        ]
+      : []),
+    ...(hasCards
+      ? [
+          `${options.uiPackage}.CardAppearanceSpec`,
+          `${options.uiPackage}.CardStateSpec`,
+          `${options.uiPackage}.CardVariant`,
+          `${options.uiPackage}.CustomCardVariant`,
+        ]
+      : []),
+    ...(hasChips
+      ? [
+          `${options.uiPackage}.ChipAppearanceSpec`,
+          `${options.uiPackage}.ChipDisabledStateSpec`,
+          `${options.uiPackage}.ChipSelectedStateSpec`,
+          `${options.uiPackage}.ChipStateSpec`,
+          `${options.uiPackage}.ChipVariant`,
+          `${options.uiPackage}.CustomChipVariant`,
         ]
       : []),
   ].sort();
@@ -664,6 +903,71 @@ export function emitKotlinVariants(
       );
     }
     lines.push(`    val textVariants: List<CustomTextVariant> = listOf(${textProps.join(", ")})`);
+  }
+  if (hasCards) {
+    const cardProps: string[] = [];
+    if (hasButtons || hasBadges || hasBanners || hasTexts) lines.push("");
+    for (const variant of manifest.cardVariants) {
+      const prop = `${pascal(variant.name)}Card`;
+      cardProps.push(prop);
+      if (variant.description) lines.push(`    /** ${variant.description} */`);
+      lines.push(
+        `    val ${prop} = CustomCardVariant(`,
+        `        name = ${JSON.stringify(variant.name)},`,
+        `        base = ${kotlinBuiltInCard(variant.base)},`,
+        ...(variant.description
+          ? [`        description = ${JSON.stringify(variant.description)},`]
+          : []),
+        "        appearance = CardAppearanceSpec(",
+        `            background = ${kotlinColorRef(variant.appearance.background)},`,
+        `            borderColor = ${kotlinColorRef(variant.appearance.borderColor)},`,
+        `            borderWidth = ${kotlinBorderWidth(variant.appearance.borderWidth)},`,
+        `            shadow = ${kotlinShadow(variant.appearance.shadow)},`,
+        `            radius = ${kotlinRadius(variant.appearance.radius)},`,
+        `            hover = ${kotlinCardState(variant.appearance.states.hover, "            ")},`,
+        `            pressed = ${kotlinCardState(variant.appearance.states.pressed, "            ")},`,
+        `            selected = ${kotlinCardState(variant.appearance.states.selected, "            ")},`,
+        "        ),",
+        "    )",
+        "",
+      );
+    }
+    lines.push(`    val cardVariants: List<CustomCardVariant> = listOf(${cardProps.join(", ")})`);
+  }
+  if (hasChips) {
+    const chipProps: string[] = [];
+    if (hasButtons || hasBadges || hasBanners || hasTexts || hasCards) lines.push("");
+    for (const variant of manifest.chipVariants) {
+      const prop = `${pascal(variant.name)}Chip`;
+      chipProps.push(prop);
+      if (variant.description) lines.push(`    /** ${variant.description} */`);
+      lines.push(
+        `    val ${prop} = CustomChipVariant(`,
+        `        name = ${JSON.stringify(variant.name)},`,
+        `        base = ${kotlinBuiltInChip(variant.base)},`,
+        ...(variant.description
+          ? [`        description = ${JSON.stringify(variant.description)},`]
+          : []),
+        "        appearance = ChipAppearanceSpec(",
+        `            background = ${kotlinColorRef(variant.appearance.background)},`,
+        `            foreground = ${kotlinColorRef(variant.appearance.foreground)},`,
+        `            borderColor = ${kotlinColorRef(variant.appearance.borderColor)},`,
+        `            borderWidth = ${kotlinBorderWidth(variant.appearance.borderWidth)},`,
+        `            radius = ${kotlinRadius(variant.appearance.radius)},`,
+        `            hover = ${kotlinChipState(variant.appearance.states.hover, "            ")},`,
+        `            pressed = ${kotlinChipState(variant.appearance.states.pressed, "            ")},`,
+        `            selected = ${kotlinChipSelected(variant.appearance.states.selected, "            ")},`,
+        "            disabled = ChipDisabledStateSpec(",
+        `                background = ${kotlinColorRef(variant.appearance.states.disabled.background)},`,
+        `                foreground = ${kotlinColorRef(variant.appearance.states.disabled.foreground)},`,
+        `                borderColor = ${kotlinColorRef(variant.appearance.states.disabled.borderColor)},`,
+        "            ),",
+        "        ),",
+        "    )",
+        "",
+      );
+    }
+    lines.push(`    val chipVariants: List<CustomChipVariant> = listOf(${chipProps.join(", ")})`);
   }
   lines.push("}", "");
   return lines.join("\n");
@@ -858,6 +1162,108 @@ export function emitDartVariants(
     }
     lines.push(`  static const textVariants = <CustomTextVariant>[${textFields.join(", ")}];`);
   }
+  if (manifest.cardVariants.length > 0) {
+    const cardFields: string[] = [];
+    if (
+      manifest.buttonVariants.length > 0 ||
+      manifest.badgeTones.length > 0 ||
+      manifest.bannerTones.length > 0 ||
+      manifest.textVariants.length > 0
+    ) {
+      lines.push("");
+    }
+    for (const variant of manifest.cardVariants) {
+      const field = `${camel(variant.name)}Card`;
+      cardFields.push(field);
+      if (variant.description) lines.push(`  /// ${variant.description}`);
+      lines.push(
+        `  static const ${field} = CustomCardVariant(`,
+        `    name: ${dartString(variant.name)},`,
+        `    base: CardVariant.${variant.base},`,
+        ...(variant.description ? [`    description: ${dartString(variant.description)},`] : []),
+        "    appearance: CardAppearanceSpec(",
+        `      background: ${dartColorRef(variant.appearance.background)},`,
+        `      borderColor: ${dartColorRef(variant.appearance.borderColor)},`,
+        `      borderWidth: ButtonBorderWidthRef.${variant.appearance.borderWidth},`,
+        `      shadow: ButtonShadowRef.${variant.appearance.shadow},`,
+        `      radius: ButtonRadiusRef.${variant.appearance.radius},`,
+        "      hover: CardStateSpec(",
+        `        background: ${dartColorRef(variant.appearance.states.hover.background)},`,
+        `        borderColor: ${dartColorRef(variant.appearance.states.hover.borderColor)},`,
+        `        shadow: ButtonShadowRef.${variant.appearance.states.hover.shadow},`,
+        "      ),",
+        "      pressed: CardStateSpec(",
+        `        background: ${dartColorRef(variant.appearance.states.pressed.background)},`,
+        `        borderColor: ${dartColorRef(variant.appearance.states.pressed.borderColor)},`,
+        `        shadow: ButtonShadowRef.${variant.appearance.states.pressed.shadow},`,
+        "      ),",
+        "      selected: CardStateSpec(",
+        `        background: ${dartColorRef(variant.appearance.states.selected.background)},`,
+        `        borderColor: ${dartColorRef(variant.appearance.states.selected.borderColor)},`,
+        `        shadow: ButtonShadowRef.${variant.appearance.states.selected.shadow},`,
+        "      ),",
+        "    ),",
+        "  );",
+        "",
+      );
+    }
+    lines.push(`  static const cardVariants = <CustomCardVariant>[${cardFields.join(", ")}];`);
+  }
+  if (manifest.chipVariants.length > 0) {
+    const chipFields: string[] = [];
+    if (
+      manifest.buttonVariants.length > 0 ||
+      manifest.badgeTones.length > 0 ||
+      manifest.bannerTones.length > 0 ||
+      manifest.textVariants.length > 0 ||
+      manifest.cardVariants.length > 0
+    ) {
+      lines.push("");
+    }
+    for (const variant of manifest.chipVariants) {
+      const field = `${camel(variant.name)}Chip`;
+      chipFields.push(field);
+      if (variant.description) lines.push(`  /// ${variant.description}`);
+      lines.push(
+        `  static const ${field} = CustomChipVariant(`,
+        `    name: ${dartString(variant.name)},`,
+        `    base: ChipVariant.${variant.base},`,
+        ...(variant.description ? [`    description: ${dartString(variant.description)},`] : []),
+        "    appearance: ChipAppearanceSpec(",
+        `      background: ${dartColorRef(variant.appearance.background)},`,
+        `      foreground: ${dartColorRef(variant.appearance.foreground)},`,
+        `      borderColor: ${dartColorRef(variant.appearance.borderColor)},`,
+        `      borderWidth: ButtonBorderWidthRef.${variant.appearance.borderWidth},`,
+        `      radius: ButtonRadiusRef.${variant.appearance.radius},`,
+        "      hover: ChipStateSpec(",
+        `        background: ${dartColorRef(variant.appearance.states.hover.background)},`,
+        `        foreground: ${dartColorRef(variant.appearance.states.hover.foreground)},`,
+        `        borderColor: ${dartColorRef(variant.appearance.states.hover.borderColor)},`,
+        "      ),",
+        "      pressed: ChipStateSpec(",
+        `        background: ${dartColorRef(variant.appearance.states.pressed.background)},`,
+        `        foreground: ${dartColorRef(variant.appearance.states.pressed.foreground)},`,
+        `        borderColor: ${dartColorRef(variant.appearance.states.pressed.borderColor)},`,
+        "      ),",
+        "      selected: ChipSelectedStateSpec(",
+        `        background: ${dartColorRef(variant.appearance.states.selected.background)},`,
+        `        backgroundHover: ${dartColorRef(variant.appearance.states.selected.backgroundHover)},`,
+        `        backgroundPressed: ${dartColorRef(variant.appearance.states.selected.backgroundPressed)},`,
+        `        foreground: ${dartColorRef(variant.appearance.states.selected.foreground)},`,
+        `        borderColor: ${dartColorRef(variant.appearance.states.selected.borderColor)},`,
+        "      ),",
+        "      disabled: ChipDisabledStateSpec(",
+        `        background: ${dartColorRef(variant.appearance.states.disabled.background)},`,
+        `        foreground: ${dartColorRef(variant.appearance.states.disabled.foreground)},`,
+        `        borderColor: ${dartColorRef(variant.appearance.states.disabled.borderColor)},`,
+        "      ),",
+        "    ),",
+        "  );",
+        "",
+      );
+    }
+    lines.push(`  static const chipVariants = <CustomChipVariant>[${chipFields.join(", ")}];`);
+  }
   lines.push("}", "");
   return lines.join("\n");
 }
@@ -923,31 +1329,44 @@ export function emitRustVariants(
   const hasBadges = manifest.badgeTones.length > 0;
   const hasBanners = manifest.bannerTones.length > 0;
   const hasTexts = manifest.textVariants.length > 0;
+  const hasCards = manifest.cardVariants.length > 0;
+  const hasChips = manifest.chipVariants.length > 0;
+  const hasTooltips = manifest.tooltipVariants.length > 0;
   const hasSelected = manifest.buttonVariants.some((v) => v.appearance.states.selected !== null);
   const needsColorToken =
     hasButtons ||
     hasBadges ||
     hasBanners ||
+    hasCards ||
+    hasChips ||
+    hasTooltips ||
     manifest.textVariants.some((variant) => variant.appearance.color.kind === "token");
   const needsButtonColorRef =
     hasButtons ||
     hasBadges ||
     hasBanners ||
+    hasCards ||
+    hasChips ||
+    hasTooltips ||
     manifest.textVariants.some((variant) => variant.appearance.color.kind !== "inherit");
+  const needsBorderWidthRef =
+    hasButtons || hasBadges || hasBanners || hasCards || hasChips || hasTooltips;
+  const needsShadowRef = hasButtons || hasCards || hasTooltips;
+  const needsRadiusRef = hasButtons || hasCards || hasChips || hasTooltips;
   const tokenImports = [
     ...(hasCustom ? ["Color"] : []),
     ...(needsColorToken ? ["ColorToken"] : []),
   ];
   const uiImports = [
-    ...(hasButtons || hasBadges || hasBanners ? ["ButtonBorderWidthRef"] : []),
+    ...(needsBorderWidthRef ? ["ButtonBorderWidthRef"] : []),
     ...(needsButtonColorRef ? ["ButtonColorRef"] : []),
+    ...(needsRadiusRef ? ["ButtonRadiusRef"] : []),
+    ...(needsShadowRef ? ["ButtonShadowRef"] : []),
     ...(hasButtons
       ? [
           "ButtonAppearanceSpec",
           "ButtonDisabledStateSpec",
-          "ButtonRadiusRef",
           ...(hasSelected ? ["ButtonSelectedStateSpec"] : []),
-          "ButtonShadowRef",
           "ButtonStateSpec",
           "ButtonVariant",
           "CustomButtonVariant",
@@ -967,6 +1386,20 @@ export function emitRustVariants(
           "TextVariant",
         ]
       : []),
+    ...(hasCards
+      ? ["CardAppearanceSpec", "CardStateSpec", "CardVariant", "CustomCardVariant"]
+      : []),
+    ...(hasChips
+      ? [
+          "ChipAppearanceSpec",
+          "ChipDisabledStateSpec",
+          "ChipSelectedStateSpec",
+          "ChipStateSpec",
+          "ChipVariant",
+          "CustomChipVariant",
+        ]
+      : []),
+    ...(hasTooltips ? ["CustomTooltipVariant", "TooltipAppearanceSpec", "TooltipVariant"] : []),
   ].sort();
 
   const lines = [
@@ -1096,6 +1529,125 @@ export function emitRustVariants(
     }
     lines.push(
       `pub const TEXT_VARIANTS: &[&CustomTextVariant] = &[${textConsts.map((n) => `&${n}`).join(", ")}];`,
+      "",
+    );
+  }
+  if (hasCards) {
+    const cardConsts: string[] = [];
+    for (const variant of manifest.cardVariants) {
+      const name = `${upperSnake(variant.name)}_CARD`;
+      cardConsts.push(name);
+      if (variant.description) lines.push(`/// ${variant.description}`);
+      lines.push(
+        `pub const ${name}: CustomCardVariant = CustomCardVariant {`,
+        `    name: ${rustString(variant.name)},`,
+        `    base: CardVariant::${pascal(variant.base)},`,
+        `    description: ${variant.description ? `Some(${rustString(variant.description)})` : "None"},`,
+        "    appearance: CardAppearanceSpec {",
+        `        background: ${rustColorRef(variant.appearance.background)},`,
+        `        border_color: ${rustColorRef(variant.appearance.borderColor)},`,
+        `        border_width: ButtonBorderWidthRef::${pascal(variant.appearance.borderWidth)},`,
+        `        shadow: ButtonShadowRef::${pascal(variant.appearance.shadow)},`,
+        `        radius: ButtonRadiusRef::${pascal(variant.appearance.radius)},`,
+        "        hover: CardStateSpec {",
+        `            background: ${rustColorRef(variant.appearance.states.hover.background)},`,
+        `            border_color: ${rustColorRef(variant.appearance.states.hover.borderColor)},`,
+        `            shadow: ButtonShadowRef::${pascal(variant.appearance.states.hover.shadow)},`,
+        "        },",
+        "        pressed: CardStateSpec {",
+        `            background: ${rustColorRef(variant.appearance.states.pressed.background)},`,
+        `            border_color: ${rustColorRef(variant.appearance.states.pressed.borderColor)},`,
+        `            shadow: ButtonShadowRef::${pascal(variant.appearance.states.pressed.shadow)},`,
+        "        },",
+        "        selected: CardStateSpec {",
+        `            background: ${rustColorRef(variant.appearance.states.selected.background)},`,
+        `            border_color: ${rustColorRef(variant.appearance.states.selected.borderColor)},`,
+        `            shadow: ButtonShadowRef::${pascal(variant.appearance.states.selected.shadow)},`,
+        "        },",
+        "    },",
+        "};",
+        "",
+      );
+    }
+    lines.push(
+      `pub const CARD_VARIANTS: &[&CustomCardVariant] = &[${cardConsts.map((n) => `&${n}`).join(", ")}];`,
+      "",
+    );
+  }
+  if (hasChips) {
+    const chipConsts: string[] = [];
+    for (const variant of manifest.chipVariants) {
+      const name = `${upperSnake(variant.name)}_CHIP`;
+      chipConsts.push(name);
+      if (variant.description) lines.push(`/// ${variant.description}`);
+      lines.push(
+        `pub const ${name}: CustomChipVariant = CustomChipVariant {`,
+        `    name: ${rustString(variant.name)},`,
+        `    base: ChipVariant::${pascal(variant.base)},`,
+        `    description: ${variant.description ? `Some(${rustString(variant.description)})` : "None"},`,
+        "    appearance: ChipAppearanceSpec {",
+        `        background: ${rustColorRef(variant.appearance.background)},`,
+        `        foreground: ${rustColorRef(variant.appearance.foreground)},`,
+        `        border_color: ${rustColorRef(variant.appearance.borderColor)},`,
+        `        border_width: ButtonBorderWidthRef::${pascal(variant.appearance.borderWidth)},`,
+        `        radius: ButtonRadiusRef::${pascal(variant.appearance.radius)},`,
+        "        hover: ChipStateSpec {",
+        `            background: ${rustColorRef(variant.appearance.states.hover.background)},`,
+        `            foreground: ${rustColorRef(variant.appearance.states.hover.foreground)},`,
+        `            border_color: ${rustColorRef(variant.appearance.states.hover.borderColor)},`,
+        "        },",
+        "        pressed: ChipStateSpec {",
+        `            background: ${rustColorRef(variant.appearance.states.pressed.background)},`,
+        `            foreground: ${rustColorRef(variant.appearance.states.pressed.foreground)},`,
+        `            border_color: ${rustColorRef(variant.appearance.states.pressed.borderColor)},`,
+        "        },",
+        "        selected: ChipSelectedStateSpec {",
+        `            background: ${rustColorRef(variant.appearance.states.selected.background)},`,
+        `            background_hover: ${rustColorRef(variant.appearance.states.selected.backgroundHover)},`,
+        `            background_pressed: ${rustColorRef(variant.appearance.states.selected.backgroundPressed)},`,
+        `            foreground: ${rustColorRef(variant.appearance.states.selected.foreground)},`,
+        `            border_color: ${rustColorRef(variant.appearance.states.selected.borderColor)},`,
+        "        },",
+        "        disabled: ChipDisabledStateSpec {",
+        `            background: ${rustColorRef(variant.appearance.states.disabled.background)},`,
+        `            foreground: ${rustColorRef(variant.appearance.states.disabled.foreground)},`,
+        `            border_color: ${rustColorRef(variant.appearance.states.disabled.borderColor)},`,
+        "        },",
+        "    },",
+        "};",
+        "",
+      );
+    }
+    lines.push(
+      `pub const CHIP_VARIANTS: &[&CustomChipVariant] = &[${chipConsts.map((n) => `&${n}`).join(", ")}];`,
+      "",
+    );
+  }
+  if (hasTooltips) {
+    const tooltipConsts: string[] = [];
+    for (const variant of manifest.tooltipVariants) {
+      const name = `${upperSnake(variant.name)}_TOOLTIP`;
+      tooltipConsts.push(name);
+      if (variant.description) lines.push(`/// ${variant.description}`);
+      lines.push(
+        `pub const ${name}: CustomTooltipVariant = CustomTooltipVariant {`,
+        `    name: ${rustString(variant.name)},`,
+        `    base: TooltipVariant::${pascal(variant.base)},`,
+        `    description: ${variant.description ? `Some(${rustString(variant.description)})` : "None"},`,
+        "    appearance: TooltipAppearanceSpec {",
+        `        background: ${rustColorRef(variant.appearance.background)},`,
+        `        foreground: ${rustColorRef(variant.appearance.foreground)},`,
+        `        border_color: ${rustColorRef(variant.appearance.borderColor)},`,
+        `        border_width: ButtonBorderWidthRef::${pascal(variant.appearance.borderWidth)},`,
+        `        shadow: ButtonShadowRef::${pascal(variant.appearance.shadow)},`,
+        `        radius: ButtonRadiusRef::${pascal(variant.appearance.radius)},`,
+        "    },",
+        "};",
+        "",
+      );
+    }
+    lines.push(
+      `pub const TOOLTIP_VARIANTS: &[&CustomTooltipVariant] = &[${tooltipConsts.map((n) => `&${n}`).join(", ")}];`,
       "",
     );
   }
@@ -1286,6 +1838,95 @@ export function emitSwiftVariants(
     lines.push("}", "");
   }
 
+  const cardMembers: string[] = [];
+  if (manifest.cardVariants.length > 0) {
+    lines.push("public extension CustomCardVariant {");
+    for (const variant of manifest.cardVariants) {
+      const prop = swiftIdentifier(camel(variant.name));
+      cardMembers.push(`.${prop}`);
+      if (variant.description) lines.push(`    /// ${variant.description}`);
+      lines.push(
+        `    static let ${prop} = CustomCardVariant(`,
+        `        name: ${swiftString(variant.name)},`,
+        `        base: .${variant.base},`,
+        `        description: ${variant.description ? swiftString(variant.description) : "nil"},`,
+        "        appearance: CardAppearanceSpec(",
+        `            background: ${swiftColorRef(variant.appearance.background)},`,
+        `            borderColor: ${swiftColorRef(variant.appearance.borderColor)},`,
+        `            borderWidth: .${variant.appearance.borderWidth},`,
+        `            shadow: .${variant.appearance.shadow},`,
+        `            radius: .${variant.appearance.radius},`,
+        "            hover: CardStateSpec(",
+        `                background: ${swiftColorRef(variant.appearance.states.hover.background)},`,
+        `                borderColor: ${swiftColorRef(variant.appearance.states.hover.borderColor)},`,
+        `                shadow: .${variant.appearance.states.hover.shadow}`,
+        "            ),",
+        "            pressed: CardStateSpec(",
+        `                background: ${swiftColorRef(variant.appearance.states.pressed.background)},`,
+        `                borderColor: ${swiftColorRef(variant.appearance.states.pressed.borderColor)},`,
+        `                shadow: .${variant.appearance.states.pressed.shadow}`,
+        "            ),",
+        "            selected: CardStateSpec(",
+        `                background: ${swiftColorRef(variant.appearance.states.selected.background)},`,
+        `                borderColor: ${swiftColorRef(variant.appearance.states.selected.borderColor)},`,
+        `                shadow: .${variant.appearance.states.selected.shadow}`,
+        "            )",
+        "        )",
+        "    )",
+        "",
+      );
+    }
+    lines.push("}", "");
+  }
+
+  const chipMembers: string[] = [];
+  if (manifest.chipVariants.length > 0) {
+    lines.push("public extension CustomChipVariant {");
+    for (const variant of manifest.chipVariants) {
+      const prop = swiftIdentifier(camel(variant.name));
+      chipMembers.push(`.${prop}`);
+      if (variant.description) lines.push(`    /// ${variant.description}`);
+      lines.push(
+        `    static let ${prop} = CustomChipVariant(`,
+        `        name: ${swiftString(variant.name)},`,
+        `        base: .${variant.base},`,
+        `        description: ${variant.description ? swiftString(variant.description) : "nil"},`,
+        "        appearance: ChipAppearanceSpec(",
+        `            background: ${swiftColorRef(variant.appearance.background)},`,
+        `            foreground: ${swiftColorRef(variant.appearance.foreground)},`,
+        `            borderColor: ${swiftColorRef(variant.appearance.borderColor)},`,
+        `            borderWidth: .${variant.appearance.borderWidth},`,
+        `            radius: .${variant.appearance.radius},`,
+        "            hover: ChipStateSpec(",
+        `                background: ${swiftColorRef(variant.appearance.states.hover.background)},`,
+        `                foreground: ${swiftColorRef(variant.appearance.states.hover.foreground)},`,
+        `                borderColor: ${swiftColorRef(variant.appearance.states.hover.borderColor)}`,
+        "            ),",
+        "            pressed: ChipStateSpec(",
+        `                background: ${swiftColorRef(variant.appearance.states.pressed.background)},`,
+        `                foreground: ${swiftColorRef(variant.appearance.states.pressed.foreground)},`,
+        `                borderColor: ${swiftColorRef(variant.appearance.states.pressed.borderColor)}`,
+        "            ),",
+        "            selected: ChipSelectedStateSpec(",
+        `                background: ${swiftColorRef(variant.appearance.states.selected.background)},`,
+        `                backgroundHover: ${swiftColorRef(variant.appearance.states.selected.backgroundHover)},`,
+        `                backgroundPressed: ${swiftColorRef(variant.appearance.states.selected.backgroundPressed)},`,
+        `                foreground: ${swiftColorRef(variant.appearance.states.selected.foreground)},`,
+        `                borderColor: ${swiftColorRef(variant.appearance.states.selected.borderColor)}`,
+        "            ),",
+        "            disabled: ChipDisabledStateSpec(",
+        `                background: ${swiftColorRef(variant.appearance.states.disabled.background)},`,
+        `                foreground: ${swiftColorRef(variant.appearance.states.disabled.foreground)},`,
+        `                borderColor: ${swiftColorRef(variant.appearance.states.disabled.borderColor)}`,
+        "            )",
+        "        )",
+        "    )",
+        "",
+      );
+    }
+    lines.push("}", "");
+  }
+
   lines.push(`public enum ${enumName} {`);
   if (manifest.buttonVariants.length > 0) {
     lines.push(
@@ -1305,6 +1946,16 @@ export function emitSwiftVariants(
   if (manifest.textVariants.length > 0) {
     lines.push(
       `    public static let textVariants: [CustomTextVariant] = [${textMembers.join(", ")}]`,
+    );
+  }
+  if (manifest.cardVariants.length > 0) {
+    lines.push(
+      `    public static let cardVariants: [CustomCardVariant] = [${cardMembers.join(", ")}]`,
+    );
+  }
+  if (manifest.chipVariants.length > 0) {
+    lines.push(
+      `    public static let chipVariants: [CustomChipVariant] = [${chipMembers.join(", ")}]`,
     );
   }
   lines.push("}", "");
@@ -1423,16 +2074,48 @@ export function emitExtendedA2uiCatalog(
     .join(" ");
   extendCatalogPropEnum(clone.components.Text, "variant", textNames, textDocs, "Project variants");
 
+  const cardNames = manifest.cardVariants.map((variant) => variant.name);
+  const cardDocs = manifest.cardVariants
+    .filter((variant) => variant.description)
+    .map((variant) => `\`${variant.name}\`: ${variant.description}`)
+    .join(" ");
+  extendCatalogPropEnum(clone.components.Card, "variant", cardNames, cardDocs, "Project variants");
+
+  const chipNames = manifest.chipVariants.map((variant) => variant.name);
+  const chipDocs = manifest.chipVariants
+    .filter((variant) => variant.description)
+    .map((variant) => `\`${variant.name}\`: ${variant.description}`)
+    .join(" ");
+  extendCatalogPropEnum(clone.components.Chip, "variant", chipNames, chipDocs, "Project variants");
+
+  const tooltipNames = manifest.tooltipVariants.map((variant) => variant.name);
+  const tooltipDocs = manifest.tooltipVariants
+    .filter((variant) => variant.description)
+    .map((variant) => `\`${variant.name}\`: ${variant.description}`)
+    .join(" ");
+  extendCatalogPropEnum(
+    clone.components.Tooltip,
+    "variant",
+    tooltipNames,
+    tooltipDocs,
+    "Project variants",
+  );
+
   clone["x-xds-extension"] = {
     baseCatalogId,
     schemaVersion: manifest.schemaVersion,
     contractVersion: manifest.contractVersion,
     ...(manifest.extensionId ? { extensionId: manifest.extensionId } : {}),
     variants: {
-      ...(extraNames.length > 0 ? { Button: extraNames, IconButton: extraNames } : {}),
-      ...(badgeNames.length > 0 ? { Badge: badgeNames } : {}),
-      ...(bannerNames.length > 0 ? { Banner: bannerNames } : {}),
-      ...(textNames.length > 0 ? { Text: textNames } : {}),
+      ...(extraNames.length > 0 && clone.components.Button
+        ? { Button: extraNames, IconButton: extraNames }
+        : {}),
+      ...(badgeNames.length > 0 && clone.components.Badge ? { Badge: badgeNames } : {}),
+      ...(bannerNames.length > 0 && clone.components.Banner ? { Banner: bannerNames } : {}),
+      ...(textNames.length > 0 && clone.components.Text ? { Text: textNames } : {}),
+      ...(cardNames.length > 0 && clone.components.Card ? { Card: cardNames } : {}),
+      ...(chipNames.length > 0 && clone.components.Chip ? { Chip: chipNames } : {}),
+      ...(tooltipNames.length > 0 && clone.components.Tooltip ? { Tooltip: tooltipNames } : {}),
     },
   };
 

@@ -6,11 +6,13 @@
 // It describes the control and is not its name: an IconButton still needs its `label`. It
 // never holds anything pressable, and touch input has no hover, so nothing may depend on it.
 import type { TooltipBaseProps } from "@acme/ui-core";
+import { useDefaults } from "./defaults.ts";
 import TooltipOverlay from "./TooltipOverlay.vue";
 
 export type TooltipProps = TooltipBaseProps;
 
-const { label, shortcut, placement = "top" } = defineProps<TooltipProps>();
+const { variant, label, shortcut, placement = "top" } = defineProps<TooltipProps>();
+const options = useDefaults("Tooltip", () => ({ variant }));
 defineSlots<{
   /** The control it describes: a Button or an IconButton. */
   default(): unknown;
@@ -18,7 +20,11 @@ defineSlots<{
 </script>
 
 <template>
-  <TooltipOverlay :label="label" :shortcut="shortcut" :placement="placement"
+  <TooltipOverlay
+    :variant="options.variant"
+    :label="label"
+    :shortcut="shortcut"
+    :placement="placement"
     ><slot
   /></TooltipOverlay>
 </template>

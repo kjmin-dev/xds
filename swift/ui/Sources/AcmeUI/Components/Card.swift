@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Surface container with optional media header, title, description, body content, and actions.
 public struct AcmeCard<Media: View, Content: View, Actions: View>: View {
+    private let variant: CardVariantStyle?
     private let title: String?
     private let description: String?
     private let flush: Bool
@@ -12,8 +13,10 @@ public struct AcmeCard<Media: View, Content: View, Actions: View>: View {
     private let actions: Actions?
 
     @Environment(\.acmeTheme) private var theme
+    @Environment(\.acmeDefaults) private var defaults
 
     public init(
+        variant: CardVariantStyle? = nil,
         title: String? = nil,
         description: String? = nil,
         flush: Bool = false,
@@ -23,6 +26,7 @@ public struct AcmeCard<Media: View, Content: View, Actions: View>: View {
         @ViewBuilder content: () -> Content,
         @ViewBuilder actions: () -> Actions
     ) {
+        self.variant = variant
         self.title = title
         self.description = description
         self.flush = flush
@@ -34,8 +38,9 @@ public struct AcmeCard<Media: View, Content: View, Actions: View>: View {
     }
 
     public var body: some View {
-        let c = theme.colors
-        let shape = RoundedRectangle(cornerRadius: theme.radius.lg, style: .continuous)
+        let effectiveVariant = variant ?? defaults.card.resolvedVariant() ?? .builtIn(.standard)
+        let resolved = resolveCardAppearance(effectiveVariant, theme: theme)
+        let shape = RoundedRectangle(cornerRadius: resolved.radius, style: .continuous)
 
         let bodyContent = VStack(alignment: .leading, spacing: 0) {
             if let media, !(Media.self == EmptyView.self) {
@@ -74,44 +79,62 @@ public struct AcmeCard<Media: View, Content: View, Actions: View>: View {
             SwiftUI.Button(action: onPress) {
                 bodyContent
             }
-            .buttonStyle(CardButtonStyle(theme: theme, selected: selected, shape: shape))
+            .buttonStyle(CardButtonStyle(theme: theme, resolved: resolved, selected: selected, shape: shape))
             .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
         } else {
+            let borderColor = selected ? resolved.selectedBorderColor : resolved.borderColor
+            let borderWidth = selected ? theme.border.widthThick : resolved.borderWidth
+            let activeShadow = selected ? resolved.selectedShadow : resolved.shadow
             bodyContent
-                .background(shape.fill(c.backgroundSurface))
+                .background(shape.fill(selected ? resolved.selectedBackground : resolved.background))
                 .clipShape(shape)
-                .overlay(
-                    shape.strokeBorder(
-                        selected ? c.cardBorderSelected : c.borderDefault,
-                        lineWidth: selected ? theme.border.widthThick : theme.border.widthThin
-                    )
-                )
-                .acmeShadow(theme.shadow.subtle)
+                .overlay {
+                    if let borderColor, borderWidth > 0 {
+                        shape.strokeBorder(borderColor, lineWidth: borderWidth)
+                    }
+                }
+                .modifier(OptionalShadowModifier(shadow: activeShadow))
+        }
+    }
+}
+
+private struct OptionalShadowModifier: ViewModifier {
+    let shadow: ShadowToken?
+    func body(content: Content) -> some View {
+        if let shadow {
+            content.acmeShadow(shadow)
+        } else {
+            content
         }
     }
 }
 
 private struct CardButtonStyle: ButtonStyle {
     let theme: AcmeThemeData
+    let resolved: ResolvedCardAppearance
     let selected: Bool
     let shape: RoundedRectangle
 
     func makeBody(configuration: Configuration) -> some View {
-        let c = theme.colors
+        let fill = configuration.isPressed
+            ? resolved.pressedBackground
+            : (selected ? resolved.selectedBackground : resolved.background)
+        let borderColor = selected
+            ? resolved.selectedBorderColor
+            : (configuration.isPressed ? resolved.pressedBorderColor : resolved.borderColor)
+        let borderWidth = selected ? theme.border.widthThick : resolved.borderWidth
+        let activeShadow = configuration.isPressed
+            ? resolved.pressedShadow
+            : (selected ? resolved.selectedShadow : resolved.shadow)
         configuration.label
-            .background(
-                shape.fill(
-                    configuration.isPressed ? c.cardBackgroundPressed : c.backgroundSurface
-                )
-            )
+            .background(shape.fill(fill))
             .clipShape(shape)
-            .overlay(
-                shape.strokeBorder(
-                    selected ? c.cardBorderSelected : c.borderDefault,
-                    lineWidth: selected ? theme.border.widthThick : theme.border.widthThin
-                )
-            )
-            .acmeShadow(theme.shadow.subtle)
+            .overlay {
+                if let borderColor, borderWidth > 0 {
+                    shape.strokeBorder(borderColor, lineWidth: borderWidth)
+                }
+            }
+            .modifier(OptionalShadowModifier(shadow: activeShadow))
             .scaleEffect(configuration.isPressed ? theme.motion.pressScale : 1)
             .animation(
                 theme.animation(theme.motion.easingStandard, duration: theme.motion.durationFast),
@@ -122,6 +145,7 @@ private struct CardButtonStyle: ButtonStyle {
 
 public extension AcmeCard where Media == EmptyView, Actions == EmptyView {
     init(
+        variant: CardVariantStyle? = nil,
         title: String? = nil,
         description: String? = nil,
         flush: Bool = false,
@@ -129,6 +153,7 @@ public extension AcmeCard where Media == EmptyView, Actions == EmptyView {
         onPress: (() -> Void)? = nil,
         @ViewBuilder content: () -> Content
     ) {
+        self.variant = variant
         self.title = title
         self.description = description
         self.flush = flush
@@ -142,12 +167,14 @@ public extension AcmeCard where Media == EmptyView, Actions == EmptyView {
 
 public extension AcmeCard where Media == EmptyView, Content == EmptyView, Actions == EmptyView {
     init(
+        variant: CardVariantStyle? = nil,
         title: String? = nil,
         description: String? = nil,
         flush: Bool = false,
         selected: Bool = false,
         onPress: (() -> Void)? = nil
     ) {
+        self.variant = variant
         self.title = title
         self.description = description
         self.flush = flush
@@ -161,6 +188,7 @@ public extension AcmeCard where Media == EmptyView, Content == EmptyView, Action
 
 public extension AcmeCard where Media == EmptyView {
     init(
+        variant: CardVariantStyle? = nil,
         title: String? = nil,
         description: String? = nil,
         flush: Bool = false,
@@ -169,6 +197,7 @@ public extension AcmeCard where Media == EmptyView {
         @ViewBuilder content: () -> Content,
         @ViewBuilder actions: () -> Actions
     ) {
+        self.variant = variant
         self.title = title
         self.description = description
         self.flush = flush

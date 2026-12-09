@@ -2047,6 +2047,7 @@ pub fn tooltip(
         style: StyleRefinement::default(),
         id: id.into(),
         label: label.into(),
+        variant: None,
         shortcut: None,
         placement: TooltipPlacement::default(),
         child: child.into_any_element(),
@@ -2062,6 +2063,7 @@ pub struct Tooltip {
     style: StyleRefinement,
     id: ElementId,
     label: SharedString,
+    variant: Option<crate::TooltipVariantStyle>,
     shortcut: Option<SharedString>,
     placement: TooltipPlacement,
     child: AnyElement,
@@ -2069,6 +2071,12 @@ pub struct Tooltip {
 }
 
 impl Tooltip {
+    /// Sets the tooltip's visual variant (built-in [`TooltipVariant`](crate::TooltipVariant) or a
+    /// [`CustomTooltipVariant`](crate::CustomTooltipVariant)).
+    pub fn variant(mut self, variant: impl Into<crate::TooltipVariantStyle>) -> Self {
+        self.variant = Some(variant.into());
+        self
+    }
     /// A key hint shown after the label, such as "⌘B".
     pub fn shortcut(mut self, shortcut: impl Into<SharedString>) -> Self {
         self.shortcut = Some(shortcut.into());
@@ -2169,6 +2177,19 @@ impl Tooltip {
             return wrapper;
         }
 
+        let variant = self
+            .variant
+            .or_else(|| crate::defaults(cx).tooltip.resolved_variant())
+            .unwrap_or(crate::TooltipVariantStyle::BuiltIn(
+                crate::TooltipVariant::Standard,
+            ));
+        let resolved = crate::button_variants::resolve_tooltip_appearance(
+            variant,
+            t,
+            c,
+            crate::theme::mode(cx),
+            crate::theme::contrast(cx),
+        );
         let hairline = px(t.border.width_thin);
         let mut popup = TooltipPopup::new(popup_id)
             .flex()
@@ -2177,9 +2198,14 @@ impl Tooltip {
             .gap(px(t.space.s2))
             .py(px(t.space.s1))
             .px(px(t.space.s2))
-            .rounded(px(t.radius.sm))
-            .bg(color(c.tooltip_background))
-            .text_color(color(c.tooltip_text))
+            .rounded(px(resolved.radius))
+            .when(resolved.border_width > 0.0, |popup| {
+                popup.border(px(resolved.border_width))
+            })
+            .when_some(resolved.border_color, |popup, bc| popup.border_color(bc))
+            .when_some(resolved.shadow, |popup, s| popup.shadow(shadow(s)))
+            .bg(resolved.background)
+            .text_color(resolved.foreground)
             .typography(t.typography.footnote)
             .whitespace_nowrap()
             .child(self.label)
@@ -2189,7 +2215,7 @@ impl Tooltip {
                     .px(px(t.space.s1))
                     .rounded(px(t.radius.sm))
                     .border(hairline)
-                    .border_color(color(c.tooltip_text))
+                    .border_color(resolved.foreground)
                     .child(shortcut)
             }));
         // An overlay takes the app's style on its surface.

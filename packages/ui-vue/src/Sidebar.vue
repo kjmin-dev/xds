@@ -61,7 +61,12 @@ const titleId = (index: number) => `${id}-${index}`;
           :class="SIDEBAR_PARTS.list"
         >
           <li v-for="item in section.items" :key="item.value" :class="SIDEBAR_PARTS.item">
-            <TooltipOverlay v-if="collapsed" :label="item.label" :placement="tooltipEndSide()">
+            <TooltipOverlay
+              v-if="collapsed"
+              variant="standard"
+              :label="item.label"
+              :placement="tooltipEndSide()"
+            >
               <SidebarRailButton
                 :label="item.label"
                 :icon="item.icon"

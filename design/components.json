@@ -1045,6 +1045,9 @@
       "name": "Card",
       "purpose": "A surface that groups related content, with an optional picture, title, description and actions. With `onPress` the whole card is one button.",
       "options": {
+        "variant": [
+          "standard"
+        ],
         "fields": [
           "title",
           "description",
@@ -1059,6 +1062,9 @@
       },
       "api": {
         "props": {
+          "variant": {
+            "type": "enum"
+          },
           "title": {
             "type": "string"
           },
@@ -1731,6 +1737,9 @@
       "name": "Chip",
       "purpose": "A choice that filters what is shown. Unlike a Badge it is pressed; a selected chip is tinted, outlined and marked with a check.",
       "options": {
+        "variant": [
+          "standard"
+        ],
         "fields": [
           "label",
           "iconStart"
@@ -1742,6 +1751,9 @@
       },
       "api": {
         "props": {
+          "variant": {
+            "type": "enum"
+          },
           "label": {
             "type": "string",
             "required": true
@@ -9368,6 +9380,9 @@
       "name": "Tooltip",
       "purpose": "Names a control when the pointer rests on it or the keyboard focuses it. Pointer clients only: there is no hover on a touch screen.",
       "options": {
+        "variant": [
+          "standard"
+        ],
         "fields": [
           "label",
           "shortcut",
@@ -9377,6 +9392,9 @@
       },
       "api": {
         "props": {
+          "variant": {
+            "type": "enum"
+          },
           "label": {
             "type": "string",
             "required": true

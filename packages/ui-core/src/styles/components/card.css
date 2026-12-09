@@ -1,0 +1,62 @@
+/*
+ * Card: custom visual variant state binding. Built-in standard cards keep their Tailwind utilities;
+ * project-defined custom variants bind `--card-rest-*` / `--card-selected-*` custom properties so
+ * interactive hover/active/selected rules never fight inline styles.
+ */
+@layer components {
+  .acme-card--custom {
+    --card-bg: var(--card-rest-bg, var(--acme-color-background-surface));
+    --card-bg-hover: var(--card-rest-bg-hover, var(--card-bg));
+    --card-bg-pressed: var(--card-rest-bg-pressed, var(--card-bg-hover));
+    --card-border-color: var(--card-rest-border-color, transparent);
+    --card-border-color-hover: var(--card-rest-border-color-hover, var(--card-border-color));
+    --card-border-color-pressed: var(
+      --card-rest-border-color-pressed,
+      var(--card-border-color-hover)
+    );
+    --card-shadow: var(--card-rest-shadow, none);
+    --card-shadow-hover: var(--card-rest-shadow-hover, var(--card-shadow));
+    --card-shadow-pressed: var(--card-rest-shadow-pressed, var(--card-shadow-hover));
+
+    background-color: var(--card-bg);
+    border: var(--card-rest-border-width, 0px) solid var(--card-border-color);
+    border-radius: var(--card-rest-radius, var(--acme-radius-lg));
+    box-shadow: var(--card-shadow);
+  }
+
+  .acme-card--custom.acme-card--selected {
+    background-color: var(--card-selected-bg, var(--card-bg));
+    border-color: var(--card-selected-border-color, var(--acme-color-card-border-selected));
+    box-shadow: var(--card-selected-shadow, var(--card-shadow));
+  }
+
+  .acme-card--custom.acme-card--selected::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: calc(-1 * var(--card-rest-border-width, 0px));
+    border-radius: var(--card-rest-radius, var(--acme-radius-lg));
+    border: var(--acme-border-width-thick) solid
+      var(--card-selected-border-color, var(--acme-color-card-border-selected));
+  }
+
+  .acme-card--custom.acme-card--pressable:active {
+    background-color: var(--card-bg-pressed);
+    border-color: var(--card-border-color-pressed);
+    box-shadow: var(--card-shadow-pressed);
+  }
+
+  @media (hover: hover) {
+    .acme-card--custom.acme-card--pressable:hover {
+      background-color: var(--card-bg-hover);
+      border-color: var(--card-border-color-hover);
+      box-shadow: var(--card-shadow-hover);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .acme-card--custom.acme-card--selected::after {
+      border-color: Highlight;
+    }
+  }
+}

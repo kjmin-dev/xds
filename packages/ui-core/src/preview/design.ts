@@ -1,7 +1,10 @@
 import type { CustomBadgeTone } from "../badge.ts";
 import type { CustomBannerTone } from "../banner.ts";
 import type { CustomButtonVariant } from "../button.ts";
+import type { CustomCardVariant } from "../card.ts";
+import type { CustomChipVariant } from "../chip.ts";
 import type { CustomTextVariant } from "../text.ts";
+import type { CustomTooltipVariant } from "../tooltip.ts";
 import { type DesignState, el, screen, ui } from "./kit.ts";
 import type { Child, Screen } from "./model.ts";
 import {
@@ -125,6 +128,12 @@ export type DesignPreviewOptions = {
   extraBannerTones?: readonly CustomBannerTone[];
   /** Project-defined custom Text variants to render in the Typography section. */
   extraTextVariants?: readonly CustomTextVariant[];
+  /** Project-defined custom Card variants to render in the Card section. */
+  extraCardVariants?: readonly CustomCardVariant[];
+  /** Project-defined custom Chip variants to render in the Chips section. */
+  extraChipVariants?: readonly CustomChipVariant[];
+  /** Project-defined custom Tooltip variants to render in the Buttons/Tooltip row. */
+  extraTooltipVariants?: readonly CustomTooltipVariant[];
 };
 
 export function designPreview(options: DesignPreviewOptions = {}): Screen {
@@ -257,15 +266,20 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
         "section",
         { id: anchor(title), class: "flex scroll-mt-20 flex-col gap-4" },
         ui.Text({ variant: "title", as: "h2" }, title),
-        ...(title === "Buttons" && options.extraButtonVariants?.length
-          ? buttons(open, options.extraButtonVariants)
+        ...(title === "Buttons" &&
+        (options.extraButtonVariants?.length || options.extraTooltipVariants?.length)
+          ? buttons(open, options.extraButtonVariants, options.extraTooltipVariants)
           : title === "Badges" && options.extraBadgeTones?.length
             ? badges(open, options.extraBadgeTones)
             : title === "Banners" && options.extraBannerTones?.length
               ? banners(open, options.extraBannerTones)
               : title === "Typography" && options.extraTextVariants?.length
                 ? typography(open, options.extraTextVariants)
-                : content(open)),
+                : title === "Card" && options.extraCardVariants?.length
+                  ? card(open, options.extraCardVariants)
+                  : title === "Chips" && options.extraChipVariants?.length
+                    ? chips(open, options.extraChipVariants)
+                    : content(open)),
       ),
     ),
   );

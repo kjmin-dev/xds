@@ -434,11 +434,11 @@ xds check-variants xds.variants.json --all-presets --strict
 | `--strict` | Fail on warnings (such as overriding `rest.background` without overriding `hover`/`pressed` backgrounds) |
 | `--project <dir>` | Project directory to read tokens from |
 
-A manifest sets `"schemaVersion": 1`, `"contractVersion"` (matching the release train's SemVer major), optional `"extensionId"`, optional `"tokens"` (`light`, `dark`, and optional `lightContrast` / `darkContrast` for custom `color.*` DTCG tokens or `{color.*}` contract aliases — never colliding with built-in tokens or referencing `{palette.*}`), and `"components.Button.variants"` (each extending a built-in or earlier custom variant and applying to both `Button` and `IconButton`). If a variant overrides `rest.background` without specifying `states.hover.background` or `states.pressed.background`, those states safely fall back to the new `rest.background` and emit a warning (failing under `--strict`).
+A manifest sets `"schemaVersion": 1`, `"contractVersion"` (matching the release train's SemVer major), optional `"extensionId"`, optional `"tokens"` (`light`, `dark`, and optional `lightContrast` / `darkContrast` for custom `color.*` DTCG tokens or `{color.*}` contract aliases — never colliding with built-in tokens or referencing `{palette.*}`), and `"components"` entries (`Button.variants` applying to both `Button` and `IconButton`, `Badge.tones`, `Banner.tones`, `Text.variants`, `Card.variants`, `Chip.variants`, and pointer-only `Tooltip.variants`), each extending a built-in or earlier custom entry. If a `Button`, `Card`, or `Chip` variant overrides `rest.background` without specifying `states.hover.background` or `states.pressed.background`, those states safely fall back to the new `rest.background` and emit a warning (failing under `--strict`).
 
 ### `xds export-variants <file>`
 
-Validates a variant manifest as `xds check-variants` does and emits typed `CustomButtonVariant` definitions for any client or an opt-in extended A2UI catalog.
+Validates a variant manifest as `xds check-variants` does and emits typed custom variant/tone definitions (`CustomButtonVariant`, `CustomBadgeTone`, `CustomBannerTone`, `CustomTextVariant`, `CustomCardVariant`, `CustomChipVariant`, and pointer-only `CustomTooltipVariant`) for any client or an opt-in extended A2UI catalog.
 
 ```sh
 xds export-variants xds.variants.json --format web --library react -o src/variants.ts

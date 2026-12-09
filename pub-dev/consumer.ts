@@ -277,17 +277,21 @@ void main() {
             value: const ComponentDefaults(
               badge: BadgeDefaults(tone: ConsumerVariants.betaBadge),
               banner: BannerDefaults(tone: ConsumerVariants.announcementBanner),
+              card: CardDefaults(variant: ConsumerVariants.featuredCard),
+              chip: ChipDefaults(variant: ConsumerVariants.filterAccentChip),
               text: TextDefaults(variant: ConsumerVariants.eyebrowText),
             ),
             child: Builder(
               builder: (context) {
                 observedDir = Directionality.of(context);
                 observedLabels = Labels.of(context);
-                return const Column(
+                return Column(
                   children: [
-                    Badge(label: 'Beta'),
-                    Banner(message: 'Update'),
-                    Text('Eyebrow'),
+                    const Badge(label: 'Beta'),
+                    const Banner(message: 'Update'),
+                    const Card(title: 'Featured', child: Text('Content')),
+                    Chip(label: 'Accent', selected: true, onPressed: () {}),
+                    const Text('Eyebrow'),
                   ],
                 );
               },
@@ -298,6 +302,8 @@ void main() {
     );
     expect(observedDir, TextDirection.rtl);
     expect(observedLabels?.dismiss, 'تجاهل');
+    expect(ConsumerVariants.cardVariants.length, 1);
+    expect(ConsumerVariants.chipVariants.length, 1);
     final badgeBox = tester.widget<Container>(
       find.descendant(of: find.byType(Badge), matching: find.byType(Container)).first,
     );

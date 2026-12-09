@@ -54,9 +54,12 @@ pub use button_variants::{
     BadgeAppearanceSpec, BadgeToneStyle, BannerAppearanceSpec, BannerToneStyle,
     ButtonAppearanceSpec, ButtonBorderWidthRef, ButtonColorRef, ButtonDisabledStateSpec,
     ButtonRadiusRef, ButtonSelectedStateSpec, ButtonShadowRef, ButtonStateSpec, ButtonVariantStyle,
-    CustomBadgeTone, CustomBannerTone, CustomButtonVariant, CustomTextVariant, TextAppearanceSpec,
-    TextColorRef, TextFontFamilyRef, TextFontSizeRef, TextFontWeightRef, TextLineHeightRef,
-    TextVariantStyle,
+    CardAppearanceSpec, CardStateSpec, CardVariant, CardVariantStyle, ChipAppearanceSpec,
+    ChipDisabledStateSpec, ChipSelectedStateSpec, ChipStateSpec, ChipVariant, ChipVariantStyle,
+    CustomBadgeTone, CustomBannerTone, CustomButtonVariant, CustomCardVariant, CustomChipVariant,
+    CustomTextVariant, CustomTooltipVariant, TextAppearanceSpec, TextColorRef, TextFontFamilyRef,
+    TextFontSizeRef, TextFontWeightRef, TextLineHeightRef, TextVariantStyle, TooltipAppearanceSpec,
+    TooltipVariant, TooltipVariantStyle,
 };
 pub use carousel::{Carousel, CarouselItem};
 pub use checkbox_group::CheckboxGroup;
@@ -78,10 +81,10 @@ pub use date_picker::DatePicker;
 pub use date_range_picker::{DateRange, DateRangePicker};
 pub use defaults::RatingDefaults;
 pub use defaults::{
-    AvatarDefaults, AvatarStackDefaults, BadgeDefaults, BannerDefaults, ButtonDefaults, Defaults,
-    IconButtonDefaults, IconDefaults, MediaCardDefaults, ProgressRingDefaults, SkeletonDefaults,
-    SpinnerDefaults, StepsDefaults, TextDefaults, ThumbnailDefaults, ToggleGroupDefaults, defaults,
-    set_defaults,
+    AvatarDefaults, AvatarStackDefaults, BadgeDefaults, BannerDefaults, ButtonDefaults,
+    CardDefaults, ChipDefaults, Defaults, IconButtonDefaults, IconDefaults, MediaCardDefaults,
+    ProgressRingDefaults, SkeletonDefaults, SpinnerDefaults, StepsDefaults, TextDefaults,
+    ThumbnailDefaults, ToggleGroupDefaults, TooltipDefaults, defaults, set_defaults,
 };
 pub use direction::{Direction, DirectionalExt, direction, set_direction};
 pub use drawer::Drawer;

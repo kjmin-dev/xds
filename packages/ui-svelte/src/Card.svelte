@@ -9,6 +9,20 @@
   import type { Snippet } from "svelte";
   import type { RootProps } from "./root.ts";
 
+  export {
+    type CardAppearanceSpec,
+    type CardBorderWidthRef,
+    type CardColorRef,
+    type CardRadiusRef,
+    type CardShadowRef,
+    type CardStateSpec,
+    type CardVariant,
+    type CardVariantStyle,
+    type CustomCardVariant,
+    defineCardVariant,
+    isCustomCardVariant,
+  } from "@acme/ui-core";
+
   export type CardProps = CardBaseProps &
     RootProps & {
       /** Sit across from the title. A pressable card takes none: it is one button already. */
@@ -26,12 +40,16 @@
     CARD_PARTS,
     cardClass,
     cardMediaClass,
+    cardStyleString,
+    cardVariantAttributes,
     classes,
     rootAttributes,
     rootPart,
   } from "@acme/ui-core";
+  import { useDefaults } from "./defaults.svelte.ts";
 
   let {
+    variant,
     title,
     description,
     flush,
@@ -45,6 +63,8 @@
     ...rest
   }: CardProps = $props();
 
+  const defaults = useDefaults("Card");
+  const effectiveVariant = $derived(variant ?? defaults().variant);
   const pressable = $derived(onPress !== undefined);
   // A button may hold only phrasing content, so inside one the parts are spans. Its heading
   // would not be reachable as a heading anyway: a button reads as its text.
@@ -54,8 +74,13 @@
       : { header: "header", box: "div", title: "h2", line: "p" },
   );
   const surface = $derived(
-    classes(rootPart("Card"), cardClass({ selected, flush, pressable }), className),
+    classes(
+      rootPart("Card"),
+      cardClass({ variant: effectiveVariant, selected, flush, pressable }),
+      className,
+    ),
   );
+  const resolvedStyle = $derived(cardStyleString(effectiveVariant, style));
 </script>
 
 {#snippet parts()}
@@ -92,21 +117,23 @@
 
 {#if pressable}
   <button
+    {...cardVariantAttributes(effectiveVariant)}
     {...rootAttributes(rest)}
     type="button"
     onclick={() => onPress?.()}
     aria-pressed={selected === undefined ? undefined : selected ? "true" : "false"}
     class={surface}
-    {style}
+    style={resolvedStyle}
   >
     {@render content()}
   </button>
 {:else}
   <section
+    {...cardVariantAttributes(effectiveVariant)}
     {...rootAttributes(rest)}
     aria-current={selected ? "true" : undefined}
     class={surface}
-    {style}
+    style={resolvedStyle}
   >
     {@render content()}
   </section>

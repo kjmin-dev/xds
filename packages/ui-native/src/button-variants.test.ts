@@ -3,8 +3,12 @@ import { test } from "node:test";
 import { defaultTheme } from "@acme/tokens";
 import {
   defineButtonVariant,
+  defineCardVariant,
+  defineChipVariant,
   defineTextVariant,
   resolveButtonAppearance,
+  resolveCardAppearance,
+  resolveChipAppearance,
   resolveTextAppearance,
 } from "./button-variants.ts";
 import { mergeDefaults } from "./defaults.ts";
@@ -126,4 +130,92 @@ test("resolveTextAppearance resolves font tokens and colors across modes", () =>
   assert.equal(resolved.style.fontWeight, "600");
   assert.equal(resolved.style.letterSpacing, 0.8);
   assert.equal(resolved.color, defaultTheme.colors.light.textAccent);
+});
+
+test("resolveCardAppearance and resolveChipAppearance resolve custom surface tokens across modes", () => {
+  const featured = defineCardVariant({
+    name: "featured",
+    base: "standard",
+    appearance: {
+      background: { custom: "surface-card-bg", light: "#f8fafc", dark: "#1e1b2e" },
+      borderColor: { token: "borderDefault" },
+      borderWidth: "thin",
+      shadow: "raised",
+      radius: "xl",
+      states: {
+        hover: {
+          background: { custom: "surface-card-hover", light: "#f1f5f9", dark: "#27233a" },
+          borderColor: { token: "borderDefault" },
+          shadow: "raised",
+        },
+        pressed: {
+          background: { custom: "surface-card-pressed", light: "#e2e8f0", dark: "#312c47" },
+          borderColor: { token: "borderDefault" },
+          shadow: "raised",
+        },
+        selected: {
+          background: { custom: "surface-card-bg", light: "#f8fafc", dark: "#1e1b2e" },
+          borderColor: { token: "cardBorderSelected" },
+          shadow: "raised",
+        },
+      },
+    },
+  });
+  const cardDark = resolveCardAppearance(
+    featured,
+    defaultTheme.colors.dark,
+    defaultTheme,
+    "dark",
+    "standard",
+  );
+  assert.equal(cardDark.background, "#1e1b2e");
+  assert.equal(cardDark.pressedBackground, "#312c47");
+  assert.equal(cardDark.radius, defaultTheme.radius.xl);
+  assert.equal(cardDark.shadow, "raised");
+
+  const accentChip = defineChipVariant({
+    name: "filter-accent",
+    base: "standard",
+    appearance: {
+      background: { custom: "surface-chip-bg", light: "#eef2ff", dark: "#1e1b4b" },
+      foreground: { custom: "surface-chip-text", light: "#312e81", dark: "#e0e7ff" },
+      borderColor: "none",
+      borderWidth: "none",
+      radius: "md",
+      states: {
+        hover: {
+          background: { custom: "surface-chip-hover", light: "#e0e7ff", dark: "#312e81" },
+          foreground: { custom: "surface-chip-text", light: "#312e81", dark: "#e0e7ff" },
+          borderColor: "none",
+        },
+        pressed: {
+          background: { custom: "surface-chip-pressed", light: "#c7d2fe", dark: "#3730a3" },
+          foreground: { custom: "surface-chip-text", light: "#312e81", dark: "#e0e7ff" },
+          borderColor: "none",
+        },
+        selected: {
+          background: { token: "chipSelectedBackground" },
+          backgroundHover: { token: "chipSelectedBackgroundHover" },
+          backgroundPressed: { token: "chipSelectedBackgroundPressed" },
+          foreground: { token: "chipSelectedText" },
+          borderColor: { token: "chipSelectedBorder" },
+        },
+        disabled: {
+          background: { token: "chipDisabledBackground" },
+          foreground: { token: "chipDisabledText" },
+          borderColor: "none",
+        },
+      },
+    },
+  });
+  const chipLight = resolveChipAppearance(
+    accentChip,
+    defaultTheme.colors.light,
+    defaultTheme,
+    "light",
+    "standard",
+  );
+  assert.equal(chipLight.background, "#eef2ff");
+  assert.equal(chipLight.foreground, "#312e81");
+  assert.equal(chipLight.radius, defaultTheme.radius.md);
 });

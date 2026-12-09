@@ -1,10 +1,43 @@
 import type { ReactNode } from "react";
 import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import {
+  type ButtonShadowRef,
+  type CardVariantStyle,
+  isCustomCardVariant,
+  resolveCardAppearance,
+} from "./button-variants.ts";
+import { useDefaults } from "./defaults.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
-import { themed, useColors } from "./theme.ts";
+import { type Theme, themed, useColors, useContrast, useScheme, useTheme } from "./theme.ts";
+
+export {
+  type CardAppearanceSpec,
+  type CardRadiusRef,
+  type CardStateSpec,
+  type CardVariant,
+  type CardVariantStyle,
+  type CustomCardVariant,
+  defineCardVariant,
+  isCustomCardVariant,
+} from "./button-variants.ts";
+
+function cardShadowStyle(shadowRef: ButtonShadowRef, theme: Theme): ViewStyle {
+  if (shadowRef === "none") {
+    return { shadowOpacity: 0, shadowRadius: 0, shadowOffset: { width: 0, height: 0 } };
+  }
+  const token = theme.shadow[shadowRef];
+  return {
+    shadowColor: token.color,
+    shadowOffset: { width: token.offsetX, height: token.offsetY },
+    shadowRadius: token.blur,
+    shadowOpacity: 1,
+  };
+}
 
 export type CardProps = {
+  /** The card's visual surface style. Defaults to `"standard"` or the closest `Defaults`. */
+  variant?: CardVariantStyle;
   title?: string;
   description?: string;
   /** A picture or a video at the top of the card. It runs to the card's edges. */
@@ -40,6 +73,7 @@ export type CardProps = {
  * heading; `actions` sit across from it.
  */
 export function Card({
+  variant,
   title,
   description,
   media,
@@ -50,8 +84,17 @@ export function Card({
   style,
   children,
 }: CardProps) {
+  const defaults = useDefaults("Card");
   const styles = useStyles();
   const colors = useColors();
+  const theme = useTheme();
+  const scheme = useScheme();
+  const contrast = useContrast();
+  const effectiveVariant = variant ?? defaults.variant ?? "standard";
+  const custom = isCustomCardVariant(effectiveVariant);
+  const resolved = custom
+    ? resolveCardAppearance(effectiveVariant, colors, theme, scheme, contrast)
+    : undefined;
   const header =
     title || actions ? (
       <View style={styles.header}>
@@ -76,14 +119,28 @@ export function Card({
           a shadow. A flush card clips its rows, and the picture with them, to all four corners;
           a padded one has only the picture to clip, to the top two. */}
       {flush ? (
-        <View style={styles.clip}>
+        <View style={[styles.clip, resolved ? { borderRadius: resolved.innerRadius } : undefined]}>
           {media}
           {header}
           {children}
         </View>
       ) : (
         <>
-          {media && <View style={styles.media}>{media}</View>}
+          {media && (
+            <View
+              style={[
+                styles.media,
+                resolved
+                  ? {
+                      borderTopStartRadius: resolved.innerRadius,
+                      borderTopEndRadius: resolved.innerRadius,
+                    }
+                  : undefined,
+              ]}
+            >
+              {media}
+            </View>
+          )}
           <View style={styles.padded}>
             {header}
             {children}
@@ -95,18 +152,41 @@ export function Card({
       {selected && (
         <View
           pointerEvents="none"
-          style={[styles.outline, { borderColor: colors.cardBorderSelected }]}
+          style={[
+            styles.outline,
+            resolved
+              ? {
+                  top: -resolved.borderWidth,
+                  bottom: -resolved.borderWidth,
+                  start: -resolved.borderWidth,
+                  end: -resolved.borderWidth,
+                  borderRadius: resolved.radius,
+                  borderColor: resolved.selectedBorderColor,
+                }
+              : { borderColor: colors.cardBorderSelected },
+          ]}
         />
       )}
     </>
   );
-  const frame = [
-    styles.card,
-    {
-      backgroundColor: colors.backgroundSurface,
-      borderColor: selected ? colors.cardBorderSelected : colors.borderDefault,
-    },
-  ];
+  const frame: StyleProp<ViewStyle> = resolved
+    ? [
+        styles.card,
+        cardShadowStyle(selected ? resolved.selectedShadow : resolved.shadow, theme),
+        {
+          backgroundColor: selected ? resolved.selectedBackground : resolved.background,
+          borderColor: selected ? resolved.selectedBorderColor : resolved.borderColor,
+          borderWidth: resolved.borderWidth,
+          borderRadius: resolved.radius,
+        },
+      ]
+    : [
+        styles.card,
+        {
+          backgroundColor: colors.backgroundSurface,
+          borderColor: selected ? colors.cardBorderSelected : colors.borderDefault,
+        },
+      ];
   if (!onPress) return <View style={[frame, style]}>{content}</View>;
   return (
     <Pressable
@@ -115,7 +195,18 @@ export function Card({
       onPress={onPress}
       style={({ pressed }) => [
         frame,
-        pressed && { backgroundColor: colors.cardBackgroundPressed },
+        pressed &&
+          (resolved
+            ? [
+                cardShadowStyle(resolved.pressedShadow, theme),
+                {
+                  backgroundColor: resolved.pressedBackground,
+                  borderColor: selected
+                    ? resolved.selectedBorderColor
+                    : resolved.pressedBorderColor,
+                },
+              ]
+            : { backgroundColor: colors.cardBackgroundPressed }),
         style,
       ]}
     >

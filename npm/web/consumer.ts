@@ -154,7 +154,15 @@ const MAIN: Record<Framework, [file: string, source: string]> = {
     `import { createRoot } from "react-dom/client";
 import { designPreview, Preview } from "@xds/react/preview";
 import "./styles.js";
-import { badgeTones, bannerTones, buttonVariants, textVariants } from "./variants.ts";
+import {
+  badgeTones,
+  bannerTones,
+  buttonVariants,
+  cardVariants,
+  chipVariants,
+  textVariants,
+  tooltipVariants,
+} from "./variants.ts";
 
 const screen = designPreview(
   new URLSearchParams(location.search).get("variants") === "1"
@@ -163,6 +171,9 @@ const screen = designPreview(
         extraBadgeTones: badgeTones,
         extraBannerTones: bannerTones,
         extraTextVariants: textVariants,
+        extraCardVariants: cardVariants,
+        extraChipVariants: chipVariants,
+        extraTooltipVariants: tooltipVariants,
       }
     : undefined,
 );
@@ -174,7 +185,15 @@ createRoot(document.getElementById("root")).render(<Preview screen={screen} />);
     `import { render } from "@solidjs/web";
 import { designPreview, Preview } from "@xds/solid/preview";
 import "./styles.js";
-import { badgeTones, bannerTones, buttonVariants, textVariants } from "./variants.ts";
+import {
+  badgeTones,
+  bannerTones,
+  buttonVariants,
+  cardVariants,
+  chipVariants,
+  textVariants,
+  tooltipVariants,
+} from "./variants.ts";
 
 const screen = designPreview(
   new URLSearchParams(location.search).get("variants") === "1"
@@ -183,6 +202,9 @@ const screen = designPreview(
         extraBadgeTones: badgeTones,
         extraBannerTones: bannerTones,
         extraTextVariants: textVariants,
+        extraCardVariants: cardVariants,
+        extraChipVariants: chipVariants,
+        extraTooltipVariants: tooltipVariants,
       }
     : undefined,
 );
@@ -194,7 +216,15 @@ render(() => <Preview screen={screen} />, document.getElementById("root"));
     `import { createApp, h } from "vue";
 import { designPreview, Preview } from "@xds/vue/preview";
 import "./styles.js";
-import { badgeTones, bannerTones, buttonVariants, textVariants } from "./variants.ts";
+import {
+  badgeTones,
+  bannerTones,
+  buttonVariants,
+  cardVariants,
+  chipVariants,
+  textVariants,
+  tooltipVariants,
+} from "./variants.ts";
 
 const screen = designPreview(
   new URLSearchParams(location.search).get("variants") === "1"
@@ -203,6 +233,9 @@ const screen = designPreview(
         extraBadgeTones: badgeTones,
         extraBannerTones: bannerTones,
         extraTextVariants: textVariants,
+        extraCardVariants: cardVariants,
+        extraChipVariants: chipVariants,
+        extraTooltipVariants: tooltipVariants,
       }
     : undefined,
 );
@@ -214,7 +247,15 @@ createApp({ render: () => h(Preview, { screen }) }).mount("#root");
     `import { mount } from "svelte";
 import { designPreview, Preview } from "@xds/svelte/preview";
 import "./styles.js";
-import { badgeTones, bannerTones, buttonVariants, textVariants } from "./variants.ts";
+import {
+  badgeTones,
+  bannerTones,
+  buttonVariants,
+  cardVariants,
+  chipVariants,
+  textVariants,
+  tooltipVariants,
+} from "./variants.ts";
 
 const screen = designPreview(
   new URLSearchParams(location.search).get("variants") === "1"
@@ -223,6 +264,9 @@ const screen = designPreview(
         extraBadgeTones: badgeTones,
         extraBannerTones: bannerTones,
         extraTextVariants: textVariants,
+        extraCardVariants: cardVariants,
+        extraChipVariants: chipVariants,
+        extraTooltipVariants: tooltipVariants,
       }
     : undefined,
 );
@@ -735,6 +779,10 @@ try {
             differences++;
             console.log(`  ${framework}, ${label}, custom Text eyebrow: got ${eyebrowTracking}`);
           }
+          const featuredCard = page.locator('[data-variant="featured"]').first();
+          await featuredCard.waitFor({ state: "attached", timeout: 10000 });
+          const filterChip = page.locator('[data-variant="filter-accent"]').first();
+          await filterChip.waitFor({ state: "attached", timeout: 10000 });
         }
       }
       // Verify `?locale=ar` applies RTL direction and Arabic component labels.

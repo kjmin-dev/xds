@@ -4,7 +4,10 @@ import {
   defineBadgeTone,
   defineBannerTone,
   defineButtonVariant,
+  defineCardVariant,
+  defineChipVariant,
   defineTextVariant,
+  defineTooltipVariant,
 } from "@acme/ui";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
@@ -12,7 +15,12 @@ import { afterEach, describe, expect, test } from "vitest";
 import "@acme/ui/styles.css";
 import "../src/styles.css";
 import { page } from "vitest/browser";
-import { CATALOG_DOCUMENTS, extendXdsCatalog, XDS_CATALOG_ID } from "../src/index.ts";
+import {
+  CATALOG_DOCUMENTS,
+  extendXdsCatalog,
+  extendXdsPointerCatalog,
+  XDS_CATALOG_ID,
+} from "../src/index.ts";
 
 const PROMOTION = defineButtonVariant({
   name: "promotion",
@@ -267,5 +275,162 @@ describe("extendXdsCatalog", () => {
     flushSync(() => root?.render(<A2uiSurface surface={surface} />));
     const el = page.getByText("Featured release").element();
     expect(el.getAttribute("data-acme-text-variant")).toBe("eyebrow");
+  });
+
+  test("extends core Card/Chip variants and pointer Tooltip variants", () => {
+    const featuredCard = defineCardVariant({
+      name: "featured",
+      base: "standard",
+      description: "Elevated accent-bordered card.",
+      appearance: {
+        background: { token: "backgroundRaised" },
+        borderColor: { token: "accentDefault" },
+        borderWidth: "thin",
+        shadow: "raised",
+        radius: "lg",
+        states: {
+          hover: {
+            background: { token: "cardBackgroundHover" },
+            borderColor: { token: "accentDefault" },
+            shadow: "raised",
+          },
+          pressed: {
+            background: { token: "cardBackgroundPressed" },
+            borderColor: { token: "accentDefault" },
+            shadow: "subtle",
+          },
+          selected: {
+            background: { token: "backgroundRaised" },
+            borderColor: { token: "borderFocus" },
+            shadow: "raised",
+          },
+        },
+      },
+    });
+    const filterChip = defineChipVariant({
+      name: "filter-accent",
+      base: "standard",
+      description: "Accent filter chip.",
+      appearance: {
+        background: { token: "chipBackground" },
+        foreground: { token: "chipText" },
+        borderColor: "transparent",
+        borderWidth: "thin",
+        radius: "full",
+        states: {
+          hover: {
+            background: { token: "chipBackgroundHover" },
+            foreground: { token: "chipText" },
+            borderColor: "transparent",
+          },
+          pressed: {
+            background: { token: "chipBackgroundPressed" },
+            foreground: { token: "chipText" },
+            borderColor: "transparent",
+          },
+          selected: {
+            background: { token: "accentDefault" },
+            backgroundHover: { token: "accentHover" },
+            backgroundPressed: { token: "accentPressed" },
+            foreground: { token: "textOnAccent" },
+            borderColor: { token: "accentDefault" },
+          },
+          disabled: {
+            background: { token: "chipDisabledBackground" },
+            foreground: { token: "chipDisabledText" },
+            borderColor: "transparent",
+          },
+        },
+      },
+    });
+    const surfaceTooltip = defineTooltipVariant({
+      name: "surface",
+      base: "standard",
+      description: "Surface-colored tooltip.",
+      appearance: {
+        background: { token: "backgroundSurface" },
+        foreground: { token: "textPrimary" },
+        borderColor: { token: "borderDefault" },
+        borderWidth: "thin",
+        shadow: "raised",
+        radius: "md",
+      },
+    });
+
+    const extended = extendXdsCatalog({
+      catalogId: "https://shop.example.com/a2ui/v1/surface-catalog.json",
+      extensionId: "shop",
+      cardVariants: [featuredCard],
+      chipVariants: [filterChip],
+    });
+    const pointerExtended = extendXdsPointerCatalog({
+      catalogId: "https://shop.example.com/a2ui/v1/pointer-catalog.json",
+      extensionId: "shop",
+      tooltipVariants: [surfaceTooltip],
+    });
+
+    const cardSchema = (
+      extended.document.components.Card as {
+        properties: { variant: { enum: string[]; description?: string } };
+      }
+    ).properties.variant;
+    expect(cardSchema.enum).toContain("featured");
+    expect(cardSchema.description).toContain("Elevated accent-bordered card.");
+
+    const chipSchema = (
+      extended.document.components.Chip as {
+        properties: { variant: { enum: string[]; description?: string } };
+      }
+    ).properties.variant;
+    expect(chipSchema.enum).toContain("filter-accent");
+
+    const tooltipSchema = (
+      pointerExtended.document.components.Tooltip as {
+        properties: { variant: { enum: string[]; description?: string } };
+      }
+    ).properties.variant;
+    expect(tooltipSchema.enum).toContain("surface");
+
+    const processor = new MessageProcessor([extended.catalog]);
+    processor.processMessages([
+      {
+        version: "1.0",
+        createSurface: {
+          surfaceId: "surface-variants",
+          catalogId: extended.catalogId,
+        },
+      },
+      {
+        version: "1.0",
+        updateComponents: {
+          surfaceId: "surface-variants",
+          components: [
+            {
+              id: "root",
+              component: "Card",
+              title: "Featured Plan",
+              variant: "featured",
+              children: ["chip"],
+            },
+            {
+              id: "chip",
+              component: "Chip",
+              label: "Annual",
+              variant: "filter-accent",
+              selected: true,
+            },
+          ],
+        },
+      },
+    ]);
+    const surface = processor.model.getSurface("surface-variants");
+    if (!surface) throw new Error("expected surface-variants");
+    const container = document.body.appendChild(document.createElement("main"));
+    root = createRoot(container);
+    flushSync(() => root?.render(<A2uiSurface surface={surface} />));
+    const cardEl = container.querySelector('[data-variant="featured"]');
+    expect(cardEl?.getAttribute("data-base-variant")).toBe("standard");
+    const chipEl = container.querySelector('[data-variant="filter-accent"]');
+    expect(chipEl?.getAttribute("data-base-variant")).toBe("standard");
   });
 });

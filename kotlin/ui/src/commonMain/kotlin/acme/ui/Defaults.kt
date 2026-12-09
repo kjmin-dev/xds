@@ -31,6 +31,14 @@ class BannerDefaults(val tone: BannerToneStyle? = null)
 @Immutable
 class ButtonDefaults(val variant: ButtonVariantStyle? = null, val size: ControlSize? = null)
 
+/** The defaults of a [Card]. */
+@Immutable
+class CardDefaults(val variant: CardVariantStyle? = null)
+
+/** The defaults of a [Chip]. */
+@Immutable
+class ChipDefaults(val variant: ChipVariantStyle? = null)
+
 /** The defaults of an [Icon]. */
 @Immutable
 class IconDefaults(val size: IconSize? = null)
@@ -110,6 +118,8 @@ class ComponentDefaults(
     val badge: BadgeDefaults = BadgeDefaults(),
     val banner: BannerDefaults = BannerDefaults(),
     val button: ButtonDefaults = ButtonDefaults(),
+    val card: CardDefaults = CardDefaults(),
+    val chip: ChipDefaults = ChipDefaults(),
     val icon: IconDefaults = IconDefaults(),
     val iconButton: IconButtonDefaults = IconButtonDefaults(),
     val mediaCard: MediaCardDefaults = MediaCardDefaults(),
@@ -129,6 +139,8 @@ class ComponentDefaults(
         badge = BadgeDefaults(inner.badge.tone ?: badge.tone),
         banner = BannerDefaults(inner.banner.tone ?: banner.tone),
         button = ButtonDefaults(inner.button.variant ?: button.variant, inner.button.size ?: button.size),
+        card = CardDefaults(inner.card.variant ?: card.variant),
+        chip = ChipDefaults(inner.chip.variant ?: chip.variant),
         icon = IconDefaults(inner.icon.size ?: icon.size),
         iconButton = IconButtonDefaults(inner.iconButton.variant ?: iconButton.variant, inner.iconButton.size ?: iconButton.size),
         mediaCard = MediaCardDefaults(inner.mediaCard.layout ?: mediaCard.layout),

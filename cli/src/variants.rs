@@ -509,12 +509,17 @@ fn resolve_web_import(location: &Location, prefix: &str, library: Option<&str>) 
 /// Produces an extended A2UI catalog JSON document for `xds a2ui catalog --variants --catalog-id`.
 pub(crate) fn export_a2ui_catalog(
     file: &Path,
+    catalog_name: &str,
     catalog_id: &str,
     project: Option<&Path>,
 ) -> Result<Value> {
     let checker = Checker::new(project)?;
-    let base_path = checker.work_path().join("a2ui-core-catalog.json");
-    fs::write(&base_path, a2ui::CORE_CATALOG).context("writing the embedded A2UI catalog")?;
+    let (file_name, catalog_text) = match catalog_name {
+        "pointer" => ("a2ui-pointer-catalog.json", a2ui::POINTER_CATALOG),
+        _ => ("a2ui-core-catalog.json", a2ui::CORE_CATALOG),
+    };
+    let base_path = checker.work_path().join(file_name);
+    fs::write(&base_path, catalog_text).context("writing the embedded A2UI catalog")?;
     let version = env!("CARGO_PKG_VERSION");
     let name = default_variant_name(file);
     let output = checker.run(

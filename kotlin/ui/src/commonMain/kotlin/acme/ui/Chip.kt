@@ -39,31 +39,43 @@ fun Chip(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    variant: ChipVariantStyle = LocalComponentDefaults.current.chip.variant ?: ChipVariant.Standard,
     selected: Boolean = false,
     iconStart: IconName? = null,
     enabled: Boolean = true,
 ) {
+    val theme = acme.tokens.LocalTheme.current
     val colors = LocalColors.current
     val sizes = LocalSizes.current
+    val mode = LocalMode.current
+    val contrast = LocalContrast.current
+    val resolved = resolveChipAppearance(variant, theme, colors, mode, contrast)
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
     // Disabled is recolored, not faded, and wins over selected, as on a button.
     val fill = when {
-        !enabled -> colors.chipDisabledBackground
-        selected && pressed -> colors.chipSelectedBackgroundPressed
-        selected && hovered -> colors.chipSelectedBackgroundHover
-        selected -> colors.chipSelectedBackground
-        pressed -> colors.chipBackgroundPressed
-        hovered -> colors.chipBackgroundHover
-        else -> colors.chipBackground
+        !enabled -> resolved.disabledBackground
+        selected && pressed -> resolved.selectedPressedBackground
+        selected && hovered -> resolved.selectedHoverBackground
+        selected -> resolved.selectedBackground
+        pressed -> resolved.pressedBackground
+        hovered -> resolved.hoverBackground
+        else -> resolved.background
     }
     val text = when {
-        !enabled -> colors.chipDisabledText
-        selected -> colors.chipSelectedText
-        else -> colors.chipText
+        !enabled -> resolved.disabledForeground
+        selected -> resolved.selectedForeground
+        else -> resolved.foreground
     }
-    val shape = RoundedCornerShape(Radius.full)
+    val borderColor = when {
+        !enabled -> resolved.disabledBorderColor
+        selected -> resolved.selectedBorderColor
+        pressed -> resolved.pressedBorderColor
+        hovered -> resolved.hoverBorderColor
+        else -> resolved.borderColor
+    }
+    val shape = RoundedCornerShape(resolved.radius)
     val icon = if (selected) IconName.Check else iconStart
 
     Row(
@@ -76,8 +88,8 @@ fun Chip(
             .background(fill, shape)
             // Drawn inside the chip's bounds, so selecting a chip does not move its neighbours.
             .then(
-                if (selected && enabled) {
-                    Modifier.border(Border.widthThin, colors.chipSelectedBorder, shape)
+                if (borderColor != null) {
+                    Modifier.border(resolved.borderWidth, borderColor, shape)
                 } else {
                     Modifier
                 },

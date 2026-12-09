@@ -14,13 +14,16 @@ use crate::{say, variants};
 /// The built-in core A2UI catalog document.
 pub(crate) const CORE_CATALOG: &str = include_str!("../../a2ui/generated/v1/catalog.json");
 
+/// The built-in pointer A2UI catalog document.
+pub(crate) const POINTER_CATALOG: &str = include_str!("../../a2ui/generated/v1/pointer.json");
+
 /// Each catalog: its name on the command line, what it holds, and the document.
 const CATALOGS: [(&str, &str, &str); 3] = [
     ("core", "the components every client has", CORE_CATALOG),
     (
         "pointer",
         "the components only clients with a pointer have",
-        include_str!("../../a2ui/generated/v1/pointer.json"),
+        POINTER_CATALOG,
     ),
     (
         "touch",
@@ -68,9 +71,9 @@ pub fn catalog(args: &CatalogArgs, out: Out) -> Result<Value> {
         )));
     };
     let document: Value = if let Some(variants_file) = &args.variants {
-        if name != "core" {
+        if name != "core" && name != "pointer" {
             return Err(Error::Message(format!(
-                "--variants extends Button and IconButton in the core catalog, not \"{name}\""
+                "--variants extends the core or pointer catalog, not \"{name}\""
             )));
         }
         let Some(catalog_id) = args.catalog_id.as_deref() else {
@@ -79,7 +82,7 @@ pub fn catalog(args: &CatalogArgs, out: Out) -> Result<Value> {
                     .to_owned(),
             ));
         };
-        variants::export_a2ui_catalog(variants_file, catalog_id, args.project.as_deref())?
+        variants::export_a2ui_catalog(variants_file, name, catalog_id, args.project.as_deref())?
     } else {
         if args.catalog_id.is_some() {
             return Err(Error::Message(

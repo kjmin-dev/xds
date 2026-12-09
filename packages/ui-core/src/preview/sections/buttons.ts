@@ -15,6 +15,7 @@ import {
   upload,
 } from "@acme/tokens/icons";
 import type { ButtonVariant, ControlSize, CustomButtonVariant } from "../../button.ts";
+import type { CustomTooltipVariant } from "../../tooltip.ts";
 import { el, row, toggle, ui } from "../kit.ts";
 import type { Overlay } from "../page.ts";
 
@@ -22,7 +23,7 @@ const VARIANTS: ButtonVariant[] = ["primary", "secondary", "ghost", "danger"];
 
 const SIZES: ControlSize[] = ["sm", "md", "lg"];
 
-const tooltips = () =>
+const tooltips = (extraTooltipVariants: readonly CustomTooltipVariant[] = []) =>
   row(
     "tooltip",
     el(
@@ -38,6 +39,12 @@ const tooltips = () =>
       ui.IconButton({ icon: share2, label: "Share", variant: "secondary" }),
     ),
     ui.Tooltip({ label: "Export as a spreadsheet" }, ui.Button({ iconStart: download }, "Export")),
+    ...extraTooltipVariants.map((variant) =>
+      ui.Tooltip(
+        { variant, label: variant.name },
+        ui.Button({ variant: "secondary", size: "sm" }, variant.name),
+      ),
+    ),
     ui.Text(
       { variant: "detail", tone: "secondary", as: "span" },
       "Rest the pointer on a control, or focus it with the keyboard.",
@@ -48,8 +55,9 @@ const tooltips = () =>
 export const buttons = (
   open: Overlay | undefined,
   extraVariants: readonly CustomButtonVariant[] = [],
+  extraTooltipVariants: readonly CustomTooltipVariant[] = [],
 ) => [
-  ...(open === "tooltip" ? [tooltips()] : []),
+  ...(open === "tooltip" ? [tooltips(extraTooltipVariants)] : []),
   ...VARIANTS.map((variant) =>
     row(
       variant,
@@ -156,5 +164,5 @@ export const buttons = (
     ui.IconButton({ icon: bookmark, label: "Save", selected: true, disabled: true }),
     ui.IconButton({ icon: bell, label: "Notify", variant: "primary", selected: true }),
   ),
-  ...(open === "tooltip" ? [] : [tooltips()]),
+  ...(open === "tooltip" ? [] : [tooltips(extraTooltipVariants)]),
 ];

@@ -54,11 +54,40 @@ export {
   defineButtonVariant,
   isCustomButtonVariant,
 } from "./Button.tsx";
-export { Card, type CardProps } from "./Card.tsx";
+export {
+  Card,
+  type CardAppearanceSpec,
+  type CardBorderWidthRef,
+  type CardColorRef,
+  type CardProps,
+  type CardRadiusRef,
+  type CardShadowRef,
+  type CardStateSpec,
+  type CardVariant,
+  type CardVariantStyle,
+  type CustomCardVariant,
+  defineCardVariant,
+  isCustomCardVariant,
+} from "./Card.tsx";
 export { Carousel, type CarouselProps } from "./Carousel.tsx";
 export { Checkbox, type CheckboxProps } from "./Checkbox.tsx";
 export { CheckboxGroup, type CheckboxGroupProps, type CheckboxOption } from "./CheckboxGroup.tsx";
-export { Chip, type ChipProps } from "./Chip.tsx";
+export {
+  Chip,
+  type ChipAppearanceSpec,
+  type ChipBorderWidthRef,
+  type ChipColorRef,
+  type ChipDisabledStateSpec,
+  type ChipProps,
+  type ChipRadiusRef,
+  type ChipSelectedStateSpec,
+  type ChipStateSpec,
+  type ChipVariant,
+  type ChipVariantStyle,
+  type CustomChipVariant,
+  defineChipVariant,
+  isCustomChipVariant,
+} from "./Chip.tsx";
 export { ChipBar, type ChipBarProps } from "./ChipBar.tsx";
 export { ColorPicker, type ColorPickerProps } from "./ColorPicker.tsx";
 export { Combobox, type ComboboxProps } from "./Combobox.tsx";
@@ -142,6 +171,19 @@ export { type IsoTime, TimePicker, type TimePickerProps } from "./TimePicker.tsx
 export { Toast, type ToastProps } from "./Toast.tsx";
 export { type QueuedToast, queueToast, ToastQueue, type ToastQueueProps } from "./ToastQueue.tsx";
 export { ToggleGroup, type ToggleGroupOption, type ToggleGroupProps } from "./ToggleGroup.tsx";
-export { Tooltip, type TooltipProps } from "./Tooltip.tsx";
+export {
+  type CustomTooltipVariant,
+  defineTooltipVariant,
+  isCustomTooltipVariant,
+  Tooltip,
+  type TooltipAppearanceSpec,
+  type TooltipBorderWidthRef,
+  type TooltipColorRef,
+  type TooltipProps,
+  type TooltipRadiusRef,
+  type TooltipShadowRef,
+  type TooltipVariant,
+  type TooltipVariantStyle,
+} from "./Tooltip.tsx";
 export { TreeView, type TreeNode, type TreeViewProps } from "./TreeView.tsx";
 // keep-sorted end

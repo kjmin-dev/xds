@@ -3,12 +3,29 @@ import {
   type CardBaseProps,
   cardClass,
   cardMediaClass,
+  cardStyle,
+  cardVariantAttributes,
   classes,
   rootAttributes,
   rootPart,
 } from "@acme/ui-core";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { useDefaults } from "./Defaults.tsx";
 import type { RootProps } from "./root.ts";
+
+export {
+  type CardAppearanceSpec,
+  type CardBorderWidthRef,
+  type CardColorRef,
+  type CardRadiusRef,
+  type CardShadowRef,
+  type CardStateSpec,
+  type CardVariant,
+  type CardVariantStyle,
+  type CustomCardVariant,
+  defineCardVariant,
+  isCustomCardVariant,
+} from "@acme/ui-core";
 
 export type CardProps = CardBaseProps &
   RootProps & {
@@ -27,6 +44,7 @@ export type CardProps = CardBaseProps &
  * renders as a heading; `actions` sit across from it.
  */
 export function Card(props: CardProps) {
+  const defaults = useDefaults("Card");
   const {
     title,
     description,
@@ -39,9 +57,12 @@ export function Card(props: CardProps) {
     style,
     children,
   } = props;
+  const variant = props.variant ?? defaults.variant;
+  const variantStyle = cardStyle(variant);
+  const mergedStyle = variantStyle ? { ...(variantStyle as CSSProperties), ...style } : style;
   const surface = classes(
     rootPart("Card"),
-    cardClass({ selected, flush, pressable: onPress !== undefined }),
+    cardClass({ variant, selected, flush, pressable: onPress !== undefined }),
     className,
   );
   // A button may hold only phrasing content, so inside one the parts are spans. Its heading
@@ -68,10 +89,11 @@ export function Card(props: CardProps) {
   if (!onPress) {
     return (
       <section
+        {...cardVariantAttributes(variant)}
         {...rootAttributes(props)}
         {...(selected ? { "aria-current": "true" as const } : {})}
         className={surface}
-        style={style}
+        style={mergedStyle}
       >
         {content}
       </section>
@@ -79,12 +101,13 @@ export function Card(props: CardProps) {
   }
   return (
     <button
+      {...cardVariantAttributes(variant)}
       {...rootAttributes(props)}
       type="button"
       onClick={onPress}
       {...(selected === undefined ? {} : { "aria-pressed": selected })}
       className={surface}
-      style={style}
+      style={mergedStyle}
     >
       {content}
     </button>

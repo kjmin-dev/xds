@@ -2,6 +2,8 @@ import type { AvatarSize } from "./avatar.ts";
 import type { BadgeToneStyle } from "./badge.ts";
 import type { BannerToneStyle } from "./banner.ts";
 import type { ButtonVariantStyle, ControlSize } from "./button.ts";
+import type { CardVariantStyle } from "./card.ts";
+import type { ChipVariantStyle } from "./chip.ts";
 import type { IconSize } from "./icon.ts";
 import type { MediaCardLayout } from "./media-card.ts";
 import type { ProgressRingSize } from "./progress-ring.ts";
@@ -10,6 +12,7 @@ import type { SkeletonShape } from "./skeleton.ts";
 import type { SpinnerSize } from "./spinner.ts";
 import type { TextTone, TextVariantStyle } from "./text.ts";
 import type { ThumbnailRatio } from "./thumbnail.ts";
+import type { TooltipVariantStyle } from "./tooltip.ts";
 
 /**
  * The options an app may give a component's default for, by component: each one the component
@@ -22,6 +25,8 @@ export const DEFAULT_OPTIONS = {
   Badge: ["tone"],
   Banner: ["tone"],
   Button: ["variant", "size"],
+  Card: ["variant"],
+  Chip: ["variant"],
   Icon: ["size"],
   IconButton: ["variant", "size"],
   MediaCard: ["layout"],
@@ -33,6 +38,7 @@ export const DEFAULT_OPTIONS = {
   Text: ["variant", "tone"],
   Thumbnail: ["ratio"],
   ToggleGroup: ["size"],
+  Tooltip: ["variant"],
 } as const;
 
 /**
@@ -46,6 +52,8 @@ export type ComponentDefaults = {
   Badge?: { tone?: BadgeToneStyle };
   Banner?: { tone?: BannerToneStyle };
   Button?: { variant?: ButtonVariantStyle; size?: ControlSize };
+  Card?: { variant?: CardVariantStyle };
+  Chip?: { variant?: ChipVariantStyle };
   Icon?: { size?: IconSize };
   IconButton?: { variant?: ButtonVariantStyle; size?: ControlSize };
   MediaCard?: { layout?: MediaCardLayout };
@@ -57,6 +65,7 @@ export type ComponentDefaults = {
   Text?: { variant?: TextVariantStyle; tone?: TextTone };
   Thumbnail?: { ratio?: ThumbnailRatio };
   ToggleGroup?: { size?: ControlSize };
+  Tooltip?: { variant?: TooltipVariantStyle };
 };
 
 // The type and the list name the same options, so neither can gain one alone.

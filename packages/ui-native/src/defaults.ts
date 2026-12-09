@@ -7,6 +7,8 @@ import type { AvatarSize } from "./Avatar.tsx";
 import type { BadgeToneStyle } from "./Badge.tsx";
 import type { BannerToneStyle } from "./Banner.tsx";
 import type { ButtonVariantStyle } from "./Button.tsx";
+import type { CardVariantStyle } from "./Card.tsx";
+import type { ChipVariantStyle } from "./Chip.tsx";
 import type { IconSize } from "./Icon.tsx";
 import type { MediaCardProps } from "./MediaCard.tsx";
 import type { ProgressRingSize } from "./ProgressRing.tsx";
@@ -27,6 +29,8 @@ export const DEFAULT_OPTIONS = {
   Badge: ["tone"],
   Banner: ["tone"],
   Button: ["variant", "size"],
+  Card: ["variant"],
+  Chip: ["variant"],
   Icon: ["size"],
   IconButton: ["variant", "size"],
   MediaCard: ["layout"],
@@ -47,6 +51,8 @@ export type ComponentDefaults = {
   Badge?: { tone?: BadgeToneStyle };
   Banner?: { tone?: BannerToneStyle };
   Button?: { variant?: ButtonVariantStyle; size?: ControlSize };
+  Card?: { variant?: CardVariantStyle };
+  Chip?: { variant?: ChipVariantStyle };
   Icon?: { size?: IconSize };
   IconButton?: { variant?: ButtonVariantStyle; size?: ControlSize };
   MediaCard?: { layout?: NonNullable<MediaCardProps["layout"]> };

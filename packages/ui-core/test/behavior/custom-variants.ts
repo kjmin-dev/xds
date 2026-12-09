@@ -176,5 +176,77 @@ export function describeCustomVariants(mount: Mount) {
       const defaultEyebrow = page.getByText("Default eyebrow text").element();
       expect(defaultEyebrow.getAttribute("data-acme-text-variant")).toBe("eyebrow");
     });
+
+    test("applies custom Card, Chip, and Tooltip variants directly and via Defaults", async () => {
+      await mount("custom-variants");
+      const card = page
+        .getByRole("button", { name: /Featured card/ })
+        .element() as HTMLButtonElement;
+      expect(card.className).toContain("acme-card--custom");
+      expect(card.dataset.variant).toBe("featured");
+      expect(card.dataset.baseVariant).toBe("standard");
+      document.documentElement.dataset.theme = "light";
+      await expect.poll(() => getComputedStyle(card).backgroundColor).toBe("rgb(248, 250, 252)");
+      document.documentElement.dataset.theme = "dark";
+      await expect.poll(() => getComputedStyle(card).backgroundColor).toBe("rgb(30, 27, 46)");
+      delete document.documentElement.dataset.theme;
+
+      await userEvent.click(card);
+      expect(card.getAttribute("aria-pressed")).toBe("true");
+      expect(card.className).toContain("acme-card--selected");
+
+      const defaultCard = page.getByText("Default featured card").element().closest(".acme-card");
+      if (!defaultCard) throw new Error("expected default featured card");
+      expect(defaultCard.className).toContain("acme-card--custom");
+      expect(defaultCard.getAttribute("data-variant")).toBe("featured");
+
+      const chip = page
+        .getByRole("button", { name: "Accent filter" })
+        .element() as HTMLButtonElement;
+      expect(chip.className).toContain("acme-chip--custom");
+      expect(chip.dataset.variant).toBe("filter-accent");
+      expect(chip.dataset.baseVariant).toBe("standard");
+      document.documentElement.dataset.theme = "light";
+      await expect.poll(() => getComputedStyle(chip).backgroundColor).toBe("rgb(238, 242, 255)");
+      await expect.poll(() => getComputedStyle(chip).color).toBe("rgb(49, 46, 129)");
+      delete document.documentElement.dataset.theme;
+
+      await userEvent.click(chip);
+      expect(chip.getAttribute("aria-pressed")).toBe("true");
+
+      const disabledChip = page
+        .getByRole("button", { name: "Accent filter disabled" })
+        .element() as HTMLButtonElement;
+      expect(disabledChip.disabled).toBe(true);
+      expect(disabledChip.className).toContain("acme-chip--custom");
+
+      const defaultChip = page.getByRole("button", { name: "Default accent chip" }).element();
+      expect(defaultChip.className).toContain("acme-chip--custom");
+      expect(defaultChip.getAttribute("data-variant")).toBe("filter-accent");
+
+      // Tab from the active chip onto the custom tooltip trigger so keyboard modality opens it immediately.
+      const tipTrigger = page.getByRole("button", { name: "Custom tip trigger" });
+      document.documentElement.dataset.theme = "light";
+      await userEvent.keyboard("{Tab}");
+      await expect.element(tipTrigger).toHaveFocus();
+      const tip = page.getByRole("tooltip", { name: "Surface tip" });
+      await expect.element(tip).toBeVisible();
+      const tipEl = tip.element();
+      expect(tipEl.className).toContain("acme-tooltip--custom");
+      expect(tipEl.getAttribute("data-variant")).toBe("surface");
+      expect(tipEl.getAttribute("data-base-variant")).toBe("standard");
+      await expect.poll(() => getComputedStyle(tipEl).backgroundColor).toBe("rgb(248, 250, 252)");
+      await expect.poll(() => getComputedStyle(tipEl).color).toBe("rgb(15, 23, 42)");
+      await userEvent.keyboard("{Escape}");
+
+      const defaultTipTrigger = page.getByRole("button", { name: "Default tip trigger" });
+      (defaultChip as HTMLButtonElement).focus();
+      await userEvent.keyboard("{Tab}");
+      await expect.element(defaultTipTrigger).toHaveFocus();
+      const defaultTip = page.getByRole("tooltip", { name: "Default surface tip" });
+      await expect.element(defaultTip).toBeVisible();
+      expect(defaultTip.element().getAttribute("data-variant")).toBe("surface");
+      delete document.documentElement.dataset.theme;
+    });
   });
 }

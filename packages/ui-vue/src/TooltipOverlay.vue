@@ -3,7 +3,14 @@
 // on the side of the content, where they do not cover their neighbours. Only for this
 // package's own components: the index does not export it.
 import { motion, space } from "@acme/tokens";
-import { readCssMs, readCssPx } from "@acme/ui-core";
+import {
+  readCssMs,
+  readCssPx,
+  tooltipClass,
+  tooltipStyle,
+  tooltipVariantAttributes,
+  type TooltipVariantStyle,
+} from "@acme/ui-core";
 import * as tooltip from "@zag-js/tooltip";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/vue";
 import { computed, useId, useTemplateRef } from "vue";
@@ -17,11 +24,13 @@ defineOptions({ inheritAttrs: false });
 // The app's id is the tooltip's, which Zag names too: the machine is given it, so that the
 // control it describes points at that id.
 const {
+  variant,
   label,
   shortcut,
   placement,
   id: appId,
 } = defineProps<{
+  variant?: TooltipVariantStyle | undefined;
   label: string;
   shortcut?: string | undefined;
   placement: tooltip.Placement;
@@ -64,10 +73,14 @@ const present = usePresence(
       <div v-bind="api.getPositionerProps()" class="acme-tooltip__positioner">
         <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
         <div
-          v-bind="mergeProps(api.getContentProps(), $attrs)"
+          v-bind="{
+            ...mergeProps(api.getContentProps(), $attrs),
+            ...tooltipVariantAttributes(variant),
+          }"
           ref="content"
           :hidden="false"
-          class="acme-tooltip"
+          :class="tooltipClass(variant)"
+          :style="tooltipStyle(variant)"
         >
           {{ label }}<kbd v-if="shortcut" class="acme-tooltip__shortcut">{{ shortcut }}</kbd>
         </div>

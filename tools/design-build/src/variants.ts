@@ -53,6 +53,15 @@ export const BUILT_IN_TEXT_VARIANTS = [
 ] as const;
 export type BuiltInTextVariant = (typeof BUILT_IN_TEXT_VARIANTS)[number];
 
+export const BUILT_IN_CARD_VARIANTS = ["standard"] as const;
+export type BuiltInCardVariant = (typeof BUILT_IN_CARD_VARIANTS)[number];
+
+export const BUILT_IN_CHIP_VARIANTS = ["standard"] as const;
+export type BuiltInChipVariant = (typeof BUILT_IN_CHIP_VARIANTS)[number];
+
+export const BUILT_IN_TOOLTIP_VARIANTS = ["standard"] as const;
+export type BuiltInTooltipVariant = (typeof BUILT_IN_TOOLTIP_VARIANTS)[number];
+
 export const KNOWN_CLIENTS = [
   "web-react",
   "web-solid",
@@ -65,6 +74,15 @@ export const KNOWN_CLIENTS = [
   "ios-swiftui",
 ] as const;
 export type ClientId = (typeof KNOWN_CLIENTS)[number];
+
+export const POINTER_CLIENTS = [
+  "web-react",
+  "web-solid",
+  "web-vue",
+  "web-svelte",
+  "desktop-gpui",
+] as const;
+export type PointerClientId = (typeof POINTER_CLIENTS)[number];
 
 export const BORDER_WIDTH_TOKENS = {
   "border.width.thin": "thin",
@@ -88,6 +106,22 @@ export const RADIUS_TOKENS = {
   "radius.full": "full",
 } as const;
 export type RadiusRef = "inherit" | "sm" | "md" | "lg" | "xl" | "full";
+
+export const CARD_RADIUS_TOKENS = {
+  "radius.sm": "sm",
+  "radius.md": "md",
+  "radius.lg": "lg",
+  "radius.xl": "xl",
+} as const;
+export type CardRadiusRef = "inherit" | "sm" | "md" | "lg" | "xl";
+
+export const SURFACE_RADIUS_TOKENS = {
+  "radius.sm": "sm",
+  "radius.md": "md",
+  "radius.lg": "lg",
+  "radius.xl": "xl",
+  "radius.full": "full",
+} as const;
 
 export const FONT_FAMILY_TOKENS = {
   "font.family.sans": "sans",
@@ -276,6 +310,110 @@ export type ResolvedTextVariant = {
   referencedTokens: string[];
 };
 
+export type ResolvedCardState = {
+  background: ColorRef;
+  borderColor: ColorRef;
+  shadow: ShadowRef;
+};
+
+export type ResolvedCardAppearance = {
+  background: ColorRef;
+  borderColor: ColorRef;
+  borderWidth: BorderWidthRef;
+  shadow: ShadowRef;
+  radius: CardRadiusRef;
+  states: {
+    hover: ResolvedCardState;
+    pressed: ResolvedCardState;
+    selected: ResolvedCardState;
+  };
+};
+
+export type ResolvedCardVariant = {
+  name: string;
+  description?: string;
+  extends: string;
+  base: BuiltInCardVariant;
+  chain: string[];
+  appliesTo: ["Card"];
+  clients: ClientId[];
+  appearance: ResolvedCardAppearance;
+  contrastSurfaces: string[];
+  checkBorder: boolean;
+  referencedTokens: string[];
+};
+
+export type ResolvedChipState = {
+  background: ColorRef;
+  foreground: ColorRef;
+  borderColor: ColorRef;
+};
+
+export type ResolvedChipSelectedState = {
+  background: ColorRef;
+  backgroundHover: ColorRef;
+  backgroundPressed: ColorRef;
+  foreground: ColorRef;
+  borderColor: ColorRef;
+};
+
+export type ResolvedChipDisabledState = {
+  background: ColorRef;
+  foreground: ColorRef;
+  borderColor: ColorRef;
+};
+
+export type ResolvedChipAppearance = {
+  background: ColorRef;
+  foreground: ColorRef;
+  borderColor: ColorRef;
+  borderWidth: BorderWidthRef;
+  radius: RadiusRef;
+  states: {
+    hover: ResolvedChipState;
+    pressed: ResolvedChipState;
+    selected: ResolvedChipSelectedState;
+    disabled: ResolvedChipDisabledState;
+  };
+};
+
+export type ResolvedChipVariant = {
+  name: string;
+  description?: string;
+  extends: string;
+  base: BuiltInChipVariant;
+  chain: string[];
+  appliesTo: ["Chip"];
+  clients: ClientId[];
+  appearance: ResolvedChipAppearance;
+  contrastSurfaces: string[];
+  checkBorder: boolean;
+  referencedTokens: string[];
+};
+
+export type ResolvedTooltipAppearance = {
+  background: ColorRef;
+  foreground: ColorRef;
+  borderColor: ColorRef;
+  borderWidth: BorderWidthRef;
+  shadow: ShadowRef;
+  radius: RadiusRef;
+};
+
+export type ResolvedTooltipVariant = {
+  name: string;
+  description?: string;
+  extends: string;
+  base: BuiltInTooltipVariant;
+  chain: string[];
+  appliesTo: ["Tooltip"];
+  clients: PointerClientId[];
+  appearance: ResolvedTooltipAppearance;
+  contrastSurfaces: string[];
+  checkBorder: boolean;
+  referencedTokens: string[];
+};
+
 export type ResolvedVariantManifest = {
   schemaVersion: 1;
   contractVersion: string;
@@ -285,6 +423,9 @@ export type ResolvedVariantManifest = {
   badgeTones: ResolvedBadgeTone[];
   bannerTones: ResolvedBannerTone[];
   textVariants: ResolvedTextVariant[];
+  cardVariants: ResolvedCardVariant[];
+  chipVariants: ResolvedChipVariant[];
+  tooltipVariants: ResolvedTooltipVariant[];
   warnings: string[];
 };
 
@@ -342,6 +483,45 @@ export type VariantCheckResult = {
         base: BuiltInTextVariant;
         chain: string[];
         clients: ClientId[];
+        tokens: string[];
+        contrastSurfaces: string[];
+        hasSelectedState: false;
+      }
+    | {
+        component: "Card";
+        appliesTo: ["Card"];
+        name: string;
+        description?: string;
+        extends: string;
+        base: BuiltInCardVariant;
+        chain: string[];
+        clients: ClientId[];
+        tokens: string[];
+        contrastSurfaces: string[];
+        hasSelectedState: true;
+      }
+    | {
+        component: "Chip";
+        appliesTo: ["Chip"];
+        name: string;
+        description?: string;
+        extends: string;
+        base: BuiltInChipVariant;
+        chain: string[];
+        clients: ClientId[];
+        tokens: string[];
+        contrastSurfaces: string[];
+        hasSelectedState: true;
+      }
+    | {
+        component: "Tooltip";
+        appliesTo: ["Tooltip"];
+        name: string;
+        description?: string;
+        extends: string;
+        base: BuiltInTooltipVariant;
+        chain: string[];
+        clients: PointerClientId[];
         tokens: string[];
         contrastSurfaces: string[];
         hasSelectedState: false;
@@ -414,6 +594,21 @@ const RESERVED_BANNER_TONE_NAMES = new Set<string>([
 
 const RESERVED_TEXT_VARIANT_NAMES = new Set<string>([
   ...BUILT_IN_TEXT_VARIANTS,
+  ...RESERVED_COMMON_NAMES,
+]);
+
+const RESERVED_CARD_VARIANT_NAMES = new Set<string>([
+  ...BUILT_IN_CARD_VARIANTS,
+  ...RESERVED_COMMON_NAMES,
+]);
+
+const RESERVED_CHIP_VARIANT_NAMES = new Set<string>([
+  ...BUILT_IN_CHIP_VARIANTS,
+  ...RESERVED_COMMON_NAMES,
+]);
+
+const RESERVED_TOOLTIP_VARIANT_NAMES = new Set<string>([
+  ...BUILT_IN_TOOLTIP_VARIANTS,
   ...RESERVED_COMMON_NAMES,
 ]);
 
@@ -653,6 +848,84 @@ export const BUILT_IN_BANNER_APPEARANCES: Record<BuiltInBannerTone, ResolvedBann
     accent: tokenRef("banner.danger.accent"),
     borderColor: { kind: "none" },
     borderWidth: "none",
+  },
+};
+
+/** Exact built-in Card appearances matching all nine client implementations. */
+export const BUILT_IN_CARD_APPEARANCES: Record<BuiltInCardVariant, ResolvedCardAppearance> = {
+  standard: {
+    background: tokenRef("background.surface"),
+    borderColor: tokenRef("border.default"),
+    borderWidth: "thin",
+    shadow: "subtle",
+    radius: "inherit",
+    states: {
+      hover: {
+        background: tokenRef("card.background-hover"),
+        borderColor: tokenRef("border.default"),
+        shadow: "subtle",
+      },
+      pressed: {
+        background: tokenRef("card.background-pressed"),
+        borderColor: tokenRef("border.default"),
+        shadow: "subtle",
+      },
+      selected: {
+        background: tokenRef("background.surface"),
+        borderColor: tokenRef("card.border-selected"),
+        shadow: "subtle",
+      },
+    },
+  },
+};
+
+/** Exact built-in Chip appearances matching all nine client implementations. */
+export const BUILT_IN_CHIP_APPEARANCES: Record<BuiltInChipVariant, ResolvedChipAppearance> = {
+  standard: {
+    background: tokenRef("chip.background"),
+    foreground: tokenRef("chip.text"),
+    borderColor: { kind: "none" },
+    borderWidth: "none",
+    radius: "inherit",
+    states: {
+      hover: {
+        background: tokenRef("chip.background-hover"),
+        foreground: tokenRef("chip.text"),
+        borderColor: { kind: "none" },
+      },
+      pressed: {
+        background: tokenRef("chip.background-pressed"),
+        foreground: tokenRef("chip.text"),
+        borderColor: { kind: "none" },
+      },
+      selected: {
+        background: tokenRef("chip.selected-background"),
+        backgroundHover: tokenRef("chip.selected-background-hover"),
+        backgroundPressed: tokenRef("chip.selected-background-pressed"),
+        foreground: tokenRef("chip.selected-text"),
+        borderColor: tokenRef("chip.selected-border"),
+      },
+      disabled: {
+        background: tokenRef("chip.disabled-background"),
+        foreground: tokenRef("chip.disabled-text"),
+        borderColor: { kind: "none" },
+      },
+    },
+  },
+};
+
+/** Exact built-in Tooltip appearances matching all five pointer client implementations. */
+export const BUILT_IN_TOOLTIP_APPEARANCES: Record<
+  BuiltInTooltipVariant,
+  ResolvedTooltipAppearance
+> = {
+  standard: {
+    background: tokenRef("tooltip.background"),
+    foreground: tokenRef("tooltip.text"),
+    borderColor: { kind: "none" },
+    borderWidth: "none",
+    shadow: "none",
+    radius: "inherit",
   },
 };
 
@@ -1111,6 +1384,74 @@ function parseRadiusRef(value: unknown, label: string, referencedTokens: Set<str
   );
 }
 
+function parseCardRadiusRef(
+  value: unknown,
+  label: string,
+  referencedTokens: Set<string>,
+): CardRadiusRef {
+  if (value === "inherit") return "inherit";
+  if (typeof value === "string") {
+    const match = ALIAS.exec(value);
+    if (match) {
+      const target = match[1] as string;
+      if (Object.hasOwn(CARD_RADIUS_TOKENS, target)) {
+        referencedTokens.add(target);
+        return CARD_RADIUS_TOKENS[target as keyof typeof CARD_RADIUS_TOKENS];
+      }
+    }
+  }
+  fail(
+    `${label}: must be "inherit" or one of ${Object.keys(CARD_RADIUS_TOKENS)
+      .map((k) => `"{${k}}"`)
+      .join(", ")}`,
+  );
+}
+
+function parseSurfaceRadiusRef(
+  value: unknown,
+  label: string,
+  referencedTokens: Set<string>,
+): RadiusRef {
+  if (value === "inherit") return "inherit";
+  if (typeof value === "string") {
+    const match = ALIAS.exec(value);
+    if (match) {
+      const target = match[1] as string;
+      if (Object.hasOwn(SURFACE_RADIUS_TOKENS, target)) {
+        referencedTokens.add(target);
+        return SURFACE_RADIUS_TOKENS[target as keyof typeof SURFACE_RADIUS_TOKENS];
+      }
+    }
+  }
+  fail(
+    `${label}: must be "inherit" or one of ${Object.keys(SURFACE_RADIUS_TOKENS)
+      .map((k) => `"{${k}}"`)
+      .join(", ")}`,
+  );
+}
+
+function parsePointerClients(value: unknown, label: string): PointerClientId[] {
+  if (value === undefined) return [...POINTER_CLIENTS];
+  if (!Array.isArray(value) || value.length === 0) {
+    fail(`${label}: must be a non-empty array of pointer client IDs`);
+  }
+  const seen = new Set<PointerClientId>();
+  const out: PointerClientId[] = [];
+  for (const item of value) {
+    if (typeof item !== "string" || !(POINTER_CLIENTS as readonly string[]).includes(item)) {
+      fail(
+        `${label}: Tooltip is a pointer-only component; client "${String(item)}" is not a pointer client (allowed: ${POINTER_CLIENTS.join(", ")})`,
+      );
+    }
+    const id = item as PointerClientId;
+    if (!seen.has(id)) {
+      seen.add(id);
+      out.push(id);
+    }
+  }
+  return out;
+}
+
 function parseClients(value: unknown, label: string): ClientId[] {
   if (value === undefined) return [...KNOWN_CLIENTS];
   if (!Array.isArray(value) || value.length === 0) {
@@ -1271,10 +1612,13 @@ export function resolveVariantManifest(
       compName !== "Button" &&
       compName !== "Badge" &&
       compName !== "Banner" &&
-      compName !== "Text"
+      compName !== "Text" &&
+      compName !== "Card" &&
+      compName !== "Chip" &&
+      compName !== "Tooltip"
     ) {
       fail(
-        `variants.components.${compName}: component "${compName}" does not support visual variant extensions in schemaVersion ${VARIANT_SCHEMA_VERSION}. Supported components: Button (applies to Button and IconButton), Badge, Banner, Text.`,
+        `variants.components.${compName}: component "${compName}" does not support visual variant extensions in schemaVersion ${VARIANT_SCHEMA_VERSION}. Supported components: Button (applies to Button and IconButton), Badge, Banner, Text, Card, Chip, Tooltip.`,
       );
     }
   }
@@ -2215,14 +2559,832 @@ export function resolveVariantManifest(
   }
   const textVariants = Object.keys(rawTextVariants).map((name) => resolveText(name, []));
 
+  // ---- Card variants ----
+  const cardGroup =
+    components.Card !== undefined ? asObject(components.Card, "variants.components.Card") : {};
+  checkAllowedKeys(cardGroup, ["variants"], "variants.components.Card");
+  const rawCardVariants =
+    cardGroup.variants !== undefined
+      ? asObject(cardGroup.variants, "variants.components.Card.variants")
+      : {};
+
+  for (const name of Object.keys(rawCardVariants)) {
+    if (!SLUG.test(name)) {
+      fail(
+        `variants.components.Card.variants.${name}: variant name must match /^[a-z][a-z0-9-]*$/`,
+      );
+    }
+    if (RESERVED_CARD_VARIANT_NAMES.has(name)) {
+      fail(
+        `variants.components.Card.variants.${name}: collides with built-in or reserved name "${name}"`,
+      );
+    }
+  }
+
+  const resolvedCardMap = new Map<string, ResolvedCardVariant>();
+  function resolveCard(name: string, trail: string[]): ResolvedCardVariant {
+    const existing = resolvedCardMap.get(name);
+    if (existing) return existing;
+    if (trail.includes(name)) {
+      fail(
+        `variants.components.Card.variants.${name}: inheritance cycle detected (${[...trail, name].join(" -> ")})`,
+      );
+    }
+
+    const label = `variants.components.Card.variants.${name}`;
+    const entry = asObject(rawCardVariants[name], label);
+    checkAllowedKeys(entry, ["description", "extends", "clients", "appearance", "contrast"], label);
+    if (entry.description !== undefined && typeof entry.description !== "string") {
+      fail(`${label}.description must be a string`);
+    }
+    if (typeof entry.extends !== "string" || !entry.extends) {
+      fail(
+        `${label}.extends must name a built-in Card variant (${BUILT_IN_CARD_VARIANTS.join(", ")}) or another Card variant in this manifest`,
+      );
+    }
+
+    let parentAppearance: ResolvedCardAppearance;
+    let base: BuiltInCardVariant;
+    let chain: string[];
+    if ((BUILT_IN_CARD_VARIANTS as readonly string[]).includes(entry.extends)) {
+      base = entry.extends as BuiltInCardVariant;
+      parentAppearance = BUILT_IN_CARD_APPEARANCES[base];
+      chain = [base];
+    } else if (Object.hasOwn(rawCardVariants, entry.extends)) {
+      const parent = resolveCard(entry.extends, [...trail, name]);
+      base = parent.base;
+      parentAppearance = parent.appearance;
+      chain = [entry.extends, ...parent.chain];
+    } else {
+      fail(
+        `${label}.extends references unknown Card variant "${entry.extends}" (expected one of ${BUILT_IN_CARD_VARIANTS.join(", ")} or a variant in this manifest)`,
+      );
+    }
+
+    const clients = parseClients(entry.clients, `${label}.clients`);
+    const rawApp =
+      entry.appearance !== undefined ? asObject(entry.appearance, `${label}.appearance`) : {};
+    checkAllowedKeys(
+      rawApp,
+      ["background", "borderColor", "borderWidth", "shadow", "radius", "states"],
+      `${label}.appearance`,
+    );
+
+    const referenced = new Set<string>();
+    const bgOverridden = Object.hasOwn(rawApp, "background");
+    const borderColorOverridden = Object.hasOwn(rawApp, "borderColor");
+    const shadowOverridden = Object.hasOwn(rawApp, "shadow");
+
+    const background = bgOverridden
+      ? parseColorRef(
+          rawApp.background,
+          `${label}.appearance.background`,
+          { transparent: true },
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.background;
+    const borderColor = borderColorOverridden
+      ? parseColorRef(
+          rawApp.borderColor,
+          `${label}.appearance.borderColor`,
+          { none: true },
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.borderColor;
+    let borderWidth: BorderWidthRef;
+    if (Object.hasOwn(rawApp, "borderWidth")) {
+      borderWidth = parseBorderWidthRef(
+        rawApp.borderWidth,
+        `${label}.appearance.borderWidth`,
+        referenced,
+      );
+      if (borderColor.kind === "none" && borderWidth !== "none") {
+        fail(
+          `${label}.appearance.borderWidth cannot be "${borderWidth}" when borderColor is "none"`,
+        );
+      }
+    } else if (borderColor.kind === "none") {
+      borderWidth = "none";
+    } else {
+      borderWidth = parentAppearance.borderWidth === "none" ? "thin" : parentAppearance.borderWidth;
+    }
+    const shadow = shadowOverridden
+      ? parseShadowRef(rawApp.shadow, `${label}.appearance.shadow`, referenced)
+      : parentAppearance.shadow;
+    const radius = Object.hasOwn(rawApp, "radius")
+      ? parseCardRadiusRef(rawApp.radius, `${label}.appearance.radius`, referenced)
+      : parentAppearance.radius;
+
+    const rawStates =
+      rawApp.states !== undefined ? asObject(rawApp.states, `${label}.appearance.states`) : {};
+    checkAllowedKeys(rawStates, ["hover", "pressed", "selected"], `${label}.appearance.states`);
+
+    const resolveCardState = (
+      stateName: "hover" | "pressed",
+      parentState: ResolvedCardState,
+    ): ResolvedCardState => {
+      const stateLabel = `${label}.appearance.states.${stateName}`;
+      const rawState =
+        rawStates[stateName] !== undefined ? asObject(rawStates[stateName], stateLabel) : {};
+      checkAllowedKeys(rawState, ["background", "borderColor", "shadow"], stateLabel);
+      let stateBg: ColorRef;
+      if (Object.hasOwn(rawState, "background")) {
+        stateBg = parseColorRef(
+          rawState.background,
+          `${stateLabel}.background`,
+          { transparent: true },
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        );
+      } else if (bgOverridden) {
+        stateBg = background;
+        warnings.push(
+          `Card.${name}: rest background was overridden without states.${stateName}.background; falling back to rest background`,
+        );
+      } else {
+        stateBg = parentState.background;
+      }
+      const stateBorder = Object.hasOwn(rawState, "borderColor")
+        ? parseColorRef(
+            rawState.borderColor,
+            `${stateLabel}.borderColor`,
+            { none: true },
+            contract,
+            custom.byFullPath,
+            referenced,
+            warnings,
+          )
+        : borderColorOverridden
+          ? borderColor
+          : parentState.borderColor;
+      const stateShadow = Object.hasOwn(rawState, "shadow")
+        ? parseShadowRef(rawState.shadow, `${stateLabel}.shadow`, referenced)
+        : shadowOverridden
+          ? shadow
+          : parentState.shadow;
+      return { background: stateBg, borderColor: stateBorder, shadow: stateShadow };
+    };
+
+    const hover = resolveCardState("hover", parentAppearance.states.hover);
+    const pressed = resolveCardState("pressed", parentAppearance.states.pressed);
+
+    const selLabel = `${label}.appearance.states.selected`;
+    const rawSel = rawStates.selected !== undefined ? asObject(rawStates.selected, selLabel) : {};
+    checkAllowedKeys(rawSel, ["background", "borderColor", "shadow"], selLabel);
+    const selectedBg = Object.hasOwn(rawSel, "background")
+      ? parseColorRef(
+          rawSel.background,
+          `${selLabel}.background`,
+          { transparent: true },
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : bgOverridden
+        ? background
+        : parentAppearance.states.selected.background;
+    // A selected card is always outlined so selection never relies on color tint alone.
+    const selectedBorder = Object.hasOwn(rawSel, "borderColor")
+      ? parseColorRef(
+          rawSel.borderColor,
+          `${selLabel}.borderColor`,
+          {},
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.states.selected.borderColor;
+    const selectedShadow = Object.hasOwn(rawSel, "shadow")
+      ? parseShadowRef(rawSel.shadow, `${selLabel}.shadow`, referenced)
+      : shadowOverridden
+        ? shadow
+        : parentAppearance.states.selected.shadow;
+    const selected: ResolvedCardState = {
+      background: selectedBg,
+      borderColor: selectedBorder,
+      shadow: selectedShadow,
+    };
+
+    const appearance: ResolvedCardAppearance = {
+      background,
+      borderColor,
+      borderWidth,
+      shadow,
+      radius,
+      states: { hover, pressed, selected },
+    };
+    const { surfaces, checkBorder } = parseContrastSurfaces(
+      entry.contrast,
+      `${label}.contrast`,
+      contract,
+      custom.byFullPath,
+      referenced,
+    );
+    for (const ref of [
+      background,
+      borderColor,
+      hover.background,
+      hover.borderColor,
+      pressed.background,
+      pressed.borderColor,
+      selected.background,
+      selected.borderColor,
+    ]) {
+      const path = colorRefPath(ref);
+      if (path) referenced.add(`color.${path}`);
+    }
+    if (borderWidth !== "none") referenced.add(`border.width.${borderWidth}`);
+    if (shadow !== "none") referenced.add(`shadow.${shadow}`);
+    if (hover.shadow !== "none") referenced.add(`shadow.${hover.shadow}`);
+    if (pressed.shadow !== "none") referenced.add(`shadow.${pressed.shadow}`);
+    if (selected.shadow !== "none") referenced.add(`shadow.${selected.shadow}`);
+    referenced.add(radius === "inherit" ? "radius.lg" : `radius.${radius}`);
+
+    const resolved: ResolvedCardVariant = {
+      name,
+      ...(typeof entry.description === "string" ? { description: entry.description } : {}),
+      extends: entry.extends,
+      base,
+      chain,
+      appliesTo: ["Card"],
+      clients,
+      appearance,
+      contrastSurfaces: surfaces,
+      checkBorder,
+      referencedTokens: [...referenced].sort(),
+    };
+    resolvedCardMap.set(name, resolved);
+    return resolved;
+  }
+  const cardVariants = Object.keys(rawCardVariants).map((name) => resolveCard(name, []));
+
+  // ---- Chip variants ----
+  const chipGroup =
+    components.Chip !== undefined ? asObject(components.Chip, "variants.components.Chip") : {};
+  checkAllowedKeys(chipGroup, ["variants"], "variants.components.Chip");
+  const rawChipVariants =
+    chipGroup.variants !== undefined
+      ? asObject(chipGroup.variants, "variants.components.Chip.variants")
+      : {};
+
+  for (const name of Object.keys(rawChipVariants)) {
+    if (!SLUG.test(name)) {
+      fail(
+        `variants.components.Chip.variants.${name}: variant name must match /^[a-z][a-z0-9-]*$/`,
+      );
+    }
+    if (RESERVED_CHIP_VARIANT_NAMES.has(name)) {
+      fail(
+        `variants.components.Chip.variants.${name}: collides with built-in or reserved name "${name}"`,
+      );
+    }
+  }
+
+  const resolvedChipMap = new Map<string, ResolvedChipVariant>();
+  function resolveChip(name: string, trail: string[]): ResolvedChipVariant {
+    const existing = resolvedChipMap.get(name);
+    if (existing) return existing;
+    if (trail.includes(name)) {
+      fail(
+        `variants.components.Chip.variants.${name}: inheritance cycle detected (${[...trail, name].join(" -> ")})`,
+      );
+    }
+
+    const label = `variants.components.Chip.variants.${name}`;
+    const entry = asObject(rawChipVariants[name], label);
+    checkAllowedKeys(entry, ["description", "extends", "clients", "appearance", "contrast"], label);
+    if (entry.description !== undefined && typeof entry.description !== "string") {
+      fail(`${label}.description must be a string`);
+    }
+    if (typeof entry.extends !== "string" || !entry.extends) {
+      fail(
+        `${label}.extends must name a built-in Chip variant (${BUILT_IN_CHIP_VARIANTS.join(", ")}) or another Chip variant in this manifest`,
+      );
+    }
+
+    let parentAppearance: ResolvedChipAppearance;
+    let base: BuiltInChipVariant;
+    let chain: string[];
+    if ((BUILT_IN_CHIP_VARIANTS as readonly string[]).includes(entry.extends)) {
+      base = entry.extends as BuiltInChipVariant;
+      parentAppearance = BUILT_IN_CHIP_APPEARANCES[base];
+      chain = [base];
+    } else if (Object.hasOwn(rawChipVariants, entry.extends)) {
+      const parent = resolveChip(entry.extends, [...trail, name]);
+      base = parent.base;
+      parentAppearance = parent.appearance;
+      chain = [entry.extends, ...parent.chain];
+    } else {
+      fail(
+        `${label}.extends references unknown Chip variant "${entry.extends}" (expected one of ${BUILT_IN_CHIP_VARIANTS.join(", ")} or a variant in this manifest)`,
+      );
+    }
+
+    const clients = parseClients(entry.clients, `${label}.clients`);
+    const rawApp =
+      entry.appearance !== undefined ? asObject(entry.appearance, `${label}.appearance`) : {};
+    checkAllowedKeys(
+      rawApp,
+      ["background", "foreground", "borderColor", "borderWidth", "radius", "states"],
+      `${label}.appearance`,
+    );
+
+    const referenced = new Set<string>();
+    const bgOverridden = Object.hasOwn(rawApp, "background");
+    const fgOverridden = Object.hasOwn(rawApp, "foreground");
+    const borderColorOverridden = Object.hasOwn(rawApp, "borderColor");
+
+    const background = bgOverridden
+      ? parseColorRef(
+          rawApp.background,
+          `${label}.appearance.background`,
+          { transparent: true },
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.background;
+    const foreground = fgOverridden
+      ? parseColorRef(
+          rawApp.foreground,
+          `${label}.appearance.foreground`,
+          {},
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.foreground;
+    const borderColor = borderColorOverridden
+      ? parseColorRef(
+          rawApp.borderColor,
+          `${label}.appearance.borderColor`,
+          { none: true },
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.borderColor;
+    let borderWidth: BorderWidthRef;
+    if (Object.hasOwn(rawApp, "borderWidth")) {
+      borderWidth = parseBorderWidthRef(
+        rawApp.borderWidth,
+        `${label}.appearance.borderWidth`,
+        referenced,
+      );
+      if (borderColor.kind === "none" && borderWidth !== "none") {
+        fail(
+          `${label}.appearance.borderWidth cannot be "${borderWidth}" when borderColor is "none"`,
+        );
+      }
+    } else if (borderColor.kind === "none") {
+      borderWidth = "none";
+    } else {
+      borderWidth = parentAppearance.borderWidth === "none" ? "thin" : parentAppearance.borderWidth;
+    }
+    const radius = Object.hasOwn(rawApp, "radius")
+      ? parseSurfaceRadiusRef(rawApp.radius, `${label}.appearance.radius`, referenced)
+      : parentAppearance.radius;
+
+    const rawStates =
+      rawApp.states !== undefined ? asObject(rawApp.states, `${label}.appearance.states`) : {};
+    checkAllowedKeys(
+      rawStates,
+      ["hover", "pressed", "selected", "disabled"],
+      `${label}.appearance.states`,
+    );
+
+    const resolveChipInteractive = (
+      stateName: "hover" | "pressed",
+      parentState: ResolvedChipState,
+    ): ResolvedChipState => {
+      const stateLabel = `${label}.appearance.states.${stateName}`;
+      const rawState =
+        rawStates[stateName] !== undefined ? asObject(rawStates[stateName], stateLabel) : {};
+      checkAllowedKeys(rawState, ["background", "foreground", "borderColor"], stateLabel);
+      let stateBg: ColorRef;
+      if (Object.hasOwn(rawState, "background")) {
+        stateBg = parseColorRef(
+          rawState.background,
+          `${stateLabel}.background`,
+          { transparent: true },
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        );
+      } else if (bgOverridden) {
+        stateBg = background;
+        warnings.push(
+          `Chip.${name}: rest background was overridden without states.${stateName}.background; falling back to rest background`,
+        );
+      } else {
+        stateBg = parentState.background;
+      }
+      const stateFg = Object.hasOwn(rawState, "foreground")
+        ? parseColorRef(
+            rawState.foreground,
+            `${stateLabel}.foreground`,
+            {},
+            contract,
+            custom.byFullPath,
+            referenced,
+            warnings,
+          )
+        : fgOverridden
+          ? foreground
+          : parentState.foreground;
+      const stateBorder = Object.hasOwn(rawState, "borderColor")
+        ? parseColorRef(
+            rawState.borderColor,
+            `${stateLabel}.borderColor`,
+            { none: true },
+            contract,
+            custom.byFullPath,
+            referenced,
+            warnings,
+          )
+        : borderColorOverridden
+          ? borderColor
+          : parentState.borderColor;
+      return { background: stateBg, foreground: stateFg, borderColor: stateBorder };
+    };
+
+    const hover = resolveChipInteractive("hover", parentAppearance.states.hover);
+    const pressed = resolveChipInteractive("pressed", parentAppearance.states.pressed);
+
+    const selLabel = `${label}.appearance.states.selected`;
+    const rawSel = rawStates.selected !== undefined ? asObject(rawStates.selected, selLabel) : {};
+    checkAllowedKeys(
+      rawSel,
+      ["background", "backgroundHover", "backgroundPressed", "foreground", "borderColor"],
+      selLabel,
+    );
+    const selBgOverridden = Object.hasOwn(rawSel, "background");
+    const selBg = selBgOverridden
+      ? parseColorRef(
+          rawSel.background,
+          `${selLabel}.background`,
+          { transparent: true },
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.states.selected.background;
+    const selBgHover = Object.hasOwn(rawSel, "backgroundHover")
+      ? parseColorRef(
+          rawSel.backgroundHover,
+          `${selLabel}.backgroundHover`,
+          { transparent: true },
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : selBgOverridden
+        ? selBg
+        : parentAppearance.states.selected.backgroundHover;
+    const selBgPressed = Object.hasOwn(rawSel, "backgroundPressed")
+      ? parseColorRef(
+          rawSel.backgroundPressed,
+          `${selLabel}.backgroundPressed`,
+          { transparent: true },
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : selBgOverridden
+        ? selBg
+        : parentAppearance.states.selected.backgroundPressed;
+    const selFg = Object.hasOwn(rawSel, "foreground")
+      ? parseColorRef(
+          rawSel.foreground,
+          `${selLabel}.foreground`,
+          {},
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.states.selected.foreground;
+    // A selected chip is always outlined in addition to its check mark and tint.
+    const selBorder = Object.hasOwn(rawSel, "borderColor")
+      ? parseColorRef(
+          rawSel.borderColor,
+          `${selLabel}.borderColor`,
+          {},
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.states.selected.borderColor;
+    const selected: ResolvedChipSelectedState = {
+      background: selBg,
+      backgroundHover: selBgHover,
+      backgroundPressed: selBgPressed,
+      foreground: selFg,
+      borderColor: selBorder,
+    };
+
+    const disLabel = `${label}.appearance.states.disabled`;
+    const rawDis = rawStates.disabled !== undefined ? asObject(rawStates.disabled, disLabel) : {};
+    checkAllowedKeys(rawDis, ["background", "foreground", "borderColor"], disLabel);
+    const disabledBg = Object.hasOwn(rawDis, "background")
+      ? parseColorRef(
+          rawDis.background,
+          `${disLabel}.background`,
+          { transparent: true },
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.states.disabled.background;
+    const disabledFg = Object.hasOwn(rawDis, "foreground")
+      ? parseColorRef(
+          rawDis.foreground,
+          `${disLabel}.foreground`,
+          {},
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.states.disabled.foreground;
+    const disabledBorder = Object.hasOwn(rawDis, "borderColor")
+      ? parseColorRef(
+          rawDis.borderColor,
+          `${disLabel}.borderColor`,
+          { none: true },
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.states.disabled.borderColor;
+    const disabled: ResolvedChipDisabledState = {
+      background: disabledBg,
+      foreground: disabledFg,
+      borderColor: disabledBorder,
+    };
+
+    const appearance: ResolvedChipAppearance = {
+      background,
+      foreground,
+      borderColor,
+      borderWidth,
+      radius,
+      states: { hover, pressed, selected, disabled },
+    };
+    const { surfaces, checkBorder } = parseContrastSurfaces(
+      entry.contrast,
+      `${label}.contrast`,
+      contract,
+      custom.byFullPath,
+      referenced,
+    );
+    for (const ref of [
+      background,
+      foreground,
+      borderColor,
+      hover.background,
+      hover.foreground,
+      hover.borderColor,
+      pressed.background,
+      pressed.foreground,
+      pressed.borderColor,
+      selected.background,
+      selected.backgroundHover,
+      selected.backgroundPressed,
+      selected.foreground,
+      selected.borderColor,
+      disabled.background,
+      disabled.foreground,
+      disabled.borderColor,
+    ]) {
+      const path = colorRefPath(ref);
+      if (path) referenced.add(`color.${path}`);
+    }
+    if (borderWidth !== "none") referenced.add(`border.width.${borderWidth}`);
+    referenced.add(radius === "inherit" ? "radius.full" : `radius.${radius}`);
+
+    const resolved: ResolvedChipVariant = {
+      name,
+      ...(typeof entry.description === "string" ? { description: entry.description } : {}),
+      extends: entry.extends,
+      base,
+      chain,
+      appliesTo: ["Chip"],
+      clients,
+      appearance,
+      contrastSurfaces: surfaces,
+      checkBorder,
+      referencedTokens: [...referenced].sort(),
+    };
+    resolvedChipMap.set(name, resolved);
+    return resolved;
+  }
+  const chipVariants = Object.keys(rawChipVariants).map((name) => resolveChip(name, []));
+
+  // ---- Tooltip variants (pointer-only) ----
+  const tooltipGroup =
+    components.Tooltip !== undefined
+      ? asObject(components.Tooltip, "variants.components.Tooltip")
+      : {};
+  checkAllowedKeys(tooltipGroup, ["variants"], "variants.components.Tooltip");
+  const rawTooltipVariants =
+    tooltipGroup.variants !== undefined
+      ? asObject(tooltipGroup.variants, "variants.components.Tooltip.variants")
+      : {};
+
+  for (const name of Object.keys(rawTooltipVariants)) {
+    if (!SLUG.test(name)) {
+      fail(
+        `variants.components.Tooltip.variants.${name}: variant name must match /^[a-z][a-z0-9-]*$/`,
+      );
+    }
+    if (RESERVED_TOOLTIP_VARIANT_NAMES.has(name)) {
+      fail(
+        `variants.components.Tooltip.variants.${name}: collides with built-in or reserved name "${name}"`,
+      );
+    }
+  }
+
+  const resolvedTooltipMap = new Map<string, ResolvedTooltipVariant>();
+  function resolveTooltip(name: string, trail: string[]): ResolvedTooltipVariant {
+    const existing = resolvedTooltipMap.get(name);
+    if (existing) return existing;
+    if (trail.includes(name)) {
+      fail(
+        `variants.components.Tooltip.variants.${name}: inheritance cycle detected (${[...trail, name].join(" -> ")})`,
+      );
+    }
+
+    const label = `variants.components.Tooltip.variants.${name}`;
+    const entry = asObject(rawTooltipVariants[name], label);
+    checkAllowedKeys(entry, ["description", "extends", "clients", "appearance", "contrast"], label);
+    if (entry.description !== undefined && typeof entry.description !== "string") {
+      fail(`${label}.description must be a string`);
+    }
+    if (typeof entry.extends !== "string" || !entry.extends) {
+      fail(
+        `${label}.extends must name a built-in Tooltip variant (${BUILT_IN_TOOLTIP_VARIANTS.join(", ")}) or another Tooltip variant in this manifest`,
+      );
+    }
+
+    let parentAppearance: ResolvedTooltipAppearance;
+    let base: BuiltInTooltipVariant;
+    let chain: string[];
+    if ((BUILT_IN_TOOLTIP_VARIANTS as readonly string[]).includes(entry.extends)) {
+      base = entry.extends as BuiltInTooltipVariant;
+      parentAppearance = BUILT_IN_TOOLTIP_APPEARANCES[base];
+      chain = [base];
+    } else if (Object.hasOwn(rawTooltipVariants, entry.extends)) {
+      const parent = resolveTooltip(entry.extends, [...trail, name]);
+      base = parent.base;
+      parentAppearance = parent.appearance;
+      chain = [entry.extends, ...parent.chain];
+    } else {
+      fail(
+        `${label}.extends references unknown Tooltip variant "${entry.extends}" (expected one of ${BUILT_IN_TOOLTIP_VARIANTS.join(", ")} or a variant in this manifest)`,
+      );
+    }
+
+    const clients = parsePointerClients(entry.clients, `${label}.clients`);
+    const rawApp =
+      entry.appearance !== undefined ? asObject(entry.appearance, `${label}.appearance`) : {};
+    checkAllowedKeys(
+      rawApp,
+      ["background", "foreground", "borderColor", "borderWidth", "shadow", "radius"],
+      `${label}.appearance`,
+    );
+
+    const referenced = new Set<string>();
+    // Tooltips float over arbitrary page content, so transparent backgrounds are rejected.
+    const background = Object.hasOwn(rawApp, "background")
+      ? parseColorRef(
+          rawApp.background,
+          `${label}.appearance.background`,
+          {},
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.background;
+    const foreground = Object.hasOwn(rawApp, "foreground")
+      ? parseColorRef(
+          rawApp.foreground,
+          `${label}.appearance.foreground`,
+          {},
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.foreground;
+    const borderColor = Object.hasOwn(rawApp, "borderColor")
+      ? parseColorRef(
+          rawApp.borderColor,
+          `${label}.appearance.borderColor`,
+          { none: true },
+          contract,
+          custom.byFullPath,
+          referenced,
+          warnings,
+        )
+      : parentAppearance.borderColor;
+    let borderWidth: BorderWidthRef;
+    if (Object.hasOwn(rawApp, "borderWidth")) {
+      borderWidth = parseBorderWidthRef(
+        rawApp.borderWidth,
+        `${label}.appearance.borderWidth`,
+        referenced,
+      );
+      if (borderColor.kind === "none" && borderWidth !== "none") {
+        fail(
+          `${label}.appearance.borderWidth cannot be "${borderWidth}" when borderColor is "none"`,
+        );
+      }
+    } else if (borderColor.kind === "none") {
+      borderWidth = "none";
+    } else {
+      borderWidth = parentAppearance.borderWidth === "none" ? "thin" : parentAppearance.borderWidth;
+    }
+    const shadow = Object.hasOwn(rawApp, "shadow")
+      ? parseShadowRef(rawApp.shadow, `${label}.appearance.shadow`, referenced)
+      : parentAppearance.shadow;
+    const radius = Object.hasOwn(rawApp, "radius")
+      ? parseSurfaceRadiusRef(rawApp.radius, `${label}.appearance.radius`, referenced)
+      : parentAppearance.radius;
+
+    const appearance: ResolvedTooltipAppearance = {
+      background,
+      foreground,
+      borderColor,
+      borderWidth,
+      shadow,
+      radius,
+    };
+    const { surfaces, checkBorder } = parseContrastSurfaces(
+      entry.contrast,
+      `${label}.contrast`,
+      contract,
+      custom.byFullPath,
+      referenced,
+    );
+    for (const ref of [background, foreground, borderColor]) {
+      const path = colorRefPath(ref);
+      if (path) referenced.add(`color.${path}`);
+    }
+    if (borderWidth !== "none") referenced.add(`border.width.${borderWidth}`);
+    if (shadow !== "none") referenced.add(`shadow.${shadow}`);
+    referenced.add(radius === "inherit" ? "radius.sm" : `radius.${radius}`);
+
+    const resolved: ResolvedTooltipVariant = {
+      name,
+      ...(typeof entry.description === "string" ? { description: entry.description } : {}),
+      extends: entry.extends,
+      base,
+      chain,
+      appliesTo: ["Tooltip"],
+      clients,
+      appearance,
+      contrastSurfaces: surfaces,
+      checkBorder,
+      referencedTokens: [...referenced].sort(),
+    };
+    resolvedTooltipMap.set(name, resolved);
+    return resolved;
+  }
+  const tooltipVariants = Object.keys(rawTooltipVariants).map((name) => resolveTooltip(name, []));
+
   if (
     buttonVariants.length === 0 &&
     badgeTones.length === 0 &&
     bannerTones.length === 0 &&
-    textVariants.length === 0
+    textVariants.length === 0 &&
+    cardVariants.length === 0 &&
+    chipVariants.length === 0 &&
+    tooltipVariants.length === 0
   ) {
     fail(
-      "variants.components must declare at least one Button variant, Badge tone, Banner tone, or Text variant",
+      "variants.components must declare at least one Button, Badge, Banner, Text, Card, Chip, or Tooltip extension",
     );
   }
 
@@ -2236,6 +3398,9 @@ export function resolveVariantManifest(
       badgeTones,
       bannerTones,
       textVariants,
+      cardVariants,
+      chipVariants,
+      tooltipVariants,
       warnings,
     },
     combinedModel,
@@ -2494,6 +3659,185 @@ export function checkVariantContrast(
     }
   }
 
+  for (const variant of manifest.cardVariants) {
+    const { appearance, contrastSurfaces, checkBorder, name } = variant;
+    const run = (stateLabel: string, pairs: ContrastPair[]) => {
+      for (const failure of checkContrastPairs(combinedModel, pairs)) {
+        failures.push(`Card.${name} (${stateLabel}): ${failure}`);
+      }
+    };
+    const checkCardText = (stateLabel: string, bg: ColorRef) => {
+      for (const textPath of ["text.primary", "text.secondary"] as const) {
+        run(
+          `${stateLabel} ${textPath}`,
+          pairsForForegroundOnBg(combinedModel, textPath, bg, contrastSurfaces, TEXT),
+        );
+      }
+    };
+    checkCardText("rest", appearance.background);
+    checkCardText("hover", appearance.states.hover.background);
+    checkCardText("pressed", appearance.states.pressed.background);
+    checkCardText("selected", appearance.states.selected.background);
+
+    const selBorder = colorRefPath(appearance.states.selected.borderColor);
+    if (selBorder) {
+      run("selected border", [
+        ...pairsForForegroundOnBg(
+          combinedModel,
+          selBorder,
+          appearance.states.selected.background,
+          contrastSurfaces,
+          PART,
+        ),
+        ...pairsForForegroundOnBg(
+          combinedModel,
+          selBorder,
+          { kind: "transparent" },
+          contrastSurfaces,
+          PART,
+        ),
+      ]);
+    }
+    if (checkBorder) {
+      const restBorder = colorRefPath(appearance.borderColor);
+      if (restBorder) {
+        run(
+          "border",
+          pairsForForegroundOnBg(
+            combinedModel,
+            restBorder,
+            { kind: "transparent" },
+            contrastSurfaces,
+            PART,
+          ),
+        );
+      }
+    }
+  }
+
+  for (const variant of manifest.chipVariants) {
+    const { appearance, contrastSurfaces, checkBorder, name } = variant;
+    const run = (stateLabel: string, pairs: ContrastPair[]) => {
+      for (const failure of checkContrastPairs(combinedModel, pairs)) {
+        failures.push(`Chip.${name} (${stateLabel}): ${failure}`);
+      }
+    };
+    const restFg = colorRefPath(appearance.foreground);
+    if (restFg) {
+      run(
+        "rest",
+        pairsForForegroundOnBg(
+          combinedModel,
+          restFg,
+          appearance.background,
+          contrastSurfaces,
+          TEXT,
+        ),
+      );
+    }
+    const hoverFg = colorRefPath(appearance.states.hover.foreground);
+    if (hoverFg) {
+      run(
+        "hover",
+        pairsForForegroundOnBg(
+          combinedModel,
+          hoverFg,
+          appearance.states.hover.background,
+          contrastSurfaces,
+          TEXT,
+        ),
+      );
+    }
+    const pressedFg = colorRefPath(appearance.states.pressed.foreground);
+    if (pressedFg) {
+      run(
+        "pressed",
+        pairsForForegroundOnBg(
+          combinedModel,
+          pressedFg,
+          appearance.states.pressed.background,
+          contrastSurfaces,
+          TEXT,
+        ),
+      );
+    }
+    const sel = appearance.states.selected;
+    const selFg = colorRefPath(sel.foreground);
+    if (selFg) {
+      run(
+        "selected",
+        pairsForForegroundOnBg(combinedModel, selFg, sel.background, contrastSurfaces, TEXT),
+      );
+      run(
+        "selected hover",
+        pairsForForegroundOnBg(combinedModel, selFg, sel.backgroundHover, contrastSurfaces, TEXT),
+      );
+      run(
+        "selected pressed",
+        pairsForForegroundOnBg(combinedModel, selFg, sel.backgroundPressed, contrastSurfaces, TEXT),
+      );
+    }
+    const selBorder = colorRefPath(sel.borderColor);
+    if (selBorder) {
+      run("selected border", [
+        ...pairsForForegroundOnBg(combinedModel, selBorder, sel.background, contrastSurfaces, PART),
+        ...pairsForForegroundOnBg(
+          combinedModel,
+          selBorder,
+          { kind: "transparent" },
+          contrastSurfaces,
+          PART,
+        ),
+      ]);
+    }
+    if (checkBorder) {
+      const restBorder = colorRefPath(appearance.borderColor);
+      if (restBorder) {
+        run(
+          "border",
+          pairsForForegroundOnBg(
+            combinedModel,
+            restBorder,
+            { kind: "transparent" },
+            contrastSurfaces,
+            PART,
+          ),
+        );
+      }
+    }
+  }
+
+  for (const variant of manifest.tooltipVariants) {
+    const { appearance, contrastSurfaces, checkBorder, name } = variant;
+    const run = (stateLabel: string, pairs: ContrastPair[]) => {
+      for (const failure of checkContrastPairs(combinedModel, pairs)) {
+        failures.push(`Tooltip.${name} (${stateLabel}): ${failure}`);
+      }
+    };
+    const fg = colorRefPath(appearance.foreground);
+    if (fg) {
+      run(
+        "text",
+        pairsForForegroundOnBg(combinedModel, fg, appearance.background, contrastSurfaces, TEXT),
+      );
+    }
+    if (checkBorder) {
+      const border = colorRefPath(appearance.borderColor);
+      if (border) {
+        run(
+          "border",
+          pairsForForegroundOnBg(
+            combinedModel,
+            border,
+            { kind: "transparent" },
+            contrastSurfaces,
+            PART,
+          ),
+        );
+      }
+    }
+  }
+
   return failures;
 }
 
@@ -2556,6 +3900,45 @@ export function checkVariants(
       })),
       ...manifest.textVariants.map((variant) => ({
         component: "Text" as const,
+        appliesTo: variant.appliesTo,
+        name: variant.name,
+        ...(variant.description ? { description: variant.description } : {}),
+        extends: variant.extends,
+        base: variant.base,
+        chain: variant.chain,
+        clients: variant.clients,
+        tokens: variant.referencedTokens,
+        contrastSurfaces: variant.contrastSurfaces,
+        hasSelectedState: false as const,
+      })),
+      ...manifest.cardVariants.map((variant) => ({
+        component: "Card" as const,
+        appliesTo: variant.appliesTo,
+        name: variant.name,
+        ...(variant.description ? { description: variant.description } : {}),
+        extends: variant.extends,
+        base: variant.base,
+        chain: variant.chain,
+        clients: variant.clients,
+        tokens: variant.referencedTokens,
+        contrastSurfaces: variant.contrastSurfaces,
+        hasSelectedState: true as const,
+      })),
+      ...manifest.chipVariants.map((variant) => ({
+        component: "Chip" as const,
+        appliesTo: variant.appliesTo,
+        name: variant.name,
+        ...(variant.description ? { description: variant.description } : {}),
+        extends: variant.extends,
+        base: variant.base,
+        chain: variant.chain,
+        clients: variant.clients,
+        tokens: variant.referencedTokens,
+        contrastSurfaces: variant.contrastSurfaces,
+        hasSelectedState: true as const,
+      })),
+      ...manifest.tooltipVariants.map((variant) => ({
+        component: "Tooltip" as const,
         appliesTo: variant.appliesTo,
         name: variant.name,
         ...(variant.description ? { description: variant.description } : {}),

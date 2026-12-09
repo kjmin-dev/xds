@@ -58,7 +58,21 @@ export {
   defineButtonVariant,
   isCustomButtonVariant,
 } from "./Button.svelte";
-export { default as Card, type CardProps } from "./Card.svelte";
+export {
+  type CardAppearanceSpec,
+  type CardBorderWidthRef,
+  type CardColorRef,
+  type CardProps,
+  type CardRadiusRef,
+  type CardShadowRef,
+  type CardStateSpec,
+  type CardVariant,
+  type CardVariantStyle,
+  type CustomCardVariant,
+  default as Card,
+  defineCardVariant,
+  isCustomCardVariant,
+} from "./Card.svelte";
 export { default as Carousel, type CarouselProps } from "./Carousel.svelte";
 export { default as Checkbox, type CheckboxProps } from "./Checkbox.svelte";
 export {
@@ -66,7 +80,22 @@ export {
   type CheckboxGroupProps,
   type CheckboxOption,
 } from "./CheckboxGroup.svelte";
-export { default as Chip, type ChipProps } from "./Chip.svelte";
+export {
+  type ChipAppearanceSpec,
+  type ChipBorderWidthRef,
+  type ChipColorRef,
+  type ChipDisabledStateSpec,
+  type ChipProps,
+  type ChipRadiusRef,
+  type ChipSelectedStateSpec,
+  type ChipStateSpec,
+  type ChipVariant,
+  type ChipVariantStyle,
+  type CustomChipVariant,
+  default as Chip,
+  defineChipVariant,
+  isCustomChipVariant,
+} from "./Chip.svelte";
 export { default as ChipBar, type ChipBarProps } from "./ChipBar.svelte";
 export { default as ColorPicker, type ColorPickerProps } from "./ColorPicker.svelte";
 export { default as Combobox, type ComboboxProps } from "./Combobox.svelte";
@@ -167,7 +196,20 @@ export {
   type ToggleGroupOption,
   type ToggleGroupProps,
 } from "./ToggleGroup.svelte";
-export { default as Tooltip, type TooltipProps } from "./Tooltip.svelte";
+export {
+  type CustomTooltipVariant,
+  default as Tooltip,
+  defineTooltipVariant,
+  isCustomTooltipVariant,
+  type TooltipAppearanceSpec,
+  type TooltipBorderWidthRef,
+  type TooltipColorRef,
+  type TooltipProps,
+  type TooltipRadiusRef,
+  type TooltipShadowRef,
+  type TooltipVariant,
+  type TooltipVariantStyle,
+} from "./Tooltip.svelte";
 export { default as TreeView, type TreeNode, type TreeViewProps } from "./TreeView.svelte";
 export type { RootProps } from "./root.ts";
 export type { IconGlyph, IconName, IconSize } from "@acme/ui-core";

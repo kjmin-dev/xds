@@ -24,6 +24,14 @@
     transform-origin: var(--transform-origin);
   }
 
+  .acme-tooltip--custom {
+    background: var(--tooltip-bg, var(--acme-color-tooltip-background));
+    color: var(--tooltip-fg, var(--acme-color-tooltip-text));
+    border: var(--tooltip-border-width, 0px) solid var(--tooltip-border-color, transparent);
+    border-radius: var(--tooltip-radius, var(--acme-radius-sm));
+    box-shadow: var(--tooltip-shadow, none);
+  }
+
   /* It grows in from the control's side. */
   .acme-tooltip[data-side="top"] {
     animation: acme-tooltip-enter-up var(--acme-motion-duration-fast)

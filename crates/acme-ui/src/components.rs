@@ -27,10 +27,13 @@ use gpui_kit::{
 };
 
 use crate::ButtonVariantStyle;
+use crate::CardVariant;
+use crate::CardVariantStyle;
 use crate::a11y::{
     NodeFlags, a11y_flags, a11y_live, caller_id, collect_card_text, labelled_from_text,
     take_trigger_a11y,
 };
+use crate::button_variants::resolve_card_appearance;
 
 use crate::controls::{
     ClickHandler, IconSize, SpinnerSize, focus_handle, icon, icon_filled, spinner,
@@ -1648,6 +1651,7 @@ pub fn card(_cx: &App) -> Card {
     Card {
         style: StyleRefinement::default(),
         children: Vec::new(),
+        variant: None,
         media: None,
         selected: false,
         press: None,
@@ -1660,6 +1664,7 @@ pub fn card(_cx: &App) -> Card {
 pub struct Card {
     style: StyleRefinement,
     children: Vec<AnyElement>,
+    variant: Option<CardVariantStyle>,
     /// The picture, given the radius of the card's top corners.
     media: Option<Box<dyn FnOnce(Pixels) -> AnyElement>>,
     selected: bool,
@@ -1667,6 +1672,12 @@ pub struct Card {
 }
 
 impl Card {
+    /// Sets the card's visual surface variant (built-in [`CardVariant`] or a
+    /// [`CustomCardVariant`](crate::CustomCardVariant)).
+    pub fn variant(mut self, variant: impl Into<CardVariantStyle>) -> Self {
+        self.variant = Some(variant.into());
+        self
+    }
     /// A picture at the top of the card, edge to edge above the padding. GPUI clips to
     /// rectangles only, so the card rounds the top corners of the element it is given: pass
     /// the picture itself (an `img`, or a `div` with a background), not a wrapper around it.
@@ -1712,18 +1723,38 @@ impl RenderOnce for Card {
         let t = theme(cx);
         let dir = direction(cx);
         let c = palette(cx);
-        let hairline = px(t.border.width_thin);
+        let variant = self
+            .variant
+            .or_else(|| defaults(cx).card.resolved_variant())
+            .unwrap_or(CardVariantStyle::BuiltIn(CardVariant::Standard));
+        let resolved = resolve_card_appearance(variant, t, c, crate::mode(cx), crate::contrast(cx));
+        let hairline = px(resolved.border_width);
+        let radius = px(resolved.radius);
+        let rest_bg = if self.selected {
+            resolved.selected_background
+        } else {
+            resolved.background
+        };
+        let rest_shadow = if self.selected {
+            resolved.selected_shadow
+        } else {
+            resolved.shadow
+        };
         let mut surface = div()
             .relative()
             .flex()
             .flex_col()
             // What the card holds inherits it, so its text starts at the start of the line.
             .text_start_in(dir)
-            .rounded(px(t.radius.lg))
-            .border(hairline)
-            .border_color(color(c.border_default))
-            .bg(color(c.background_surface))
-            .shadow(shadow(t.shadow.subtle));
+            .rounded(radius)
+            .when(resolved.border_width > 0.0, |surface| {
+                surface.border(hairline)
+            })
+            .when_some(resolved.border_color, |surface, bc| {
+                surface.border_color(bc)
+            })
+            .bg(rest_bg)
+            .when_some(rest_shadow, |surface, s| surface.shadow(shadow(s)));
         let mut body = div()
             .flex()
             .flex_col()
@@ -1740,7 +1771,7 @@ impl RenderOnce for Card {
             surface.style().refine(&outer);
             // Inside the hairline, so the picture's corners follow the inner edge of the
             // outline.
-            let media = media(px(t.radius.lg - t.border.width_thin));
+            let media = media(px((resolved.radius - resolved.border_width).max(0.0)));
             surface.child(media).child(body.children(self.children))
         } else {
             surface.style().refine(body.style());
@@ -1757,9 +1788,9 @@ impl RenderOnce for Card {
                     .left(-hairline)
                     .right(-hairline)
                     .bottom(-hairline)
-                    .rounded(px(t.radius.lg))
+                    .rounded(radius)
                     .border(px(t.border.width_thick))
-                    .border_color(color(c.card_border_selected)),
+                    .border_color(resolved.selected_border_color),
             )
         });
         let Some((id, handler)) = self.press else {
@@ -1770,12 +1801,36 @@ impl RenderOnce for Card {
             .read(cx)
             .clone();
         let focused = focus.is_focused(window);
+        let hover_bg = resolved.hover_background;
+        let pressed_bg = resolved.pressed_background;
+        let hover_border = resolved.hover_border_color;
+        let pressed_border = resolved.pressed_border_color;
+        let hover_shadow = resolved.hover_shadow;
+        let pressed_shadow = resolved.pressed_shadow;
         let card = surface
             .id(id)
             .role(Role::Button)
             .track_focus(&focus.tab_index(0).tab_stop(true))
-            .hover(|surface| surface.bg(color(c.card_background_hover)))
-            .active(|surface| surface.bg(color(c.card_background_pressed)))
+            .hover(move |surface| {
+                let mut s = surface.bg(hover_bg);
+                if let Some(bc) = hover_border {
+                    s = s.border_color(bc);
+                }
+                if let Some(sh) = hover_shadow {
+                    s = s.shadow(shadow(sh));
+                }
+                s
+            })
+            .active(move |surface| {
+                let mut s = surface.bg(pressed_bg);
+                if let Some(bc) = pressed_border {
+                    s = s.border_color(bc);
+                }
+                if let Some(sh) = pressed_shadow {
+                    s = s.shadow(shadow(sh));
+                }
+                s
+            })
             // A click does not move the focus here, as on a button, so the ring shows only
             // when the keyboard got there.
             .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())

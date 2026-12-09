@@ -641,3 +641,303 @@ export function resolveTextAppearance(
     color,
   };
 }
+
+// ---------------------------------------------------------------- Card & Chip variants
+
+export type CardVariant = "standard";
+
+export type CardRadiusRef = "inherit" | "sm" | "md" | "lg" | "xl";
+
+export type CardStateSpec = {
+  readonly background: ButtonColorRef;
+  readonly borderColor: ButtonColorRef;
+  readonly shadow: ButtonShadowRef;
+};
+
+export type CardAppearanceSpec = {
+  readonly background: ButtonColorRef;
+  readonly borderColor: ButtonColorRef;
+  readonly borderWidth: ButtonBorderWidthRef;
+  readonly shadow: ButtonShadowRef;
+  readonly radius: CardRadiusRef;
+  readonly states: {
+    readonly hover: CardStateSpec;
+    readonly pressed: CardStateSpec;
+    readonly selected: CardStateSpec;
+  };
+};
+
+export type CustomCardVariant<Name extends string = string> = {
+  readonly kind: "xds-card-variant";
+  readonly name: Name;
+  readonly base: CardVariant;
+  readonly description?: string;
+  readonly appearance: CardAppearanceSpec;
+};
+
+export type CardVariantStyle = CardVariant | CustomCardVariant;
+
+const BUILT_IN_CARD_VARIANTS = new Set<string>(["standard"]);
+
+export function isCustomCardVariant(value: unknown): value is CustomCardVariant {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    (value as { kind?: unknown }).kind === "xds-card-variant" &&
+    typeof (value as { name?: unknown }).name === "string" &&
+    typeof (value as { appearance?: unknown }).appearance === "object" &&
+    (value as { appearance?: unknown }).appearance !== null
+  );
+}
+
+export function defineCardVariant<Name extends string>(
+  variant: Omit<CustomCardVariant<Name>, "kind">,
+): CustomCardVariant<Name> {
+  if (!CUSTOM_NAME.test(variant.name)) {
+    throw new Error(
+      `Invalid custom Card variant name "${variant.name}": expected lowercase letters, digits, and hyphens starting with a letter`,
+    );
+  }
+  if (BUILT_IN_CARD_VARIANTS.has(variant.name)) {
+    throw new Error(`Custom Card variant name "${variant.name}" collides with a built-in variant`);
+  }
+  if (!BUILT_IN_CARD_VARIANTS.has(variant.base)) {
+    throw new Error(
+      `Custom Card variant "${variant.name}" has unknown base "${String(variant.base)}"`,
+    );
+  }
+  return Object.freeze({
+    ...variant,
+    kind: "xds-card-variant" as const,
+  });
+}
+
+export type ResolvedCardAppearance = {
+  readonly background: string;
+  readonly pressedBackground: string;
+  readonly selectedBackground: string;
+  readonly borderColor: string;
+  readonly pressedBorderColor: string;
+  readonly selectedBorderColor: string;
+  readonly borderWidth: number;
+  readonly radius: number;
+  readonly innerRadius: number;
+  readonly shadow: ButtonShadowRef;
+  readonly pressedShadow: ButtonShadowRef;
+  readonly selectedShadow: ButtonShadowRef;
+};
+
+export function resolveCardAppearance(
+  variant: CardVariantStyle,
+  colors: Colors,
+  theme: Theme,
+  scheme: "light" | "dark",
+  contrast: Contrast,
+): ResolvedCardAppearance {
+  if (isCustomCardVariant(variant)) {
+    const { appearance } = variant;
+    const radius =
+      appearance.radius === "inherit" ? theme.radius.lg : theme.radius[appearance.radius];
+    const borderWidth = resolveBorderWidth(appearance.borderWidth, theme);
+    return {
+      background: resolveFill(appearance.background, colors, scheme, contrast),
+      pressedBackground: resolveFill(
+        appearance.states.pressed.background,
+        colors,
+        scheme,
+        contrast,
+      ),
+      selectedBackground: resolveFill(
+        appearance.states.selected.background,
+        colors,
+        scheme,
+        contrast,
+      ),
+      borderColor: resolveFill(appearance.borderColor, colors, scheme, contrast),
+      pressedBorderColor: resolveFill(
+        appearance.states.pressed.borderColor,
+        colors,
+        scheme,
+        contrast,
+      ),
+      selectedBorderColor: resolveFill(
+        appearance.states.selected.borderColor,
+        colors,
+        scheme,
+        contrast,
+      ),
+      borderWidth,
+      radius,
+      innerRadius: Math.max(0, radius - borderWidth),
+      shadow: appearance.shadow,
+      pressedShadow: appearance.states.pressed.shadow,
+      selectedShadow: appearance.states.selected.shadow,
+    };
+  }
+  const radius = theme.radius.lg;
+  const borderWidth = theme.border.width.thin;
+  return {
+    background: colors.backgroundSurface,
+    pressedBackground: colors.cardBackgroundPressed,
+    selectedBackground: colors.backgroundSurface,
+    borderColor: colors.borderDefault,
+    pressedBorderColor: colors.borderDefault,
+    selectedBorderColor: colors.cardBorderSelected,
+    borderWidth,
+    radius,
+    innerRadius: Math.max(0, radius - borderWidth),
+    shadow: "subtle",
+    pressedShadow: "subtle",
+    selectedShadow: "subtle",
+  };
+}
+
+export type ChipVariant = "standard";
+
+export type ChipStateSpec = {
+  readonly background: ButtonColorRef;
+  readonly foreground: ButtonColorRef;
+  readonly borderColor: ButtonColorRef;
+};
+
+export type ChipSelectedStateSpec = {
+  readonly background: ButtonColorRef;
+  readonly backgroundHover: ButtonColorRef;
+  readonly backgroundPressed: ButtonColorRef;
+  readonly foreground: ButtonColorRef;
+  readonly borderColor: ButtonColorRef;
+};
+
+export type ChipDisabledStateSpec = {
+  readonly background: ButtonColorRef;
+  readonly foreground: ButtonColorRef;
+  readonly borderColor: ButtonColorRef;
+};
+
+export type ChipAppearanceSpec = {
+  readonly background: ButtonColorRef;
+  readonly foreground: ButtonColorRef;
+  readonly borderColor: ButtonColorRef;
+  readonly borderWidth: ButtonBorderWidthRef;
+  readonly radius: ButtonRadiusRef;
+  readonly states: {
+    readonly hover: ChipStateSpec;
+    readonly pressed: ChipStateSpec;
+    readonly selected: ChipSelectedStateSpec;
+    readonly disabled: ChipDisabledStateSpec;
+  };
+};
+
+export type CustomChipVariant<Name extends string = string> = {
+  readonly kind: "xds-chip-variant";
+  readonly name: Name;
+  readonly base: ChipVariant;
+  readonly description?: string;
+  readonly appearance: ChipAppearanceSpec;
+};
+
+export type ChipVariantStyle = ChipVariant | CustomChipVariant;
+
+const BUILT_IN_CHIP_VARIANTS = new Set<string>(["standard"]);
+
+export function isCustomChipVariant(value: unknown): value is CustomChipVariant {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    (value as { kind?: unknown }).kind === "xds-chip-variant" &&
+    typeof (value as { name?: unknown }).name === "string" &&
+    typeof (value as { appearance?: unknown }).appearance === "object" &&
+    (value as { appearance?: unknown }).appearance !== null
+  );
+}
+
+export function defineChipVariant<Name extends string>(
+  variant: Omit<CustomChipVariant<Name>, "kind">,
+): CustomChipVariant<Name> {
+  if (!CUSTOM_NAME.test(variant.name)) {
+    throw new Error(
+      `Invalid custom Chip variant name "${variant.name}": expected lowercase letters, digits, and hyphens starting with a letter`,
+    );
+  }
+  if (BUILT_IN_CHIP_VARIANTS.has(variant.name)) {
+    throw new Error(`Custom Chip variant name "${variant.name}" collides with a built-in variant`);
+  }
+  if (!BUILT_IN_CHIP_VARIANTS.has(variant.base)) {
+    throw new Error(
+      `Custom Chip variant "${variant.name}" has unknown base "${String(variant.base)}"`,
+    );
+  }
+  return Object.freeze({
+    ...variant,
+    kind: "xds-chip-variant" as const,
+  });
+}
+
+export type ResolvedChipAppearance = {
+  readonly background: string;
+  readonly pressedBackground: string;
+  readonly foreground: string;
+  readonly pressedForeground: string;
+  readonly borderColor: string;
+  readonly pressedBorderColor: string;
+  readonly borderWidth: number;
+  readonly radius: number;
+  readonly selectedBackground: string;
+  readonly selectedPressedBackground: string;
+  readonly selectedForeground: string;
+  readonly selectedBorderColor: string;
+  readonly disabledBackground: string;
+  readonly disabledForeground: string;
+  readonly disabledBorderColor: string;
+};
+
+export function resolveChipAppearance(
+  variant: ChipVariantStyle,
+  colors: Colors,
+  theme: Theme,
+  scheme: "light" | "dark",
+  contrast: Contrast,
+): ResolvedChipAppearance {
+  if (isCustomChipVariant(variant)) {
+    const { appearance } = variant;
+    const { pressed, selected, disabled } = appearance.states;
+    const radius =
+      appearance.radius === "inherit" ? theme.radius.full : theme.radius[appearance.radius];
+    const borderWidth =
+      appearance.borderWidth === "thick" ? theme.border.width.thick : theme.border.width.thin;
+    return {
+      background: resolveFill(appearance.background, colors, scheme, contrast),
+      pressedBackground: resolveFill(pressed.background, colors, scheme, contrast),
+      foreground: resolveFill(appearance.foreground, colors, scheme, contrast),
+      pressedForeground: resolveFill(pressed.foreground, colors, scheme, contrast),
+      borderColor: resolveFill(appearance.borderColor, colors, scheme, contrast),
+      pressedBorderColor: resolveFill(pressed.borderColor, colors, scheme, contrast),
+      borderWidth,
+      radius,
+      selectedBackground: resolveFill(selected.background, colors, scheme, contrast),
+      selectedPressedBackground: resolveFill(selected.backgroundPressed, colors, scheme, contrast),
+      selectedForeground: resolveFill(selected.foreground, colors, scheme, contrast),
+      selectedBorderColor: resolveFill(selected.borderColor, colors, scheme, contrast),
+      disabledBackground: resolveFill(disabled.background, colors, scheme, contrast),
+      disabledForeground: resolveFill(disabled.foreground, colors, scheme, contrast),
+      disabledBorderColor: resolveFill(disabled.borderColor, colors, scheme, contrast),
+    };
+  }
+  return {
+    background: colors.chipBackground,
+    pressedBackground: colors.chipBackgroundPressed,
+    foreground: colors.chipText,
+    pressedForeground: colors.chipText,
+    borderColor: "transparent",
+    pressedBorderColor: "transparent",
+    borderWidth: theme.border.width.thin,
+    radius: theme.radius.full,
+    selectedBackground: colors.chipSelectedBackground,
+    selectedPressedBackground: colors.chipSelectedBackgroundPressed,
+    selectedForeground: colors.chipSelectedText,
+    selectedBorderColor: colors.chipSelectedBorder,
+    disabledBackground: colors.chipDisabledBackground,
+    disabledForeground: colors.chipDisabledText,
+    disabledBorderColor: "transparent",
+  };
+}

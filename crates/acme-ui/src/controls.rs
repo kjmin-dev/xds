@@ -32,13 +32,16 @@ use gpui_kit::{
     Subscription, Toggled, Window, accesskit, div, img, percentage, point, px, relative,
 };
 
+use crate::ChipVariant;
+use crate::ChipVariantStyle;
 use crate::a11y::{NodeFlags, a11y_disabled, a11y_flags, a11y_live, caller_id};
+use crate::button_variants::resolve_chip_appearance;
 use crate::components::{ControlSize, field_label, shadow};
 use crate::defaults::defaults;
 use crate::direction::{DirectionalExt as _, LineScroll, along_line, along_line_key, direction};
 use crate::labels::labels;
 use crate::overlays::described;
-use crate::theme::{TypographyExt as _, color, palette, theme};
+use crate::theme::{TypographyExt as _, color, contrast, mode, palette, theme};
 
 /// Turns a setting on or off, and takes effect at once. The result is a GPUI Component switch:
 /// add `.label`, `.on_click` or `.disabled` to it.
@@ -607,6 +610,7 @@ pub struct Chip {
     style: StyleRefinement,
     id: ElementId,
     label: SharedString,
+    variant: Option<ChipVariantStyle>,
     selected: bool,
     icon_start: Option<tokens::Icon>,
     disabled: bool,
@@ -619,11 +623,19 @@ impl Chip {
             style: StyleRefinement::default(),
             id: id.into(),
             label: label.into(),
+            variant: None,
             selected: false,
             icon_start: None,
             disabled: false,
             on_click: None,
         }
+    }
+
+    /// Sets the chip's visual variant (built-in [`ChipVariant`] or a
+    /// [`CustomChipVariant`](crate::CustomChipVariant)).
+    pub fn variant(mut self, variant: impl Into<ChipVariantStyle>) -> Self {
+        self.variant = Some(variant.into());
+        self
     }
 
     pub const fn selected(mut self, selected: bool) -> Self {
@@ -658,6 +670,11 @@ impl Chip {
         let t = theme(cx);
         let dir = direction(cx);
         let c = palette(cx);
+        let variant = self
+            .variant
+            .or_else(|| defaults(cx).chip.resolved_variant())
+            .unwrap_or(ChipVariantStyle::BuiltIn(ChipVariant::Standard));
+        let resolved = resolve_chip_appearance(variant, t, c, mode(cx), contrast(cx));
         let leading = if self.selected {
             Some(tokens::Icon::Check)
         } else {
@@ -665,28 +682,38 @@ impl Chip {
         };
         let focus = focus_handle(&self.id, window, cx);
         let focused = !self.disabled && focus.is_focused(window);
-        let (background, hover, pressed, text) = if self.disabled {
-            (
-                c.chip_disabled_background,
-                c.chip_disabled_background,
-                c.chip_disabled_background,
-                c.chip_disabled_text,
-            )
-        } else if self.selected {
-            (
-                c.chip_selected_background,
-                c.chip_selected_background_hover,
-                c.chip_selected_background_pressed,
-                c.chip_selected_text,
-            )
-        } else {
-            (
-                c.chip_background,
-                c.chip_background_hover,
-                c.chip_background_pressed,
-                c.chip_text,
-            )
-        };
+        let (background, hover, pressed, text, border_color, hover_border, pressed_border) =
+            if self.disabled {
+                (
+                    resolved.disabled_background,
+                    resolved.disabled_background,
+                    resolved.disabled_background,
+                    resolved.disabled_foreground,
+                    resolved.disabled_border_color,
+                    resolved.disabled_border_color,
+                    resolved.disabled_border_color,
+                )
+            } else if self.selected {
+                (
+                    resolved.selected_background,
+                    resolved.selected_hover_background,
+                    resolved.selected_pressed_background,
+                    resolved.selected_foreground,
+                    resolved.selected_border_color,
+                    resolved.selected_border_color,
+                    resolved.selected_border_color,
+                )
+            } else {
+                (
+                    resolved.background,
+                    resolved.hover_background,
+                    resolved.pressed_background,
+                    resolved.foreground,
+                    resolved.border_color,
+                    resolved.hover_border_color,
+                    resolved.pressed_border_color,
+                )
+            };
         div()
             .id(self.id)
             .role(Role::Button)
@@ -703,25 +730,21 @@ impl Chip {
             .gap(px(t.space.s1_5))
             .h(px(t.pointer.chip))
             .px(px(t.space.s3))
-            .rounded_full()
+            .rounded(px(resolved.radius))
             // Present on every chip, and transparent until selected, so selecting does not
             // change the size.
-            .border(px(t.border.width_thin))
-            .border_color(if self.selected && !self.disabled {
-                color(c.chip_selected_border)
-            } else {
-                gpui_kit::transparent_black()
-            })
-            .bg(color(background))
-            .text_color(color(text))
+            .border(px(resolved.border_width))
+            .border_color(border_color)
+            .bg(background)
+            .text_color(text)
             .typography(t.typography.label)
             .whitespace_nowrap()
             .children(leading.map(|name| icon(name).icon_size(IconSize::Sm)))
             .child(self.label)
             .when(!self.disabled, |chip| {
                 chip.track_focus(&focus.tab_index(0).tab_stop(true))
-                    .hover(|chip| chip.bg(color(hover)))
-                    .active(|chip| chip.bg(color(pressed)))
+                    .hover(move |chip| chip.bg(hover).border_color(hover_border))
+                    .active(move |chip| chip.bg(pressed).border_color(pressed_border))
                     // A click does not move the focus here, as on a button, so the ring shows
                     // only when the keyboard got there.
                     .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())

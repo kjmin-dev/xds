@@ -7,7 +7,8 @@ import 'package:flutter/widgets.dart';
 import 'avatars.dart' show AvatarSize;
 import 'badges.dart' show BadgeToneStyle, BannerToneStyle;
 import 'button.dart' show ButtonVariantStyle, ControlSize;
-import 'cards.dart' show MediaLayout, ThumbnailRatio;
+import 'cards.dart' show CardVariantStyle, MediaLayout, ThumbnailRatio;
+import 'choices.dart' show ChipVariantStyle;
 import 'icon.dart' show IconSize;
 import 'indicators.dart' show SkeletonShape;
 import 'progress_ring.dart' show ProgressRingSize;
@@ -48,6 +49,20 @@ final class ButtonDefaults {
   const ButtonDefaults({this.variant, this.size});
   final ButtonVariantStyle? variant;
   final ControlSize? size;
+}
+
+/// The defaults of a `Card`.
+@immutable
+final class CardDefaults {
+  const CardDefaults({this.variant});
+  final CardVariantStyle? variant;
+}
+
+/// The defaults of a `Chip`.
+@immutable
+final class ChipDefaults {
+  const ChipDefaults({this.variant});
+  final ChipVariantStyle? variant;
 }
 
 /// The defaults of an `Icon`.
@@ -139,6 +154,8 @@ final class ComponentDefaults {
     this.badge = const BadgeDefaults(),
     this.banner = const BannerDefaults(),
     this.button = const ButtonDefaults(),
+    this.card = const CardDefaults(),
+    this.chip = const ChipDefaults(),
     this.icon = const IconDefaults(),
     this.iconButton = const IconButtonDefaults(),
     this.mediaCard = const MediaCardDefaults(),
@@ -157,6 +174,8 @@ final class ComponentDefaults {
   final BadgeDefaults badge;
   final BannerDefaults banner;
   final ButtonDefaults button;
+  final CardDefaults card;
+  final ChipDefaults chip;
   final IconDefaults icon;
   final IconButtonDefaults iconButton;
   final MediaCardDefaults mediaCard;
@@ -181,6 +200,8 @@ final class ComponentDefaults {
       variant: inner.button.variant ?? button.variant,
       size: inner.button.size ?? button.size,
     ),
+    card: CardDefaults(variant: inner.card.variant ?? card.variant),
+    chip: ChipDefaults(variant: inner.chip.variant ?? chip.variant),
     icon: IconDefaults(size: inner.icon.size ?? icon.size),
     iconButton: IconButtonDefaults(
       variant: inner.iconButton.variant ?? iconButton.variant,
@@ -246,6 +267,8 @@ bool _same(ComponentDefaults a, ComponentDefaults b) =>
     a.banner.tone == b.banner.tone &&
     a.button.variant == b.button.variant &&
     a.button.size == b.button.size &&
+    a.card.variant == b.card.variant &&
+    a.chip.variant == b.chip.variant &&
     a.icon.size == b.icon.size &&
     a.iconButton.variant == b.iconButton.variant &&
     a.iconButton.size == b.iconButton.size &&

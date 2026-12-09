@@ -3,12 +3,29 @@ import {
   type CardBaseProps,
   cardClass,
   cardMediaClass,
+  cardStyle,
+  cardVariantAttributes,
   classes,
   rootPart,
 } from "@acme/ui-core";
 import { dynamic } from "@solidjs/web";
 import { children, type Element, Show } from "solid-js";
+import { useDefaults } from "./Defaults.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
+
+export {
+  type CardAppearanceSpec,
+  type CardBorderWidthRef,
+  type CardColorRef,
+  type CardRadiusRef,
+  type CardShadowRef,
+  type CardStateSpec,
+  type CardVariant,
+  type CardVariantStyle,
+  type CustomCardVariant,
+  defineCardVariant,
+  isCustomCardVariant,
+} from "@acme/ui-core";
 
 export type CardProps = CardBaseProps &
   RootProps & {
@@ -23,12 +40,29 @@ export type CardProps = CardBaseProps &
 
 const ROOT = rootPart("Card");
 
+function mergeStyle(
+  variant: CardBaseProps["variant"],
+  appStyle: RootProps["style"],
+): RootProps["style"] {
+  const vars = cardStyle(variant);
+  if (!vars) return appStyle;
+  if (typeof appStyle === "string") {
+    const own = Object.entries(vars)
+      .map(([k, v]) => `${k}:${v}`)
+      .join(";");
+    return `${own};${appStyle}`;
+  }
+  return { ...(vars as Exclude<RootProps["style"], string | undefined>), ...appStyle };
+}
+
 /**
  * A surface that groups related content. A hairline outline and a trace of shadow lift it off
  * the page; in dark mode, where shadows barely show, the lighter fill does that. `title`
  * renders as a heading; `actions` sit across from it.
  */
 export function Card(props: CardProps) {
+  const defaults = useDefaults("Card");
+  const variant = () => props.variant ?? defaults().variant;
   // Read once: each read of a JSX prop creates its nodes again.
   const media = children(() => props.media);
   const actions = children(() => props.actions);
@@ -43,7 +77,12 @@ export function Card(props: CardProps) {
   const surface = () =>
     classes(
       ROOT,
-      cardClass({ selected: props.selected, flush: props.flush, pressable: pressable() }),
+      cardClass({
+        variant: variant(),
+        selected: props.selected,
+        flush: props.flush,
+        pressable: pressable(),
+      }),
       props.class,
     );
   const parts = () => (
@@ -79,22 +118,24 @@ export function Card(props: CardProps) {
       when={pressable()}
       fallback={
         <section
+          {...cardVariantAttributes(variant())}
           {...rootAttributes(props)}
           aria-current={props.selected ? "true" : undefined}
           class={surface()}
-          style={props.style}
+          style={mergeStyle(variant(), props.style)}
         >
           {content()}
         </section>
       }
     >
       <button
+        {...cardVariantAttributes(variant())}
         {...rootAttributes(props)}
         type="button"
         onClick={() => props.onPress?.()}
         aria-pressed={props.selected === undefined ? undefined : props.selected ? "true" : "false"}
         class={surface()}
-        style={props.style}
+        style={mergeStyle(variant(), props.style)}
       >
         {content()}
       </button>

@@ -278,4 +278,114 @@ void main() {
     expect(rendered.text.style?.letterSpacing, 0.8);
     expect(rendered.text.style?.color, defaultTheme.light.textAccent);
   });
+
+  testWidgets(
+    'Card and Chip render custom variants directly and via Defaults',
+    (tester) async {
+      const featured = CustomCardVariant(
+        name: 'featured',
+        base: CardVariant.standard,
+        appearance: CardAppearanceSpec(
+          background: ButtonColorRef.custom(
+            name: 'surface-card.bg',
+            light: Color(0xFFF8FAFC),
+            dark: Color(0xFF1E1B2E),
+          ),
+          borderColor: ButtonColorRef.token(ColorToken.borderDefault),
+          borderWidth: ButtonBorderWidthRef.thin,
+          shadow: ButtonShadowRef.raised,
+          radius: ButtonRadiusRef.xl,
+          hover: CardStateSpec(
+            background: ButtonColorRef.token(ColorToken.cardBackgroundHover),
+          ),
+          pressed: CardStateSpec(
+            background: ButtonColorRef.token(ColorToken.cardBackgroundPressed),
+          ),
+          selected: CardStateSpec(
+            background: ButtonColorRef.token(ColorToken.backgroundSurface),
+            borderColor: ButtonColorRef.token(ColorToken.cardBorderSelected),
+            shadow: ButtonShadowRef.raised,
+          ),
+        ),
+      );
+      const accentChip = CustomChipVariant(
+        name: 'filter-accent',
+        base: ChipVariant.standard,
+        appearance: ChipAppearanceSpec(
+          background: ButtonColorRef.custom(
+            name: 'surface-chip.bg',
+            light: Color(0xFFEEF2FF),
+            dark: Color(0xFF1E1B4B),
+          ),
+          foreground: ButtonColorRef.custom(
+            name: 'surface-chip.text',
+            light: Color(0xFF312E81),
+            dark: Color(0xFFE0E7FF),
+          ),
+          radius: ButtonRadiusRef.md,
+          hover: ChipStateSpec(
+            background: ButtonColorRef.token(ColorToken.chipBackgroundHover),
+            foreground: ButtonColorRef.token(ColorToken.chipText),
+          ),
+          pressed: ChipStateSpec(
+            background: ButtonColorRef.token(ColorToken.chipBackgroundPressed),
+            foreground: ButtonColorRef.token(ColorToken.chipText),
+          ),
+          selected: ChipSelectedStateSpec(
+            background: ButtonColorRef.token(ColorToken.chipSelectedBackground),
+            backgroundHover: ButtonColorRef.token(
+              ColorToken.chipSelectedBackgroundHover,
+            ),
+            backgroundPressed: ButtonColorRef.token(
+              ColorToken.chipSelectedBackgroundPressed,
+            ),
+            foreground: ButtonColorRef.token(ColorToken.chipSelectedText),
+            borderColor: ButtonColorRef.token(ColorToken.chipSelectedBorder),
+          ),
+          disabled: ChipDisabledStateSpec(
+            background: ButtonColorRef.token(ColorToken.chipDisabledBackground),
+            foreground: ButtonColorRef.token(ColorToken.chipDisabledText),
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: AcmeTheme(
+            brightness: Brightness.light,
+            child: Defaults(
+              value: const ComponentDefaults(
+                card: CardDefaults(variant: featured),
+                chip: ChipDefaults(variant: accentChip),
+              ),
+              child: Column(
+                children: [
+                  const Card(title: 'Featured'),
+                  Chip(label: 'Accent', onPressed: () {}),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      final cardBox = tester.widget<Container>(
+        find
+            .descendant(of: find.byType(Card), matching: find.byType(Container))
+            .first,
+      );
+      expect(
+        (cardBox.decoration! as BoxDecoration).color,
+        const Color(0xFFF8FAFC),
+      );
+      final chipBox = tester.widget<Container>(
+        find
+            .descendant(of: find.byType(Chip), matching: find.byType(Container))
+            .first,
+      );
+      expect(
+        (chipBox.decoration! as BoxDecoration).color,
+        const Color(0xFFEEF2FF),
+      );
+    },
+  );
 }

@@ -17,15 +17,24 @@ import {
   type BadgeToneStyle,
   type BannerToneStyle,
   type ButtonVariantStyle,
+  type CardVariantStyle,
+  type ChipVariantStyle,
   type CustomBadgeTone,
   type CustomBannerTone,
   type CustomButtonVariant,
+  type CustomCardVariant,
+  type CustomChipVariant,
   type CustomTextVariant,
+  type CustomTooltipVariant,
   isCustomBadgeTone,
   isCustomBannerTone,
   isCustomButtonVariant,
+  isCustomCardVariant,
+  isCustomChipVariant,
   isCustomTextVariant,
+  isCustomTooltipVariant,
   type TextVariantStyle,
+  type TooltipVariantStyle,
 } from "@acme/ui";
 import {
   CORE_CATALOG,
@@ -37,6 +46,7 @@ import {
 import {
   CORE_VIEWS,
   createCoreViews,
+  createPointerViews,
   implementations,
   POINTER_VIEWS,
   type Views,
@@ -96,6 +106,9 @@ const BUILT_IN_TEXT_VARIANTS = new Set([
   "detail",
   "footnote",
 ]);
+const BUILT_IN_CARD_VARIANTS = new Set(["standard"]);
+const BUILT_IN_CHIP_VARIANTS = new Set(["standard"]);
+const BUILT_IN_TOOLTIP_VARIANTS = new Set(["standard"]);
 
 export type ExtendXdsCatalogOptions = {
   /** Application-owned URI for the extended catalog. Must not reuse the built-in xds URI prefix. */
@@ -110,6 +123,19 @@ export type ExtendXdsCatalogOptions = {
   bannerTones?: readonly CustomBannerTone[];
   /** Project-defined Text variants to expose to A2UI agents. */
   textVariants?: readonly CustomTextVariant[];
+  /** Project-defined Card variants to expose to A2UI agents. */
+  cardVariants?: readonly CustomCardVariant[];
+  /** Project-defined Chip variants to expose to A2UI agents. */
+  chipVariants?: readonly CustomChipVariant[];
+};
+
+export type ExtendXdsPointerCatalogOptions = {
+  /** Application-owned URI for the extended pointer catalog. Must not reuse the built-in xds URI prefix. */
+  catalogId: string;
+  /** Optional project extension identifier recorded in catalog metadata. */
+  extensionId?: string;
+  /** Project-defined Tooltip variants to expose to A2UI agents on pointer clients. */
+  tooltipVariants?: readonly CustomTooltipVariant[];
 };
 
 export type ExtendedXdsCatalog = {
@@ -160,6 +186,8 @@ export function extendXdsCatalog(options: ExtendXdsCatalogOptions): ExtendedXdsC
     badgeTones = [],
     bannerTones = [],
     textVariants = [],
+    cardVariants = [],
+    chipVariants = [],
   } = options;
   if (!catalogId || !/^https?:\/\/\S+$/.test(catalogId)) {
     throw new Error("extendXdsCatalog requires a valid http(s) catalogId URI");
@@ -228,6 +256,38 @@ export function extendXdsCatalog(options: ExtendXdsCatalogOptions): ExtendedXdsC
     textsByName.set(variant.name, variant);
   }
 
+  const cardsByName = new Map<string, CustomCardVariant>();
+  for (const variant of cardVariants) {
+    if (!isCustomCardVariant(variant)) {
+      throw new Error("extendXdsCatalog received an invalid CustomCardVariant descriptor");
+    }
+    if (BUILT_IN_CARD_VARIANTS.has(variant.name)) {
+      throw new Error(
+        `custom Card variant "${variant.name}" collides with a built-in Card variant`,
+      );
+    }
+    if (cardsByName.has(variant.name)) {
+      throw new Error(`duplicate custom Card variant "${variant.name}" in extendXdsCatalog`);
+    }
+    cardsByName.set(variant.name, variant);
+  }
+
+  const chipsByName = new Map<string, CustomChipVariant>();
+  for (const variant of chipVariants) {
+    if (!isCustomChipVariant(variant)) {
+      throw new Error("extendXdsCatalog received an invalid CustomChipVariant descriptor");
+    }
+    if (BUILT_IN_CHIP_VARIANTS.has(variant.name)) {
+      throw new Error(
+        `custom Chip variant "${variant.name}" collides with a built-in Chip variant`,
+      );
+    }
+    if (chipsByName.has(variant.name)) {
+      throw new Error(`duplicate custom Chip variant "${variant.name}" in extendXdsCatalog`);
+    }
+    chipsByName.set(variant.name, variant);
+  }
+
   const extraNames = [...byName.keys()];
   const extraDocs = [...byName.values()]
     .filter((variant) => variant.description)
@@ -245,6 +305,16 @@ export function extendXdsCatalog(options: ExtendXdsCatalogOptions): ExtendedXdsC
     .join(" ");
   const textNames = [...textsByName.keys()];
   const textDocs = [...textsByName.values()]
+    .filter((variant) => variant.description)
+    .map((variant) => `\`${variant.name}\`: ${variant.description}`)
+    .join(" ");
+  const cardNames = [...cardsByName.keys()];
+  const cardDocs = [...cardsByName.values()]
+    .filter((variant) => variant.description)
+    .map((variant) => `\`${variant.name}\`: ${variant.description}`)
+    .join(" ");
+  const chipNames = [...chipsByName.keys()];
+  const chipDocs = [...chipsByName.values()]
     .filter((variant) => variant.description)
     .map((variant) => `\`${variant.name}\`: ${variant.description}`)
     .join(" ");
@@ -275,6 +345,8 @@ export function extendXdsCatalog(options: ExtendXdsCatalogOptions): ExtendedXdsC
   appendEnumValues(cloned.components.Badge, "tone", badgeNames, badgeDocs, "Project tones");
   appendEnumValues(cloned.components.Banner, "tone", bannerNames, bannerDocs, "Project tones");
   appendEnumValues(cloned.components.Text, "variant", textNames, textDocs, "Project variants");
+  appendEnumValues(cloned.components.Card, "variant", cardNames, cardDocs, "Project variants");
+  appendEnumValues(cloned.components.Chip, "variant", chipNames, chipDocs, "Project variants");
   cloned["x-xds-extension"] = {
     baseCatalogId: CORE_CATALOG.catalogId,
     ...(extensionId ? { extensionId } : {}),
@@ -283,6 +355,8 @@ export function extendXdsCatalog(options: ExtendXdsCatalogOptions): ExtendedXdsC
       ...(badgeNames.length > 0 ? { Badge: badgeNames } : {}),
       ...(bannerNames.length > 0 ? { Banner: bannerNames } : {}),
       ...(textNames.length > 0 ? { Text: textNames } : {}),
+      ...(cardNames.length > 0 ? { Card: cardNames } : {}),
+      ...(chipNames.length > 0 ? { Chip: chipNames } : {}),
     },
   };
 
@@ -302,13 +376,111 @@ export function extendXdsCatalog(options: ExtendXdsCatalogOptions): ExtendedXdsC
     if (name === undefined) return undefined;
     return textsByName.get(name) ?? (name as TextVariantStyle);
   };
+  const resolveCard = (name: string | undefined): CardVariantStyle | undefined => {
+    if (name === undefined) return undefined;
+    return cardsByName.get(name) ?? (name as CardVariantStyle);
+  };
+  const resolveChip = (name: string | undefined): ChipVariantStyle | undefined => {
+    if (name === undefined) return undefined;
+    return chipsByName.get(name) ?? (name as ChipVariantStyle);
+  };
 
   const document = cloned as unknown as CatalogDocument;
   return {
     catalog: catalog(
       document,
-      createCoreViews(resolveVariant, resolveBadge, resolveBanner, resolveText),
+      createCoreViews(
+        resolveVariant,
+        resolveBadge,
+        resolveBanner,
+        resolveText,
+        resolveCard,
+        resolveChip,
+      ),
     ),
+    document,
+    catalogId,
+  };
+}
+
+/**
+ * Builds an opt-in extended pointer A2UI catalog under an application-owned `catalogId`, exposing
+ * registered project Tooltip variants without mutating `xdsPointerCatalog`.
+ */
+export function extendXdsPointerCatalog(
+  options: ExtendXdsPointerCatalogOptions,
+): ExtendedXdsCatalog {
+  const { catalogId, extensionId, tooltipVariants = [] } = options;
+  if (!catalogId || !/^https?:\/\/\S+$/.test(catalogId)) {
+    throw new Error("extendXdsPointerCatalog requires a valid http(s) catalogId URI");
+  }
+  if (catalogId.startsWith(BUILT_IN_A2UI_PREFIX)) {
+    throw new Error(
+      `extendXdsPointerCatalog cannot reuse the built-in catalog namespace "${BUILT_IN_A2UI_PREFIX}"`,
+    );
+  }
+
+  const tooltipsByName = new Map<string, CustomTooltipVariant>();
+  for (const variant of tooltipVariants) {
+    if (!isCustomTooltipVariant(variant)) {
+      throw new Error(
+        "extendXdsPointerCatalog received an invalid CustomTooltipVariant descriptor",
+      );
+    }
+    if (BUILT_IN_TOOLTIP_VARIANTS.has(variant.name)) {
+      throw new Error(
+        `custom Tooltip variant "${variant.name}" collides with a built-in Tooltip variant`,
+      );
+    }
+    if (tooltipsByName.has(variant.name)) {
+      throw new Error(
+        `duplicate custom Tooltip variant "${variant.name}" in extendXdsPointerCatalog`,
+      );
+    }
+    tooltipsByName.set(variant.name, variant);
+  }
+
+  const tooltipNames = [...tooltipsByName.keys()];
+  const tooltipDocs = [...tooltipsByName.values()]
+    .filter((variant) => variant.description)
+    .map((variant) => `\`${variant.name}\`: ${variant.description}`)
+    .join(" ");
+
+  const cloned = structuredClone(POINTER_CATALOG) as unknown as {
+    $id: string;
+    catalogId: string;
+    components: Record<
+      string,
+      {
+        properties?: SchemaPart["properties"];
+        allOf?: SchemaPart[];
+      }
+    >;
+    "x-xds-extension"?: unknown;
+  };
+  cloned.$id = catalogId;
+  cloned.catalogId = catalogId;
+  appendEnumValues(
+    cloned.components.Tooltip,
+    "variant",
+    tooltipNames,
+    tooltipDocs,
+    "Project variants",
+  );
+  cloned["x-xds-extension"] = {
+    baseCatalogId: POINTER_CATALOG.catalogId,
+    ...(extensionId ? { extensionId } : {}),
+    variants: tooltipNames.length > 0 ? { Tooltip: tooltipNames } : {},
+  };
+
+  const resolveTooltip = (name: string | undefined): TooltipVariantStyle | undefined => {
+    if (name === undefined) return undefined;
+    return tooltipsByName.get(name) ?? (name as TooltipVariantStyle);
+  };
+
+  const document = cloned as unknown as CatalogDocument;
+  return {
+    catalog: catalog(document, createPointerViews(resolveTooltip)),
     document,
     catalogId,
   };

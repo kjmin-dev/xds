@@ -14,10 +14,17 @@ use crate::BannerTone;
 use crate::BannerToneStyle;
 use crate::ButtonVariant;
 use crate::ButtonVariantStyle;
+use crate::CardVariant;
+use crate::CardVariantStyle;
+use crate::ChipVariant;
+use crate::ChipVariantStyle;
 use crate::ControlSize;
 use crate::CustomBadgeTone;
 use crate::CustomBannerTone;
 use crate::CustomButtonVariant;
+use crate::CustomCardVariant;
+use crate::CustomChipVariant;
+use crate::CustomTooltipVariant;
 use crate::IconSize;
 use crate::MediaCardLayout;
 use crate::ProgressRingSize;
@@ -27,6 +34,8 @@ use crate::StepsLayout;
 use crate::TextTone;
 use crate::TextVariant;
 use crate::ThumbnailRatio;
+use crate::TooltipVariant;
+use crate::TooltipVariantStyle;
 
 /// The defaults of an [`Avatar`](crate::Avatar).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -232,6 +241,108 @@ impl TextDefaults {
     }
 }
 
+/// The defaults of a [`Card`](crate::Card).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct CardDefaults {
+    pub variant: Option<CardVariant>,
+    pub custom_variant: Option<&'static CustomCardVariant>,
+}
+
+impl PartialEq for CardDefaults {
+    fn eq(&self, other: &Self) -> bool {
+        self.variant == other.variant
+            && self.custom_variant.map(|v| v.name) == other.custom_variant.map(|v| v.name)
+    }
+}
+
+impl Eq for CardDefaults {}
+
+impl CardDefaults {
+    /// Creates card defaults with a project-defined [`CustomCardVariant`].
+    pub const fn custom(variant: &'static CustomCardVariant) -> Self {
+        Self {
+            variant: None,
+            custom_variant: Some(variant),
+        }
+    }
+
+    pub(crate) fn resolved_variant(self) -> Option<CardVariantStyle> {
+        if let Some(custom) = self.custom_variant {
+            Some(CardVariantStyle::Custom(custom))
+        } else {
+            self.variant.map(CardVariantStyle::BuiltIn)
+        }
+    }
+}
+
+/// The defaults of a [`Chip`](crate::Chip).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct ChipDefaults {
+    pub variant: Option<ChipVariant>,
+    pub custom_variant: Option<&'static CustomChipVariant>,
+}
+
+impl PartialEq for ChipDefaults {
+    fn eq(&self, other: &Self) -> bool {
+        self.variant == other.variant
+            && self.custom_variant.map(|v| v.name) == other.custom_variant.map(|v| v.name)
+    }
+}
+
+impl Eq for ChipDefaults {}
+
+impl ChipDefaults {
+    /// Creates chip defaults with a project-defined [`CustomChipVariant`].
+    pub const fn custom(variant: &'static CustomChipVariant) -> Self {
+        Self {
+            variant: None,
+            custom_variant: Some(variant),
+        }
+    }
+
+    pub(crate) fn resolved_variant(self) -> Option<ChipVariantStyle> {
+        if let Some(custom) = self.custom_variant {
+            Some(ChipVariantStyle::Custom(custom))
+        } else {
+            self.variant.map(ChipVariantStyle::BuiltIn)
+        }
+    }
+}
+
+/// The defaults of a [`Tooltip`](crate::Tooltip).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct TooltipDefaults {
+    pub variant: Option<TooltipVariant>,
+    pub custom_variant: Option<&'static CustomTooltipVariant>,
+}
+
+impl PartialEq for TooltipDefaults {
+    fn eq(&self, other: &Self) -> bool {
+        self.variant == other.variant
+            && self.custom_variant.map(|v| v.name) == other.custom_variant.map(|v| v.name)
+    }
+}
+
+impl Eq for TooltipDefaults {}
+
+impl TooltipDefaults {
+    /// Creates tooltip defaults with a project-defined [`CustomTooltipVariant`].
+    pub const fn custom(variant: &'static CustomTooltipVariant) -> Self {
+        Self {
+            variant: None,
+            custom_variant: Some(variant),
+        }
+    }
+
+    pub(crate) fn resolved_variant(self) -> Option<TooltipVariantStyle> {
+        if let Some(custom) = self.custom_variant {
+            Some(TooltipVariantStyle::Custom(custom))
+        } else {
+            self.variant.map(TooltipVariantStyle::BuiltIn)
+        }
+    }
+}
+
 /// The defaults of a [`Thumbnail`](crate::Thumbnail).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ThumbnailDefaults {
@@ -266,6 +377,8 @@ pub struct Defaults {
     pub badge: BadgeDefaults,
     pub banner: BannerDefaults,
     pub button: ButtonDefaults,
+    pub card: CardDefaults,
+    pub chip: ChipDefaults,
     pub icon: IconDefaults,
     pub icon_button: IconButtonDefaults,
     pub media_card: MediaCardDefaults,
@@ -277,6 +390,7 @@ pub struct Defaults {
     pub text: TextDefaults,
     pub thumbnail: ThumbnailDefaults,
     pub toggle_group: ToggleGroupDefaults,
+    pub tooltip: TooltipDefaults,
 }
 
 impl Global for Defaults {}
@@ -299,9 +413,9 @@ mod tests {
 
     use super::{
         AvatarDefaults, AvatarStackDefaults, BadgeDefaults, BannerDefaults, ButtonDefaults,
-        Defaults, IconButtonDefaults, IconDefaults, MediaCardDefaults, ProgressRingDefaults,
-        RatingDefaults, SkeletonDefaults, SpinnerDefaults, StepsDefaults, TextDefaults,
-        ThumbnailDefaults, ToggleGroupDefaults,
+        CardDefaults, ChipDefaults, Defaults, IconButtonDefaults, IconDefaults, MediaCardDefaults,
+        ProgressRingDefaults, RatingDefaults, SkeletonDefaults, SpinnerDefaults, StepsDefaults,
+        TextDefaults, ThumbnailDefaults, ToggleGroupDefaults, TooltipDefaults,
     };
 
     /// An option whose values the contract lists one by one, short of `surface`, which only the
@@ -330,6 +444,16 @@ mod tests {
                     custom_variant: _,
                     size: _,
                 },
+            card:
+                CardDefaults {
+                    variant: _,
+                    custom_variant: _,
+                },
+            chip:
+                ChipDefaults {
+                    variant: _,
+                    custom_variant: _,
+                },
             icon: IconDefaults { size: _ },
             icon_button:
                 IconButtonDefaults {
@@ -351,6 +475,11 @@ mod tests {
                 },
             thumbnail: ThumbnailDefaults { ratio: _ },
             toggle_group: ToggleGroupDefaults { size: _ },
+            tooltip:
+                TooltipDefaults {
+                    variant: _,
+                    custom_variant: _,
+                },
         } = Defaults::default();
         BTreeMap::from([
             ("Avatar", vec!["size"]),
@@ -358,6 +487,8 @@ mod tests {
             ("Badge", vec!["tone"]),
             ("Banner", vec!["tone"]),
             ("Button", vec!["size", "variant"]),
+            ("Card", vec!["variant"]),
+            ("Chip", vec!["variant"]),
             ("Icon", vec!["size"]),
             ("IconButton", vec!["size", "variant"]),
             ("MediaCard", vec!["layout"]),
@@ -369,6 +500,7 @@ mod tests {
             ("Text", vec!["tone", "variant"]),
             ("Thumbnail", vec!["ratio"]),
             ("ToggleGroup", vec!["size"]),
+            ("Tooltip", vec!["variant"]),
         ])
     }
 

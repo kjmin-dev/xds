@@ -274,7 +274,7 @@ export default function RootLayout() {
   exportVariants(xds, join(dir, "src/variants.ts"));
   await writeFile(
     join(dir, "src/CustomVariantsSmoke.tsx"),
-    `import { Badge, Banner, Button, Defaults, IconButton, Labels, Text } from "${NAME}";
+    `import { Badge, Banner, Button, Card, Chip, Defaults, IconButton, Labels, Text } from "${NAME}";
 import { trash } from "${NAME}/icons";
 import {
   announcementBanner,
@@ -282,7 +282,11 @@ import {
   bannerTones,
   betaBadge,
   buttonVariants,
+  cardVariants,
+  chipVariants,
   eyebrowText,
+  featuredCard,
+  filterAccentChip,
   ghostDangerButton,
   promotionButton,
   textVariants,
@@ -296,6 +300,8 @@ export function CustomVariantsSmoke() {
           Button: { variant: promotionButton },
           Badge: { tone: betaBadge },
           Banner: { tone: announcementBanner },
+          Card: { variant: featuredCard },
+          Chip: { variant: filterAccentChip },
           Text: { variant: eyebrowText },
         }}
       >
@@ -311,6 +317,20 @@ export function CustomVariantsSmoke() {
           <Banner key={tone.name} tone={tone}>
             {tone.name}
           </Banner>
+        ))}
+        {cardVariants.map((variant) => (
+          <Card key={variant.name} variant={variant} title={variant.name}>
+            <Text>{variant.name}</Text>
+          </Card>
+        ))}
+        {chipVariants.map((variant) => (
+          <Chip
+            key={variant.name}
+            variant={variant}
+            label={variant.name}
+            selected
+            onPress={() => {}}
+          />
         ))}
         {textVariants.map((variant) => (
           <Text key={variant.name} variant={variant}>

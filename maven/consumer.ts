@@ -263,6 +263,10 @@ import xds.ui.Banner
 import xds.ui.BannerDefaults
 import xds.ui.Button
 import xds.ui.ButtonDefaults
+import xds.ui.Card
+import xds.ui.CardDefaults
+import xds.ui.Chip
+import xds.ui.ChipDefaults
 import xds.ui.ComponentDefaults
 import xds.ui.Defaults
 import xds.ui.DesignPreview
@@ -279,6 +283,8 @@ fun CustomVariantsSmoke() {
                 button = ButtonDefaults(variant = ConsumerVariants.Promotion),
                 badge = BadgeDefaults(tone = ConsumerVariants.BetaBadge),
                 banner = BannerDefaults(tone = ConsumerVariants.AnnouncementBanner),
+                card = CardDefaults(variant = ConsumerVariants.FeaturedCard),
+                chip = ChipDefaults(variant = ConsumerVariants.FilterAccentChip),
                 text = TextDefaults(style = ConsumerVariants.EyebrowText),
             ),
         ) {
@@ -291,7 +297,13 @@ fun CustomVariantsSmoke() {
             )
             Badge("Beta", tone = ConsumerVariants.BetaBadge)
             Banner("Release 1.4", tone = ConsumerVariants.AnnouncementBanner)
+            Card(title = "Featured", variant = ConsumerVariants.FeaturedCard) {
+                Text("Featured content")
+            }
+            Chip(label = "Accent", selected = true, onClick = {}, variant = ConsumerVariants.FilterAccentChip)
             Text("Eyebrow", style = ConsumerVariants.EyebrowText)
+            check(ConsumerVariants.cardVariants.size == 1)
+            check(ConsumerVariants.chipVariants.size == 1)
             DesignPreview(
                 onBack = {},
                 extraButtonVariants = ConsumerVariants.buttonVariants,

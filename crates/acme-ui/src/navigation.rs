@@ -230,6 +230,7 @@ impl Places {
                 item.label.clone(),
                 row.title_hidden(),
             )
+            .variant(crate::TooltipVariant::Standard)
             .into_any_element()
         } else if item.count > 0 {
             let count: SharedString = count_text(item.count, 99).into();

@@ -1,5 +1,7 @@
+import type { CustomCardVariant } from "../../card.ts";
 import { BROKEN, DAY, NIGHT, PORTRAIT } from "../fixtures.ts";
 import { el, keep, row, toggle, ui } from "../kit.ts";
+import type { Overlay } from "../page.ts";
 
 const PEOPLE = [
   { name: "Ada Lovelace", src: PORTRAIT },
@@ -11,7 +13,7 @@ const PEOPLE = [
   { name: "Barbara Liskov" },
 ];
 
-export const card = () => [
+export const card = (_open?: Overlay, extraVariants: readonly CustomCardVariant[] = []) => [
   ui.Card(
     {
       title: "Weekly report",
@@ -95,6 +97,17 @@ export const card = () => [
     ui.Card(
       { title: "Selected", description: "A card that is not pressable.", selected: true },
       ui.Text({ variant: "detail", tone: "secondary" }, "The same size as the one beside it."),
+    ),
+    ...extraVariants.map((variant) =>
+      ui.Card(
+        {
+          variant,
+          title: variant.name,
+          description: variant.description ?? "Project-defined card variant.",
+          onPress: keep,
+        },
+        ui.Text({ variant: "detail", tone: "secondary", as: "span" }, "Custom card surface."),
+      ),
     ),
   ),
 ];

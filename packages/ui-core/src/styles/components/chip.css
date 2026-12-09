@@ -1,0 +1,77 @@
+/*
+ * Chip: custom visual variant state binding. Built-in standard chips keep their Tailwind utilities;
+ * project-defined custom variants bind `--chip-rest-*` / `--chip-selected-*` / `--chip-disabled-*`
+ * custom properties so hover/active/selected/disabled rules never fight inline styles.
+ */
+@layer components {
+  .acme-chip--custom {
+    --chip-bg: var(--chip-rest-bg, var(--acme-color-chip-background));
+    --chip-bg-hover: var(--chip-rest-bg-hover, var(--chip-bg));
+    --chip-bg-pressed: var(--chip-rest-bg-pressed, var(--chip-bg-hover));
+    --chip-fg: var(--chip-rest-fg, var(--acme-color-chip-text));
+    --chip-fg-hover: var(--chip-rest-fg-hover, var(--chip-fg));
+    --chip-fg-pressed: var(--chip-rest-fg-pressed, var(--chip-fg-hover));
+    --chip-border-color: var(--chip-rest-border-color, transparent);
+    --chip-border-color-hover: var(--chip-rest-border-color-hover, var(--chip-border-color));
+    --chip-border-color-pressed: var(
+      --chip-rest-border-color-pressed,
+      var(--chip-border-color-hover)
+    );
+
+    background-color: var(--chip-bg);
+    color: var(--chip-fg);
+    border: var(--chip-rest-border-width, var(--acme-border-width-thin)) solid
+      var(--chip-border-color);
+    border-radius: var(--chip-rest-radius, var(--acme-radius-full));
+  }
+
+  .acme-chip--custom:enabled:active {
+    background-color: var(--chip-bg-pressed);
+    color: var(--chip-fg-pressed);
+    border-color: var(--chip-border-color-pressed);
+  }
+
+  @media (hover: hover) {
+    .acme-chip--custom:enabled:hover {
+      background-color: var(--chip-bg-hover);
+      color: var(--chip-fg-hover);
+      border-color: var(--chip-border-color-hover);
+    }
+  }
+
+  .acme-chip--custom[aria-pressed="true"] {
+    --chip-bg: var(--chip-selected-bg, var(--acme-color-chip-selected-background));
+    --chip-bg-hover: var(--chip-selected-bg-hover, var(--chip-bg));
+    --chip-bg-pressed: var(--chip-selected-bg-pressed, var(--chip-bg-hover));
+    --chip-fg: var(--chip-selected-fg, var(--acme-color-chip-selected-text));
+    --chip-fg-hover: var(--chip-selected-fg, var(--acme-color-chip-selected-text));
+    --chip-fg-pressed: var(--chip-selected-fg, var(--acme-color-chip-selected-text));
+    --chip-border-color: var(--chip-selected-border-color, var(--acme-color-chip-selected-border));
+    --chip-border-color-hover: var(
+      --chip-selected-border-color,
+      var(--acme-color-chip-selected-border)
+    );
+    --chip-border-color-pressed: var(
+      --chip-selected-border-color,
+      var(--acme-color-chip-selected-border)
+    );
+  }
+
+  .acme-chip--custom:disabled {
+    --chip-bg: var(--chip-disabled-bg, var(--acme-color-chip-disabled-background));
+    --chip-bg-hover: var(--chip-disabled-bg, var(--acme-color-chip-disabled-background));
+    --chip-bg-pressed: var(--chip-disabled-bg, var(--acme-color-chip-disabled-background));
+    --chip-fg: var(--chip-disabled-fg, var(--acme-color-chip-disabled-text));
+    --chip-fg-hover: var(--chip-disabled-fg, var(--acme-color-chip-disabled-text));
+    --chip-fg-pressed: var(--chip-disabled-fg, var(--acme-color-chip-disabled-text));
+    --chip-border-color: var(--chip-disabled-border-color, transparent);
+    --chip-border-color-hover: var(--chip-disabled-border-color, transparent);
+    --chip-border-color-pressed: var(--chip-disabled-border-color, transparent);
+  }
+
+  @media (forced-colors: active) {
+    .acme-chip--custom[aria-pressed="true"] {
+      border-color: Highlight;
+    }
+  }
+}

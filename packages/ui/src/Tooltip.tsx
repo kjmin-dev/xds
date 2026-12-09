@@ -5,15 +5,33 @@ import {
   readCssPx,
   rootAttributes,
   type TooltipBaseProps,
+  tooltipClass,
   tooltipEndSide,
+  tooltipStyle,
+  tooltipVariantAttributes,
+  type TooltipVariantStyle,
 } from "@acme/ui-core";
 import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
 import * as tooltip from "@zag-js/tooltip";
-import { type ReactNode, useId, useRef } from "react";
+import { type CSSProperties, type ReactNode, useId, useRef } from "react";
+import { useDefaults } from "./Defaults.tsx";
 import { Portal } from "./portal.tsx";
 import { usePresence } from "./presence.ts";
 import type { RootProps } from "./root.ts";
 import { TriggerContext, useProvideTrigger } from "./trigger.ts";
+
+export {
+  type CustomTooltipVariant,
+  defineTooltipVariant,
+  isCustomTooltipVariant,
+  type TooltipAppearanceSpec,
+  type TooltipBorderWidthRef,
+  type TooltipColorRef,
+  type TooltipRadiusRef,
+  type TooltipShadowRef,
+  type TooltipVariant,
+  type TooltipVariantStyle,
+} from "@acme/ui-core";
 
 /** `className` and `style` are for the tooltip, not for the control it describes. */
 export type TooltipProps = TooltipBaseProps &
@@ -31,7 +49,14 @@ export type TooltipProps = TooltipBaseProps &
  * never holds anything pressable, and touch input has no hover, so nothing may depend on it.
  */
 export function Tooltip(props: TooltipProps) {
-  return <Overlay {...props} placement={props.placement ?? "top"} />;
+  const defaults = useDefaults("Tooltip");
+  return (
+    <Overlay
+      {...props}
+      variant={props.variant ?? defaults.variant}
+      placement={props.placement ?? "top"}
+    />
+  );
 }
 
 /**
@@ -41,7 +66,7 @@ export function Tooltip(props: TooltipProps) {
  */
 export function TooltipBeside({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <Overlay label={label} placement={tooltipEndSide()}>
+    <Overlay label={label} variant="standard" placement={tooltipEndSide()}>
       {children}
     </Overlay>
   );
@@ -49,13 +74,16 @@ export function TooltipBeside({ label, children }: { label: string; children: Re
 
 function Overlay(
   props: RootProps & {
+    variant?: TooltipVariantStyle | undefined;
     label: string;
     shortcut?: string | undefined;
     placement: tooltip.Placement;
     children: ReactNode;
   },
 ) {
-  const { label, shortcut, placement, className, style, children } = props;
+  const { variant, label, shortcut, placement, className, style, children } = props;
+  const variantStyle = tooltipStyle(variant);
+  const mergedStyle = variantStyle ? { ...(variantStyle as CSSProperties), ...style } : style;
   const service = useMachine(tooltip.machine, {
     id: useId(),
     // The tooltip's id is the app's when it gives one, and the control's `aria-describedby`
@@ -87,9 +115,10 @@ function Overlay(
               {/* Shown until its exit animation ends; Zag would hide it as it closes. */}
               <div
                 {...mergeProps(api.getContentProps(), {
+                  ...tooltipVariantAttributes(variant),
                   ...rootAttributes(props),
-                  className: classes("acme-tooltip", className),
-                  style,
+                  className: classes(tooltipClass(variant), className),
+                  style: mergedStyle,
                 })}
                 ref={content}
                 hidden={false}

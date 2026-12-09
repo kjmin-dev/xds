@@ -209,7 +209,10 @@ test("rejects unknown properties, unsupported components, raw values, cycles, co
     [{ schemaVersion: 2, contractVersion: version, components: {} }, /schemaVersion/],
     [{ schemaVersion: 1, contractVersion: "9.0.0", components: {} }, /incompatible/],
     [{ schemaVersion: 1, contractVersion: "1.99.0", components: {} }, /newer xds/],
-    [{ schemaVersion: 1, contractVersion: version, components: { Card: {} } }, /does not support/],
+    [
+      { schemaVersion: 1, contractVersion: version, components: { Dialog: {} } },
+      /does not support/,
+    ],
     [
       {
         schemaVersion: 1,
@@ -767,4 +770,217 @@ test("supports custom Text variants with WCAG contrast and emits all 8 formats",
   const badTracking = structuredClone(manifestInput);
   badTracking.components.Text.variants.eyebrow.appearance.letterSpacing = 9;
   assert.throws(() => checkVariants(badTracking, model, contract), /letterSpacing/);
+});
+
+test("Card, Chip, and pointer-only Tooltip variants validate, check WCAG contrast, and emit across clients and A2UI", async () => {
+  const color = (hex: string) => {
+    const r = Number.parseInt(hex.slice(1, 3), 16) / 255;
+    const g = Number.parseInt(hex.slice(3, 5), 16) / 255;
+    const b = Number.parseInt(hex.slice(5, 7), 16) / 255;
+    return {
+      $type: "color",
+      $value: { colorSpace: "srgb", components: [r, g, b], alpha: 1, hex },
+    };
+  };
+  const manifestInput = {
+    schemaVersion: 1,
+    contractVersion: contract.version,
+    extensionId: "surfaces",
+    tokens: {
+      light: {
+        "color.surface-card.bg": color("#f8fafc"),
+        "color.surface-card.hover": color("#f1f5f9"),
+        "color.surface-card.pressed": color("#e2e8f0"),
+        "color.surface-chip.bg": color("#eef2ff"),
+        "color.surface-chip.hover": color("#e0e7ff"),
+        "color.surface-chip.pressed": color("#c7d2fe"),
+        "color.surface-chip.text": color("#312e81"),
+        "color.surface-tip.bg": color("#f8fafc"),
+        "color.surface-tip.text": color("#0f172a"),
+        "color.surface-tip.border": color("#475569"),
+      },
+      dark: {
+        "color.surface-card.bg": color("#1e1b2e"),
+        "color.surface-card.hover": color("#27233a"),
+        "color.surface-card.pressed": color("#312c47"),
+        "color.surface-chip.bg": color("#1e1b4b"),
+        "color.surface-chip.hover": color("#312e81"),
+        "color.surface-chip.pressed": color("#3730a3"),
+        "color.surface-chip.text": color("#e0e7ff"),
+        "color.surface-tip.bg": color("#1e293b"),
+        "color.surface-tip.text": color("#f8fafc"),
+        "color.surface-tip.border": color("#94a3b8"),
+      },
+    },
+    components: {
+      Card: {
+        variants: {
+          featured: {
+            description: "Elevated tinted surface card.",
+            extends: "standard",
+            appearance: {
+              background: "{color.surface-card.bg}",
+              shadow: "{shadow.raised}",
+              radius: "{radius.xl}",
+              states: {
+                hover: { background: "{color.surface-card.hover}" },
+                pressed: { background: "{color.surface-card.pressed}" },
+              },
+            },
+          },
+          "featured-flat": {
+            extends: "featured",
+            appearance: {
+              shadow: "none",
+            },
+          },
+        },
+      },
+      Chip: {
+        variants: {
+          "filter-accent": {
+            description: "Accent-tinted filter chip.",
+            extends: "standard",
+            appearance: {
+              background: "{color.surface-chip.bg}",
+              foreground: "{color.surface-chip.text}",
+              radius: "{radius.md}",
+              states: {
+                hover: { background: "{color.surface-chip.hover}" },
+                pressed: { background: "{color.surface-chip.pressed}" },
+              },
+            },
+          },
+        },
+      },
+      Tooltip: {
+        variants: {
+          surface: {
+            description: "Bordered surface tooltip.",
+            extends: "standard",
+            appearance: {
+              background: "{color.surface-tip.bg}",
+              foreground: "{color.surface-tip.text}",
+              borderColor: "{color.surface-tip.border}",
+              shadow: "{shadow.subtle}",
+            },
+            contrast: { checkBorder: true },
+          },
+        },
+      },
+    },
+  };
+
+  const { result, manifest } = checkVariants(manifestInput, model, contract);
+  assert.equal(result.ok, true, result.failures.join("\n"));
+  assert.equal(manifest.cardVariants.length, 2);
+  assert.equal(manifest.chipVariants.length, 1);
+  assert.equal(manifest.tooltipVariants.length, 1);
+  assert.deepEqual(manifest.cardVariants[1]?.chain, ["featured", "standard"]);
+  assert.equal(manifest.tooltipVariants[0]?.clients.includes("web-react"), true);
+  assert.equal(manifest.tooltipVariants[0]?.clients.includes("desktop-gpui"), true);
+
+  // Web emits Card, Chip, and Tooltip; React Native omits Tooltip.
+  const web = emitWebVariants(manifest, { source: "xds.variants.json", importFrom: "@xds/react" });
+  assert.match(web, /export const featuredCard: CustomCardVariant<"featured">/);
+  assert.match(web, /export const filterAccentChip: CustomChipVariant<"filter-accent">/);
+  assert.match(web, /export const surfaceTooltip: CustomTooltipVariant<"surface">/);
+
+  const rn = emitReactNativeVariants(manifest, {
+    source: "xds.variants.json",
+    importFrom: "@xds/react-native",
+  });
+  assert.match(rn, /featuredCard/);
+  assert.match(rn, /filterAccentChip/);
+  assert.doesNotMatch(rn, /CustomTooltipVariant/);
+
+  // Compose, Flutter, Swift emit Card and Chip (not Tooltip); GPUI emits all three.
+  const kotlin = emitKotlinVariants(manifest, {
+    name: "brand",
+    source: "xds.variants.json",
+    packageName: "acme.variants",
+    tokensPackage: "acme.tokens",
+    uiPackage: "acme.ui",
+  });
+  assert.match(kotlin, /val FeaturedCard = CustomCardVariant/);
+  assert.match(kotlin, /val FilterAccentChip = CustomChipVariant/);
+  assert.doesNotMatch(kotlin, /Tooltip/);
+
+  const dart = emitDartVariants(manifest, {
+    name: "brand",
+    source: "xds.variants.json",
+    uiLibrary: "package:acme_ui/acme_ui.dart",
+    tokensLibrary: "package:acme_ui/tokens.dart",
+  });
+  assert.match(dart, /static const featuredCard = CustomCardVariant/);
+  assert.match(dart, /static const filterAccentChip = CustomChipVariant/);
+  assert.doesNotMatch(dart, /Tooltip/);
+
+  const rust = emitRustVariants(manifest, {
+    source: "xds.variants.json",
+    uiPath: "acme_ui",
+    tokensPath: "acme_tokens",
+  });
+  assert.match(rust, /pub const FEATURED_CARD: CustomCardVariant/);
+  assert.match(rust, /pub const FILTER_ACCENT_CHIP: CustomChipVariant/);
+  assert.match(rust, /pub const SURFACE_TOOLTIP: CustomTooltipVariant/);
+
+  const swift = emitSwiftVariants(manifest, {
+    name: "brand",
+    source: "xds.variants.json",
+    uiModule: "AcmeUI",
+  });
+  assert.match(swift, /public extension CustomCardVariant/);
+  assert.match(swift, /public extension CustomChipVariant/);
+  assert.doesNotMatch(swift, /Tooltip/);
+
+  // Core A2UI catalog extends Card & Chip; Pointer A2UI catalog extends Tooltip.
+  const coreCatalog = JSON.parse(
+    await readFile(join(root, "a2ui/generated/v1/catalog.json"), "utf8"),
+  );
+  const extendedCore = JSON.parse(
+    emitExtendedA2uiCatalog(coreCatalog, manifest, "https://shop.example.com/a2ui/v1/catalog.json"),
+  );
+  assert.deepEqual(extendedCore["x-xds-extension"].variants.Card, ["featured", "featured-flat"]);
+  assert.deepEqual(extendedCore["x-xds-extension"].variants.Chip, ["filter-accent"]);
+  assert.equal(extendedCore["x-xds-extension"].variants.Tooltip, undefined);
+
+  const pointerCatalog = JSON.parse(
+    await readFile(join(root, "a2ui/generated/v1/pointer.json"), "utf8"),
+  );
+  const extendedPointer = JSON.parse(
+    emitExtendedA2uiCatalog(
+      pointerCatalog,
+      manifest,
+      "https://shop.example.com/a2ui/v1/pointer.json",
+    ),
+  );
+  assert.deepEqual(extendedPointer["x-xds-extension"].variants.Tooltip, ["surface"]);
+  assert.equal(extendedPointer["x-xds-extension"].variants.Card, undefined);
+
+  // Reject touch-only client on Tooltip.
+  const badTooltipClient = structuredClone(manifestInput);
+  (badTooltipClient.components.Tooltip.variants.surface as Record<string, unknown>).clients = [
+    "ios-swiftui",
+  ];
+  assert.throws(() => checkVariants(badTooltipClient, model, contract), /pointer-only/);
+
+  // Reject transparent background on Tooltip.
+  const badTooltipBg = structuredClone(manifestInput);
+  badTooltipBg.components.Tooltip.variants.surface.appearance.background = "transparent";
+  assert.throws(() => checkVariants(badTooltipBg, model, contract), /background/);
+
+  // Reject low-contrast Card background (dark background in light mode fails text.primary/secondary).
+  const badCardContrast = structuredClone(manifestInput);
+  badCardContrast.tokens.light["color.surface-card.bg"] = color("#1e293b");
+  const badCardResult = checkVariants(badCardContrast, model, contract).result;
+  assert.equal(badCardResult.ok, false);
+  assert.ok(badCardResult.failures.some((line) => line.startsWith("Card.featured (rest")));
+
+  // Reject low-contrast Chip foreground.
+  const badChipContrast = structuredClone(manifestInput);
+  badChipContrast.tokens.light["color.surface-chip.text"] = color("#c7d2fe");
+  const badChipResult = checkVariants(badChipContrast, model, contract).result;
+  assert.equal(badChipResult.ok, false);
+  assert.ok(badChipResult.failures.some((line) => line.startsWith("Chip.filter-accent (rest):")));
 });

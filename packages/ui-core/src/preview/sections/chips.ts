@@ -1,6 +1,8 @@
 import type { IconGlyph } from "@acme/tokens";
 import { ban, checkCheck, eye, flag, history, messageSquare, tag, user } from "@acme/tokens/icons";
+import type { CustomChipVariant } from "../../chip.ts";
 import { el, row, ui } from "../kit.ts";
+import type { Overlay } from "../page.ts";
 
 const FILTERS: readonly { value: string; label: string; icon: IconGlyph }[] = [
   { value: "open", label: "Open", icon: flag },
@@ -12,7 +14,7 @@ const FILTERS: readonly { value: string; label: string; icon: IconGlyph }[] = [
   { value: "archived", label: "Archived", icon: history },
 ];
 
-export const chips = () => [
+export const chips = (_open?: Overlay, extraVariants: readonly CustomChipVariant[] = []) => [
   row(
     "state",
     ui.Chip({ label: "Unselected" }),
@@ -21,6 +23,14 @@ export const chips = () => [
     ui.Chip({ label: "Icon, selected", iconStart: tag, selected: true }),
     ui.Chip({ label: "Disabled", disabled: true }),
     ui.Chip({ label: "Disabled, selected", selected: true, disabled: true }),
+  ),
+  ...extraVariants.map((variant) =>
+    row(
+      variant.name,
+      ui.Chip({ variant, label: "Unselected" }),
+      ui.Chip({ variant, label: "Selected", selected: true }),
+      ui.Chip({ variant, label: "Disabled", disabled: true }),
+    ),
   ),
   row(
     "bar",

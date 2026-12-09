@@ -74,7 +74,7 @@ The touch catalog is for clients with a touch screen. Its BottomSheet has no web
 
 ### Project-defined visual variants
 
-The published `xdsCatalog` (`https://xds.studiocyf.app/a2ui/v1/catalog.json`) never changes its built-in variant or tone enums. When an app exports custom `Button` / `IconButton` / `Text` variants or `Badge` / `Banner` tones with `xds export-variants`, create an application-owned extended catalog with `extendXdsCatalog({ catalogId, extensionId, variants, badgeTones, bannerTones, textVariants })`:
+The published `xdsCatalog` (`https://xds.studiocyf.app/a2ui/v1/catalog.json`) and `xdsPointerCatalog` (`https://xds.studiocyf.app/a2ui/v1/pointer.json`) never change their built-in variant or tone enums. When an app exports custom `Button` / `IconButton` / `Text` / `Card` / `Chip` variants or `Badge` / `Banner` tones with `xds export-variants`, create an application-owned extended core catalog with `extendXdsCatalog({ catalogId, extensionId, variants, badgeTones, bannerTones, textVariants, cardVariants, chipVariants })`, and for custom pointer-only `Tooltip` variants use `extendXdsPointerCatalog({ catalogId, extensionId, tooltipVariants })`:
 
 ```tsx
 import { MessageProcessor } from "@a2ui/web_core";
@@ -93,7 +93,7 @@ const processor = new MessageProcessor([basicCatalog, shopCatalog.catalog, xdsPo
 );
 ```
 
-Export the matching catalog JSON for the agent with `xds a2ui catalog --variants xds.variants.json --catalog-id https://shop.example.com/a2ui/v1/catalog.json --json`. Built-in catalog IDs under `https://xds.studiocyf.app/a2ui/` are rejected so agents never confuse an extended catalog with the shared xds catalog.
+Export the matching catalog JSON for the agent with `xds a2ui catalog --variants xds.variants.json --catalog-id https://shop.example.com/a2ui/v1/catalog.json --json` (or `xds a2ui catalog pointer --variants xds.variants.json --catalog-id https://shop.example.com/a2ui/v1/pointer.json --json` for custom `Tooltip` variants). Built-in catalog IDs under `https://xds.studiocyf.app/a2ui/` are rejected so agents never confuse an extended catalog with the shared xds catalog.
 
 ## An agent that knows only the basic catalog
 

@@ -7,10 +7,13 @@ import {
   type CardBaseProps,
   cardClass,
   cardMediaClass,
+  cardStyle,
+  cardVariantAttributes,
   classes,
   rootPart,
 } from "@acme/ui-core";
 import { computed } from "vue";
+import { useDefaults } from "./defaults.ts";
 import { Wrap } from "./wrap.ts";
 
 export type CardProps = CardBaseProps & {
@@ -22,6 +25,7 @@ export type CardProps = CardBaseProps & {
 };
 
 const {
+  variant,
   title,
   description,
   flush = false,
@@ -29,6 +33,7 @@ const {
   selected = undefined,
   onPress,
 } = defineProps<CardProps>();
+const options = useDefaults("Card", () => ({ variant }));
 const slots = defineSlots<{
   /** Sit across from the title. A pressable card takes none: it is one button already. */
   actions?(): unknown;
@@ -59,8 +64,11 @@ const surface = computed(() =>
 <template>
   <component
     :is="pressable ? 'button' : 'section'"
-    v-bind="surface"
-    :class="classes(rootPart('Card'), cardClass({ selected, flush, pressable }))"
+    v-bind="{ ...cardVariantAttributes(options.variant), ...surface }"
+    :class="
+      classes(rootPart('Card'), cardClass({ variant: options.variant, selected, flush, pressable }))
+    "
+    :style="cardStyle(options.variant)"
   >
     <Wrap :when="flush" :tag="tags.box" :wrapper="CARD_PARTS.flush">
       <component :is="tags.box" v-if="slots.media" :class="cardMediaClass(flush)">

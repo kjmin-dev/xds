@@ -206,4 +206,93 @@ final class ButtonVariantsTests: XCTestCase {
         let defaults = ComponentDefaults(text: TextDefaults(variant: eyebrow))
         XCTAssertEqual(defaults.text.resolvedVariant(), .custom(eyebrow))
     }
+
+    @MainActor
+    func testCustomCardAndChipVariantsResolveAndMergeDefaults() {
+        let featured = CustomCardVariant(
+            name: "featured",
+            base: .standard,
+            appearance: CardAppearanceSpec(
+                background: .custom(
+                    name: "surface-card.bg",
+                    light: srgb(0xF8FAFC),
+                    dark: srgb(0x1E1B2E),
+                    lightMore: srgb(0xF8FAFC),
+                    darkMore: srgb(0x1E1B2E)
+                ),
+                borderColor: .token(.borderDefault),
+                borderWidth: .thin,
+                shadow: .raised,
+                radius: .xl,
+                hover: CardStateSpec(background: .token(.cardBackgroundHover)),
+                pressed: CardStateSpec(background: .token(.cardBackgroundPressed)),
+                selected: CardStateSpec(
+                    background: .token(.backgroundSurface),
+                    borderColor: .token(.cardBorderSelected),
+                    shadow: .raised
+                )
+            )
+        )
+        let accentChip = CustomChipVariant(
+            name: "filter-accent",
+            base: .standard,
+            appearance: ChipAppearanceSpec(
+                background: .custom(
+                    name: "surface-chip.bg",
+                    light: srgb(0xEEF2FF),
+                    dark: srgb(0x1E1B4B),
+                    lightMore: srgb(0xEEF2FF),
+                    darkMore: srgb(0x1E1B4B)
+                ),
+                foreground: .custom(
+                    name: "surface-chip.text",
+                    light: srgb(0x312E81),
+                    dark: srgb(0xE0E7FF),
+                    lightMore: srgb(0x312E81),
+                    darkMore: srgb(0xE0E7FF)
+                ),
+                radius: .md,
+                hover: ChipStateSpec(
+                    background: .token(.chipBackgroundHover),
+                    foreground: .token(.chipText)
+                ),
+                pressed: ChipStateSpec(
+                    background: .token(.chipBackgroundPressed),
+                    foreground: .token(.chipText)
+                ),
+                selected: ChipSelectedStateSpec(
+                    background: .token(.chipSelectedBackground),
+                    backgroundHover: .token(.chipSelectedBackgroundHover),
+                    backgroundPressed: .token(.chipSelectedBackgroundPressed),
+                    foreground: .token(.chipSelectedText),
+                    borderColor: .token(.chipSelectedBorder)
+                ),
+                disabled: ChipDisabledStateSpec(
+                    background: .token(.chipDisabledBackground),
+                    foreground: .token(.chipDisabledText)
+                )
+            )
+        )
+
+        _ = AcmeCard(variant: .custom(featured), title: "Featured")
+        _ = AcmeChip("Accent", variant: accentChip) {}
+
+        let darkTheme = AcmeThemeData(tokens: defaultTheme, colorScheme: .dark, input: .touch, contrast: .standard)
+        let cardLook = resolveCardAppearance(.custom(featured), theme: darkTheme)
+        XCTAssertEqual(cardLook.background, srgb(0x1E1B2E))
+        XCTAssertEqual(cardLook.radius, defaultTheme.radius.xl)
+
+        let lightTheme = AcmeThemeData(tokens: defaultTheme, colorScheme: .light, input: .touch, contrast: .standard)
+        let chipLook = resolveChipAppearance(.custom(accentChip), theme: lightTheme)
+        XCTAssertEqual(chipLook.background, srgb(0xEEF2FF))
+        XCTAssertEqual(chipLook.foreground, srgb(0x312E81))
+        XCTAssertEqual(chipLook.radius, defaultTheme.radius.md)
+
+        let defaults = ComponentDefaults(
+            card: CardDefaults(variant: featured),
+            chip: ChipDefaults(variant: accentChip)
+        )
+        XCTAssertEqual(defaults.card.resolvedVariant(), .custom(featured))
+        XCTAssertEqual(defaults.chip.resolvedVariant(), .custom(accentChip))
+    }
 }

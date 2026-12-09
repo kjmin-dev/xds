@@ -306,6 +306,8 @@ public struct ConsumerRootView: View {
                         badge: BadgeDefaults(tone: .beta),
                         banner: BannerDefaults(tone: .announcement),
                         button: ButtonDefaults(variant: .promotion),
+                        card: CardDefaults(variant: .featured),
+                        chip: ChipDefaults(variant: .filterAccent),
                         text: TextDefaults(variant: .eyebrow)
                     )
                 ) {
@@ -314,7 +316,12 @@ public struct ConsumerRootView: View {
                         XdsIconButton(icon: .trash, label: "Delete", variant: .ghostDanger) {}
                         XdsBadge("Beta", tone: .beta)
                         XdsBanner("Release 1.4", tone: .announcement)
+                        XdsCard(variant: .custom(.featured), title: "Featured") {
+                            XdsText("Featured content")
+                        }
+                        XdsChip("Accent", variant: .filterAccent, selected: true) {}
                         XdsText("Eyebrow", variant: .eyebrow)
+                        let _ = (ConsumerVariants.cardVariants, ConsumerVariants.chipVariants)
                         DesignPreview(
                             extraButtonVariants: ConsumerVariants.buttonVariants,
                             locale: "ar-SA"

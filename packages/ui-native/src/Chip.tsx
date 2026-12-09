@@ -1,9 +1,29 @@
 import { check } from "@acme/tokens/icons";
 import { Pressable, type StyleProp, StyleSheet, Text, type ViewStyle } from "react-native";
+import {
+  type ChipVariantStyle,
+  isCustomChipVariant,
+  resolveChipAppearance,
+} from "./button-variants.ts";
+import { useDefaults } from "./defaults.ts";
 import { Icon, type IconGlyph } from "./Icon.tsx";
-import { themed, useColors, useControl, useTheme } from "./theme.ts";
+import { themed, useColors, useContrast, useControl, useScheme, useTheme } from "./theme.ts";
+
+export {
+  type ChipAppearanceSpec,
+  type ChipDisabledStateSpec,
+  type ChipSelectedStateSpec,
+  type ChipStateSpec,
+  type ChipVariant,
+  type ChipVariantStyle,
+  type CustomChipVariant,
+  defineChipVariant,
+  isCustomChipVariant,
+} from "./button-variants.ts";
 
 export type ChipProps = {
+  /** The chip's visual style. Defaults to `"standard"` or the closest `Defaults`. */
+  variant?: ChipVariantStyle;
   label: string;
   /** Whether the chip's filter is on. The chip holds no state: the app decides. */
   selected?: boolean;
@@ -21,6 +41,7 @@ export type ChipProps = {
  * go in a ChipBar.
  */
 export function Chip({
+  variant,
   label,
   selected = false,
   onPress,
@@ -28,25 +49,41 @@ export function Chip({
   disabled = false,
   style,
 }: ChipProps) {
+  const defaults = useDefaults("Chip");
   const styles = useStyles();
-  const { typography } = useTheme();
+  const theme = useTheme();
+  const { typography } = theme;
   const control = useControl();
   // The chip is lower than the smallest target, so its press area reaches above and below it.
   const slop = Math.max(0, (control.targetMin - control.chip) / 2);
   const colors = useColors();
+  const scheme = useScheme();
+  const contrast = useContrast();
+  const effectiveVariant = variant ?? defaults.variant ?? "standard";
+  const resolved = isCustomChipVariant(effectiveVariant)
+    ? resolveChipAppearance(effectiveVariant, colors, theme, scheme, contrast)
+    : undefined;
   const fill = disabled
-    ? colors.chipDisabledBackground
+    ? (resolved?.disabledBackground ?? colors.chipDisabledBackground)
     : selected
-      ? colors.chipSelectedBackground
-      : colors.chipBackground;
+      ? (resolved?.selectedBackground ?? colors.chipSelectedBackground)
+      : (resolved?.background ?? colors.chipBackground);
   const pressedFill = selected
-    ? colors.chipSelectedBackgroundPressed
-    : colors.chipBackgroundPressed;
+    ? (resolved?.selectedPressedBackground ?? colors.chipSelectedBackgroundPressed)
+    : (resolved?.pressedBackground ?? colors.chipBackgroundPressed);
   const text = disabled
-    ? colors.chipDisabledText
+    ? (resolved?.disabledForeground ?? colors.chipDisabledText)
     : selected
-      ? colors.chipSelectedText
-      : colors.chipText;
+      ? (resolved?.selectedForeground ?? colors.chipSelectedText)
+      : (resolved?.foreground ?? colors.chipText);
+  const borderColor = disabled
+    ? (resolved?.disabledBorderColor ?? "transparent")
+    : selected
+      ? (resolved?.selectedBorderColor ?? colors.chipSelectedBorder)
+      : (resolved?.borderColor ?? "transparent");
+  const pressedBorderColor = selected
+    ? (resolved?.selectedBorderColor ?? colors.chipSelectedBorder)
+    : (resolved?.pressedBorderColor ?? "transparent");
   const icon = selected ? check : iconStart;
   return (
     <Pressable
@@ -58,9 +95,15 @@ export function Chip({
       {...(onPress ? { onPress } : {})}
       style={({ pressed }) => [
         styles.chip,
+        resolved
+          ? {
+              borderWidth: resolved.borderWidth,
+              borderRadius: resolved.radius,
+            }
+          : undefined,
         {
           backgroundColor: pressed ? pressedFill : fill,
-          borderColor: selected && !disabled ? colors.chipSelectedBorder : "transparent",
+          borderColor: pressed ? pressedBorderColor : borderColor,
         },
         style,
       ]}

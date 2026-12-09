@@ -48,11 +48,35 @@ export {
   defineButtonVariant,
   isCustomButtonVariant,
 } from "./Button.tsx";
-export { Card, type CardProps, Divider } from "./Card.tsx";
+export {
+  Card,
+  type CardAppearanceSpec,
+  type CardProps,
+  type CardRadiusRef,
+  type CardStateSpec,
+  type CardVariant,
+  type CardVariantStyle,
+  type CustomCardVariant,
+  defineCardVariant,
+  Divider,
+  isCustomCardVariant,
+} from "./Card.tsx";
 export { Carousel, type CarouselItem, type CarouselProps } from "./Carousel.tsx";
 export { Checkbox, type CheckboxProps } from "./Checkbox.tsx";
 export { CheckboxGroup, type CheckboxGroupProps, type CheckboxOption } from "./CheckboxGroup.tsx";
-export { Chip, type ChipProps } from "./Chip.tsx";
+export {
+  Chip,
+  type ChipAppearanceSpec,
+  type ChipDisabledStateSpec,
+  type ChipProps,
+  type ChipSelectedStateSpec,
+  type ChipStateSpec,
+  type ChipVariant,
+  type ChipVariantStyle,
+  type CustomChipVariant,
+  defineChipVariant,
+  isCustomChipVariant,
+} from "./Chip.tsx";
 export { ChipBar, type ChipBarProps } from "./ChipBar.tsx";
 export { ColorPicker, type ColorPickerProps } from "./ColorPicker.tsx";
 export { Combobox, type ComboboxProps } from "./Combobox.tsx";

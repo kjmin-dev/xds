@@ -84,7 +84,7 @@
             {@const selected = item.value === value}
             <li class={SIDEBAR_PARTS.item}>
               {#if collapsed}
-                <TooltipOverlay label={item.label} placement={tooltipEndSide}>
+                <TooltipOverlay variant="standard" label={item.label} placement={tooltipEndSide}>
                   <SidebarRailButton
                     label={item.label}
                     icon={item.icon}

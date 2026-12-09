@@ -170,12 +170,12 @@ The aim is to offer no less than the systems apps already know, short of changin
 | Per-component tokens | Yes | Yes (recipes) | Yes | No | Yes (component defaults) | Layer 5 |
 | Default props per component | Yes | Yes | Yes | No | No | Layer 6 |
 | Style hook on parts | Yes (slots) | Yes | Yes | Class name | Modifier, style | Layer 7 |
-| New visual variants across clients | Yes (web only) | Yes (web only) | Yes (web only) | No | No | Layer 5b (`Button` / `IconButton` / `Badge` / `Banner`, contrast-checked) |
+| New visual variants across clients | Yes (web only) | Yes (web only) | Yes (web only) | No | No | Layer 5b (`Button` / `IconButton` / `Badge` / `Banner` / `Text` / `Card` / `Chip`, plus pointer-only `Tooltip`, contrast-checked) |
 | One theme across web and native | No | No | No | No | Per toolkit | Yes |
 | Contrast checked for a custom theme | No | No | No | Built-in scales only | No | Yes, by the checker |
 | Take the sources | No | No | No | No | No | Layer 8 |
 
-Visual variants (Layer 5b) stay strictly bounded to token-driven appearance properties on opt-in components (`Button` and `IconButton` in v1) so that accessibility, interaction behavior, and cross-client parity remain contract-guaranteed without ejecting.
+Visual variants (Layer 5b) stay strictly bounded to token-driven appearance properties on opt-in components (`Button`, `IconButton`, `Badge`, `Banner`, `Text`, `Card`, `Chip`, and pointer-only `Tooltip`) so that accessibility, interaction behavior, and cross-client parity remain contract-guaranteed without ejecting.
 
 ## Extensions
 

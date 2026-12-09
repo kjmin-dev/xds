@@ -6,7 +6,16 @@
 -->
 <script lang="ts">
   import { motion, space } from "@acme/tokens";
-  import { classes, readCssMs, readCssPx, rootAttributes } from "@acme/ui-core";
+  import {
+    classes,
+    readCssMs,
+    readCssPx,
+    rootAttributes,
+    tooltipClass,
+    tooltipStyleString,
+    tooltipVariantAttributes,
+    type TooltipVariantStyle,
+  } from "@acme/ui-core";
   import { mergeProps, normalizeProps, useMachine } from "@zag-js/svelte";
   import * as tooltip from "@zag-js/tooltip";
   import type { Snippet } from "svelte";
@@ -16,6 +25,7 @@
   import { provideTrigger, type TriggerProps } from "./trigger.svelte.ts";
 
   let {
+    variant,
     label,
     shortcut,
     placement,
@@ -24,6 +34,7 @@
     children,
     ...rest
   }: RootProps & {
+    variant?: TooltipVariantStyle | undefined;
     label: string;
     shortcut?: string | undefined;
     placement: () => tooltip.Placement;
@@ -63,9 +74,10 @@
       <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
       <div
         {...mergeProps(api.getContentProps(), {
+          ...tooltipVariantAttributes(variant),
           ...rootAttributes(rest),
-          class: classes("acme-tooltip", className),
-          style,
+          class: classes(tooltipClass(variant), className),
+          style: tooltipStyleString(variant, style),
         })}
         bind:this={content}
         hidden={false}

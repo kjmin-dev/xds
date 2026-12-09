@@ -131,6 +131,12 @@
         "children": {
           "$ref": "common_types.json#/$defs/Child",
           "description": "The component the tooltip describes, such as an IconButton."
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "standard"
+          ]
         }
       },
       "required": [

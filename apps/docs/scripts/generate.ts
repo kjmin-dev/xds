@@ -356,6 +356,20 @@ async function tokens() {
     },
     parts.join("\n\n"),
   );
+  await page(
+    "tokens/playground.mdx",
+    {
+      title: "Theme & variant playground",
+      description:
+        "Interactive OKLCH theme generator and real-time WCAG 2.2 contrast simulator for custom xds themes and visual variants.",
+      order: 6,
+    },
+    [
+      'import ThemePlaygroundFrame from "../../../components/ThemePlaygroundFrame.astro";',
+      "Experiment with OKLCH accent/neutral hues, chroma, corner radius, and custom visual variants in real time. Every generated ramp matches the relative luminance of `indigo` step for step, preserving WCAG 2.2 AA contrast in both light and dark modes, and exports ready-to-use `brand.json` and `xds.variants.json` files for the `xds` CLI.",
+      '<ThemePlaygroundFrame locale="en" />',
+    ].join("\n\n"),
+  );
 }
 
 // ---------------------------------------------------------------- components

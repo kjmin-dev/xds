@@ -23,7 +23,8 @@ use crate::self_update;
 use crate::style::Style;
 use crate::upgrade::{self, UpgradeArgs};
 use crate::variants::{
-    self, CheckArgs as CheckVariantsArgs, ExportArgs as ExportVariantsArgs, Format as VariantFormat,
+    self, CheckArgs as CheckVariantsArgs, ExportArgs as ExportVariantsArgs,
+    Format as VariantFormat, InitArgs as InitVariantsArgs, StarterComponent, StarterPreset,
 };
 
 /// What a tool sends back: the command's JSON result, or its error message.
@@ -276,6 +277,27 @@ struct CheckVariantsRequest {
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct InitVariantsRequest {
+    /// Extension identifier recorded in the manifest.
+    extension_id: Option<String>,
+    /// Component families to scaffold: button, badge, banner, text, card, chip, tooltip.
+    #[serde(default)]
+    components: Vec<String>,
+    /// Starter palette preset: amber, emerald, crimson, or cobalt.
+    preset: Option<String>,
+    /// Output file path relative to `project` (defaults to design/variants.json or xds.variants.json).
+    out: Option<PathBuf>,
+    /// Project directory (defaults to current directory).
+    project: Option<PathBuf>,
+    /// Overwrite an existing manifest file.
+    #[serde(default)]
+    force: bool,
+    /// Write the file. Without it this is a dry run.
+    #[serde(default)]
+    write: bool,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
 struct ExportVariantsRequest {
     /// Visual variant manifest file (`design/variants.json` or `xds.variants.json`).
     file: PathBuf,
@@ -522,6 +544,63 @@ impl Server {
             }
             value
         }))
+    }
+
+    #[tool(
+        description = "Scaffold a WCAG-checked visual variant manifest (`design/variants.json` \
+                       or `xds.variants.json`) for selected components and starter palette. Dry \
+                       run unless `write` is true."
+    )]
+    fn init_variants(
+        &self,
+        Parameters(request): Parameters<InitVariantsRequest>,
+    ) -> CallToolResult {
+        let mut parsed_components = Vec::new();
+        for name in &request.components {
+            match name.to_ascii_lowercase().as_str() {
+                "button" => parsed_components.push(StarterComponent::Button),
+                "badge" => parsed_components.push(StarterComponent::Badge),
+                "banner" => parsed_components.push(StarterComponent::Banner),
+                "text" => parsed_components.push(StarterComponent::Text),
+                "card" => parsed_components.push(StarterComponent::Card),
+                "chip" => parsed_components.push(StarterComponent::Chip),
+                "tooltip" => parsed_components.push(StarterComponent::Tooltip),
+                other => {
+                    return reply(Err(Error::Message(format!(
+                        "Unknown component \"{other}\". Choose from: button, badge, banner, text, \
+                         card, chip, tooltip."
+                    ))));
+                }
+            }
+        }
+        let preset = match request.preset.as_deref() {
+            None => None,
+            Some(name) => match name.to_ascii_lowercase().as_str() {
+                "amber" => Some(StarterPreset::Amber),
+                "emerald" => Some(StarterPreset::Emerald),
+                "crimson" => Some(StarterPreset::Crimson),
+                "cobalt" => Some(StarterPreset::Cobalt),
+                other => {
+                    return reply(Err(Error::Message(format!(
+                        "Unknown preset \"{other}\". Choose from: amber, emerald, crimson, cobalt."
+                    ))));
+                }
+            },
+        };
+        reply(variants::init(
+            &InitVariantsArgs {
+                out: request.out,
+                extension_id: request.extension_id,
+                components: parsed_components,
+                preset,
+                yes: true,
+                force: request.force,
+                dry_run: !request.write,
+                no_check: false,
+                project: request.project,
+            },
+            out(),
+        ))
     }
 
     #[tool(description = "Check a project: record, tokens, theme, generated files.")]

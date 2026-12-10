@@ -77,6 +77,7 @@ The catalog is generated from `design/components.json`, and `mise run check:gene
 - **Client coverage.** The core catalog exposes 49 shared components, including `Rating`, `Carousel` and `ColorPicker`. The pointer catalog adds `Drawer`, `HoverCard`, `Kbd`, `Tooltip` and `TreeView`. The touch catalog adds `BottomSheet`. The host application owns pane layout, so `Splitter` carries an `a2ui.omit` entry. A platform-specific option such as DateRangePicker's `doneLabel` is documented on its catalog prop.
 - **Versions.** The catalog's ID is a URI served by the documentation site, and its path carries the version, as A2UI's guide asks. Removing or renaming a component, an option or a value changes what an agent was prompted with, so it is breaking exactly as [the version policy](library.md#what-counts-as-breaking) says for the contract.
 - **Project-defined visual variants.** The published built-in catalogs under `https://xds.studiocyf.app/a2ui/` are immutable and always describe only the shared built-in contract. An application that defines project visual variants (`Button`, `IconButton`, `Badge`, `Banner`, `Text`, `Card`, `Chip`, and pointer-only `Tooltip`) opts into an extended catalog under its own URI (`xds a2ui catalog --variants xds.variants.json --catalog-id https://shop.example.com/a2ui/v1/catalog.json --json`, `xds a2ui catalog pointer --variants xds.variants.json --catalog-id https://shop.example.com/a2ui/v1/pointer.json --json`, or `xds export-variants --format a2ui --catalog-id ...`), and registers those variants on the React renderer with `extendXdsCatalog(...)` and `extendXdsPointerCatalog(...)`. Attempts to reuse the `https://xds.studiocyf.app/a2ui/` namespace are rejected.
+- **Sub-catalogs.** An agent prompt does not have to carry all 49 core components. `xds a2ui catalog --only Card,Text,Button --json` (and `subsetCatalogDocument` / `subsetXdsCatalog` in `@xds/a2ui-react`) narrows a catalog document and its `## Accessibility` instructions to a selected subset of components, recording `x-xds-subset` metadata and optionally binding it to an application-owned `--catalog-id`.
 
 ## The implementations on React
 
@@ -159,7 +160,7 @@ Three months after the release that first published the package, 0.2.0, that is 
 
 1. Whether `@a2ui/react` accepts an app's implementation of a basic component. Answered by A0: it does.
 2. Which contract components stay out of the catalog. Each excluded component records its reason in `a2ui.omit` in `design/components.json`.
-3. How much of the catalog an agent needs in its prompt, and whether the catalog should be offered in parts.
+3. How much of the catalog an agent needs in its prompt. Addressed by sub-catalog filtering (`xds a2ui catalog --only ...` and `subsetXdsCatalog` in `@xds/a2ui-react`).
 4. How the scaffold offers an extension: a target of its own in `template.json`, or a unit that a client's target may include. Until it is answered, the extension stays in the template, and a project has none of it.
 5. The contribution rules of the A2UI repository for work written with coding agents. Listing needs Google's contributor agreement.
 
@@ -168,8 +169,7 @@ Three months after the release that first published the package, 0.2.0, that is 
 - **A renderer, for any client.** Solid, Vue, Svelte, React Native and GPUI wait for one. If people who use xds there ask and none appears, an engine on `@a2ui/web_core` for the web libraries is the first thing to reconsider.
 - **A chat kit over AG-UI.** AG-UI carries A2UI surfaces between an agent and an app, and CopilotKit draws conversations for React, Angular, Vue and React Native. The app's transport and its conversation are its own.
 - **A conformance suite for renderers**, or any proposal to A2UI beyond the row in its table of catalogs.
-- **An agent, a server, or a hosted demo that calls a model.**
-- **A bundle for MCP Apps.** A bundle can register the catalog. Whether xds ships one is left until someone asks.
+- **An agent, a server, or a hosted demo that calls a model.** (`@xds/a2ui-react/mcp-app` and `xds a2ui mcp-app` provide the client-side MCP Apps iframe host bridge and HTML resource template; the MCP server and model remain the application's own.)
 
 ## Sources
 

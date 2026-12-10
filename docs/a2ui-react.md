@@ -95,6 +95,47 @@ const processor = new MessageProcessor([basicCatalog, shopCatalog.catalog, xdsPo
 
 Export the matching catalog JSON for the agent with `xds a2ui catalog --variants xds.variants.json --catalog-id https://shop.example.com/a2ui/v1/catalog.json --json` (or `xds a2ui catalog pointer --variants xds.variants.json --catalog-id https://shop.example.com/a2ui/v1/pointer.json --json` for custom `Tooltip` variants). Built-in catalog IDs under `https://xds.studiocyf.app/a2ui/` are rejected so agents never confuse an extended catalog with the shared xds catalog.
 
+### Sub-catalogs
+
+When an agent only needs a handful of components, narrow the catalog to keep prompts small while preserving schema validation and matching React implementations:
+
+```tsx
+import { MessageProcessor } from "@a2ui/web_core";
+import { basicCatalog } from "@a2ui/web_core/catalogs/basic/v1";
+import { subsetXdsCatalog } from "@xds/a2ui-react";
+
+const approvalCatalog = subsetXdsCatalog({
+  components: ["Card", "Text", "Button"],
+  catalogId: "https://app.example.com/a2ui/v1/approval.json",
+});
+
+const processor = new MessageProcessor([basicCatalog, approvalCatalog.catalog], (action) =>
+  agent.send(action),
+);
+```
+
+`subsetCatalogDocument(document, components, catalogId?)` clones and filters a catalog document on its own (pruning `components`, trimming `## Accessibility` bullets in `instructions`, and recording `x-xds-subset`). Pass `base: extendedCatalog` to `subsetXdsCatalog` to narrow an extended catalog from `extendXdsCatalog`. Export the matching JSON from the CLI with `xds a2ui catalog --only Card,Text,Button --catalog-id https://app.example.com/a2ui/v1/approval.json --json`.
+
+## MCP Apps host (`@xds/a2ui-react/mcp-app`)
+
+`@xds/a2ui-react/mcp-app` bridges A2UI surfaces into an MCP Apps (`text/html;profile=mcp-app`) iframe host over JSON-RPC 2.0 `postMessage`:
+
+- **Incoming messages (`Host -> App`):** `ui/notifications/tool-result` (reading A2UI messages from `params.a2uiMessages`, `params.structuredContent.a2uiMessages`, or JSON `params.content` text blocks), `a2ui/messages`, and `ui/notifications/host-context-changed` (syncing `data-theme`, `data-contrast`, `data-density`, and `dir`).
+- **Outgoing messages (`App -> Host`):** `ui/notifications/initialized` on mount, and `ui/message` whenever a surface dispatches an A2UI user action.
+
+```tsx
+import { mountXdsMcpApp } from "@xds/a2ui-react/mcp-app";
+
+const container = document.getElementById("xds-mcp-app");
+if (container) {
+  mountXdsMcpApp(container, {
+    only: ["Card", "Text", "Button"],
+  });
+}
+```
+
+Use `<XdsMcpApp />` directly inside a React tree (accepting `initialMessages`, `only`, `catalogId`, `baseCatalog`, `transport`, `targetOrigin`, `initialContext`, and `onAction`), or `extractA2uiMessages` / `extractHostContext` for custom host bridges. `xds a2ui mcp-app --only Card,Text,Button --out mcp-app.html` scaffolds a ready-to-serve `text/html;profile=mcp-app` HTML resource wired to `mountXdsMcpApp`.
+
 ## An agent that knows only the basic catalog
 
 An agent written for A2UI's basic catalog names its components, `Button`, `TextField` or `ChoicePicker`, under the basic catalog's ID, and knows nothing of xds. `xdsBasicCatalog` is that catalog, with the same ID, document and functions, with its components drawn by the xds components wherever xds has one. The agent's messages and the checks they pass do not change; only what draws them does. Register it in place of `basicCatalog`, never beside it, since both have the basic catalog's ID:

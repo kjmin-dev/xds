@@ -1,11 +1,14 @@
-//! `xds a2ui catalog`: the A2UI catalogs that describe the xds components to an agent, as
-//! `mise run tokens` writes them from the component contract. They are the documents published
-//! at their catalog IDs, compiled in, so an agent gets the one its renderer registers without
-//! the network and without a project.
+//! `xds a2ui`: the A2UI catalogs that describe the xds components to an agent (`catalog`,
+//! including `--only` sub-catalog filtering) and MCP Apps host template generation (`mcp-app`).
+//!
+//! Built-in catalogs are compiled in from `a2ui/generated/v1/*.json`, so an agent gets the exact
+//! published document without the network and without a project.
 
+use std::collections::BTreeSet;
+use std::fs;
 use std::path::PathBuf;
 
-use serde_json::Value;
+use serde_json::{Map, Value, json};
 
 use crate::error::{Context as _, Error, Result};
 use crate::output::Out;
@@ -16,6 +19,9 @@ pub(crate) const CORE_CATALOG: &str = include_str!("../../a2ui/generated/v1/cata
 
 /// The built-in pointer A2UI catalog document.
 pub(crate) const POINTER_CATALOG: &str = include_str!("../../a2ui/generated/v1/pointer.json");
+
+const BUILT_IN_A2UI_PREFIX: &str = "https://xds.studiocyf.app/a2ui/";
+const MCP_APP_MIME: &str = "text/html;profile=mcp-app";
 
 /// Each catalog: its name on the command line, what it holds, and the document.
 const CATALOGS: [(&str, &str, &str); 3] = [
@@ -36,17 +42,22 @@ const CATALOGS: [(&str, &str, &str); 3] = [
 pub enum Command {
     /// Describe a catalog: its ID and its components. With --json, print the document itself
     Catalog(CatalogArgs),
+    /// Generate a self-contained MCP Apps host HTML template wired to `@xds/a2ui-react/mcp-app`
+    McpApp(McpAppArgs),
 }
 
 #[derive(Debug, Default, clap::Args)]
 pub struct CatalogArgs {
     /// `core`, `pointer` or `touch` [default: core]
     pub name: Option<String>,
+    /// Keep only these components (comma-separated or repeated) to shrink LLM prompt tokens
+    #[arg(long, value_delimiter = ',', value_name = "COMPONENT")]
+    pub only: Vec<String>,
     /// Extend the core catalog with project-defined visual variants from this manifest
     #[arg(long, value_name = "FILE")]
     pub variants: Option<PathBuf>,
-    /// Application-owned A2UI catalog URI, required with `--variants` (must not use
-    /// `https://xds.studiocyf.app/a2ui/`)
+    /// Application-owned A2UI catalog URI, required with `--variants` and optional with `--only`
+    /// (must not use `https://xds.studiocyf.app/a2ui/`)
     #[arg(long, value_name = "URI")]
     pub catalog_id: Option<String>,
     /// The project to read tokens from when validating `--variants`
@@ -54,10 +65,127 @@ pub struct CatalogArgs {
     pub project: Option<PathBuf>,
 }
 
+#[derive(Debug, Default, clap::Args)]
+pub struct McpAppArgs {
+    /// `core`, `pointer` or `touch` [default: core]
+    #[arg(long, default_value = "core")]
+    pub name: String,
+    /// Restrict the embedded catalog metadata to these components (comma-separated or repeated)
+    #[arg(long, value_delimiter = ',', value_name = "COMPONENT")]
+    pub only: Vec<String>,
+    /// Document `<title>` of the generated MCP App HTML page
+    #[arg(long, default_value = "xds MCP App")]
+    pub title: String,
+    /// MCP Apps resource URI (`ui://...`) recorded in the JSON output
+    #[arg(long, default_value = "ui://xds/app")]
+    pub resource_uri: String,
+    /// Write the HTML host template to a file instead of stdout
+    #[arg(long, short, value_name = "FILE")]
+    pub out: Option<PathBuf>,
+}
+
 pub fn run(command: &Command, out: Out) -> Result<Value> {
     match command {
         Command::Catalog(args) => catalog(args, out),
+        Command::McpApp(args) => mcp_app(args, out),
     }
+}
+
+fn validate_custom_catalog_id(catalog_id: &str) -> Result<()> {
+    if !(catalog_id.starts_with("http://") || catalog_id.starts_with("https://"))
+        || catalog_id.chars().any(char::is_whitespace)
+    {
+        return Err(Error::Message(format!(
+            "Invalid --catalog-id \"{catalog_id}\": supply a valid http(s) URI."
+        )));
+    }
+    if catalog_id.starts_with(BUILT_IN_A2UI_PREFIX) {
+        return Err(Error::Message(format!(
+            "--catalog-id cannot reuse the built-in namespace \"{BUILT_IN_A2UI_PREFIX}\"."
+        )));
+    }
+    Ok(())
+}
+
+/// Filters `document["components"]` and trims the `## Accessibility` bullets in
+/// `document["instructions"]` to only the requested components.
+fn filter_catalog(
+    document: &mut Value,
+    only: &[String],
+    custom_catalog_id: Option<&str>,
+) -> Result<()> {
+    if only.is_empty() {
+        return Ok(());
+    }
+    let Some(components_obj) = document["components"].as_object() else {
+        return Err(Error::Message(
+            "The A2UI catalog has no components object.".to_owned(),
+        ));
+    };
+    let available: Vec<String> = components_obj.keys().cloned().collect();
+    let mut selected: BTreeSet<String> = BTreeSet::new();
+    for asked in only {
+        let key = asked.replace('-', "").to_lowercase();
+        let Some(matched) = available.iter().find(|name| name.to_lowercase() == key) else {
+            return Err(Error::Message(format!(
+                "There is no component \"{asked}\" in this A2UI catalog. Available: {}",
+                available.join(", ")
+            )));
+        };
+        selected.insert(matched.clone());
+    }
+
+    let mut filtered = Map::new();
+    for (name, schema) in components_obj {
+        if selected.contains(name) {
+            filtered.insert(name.clone(), schema.clone());
+        }
+    }
+    let kept_names: Vec<String> = filtered.keys().cloned().collect();
+    let base_id = document["catalogId"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+
+    if let Some(instructions) = document["instructions"].as_str() {
+        let trimmed = trim_accessibility_instructions(instructions, &selected);
+        document["instructions"] = Value::String(trimmed);
+    }
+
+    document["components"] = Value::Object(filtered);
+    document["x-xds-subset"] = json!({
+        "baseCatalogId": base_id,
+        "components": kept_names,
+    });
+
+    if let Some(uri) = custom_catalog_id {
+        validate_custom_catalog_id(uri)?;
+        document["$id"] = Value::String(uri.to_owned());
+        document["catalogId"] = Value::String(uri.to_owned());
+    }
+    Ok(())
+}
+
+/// Trims `- <Component>: ...` bullets under `## Accessibility` to only those in `selected`.
+fn trim_accessibility_instructions(instructions: &str, selected: &BTreeSet<String>) -> String {
+    let marker = "## Accessibility\n\n";
+    let Some(pos) = instructions.find(marker) else {
+        return instructions.to_owned();
+    };
+    let (head, tail) = instructions.split_at(pos + marker.len());
+    let kept_lines: Vec<&str> = tail
+        .lines()
+        .filter(|line| {
+            let Some(rest) = line.strip_prefix("- ") else {
+                return true;
+            };
+            let Some((component, _)) = rest.split_once(':') else {
+                return true;
+            };
+            selected.contains(component.trim())
+        })
+        .collect();
+    format!("{head}{}", kept_lines.join("\n"))
 }
 
 /// The catalog's document, which `--json` prints and an agent is given.
@@ -70,7 +198,7 @@ pub fn catalog(args: &CatalogArgs, out: Out) -> Result<Value> {
             CATALOGS.map(|(id, _, _)| id).join(", ")
         )));
     };
-    let document: Value = if let Some(variants_file) = &args.variants {
+    let mut document: Value = if let Some(variants_file) = &args.variants {
         if name != "core" && name != "pointer" {
             return Err(Error::Message(format!(
                 "--variants extends the core or pointer catalog, not \"{name}\""
@@ -84,14 +212,26 @@ pub fn catalog(args: &CatalogArgs, out: Out) -> Result<Value> {
         };
         variants::export_a2ui_catalog(variants_file, name, catalog_id, args.project.as_deref())?
     } else {
-        if args.catalog_id.is_some() {
+        if args.catalog_id.is_some() && args.only.is_empty() {
             return Err(Error::Message(
-                "--catalog-id requires --variants: built-in catalogs keep their published IDs"
+                "--catalog-id requires --variants or --only: built-in catalogs keep their \
+                 published IDs"
                     .to_owned(),
             ));
         }
         serde_json::from_str(text).context("the A2UI catalog")?
     };
+
+    if !args.only.is_empty() {
+        // When --variants already set catalogId, don't re-overwrite it.
+        let override_id = if args.variants.is_some() {
+            None
+        } else {
+            args.catalog_id.as_deref()
+        };
+        filter_catalog(&mut document, &args.only, override_id)?;
+    }
+
     let components = document["components"]
         .as_object()
         .map_or_default(|components| {
@@ -149,6 +289,105 @@ pub fn catalog(args: &CatalogArgs, out: Out) -> Result<Value> {
     Ok(document)
 }
 
+fn escape_html(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+/// `xds a2ui mcp-app`: emits an MCP Apps (`text/html;profile=mcp-app`) host HTML template wired to
+/// `@xds/a2ui-react/mcp-app`.
+pub fn mcp_app(args: &McpAppArgs, out: Out) -> Result<Value> {
+    let document = catalog(
+        &CatalogArgs {
+            name: Some(args.name.clone()),
+            only: args.only.clone(),
+            ..CatalogArgs::default()
+        },
+        Out::new(out.style, true),
+    )?;
+    let catalog_id = document["catalogId"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+    let components: Vec<String> = document["components"]
+        .as_object()
+        .map_or_default(|map| map.keys().cloned().collect());
+    let subset_json = serde_json::to_string(&json!({
+        "catalogId": catalog_id,
+        "components": components,
+    }))
+    .expect("valid json");
+    let only_option = if args.only.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "\n        only: {},",
+            serde_json::to_string(&components).expect("valid json")
+        )
+    };
+    let html = format!(
+        r#"<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <link rel="stylesheet" href="@xds/react/styles.css" />
+    <link rel="stylesheet" href="@xds/a2ui-react/styles.css" />
+  </head>
+  <body>
+    <div id="xds-mcp-app"></div>
+    <script type="application/json" id="xds-a2ui-catalog">{subset_json}</script>
+    <script type="application/json" id="xds-a2ui-initial">[]</script>
+    <script type="module">
+      import {{ mountXdsMcpApp }} from "@xds/a2ui-react/mcp-app";
+
+      const container = document.getElementById("xds-mcp-app");
+      if (container) {{
+        mountXdsMcpApp(container, {{{only_option}
+        }});
+      }}
+    </script>
+  </body>
+</html>
+"#,
+        title = escape_html(&args.title),
+    );
+
+    if let Some(path) = &args.out {
+        if let Some(parent) = path.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            fs::create_dir_all(parent).context(parent.display())?;
+        }
+        fs::write(path, &html).context(path.display())?;
+    } else if !out.json {
+        print!("{html}");
+    }
+
+    let result = json!({
+        "resourceUri": args.resource_uri,
+        "mimeType": MCP_APP_MIME,
+        "catalogId": catalog_id,
+        "components": components,
+        "file": args.out.as_ref().map(|path| path.display().to_string()),
+        "html": html,
+    });
+    if !out.json
+        && let Some(path) = &args.out
+    {
+        say!(
+            out,
+            "Wrote {} ({} components, {MCP_APP_MIME})",
+            out.style.bold(&path.display().to_string()),
+            components.len()
+        );
+    }
+    Ok(result)
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;
@@ -196,5 +435,94 @@ mod tests {
             error.to_string().contains("core, pointer, touch"),
             "{error}"
         );
+    }
+
+    #[test]
+    fn sub_catalog_only_filters_components_and_accessibility_instructions() {
+        let subset = catalog(
+            &CatalogArgs {
+                only: vec![
+                    "Button".to_owned(),
+                    "text-field".to_owned(),
+                    "Card".to_owned(),
+                ],
+                ..CatalogArgs::default()
+            },
+            Out::new(Style::plain(), true),
+        )
+        .expect("subset catalog");
+        let keys: Vec<&str> = subset["components"]
+            .as_object()
+            .expect("components")
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(keys, ["Button", "Card", "TextField"]);
+        assert_eq!(
+            subset["catalogId"],
+            json!("https://xds.studiocyf.app/a2ui/v1/catalog.json")
+        );
+        assert_eq!(
+            subset["x-xds-subset"]["components"],
+            json!(["Button", "Card", "TextField"])
+        );
+        let instructions = subset["instructions"].as_str().expect("instructions");
+        assert!(instructions.contains("- Button:"));
+        assert!(instructions.contains("- TextField:"));
+        assert!(!instructions.contains("- Accordion:"));
+
+        // Custom catalog-id is allowed with --only, but never under the built-in namespace.
+        let custom = catalog(
+            &CatalogArgs {
+                only: vec!["Button".to_owned()],
+                catalog_id: Some("https://shop.example.com/a2ui/v1/mini.json".to_owned()),
+                ..CatalogArgs::default()
+            },
+            Out::new(Style::plain(), true),
+        )
+        .expect("custom id");
+        assert_eq!(
+            custom["catalogId"],
+            json!("https://shop.example.com/a2ui/v1/mini.json")
+        );
+        catalog(
+            &CatalogArgs {
+                only: vec!["Button".to_owned()],
+                catalog_id: Some("https://xds.studiocyf.app/a2ui/v1/fake.json".to_owned()),
+                ..CatalogArgs::default()
+            },
+            Out::new(Style::plain(), true),
+        )
+        .unwrap_err();
+        catalog(
+            &CatalogArgs {
+                only: vec!["NotARealWidget".to_owned()],
+                ..CatalogArgs::default()
+            },
+            Out::new(Style::plain(), true),
+        )
+        .unwrap_err();
+    }
+
+    #[test]
+    fn mcp_app_emits_html_host_template_and_metadata() {
+        let res = mcp_app(
+            &McpAppArgs {
+                name: "core".to_owned(),
+                only: vec!["Button".to_owned(), "Card".to_owned()],
+                title: "Order Approval".to_owned(),
+                resource_uri: "ui://shop/orders".to_owned(),
+                out: None,
+            },
+            Out::new(Style::plain(), true),
+        )
+        .expect("mcp app");
+        assert_eq!(res["mimeType"], json!(MCP_APP_MIME));
+        assert_eq!(res["resourceUri"], json!("ui://shop/orders"));
+        assert_eq!(res["components"], json!(["Button", "Card"]));
+        let html = res["html"].as_str().expect("html");
+        assert!(html.contains("@xds/a2ui-react/mcp-app"));
+        assert!(html.contains("Order Approval"));
+        assert!(html.contains("mountXdsMcpApp"));
     }
 }

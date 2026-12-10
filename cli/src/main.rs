@@ -5,6 +5,7 @@ mod a2ui;
 mod check_theme;
 mod commands;
 mod eject;
+mod eject_native;
 mod error;
 mod inspect;
 mod json;
@@ -93,8 +94,9 @@ enum Command {
     ExportVariants(variants::ExportArgs),
     /// Check a project: its record, its tokens, and whether the generated files are current
     Doctor(DoctorArgs),
-    /// Copy components from the app's @xds/react, @xds/solid, @xds/vue, @xds/svelte or
-    /// @xds/react-native into the app, as its own sources
+    /// Copy components from an installed xds library (react, solid, vue, svelte, react-native,
+    /// swift, flutter, compose or gpui) into the app as its own sources, or diff/upgrade ejected
+    /// copies
     Eject(eject::Args),
     /// The A2UI catalogs that describe the components to an agent
     #[command(subcommand)]

@@ -482,7 +482,7 @@ The command exits with code 1 if any check fails. Warnings do not affect the exi
 
 ### `xds eject <component>...`
 
-Copies components from the xds library installed in an app (`@xds/react`, `@xds/solid`, `@xds/vue`, `@xds/svelte`, or `@xds/react-native`) into that app, as its own sources: [Eject a component (web)](web-library.md#eject-a-component) and [Eject a component (React Native)](react-native-library.md#eject-a-component) say what is written and what the app does with it. Run it from the app's directory (the one with `package.json`), or pass `--project <dir>`.
+Copies components from an installed xds library into the app as its own sources, across all nine clients: JS/TS (`@xds/react`, `@xds/solid`, `@xds/vue`, `@xds/svelte`, `@xds/react-native`) and native channels (`swift` / `XdsUI`, `flutter` / `xds_ui`, `compose` / `io.github.kjmin-dev:xds-ui`, `gpui` / `xds-ui`). See [Eject a component (web)](web-library.md#eject-a-component) and [Eject a component (React Native)](react-native-library.md#eject-a-component). Run it from the app's directory (the one with `package.json`, `Package.swift`, `pubspec.yaml`, `build.gradle.kts`, or `Cargo.toml`), or pass `--project <dir>`.
 
 ```console
 $ xds eject Dialog
@@ -499,17 +499,43 @@ Next steps
   Import the components from src/components/xds instead of @xds/react.
 ```
 
+Native channel examples:
+
+```sh
+xds eject Badge --library swift                         # Sources/Components/Xds/Badge.swift
+xds eject Breadcrumb --library flutter                  # lib/components/xds/breadcrumb.dart + components.dart
+xds eject Card --library compose --package com.app.ui   # src/commonMain/kotlin/components/xds/Card.kt
+xds eject Breadcrumb --library gpui                     # src/components/xds/breadcrumb.rs + mod.rs
+```
+
 | Flag | Meaning |
 | --- | --- |
 | `--all` | Eject every component |
 | `--list` | List the ejected components, the version each came from, and the files that differ from what was copied |
-| `--dir` | Where the copies go, relative to the app. Defaults to `src/components/xds`, then to the directory recorded in `xds-eject.json` |
+| `--dir` | Where the copies go, relative to the app. Defaults to the channel's standard directory (`src/components/xds`, `Sources/Components/Xds`, `lib/components/xds`, or `src/commonMain/kotlin/components/xds`), then to the directory recorded in `xds-eject.json` |
 | `--prefix` | What the copies' class names start with in place of `xds` (web libraries only). Defaults to the app's package name, in lowercase letters and digits, then to the recorded prefix |
+| `--package` | Target Kotlin package for ejected Compose files (`compose` only). Defaults to the segments after `kotlin/` in `--dir` |
 | `--force` | Copy a component again and replace files in the way. The shared files the app changed stay |
-| `--library` | The library to copy from, `react`, `solid`, `vue`, `svelte`, or `react-native`, when the app depends on more than one. An app ejects from one, which `xds-eject.json` records |
+| `--library` | The library to copy from (`react`, `solid`, `vue`, `svelte`, `react-native`, `swift`, `flutter`, `compose`, or `gpui`), when auto-detection is ambiguous or omitted. An app ejects from one, which `xds-eject.json` records |
 | `--dry-run` | Print what would be written and write nothing |
 
-The copies come from the installed package, so the CLI's version does not have to match the library's. Components that share a source are ejected together, and the command names them. `xds eject` never runs a package manager: it prints the install command for the packages the copies import that the app lacks.
+For JS/TS libraries, the copies come from the installed package in `node_modules`, so the CLI's version does not have to match the library's. For native channels, the copies come from the CLI's embedded template at the CLI's release version with `acme` placeholders renamed to `xds` and channel-idiomatic import/package rewrites applied. Components that share a source are ejected together, and the command names them. `xds eject` never runs a package manager: it prints the install command for any npm packages the copies import that the app lacks.
+
+### `xds eject diff` and `xds eject upgrade`
+
+Compares and upgrades ejected copies recorded in `xds-eject.json` against the currently installed library (or CLI version for native channels), completely offline using the per-file SHA-256 hashes recorded when each file was ejected:
+
+```sh
+xds eject diff [--project <dir>] [--name-only] [--json]
+xds eject upgrade [--project <dir>] [--dry-run] [--force] [--json]
+```
+
+- Files left unchanged locally (`M`) update automatically.
+- Files edited locally whose upstream source did not change (`own`) stay untouched.
+- Files edited both locally and upstream (`C`) keep the app's version and write the new upstream file beside it as `<file>.xds-new` (or overwrite in place with `--force`).
+- Removed upstream files are deleted if unchanged locally (`D`), or kept if modified locally (`K`).
+
+The MCP server exposes `eject`, `ejected`, `eject_diff`, and `eject_upgrade` (all write operations default to dry run unless `write: true`).
 
 ### `xds a2ui catalog [name]`
 

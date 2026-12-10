@@ -652,6 +652,8 @@ fn mcp_serves_the_tools_over_stdio() {
             "create",
             "doctor",
             "eject",
+            "eject_diff",
+            "eject_upgrade",
             "ejected",
             "export_theme",
             "export_variants",

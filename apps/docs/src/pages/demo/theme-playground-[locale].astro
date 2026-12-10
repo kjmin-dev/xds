@@ -1,0 +1,51 @@
+---
+import "@acme/tokens/theme.css";
+import { ThemePlayground } from "../../components/ThemePlayground.tsx";
+
+export function getStaticPaths() {
+  return [{ params: { locale: "en" } }, { params: { locale: "ko" } }];
+}
+
+const locale = Astro.params.locale === "ko" ? "ko" : "en";
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Theme &amp; variant playground</title>
+    <script is:inline>
+      const host = frameElement && parent.document.documentElement;
+      const apply = (theme) => {
+        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+      };
+      apply(new URLSearchParams(location.search).get("theme") ?? host?.dataset.theme);
+      if (host) {
+        new MutationObserver(() => apply(host.dataset.theme)).observe(host, {
+          attributes: true,
+          attributeFilter: ["data-theme"],
+        });
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: transparent;
+      }
+    </style>
+  </head>
+  <body>
+    <ThemePlayground client:load locale={locale} />
+    <script is:inline>
+      if (frameElement) {
+        new ResizeObserver(() => {
+          frameElement.style.height = `${document.documentElement.scrollHeight}px`;
+        }).observe(document.body);
+      }
+    </script>
+  </body>
+</html>

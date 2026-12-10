@@ -2589,11 +2589,10 @@
         },
         {
           "clients": [
-            "desktop-gpui",
             "dart-flutter"
           ],
           "kind": "system",
-          "note": "Rust's standard library and Dart's have no Unicode decomposition, so the letters of Latin-1 and Latin Extended-A lose their accents through a table: \"sao\" finds \"São Paulo\" everywhere, but a letter outside those blocks keeps its accent on these two."
+          "note": "Dart has no built-in Unicode NFD decomposition, so combining diacritical marks are stripped and precomposed Latin (including Vietnamese), Greek, and Cyrillic letters are folded through a lookup table."
         },
         {
           "option": "defaultValue",
@@ -6957,16 +6956,6 @@
           ],
           "kind": "only",
           "note": "A hidden input submits the numeric value. Without a name nothing is submitted."
-        },
-        {
-          "clients": [
-            "web-react",
-            "web-solid",
-            "web-vue",
-            "web-svelte"
-          ],
-          "kind": "adapts",
-          "note": "Home sets one star, and the arrows go down to zero. On the other clients Home sets zero."
         }
       ]
     },
@@ -7812,6 +7801,10 @@
         },
         {
           "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
             "desktop-gpui"
           ],
           "kind": "adapts",
@@ -8905,6 +8898,16 @@
           ],
           "kind": "system",
           "note": "Compose Multiplatform’s JVM AWT bridge does not forward CollectionInfo, CollectionItemInfo, or Heading semantics to desktop screen readers; sortable column headers fold their sort direction into JVM ContentDescription."
+        },
+        {
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "adapts",
+          "note": "A table of 200 rows or more draws only the rows in view with top and bottom spacer rows, and announces total row count and row index through `aria-rowcount` and `aria-rowindex`."
         },
         {
           "option": "resizableColumns",
@@ -10960,10 +10963,14 @@
             "desktop-gpui"
           ],
           "kind": "adapts",
-          "note": "No range selection (Shift with a click, the arrows, Home or End) and no select all. Typing skips disabled rows, which the web focuses, and `*` expands only the sibling branches that are not disabled."
+          "note": "Typing skips disabled rows, which the web focuses, and `*` expands only the sibling branches that are not disabled."
         },
         {
           "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
             "desktop-gpui"
           ],
           "kind": "adapts",

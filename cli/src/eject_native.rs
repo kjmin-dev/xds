@@ -1,0 +1,802 @@
+//! Native channel support for `xds eject` (`swift`, `flutter`, `compose`, and `gpui`).
+//!
+//! Unlike the JS/TS libraries (which ship an `eject/` directory inside `node_modules`), native
+//! libraries live in platform caches or compiled archives. The CLI already embeds the template
+//! repository and `design/components.json`, so native eject extracts each component's source from
+//! the embedded template, strips conditional markers for that target, renames the `acme`
+//! placeholder to `xds`, and applies channel-idiomatic import/package rewrites.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
+use std::fs;
+use std::path::Path;
+
+use serde::Deserialize;
+
+use crate::error::{Error, Result};
+use crate::manifest::{self, TEMPLATE_ONLY};
+use crate::markers;
+use crate::rename::Names;
+use crate::template;
+
+/// The CLI's release version, recorded in `xds-eject.json` for native copies.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// The four native channels supported by `xds eject`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum NativeChannel {
+    Swift,
+    Flutter,
+    Compose,
+    Gpui,
+}
+
+impl NativeChannel {
+    /// Parses a `--library` flag or `xds-eject.json` `library` value into a native channel.
+    pub fn parse(name: &str) -> Option<Self> {
+        match name {
+            "swift" | "XdsUI" | "xds-swift" | "ios-swiftui" => Some(Self::Swift),
+            "flutter" | "xds_ui" | "dart-flutter" => Some(Self::Flutter),
+            "compose" | "kotlin-compose" | "io.github.kjmin-dev:xds-ui" => Some(Self::Compose),
+            "gpui" | "xds-ui" | "desktop-gpui" => Some(Self::Gpui),
+            _ => None,
+        }
+    }
+
+    /// The canonical library identifier stored in `xds-eject.json`.
+    pub const fn library_id(self) -> &'static str {
+        match self {
+            Self::Swift => "XdsUI",
+            Self::Flutter => "xds_ui",
+            Self::Compose => "io.github.kjmin-dev:xds-ui",
+            Self::Gpui => "xds-ui",
+        }
+    }
+
+    /// Short CLI name (`--library <slug>`).
+    pub const fn slug(self) -> &'static str {
+        match self {
+            Self::Swift => "swift",
+            Self::Flutter => "flutter",
+            Self::Compose => "compose",
+            Self::Gpui => "gpui",
+        }
+    }
+
+    /// Client ID in `design/components.json` and target ID in `template.json`.
+    pub const fn client_id(self) -> &'static str {
+        match self {
+            Self::Swift => "ios-swiftui",
+            Self::Flutter => "dart-flutter",
+            Self::Compose => "kotlin-compose",
+            Self::Gpui => "desktop-gpui",
+        }
+    }
+
+    /// Default output directory relative to the app root.
+    pub fn default_dir(self, project: &Path) -> &'static str {
+        match self {
+            Self::Swift => "Sources/Components/Xds",
+            Self::Flutter => "lib/components/xds",
+            Self::Compose => {
+                if project.join("src/main/kotlin").is_dir()
+                    && !project.join("src/commonMain/kotlin").is_dir()
+                {
+                    "src/main/kotlin/components/xds"
+                } else {
+                    "src/commonMain/kotlin/components/xds"
+                }
+            }
+            Self::Gpui => "src/components/xds",
+        }
+    }
+
+    /// Optional generated barrel/index file maintained beside the ejected copies.
+    pub const fn index_file(self) -> Option<&'static str> {
+        match self {
+            Self::Flutter => Some("components.dart"),
+            Self::Gpui => Some("mod.rs"),
+            Self::Swift | Self::Compose => None,
+        }
+    }
+
+    /// Human-readable next-step guidance shown after ejecting.
+    pub fn next_step(self, dir: &str, package: &str) -> String {
+        match self {
+            Self::Swift => format!(
+                "Add the files in {dir} to your app target and use them alongside `import XdsUI`."
+            ),
+            Self::Flutter => format!(
+                "Import `{dir}/components.dart` instead of `package:xds_ui/xds_ui.dart` for the \
+                 ejected components."
+            ),
+            Self::Compose => {
+                format!("Import the ejected composables from `{package}` instead of `xds.ui`.")
+            }
+            Self::Gpui => format!(
+                "Declare the module at `{dir}/mod.rs` in your crate and import the ejected \
+                 components from it instead of `xds_ui`."
+            ),
+        }
+    }
+}
+
+/// Detects which native xds libraries a project directory depends on.
+pub fn detect_native_channels(project: &Path) -> Vec<NativeChannel> {
+    let mut found = Vec::new();
+    let has_text = |file: &str, needles: &[&str]| {
+        fs::read_to_string(project.join(file))
+            .is_ok_and(|text| needles.iter().any(|needle| text.contains(needle)))
+    };
+    if has_text("Package.swift", &["XdsUI", "xds-swift"]) {
+        found.push(NativeChannel::Swift);
+    }
+    if has_text("pubspec.yaml", &["xds_ui"]) {
+        found.push(NativeChannel::Flutter);
+    }
+    if has_text("build.gradle.kts", &["xds-ui"]) || has_text("build.gradle", &["xds-ui"]) {
+        found.push(NativeChannel::Compose);
+    }
+    if has_text("Cargo.toml", &["xds-ui"]) {
+        found.push(NativeChannel::Gpui);
+    }
+    found
+}
+
+/// Derives a Kotlin package name from an output directory (e.g.
+/// `src/commonMain/kotlin/components/xds` -> `components.xds`).
+pub fn default_compose_package(dir: &str) -> String {
+    let segments: Vec<&str> = dir.split('/').collect();
+    let after_kotlin = segments
+        .iter()
+        .position(|segment| *segment == "kotlin" || *segment == "java")
+        .map_or(&segments[..], |index| &segments[index + 1..]);
+    let valid: Vec<&str> = after_kotlin
+        .iter()
+        .copied()
+        .filter(|segment| {
+            !segment.is_empty()
+                && segment
+                    .chars()
+                    .all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+        })
+        .collect();
+    if valid.is_empty() {
+        "components.xds".to_owned()
+    } else {
+        valid.join(".")
+    }
+}
+
+/// Validates a Kotlin package identifier (`a.b.c`).
+pub fn validate_compose_package(package: &str) -> Result<()> {
+    let ok = !package.is_empty()
+        && package.split('.').all(|segment| {
+            let mut chars = segment.chars();
+            chars
+                .next()
+                .is_some_and(|first| first.is_ascii_alphabetic() || first == '_')
+                && chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+        });
+    if !ok {
+        return Err(Error::Message(format!(
+            "The package \"{package}\" is not a valid Kotlin package name (for example \
+             `com.example.ui`)."
+        )));
+    }
+    Ok(())
+}
+
+/// One group of native components that share a single source file.
+#[derive(Debug, Clone)]
+pub struct NativeGroup {
+    pub components: Vec<String>,
+    /// File name written inside the eject directory (e.g. `Button.swift`, `button.dart`).
+    pub file_name: String,
+    /// Path inside the embedded template repository.
+    pub template_path: String,
+}
+
+/// Loaded component catalog for one native channel from the embedded template.
+#[derive(Debug)]
+pub struct NativeCatalog {
+    pub channel: NativeChannel,
+    pub groups: Vec<NativeGroup>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Contract {
+    components: Vec<ContractComponent>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ContractComponent {
+    name: String,
+    clients: BTreeMap<String, ContractClient>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ContractClient {
+    source: String,
+}
+
+impl NativeCatalog {
+    pub fn load(channel: NativeChannel) -> Result<Self> {
+        let tpl = template::template();
+        let raw = tpl.files.get("design/components.json").ok_or_else(|| {
+            Error::Message("Embedded template is missing design/components.json.".to_owned())
+        })?;
+        let contract: Contract = serde_json::from_slice(&raw.contents)
+            .map_err(|err| Error::Message(format!("design/components.json: {err}")))?;
+
+        let mut by_source: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        for component in contract.components {
+            let Some(client) = component.clients.get(channel.client_id()) else {
+                continue;
+            };
+            by_source
+                .entry(client.source.clone())
+                .or_default()
+                .push(component.name);
+        }
+
+        let mut groups: Vec<NativeGroup> = by_source
+            .into_iter()
+            .map(|(template_path, mut components)| {
+                components.sort();
+                let file_name = Path::new(&template_path)
+                    .file_name()
+                    .and_then(|name| name.to_str())
+                    .unwrap_or(&template_path)
+                    .to_owned();
+                NativeGroup {
+                    components,
+                    file_name,
+                    template_path,
+                }
+            })
+            .collect();
+        groups.sort_by(|a, b| a.components.cmp(&b.components));
+
+        Ok(Self { channel, groups })
+    }
+
+    pub fn group_of(&self, name: &str) -> Option<&NativeGroup> {
+        let wanted = name.replace('-', "").to_lowercase();
+        self.groups.iter().find(|group| {
+            group
+                .components
+                .iter()
+                .any(|component| component.to_lowercase() == wanted)
+        })
+    }
+
+    pub fn component_names(&self) -> Vec<&str> {
+        let mut names: Vec<&str> = self
+            .groups
+            .iter()
+            .flat_map(|group| group.components.iter().map(String::as_str))
+            .collect();
+        names.sort_unstable();
+        names
+    }
+
+    /// Renders all files (`component files`, `support files`, and optional `index_file`) for the
+    /// full set of `ejected_components`.
+    pub fn render_ejected(
+        &self,
+        ejected_components: &BTreeSet<String>,
+        compose_package: &str,
+    ) -> Result<RenderedNative> {
+        let selected_groups: Vec<&NativeGroup> = self
+            .groups
+            .iter()
+            .filter(|group| {
+                group
+                    .components
+                    .iter()
+                    .any(|component| ejected_components.contains(component))
+            })
+            .collect();
+        let ejected_files: BTreeSet<String> = selected_groups
+            .iter()
+            .map(|group| group.file_name.clone())
+            .collect();
+
+        let mut component_files = BTreeMap::new();
+        let mut support_files = BTreeMap::new();
+
+        match self.channel {
+            NativeChannel::Swift => {
+                render_swift(&selected_groups, &mut component_files, &mut support_files)?;
+            }
+            NativeChannel::Flutter => {
+                render_flutter(
+                    self,
+                    &selected_groups,
+                    &ejected_files,
+                    &mut component_files,
+                    &mut support_files,
+                )?;
+            }
+            NativeChannel::Compose => {
+                render_compose(&selected_groups, compose_package, &mut component_files)?;
+            }
+            NativeChannel::Gpui => {
+                render_gpui(
+                    self,
+                    &selected_groups,
+                    &ejected_files,
+                    &mut component_files,
+                    &mut support_files,
+                )?;
+            }
+        }
+
+        let index = match self.channel {
+            NativeChannel::Flutter if !component_files.is_empty() => {
+                let mut text = String::from(
+                    "// Written by `xds eject`, which updates it when components are ejected.\n\
+                     // Exported barrel for your app-owned xds components.\n\n",
+                );
+                for file in component_files.keys() {
+                    let _ = writeln!(text, "export '{file}';");
+                }
+                Some(("components.dart".to_owned(), text))
+            }
+            NativeChannel::Gpui if !component_files.is_empty() => {
+                let mut text = String::from(
+                    "//! Written by `xds eject`, which updates it when components are ejected.\n\n",
+                );
+                for file in support_files.keys() {
+                    if let Some(stem) = file.strip_suffix(".rs") {
+                        let _ = writeln!(text, "mod {stem};");
+                    }
+                }
+                for file in component_files.keys() {
+                    if let Some(stem) = file.strip_suffix(".rs") {
+                        let _ = writeln!(text, "pub mod {stem};");
+                    }
+                }
+                Some(("mod.rs".to_owned(), text))
+            }
+            _ => None,
+        };
+
+        Ok(RenderedNative {
+            component_files,
+            support_files,
+            index,
+        })
+    }
+}
+
+/// Output of rendering a native eject set.
+#[derive(Debug)]
+pub struct RenderedNative {
+    pub component_files: BTreeMap<String, String>,
+    pub support_files: BTreeMap<String, String>,
+    pub index: Option<(String, String)>,
+}
+
+/// Extracts a template file, filters conditional markers for `channel`, and renames `acme` -> `xds`.
+fn extract_template_source(channel: NativeChannel, template_path: &str) -> Result<String> {
+    let tpl = template::template();
+    let file = tpl.files.get(template_path).ok_or_else(|| {
+        Error::Message(format!(
+            "Embedded template is missing `{template_path}` for {}.",
+            channel.library_id()
+        ))
+    })?;
+    let raw = String::from_utf8(file.contents.clone()).map_err(|err| {
+        Error::Message(format!(
+            "Embedded template `{template_path}` is not UTF-8: {err}"
+        ))
+    })?;
+    let manifest = manifest::manifest();
+    let mut selected = BTreeSet::new();
+    selected.insert(channel.client_id().to_owned());
+    if let Some(target) = manifest
+        .targets
+        .iter()
+        .find(|target| target.id == channel.client_id())
+    {
+        for req in &target.requires {
+            selected.insert(req.clone());
+        }
+    }
+    let known: BTreeSet<&str> = manifest
+        .targets
+        .iter()
+        .map(|target| target.id.as_str())
+        .chain(manifest.shared.keys().map(String::as_str))
+        .chain(std::iter::once(TEMPLATE_ONLY))
+        .collect();
+    let filtered = markers::apply(
+        &raw,
+        |name| selected.contains(name),
+        |name| known.contains(name),
+    )?;
+    let names = Names::new("xds", Some("Xds"))?;
+    Ok(names.apply(&filtered, &manifest.placeholder))
+}
+
+// ---------------------------------------------------------------- SwiftUI
+
+const SWIFT_SUPPORT_SYMBOLS: &[(&str, &str, &str)] = &[
+    (
+        "normalizedHex",
+        "swift/ui/Sources/AcmeUI/Internal/Srgb.swift",
+        "Srgb.swift",
+    ),
+    (
+        "PickerHsv",
+        "swift/ui/Sources/AcmeUI/Internal/Srgb.swift",
+        "Srgb.swift",
+    ),
+    (
+        "ModalOverlayPresenter",
+        "swift/ui/Sources/AcmeUI/Internal/OverlayHost.swift",
+        "OverlayHost.swift",
+    ),
+    (
+        "SystemBlurView",
+        "swift/ui/Sources/AcmeUI/Theme/Glass.swift",
+        "Glass.swift",
+    ),
+];
+
+fn render_swift(
+    groups: &[&NativeGroup],
+    component_files: &mut BTreeMap<String, String>,
+    support_files: &mut BTreeMap<String, String>,
+) -> Result<()> {
+    let mut needed_support: BTreeMap<&str, &str> = BTreeMap::new();
+    for group in groups {
+        let renamed = extract_template_source(NativeChannel::Swift, &group.template_path)?;
+        let rewritten = ensure_swift_import(&renamed);
+        for &(symbol, tpl_path, out_name) in SWIFT_SUPPORT_SYMBOLS {
+            if rewritten.contains(symbol) {
+                needed_support.insert(out_name, tpl_path);
+            }
+        }
+        component_files.insert(group.file_name.clone(), rewritten);
+    }
+    for (out_name, tpl_path) in needed_support {
+        let renamed = extract_template_source(NativeChannel::Swift, tpl_path)?;
+        support_files.insert(out_name.to_owned(), ensure_swift_import(&renamed));
+    }
+    Ok(())
+}
+
+fn ensure_swift_import(text: &str) -> String {
+    if text.lines().any(|line| line.trim() == "import XdsUI") {
+        return text.to_owned();
+    }
+    if let Some(pos) = text.find("import SwiftUI\n") {
+        let insert_at = pos + "import SwiftUI\n".len();
+        let mut out = String::with_capacity(text.len() + "import XdsUI\n".len());
+        out.push_str(&text[..insert_at]);
+        out.push_str("import XdsUI\n");
+        out.push_str(&text[insert_at..]);
+        return out;
+    }
+    format!("import XdsUI\n{text}")
+}
+
+// ---------------------------------------------------------------- Flutter
+
+const FLUTTER_PUBLIC_FILES: &[&str] = &[
+    "theme.dart",
+    "defaults.dart",
+    "labels.dart",
+    "components.dart",
+    "overlays.dart",
+];
+
+fn render_flutter(
+    catalog: &NativeCatalog,
+    groups: &[&NativeGroup],
+    ejected_files: &BTreeSet<String>,
+    component_files: &mut BTreeMap<String, String>,
+    support_files: &mut BTreeMap<String, String>,
+) -> Result<()> {
+    let all_component_files: BTreeSet<&str> = catalog
+        .groups
+        .iter()
+        .map(|group| group.file_name.as_str())
+        .collect();
+    let tpl = template::template();
+
+    let mut queue: Vec<(String, String, bool)> = groups
+        .iter()
+        .map(|group| (group.file_name.clone(), group.template_path.clone(), true))
+        .collect();
+    let mut visited: BTreeSet<String> = BTreeSet::new();
+
+    while let Some((file_name, tpl_path, is_component)) = queue.pop() {
+        if !visited.insert(file_name.clone()) {
+            continue;
+        }
+        let renamed = extract_template_source(NativeChannel::Flutter, &tpl_path)?;
+        let (rewritten, helpers) = rewrite_dart_imports(
+            &renamed,
+            is_component,
+            ejected_files,
+            &all_component_files,
+            &tpl.files,
+        );
+        for helper in helpers {
+            if !visited.contains(&helper) {
+                let helper_tpl = format!("flutter/ui/lib/src/{helper}");
+                queue.push((helper, helper_tpl, false));
+            }
+        }
+        if is_component {
+            component_files.insert(file_name, rewritten);
+        } else {
+            support_files.insert(file_name, rewritten);
+        }
+    }
+    Ok(())
+}
+
+/// Extracts top-level public Dart type/function names declared in `text` so `package:xds_ui`
+/// imports can `hide` them and avoid ambiguous export errors.
+fn dart_public_declarations(text: &str) -> Vec<String> {
+    let mut names = BTreeSet::new();
+    for line in text.lines() {
+        let trimmed = line.trim_start();
+        if trimmed != line {
+            continue;
+        }
+        let rest = trimmed
+            .strip_prefix("abstract ")
+            .or_else(|| trimmed.strip_prefix("base "))
+            .or_else(|| trimmed.strip_prefix("final "))
+            .or_else(|| trimmed.strip_prefix("sealed "))
+            .or_else(|| trimmed.strip_prefix("interface "))
+            .unwrap_or(trimmed);
+        for keyword in ["class ", "enum ", "typedef ", "mixin ", "extension "] {
+            if let Some(after) = rest.strip_prefix(keyword) {
+                let ident: String = after
+                    .chars()
+                    .take_while(|ch| ch.is_ascii_alphanumeric() || *ch == '_')
+                    .collect();
+                if !ident.is_empty() && !ident.starts_with('_') {
+                    names.insert(ident);
+                }
+            }
+        }
+    }
+    names.into_iter().collect()
+}
+
+/// Flutter widget names that `package:xds_ui/xds_ui.dart` shadows, paired with the xds source file
+/// that defines the xds version. When an ejected file imports `package:flutter/widgets.dart`
+/// without hiding one of these (meaning it uses Flutter's widget), we hide the xds one from
+/// `package:xds_ui/xds_ui.dart` to avoid ambiguous imports.
+const FLUTTER_SHADOWED_WIDGETS: &[(&str, &str)] = &[
+    ("Banner", "badges.dart"),
+    ("Icon", "icon.dart"),
+    ("RadioGroup", "choices.dart"),
+    ("Table", "table.dart"),
+    ("TableRow", "table.dart"),
+    ("Text", "text.dart"),
+];
+
+fn rewrite_dart_imports(
+    text: &str,
+    is_component: bool,
+    ejected_files: &BTreeSet<String>,
+    all_component_files: &BTreeSet<&str>,
+    template_files: &template::Files,
+) -> (String, Vec<String>) {
+    let mut out = Vec::new();
+    let mut needs_library_import = false;
+    let mut library_insert_index: Option<usize> = None;
+    let mut helpers = Vec::new();
+    let mut imported_xds_files: BTreeSet<&str> = BTreeSet::new();
+
+    for line in text.lines() {
+        let trimmed = line.trim();
+        let relative = trimmed
+            .strip_prefix("import '")
+            .and_then(|rest| rest.strip_suffix("';"))
+            .filter(|path| !path.starts_with("dart:") && !path.starts_with("package:"));
+
+        let Some(rel) = relative else {
+            out.push(line.to_owned());
+            continue;
+        };
+
+        imported_xds_files.insert(rel);
+
+        if ejected_files.contains(rel) {
+            out.push(line.to_owned());
+            continue;
+        }
+
+        let is_public_or_token = FLUTTER_PUBLIC_FILES.contains(&rel)
+            || rel.starts_with("tokens/")
+            || all_component_files.contains(rel);
+
+        if is_public_or_token {
+            needs_library_import = true;
+            if library_insert_index.is_none() {
+                library_insert_index = Some(out.len());
+            }
+        } else if template_files.contains_key(&format!("flutter/ui/lib/src/{rel}")) {
+            helpers.push(rel.to_owned());
+            out.push(line.to_owned());
+        } else {
+            needs_library_import = true;
+            if library_insert_index.is_none() {
+                library_insert_index = Some(out.len());
+            }
+        }
+    }
+
+    if needs_library_import {
+        let mut hidden: BTreeSet<String> = if is_component {
+            dart_public_declarations(text).into_iter().collect()
+        } else {
+            BTreeSet::new()
+        };
+        let imports_flutter_widgets = text.contains("package:flutter/widgets.dart");
+        if imports_flutter_widgets {
+            for &(widget, source_file) in FLUTTER_SHADOWED_WIDGETS {
+                if !imported_xds_files.contains(source_file) {
+                    hidden.insert(widget.to_owned());
+                }
+            }
+        }
+        let stmt = if hidden.is_empty() {
+            "import 'package:xds_ui/xds_ui.dart';".to_owned()
+        } else {
+            let list: Vec<&str> = hidden.iter().map(String::as_str).collect();
+            format!(
+                "import 'package:xds_ui/xds_ui.dart' hide {};",
+                list.join(", ")
+            )
+        };
+        let index = library_insert_index.unwrap_or(0);
+        out.insert(index, stmt);
+    }
+
+    let mut result = out.join("\n");
+    if text.ends_with('\n') {
+        result.push('\n');
+    }
+    (result, helpers)
+}
+
+// ---------------------------------------------------------------- Compose
+
+fn render_compose(
+    groups: &[&NativeGroup],
+    compose_package: &str,
+    component_files: &mut BTreeMap<String, String>,
+) -> Result<()> {
+    for group in groups {
+        let renamed = extract_template_source(NativeChannel::Compose, &group.template_path)?;
+        let rewritten = rewrite_kotlin_package(&renamed, compose_package);
+        component_files.insert(group.file_name.clone(), rewritten);
+    }
+    Ok(())
+}
+
+fn rewrite_kotlin_package(text: &str, target_package: &str) -> String {
+    if target_package == "xds.ui" {
+        return text.to_owned();
+    }
+    let mut out = Vec::new();
+    let mut replaced = false;
+    for line in text.lines() {
+        if !replaced && line.trim() == "package xds.ui" {
+            out.push(format!("package {target_package}"));
+            out.push(String::new());
+            out.push("import xds.ui.*".to_owned());
+            replaced = true;
+        } else {
+            out.push(line.to_owned());
+        }
+    }
+    let mut result = out.join("\n");
+    if text.ends_with('\n') {
+        result.push('\n');
+    }
+    result
+}
+
+// ---------------------------------------------------------------- GPUI
+
+const GPUI_PUBLIC_MODULES: &[&str] = &["theme", "labels", "defaults", "preview"];
+
+fn render_gpui(
+    catalog: &NativeCatalog,
+    groups: &[&NativeGroup],
+    ejected_files: &BTreeSet<String>,
+    component_files: &mut BTreeMap<String, String>,
+    support_files: &mut BTreeMap<String, String>,
+) -> Result<()> {
+    let all_component_stems: BTreeSet<&str> = catalog
+        .groups
+        .iter()
+        .filter_map(|group| group.file_name.strip_suffix(".rs"))
+        .collect();
+    let ejected_stems: BTreeSet<&str> = ejected_files
+        .iter()
+        .filter_map(|file| file.strip_suffix(".rs"))
+        .collect();
+    let tpl = template::template();
+
+    let mut queue: Vec<(String, String, bool)> = groups
+        .iter()
+        .map(|group| (group.file_name.clone(), group.template_path.clone(), true))
+        .collect();
+    let mut visited: BTreeSet<String> = BTreeSet::new();
+
+    while let Some((file_name, tpl_path, is_component)) = queue.pop() {
+        if !visited.insert(file_name.clone()) {
+            continue;
+        }
+        let renamed = extract_template_source(NativeChannel::Gpui, &tpl_path)?;
+        let (rewritten, helpers) =
+            rewrite_rust_imports(&renamed, &ejected_stems, &all_component_stems, &tpl.files);
+        for helper in helpers {
+            let helper_file = format!("{helper}.rs");
+            if !visited.contains(&helper_file) {
+                let helper_tpl = format!("crates/acme-ui/src/{helper_file}");
+                queue.push((helper_file, helper_tpl, false));
+            }
+        }
+        if is_component {
+            component_files.insert(file_name, rewritten);
+        } else {
+            support_files.insert(file_name, rewritten);
+        }
+    }
+    Ok(())
+}
+
+fn rewrite_rust_imports(
+    text: &str,
+    ejected_stems: &BTreeSet<&str>,
+    all_component_stems: &BTreeSet<&str>,
+    template_files: &template::Files,
+) -> (String, Vec<String>) {
+    let mut out = Vec::new();
+    let mut helpers = Vec::new();
+
+    for line in text.lines() {
+        let trimmed = line.trim_start();
+        let Some(after) = trimmed.strip_prefix("use crate::") else {
+            out.push(line.to_owned());
+            continue;
+        };
+        let indent = &line[..line.len() - trimmed.len()];
+        let module: String = after
+            .chars()
+            .take_while(|ch| ch.is_ascii_alphanumeric() || *ch == '_')
+            .collect();
+        if ejected_stems.contains(module.as_str()) {
+            out.push(format!("{indent}use super::{after}"));
+        } else if GPUI_PUBLIC_MODULES.contains(&module.as_str())
+            || all_component_stems.contains(module.as_str())
+        {
+            out.push(format!("{indent}use xds_ui::{after}"));
+        } else if template_files.contains_key(&format!("crates/acme-ui/src/{module}.rs")) {
+            helpers.push(module);
+            out.push(format!("{indent}use super::{after}"));
+        } else {
+            out.push(format!("{indent}use xds_ui::{after}"));
+        }
+    }
+
+    let mut result = out.join("\n");
+    if text.ends_with('\n') {
+        result.push('\n');
+    }
+    (result, helpers)
+}

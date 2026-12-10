@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   AccessibilityInfo,
   Animated,
@@ -9,7 +16,7 @@ import {
   Platform,
 } from "react-native";
 import { type SettledSpringConfig, settledSpring } from "./motion-core.ts";
-import { useTheme } from "./theme.ts";
+import { MotionContext, type MotionPreference, useTheme } from "./theme.ts";
 
 export { type SettledSpringConfig, settledSpring };
 
@@ -60,9 +67,16 @@ function subscribeToMotion(listener: () => void) {
 const getReducedMotion = () => reducedMotion;
 const getServerReducedMotion = () => false;
 
-/** Whether the person asked the system for less motion. */
+/** Whether the person asked for less motion, honoring `<AcmeTheme motion="...">` over the system setting. */
 export function useReducedMotion(): boolean {
-  return useSyncExternalStore(subscribeToMotion, getReducedMotion, getServerReducedMotion);
+  const forced = useContext(MotionContext);
+  const system = useSyncExternalStore(subscribeToMotion, getReducedMotion, getServerReducedMotion);
+  return forced !== undefined ? forced === "reduced" : system;
+}
+
+/** The motion preference in effect: `"reduced"` or `"standard"`. */
+export function useMotion(): MotionPreference {
+  return useReducedMotion() ? "reduced" : "standard";
 }
 
 /** An animated value that lives as long as the component, starting at `initial`. */

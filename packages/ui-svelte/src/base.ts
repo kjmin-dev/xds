@@ -71,6 +71,7 @@ export {
   PEER_FOCUS,
   PRESSABLE_ROW,
   pictureClass,
+  prefersReducedMotion,
   readCssMs,
   readCssPx,
   type SelectOption,
@@ -85,7 +86,9 @@ export {
   underlayLayerStyle,
   createRowScroller,
   isVirtual,
+  isVirtualTable,
   pageRowValue,
+  VIRTUAL_ROWS_FROM,
   VIRTUAL_ROW_PROPS_KEPT,
 } from "@acme/ui-core";
 // keep-sorted end

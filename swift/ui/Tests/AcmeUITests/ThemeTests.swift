@@ -140,4 +140,57 @@ final class ThemeTests: XCTestCase {
         XCTAssertEqual(controller.sizingOptions, .intrinsicContentSize)
         XCTAssertEqual(controller.view.backgroundColor, .clear)
     }
+
+    func testThemeSizesSwitchByDensityAndReducedMotionTokens() {
+        XCTAssertLessThanOrEqual(MemoryLayout<ThemeTokens>.size, 16)
+        XCTAssertEqual(defaultTheme.sizes(for: .pointer, density: .comfortable).controlMd, 36)
+        XCTAssertEqual(defaultTheme.sizes(for: .pointer, density: .compact).controlMd, 30)
+        XCTAssertEqual(defaultTheme.sizes(for: .touch, density: .comfortable).controlMd, 48)
+        XCTAssertEqual(defaultTheme.sizes(for: .touch, density: .compact).controlMd, 40)
+
+        let reduced = defaultTheme.motion(reduced: true)
+        XCTAssertEqual(reduced.durationFast, 0)
+        XCTAssertEqual(reduced.durationNormal, 0)
+        XCTAssertEqual(reduced.pressScale, 1)
+        XCTAssertEqual(reduced.durationToast, defaultTheme.motion.durationToast)
+    }
+
+    func testNestedDensityAndMotionEnvironmentPropagation() {
+        var capturedOuter: AcmeThemeData?
+        var capturedInner: AcmeThemeData?
+
+        struct Probe: View {
+            let onRead: (AcmeThemeData) -> Void
+            @Environment(\.acmeTheme) private var theme
+            var body: some View {
+                Color.clear.onAppear { onRead(theme) }
+            }
+        }
+
+        let host = UIHostingController(
+            rootView: AcmeTheme(input: .pointer, density: .compact, motion: .reduced) {
+                VStack {
+                    Probe { capturedOuter = $0 }
+                    AcmeTheme(density: .comfortable, motion: .standard) {
+                        Probe { capturedInner = $0 }
+                    }
+                }
+            }
+        )
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 200, height: 200))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        host.view.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+
+        XCTAssertEqual(capturedOuter?.density, .compact)
+        XCTAssertEqual(capturedOuter?.sizes.controlMd, 30)
+        XCTAssertEqual(capturedOuter?.reducedMotion, true)
+        XCTAssertEqual(capturedOuter?.motion.durationFast, 0)
+
+        XCTAssertEqual(capturedInner?.density, .comfortable)
+        XCTAssertEqual(capturedInner?.sizes.controlMd, 36)
+        XCTAssertEqual(capturedInner?.reducedMotion, false)
+        XCTAssertEqual(capturedInner?.motion.durationFast, defaultTheme.motion.durationFast)
+    }
 }

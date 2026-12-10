@@ -10,9 +10,14 @@
       document.documentElement.dataset.theme =
         new URLSearchParams(location.search).get("theme") ??
         (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-      // `?contrast=more` or `?contrast=standard` does the same for the system's contrast setting.
-      const contrast = new URLSearchParams(location.search).get("contrast");
+      // `?contrast=more`, `?density=compact`, and `?motion=reduced` override system defaults.
+      const params = new URLSearchParams(location.search);
+      const contrast = params.get("contrast");
       if (contrast) document.documentElement.dataset.contrast = contrast;
+      const density = params.get("density");
+      if (density) document.documentElement.dataset.density = density;
+      const motion = params.get("motion");
+      if (motion) document.documentElement.dataset.motion = motion;
     </script>
   </head>
   <body>

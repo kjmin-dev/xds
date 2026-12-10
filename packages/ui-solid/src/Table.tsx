@@ -2,6 +2,8 @@ import {
   clampColumnWidth,
   classes,
   columnSort,
+  createRowScroller,
+  isVirtualTable,
   nextSort,
   paginatedTableRows,
   rootPart,
@@ -19,6 +21,7 @@ import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import { Pagination } from "./Pagination.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
+import { createVirtualRows } from "./virtual-rows.ts";
 
 export type { SortDirection, TableColumn, TableRow, TableSort } from "@acme/ui-core";
 
@@ -30,6 +33,7 @@ export type TableProps = TableBaseProps &
   };
 
 const ROOT = rootPart("Table");
+const TABLE_ROW_SELECTOR = `tr.${TABLE_PARTS.row}`;
 
 export function Table(props: TableProps) {
   const labels = useLabels();
@@ -42,6 +46,17 @@ export function Table(props: TableProps) {
   const visibleRows = () => paged().rows;
   const selectAll = () => tableSelectAllState(visibleRows(), props.selectedRows);
   const colSpan = () => props.columns.length + (props.selectable ? 1 : 0);
+  const virtual = () => isVirtualTable(visibleRows());
+  const scroller = createRowScroller({ rowHeight: 40, followAncestor: true });
+  let body: HTMLTableSectionElement | undefined;
+  const drawn = createVirtualRows(
+    scroller,
+    virtual,
+    visibleRows,
+    () => true,
+    () => body,
+    TABLE_ROW_SELECTOR,
+  );
   const resizeLabel = () => props.resizeColumnLabel ?? labels().resizeColumn;
   const selectAllLabel = () => props.selectAllLabel ?? labels().selectAll;
   const selectRowLabel = () => props.selectRowLabel ?? labels().selectRow;
@@ -89,7 +104,11 @@ export function Table(props: TableProps) {
       )}
       style={props.style}
     >
-      <table class={TABLE_PARTS.table} aria-label={props.label}>
+      <table
+        class={TABLE_PARTS.table}
+        aria-label={props.label}
+        aria-rowcount={virtual() ? visibleRows().length + 1 : undefined}
+      >
         <thead>
           <tr class={TABLE_PARTS.row}>
             <Show when={props.selectable}>
@@ -147,7 +166,11 @@ export function Table(props: TableProps) {
             </For>
           </tr>
         </thead>
-        <tbody>
+        <tbody
+          ref={(element) => {
+            body = element;
+          }}
+        >
           <Show
             when={visibleRows().length > 0 || props.empty === undefined}
             fallback={
@@ -158,12 +181,19 @@ export function Table(props: TableProps) {
               </tr>
             }
           >
-            <For each={visibleRows()}>
-              {(row) => {
+            <Show when={virtual() && drawn.before() > 0}>
+              <tr aria-hidden="true" class="acme-table__spacer">
+                {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- aria-hidden virtual-row spacer cell */}
+                <td colspan={colSpan()} style={{ height: `${drawn.before()}px` }} />
+              </tr>
+            </Show>
+            <For each={drawn.items()}>
+              {(row, rowIndex) => {
                 const isSelected = () =>
                   Boolean(props.selectable && props.selectedRows?.includes(row.id));
                 return (
                   <tr
+                    aria-rowindex={virtual() ? drawn.start() + rowIndex() + 2 : undefined}
                     aria-selected={props.selectable ? (isSelected() ? "true" : "false") : undefined}
                     class={classes(TABLE_PARTS.row, isSelected() && TABLE_PARTS.rowSelected)}
                   >
@@ -191,6 +221,12 @@ export function Table(props: TableProps) {
                 );
               }}
             </For>
+            <Show when={virtual() && drawn.after() > 0}>
+              <tr aria-hidden="true" class="acme-table__spacer">
+                {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- aria-hidden virtual-row spacer cell */}
+                <td colspan={colSpan()} style={{ height: `${drawn.after()}px` }} />
+              </tr>
+            </Show>
           </Show>
         </tbody>
       </table>

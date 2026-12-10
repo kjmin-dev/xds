@@ -1810,6 +1810,9 @@ final class ThemeTokens {
     required this.motion,
     required this.shadow,
     required this.glass,
+    this.pointerCompact,
+    this.touchCompact,
+    this.motionReduced,
     this.lightMore,
     this.darkMore,
   });
@@ -1853,6 +1856,15 @@ final class ThemeTokens {
   /// The `glass` tokens.
   final GlassTokens glass;
 
+  /// The compact sizes for a mouse or a trackpad.
+  final SizeTokens? pointerCompact;
+
+  /// The compact sizes for fingers.
+  final SizeTokens? touchCompact;
+
+  /// The motion tokens under reduced motion.
+  final MotionTokens? motionReduced;
+
   /// The colors of light mode at more contrast.
   final ColorTokens? lightMore;
 
@@ -1865,11 +1877,14 @@ final class ThemeTokens {
           ? (more ? darkMore ?? dark : dark)
           : (more ? lightMore ?? light : light);
 
-  /// The sizes for an input device.
-  SizeTokens sizes(Input input) => switch (input) {
-    Input.pointer => pointer,
-    Input.touch => touch,
+  /// The sizes for an input device and density.
+  SizeTokens sizes(Input input, {Density density = Density.comfortable}) => switch (input) {
+    Input.pointer => density == Density.compact ? (pointerCompact ?? pointer) : pointer,
+    Input.touch => density == Density.compact ? (touchCompact ?? touch) : touch,
   };
+
+  /// The motion tokens for the reduced-motion setting in effect.
+  MotionTokens motionFor({required bool reduced}) => reduced ? (motionReduced ?? motion) : motion;
 }
 
 /// The theme the token files describe, which the components draw with unless they are given
@@ -3025,6 +3040,88 @@ const defaultTheme = ThemeTokens(
     sidebarRail: 72,
     calendarDay: 48,
   ),
+  pointerCompact: SizeTokens(
+    controlSm: 24,
+    controlMd: 30,
+    controlLg: 38,
+    targetMin: 24,
+    switchWidth: 36,
+    switchHeight: 20,
+    checkbox: 18,
+    radio: 18,
+    listRow: 32,
+    listRowCompact: 26,
+    bar: 40,
+    buttonRadius: 10,
+    iconXs: 12,
+    iconSm: 16,
+    iconMd: 20,
+    iconLg: 24,
+    iconXl: 32,
+    avatarSm: 24,
+    avatarMd: 32,
+    avatarLg: 40,
+    avatarXl: 56,
+    badge: 20,
+    chip: 26,
+    tab: 34,
+    countBadge: 18,
+    progress: 8,
+    progressRingSm: 24,
+    progressRingMd: 48,
+    progressRingLg: 64,
+    sliderTrack: 4,
+    sliderThumb: 16,
+    spinnerSm: 16,
+    spinnerMd: 24,
+    spinnerLg: 32,
+    dialog: 480,
+    toast: 480,
+    sidebar: 240,
+    sidebarRail: 72,
+    calendarDay: 30,
+  ),
+  touchCompact: SizeTokens(
+    controlSm: 32,
+    controlMd: 40,
+    controlLg: 48,
+    targetMin: 48,
+    switchWidth: 52,
+    switchHeight: 32,
+    checkbox: 24,
+    radio: 24,
+    listRow: 42,
+    listRowCompact: 36,
+    bar: 48,
+    buttonRadius: 9999,
+    iconXs: 12,
+    iconSm: 16,
+    iconMd: 20,
+    iconLg: 24,
+    iconXl: 32,
+    avatarSm: 24,
+    avatarMd: 32,
+    avatarLg: 40,
+    avatarXl: 56,
+    badge: 22,
+    chip: 32,
+    tab: 42,
+    countBadge: 20,
+    progress: 8,
+    progressRingSm: 24,
+    progressRingMd: 48,
+    progressRingLg: 64,
+    sliderTrack: 4,
+    sliderThumb: 24,
+    spinnerSm: 16,
+    spinnerMd: 24,
+    spinnerLg: 32,
+    dialog: 480,
+    toast: 480,
+    sidebar: 240,
+    sidebarRail: 72,
+    calendarDay: 40,
+  ),
   space: SpaceTokens(
     s1: 4,
     s2: 8,
@@ -3093,6 +3190,22 @@ const defaultTheme = ThemeTokens(
     easingEnter: Cubic(0, 0, 0, 1),
     easingExit: Cubic(0.3, 0, 1, 1),
     pressScale: 0.97,
+    springDefaultStiffness: 700,
+    springDefaultDamping: 0.9,
+    springFastStiffness: 1400,
+    springFastDamping: 0.9,
+  ),
+  motionReduced: MotionTokens(
+    durationFast: Duration(milliseconds: 0),
+    durationNormal: Duration(milliseconds: 0),
+    durationSlow: Duration(milliseconds: 0),
+    durationPulse: Duration(milliseconds: 0),
+    durationTooltipDelay: Duration(milliseconds: 500),
+    durationToast: Duration(milliseconds: 5000),
+    easingStandard: Cubic(0.2, 0, 0, 1),
+    easingEnter: Cubic(0, 0, 0, 1),
+    easingExit: Cubic(0.3, 0, 1, 1),
+    pressScale: 1,
     springDefaultStiffness: 700,
     springDefaultDamping: 0.9,
     springFastStiffness: 1400,

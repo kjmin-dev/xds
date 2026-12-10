@@ -23,6 +23,8 @@
     clampColumnWidth,
     classes,
     columnSort,
+    createRowScroller,
+    isVirtualTable,
     nextSort,
     paginatedTableRows,
     rootAttributes,
@@ -37,6 +39,7 @@
   import Icon from "./Icon.svelte";
   import { useLabels } from "./labels.svelte.ts";
   import Pagination from "./Pagination.svelte";
+  import { createVirtualRows } from "./virtual-rows.svelte.ts";
 
   let {
     label,
@@ -72,6 +75,17 @@
   const visibleRows = $derived(paged.rows);
   const selectAll = $derived(tableSelectAllState(visibleRows, selectedRows));
   const colSpan = $derived(columns.length + (selectable ? 1 : 0));
+  const virtual = $derived(isVirtualTable(visibleRows));
+  const scroller = createRowScroller({ rowHeight: 40, followAncestor: true });
+  let body = $state<HTMLTableSectionElement>();
+  const drawn = createVirtualRows(
+    scroller,
+    () => virtual,
+    () => visibleRows,
+    () => true,
+    () => body,
+    `tr.${TABLE_PARTS.row}`,
+  );
   const effectiveResizeLabel = $derived(resizeColumnLabel ?? labels().resizeColumn);
   const effectiveSelectAllLabel = $derived(selectAllLabel ?? labels().selectAll);
   const effectiveSelectRowLabel = $derived(selectRowLabel ?? labels().selectRow);
@@ -121,7 +135,11 @@
   )}
   {style}
 >
-  <table class={TABLE_PARTS.table} aria-label={label}>
+  <table
+    class={TABLE_PARTS.table}
+    aria-label={label}
+    aria-rowcount={virtual ? visibleRows.length + 1 : undefined}
+  >
     <thead>
       <tr class={TABLE_PARTS.row}>
         {#if selectable}
@@ -171,15 +189,21 @@
         {/each}
       </tr>
     </thead>
-    <tbody>
+    <tbody bind:this={body}>
       {#if visibleRows.length === 0 && empty !== undefined}
         <tr class={TABLE_PARTS.row}>
           <td class={TABLE_PARTS.empty} colspan={colSpan}>{empty}</td>
         </tr>
       {:else}
-        {#each visibleRows as row (row.id)}
+        {#if virtual && drawn.before > 0}
+          <tr aria-hidden="true" class="acme-table__spacer">
+            <td colspan={colSpan} style={`height:${drawn.before}px`}></td>
+          </tr>
+        {/if}
+        {#each drawn.items as row, rowIndex (row.id)}
           {@const isSelected = Boolean(selectable && selectedRows?.includes(row.id))}
           <tr
+            aria-rowindex={virtual ? drawn.start + rowIndex + 2 : undefined}
             aria-selected={selectable ? isSelected : undefined}
             class={classes(TABLE_PARTS.row, isSelected && TABLE_PARTS.rowSelected)}
           >
@@ -198,6 +222,11 @@
             {/each}
           </tr>
         {/each}
+        {#if virtual && drawn.after > 0}
+          <tr aria-hidden="true" class="acme-table__spacer">
+            <td colspan={colSpan} style={`height:${drawn.after}px`}></td>
+          </tr>
+        {/if}
       {/if}
     </tbody>
   </table>

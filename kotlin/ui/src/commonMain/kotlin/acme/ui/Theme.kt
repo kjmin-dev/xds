@@ -10,15 +10,18 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import acme.tokens.Colors
 import acme.tokens.Contrast
 import acme.tokens.DefaultTheme
+import acme.tokens.Density
 import acme.tokens.Focus
 import acme.tokens.Font
 import acme.tokens.Input
 import acme.tokens.LocalTheme
 import acme.tokens.Mode
+import acme.tokens.MotionPreference
 import acme.tokens.ShadowToken
 import acme.tokens.Theme
 import acme.tokens.TypographyTokens
 import acme.tokens.colors
+import acme.tokens.motion
 import acme.tokens.sizes
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.horizontalScroll
@@ -66,6 +69,12 @@ val LocalMode = staticCompositionLocalOf { Mode.Light }
 
 /** The contrast in effect. */
 val LocalContrast = staticCompositionLocalOf { Contrast.Standard }
+
+/** The layout density in effect. */
+val LocalDensity = staticCompositionLocalOf { Density.Comfortable }
+
+/** The motion preference in effect. */
+val LocalMotion = staticCompositionLocalOf { MotionPreference.Standard }
 
 /**
  * The input device the sizes in effect are for. Components that take a different form for each
@@ -138,12 +147,23 @@ fun AcmeTheme(
     fontFamily: FontFamily? = LocalFontFamily.current,
     // After the others, so that a call that gives them in order still means what it did.
     contrast: Contrast = if (LocalThemed.current) LocalContrast.current else systemContrast(),
+    density: Density = if (LocalThemed.current) LocalDensity.current else Density.Comfortable,
+    motion: MotionPreference? = null,
     content: @Composable () -> Unit,
 ) {
     // The theme with its type roles in the family: what the components read from LocalTheme.
     val drawn = remember(theme, fontFamily) { if (fontFamily == null) theme else theme.drawnIn(fontFamily) }
     val colors = drawn.colors(mode, contrast)
-    val sizes = drawn.sizes(input)
+    val sizes = drawn.sizes(input, density)
+    val resolvedMotion = motion
+        ?: if (LocalThemed.current) {
+            LocalMotion.current
+        } else if (systemReducedMotion()) {
+            MotionPreference.Reduced
+        } else {
+            MotionPreference.Standard
+        }
+    val reducedMotion = resolvedMotion == MotionPreference.Reduced
     val platform = LocalViewConfiguration.current
     // Compose widens the area that reacts to a touch up to this size, whatever is drawn. Taking
     // it from the token makes every pressable part honor `targetMin` without changing its layout.
@@ -165,11 +185,13 @@ fun AcmeTheme(
         LocalFontFamily provides fontFamily,
         LocalMode provides mode,
         LocalContrast provides contrast,
+        LocalDensity provides density,
+        LocalMotion provides resolvedMotion,
         LocalInput provides input,
         LocalColors provides colors,
         LocalSizes provides sizes,
         LocalTextStyle provides textStyle,
-        LocalReducedMotion provides systemReducedMotion(),
+        LocalReducedMotion provides reducedMotion,
         LocalViewConfiguration provides viewConfiguration,
         // An opaque highlight: the token set has no translucent colors to layer over text.
         LocalTextSelectionColors provides TextSelectionColors(
@@ -192,6 +214,8 @@ private fun Theme.drawnIn(family: FontFamily): Theme {
         dark = dark,
         pointer = pointer,
         touch = touch,
+        pointerCompact = pointerCompact,
+        touchCompact = touchCompact,
         space = space,
         radius = radius,
         border = border,
@@ -208,6 +232,7 @@ private fun Theme.drawnIn(family: FontFamily): Theme {
             footnote = type.footnote.inFamily(),
         ),
         motion = motion,
+        motionReduced = motionReduced,
         shadow = shadow,
         glass = glass,
         lightMore = lightMore,

@@ -25,7 +25,6 @@
     "@zag-js/file-upload": "catalog:",
     "@zag-js/number-input": "catalog:",
     "@zag-js/pin-input": "catalog:",
-    "@zag-js/rating-group": "catalog:",
     "@zag-js/scroll-snap": "catalog:",
     "@zag-js/splitter": "catalog:",
     "@zag-js/tree-view": "catalog:"

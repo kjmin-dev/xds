@@ -1,0 +1,68 @@
+{
+  "size": {
+    "$type": "dimension",
+    "$description": "Compact touch control heights for denser mobile/tablet layouts while preserving touch ergonomics.",
+    "control": {
+      "sm": {
+        "$value": {
+          "value": 32,
+          "unit": "px"
+        }
+      },
+      "md": {
+        "$value": {
+          "value": 40,
+          "unit": "px"
+        }
+      },
+      "lg": {
+        "$value": {
+          "value": 48,
+          "unit": "px"
+        }
+      }
+    },
+    "list-row": {
+      "$value": {
+        "value": 42,
+        "unit": "px"
+      }
+    },
+    "list-row-compact": {
+      "$value": {
+        "value": 36,
+        "unit": "px"
+      }
+    },
+    "bar": {
+      "$value": {
+        "value": 48,
+        "unit": "px"
+      }
+    },
+    "badge": {
+      "$value": {
+        "value": 22,
+        "unit": "px"
+      }
+    },
+    "chip": {
+      "$value": {
+        "value": 32,
+        "unit": "px"
+      }
+    },
+    "tab": {
+      "$value": {
+        "value": 42,
+        "unit": "px"
+      }
+    },
+    "calendar-day": {
+      "$value": {
+        "value": 40,
+        "unit": "px"
+      }
+    }
+  }
+}

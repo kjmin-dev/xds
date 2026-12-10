@@ -183,16 +183,20 @@ export {
   labelsForLocale,
   resolveLabelLocale,
 } from "./labels.ts";
+export { useMotion, useReducedMotion } from "./motion.ts";
 export {
   AcmeTheme,
   type Colors,
   type Contrast,
   type ControlSize,
+  type Density,
   type Fonts,
+  type MotionPreference,
   type Theme,
   themed,
   useColors,
   useContrast,
+  useDensity,
   useScheme,
   useTheme,
 } from "./theme.ts";

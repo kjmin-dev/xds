@@ -46,8 +46,14 @@
 
   /* Rows apart by a line between them, which the frame's outline closes at the ends. */
   .acme-table__row + .acme-table__row > *,
+  .acme-table__spacer + .acme-table__row > *,
   thead + tbody > .acme-table__row:first-child > * {
     border-top: var(--acme-border-width-thin) solid var(--acme-color-table-border);
+  }
+
+  .acme-table__spacer > td {
+    padding: 0;
+    border: 0;
   }
 
   .acme-table__cell--end {

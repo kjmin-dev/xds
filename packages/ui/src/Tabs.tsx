@@ -1,14 +1,16 @@
 import {
   classes,
   isControlled,
+  moveRovingFocus,
+  observeTabIndicator,
   rootAttributes,
+  TAB_SELECTOR,
+  type TabIndicatorObserver,
   type TabsBaseProps,
   tabStopIndex,
   tabsClass,
 } from "@acme/ui-core";
-import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
-import * as tabs from "@zag-js/tabs";
-import { useId } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useControllable } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
 import type { RootProps } from "./root.ts";
@@ -38,42 +40,77 @@ export function Tabs<Value extends string>(props: TabsProps<Value>) {
       if (next !== undefined) onChange?.(next);
     },
   );
-  const service = useMachine(tabs.machine, {
-    id: useId(),
-    // The machine never keeps its own: `undefined` would hand the choice to it.
-    value: value ?? null,
-    onValueChange: (details) => setValue(details.value as Value),
-  });
-  const api = tabs.connect(service, normalizeProps);
+  const [focused, setFocused] = useState<string | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const indicatorRef = useRef<HTMLDivElement>(null);
+  const observerRef = useRef<TabIndicatorObserver | null>(null);
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    const indicator = indicatorRef.current;
+    if (!list || !indicator) return;
+    const observer = observeTabIndicator(list, indicator);
+    observerRef.current = observer;
+    return () => {
+      observer.disconnect();
+      observerRef.current = null;
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    observerRef.current?.sync(false);
+  }, [value, items, fullWidth]);
+
   return (
     // The recipe's first class is the root part, `acme-tabs`.
     <div
-      {...mergeProps(api.getRootProps(), {
-        ...rootAttributes(props),
-        className: classes(tabsClass(fullWidth), className),
-        style,
-      })}
+      {...rootAttributes(props)}
+      className={classes(tabsClass(fullWidth), className)}
+      style={style}
     >
-      <div {...api.getListProps()} aria-label={label} className="acme-tabs__list">
+      <div
+        ref={listRef}
+        role="tablist"
+        aria-label={label}
+        aria-orientation="horizontal"
+        className="acme-tabs__list"
+        onBlur={(event) => {
+          if (!listRef.current?.contains(event.relatedTarget as Node | null)) setFocused(null);
+        }}
+      >
         {items.map((item) => {
-          const trigger = api.getTriggerProps({ value: item.value });
+          const selected = item.value === value;
           return (
             <button
               key={item.value}
-              {...trigger}
-              tabIndex={tabStopIndex(api.focusedValue, item.value, trigger.tabIndex)}
-              // Zag points the selected tab at its panel, which this row never renders: the app
-              // shows the view. A reference to an element that does not exist is invalid.
-              aria-controls={undefined}
               type="button"
+              role="tab"
+              aria-selected={selected}
+              data-value={item.value}
+              tabIndex={tabStopIndex(focused, item.value, selected ? 0 : -1)}
               className="acme-tabs__tab"
+              onFocus={() => setFocused(item.value)}
+              onClick={() => setValue(item.value)}
+              onKeyDown={(event) => {
+                const target = moveRovingFocus(
+                  listRef.current,
+                  TAB_SELECTOR,
+                  event.currentTarget,
+                  event,
+                  { orientation: "horizontal", loop: true },
+                );
+                if (!target) return;
+                event.preventDefault();
+                const next = target.dataset.value as Value | undefined;
+                if (next !== undefined) setValue(next);
+              }}
             >
               {item.icon && <Icon icon={item.icon} size="sm" />}
               {item.label}
             </button>
           );
         })}
-        <div {...api.getIndicatorProps()} className="acme-tabs__indicator" />
+        <div ref={indicatorRef} hidden aria-hidden="true" className="acme-tabs__indicator" />
       </div>
     </div>
   );

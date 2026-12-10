@@ -2,6 +2,8 @@ import {
   clampColumnWidth,
   classes,
   columnSort,
+  createRowScroller,
+  isVirtualTable,
   nextSort,
   paginatedTableRows,
   rootAttributes,
@@ -14,12 +16,13 @@ import {
   toggleAllTableRows,
   toggleTableRowSelection,
 } from "@acme/ui-core";
-import { type KeyboardEvent, type PointerEvent, useState } from "react";
+import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
 import { Checkbox } from "./Checkbox.tsx";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import { Pagination } from "./Pagination.tsx";
 import type { RootProps } from "./root.ts";
+import { useVirtualRows } from "./virtual-rows.ts";
 
 export type { SortDirection, TableColumn, TableRow, TableSort } from "@acme/ui-core";
 
@@ -35,6 +38,8 @@ export type TableProps = TableBaseProps &
     /** Called with the 1-based page number when paginated. */
     onPageChange?: (page: number) => void;
   };
+
+const TABLE_ROW_SELECTOR = `tr.${TABLE_PARTS.row}`;
 
 /**
  * Rows of data under a row of column headers, to read and compare across. Supports sortable
@@ -76,6 +81,17 @@ export function Table(props: TableProps) {
   const selectAll = tableSelectAllState(visibleRows, selectedRows);
   const selectedSet = new Set(selectedRows ?? []);
   const colSpan = columns.length + (selectable ? 1 : 0);
+  const virtual = isVirtualTable(visibleRows);
+  const [scroller] = useState(() => createRowScroller({ rowHeight: 40, followAncestor: true }));
+  const bodyRef = useRef<HTMLTableSectionElement>(null);
+  const drawn = useVirtualRows(
+    scroller,
+    virtual,
+    visibleRows,
+    true,
+    () => bodyRef.current,
+    TABLE_ROW_SELECTOR,
+  );
 
   const handlePageChange = (nextPage: number) => {
     if (page === undefined) setInternalPage(nextPage);
@@ -120,7 +136,11 @@ export function Table(props: TableProps) {
       )}
       style={style}
     >
-      <table className={TABLE_PARTS.table} aria-label={label}>
+      <table
+        className={TABLE_PARTS.table}
+        aria-label={label}
+        aria-rowcount={virtual ? visibleRows.length + 1 : undefined}
+      >
         <thead>
           <tr className={TABLE_PARTS.row}>
             {selectable && (
@@ -174,7 +194,7 @@ export function Table(props: TableProps) {
             })}
           </tr>
         </thead>
-        <tbody>
+        <tbody ref={bodyRef}>
           {visibleRows.length === 0 && empty !== undefined ? (
             <tr className={TABLE_PARTS.row}>
               <td className={TABLE_PARTS.empty} colSpan={colSpan}>
@@ -182,25 +202,33 @@ export function Table(props: TableProps) {
               </td>
             </tr>
           ) : (
-            visibleRows.map((row) => {
-              const isSelected = selectable && selectedSet.has(row.id);
-              return (
-                <tr
-                  key={row.id}
-                  aria-selected={selectable ? isSelected : undefined}
-                  className={classes(TABLE_PARTS.row, isSelected && TABLE_PARTS.rowSelected)}
-                >
-                  {selectable && (
-                    <td className={classes(TABLE_PARTS.cell, TABLE_PARTS.select)}>
-                      <Checkbox
-                        aria-label={`${selectRowLabel} ${row.cells[0] ?? row.id}`}
-                        checked={isSelected}
-                        onChange={() =>
-                          onSelectedRowsChange?.(toggleTableRowSelection(selectedRows, row.id))
-                        }
-                      />
-                    </td>
-                  )}
+            <>
+              {virtual && drawn.before > 0 ? (
+                <tr aria-hidden="true" className="acme-table__spacer">
+                  {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- aria-hidden virtual-row spacer cell */}
+                  <td colSpan={colSpan} style={{ height: `${drawn.before}px` }} />
+                </tr>
+              ) : null}
+              {drawn.items.map((row, rowIndex) => {
+                const isSelected = selectable && selectedSet.has(row.id);
+                return (
+                  <tr
+                    key={row.id}
+                    aria-rowindex={virtual ? drawn.start + rowIndex + 2 : undefined}
+                    aria-selected={selectable ? isSelected : undefined}
+                    className={classes(TABLE_PARTS.row, isSelected && TABLE_PARTS.rowSelected)}
+                  >
+                    {selectable && (
+                      <td className={classes(TABLE_PARTS.cell, TABLE_PARTS.select)}>
+                        <Checkbox
+                          aria-label={`${selectRowLabel} ${row.cells[0] ?? row.id}`}
+                          checked={isSelected}
+                          onChange={() =>
+                            onSelectedRowsChange?.(toggleTableRowSelection(selectedRows, row.id))
+                          }
+                        />
+                      </td>
+                    )}
                   {columns.map((column, index) => (
                     <td
                       key={column.key}
@@ -213,8 +241,15 @@ export function Table(props: TableProps) {
                     </td>
                   ))}
                 </tr>
-              );
-            })
+                );
+              })}
+              {virtual && drawn.after > 0 ? (
+                <tr aria-hidden="true" className="acme-table__spacer">
+                  {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- aria-hidden virtual-row spacer cell */}
+                  <td colSpan={colSpan} style={{ height: `${drawn.after}px` }} />
+                </tr>
+              ) : null}
+            </>
           )}
         </tbody>
       </table>

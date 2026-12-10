@@ -175,18 +175,41 @@ struct EjectRequest {
     /// Every component.
     #[serde(default)]
     all: bool,
-    /// The app: the directory of its package.json, with @xds/react, @xds/solid, @xds/vue,
-    /// @xds/svelte or @xds/react-native installed.
+    /// The app directory (containing package.json, Package.swift, pubspec.yaml, build.gradle.kts
+    /// or Cargo.toml).
     project: Option<PathBuf>,
-    /// The library to copy from (react, solid, vue, svelte or react-native), when the app has more
-    /// than one.
+    /// The library to copy from (react, solid, vue, svelte, react-native, swift, flutter, compose
+    /// or gpui), when auto-detection is ambiguous or omitted.
     library: Option<String>,
-    /// Where the copies go, relative to the app. Defaults to src/components/xds.
+    /// Where the copies go, relative to the app. Defaults to the channel's standard directory.
     dir: Option<PathBuf>,
     /// What the copies' class names start with (web libraries only). Defaults to the app's package
     /// name.
     prefix: Option<String>,
+    /// Target Kotlin package for ejected Compose files.
+    package: Option<String>,
     /// Copy again over a component already ejected.
+    #[serde(default)]
+    force: bool,
+    /// Write the files. Without it this is a dry run.
+    #[serde(default)]
+    write: bool,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct EjectDiffRequest {
+    /// The app directory containing `xds-eject.json`.
+    project: Option<PathBuf>,
+    /// List only file names and change kinds without unified diffs.
+    #[serde(default)]
+    name_only: bool,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct EjectUpgradeRequest {
+    /// The app directory containing `xds-eject.json`.
+    project: Option<PathBuf>,
+    /// Overwrite conflicted local edits instead of writing `.xds-new` beside them.
     #[serde(default)]
     force: bool,
     /// Write the files. Without it this is a dry run.
@@ -575,19 +598,21 @@ impl Server {
     }
 
     #[tool(
-        description = "Copy components from the app's library (@xds/react, @xds/solid, @xds/vue, \
-                       @xds/svelte or @xds/react-native) into the app as its own sources. Dry run \
-                       unless `write` is true."
+        description = "Copy components from an xds library (react, solid, vue, svelte, \
+                       react-native, swift, flutter, compose or gpui) into the app as its own \
+                       sources. Dry run unless `write` is true."
     )]
     fn eject(&self, Parameters(request): Parameters<EjectRequest>) -> CallToolResult {
         reply(eject::run(
             &eject::Args {
+                command: None,
                 components: request.components,
                 all: request.all,
                 list: false,
                 project: request.project,
                 dir: request.dir,
                 prefix: request.prefix,
+                package: request.package,
                 force: request.force,
                 dry_run: !request.write,
                 library: request.library,
@@ -603,6 +628,39 @@ impl Server {
                 list: true,
                 project: request.project,
                 ..eject::Args::default()
+            },
+            out(),
+        ))
+    }
+
+    #[tool(
+        description = "Show what `xds eject upgrade` would change in an app's ejected copies, \
+                       file by file."
+    )]
+    fn eject_diff(&self, Parameters(request): Parameters<EjectDiffRequest>) -> CallToolResult {
+        reply(eject::diff(
+            &eject::DiffArgs {
+                project: request.project,
+                name_only: request.name_only,
+            },
+            out(),
+        ))
+    }
+
+    #[tool(
+        description = "Bring ejected copies up to the installed library (or CLI) version: \
+                       unchanged files update automatically and modified files get `.xds-new` \
+                       beside them. Dry run unless `write` is true."
+    )]
+    fn eject_upgrade(
+        &self,
+        Parameters(request): Parameters<EjectUpgradeRequest>,
+    ) -> CallToolResult {
+        reply(eject::upgrade(
+            &eject::UpgradeArgs {
+                project: request.project,
+                dry_run: !request.write,
+                force: request.force,
             },
             out(),
         ))

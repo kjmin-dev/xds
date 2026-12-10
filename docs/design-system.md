@@ -91,7 +91,9 @@ Automated checks verify accessibility trees, focus management, keyboard flows, a
 | `color.light.json`, `color.dark.json` | Semantic colors and component colors. Every token name must exist in both modes |
 | `color.light.contrast.json`, `color.dark.contrast.json` | The colors that more contrast changes, laid over the mode's file. See [More contrast](#more-contrast) |
 | `base.json` | Space, radius, border, focus, type, motion, and shadow tokens, plus the scrim color |
-| `size.pointer.json`, `size.touch.json` | Control sizes per input device |
+| `size.pointer.json`, `size.touch.json` | Control sizes per input device (comfortable density) |
+| `size.pointer.compact.json`, `size.touch.compact.json` | Compact-density overrides laid over `size.pointer.json` and `size.touch.json`. See [Density](#density) |
+| `motion.reduced.json` | Reduced-motion overrides (`duration.{fast,normal,slow,pulse}` set to `0ms`, `press-scale` set to `1`). See [Reduced motion](#reduced-motion) |
 
 Token files use the DTCG 2025.10 format, with separate files for each color mode and input device. Although DTCG specifies a Resolver module for describing multi-file sets like these, tool support is still limited, so it is not used here. Every color must be in sRGB: neither GPUI nor React Native supports wider color gamuts, so wide-gamut tokens would render inconsistently across platforms.
 
@@ -174,6 +176,32 @@ The token build checks every pairing in `contrast.ts` at both contrasts, and a p
 - Themes exported with `xds export-theme` carry the more-contrast colors beside the standard ones: `colors.more` for React Native, `lightMore` and `darkMore` for Compose and Flutter, `<NAME>_MORE_CONTRAST` for GPUI, which the app registers with `set_more_contrast`, and the `prefers-contrast` and `data-contrast` rules in CSS. A theme exported before them has none, and keeps its colors at more contrast.
 
 Windows' contrast themes go further: in forced-colors mode the browser replaces every color with a few of the system's. Shadows disappear, and fills take the page's color. The web components keep their meaning there: a checked box, a switch that is on, a selected segment, the selected days of a date picker and the row under the keyboard take the system's highlight, tracks and thumbs take the text's color, and a tooltip and a toast are outlined, since their shadow was their edge. The rules are `forced-colors` variants and media queries in `packages/ui-core`.
+
+### Density
+
+Every client supports two global control densities: `comfortable` (the default) and `compact`. `size.pointer.compact.json` and `size.touch.compact.json` override the height tokens for controls, list rows, bars, badges, chips, tabs, and calendar days while keeping pointer `size.control.sm` at or above the 24px WCAG target minimum (`size.target-min`) and leaving non-overridden tokens intact.
+
+| Client | How to set density | How to read it |
+| --- | --- | --- |
+| Web | `data-density="compact"` or `"comfortable"` on `<html>` or any subtree (mirrored automatically onto portaled overlays via `syncThemeScope`); `?density=compact` in design previews | CSS variables `--acme-size-*` switch automatically |
+| React Native | `<AcmeTheme density="compact">` (or `"comfortable"`) | `useDensity()`, `useTheme().size` |
+| GPUI | `acme_ui::set_density(Density::Compact, cx)` | `acme_ui::density(cx)`, `acme_ui::sizes(cx)` |
+| Compose | `AcmeTheme(density = Density.Compact)` | `LocalDensity.current`, `LocalSizes.current` |
+| Flutter | `AcmeTheme(density: Density.compact)` | `AcmeTheme.of(context).density`, `.sizes` |
+| SwiftUI | `AcmeTheme(density: .compact)` / `.acmeTheme(density: .compact)` | `theme.density`, `theme.sizes` |
+
+### Reduced motion
+
+`motion.reduced.json` defines the reduced-motion token layer: transition durations (`fast`, `normal`, `slow`, `pulse`) become `0ms` and `press-scale` becomes `1`, while semantic timers (`tooltip-delay`, `toast`) keep their standard durations. Every client follows the OS Reduce Motion setting by default and also accepts an explicit `standard` or `reduced` override:
+
+| Client | The system's setting | The app's own choice |
+| --- | --- | --- |
+| Web | `@media (prefers-reduced-motion: reduce)` | `data-motion="reduced"` or `"standard"` on `<html>` or any subtree (`prefersReducedMotion(origin)` honors the nearest attribute); `?motion=reduced` in design previews |
+| React Native | `AccessibilityInfo.isReduceMotionEnabled()` | `<AcmeTheme motion="reduced">` (or `"standard"`); `useReducedMotion()`, `useMotion()` |
+| GPUI | macOS `NSWorkspace.accessibilityDisplayShouldReduceMotion` | `acme_ui::set_motion(Some(MotionPreference::Reduced), cx)`; `acme_ui::reduced_motion(cx)`, `acme_ui::motion_tokens(cx)` |
+| Compose | Platform setting (`systemReducedMotion`) | `AcmeTheme(motion = MotionPreference.Reduced)`; `LocalReducedMotion.current`, `LocalMotion.current` |
+| Flutter | `MediaQuery.disableAnimationsOf` | `AcmeTheme(motion: MotionPreference.reduced)`; `AcmeTheme.of(context).reducedMotion`, `.motion` |
+| SwiftUI | `@Environment(\.accessibilityReduceMotion)` | `AcmeTheme(motion: .reduced)` / `.acmeTheme(motion: .reduced)`; `theme.reducedMotion`, `theme.motion` |
 
 ### Typography
 

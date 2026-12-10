@@ -82,7 +82,6 @@ catalog:
   "@zag-js/splitter": 2.0.0-next.4
   "@zag-js/carousel": 2.0.0-next.4
   "@zag-js/scroll-snap": 2.0.0-next.4
-  "@zag-js/rating-group": 2.0.0-next.4
   "@zag-js/color-picker": 2.0.0-next.4
   "@zag-js/hover-card": 2.0.0-next.4
   "@zag-js/menu": 2.0.0-next.4
@@ -92,7 +91,6 @@ catalog:
   "@zag-js/remove-scroll": 2.0.0-next.4
   "@zag-js/select": 2.0.0-next.4
   "@zag-js/slider": 2.0.0-next.4
-  "@zag-js/tabs": 2.0.0-next.4
   "@zag-js/tooltip": 2.0.0-next.4
   # The dates of the date picker's machine, which takes it as a peer. Exact, so that every web
   # library and @acme/ui-core hand the machine the same date classes.
@@ -164,7 +162,6 @@ minimumReleaseAgeExclude:
   - "@zag-js/splitter@2.0.0-next.4"
   - "@zag-js/carousel@2.0.0-next.4"
   - "@zag-js/scroll-snap@2.0.0-next.4"
-  - "@zag-js/rating-group@2.0.0-next.4"
   - "@zag-js/color-picker@2.0.0-next.4"
   - "@zag-js/hover-card@2.0.0-next.4"
   - "@zag-js/menu@2.0.0-next.4"
@@ -184,7 +181,6 @@ minimumReleaseAgeExclude:
   # @if web-svelte
   - "@zag-js/svelte@2.0.0-next.4"
   # @endif
-  - "@zag-js/tabs@2.0.0-next.4"
   - "@zag-js/tooltip@2.0.0-next.4"
   - "@zag-js/types@2.0.0-next.4"
   - "@zag-js/utils@2.0.0-next.4"

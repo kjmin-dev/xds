@@ -226,6 +226,7 @@ struct State {
     expanded: Vec<SharedString>,
     selected: Vec<SharedString>,
     focused: Option<SharedString>,
+    anchor: Option<SharedString>,
     typeahead: Typeahead,
     scroll: ScrollHandle,
     handles: Handles,
@@ -280,6 +281,49 @@ fn toggled(values: &[SharedString], id: &SharedString) -> Vec<SharedString> {
     next
 }
 
+/// Whether two selections hold the same row IDs, in any order.
+fn same_selection(a: &[SharedString], b: &[SharedString]) -> bool {
+    a.len() == b.len() && a.iter().all(|id| b.contains(id))
+}
+
+/// Where a range starts: the last explicitly chosen row while still visible, or `fallback` when
+/// there is none or its branch was collapsed.
+fn resolve_anchor(
+    rows: &[Row],
+    anchor: Option<&SharedString>,
+    fallback: &SharedString,
+) -> SharedString {
+    if let Some(id) = anchor
+        && rows.iter().any(|row| &row.id == id)
+    {
+        id.clone()
+    } else {
+        fallback.clone()
+    }
+}
+
+/// All non-disabled visible rows between `from` and `to` inclusive, in visible tree order.
+fn range_selection(rows: &[Row], from: &SharedString, to: &SharedString) -> Vec<SharedString> {
+    let Some(end) = rows.iter().position(|row| &row.id == to) else {
+        return Vec::new();
+    };
+    let start = rows.iter().position(|row| &row.id == from);
+    let (first, last) = start.map_or((end, end), |s| (s.min(end), s.max(end)));
+    rows[first..=last]
+        .iter()
+        .filter(|row| !row.disabled)
+        .map(|row| row.id.clone())
+        .collect()
+}
+
+/// All non-disabled visible rows, in visible tree order.
+fn all_selectable(rows: &[Row]) -> Vec<SharedString> {
+    rows.iter()
+        .filter(|row| !row.disabled)
+        .map(|row| row.id.clone())
+        .collect()
+}
+
 struct Actions {
     controlled_expanded: bool,
     controlled_selected: bool,
@@ -312,6 +356,24 @@ impl Actions {
         cx: &mut Context<State>,
     ) {
         self.expand(toggled(&state.expanded, id), state, window, cx);
+    }
+    fn set_selected(
+        &self,
+        next: Vec<SharedString>,
+        state: &mut State,
+        window: &mut Window,
+        cx: &mut Context<State>,
+    ) {
+        if same_selection(&state.selected, &next) {
+            return;
+        }
+        if let Some(f) = &self.select {
+            f(&next, window, cx);
+        }
+        if !self.controlled_selected {
+            state.selected = next;
+        }
+        cx.notify();
     }
     fn activate(
         &self,
@@ -471,6 +533,7 @@ impl RenderOnce for TreeView {
                 if !row.disabled {
                     let actions = actions.clone();
                     let row = row.clone();
+                    let rows = rows.clone();
                     let target = focus.clone();
                     item = item
                         .track_focus(&focus.tab_index(0).tab_stop(tab_stop == Some(i)))
@@ -478,10 +541,27 @@ impl RenderOnce for TreeView {
                         .on_click(window.listener_for(
                             &state,
                             move |state, event: &gpui_kit::ClickEvent, window, cx| {
+                                let mods = event.modifiers();
+                                let shift = mods.shift && !mods.control && !mods.platform;
+                                let add = mods.control || mods.platform;
+                                let prev_focused =
+                                    state.focused.clone().unwrap_or_else(|| row.id.clone());
                                 state.focused = Some(row.id.clone());
                                 target.focus(window, cx);
-                                let add = event.modifiers().control || event.modifiers().platform;
-                                actions.activate(&row, add, state, window, cx);
+                                if shift && actions.multiple {
+                                    let anchor =
+                                        resolve_anchor(&rows, state.anchor.as_ref(), &prev_focused);
+                                    state.anchor = Some(anchor.clone());
+                                    actions.set_selected(
+                                        range_selection(&rows, &anchor, &row.id),
+                                        state,
+                                        window,
+                                        cx,
+                                    );
+                                } else {
+                                    state.anchor = Some(row.id.clone());
+                                    actions.activate(&row, add, state, window, cx);
+                                }
                             },
                         ));
                 }
@@ -548,10 +628,24 @@ impl RenderOnce for TreeView {
                     let row = &rows[i];
                     let k = &event.keystroke;
                     let expanded = state.expanded.contains(&row.id);
+                    if (k.modifiers.control || k.modifiers.platform)
+                        && !k.modifiers.alt
+                        && k.key.eq_ignore_ascii_case("a")
+                    {
+                        if actions.multiple {
+                            actions.set_selected(all_selectable(&rows), state, window, cx);
+                            cx.stop_propagation();
+                        }
+                        return;
+                    }
                     if k.modifiers.alt || k.modifiers.control || k.modifiers.platform {
                         return;
                     }
-                    let next = match along_line_key(&k.key, dir) {
+                    let key = along_line_key(&k.key, dir);
+                    let range_key = k.modifiers.shift
+                        && actions.multiple
+                        && matches!(key, "down" | "up" | "home" | "end");
+                    let next = match key {
                         "down" => ((i + 1)..rows.len()).find(|&j| !rows[j].disabled),
                         "up" => (0..i).rev().find(|&j| !rows[j].disabled),
                         "home" => rows.iter().position(|r| !r.disabled),
@@ -575,10 +669,12 @@ impl RenderOnce for TreeView {
                             .find(|(_, r)| r.parent == Some(i) && !r.disabled)
                             .map(|(i, _)| i),
                         "enter" => {
+                            state.anchor = Some(row.id.clone());
                             actions.activate(row, false, state, window, cx);
                             None
                         }
                         "space" if !state.typeahead.typing(Instant::now()) => {
+                            state.anchor = Some(row.id.clone());
                             actions.activate(row, false, state, window, cx);
                             None
                         }
@@ -617,6 +713,17 @@ impl RenderOnce for TreeView {
                             }
                         }
                     };
+                    if range_key {
+                        let anchor = resolve_anchor(&rows, state.anchor.as_ref(), &row.id);
+                        state.anchor = Some(anchor.clone());
+                        let target_id = next.map_or(&row.id, |j| &rows[j].id);
+                        actions.set_selected(
+                            range_selection(&rows, &anchor, target_id),
+                            state,
+                            window,
+                            cx,
+                        );
+                    }
                     if let Some(j) = next {
                         state.focused = Some(rows[j].id.clone());
                         if long {
@@ -649,7 +756,10 @@ mod tests {
 
     use gpui_kit::SharedString;
 
-    use super::{TYPEAHEAD_TIMEOUT, Typeahead, activated, typeahead_match};
+    use super::{
+        Row, TYPEAHEAD_TIMEOUT, Typeahead, activated, all_selectable, range_selection,
+        resolve_anchor, same_selection, typeahead_match,
+    };
 
     const FILES: [(&str, bool); 4] = [
         ("Readme", false),
@@ -730,5 +840,68 @@ mod tests {
             activated(&chosen, &branch, true, false, true),
             (ids(&["b"]), true)
         );
+    }
+
+    #[test]
+    fn range_and_select_all_skip_disabled_rows_and_preserve_order() {
+        let mk = |id: &'static str, disabled: bool| Row {
+            id: SharedString::from(id),
+            label: SharedString::from(id),
+            icon: None,
+            disabled,
+            branch: false,
+            depth: 1,
+            parent: None,
+            pos: 1,
+            count: 5,
+        };
+        let rows = vec![
+            mk("src", false),
+            mk("app", false),
+            mk("lock", true),
+            mk("readme", false),
+            mk("docs", false),
+        ];
+        let ids = |values: &[&'static str]| -> Vec<SharedString> {
+            values.iter().copied().map(SharedString::from).collect()
+        };
+        assert_eq!(
+            range_selection(
+                &rows,
+                &SharedString::from("src"),
+                &SharedString::from("docs")
+            ),
+            ids(&["src", "app", "readme", "docs"])
+        );
+        assert_eq!(
+            range_selection(
+                &rows,
+                &SharedString::from("docs"),
+                &SharedString::from("app")
+            ),
+            ids(&["app", "readme", "docs"])
+        );
+        assert_eq!(
+            all_selectable(&rows),
+            ids(&["src", "app", "readme", "docs"])
+        );
+        assert_eq!(
+            resolve_anchor(
+                &rows,
+                Some(&SharedString::from("hidden")),
+                &SharedString::from("src")
+            ),
+            SharedString::from("src")
+        );
+        assert_eq!(
+            resolve_anchor(
+                &rows,
+                Some(&SharedString::from("app")),
+                &SharedString::from("src")
+            ),
+            SharedString::from("app")
+        );
+        assert!(same_selection(&ids(&["a", "b"]), &ids(&["b", "a"])));
+        assert!(!same_selection(&ids(&["a"]), &ids(&["a", "b"])));
     }
 }

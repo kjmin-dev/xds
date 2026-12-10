@@ -13,22 +13,29 @@
   import { chevronDown, chevronRight } from "@acme/tokens/icons";
   import {
     classes,
-    rootAttributes,
+    createItemPropsCache,
+    createRowScroller,
     enterTreeBranch,
+    isVirtual,
+    rootAttributes,
     treeCollection,
     treeOptions,
     treeSelection,
-    createItemPropsCache,
     type TreeNode,
+    VIRTUAL_ROW_PROPS_KEPT,
   } from "@acme/ui-core";
   import { normalizeProps, useMachine, type PropTypes } from "@zag-js/svelte";
   import * as tree from "@zag-js/tree-view";
   import Icon from "./Icon.svelte";
   import { useLabels } from "./labels.svelte.ts";
+  import { createVirtualRows } from "./virtual-rows.svelte.ts";
+
   let props: TreeViewProps = $props();
   const labels = useLabels();
   const id = $props.id();
   const collection = $derived(treeCollection(props.nodes));
+  const scroller = createRowScroller({ rowHeight: 36 });
+  let rootEl = $state<HTMLDivElement>();
   const service = useMachine(tree.machine, () => ({
     id,
     ...treeOptions(props),
@@ -37,29 +44,71 @@
       props.onExpandedChange?.(d.expandedValue),
     onSelectionChange: (d: tree.SelectionChangeDetails<TreeNode>) =>
       props.onSelectedChange?.(d.selectedValue),
+    onFocusChange: (d: tree.FocusChangeDetails<TreeNode>) => {
+      const focused = d.focusedValue;
+      if (!focused || !virtual) return;
+      const index = visibleNodes.findIndex((row) => row.node.id === focused);
+      if (index < 0) return;
+      scroller.reveal({ index });
+      queueMicrotask(() => {
+        if (!rootEl) return;
+        const active = document.activeElement;
+        if (active && active !== document.body && !rootEl.contains(active)) return;
+        const target = rootEl.querySelector<HTMLElement>(
+          `[data-tree-view-node][data-value="${CSS.escape(focused)}"]`,
+        );
+        if (target && document.activeElement !== target) target.focus({ preventScroll: true });
+      });
+    },
   }));
   const api = $derived(tree.connect<PropTypes, TreeNode>(service, normalizeProps));
-  const keep = createItemPropsCache();
+  const visibleNodes = $derived(api.getVisibleNodes());
+  const virtual = $derived(isVirtual(visibleNodes));
+  const drawn = createVirtualRows(
+    scroller,
+    () => virtual,
+    () => visibleNodes,
+    () => true,
+    () => rootEl,
+    ".acme-tree-view__item",
+  );
+  const keep = createItemPropsCache(VIRTUAL_ROW_PROPS_KEPT);
   const ranges = treeSelection();
   const follow = (root: HTMLElement) =>
     ranges.follow(root, {
       multiple: () => props.multiple === true,
       selected: () => api.selectedValue,
       select: (ids) => api.setSelectedValue(ids),
+      visibleRows: () =>
+        visibleNodes.map((row) => ({
+          id: row.node.id,
+          disabled: Boolean(row.node.disabled),
+        })),
+      reveal: (nodeId) => {
+        const index = visibleNodes.findIndex((row) => row.node.id === nodeId);
+        if (index >= 0) scroller.reveal({ index });
+      },
     });
+
+  const mergedStyle = $derived.by(() => {
+    if (!drawn.style) return props.style;
+    const vars = `--acme-rows-before:${drawn.style["--acme-rows-before"]};--acme-rows-after:${drawn.style["--acme-rows-after"]}`;
+    return props.style ? `${props.style};${vars}` : vars;
+  });
 </script>
 
 <div
+  bind:this={rootEl}
   {...api.getTreeProps()}
   {...rootAttributes(props)}
   role="tree"
   aria-label={props.label}
   aria-labelledby={undefined}
   class={classes("acme-tree-view", props.class)}
-  style={props.style}
+  style={mergedStyle}
   {@attach follow}
 >
-  {#each api.getVisibleNodes() as row (row.node.id)}
+  {#each drawn.items as row (row.node.id)}
     {@const expanded = api.getNodeState(row).expanded}
     <div
       {...keep("node:" + row.node.id, api.getNodeProps(row))}

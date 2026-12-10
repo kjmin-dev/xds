@@ -1,7 +1,9 @@
 import { chevronDown, chevronRight } from "@acme/tokens/icons";
 import {
   classes,
+  createRowScroller,
   enterTreeBranch,
+  isVirtual,
   treeCollection,
   treeOptions,
   treeSelection,
@@ -15,6 +17,7 @@ import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
 import { createItemProps } from "./rows.ts";
+import { createVirtualRows } from "./virtual-rows.ts";
 
 export type { TreeNode } from "@acme/ui-core";
 export type TreeViewProps = TreeViewBaseProps &
@@ -27,6 +30,9 @@ export function TreeView(props: TreeViewProps) {
   const labels = useLabels();
   const id = createUniqueId();
   const collection = createMemo(() => treeCollection(props.nodes));
+  const scroller = createRowScroller({ rowHeight: 36 });
+  const ranges = treeSelection();
+  const [root, setRoot] = createSignal<HTMLDivElement>();
   const service = useMachine(tree.machine, () => ({
     id,
     ...treeOptions(props),
@@ -35,6 +41,23 @@ export function TreeView(props: TreeViewProps) {
       props.onExpandedChange?.(details.expandedValue),
     onSelectionChange: (details: tree.SelectionChangeDetails<TreeNode>) =>
       props.onSelectedChange?.(details.selectedValue),
+    onFocusChange: (details: tree.FocusChangeDetails<TreeNode>) => {
+      const focused = details.focusedValue;
+      if (!focused || !virtual()) return;
+      const index = rows().findIndex((node) => node.id === focused);
+      if (index < 0) return;
+      scroller.reveal({ index });
+      queueMicrotask(() => {
+        const element = root();
+        if (!element) return;
+        const active = document.activeElement;
+        if (active && active !== document.body && !element.contains(active)) return;
+        const target = element.querySelector<HTMLElement>(
+          `[data-tree-view-node][data-value="${CSS.escape(focused)}"]`,
+        );
+        if (target && document.activeElement !== target) target.focus({ preventScroll: true });
+      });
+    },
   }));
   const api = createMemo(() => tree.connect<PropTypes, TreeNode>(service, normalizeProps));
   const rows = createMemo(() =>
@@ -42,17 +65,41 @@ export function TreeView(props: TreeViewProps) {
       .getVisibleNodes()
       .map((row) => row.node),
   );
-  const ranges = treeSelection();
-  const [root, setRoot] = createSignal<HTMLDivElement>();
+  const virtual = createMemo(() => isVirtual(rows()));
+  const drawn = createVirtualRows(
+    scroller,
+    virtual,
+    rows,
+    () => true,
+    () => root(),
+    ".acme-tree-view__item",
+  );
+
   createEffect(root, (element) =>
     element
       ? ranges.follow(element, {
           multiple: () => props.multiple === true,
           selected: () => api().selectedValue,
           select: (ids) => api().setSelectedValue(ids),
+          visibleRows: () =>
+            rows().map((node) => ({ id: node.id, disabled: Boolean(node.disabled) })),
+          reveal: (nodeId) => {
+            const index = rows().findIndex((node) => node.id === nodeId);
+            if (index >= 0) scroller.reveal({ index });
+          },
         })
       : undefined,
   );
+
+  const mergedStyle = () => {
+    const vStyle = drawn.style();
+    if (!vStyle) return props.style;
+    if (typeof props.style === "string") {
+      return `${props.style};--acme-rows-before:${vStyle["--acme-rows-before"]};--acme-rows-after:${vStyle["--acme-rows-after"]}`;
+    }
+    return { ...props.style, ...vStyle };
+  };
+
   return (
     <div
       {...api().getTreeProps()}
@@ -62,9 +109,9 @@ export function TreeView(props: TreeViewProps) {
       aria-label={props.label}
       aria-labelledby={undefined}
       class={classes("acme-tree-view", props.class)}
-      style={props.style}
+      style={mergedStyle()}
     >
-      <For each={rows()}>
+      <For each={drawn.items()}>
         {(node) => {
           const row = () => ({ node, indexPath: collection().getIndexPath(node.id) ?? [] });
           const item = createItemProps(() => api().getNodeProps(row()));

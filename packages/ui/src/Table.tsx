@@ -229,18 +229,18 @@ export function Table(props: TableProps) {
                         />
                       </td>
                     )}
-                  {columns.map((column, index) => (
-                    <td
-                      key={column.key}
-                      className={classes(
-                        TABLE_PARTS.cell,
-                        column.align === "end" && TABLE_PARTS.end,
-                      )}
-                    >
-                      {row.cells[index]}
-                    </td>
-                  ))}
-                </tr>
+                    {columns.map((column, index) => (
+                      <td
+                        key={column.key}
+                        className={classes(
+                          TABLE_PARTS.cell,
+                          column.align === "end" && TABLE_PARTS.end,
+                        )}
+                      >
+                        {row.cells[index]}
+                      </td>
+                    ))}
+                  </tr>
                 );
               })}
               {virtual && drawn.after > 0 ? (

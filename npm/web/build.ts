@@ -684,6 +684,7 @@ function exportsOf(key: PackageKey): Record<string, unknown> {
     case "a2ui":
       return {
         ".": typed("./dist/index.d.ts", "./dist/index.js"),
+        "./mcp-app": typed("./dist/mcp-app.d.ts", "./dist/mcp-app.js"),
         "./preview": typed("./dist/preview.d.ts", "./dist/preview.js"),
         "./styles.css": "./styles.css",
       };

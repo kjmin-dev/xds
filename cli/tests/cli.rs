@@ -643,6 +643,7 @@ fn mcp_serves_the_tools_over_stdio() {
         names,
         [
             "a2ui_catalog",
+            "a2ui_mcp_app",
             "add",
             "check_theme",
             "check_variants",

@@ -12,7 +12,7 @@ use crate::check_theme::{Checker, default_name, report, theme_identifier};
 use crate::error::{Context as _, Error, Result};
 use crate::inspect::Location;
 use crate::output::Out;
-use crate::{a2ui, json, render, say};
+use crate::{a2ui, json, prompt, render, say};
 
 /// The project-local variant manifest path inside a scaffolded repository.
 pub const VARIANTS_PATH: &str = "design/variants.json";
@@ -587,6 +587,658 @@ pub(crate) fn validate_for_create(
         })));
     }
     Ok(json::stringify(&content))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, clap::ValueEnum)]
+pub enum StarterComponent {
+    Button,
+    Badge,
+    Banner,
+    Text,
+    Card,
+    Chip,
+    Tooltip,
+}
+
+impl StarterComponent {
+    const ALL: [Self; 7] = [
+        Self::Button,
+        Self::Badge,
+        Self::Banner,
+        Self::Text,
+        Self::Card,
+        Self::Chip,
+        Self::Tooltip,
+    ];
+
+    const fn label(self) -> &'static str {
+        match self {
+            Self::Button => "Button",
+            Self::Badge => "Badge",
+            Self::Banner => "Banner",
+            Self::Text => "Text",
+            Self::Card => "Card",
+            Self::Chip => "Chip",
+            Self::Tooltip => "Tooltip",
+        }
+    }
+
+    const fn description(self) -> &'static str {
+        match self {
+            Self::Button => "promotion + ghost-danger button variants",
+            Self::Badge => "beta feature badge tone",
+            Self::Banner => "announcement banner tone",
+            Self::Text => "eyebrow section kicker typography variant",
+            Self::Card => "featured accent-bordered highlight card",
+            Self::Chip => "filter-accent selected filter chip",
+            Self::Tooltip => "surface-colored tooltip with border",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, clap::ValueEnum)]
+pub enum StarterPreset {
+    #[default]
+    Amber,
+    Emerald,
+    Crimson,
+    Cobalt,
+}
+
+impl StarterPreset {
+    const ALL: [Self; 4] = [Self::Amber, Self::Emerald, Self::Crimson, Self::Cobalt];
+
+    const fn slug(self) -> &'static str {
+        match self {
+            Self::Amber => "amber",
+            Self::Emerald => "emerald",
+            Self::Crimson => "crimson",
+            Self::Cobalt => "cobalt",
+        }
+    }
+
+    const fn description(self) -> &'static str {
+        match self {
+            Self::Amber => "Warm amber promotional palette (high contrast in light & dark)",
+            Self::Emerald => "Deep emerald promotional palette",
+            Self::Crimson => "Vivid crimson / rose promotional palette",
+            Self::Cobalt => "Crisp cobalt blue promotional palette",
+        }
+    }
+}
+
+#[derive(Debug, Default, clap::Args)]
+pub struct InitArgs {
+    /// Where to write the manifest [default: design/variants.json in a scaffolded project, or
+    /// xds.variants.json]
+    #[arg(long, short, value_name = "FILE")]
+    pub(crate) out: Option<PathBuf>,
+    /// Extension identifier recorded in the manifest [default: derived from the project directory]
+    #[arg(long, value_name = "ID")]
+    pub(crate) extension_id: Option<String>,
+    /// Component families to scaffold (comma-separated or repeated)
+    #[arg(long, value_enum, value_delimiter = ',')]
+    pub(crate) components: Vec<StarterComponent>,
+    /// Starter color palette preset
+    #[arg(long, value_enum)]
+    pub(crate) preset: Option<StarterPreset>,
+    /// Skip interactive prompts and use defaults for any omitted options
+    #[arg(long, short)]
+    pub(crate) yes: bool,
+    /// Overwrite an existing manifest file
+    #[arg(long)]
+    pub(crate) force: bool,
+    /// Render and validate the manifest without writing it to disk
+    #[arg(long)]
+    pub(crate) dry_run: bool,
+    /// Skip running the WCAG contrast validator on the generated manifest
+    #[arg(long)]
+    pub(crate) no_check: bool,
+    /// Target project directory [default: the current directory]
+    #[arg(long, value_name = "DIR")]
+    pub(crate) project: Option<PathBuf>,
+}
+
+fn srgb_token(hex: &str, description: Option<&str>) -> Value {
+    let trimmed = hex.trim_start_matches('#');
+    let r = u8::from_str_radix(&trimmed[0..2], 16).unwrap_or(0);
+    let g = u8::from_str_radix(&trimmed[2..4], 16).unwrap_or(0);
+    let b = u8::from_str_radix(&trimmed[4..6], 16).unwrap_or(0);
+    let round3 = |channel: u8| (f64::from(channel) / 255.0 * 1000.0).round() / 1000.0;
+    let mut map = serde_json::Map::new();
+    map.insert("$type".to_owned(), json!("color"));
+    map.insert(
+        "$value".to_owned(),
+        json!({
+            "colorSpace": "srgb",
+            "components": [round3(r), round3(g), round3(b)],
+            "alpha": 1,
+            "hex": hex,
+        }),
+    );
+    if let Some(desc) = description {
+        map.insert("$description".to_owned(), json!(desc));
+    }
+    Value::Object(map)
+}
+
+const fn preset_promo_colors(
+    preset: StarterPreset,
+) -> ([&'static str; 3], [&'static str; 3], [&'static str; 3]) {
+    match preset {
+        StarterPreset::Amber => (
+            ["#b45309", "#92400e", "#78350f"],
+            ["#fbbf24", "#f59e0b", "#d97706"],
+            ["#fde047", "#facc15", "#eab308"],
+        ),
+        StarterPreset::Emerald => (
+            ["#047857", "#065f46", "#064e3b"],
+            ["#34d399", "#10b981", "#059669"],
+            ["#6ee7b7", "#34d399", "#10b981"],
+        ),
+        StarterPreset::Crimson => (
+            ["#be123c", "#9f1239", "#881337"],
+            ["#fda4af", "#fb7185", "#f43f5e"],
+            ["#fecdd3", "#fda4af", "#fb7185"],
+        ),
+        StarterPreset::Cobalt => (
+            ["#1d4ed8", "#1e40af", "#1e3a8a"],
+            ["#93c5fd", "#60a5fa", "#3b82f6"],
+            ["#bfdbfe", "#93c5fd", "#60a5fa"],
+        ),
+    }
+}
+
+/// Builds a schema-v1 visual variant manifest JSON document for the selected components and preset.
+pub(crate) fn build_starter_manifest(
+    extension_id: &str,
+    components: &[StarterComponent],
+    preset: StarterPreset,
+) -> Value {
+    let has = |target: StarterComponent| components.contains(&target);
+    let mut light = serde_json::Map::new();
+    let mut dark = serde_json::Map::new();
+    let mut dark_contrast = serde_json::Map::new();
+    let mut comps = serde_json::Map::new();
+
+    if has(StarterComponent::Button) {
+        let (
+            [l_rest, l_hover, l_pressed],
+            [d_rest, d_hover, d_pressed],
+            [dc_rest, dc_hover, dc_pressed],
+        ) = preset_promo_colors(preset);
+        light.insert(
+            "color.promo.background".to_owned(),
+            srgb_token(l_rest, Some("Promotional button fill in light mode.")),
+        );
+        light.insert(
+            "color.promo.background-hover".to_owned(),
+            srgb_token(l_hover, None),
+        );
+        light.insert(
+            "color.promo.background-pressed".to_owned(),
+            srgb_token(l_pressed, None),
+        );
+        light.insert(
+            "color.promo.text".to_owned(),
+            json!({ "$type": "color", "$value": "{color.text.on-accent}" }),
+        );
+
+        dark.insert(
+            "color.promo.background".to_owned(),
+            srgb_token(d_rest, Some("Promotional button fill in dark mode.")),
+        );
+        dark.insert(
+            "color.promo.background-hover".to_owned(),
+            srgb_token(d_hover, None),
+        );
+        dark.insert(
+            "color.promo.background-pressed".to_owned(),
+            srgb_token(d_pressed, None),
+        );
+        dark.insert("color.promo.text".to_owned(), srgb_token("#18181c", None));
+
+        dark_contrast.insert(
+            "color.promo.background".to_owned(),
+            srgb_token(dc_rest, None),
+        );
+        dark_contrast.insert(
+            "color.promo.background-hover".to_owned(),
+            srgb_token(dc_hover, None),
+        );
+        dark_contrast.insert(
+            "color.promo.background-pressed".to_owned(),
+            srgb_token(dc_pressed, None),
+        );
+
+        comps.insert(
+            "Button".to_owned(),
+            json!({
+                "variants": {
+                    "promotion": {
+                        "description": "High-emphasis promotional action.",
+                        "extends": "primary",
+                        "appearance": {
+                            "background": "{color.promo.background}",
+                            "foreground": "{color.promo.text}",
+                            "shadow": "{shadow.raised}",
+                            "states": {
+                                "hover": { "background": "{color.promo.background-hover}" },
+                                "pressed": { "background": "{color.promo.background-pressed}" }
+                            }
+                        }
+                    },
+                    "ghost-danger": {
+                        "description": "Low-emphasis destructive action.",
+                        "extends": "ghost",
+                        "appearance": {
+                            "foreground": "{color.status.danger}",
+                            "states": {
+                                "hover": { "background": "{color.status.danger-subtle}" },
+                                "pressed": { "background": "{color.status.danger-subtle}" }
+                            }
+                        }
+                    }
+                }
+            }),
+        );
+    }
+
+    if has(StarterComponent::Badge) || has(StarterComponent::Chip) {
+        light.insert(
+            "color.beta.background".to_owned(),
+            srgb_token("#eef2ff", None),
+        );
+        light.insert("color.beta.text".to_owned(), srgb_token("#3730a3", None));
+        dark.insert(
+            "color.beta.background".to_owned(),
+            srgb_token("#312e81", None),
+        );
+        dark.insert("color.beta.text".to_owned(), srgb_token("#e0e7ff", None));
+    }
+
+    if has(StarterComponent::Badge) {
+        comps.insert(
+            "Badge".to_owned(),
+            json!({
+                "tones": {
+                    "beta": {
+                        "description": "Feature preview badge tone.",
+                        "extends": "accent",
+                        "appearance": {
+                            "background": "{color.beta.background}",
+                            "foreground": "{color.beta.text}"
+                        }
+                    }
+                }
+            }),
+        );
+    }
+
+    if has(StarterComponent::Banner) {
+        light.insert(
+            "color.announce.background".to_owned(),
+            srgb_token("#eff6ff", None),
+        );
+        light.insert(
+            "color.announce.text".to_owned(),
+            srgb_token("#1e3a8a", None),
+        );
+        light.insert(
+            "color.announce.accent".to_owned(),
+            srgb_token("#1d4ed8", None),
+        );
+        dark.insert(
+            "color.announce.background".to_owned(),
+            srgb_token("#172554", None),
+        );
+        dark.insert(
+            "color.announce.text".to_owned(),
+            srgb_token("#dbeafe", None),
+        );
+        dark.insert(
+            "color.announce.accent".to_owned(),
+            srgb_token("#93c5fd", None),
+        );
+
+        comps.insert(
+            "Banner".to_owned(),
+            json!({
+                "tones": {
+                    "announcement": {
+                        "description": "Release announcement banner tone.",
+                        "extends": "info",
+                        "appearance": {
+                            "background": "{color.announce.background}",
+                            "foreground": "{color.announce.text}",
+                            "accent": "{color.announce.accent}"
+                        }
+                    }
+                }
+            }),
+        );
+    }
+
+    if has(StarterComponent::Text) {
+        comps.insert(
+            "Text".to_owned(),
+            json!({
+                "variants": {
+                    "eyebrow": {
+                        "description": "Compact accented section kicker.",
+                        "extends": "footnote",
+                        "appearance": {
+                            "fontWeight": "{font.weight.semibold}",
+                            "letterSpacing": 0.8,
+                            "color": "{color.text.accent}"
+                        }
+                    }
+                }
+            }),
+        );
+    }
+
+    if has(StarterComponent::Card) {
+        comps.insert(
+            "Card".to_owned(),
+            json!({
+                "variants": {
+                    "featured": {
+                        "description": "Elevated accent-bordered highlight card.",
+                        "extends": "standard",
+                        "appearance": {
+                            "background": "{color.background.raised}",
+                            "borderColor": "{color.accent.default}",
+                            "shadow": "{shadow.raised}",
+                            "radius": "{radius.xl}",
+                            "states": {
+                                "hover": { "background": "{color.card.background-hover}" },
+                                "pressed": { "background": "{color.card.background-pressed}" }
+                            }
+                        }
+                    }
+                }
+            }),
+        );
+    }
+
+    if has(StarterComponent::Chip) {
+        comps.insert(
+            "Chip".to_owned(),
+            json!({
+                "variants": {
+                    "filter-accent": {
+                        "description": "Accent-filled selected filter chip.",
+                        "extends": "standard",
+                        "appearance": {
+                            "states": {
+                                "selected": {
+                                    "background": "{color.beta.background}",
+                                    "backgroundHover": "{color.beta.background}",
+                                    "backgroundPressed": "{color.beta.background}",
+                                    "foreground": "{color.beta.text}",
+                                    "borderColor": "{color.beta.text}"
+                                }
+                            }
+                        }
+                    }
+                }
+            }),
+        );
+    }
+
+    if has(StarterComponent::Tooltip) {
+        comps.insert(
+            "Tooltip".to_owned(),
+            json!({
+                "variants": {
+                    "surface": {
+                        "description": "Surface-colored tooltip with border.",
+                        "extends": "standard",
+                        "appearance": {
+                            "background": "{color.background.surface}",
+                            "foreground": "{color.text.primary}",
+                            "borderColor": "{color.border.default}",
+                            "borderWidth": "{border.width.thin}",
+                            "shadow": "{shadow.raised}",
+                            "radius": "{radius.md}"
+                        }
+                    }
+                }
+            }),
+        );
+    }
+
+    let mut root = serde_json::Map::new();
+    root.insert("schemaVersion".to_owned(), json!(1));
+    root.insert(
+        "contractVersion".to_owned(),
+        json!(env!("CARGO_PKG_VERSION")),
+    );
+    root.insert("extensionId".to_owned(), json!(extension_id));
+    if !light.is_empty() || !dark.is_empty() {
+        let mut tokens = serde_json::Map::new();
+        tokens.insert("light".to_owned(), Value::Object(light));
+        tokens.insert("dark".to_owned(), Value::Object(dark));
+        if !dark_contrast.is_empty() {
+            tokens.insert("darkContrast".to_owned(), Value::Object(dark_contrast));
+        }
+        root.insert("tokens".to_owned(), Value::Object(tokens));
+    }
+    root.insert("components".to_owned(), Value::Object(comps));
+    Value::Object(root)
+}
+
+fn default_extension_id(project: &Path) -> String {
+    let abs = std::path::absolute(project).unwrap_or_else(|_| project.to_path_buf());
+    let raw = abs
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("app");
+    let cleaned: String = raw
+        .chars()
+        .map(|ch| {
+            if ch.is_ascii_alphanumeric() || ch == '-' {
+                ch.to_ascii_lowercase()
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    let trimmed = cleaned.trim_matches('-');
+    if trimmed.is_empty() || !trimmed.starts_with(|ch: char| ch.is_ascii_lowercase()) {
+        "app-variants".to_owned()
+    } else {
+        trimmed.to_owned()
+    }
+}
+
+/// `xds init-variants`: interactively (or via flags / `--yes`) scaffolds a WCAG-checked visual
+/// variant manifest (`design/variants.json` or `xds.variants.json`).
+pub fn init(args: &InitArgs, out: Out) -> Result<Value> {
+    let project = args.project.clone().unwrap_or_else(|| PathBuf::from("."));
+    let interactive = !args.yes && !out.json && prompt::is_interactive();
+
+    let default_id = default_extension_id(&project);
+    let extension_id = match &args.extension_id {
+        Some(id) => id.clone(),
+        None if interactive => prompt::text(
+            out.style,
+            "Extension ID",
+            "lowercase letters, digits, hyphens",
+            &default_id,
+            |value| {
+                let valid = !value.is_empty()
+                    && value.starts_with(|ch: char| ch.is_ascii_lowercase())
+                    && value
+                        .chars()
+                        .all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '-');
+                if valid {
+                    Ok(())
+                } else {
+                    Err(
+                        "use lowercase letters, digits and hyphens, starting with a letter"
+                            .to_owned(),
+                    )
+                }
+            },
+        )?,
+        None if args.yes || !args.components.is_empty() => default_id,
+        None => {
+            return Err(Error::Message(
+                "Pass --yes to scaffold with defaults, or run in an interactive terminal."
+                    .to_owned(),
+            ));
+        }
+    };
+
+    let components: Vec<StarterComponent> = if !args.components.is_empty() {
+        let mut dedup = args.components.clone();
+        dedup.sort();
+        dedup.dedup();
+        dedup
+    } else if interactive {
+        let choices: Vec<prompt::Choice> = StarterComponent::ALL
+            .iter()
+            .map(|comp| prompt::Choice {
+                name: comp.label().to_owned(),
+                description: comp.description().to_owned(),
+            })
+            .collect();
+        let indexes = prompt::multi_select(out.style, "Components", &choices, &[0, 1, 2])?;
+        indexes
+            .into_iter()
+            .map(|idx| StarterComponent::ALL[idx])
+            .collect()
+    } else {
+        vec![
+            StarterComponent::Button,
+            StarterComponent::Badge,
+            StarterComponent::Banner,
+        ]
+    };
+
+    let preset = match args.preset {
+        Some(preset) => preset,
+        None if interactive => {
+            let choices: Vec<prompt::Choice> = StarterPreset::ALL
+                .iter()
+                .map(|item| prompt::Choice {
+                    name: item.slug().to_owned(),
+                    description: item.description().to_owned(),
+                })
+                .collect();
+            let picked = prompt::select(out.style, "Starter palette", &choices, 0, |_, _, _| {
+                Vec::new()
+            })?;
+            StarterPreset::ALL[picked]
+        }
+        None => StarterPreset::Amber,
+    };
+
+    let out_path = match &args.out {
+        Some(path) if path.is_absolute() => path.clone(),
+        Some(path) => project.join(path),
+        None => {
+            if project.join(render::RECORD).is_file() || project.join("design").is_dir() {
+                project.join(VARIANTS_PATH)
+            } else {
+                project.join("xds.variants.json")
+            }
+        }
+    };
+
+    if out_path.exists() && !args.force && !args.dry_run {
+        return Err(Error::Message(format!(
+            "{} already exists. Pass --force to overwrite it.",
+            out_path.display()
+        )));
+    }
+
+    let manifest = build_starter_manifest(&extension_id, &components, preset);
+    let text = json::stringify(&manifest);
+
+    // Validate the generated manifest with the real WCAG contrast checker before writing.
+    let mut checked = false;
+    if !args.no_check {
+        let temp = tempfile::tempdir().context("a temporary directory")?;
+        let probe = temp.path().join("variants.json");
+        fs::write(&probe, &text).context(probe.display())?;
+        let location = if project.join("design/tokens/palette.json").is_file() {
+            Location::find(Some(&project))?
+        } else {
+            Location::Embedded
+        };
+        if let Ok(checker) = Checker::at(location) {
+            let version = env!("CARGO_PKG_VERSION");
+            let output = checker.run(
+                "check-variants.ts",
+                &[
+                    probe.as_os_str(),
+                    OsStr::new(version),
+                    OsStr::new("--strict"),
+                ],
+            )?;
+            let parsed: CheckReport = report(&probe, &output)?;
+            if !parsed.ok {
+                return Err(Error::Failed(json!({
+                    "ok": false,
+                    "failures": parsed.failures,
+                    "warnings": parsed.warnings,
+                })));
+            }
+            checked = true;
+        }
+    }
+
+    if !args.dry_run {
+        if let Some(parent) = out_path.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            fs::create_dir_all(parent).context(parent.display())?;
+        }
+        fs::write(&out_path, &text).context(out_path.display())?;
+    }
+
+    let component_names: Vec<&str> = components.iter().map(|c| c.label()).collect();
+    let result = json!({
+        "dryRun": args.dry_run,
+        "file": out_path.display().to_string(),
+        "extensionId": extension_id,
+        "preset": preset.slug(),
+        "components": component_names,
+        "checked": checked,
+        "manifest": manifest,
+    });
+    if out.json {
+        return Ok(result);
+    }
+
+    let style = out.style;
+    let verb = if args.dry_run { "Would write" } else { "Wrote" };
+    say!(
+        out,
+        "{verb} {} ({} preset; {})",
+        style.bold(&out_path.display().to_string()),
+        preset.slug(),
+        component_names.join(", ")
+    );
+    if checked {
+        say!(
+            out,
+            "  {} WCAG contrast & schema check passed (--strict)",
+            style.green("ok")
+        );
+    }
+    say!(out);
+    say!(out, "Next steps");
+    say!(out, "  xds check-variants {}", out_path.display());
+    say!(
+        out,
+        "  xds export-variants {} --format web",
+        out_path.display()
+    );
+    Ok(result)
 }
 
 #[cfg(test)]

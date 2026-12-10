@@ -20,6 +20,8 @@ export function describeRating(mount: Mount) {
       await expect.poll(score).toBe("2.5");
       await userEvent.keyboard("{End}");
       await expect.poll(score).toBe("5");
+      await userEvent.keyboard("{Home}");
+      await expect.poll(score).toBe("0");
       form.reset();
       await expect.poll(score).toBe("2.5");
       const group = page.getByRole("radiogroup", { name: "Average" });

@@ -15,6 +15,7 @@ final class AcmeThemeData {
     required this.brightness,
     required this.input,
     this.contrast = Contrast.standard,
+    this.density = Density.comfortable,
     this.reducedMotion = false,
     this.fontFamily,
   });
@@ -29,6 +30,9 @@ final class AcmeThemeData {
 
   /// The contrast the colors are drawn at.
   final Contrast contrast;
+
+  /// The layout density the sizes are drawn at.
+  final Density density;
 
   /// Whether the person asked the system for less motion. Animations jump instead.
   final bool reducedMotion;
@@ -47,8 +51,8 @@ final class AcmeThemeData {
   ColorTokens get colors =>
       tokens.colors(brightness, more: contrast == Contrast.more);
 
-  /// The control sizes of the input device in effect.
-  SizeTokens get sizes => tokens.sizes(input);
+  /// The control sizes of the input device and density in effect.
+  SizeTokens get sizes => tokens.sizes(input, density: density);
 
   SpaceTokens get space => tokens.space;
   RadiusTokens get radius => tokens.radius;
@@ -56,7 +60,7 @@ final class AcmeThemeData {
   FocusTokens get focus => tokens.focus;
   FontTokens get font => tokens.font;
   TypographyTokens get typography => tokens.typography;
-  MotionTokens get motion => tokens.motion;
+  MotionTokens get motion => tokens.motionFor(reduced: reducedMotion);
   ShadowTokens get shadow => tokens.shadow;
   GlassTokens get glass => tokens.glass;
 
@@ -81,6 +85,7 @@ final class AcmeThemeData {
       other.brightness == brightness &&
       other.input == input &&
       other.contrast == contrast &&
+      other.density == density &&
       other.reducedMotion == reducedMotion &&
       other.fontFamily == fontFamily;
 
@@ -90,6 +95,7 @@ final class AcmeThemeData {
     brightness,
     input,
     contrast,
+    density,
     reducedMotion,
     fontFamily,
   );
@@ -145,6 +151,8 @@ class AcmeTheme extends StatelessWidget {
     this.brightness,
     this.input,
     this.contrast,
+    this.density,
+    this.motion,
     this.theme,
     this.fontFamily,
     required this.child,
@@ -162,6 +170,14 @@ class AcmeTheme extends StatelessWidget {
   /// the system's: Increase Contrast on iOS, which Flutter reads as high contrast. Android gives
   /// apps no such setting, and there it is standard.
   final Contrast? contrast;
+
+  /// Comfortable (default) or compact control density. Without one, it is that of the
+  /// [AcmeTheme] around this one.
+  final Density? density;
+
+  /// Standard or reduced motion. Without one, it inherits from the [AcmeTheme] around this one
+  /// or follows `MediaQuery.disableAnimations`.
+  final MotionPreference? motion;
 
   /// The token values. Without one, it is the theme around this one, or [defaultTheme].
   final ThemeTokens? theme;
@@ -183,6 +199,9 @@ class AcmeTheme extends StatelessWidget {
     final outer = context
         .dependOnInheritedWidgetOfExactType<_AcmeThemeScope>()
         ?.data;
+    final resolvedReducedMotion = motion != null
+        ? motion == MotionPreference.reduced
+        : (outer?.reducedMotion ?? (media?.disableAnimations ?? false));
     final data = AcmeThemeData(
       tokens: theme ?? outer?.tokens ?? defaultTheme,
       brightness:
@@ -195,7 +214,8 @@ class AcmeTheme extends StatelessWidget {
           contrast ??
           outer?.contrast ??
           (media?.highContrast ?? false ? Contrast.more : Contrast.standard),
-      reducedMotion: media?.disableAnimations ?? false,
+      density: density ?? outer?.density ?? Density.comfortable,
+      reducedMotion: resolvedReducedMotion,
       fontFamily: fontFamily ?? outer?.fontFamily,
     );
     final colors = data.colors;

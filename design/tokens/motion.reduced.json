@@ -1,0 +1,40 @@
+{
+  "motion": {
+    "duration": {
+      "$type": "duration",
+      "fast": {
+        "$value": {
+          "value": 0,
+          "unit": "ms"
+        },
+        "$description": "Instant state transitions under reduced motion."
+      },
+      "normal": {
+        "$value": {
+          "value": 0,
+          "unit": "ms"
+        },
+        "$description": "Instant appearance and placement changes under reduced motion."
+      },
+      "slow": {
+        "$value": {
+          "value": 0,
+          "unit": "ms"
+        },
+        "$description": "Instant large surface transitions under reduced motion."
+      },
+      "pulse": {
+        "$value": {
+          "value": 0,
+          "unit": "ms"
+        },
+        "$description": "Disables pulsing skeleton motion under reduced motion."
+      }
+    },
+    "press-scale": {
+      "$type": "number",
+      "$value": 1,
+      "$description": "Disables press scale transform under reduced motion."
+    }
+  }
+}

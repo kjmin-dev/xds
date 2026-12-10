@@ -23,7 +23,8 @@ use crate::self_update;
 use crate::style::Style;
 use crate::upgrade::{self, UpgradeArgs};
 use crate::variants::{
-    self, CheckArgs as CheckVariantsArgs, ExportArgs as ExportVariantsArgs, Format as VariantFormat,
+    self, CheckArgs as CheckVariantsArgs, ExportArgs as ExportVariantsArgs,
+    Format as VariantFormat, InitArgs as InitVariantsArgs, StarterComponent, StarterPreset,
 };
 
 /// What a tool sends back: the command's JSON result, or its error message.
@@ -175,18 +176,41 @@ struct EjectRequest {
     /// Every component.
     #[serde(default)]
     all: bool,
-    /// The app: the directory of its package.json, with @xds/react, @xds/solid, @xds/vue,
-    /// @xds/svelte or @xds/react-native installed.
+    /// The app directory (containing package.json, Package.swift, pubspec.yaml, build.gradle.kts
+    /// or Cargo.toml).
     project: Option<PathBuf>,
-    /// The library to copy from (react, solid, vue, svelte or react-native), when the app has more
-    /// than one.
+    /// The library to copy from (react, solid, vue, svelte, react-native, swift, flutter, compose
+    /// or gpui), when auto-detection is ambiguous or omitted.
     library: Option<String>,
-    /// Where the copies go, relative to the app. Defaults to src/components/xds.
+    /// Where the copies go, relative to the app. Defaults to the channel's standard directory.
     dir: Option<PathBuf>,
     /// What the copies' class names start with (web libraries only). Defaults to the app's package
     /// name.
     prefix: Option<String>,
+    /// Target Kotlin package for ejected Compose files.
+    package: Option<String>,
     /// Copy again over a component already ejected.
+    #[serde(default)]
+    force: bool,
+    /// Write the files. Without it this is a dry run.
+    #[serde(default)]
+    write: bool,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct EjectDiffRequest {
+    /// The app directory containing `xds-eject.json`.
+    project: Option<PathBuf>,
+    /// List only file names and change kinds without unified diffs.
+    #[serde(default)]
+    name_only: bool,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct EjectUpgradeRequest {
+    /// The app directory containing `xds-eject.json`.
+    project: Option<PathBuf>,
+    /// Overwrite conflicted local edits instead of writing `.xds-new` beside them.
     #[serde(default)]
     force: bool,
     /// Write the files. Without it this is a dry run.
@@ -266,6 +290,27 @@ struct CheckVariantsRequest {
     #[serde(default)]
     strict: bool,
     project: Option<PathBuf>,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct InitVariantsRequest {
+    /// Extension identifier recorded in the manifest.
+    extension_id: Option<String>,
+    /// Component families to scaffold: button, badge, banner, text, card, chip, tooltip.
+    #[serde(default)]
+    components: Vec<String>,
+    /// Starter palette preset: amber, emerald, crimson, or cobalt.
+    preset: Option<String>,
+    /// Output file path relative to `project` (defaults to design/variants.json or xds.variants.json).
+    out: Option<PathBuf>,
+    /// Project directory (defaults to current directory).
+    project: Option<PathBuf>,
+    /// Overwrite an existing manifest file.
+    #[serde(default)]
+    force: bool,
+    /// Write the file. Without it this is a dry run.
+    #[serde(default)]
+    write: bool,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
@@ -538,6 +583,63 @@ impl Server {
         }))
     }
 
+    #[tool(
+        description = "Scaffold a WCAG-checked visual variant manifest (`design/variants.json` \
+                       or `xds.variants.json`) for selected components and starter palette. Dry \
+                       run unless `write` is true."
+    )]
+    fn init_variants(
+        &self,
+        Parameters(request): Parameters<InitVariantsRequest>,
+    ) -> CallToolResult {
+        let mut parsed_components = Vec::new();
+        for name in &request.components {
+            match name.to_ascii_lowercase().as_str() {
+                "button" => parsed_components.push(StarterComponent::Button),
+                "badge" => parsed_components.push(StarterComponent::Badge),
+                "banner" => parsed_components.push(StarterComponent::Banner),
+                "text" => parsed_components.push(StarterComponent::Text),
+                "card" => parsed_components.push(StarterComponent::Card),
+                "chip" => parsed_components.push(StarterComponent::Chip),
+                "tooltip" => parsed_components.push(StarterComponent::Tooltip),
+                other => {
+                    return reply(Err(Error::Message(format!(
+                        "Unknown component \"{other}\". Choose from: button, badge, banner, text, \
+                         card, chip, tooltip."
+                    ))));
+                }
+            }
+        }
+        let preset = match request.preset.as_deref() {
+            None => None,
+            Some(name) => match name.to_ascii_lowercase().as_str() {
+                "amber" => Some(StarterPreset::Amber),
+                "emerald" => Some(StarterPreset::Emerald),
+                "crimson" => Some(StarterPreset::Crimson),
+                "cobalt" => Some(StarterPreset::Cobalt),
+                other => {
+                    return reply(Err(Error::Message(format!(
+                        "Unknown preset \"{other}\". Choose from: amber, emerald, crimson, cobalt."
+                    ))));
+                }
+            },
+        };
+        reply(variants::init(
+            &InitVariantsArgs {
+                out: request.out,
+                extension_id: request.extension_id,
+                components: parsed_components,
+                preset,
+                yes: true,
+                force: request.force,
+                dry_run: !request.write,
+                no_check: false,
+                project: request.project,
+            },
+            out(),
+        ))
+    }
+
     #[tool(description = "Check a project: record, tokens, theme, generated files.")]
     fn doctor(&self, Parameters(request): Parameters<ProjectRequest>) -> CallToolResult {
         reply(inspect::doctor(
@@ -612,19 +714,21 @@ impl Server {
     }
 
     #[tool(
-        description = "Copy components from the app's library (@xds/react, @xds/solid, @xds/vue, \
-                       @xds/svelte or @xds/react-native) into the app as its own sources. Dry run \
-                       unless `write` is true."
+        description = "Copy components from an xds library (react, solid, vue, svelte, \
+                       react-native, swift, flutter, compose or gpui) into the app as its own \
+                       sources. Dry run unless `write` is true."
     )]
     fn eject(&self, Parameters(request): Parameters<EjectRequest>) -> CallToolResult {
         reply(eject::run(
             &eject::Args {
+                command: None,
                 components: request.components,
                 all: request.all,
                 list: false,
                 project: request.project,
                 dir: request.dir,
                 prefix: request.prefix,
+                package: request.package,
                 force: request.force,
                 dry_run: !request.write,
                 library: request.library,
@@ -640,6 +744,39 @@ impl Server {
                 list: true,
                 project: request.project,
                 ..eject::Args::default()
+            },
+            out(),
+        ))
+    }
+
+    #[tool(
+        description = "Show what `xds eject upgrade` would change in an app's ejected copies, \
+                       file by file."
+    )]
+    fn eject_diff(&self, Parameters(request): Parameters<EjectDiffRequest>) -> CallToolResult {
+        reply(eject::diff(
+            &eject::DiffArgs {
+                project: request.project,
+                name_only: request.name_only,
+            },
+            out(),
+        ))
+    }
+
+    #[tool(
+        description = "Bring ejected copies up to the installed library (or CLI) version: \
+                       unchanged files update automatically and modified files get `.xds-new` \
+                       beside them. Dry run unless `write` is true."
+    )]
+    fn eject_upgrade(
+        &self,
+        Parameters(request): Parameters<EjectUpgradeRequest>,
+    ) -> CallToolResult {
+        reply(eject::upgrade(
+            &eject::UpgradeArgs {
+                project: request.project,
+                dry_run: !request.write,
+                force: request.force,
             },
             out(),
         ))

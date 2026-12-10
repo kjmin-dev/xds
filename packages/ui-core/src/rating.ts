@@ -1,7 +1,5 @@
-import type * as rating from "@zag-js/rating-group";
-import { isControlled } from "./root.ts";
-
 export type RatingSize = "sm" | "md" | "lg";
+
 export type RatingBaseProps = {
   label: string;
   value?: number;
@@ -14,7 +12,19 @@ export type RatingBaseProps = {
   name?: string;
 };
 
-export function ratingValue(value: number | undefined, max: number, half: boolean) {
+export function ratingMax(max: number | undefined): number {
+  return max !== undefined && Number.isFinite(max) ? Math.max(1, Math.floor(max)) : 5;
+}
+
+export function ratingItems(max: number): number[] {
+  return Array.from({ length: max }, (_, index) => index + 1);
+}
+
+export function ratingStep(half: boolean): number {
+  return half ? 0.5 : 1;
+}
+
+export function ratingValue(value: number | undefined, max: number, half: boolean): number {
   const factor = half ? 2 : 1;
   return (
     Math.round(
@@ -23,36 +33,79 @@ export function ratingValue(value: number | undefined, max: number, half: boolea
     ) / factor
   );
 }
-export function ratingOptions(
-  props: RatingBaseProps,
-  supplied: object = props,
-): Omit<rating.Props, "id"> {
-  const max =
-    props.max !== undefined && Number.isFinite(props.max) ? Math.max(1, Math.floor(props.max)) : 5;
-  const half = props.allowHalf ?? false;
+
+export type RatingStarState = {
+  highlighted: boolean;
+  half: boolean;
+  checked: boolean;
+  tabIndex: number;
+  label: string;
+};
+
+/**
+ * State and ARIA attributes for star `index` (1-based) in a rating group. A rating is a single
+ * tab stop on its checked star (or the first star when empty), and disabled stars have no stop.
+ */
+export function ratingStarState(
+  index: number,
+  value: number,
+  hovered: number | null,
+  max: number,
+  options?: { readOnly?: boolean; disabled?: boolean },
+): RatingStarState {
+  const display = hovered ?? value;
+  const highlighted = display >= index - 0.5;
+  const half = highlighted && display < index;
+  const checked = Math.ceil(value) === index;
+  const tabIndex = options?.disabled ? -1 : value === 0 ? (index === 1 ? 0 : -1) : checked ? 0 : -1;
+  const labelValue = half && value === index - 0.5 ? index - 0.5 : index;
   return {
-    count: max,
-    // The machine names the field "rating" when it is given no name, and a field with a
-    // name is submitted. An empty name keeps a rating without one out of its form.
-    name: props.name ?? "",
-    allowHalf: half,
-    readOnly: props.readOnly,
-    disabled: props.disabled,
-    dir: globalThis.document?.documentElement.dir === "rtl" ? "rtl" : "ltr",
-    value: isControlled(supplied, "value") ? ratingValue(props.value, max, half) : undefined,
-    defaultValue: ratingValue(props.defaultValue, max, half),
-    translations: { ratingValueText: (index) => `${index} / ${max}` },
+    highlighted,
+    half,
+    checked,
+    tabIndex,
+    label: `${labelValue} / ${max}`,
   };
 }
 
 /**
- * A star's place in the tab order. Zag takes a star for a span, which is out of the order
- * unless it has a tabindex, and gives the stars of a read-only rating none; a button is in it
- * without one. A rating is one stop, on its checked star, and a disabled rating's stars are
- * disabled buttons, which have no stop.
+ * Next rating value for a keyboard navigation key, or `undefined` when the key is not handled.
+ * `Home` sets `0` (matching all native clients); `End` sets `max`.
  */
-export function ratingTabIndex(star: { checked: boolean }): number {
-  return star.checked ? 0 : -1;
+export function ratingKeyNext(
+  current: number,
+  key: string,
+  max: number,
+  half: boolean,
+  rtl: boolean,
+): number | undefined {
+  const step = ratingStep(half);
+  const forward = rtl ? "ArrowLeft" : "ArrowRight";
+  const backward = rtl ? "ArrowRight" : "ArrowLeft";
+  if (key === forward || key === "ArrowUp") return Math.min(max, current + step);
+  if (key === backward || key === "ArrowDown") return Math.max(0, current - step);
+  if (key === "Home") return 0;
+  if (key === "End") return max;
+  return undefined;
+}
+
+/** 1-based star index that should receive focus after `value` changes via keyboard. */
+export function ratingFocusIndex(value: number, max: number): number {
+  return value <= 0 ? 1 : Math.min(max, Math.ceil(value));
+}
+
+/** Rating value under a pointer hover event on star `index`. */
+export function ratingAtPointer(
+  event: { currentTarget: EventTarget | null; clientX: number },
+  index: number,
+  half: boolean,
+): number {
+  if (!half) return index;
+  const star = event.currentTarget;
+  if (!(star instanceof HTMLElement)) return index;
+  const bounds = star.getBoundingClientRect();
+  const before = event.clientX < bounds.left + bounds.width / 2;
+  return before !== (getComputedStyle(star).direction === "rtl") ? index - 0.5 : index;
 }
 
 /** A touch can choose a half without a preceding hover event. */
@@ -60,12 +113,10 @@ export function ratingAtClick(
   event: { currentTarget: EventTarget | null; clientX: number; detail: number },
   index: number,
   half: boolean,
-) {
+): number {
   const star = event.currentTarget;
   if (!(star instanceof HTMLElement)) return index;
   star.focus({ preventScroll: true });
   if (!half || event.detail === 0) return index;
-  const bounds = star.getBoundingClientRect();
-  const before = event.clientX < bounds.left + bounds.width / 2;
-  return before !== (getComputedStyle(star).direction === "rtl") ? index - 0.5 : index;
+  return ratingAtPointer(event, index, half);
 }

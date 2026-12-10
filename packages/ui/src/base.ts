@@ -53,6 +53,7 @@ export {
   PEER_FOCUS,
   PRESSABLE_ROW,
   pictureClass,
+  prefersReducedMotion,
   readCssMs,
   readCssPx,
   rootAttributes,
@@ -67,7 +68,9 @@ export {
   underlayLayerStyle,
   createRowScroller,
   isVirtual,
+  isVirtualTable,
   pageRowValue,
+  VIRTUAL_ROWS_FROM,
 } from "@acme/ui-core";
 export { composeRefs, useControllable, useFormReset } from "./controllable.ts";
 export { useDefaults } from "./Defaults.tsx";

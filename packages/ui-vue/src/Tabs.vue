@@ -5,64 +5,98 @@
 // The selected tab is underlined as well as darker, so the choice does not depend on color.
 // This is only the row: the app shows the view that matches `value`. The arrow keys move
 // between tabs.
-import { type TabsBaseProps, tabStopIndex, tabsClass } from "@acme/ui-core";
-import * as tabs from "@zag-js/tabs";
-import { normalizeProps, useMachine } from "@zag-js/vue";
-import { computed, useId } from "vue";
+import {
+  moveRovingFocus,
+  observeTabIndicator,
+  TAB_SELECTOR,
+  type TabIndicatorObserver,
+  type TabsBaseProps,
+  tabStopIndex,
+  tabsClass,
+} from "@acme/ui-core";
+import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
 import { useControllable } from "./controlled.ts";
 import Icon from "./Icon.vue";
 
 export type TabsProps<Value extends string> = TabsBaseProps<Value>;
 
 // `v-model:value`, written out rather than with defineModel: see useControllable.
-const {
-  value: given,
-  defaultValue,
-  items,
-  label,
-  fullWidth = false,
-} = defineProps<TabsProps<Value>>();
+const props = defineProps<TabsProps<Value>>();
 const emit = defineEmits<{ "update:value": [value: Value] }>();
 const { value, set } = useControllable(
   "value",
-  () => given,
+  () => props.value,
   // Without a default, the first tab: one tab is always selected.
-  () => defaultValue ?? (items[0]?.value as Value),
+  () => props.defaultValue ?? (props.items[0]?.value as Value),
   (next) => emit("update:value", next),
 );
 
-const id = useId();
-const service = useMachine(
-  tabs.machine,
-  computed(() => ({
-    id,
-    value: value.value,
-    onValueChange: (details: tabs.ValueChangeDetails) => set(details.value as Value),
-  })),
+const focused = ref<string | null>(null);
+const list = useTemplateRef<HTMLDivElement>("list");
+const indicator = useTemplateRef<HTMLDivElement>("indicator");
+let observer: TabIndicatorObserver | undefined;
+
+onMounted(() => {
+  if (!list.value || !indicator.value) return;
+  observer = observeTabIndicator(list.value, indicator.value);
+});
+
+onBeforeUnmount(() => {
+  observer?.disconnect();
+  observer = undefined;
+});
+
+watch(
+  [value, () => props.items, () => props.fullWidth],
+  () => {
+    observer?.sync(false);
+  },
+  { flush: "post" },
 );
-const api = computed(() => tabs.connect(service, normalizeProps));
-const trigger = (item: Value) => {
-  const props = api.value.getTriggerProps({ value: item });
-  return { ...props, tabindex: tabStopIndex(api.value.focusedValue, item, props.tabindex) };
+
+const onFocusOut = (event: FocusEvent) => {
+  if (!list.value?.contains(event.relatedTarget as Node | null)) focused.value = null;
+};
+
+const onKeyDown = (event: KeyboardEvent) => {
+  if (!(event.currentTarget instanceof HTMLElement)) return;
+  const target = moveRovingFocus(list.value, TAB_SELECTOR, event.currentTarget, event, {
+    orientation: "horizontal",
+    loop: true,
+  });
+  if (!target) return;
+  event.preventDefault();
+  const next = target.dataset.value as Value | undefined;
+  if (next !== undefined) set(next);
 };
 </script>
 
 <template>
-  <div v-bind="api.getRootProps()" :class="tabsClass(fullWidth)">
-    <div v-bind="api.getListProps()" :aria-label="label" class="acme-tabs__list">
-      <!-- Zag points the selected tab at its panel, which this row never renders: the app
-           shows the view. A reference to an element that does not exist is invalid. -->
+  <div :class="tabsClass(fullWidth ?? false)">
+    <div
+      ref="list"
+      role="tablist"
+      :aria-label="label"
+      aria-orientation="horizontal"
+      class="acme-tabs__list"
+      @focusout="onFocusOut"
+    >
       <button
         v-for="item in items"
         :key="item.value"
-        v-bind="trigger(item.value)"
-        :aria-controls="undefined"
         type="button"
+        role="tab"
+        :aria-selected="item.value === value"
+        :data-value="item.value"
+        :tabindex="tabStopIndex(focused, item.value, item.value === value ? 0 : -1)"
         class="acme-tabs__tab"
+        @focus="focused = item.value"
+        @click="set(item.value)"
+        @keydown="onKeyDown"
       >
         <Icon v-if="item.icon" :icon="item.icon" size="sm" />{{ item.label }}
       </button>
-      <div v-bind="api.getIndicatorProps()" class="acme-tabs__indicator" />
+      <div ref="indicator" hidden aria-hidden="true" class="acme-tabs__indicator" />
     </div>
   </div>
 </template>

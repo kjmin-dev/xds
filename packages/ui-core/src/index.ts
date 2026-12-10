@@ -371,11 +371,17 @@ export {
 } from "./progress-ring.ts";
 export type { RadioGroupBaseProps, RadioOption } from "./radio-group.ts";
 export {
-  type RatingSize,
   type RatingBaseProps,
-  ratingOptions,
+  type RatingSize,
+  type RatingStarState,
   ratingAtClick,
-  ratingTabIndex,
+  ratingAtPointer,
+  ratingFocusIndex,
+  ratingItems,
+  ratingKeyNext,
+  ratingMax,
+  ratingStarState,
+  ratingStep,
   ratingValue,
 } from "./rating.ts";
 export { isControlled, onFormReset, type RootAttributes, rootAttributes } from "./root.ts";
@@ -396,13 +402,16 @@ export {
   selectOptionIds,
 } from "./select.ts";
 export {
+  flattenSidebarSections,
   SIDEBAR_PARTS,
   type SidebarBaseProps,
+  type SidebarFlatEntry,
   type SidebarItem,
   type SidebarSection,
   sidebarClass,
   sidebarCount,
   sidebarIconClass,
+  sidebarItemCount,
   sidebarRailButtonClass,
   sidebarSectionClass,
   sidebarTitleClass,
@@ -454,7 +463,15 @@ export {
   type TableRow,
   type TableSort,
 } from "./table.ts";
-export { type TabsBaseProps, tabStopIndex, tabsClass } from "./tabs.ts";
+export {
+  measureTabIndicator,
+  observeTabIndicator,
+  TAB_SELECTOR,
+  type TabIndicatorObserver,
+  type TabsBaseProps,
+  tabStopIndex,
+  tabsClass,
+} from "./tabs.ts";
 export {
   type SearchFieldBaseProps,
   type TextFieldBaseProps,
@@ -482,6 +499,7 @@ export {
   textVariantAttributes,
 } from "./text.ts";
 export {
+  prefersReducedMotion,
   readCssMs,
   readCssPx,
   readThemeScope,
@@ -555,15 +573,19 @@ export {
 export {
   createRowScroller,
   isVirtual,
+  isVirtualTable,
   NO_ROWS,
   pageRowValue,
   type RowScroller,
+  type RowScrollerOptions,
   type RowView,
   type RowWindow,
   rowOffsets,
   rowWindowStyle,
+  uniformRowOffsets,
   VIRTUAL_ROW_PROPS_KEPT,
   VIRTUAL_ROWS_FROM,
+  VIRTUAL_TABLE_ROWS_FROM,
   viewWindow,
 } from "./virtual-rows.ts";
 // keep-sorted end

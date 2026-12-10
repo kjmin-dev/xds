@@ -118,8 +118,9 @@ pub use steps::StepsLayout;
 pub use table::{SortDirection, Table, TableColumn, TableRow, TableRows, TableSort};
 pub use table_data::TableData;
 pub use theme::{
-    TypographyExt, color, contrast, font, init, mode, palette, set_contrast, set_mode,
-    set_more_contrast, set_theme, theme,
+    TypographyExt, color, contrast, density, font, init, mode, motion, motion_tokens, palette,
+    reduced_motion, set_contrast, set_density, set_mode, set_more_contrast, set_motion, set_theme,
+    sizes, theme,
 };
 pub use time_picker::TimePicker;
 pub use toast_queue::{QueuedToast, TOAST_QUEUE_WAITING, ToastQueue, queue_toast};

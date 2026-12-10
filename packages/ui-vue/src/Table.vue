@@ -6,6 +6,8 @@
 // sideways.
 import {
   columnSort,
+  createRowScroller,
+  isVirtualTable,
   nextSort,
   rootPart,
   sortIcon,
@@ -13,23 +15,40 @@ import {
   type TableBaseProps,
   type TableSort,
 } from "@acme/ui-core";
+import { computed, useTemplateRef } from "vue";
 import Icon from "./Icon.vue";
+import { useVirtualRows } from "./virtual-rows.ts";
 
 export type { SortDirection, TableColumn, TableRow, TableSort } from "@acme/ui-core";
 
 export type TableProps = TableBaseProps;
 
-const { label, columns, rows, sort, empty } = defineProps<TableProps>();
+const props = defineProps<TableProps>();
 const emit = defineEmits<{
   /** The sort a press on a sortable column's header asks for; the app sorts the rows. */
   sortChange: [sort: TableSort];
 }>();
 const end = (align: string | undefined) => (align === "end" ? TABLE_PARTS.end : undefined);
+const virtual = computed(() => isVirtualTable(props.rows));
+const scroller = createRowScroller({ rowHeight: 40, followAncestor: true });
+const body = useTemplateRef<HTMLTableSectionElement>("body");
+const drawn = useVirtualRows(
+  scroller,
+  () => virtual.value,
+  () => props.rows,
+  () => true,
+  () => body.value,
+  `tr.${TABLE_PARTS.row}`,
+);
 </script>
 
 <template>
   <div :class="rootPart('Table')">
-    <table :class="TABLE_PARTS.table" :aria-label="label">
+    <table
+      :class="TABLE_PARTS.table"
+      :aria-label="label"
+      :aria-rowcount="virtual ? rows.length + 1 : undefined"
+    >
       <thead>
         <tr :class="TABLE_PARTS.row">
           <th
@@ -52,12 +71,24 @@ const end = (align: string | undefined) => (align === "end" ? TABLE_PARTS.end : 
           </th>
         </tr>
       </thead>
-      <tbody>
+      <tbody ref="body">
         <tr v-if="rows.length === 0 && empty !== undefined" :class="TABLE_PARTS.row">
           <td :class="TABLE_PARTS.empty" :colspan="columns.length">{{ empty }}</td>
         </tr>
         <template v-else>
-          <tr v-for="row in rows" :key="row.id" :class="TABLE_PARTS.row">
+          <tr
+            v-if="virtual && drawn.before.value > 0"
+            aria-hidden="true"
+            class="acme-table__spacer"
+          >
+            <td :colspan="columns.length" :style="{ height: `${drawn.before.value}px` }" />
+          </tr>
+          <tr
+            v-for="(row, rowIndex) in drawn.items.value"
+            :key="row.id"
+            :aria-rowindex="virtual ? drawn.start.value + rowIndex + 2 : undefined"
+            :class="TABLE_PARTS.row"
+          >
             <td
               v-for="(column, index) in columns"
               :key="column.key"
@@ -65,6 +96,9 @@ const end = (align: string | undefined) => (align === "end" ? TABLE_PARTS.end : 
             >
               {{ row.cells[index] }}
             </td>
+          </tr>
+          <tr v-if="virtual && drawn.after.value > 0" aria-hidden="true" class="acme-table__spacer">
+            <td :colspan="columns.length" :style="{ height: `${drawn.after.value}px` }" />
           </tr>
         </template>
       </tbody>

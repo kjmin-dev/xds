@@ -416,6 +416,12 @@ void main() {
       for (final option in matchOptions(cities, query)) option.label,
     ];
     expect(foldText('  São   Paulo '), 'sao paulo');
+    expect(foldText('Phở'), 'pho');
+    expect(foldText('Đà Nẵng'), 'da nang');
+    expect(foldText('Αθήνα'), 'αθηνα');
+    expect(foldText('Ёлка'), 'елка');
+    expect(foldText('Łódź'), 'lodz');
+    expect(foldText('Cafe\u0301'), 'cafe');
     expect(labels(''), labels('   '));
     expect(labels('').length, 5);
     expect(labels('sa'), ['São Paulo', 'Busan', 'Osaka']);

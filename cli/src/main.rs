@@ -5,6 +5,7 @@ mod a2ui;
 mod check_theme;
 mod commands;
 mod eject;
+mod eject_native;
 mod error;
 mod inspect;
 mod json;
@@ -89,12 +90,15 @@ enum Command {
     ExportTheme(check_theme::ExportArgs),
     /// Check a visual variant manifest against the token contract and WCAG contrast requirements
     CheckVariants(variants::CheckArgs),
+    /// Scaffold a contrast-verified visual variant manifest (`design/variants.json` or `xds.variants.json`)
+    InitVariants(variants::InitArgs),
     /// Check a visual variant manifest, then write typed variant definitions for a client or an extended A2UI catalog
     ExportVariants(variants::ExportArgs),
     /// Check a project: its record, its tokens, and whether the generated files are current
     Doctor(DoctorArgs),
-    /// Copy components from the app's @xds/react, @xds/solid, @xds/vue, @xds/svelte or
-    /// @xds/react-native into the app, as its own sources
+    /// Copy components from an installed xds library (react, solid, vue, svelte, react-native,
+    /// swift, flutter, compose or gpui) into the app as its own sources, or diff/upgrade ejected
+    /// copies
     Eject(eject::Args),
     /// The A2UI catalogs that describe the components to an agent
     #[command(subcommand)]
@@ -148,6 +152,7 @@ fn main() -> ExitCode {
         Command::CheckTheme(args) => check_theme::run(args, out),
         Command::ExportTheme(args) => check_theme::export(args, out),
         Command::CheckVariants(args) => variants::check(args, out),
+        Command::InitVariants(args) => variants::init(args, out),
         Command::ExportVariants(args) => variants::export(args, out),
         Command::Doctor(args) => inspect::doctor(args, out),
         Command::Upgrade(args) => upgrade::upgrade(args, out),

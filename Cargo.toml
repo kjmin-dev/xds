@@ -33,6 +33,8 @@ gpui-kit = "=0.9.1"
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "unstable-locales"] }
 pure-rust-locales = "0.8.2"
 sys-locale = "0.3.2"
+# Full Unicode NFD decomposition for Combobox accent-insensitive search, matching web/JVM/Apple.
+unicode-normalization = "0.1.24"
 # The sorted index a table's rows are kept in (`TableData`): a change costs the logarithm of the
 # rows, and a table reads a window of them. No dependencies of its own, and no unsafe code. It
 # is at 0.x, where a minor release may change its API, so pin exactly.

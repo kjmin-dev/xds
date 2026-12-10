@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  isVirtualTable,
   NO_ROWS,
   pageIndex,
   revealTop,
@@ -8,6 +9,8 @@ import {
   rowOffsets,
   rowWindow,
   rowWindowStyle,
+  uniformRowOffsets,
+  VIRTUAL_TABLE_ROWS_FROM,
   viewWindow,
 } from "./virtual-rows.ts";
 
@@ -103,4 +106,11 @@ test("the room of the rows left out is given to the stylesheet in pixels", () =>
     "--acme-rows-before": "160px",
     "--acme-rows-after": "31000.5px",
   });
+});
+
+test("table virtualization threshold and uniformRowOffsets work as expected", () => {
+  assert.equal(VIRTUAL_TABLE_ROWS_FROM, 200);
+  assert.equal(isVirtualTable(Array.from({ length: 199 })), false);
+  assert.equal(isVirtualTable(Array.from({ length: 200 })), true);
+  assert.deepEqual([...uniformRowOffsets(3, 40)], [0, 40, 80, 120]);
 });

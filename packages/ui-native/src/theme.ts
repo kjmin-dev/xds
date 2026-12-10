@@ -1,4 +1,4 @@
-import { defaultTheme, type Theme } from "@acme/tokens";
+import { defaultTheme, type Density, type MotionPreference, type Theme } from "@acme/tokens";
 import {
   createContext,
   createElement,
@@ -17,15 +17,37 @@ import { contextMenuActions, opensContextMenu, type TriggerAction } from "./menu
 import { ColorSchemeOverride } from "./scheme.ts";
 
 export type { Fonts } from "./fonts.ts";
-export type { Theme };
+export type { Density, MotionPreference, Theme };
 
 const ThemeContext = createContext<Theme>(defaultTheme);
+const BaseThemeContext = createContext<Theme>(defaultTheme);
 const FontsContext = createContext<Fonts | undefined>(undefined);
 
 /** Standard contrast, or the more contrast a person asks for in the system's settings. */
 export type Contrast = "standard" | "more";
 
 const ContrastContext = createContext<Contrast | undefined>(undefined);
+const DensityContext = createContext<Density>("comfortable");
+export const MotionContext = createContext<MotionPreference | undefined>(undefined);
+
+const compactThemes = new WeakMap<Theme, Theme>();
+
+function themeWithDensity(base: Theme, density: Density): Theme {
+  if (density !== "compact") return base;
+  let compact = compactThemes.get(base);
+  if (compact === undefined) {
+    compact = {
+      ...base,
+      size: {
+        ...base.size,
+        pointer: base.size.compact.pointer,
+        touch: base.size.compact.touch,
+      },
+    };
+    compactThemes.set(base, compact);
+  }
+  return compact;
+}
 
 /** The tokens in effect: the theme of the closest AcmeTheme, or the default one without one. */
 export function useTheme(): Theme {
@@ -42,6 +64,8 @@ export function AcmeTheme({
   theme,
   scheme,
   contrast,
+  density,
+  motion,
   fonts,
   children,
 }: {
@@ -51,6 +75,10 @@ export function AcmeTheme({
   scheme?: "light" | "dark";
   /** Standard or more contrast, whatever the system's setting. */
   contrast?: Contrast;
+  /** Comfortable (default) or compact control density. */
+  density?: Density;
+  /** Standard or reduced motion, overriding the system's Reduce Motion setting. */
+  motion?: MotionPreference;
   /**
    * The families the app has loaded to draw the components' text in. Without them, text is in
    * the platform's font: a theme's `font.family` names fonts for the web, and React Native
@@ -59,18 +87,32 @@ export function AcmeTheme({
   fonts?: Fonts;
   children?: ReactNode;
 }) {
-  const outer = useTheme();
+  const outerBase = useContext(BaseThemeContext);
   const outerFonts = useContext(FontsContext);
+  const outerDensity = useContext(DensityContext);
+  const resolvedDensity = density ?? outerDensity;
   const drawnIn = fonts ?? outerFonts;
   // The outer theme already has the outer fonts; a theme of this one's own has none yet.
-  const base = theme ?? outer;
-  const value = drawnIn !== undefined && (theme || fonts) ? themeWithFonts(base, drawnIn) : base;
-  const themedTree = createElement(ThemeContext, { value }, children);
-  const tree: ReactNode = fonts
-    ? createElement(FontsContext, { value: fonts }, themedTree)
-    : themedTree;
-  const schemed = scheme ? createElement(ColorSchemeOverride, { value: scheme }, tree) : tree;
-  return contrast ? createElement(ContrastContext, { value: contrast }, schemed) : schemed;
+  const base = theme ?? outerBase;
+  const withFonts =
+    drawnIn !== undefined && (theme || fonts) ? themeWithFonts(base, drawnIn) : base;
+  const value = themeWithDensity(withFonts, resolvedDensity);
+  let tree: ReactNode = createElement(
+    BaseThemeContext,
+    { value: withFonts },
+    createElement(ThemeContext, { value }, children),
+  );
+  if (fonts) tree = createElement(FontsContext, { value: fonts }, tree);
+  if (scheme) tree = createElement(ColorSchemeOverride, { value: scheme }, tree);
+  if (contrast) tree = createElement(ContrastContext, { value: contrast }, tree);
+  if (density) tree = createElement(DensityContext, { value: density }, tree);
+  if (motion) tree = createElement(MotionContext, { value: motion }, tree);
+  return tree;
+}
+
+/** The layout density in effect: comfortable by default, or compact inside `<AcmeTheme density="compact">`. */
+export function useDensity(): Density {
+  return useContext(DensityContext);
 }
 
 /**

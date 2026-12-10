@@ -653,9 +653,12 @@ fn mcp_serves_the_tools_over_stdio() {
             "create",
             "doctor",
             "eject",
+            "eject_diff",
+            "eject_upgrade",
             "ejected",
             "export_theme",
             "export_variants",
+            "init_variants",
             "list",
             "remove",
             "self_update",
@@ -1747,4 +1750,69 @@ fn create_with_variants_file_writes_manifest_and_doctor_verifies_it() {
         "{stdout}"
     );
     assert!(!stdout.contains("@layer"), "{stdout}");
+}
+
+#[test]
+fn init_variants_scaffolds_a_manifest_that_passes_check_variants() {
+    let dir = tempfile::tempdir().expect("tempdir");
+
+    // Dry-run validates and writes nothing.
+    let (output, stdout, stderr) = run(xds()
+        .args([
+            "--json",
+            "init-variants",
+            "--yes",
+            "--dry-run",
+            "--components",
+            "button,badge,banner,text,card,chip,tooltip",
+            "--preset",
+            "amber",
+            "--project",
+        ])
+        .arg(dir.path()));
+    assert!(output.status.success(), "{stdout}{stderr}");
+    let dry: Value = serde_json::from_str(&stdout).unwrap();
+    assert_eq!(dry["dryRun"], true);
+    assert_eq!(dry["checked"], true);
+    assert!(!dir.path().join("xds.variants.json").exists());
+
+    // Every starter preset with all 7 components passes `check-variants --all-presets --strict`.
+    for preset in ["amber", "emerald", "crimson", "cobalt"] {
+        let out_file = dir.path().join(format!("{preset}.variants.json"));
+        let (output, stdout, stderr) = run(xds()
+            .args([
+                "--json",
+                "init-variants",
+                "--yes",
+                "--components",
+                "button,badge,banner,text,card,chip,tooltip",
+                "--preset",
+                preset,
+                "--out",
+            ])
+            .arg(&out_file)
+            .arg("--project")
+            .arg(dir.path()));
+        assert!(output.status.success(), "{preset}: {stdout}{stderr}");
+        let res: Value = serde_json::from_str(&stdout).unwrap();
+        assert_eq!(res["checked"], true, "{preset}: {res}");
+        assert!(out_file.is_file());
+
+        let (check_out, check_stdout, check_stderr) = run(xds()
+            .args(["check-variants", "--all-presets", "--strict"])
+            .arg(&out_file));
+        assert!(
+            check_out.status.success(),
+            "{preset} failed --all-presets --strict: {check_stdout}{check_stderr}"
+        );
+    }
+
+    // Refuses to overwrite without --force.
+    let existing = dir.path().join("amber.variants.json");
+    let (output, _, _) = run(xds()
+        .args(["init-variants", "--yes", "--out"])
+        .arg(&existing)
+        .arg("--project")
+        .arg(dir.path()));
+    assert!(!output.status.success());
 }

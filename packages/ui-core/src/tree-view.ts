@@ -157,6 +157,10 @@ export type TreeSelectionHost = {
   multiple(): boolean;
   selected(): readonly string[];
   select(ids: string[]): void;
+  /** All visible rows in tree order (for virtualized trees where off-screen rows are not in the DOM). */
+  visibleRows?: () => readonly TreeRow[];
+  /** Scrolls a virtualized tree so the row with `id` is rendered and visible. */
+  reveal?: (id: string) => void;
 };
 
 const TREE_ROW = "[data-tree-view-node]";
@@ -182,10 +186,14 @@ export function treeSelection() {
       const elements = () => [...root.querySelectorAll<HTMLElement>(TREE_ROW)];
       const idOf = (row: HTMLElement) => row.dataset.value ?? "";
       const isDisabled = (row: HTMLElement) => row.getAttribute("aria-disabled") === "true";
+      const allRows = (): readonly TreeRow[] =>
+        host.visibleRows
+          ? host.visibleRows()
+          : elements().map((row) => ({ id: idOf(row), disabled: isDisabled(row) }));
       const rowOf = (target: EventTarget | null) =>
         target instanceof Element ? target.closest<HTMLElement>(TREE_ROW) : null;
       const extend = (focused: string, to: string) => {
-        const rows = elements().map((row) => ({ id: idOf(row), disabled: isDisabled(row) }));
+        const rows = allRows();
         // The focused row stands in for an anchor only until the next plain press: kept, the
         // rows that follow shrink back to it as they grew from it.
         anchor = treeAnchor(rows, anchor, focused);
@@ -228,21 +236,21 @@ export function treeSelection() {
           // Zag leaves an event that was answered alone.
           event.preventDefault();
           select(
-            elements()
-              .filter((each) => !isDisabled(each))
-              .map(idOf),
+            allRows()
+              .filter((each) => !each.disabled)
+              .map((each) => each.id),
           );
           return;
         }
         if (!event.shiftKey || !isStepKey(event.key)) return;
         event.preventDefault();
-        const rows = elements();
-        const to = treeStep(
-          rows.map((each) => ({ id: idOf(each), disabled: isDisabled(each) })),
-          idOf(row),
-          event.key,
-        );
-        if (to !== undefined) rows.find((each) => idOf(each) === to)?.focus();
+        const rows = allRows();
+        const to = treeStep(rows, idOf(row), event.key);
+        if (to !== undefined) {
+          host.reveal?.(to);
+          const target = elements().find((each) => idOf(each) === to);
+          if (target) target.focus();
+        }
         extend(idOf(row), to ?? idOf(row));
       };
       root.addEventListener("pointerdown", press, true);

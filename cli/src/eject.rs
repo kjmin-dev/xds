@@ -16,7 +16,9 @@ use std::path::{Component, Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
+use similar::{ChangeTag, TextDiff};
 
+use crate::eject_native::{self, NativeCatalog, NativeChannel, NativeGroup};
 use crate::error::{Context as _, Error, Result};
 use crate::output::Out;
 use crate::say;
@@ -43,7 +45,10 @@ const STYLES: &str = "styles.css";
 const MERGE_SUFFIX: &str = ".xds-new";
 
 #[derive(Debug, Default, clap::Args)]
+#[command(args_conflicts_with_subcommands = true)]
 pub struct Args {
+    #[command(subcommand)]
+    pub command: Option<Subcommand>,
     /// Components to eject, by name (`Button`, `date-picker`). Components that share a source
     /// file are ejected together
     #[arg(value_name = "COMPONENT")]
@@ -52,18 +57,24 @@ pub struct Args {
     #[arg(long, conflicts_with = "components")]
     pub all: bool,
     /// List what was ejected, and which ejected files differ from what was copied
-    #[arg(long, conflicts_with_all = ["components", "all", "force", "dry_run", "dir", "prefix"])]
+    #[arg(
+        long,
+        conflicts_with_all = ["components", "all", "force", "dry_run", "dir", "prefix", "package"]
+    )]
     pub list: bool,
-    /// The app: the directory of its package.json [default: the current directory]
+    /// The app: the directory of its package.json or native manifest [default: the current directory]
     #[arg(long, value_name = "DIR")]
     pub project: Option<PathBuf>,
-    /// Where the copies go, relative to the app [default: the record's, or src/components/xds]
+    /// Where the copies go, relative to the app [default: the record's, or the channel default]
     #[arg(long, value_name = "DIR")]
     pub dir: Option<PathBuf>,
-    /// What the copies' class names start with, in place of `xds` [default: the record's, or the
-    /// app's package name]
+    /// What the copies' class names start with, in place of `xds` (web libraries only) [default:
+    /// the record's, or the app's package name]
     #[arg(long)]
     pub prefix: Option<String>,
+    /// Target Kotlin package for ejected Compose files [default: derived from --dir]
+    #[arg(long, value_name = "PACKAGE")]
+    pub package: Option<String>,
     /// Copy again a component that was ejected, and replace files that are in the way. The support
     /// files the app changed (parts.ts, base.css, overlay.css) stay
     #[arg(long)]
@@ -71,10 +82,42 @@ pub struct Args {
     /// Print what would be written and write nothing
     #[arg(long)]
     pub dry_run: bool,
-    /// The library to copy from, when the app has more than one: react, solid, vue, svelte or
-    /// react-native [default: the record's, or the one the app depends on]
+    /// The library to copy from: react, solid, vue, svelte, react-native, swift, flutter, compose
+    /// or gpui [default: the record's, or auto-detected from the app]
     #[arg(long, value_name = "LIBRARY")]
     pub library: Option<String>,
+}
+
+#[derive(Debug, clap::Subcommand)]
+pub enum Subcommand {
+    /// Show what `xds eject upgrade` would change in the app's ejected copies, file by file
+    Diff(DiffArgs),
+    /// Bring ejected copies up to the installed library (or CLI) version: unchanged files update
+    /// automatically, and files the app changed get `<file>.xds-new` beside them
+    Upgrade(UpgradeArgs),
+}
+
+#[derive(Debug, Default, clap::Args)]
+pub struct DiffArgs {
+    /// The app: the directory of its xds-eject.json [default: the current directory]
+    #[arg(long, value_name = "DIR")]
+    pub project: Option<PathBuf>,
+    /// List the files and what would happen to each, without their unified diffs
+    #[arg(long)]
+    pub name_only: bool,
+}
+
+#[derive(Debug, Default, clap::Args)]
+pub struct UpgradeArgs {
+    /// The app: the directory of its xds-eject.json [default: the current directory]
+    #[arg(long, value_name = "DIR")]
+    pub project: Option<PathBuf>,
+    /// Print what would change and write nothing
+    #[arg(long)]
+    pub dry_run: bool,
+    /// Overwrite conflicted local edits instead of writing `<file>.xds-new` beside them
+    #[arg(long)]
+    pub force: bool,
 }
 
 // ---------------------------------------------------------------- the package's manifest
@@ -122,57 +165,99 @@ struct Package {
     manifest: Manifest,
 }
 
-/// `react` or `@xds/react` as the library's package.
-fn library_named(name: &str) -> Result<&'static str> {
-    LIBRARIES
-        .into_iter()
-        .find(|library| *library == name || library.strip_prefix("@xds/") == Some(name))
-        .ok_or_else(|| {
-            Error::Message(format!(
-                "There is no library \"{name}\" to eject from. Libraries: react, solid, vue, \
-                 svelte, react-native"
-            ))
-        })
+/// Which library channel an eject operation targets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TargetLibrary {
+    Js(&'static str),
+    Native(NativeChannel),
 }
 
-/// The library to copy from: the one asked for, the one the record names, or the one the app
-/// depends on.
-fn choose_library(app: &Value, asked: Option<&str>, record: Option<&Record>) -> Result<String> {
-    let from_record = record.map(|record| record.library.as_str());
+impl TargetLibrary {
+    const fn library_id(self) -> &'static str {
+        match self {
+            Self::Js(name) => name,
+            Self::Native(channel) => channel.library_id(),
+        }
+    }
+}
+
+/// Resolves `--library` or a recorded library name to a JS/TS or native channel.
+fn target_library_named(name: &str) -> Result<TargetLibrary> {
+    if let Some(js) = LIBRARIES
+        .into_iter()
+        .find(|library| *library == name || library.strip_prefix("@xds/") == Some(name))
+    {
+        return Ok(TargetLibrary::Js(js));
+    }
+    if let Some(native) = NativeChannel::parse(name) {
+        return Ok(TargetLibrary::Native(native));
+    }
+    Err(Error::Message(format!(
+        "There is no library \"{name}\" to eject from. Libraries: react, solid, vue, svelte, \
+         react-native, swift, flutter, compose, gpui"
+    )))
+}
+
+/// The library to copy from: the one asked for, the one the record names, or the one detected in
+/// `project` (from `package.json` or a native manifest).
+fn choose_target_library(
+    project: &Path,
+    app: Option<&Value>,
+    asked: Option<&str>,
+    record: Option<&Record>,
+) -> Result<TargetLibrary> {
+    let from_record = record
+        .map(|record| target_library_named(&record.library))
+        .transpose()?;
     if let Some(asked) = asked {
-        let library = library_named(asked)?;
+        let target = target_library_named(asked)?;
         if let Some(recorded) = from_record
-            && recorded != library
+            && recorded != target
         {
             return Err(Error::Message(format!(
-                "The components of this app were ejected from {recorded}. One app ejects from \
-                 one library: leave --library out."
+                "The components of this app were ejected from {}. One app ejects from one \
+                 library: leave --library out.",
+                recorded.library_id()
             )));
         }
-        return Ok(library.to_owned());
+        return Ok(target);
     }
     if let Some(recorded) = from_record {
-        return Ok(recorded.to_owned());
+        return Ok(recorded);
     }
-    let has = |name: &str| {
-        ["dependencies", "devDependencies", "peerDependencies"]
-            .iter()
-            .any(|field| app[field].get(name).is_some())
-    };
-    match LIBRARIES
-        .into_iter()
-        .filter(|library| has(library))
-        .collect::<Vec<_>>()[..]
-    {
-        [library] => Ok(library.to_owned()),
+
+    let mut detected: Vec<TargetLibrary> = Vec::new();
+    if let Some(app) = app {
+        let has = |name: &str| {
+            ["dependencies", "devDependencies", "peerDependencies"]
+                .iter()
+                .any(|field| app[field].get(name).is_some())
+        };
+        for library in LIBRARIES {
+            if has(library) {
+                detected.push(TargetLibrary::Js(library));
+            }
+        }
+    }
+    for channel in eject_native::detect_native_channels(project) {
+        detected.push(TargetLibrary::Native(channel));
+    }
+
+    match detected.as_slice() {
+        [single] => Ok(*single),
         [] => Err(Error::Message(format!(
-            "The app depends on none of {}. Install the one it draws with, such as npm install \
-             @xds/react.",
-            LIBRARIES.join(", ")
+            "No supported xds library was detected in {}. Install one (such as npm install \
+             @xds/react) or pass --library <react|solid|vue|svelte|react-native|swift|flutter|\
+             compose|gpui>.",
+            project.display()
         ))),
-        ref several => Err(Error::Message(format!(
+        several => Err(Error::Message(format!(
             "The app depends on {}: choose the one to eject from with --library.",
-            several.join(" and ")
+            several
+                .iter()
+                .map(|target| target.library_id())
+                .collect::<Vec<_>>()
+                .join(" and ")
         ))),
     }
 }
@@ -280,6 +365,8 @@ pub struct Record {
     library: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     prefix: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    package: String,
     dir: String,
     /// Each ejected component, with the version it was copied from.
     components: BTreeMap<String, String>,
@@ -607,22 +694,66 @@ fn merge_library_imports(text: &str, library: &str, base: &str) -> String {
 // ---------------------------------------------------------------- the command
 
 pub fn run(args: &Args, out: Out) -> Result<Value> {
+    if let Some(command) = &args.command {
+        return match command {
+            Subcommand::Diff(diff_args) => diff(diff_args, out),
+            Subcommand::Upgrade(upgrade_args) => upgrade(upgrade_args, out),
+        };
+    }
+
     let project = args.project.clone().unwrap_or_else(|| PathBuf::from("."));
     let package_json = project.join("package.json");
-    if !package_json.is_file() {
-        return Err(Error::Message(format!(
-            "{} has no package.json. Run xds eject in the directory of an app, or point at one \
-             with --project.",
-            project.display()
-        )));
-    }
-    let app: Value = read_json(&package_json)?;
+    let app: Option<Value> = if package_json.is_file() {
+        Some(read_json(&package_json)?)
+    } else {
+        None
+    };
     let record = Record::read(&project)?;
-    let library = choose_library(&app, args.library.as_deref(), record.as_ref())?;
-    let package = Package::find(&project, &library)?;
+    let target = choose_target_library(
+        &project,
+        app.as_ref(),
+        args.library.as_deref(),
+        record.as_ref(),
+    )?;
+
+    match target {
+        TargetLibrary::Native(channel) => run_native(args, &project, channel, record, out),
+        TargetLibrary::Js(library) => {
+            if args.package.is_some() {
+                return Err(Error::Message(format!(
+                    "{library} does not use Kotlin packages; leave --package out."
+                )));
+            }
+            let Some(app) = app else {
+                return Err(Error::Message(format!(
+                    "{} has no package.json. Run xds eject in the directory of an app, or point \
+                     at one with --project.",
+                    project.display()
+                )));
+            };
+            run_js(args, &project, &app, library, record, out)
+        }
+    }
+}
+
+fn run_js(
+    args: &Args,
+    project: &Path,
+    app: &Value,
+    library: &str,
+    record: Option<Record>,
+    out: Out,
+) -> Result<Value> {
+    let package = Package::find(project, library)?;
     let (library, base) = (package.library.as_str(), package.base.as_str());
     if args.list {
-        return Ok(list(&project, &package, record.as_ref(), out));
+        return Ok(list_common(
+            project,
+            library,
+            &package.manifest.version,
+            record.as_ref(),
+            out,
+        ));
     }
     if args.components.is_empty() && !args.all {
         return Err(Error::Message(format!(
@@ -945,7 +1076,7 @@ pub fn run(args: &Args, out: Out) -> Result<Value> {
             kept: &kept,
             conflicts: &conflicts,
             missing: &missing,
-            install: (!missing.is_empty()).then(|| install_command(&project, &missing)),
+            install: (!missing.is_empty()).then(|| install_command(project, &missing)),
             tailwind,
             stylesheet_new,
             stale: &stale,
@@ -1151,9 +1282,13 @@ fn report(out: Out, report: &Report<'_>) -> Value {
 }
 
 /// `--list`: the ejected components, and the state of every file `xds eject` wrote.
-fn list(project: &Path, package: &Package, record: Option<&Record>, out: Out) -> Value {
-    let installed = &package.manifest.version;
-    let library = package.library.as_str();
+fn list_common(
+    project: &Path,
+    library: &str,
+    installed: &str,
+    record: Option<&Record>,
+    out: Out,
+) -> Value {
     let Some(record) = record else {
         say!(out, "Nothing was ejected in {}.", project.display());
         return json!({
@@ -1185,6 +1320,7 @@ fn list(project: &Path, package: &Package, record: Option<&Record>, out: Out) ->
         "library": library,
         "installed": installed,
         "prefix": (!record.prefix.is_empty()).then_some(&record.prefix),
+        "package": (!record.package.is_empty()).then_some(&record.package),
         "dir": record.dir,
         "components": components,
         "files": files,
@@ -1233,6 +1369,772 @@ fn list(project: &Path, package: &Package, record: Option<&Record>, out: Out) ->
         }
     }
     result
+}
+
+// ---------------------------------------------------------------- native eject
+
+fn run_native(
+    args: &Args,
+    project: &Path,
+    channel: NativeChannel,
+    record: Option<Record>,
+    out: Out,
+) -> Result<Value> {
+    let library = channel.library_id();
+    let version = eject_native::VERSION;
+    if args.list {
+        return Ok(list_common(project, library, version, record.as_ref(), out));
+    }
+    if args.prefix.is_some() {
+        return Err(Error::Message(format!(
+            "{library} does not use CSS class prefixes; leave --prefix out."
+        )));
+    }
+    if args.package.is_some() && channel != NativeChannel::Compose {
+        return Err(Error::Message(format!(
+            "{library} does not use Kotlin packages; leave --package out."
+        )));
+    }
+
+    let catalog = NativeCatalog::load(channel)?;
+    if args.components.is_empty() && !args.all {
+        return Err(Error::Message(format!(
+            "Name the components to eject, or pass --all. Components: {}",
+            catalog.component_names().join(", ")
+        )));
+    }
+
+    let dir = match (&args.dir, &record) {
+        (Some(dir), Some(record)) if normalize_dir(dir)? != record.dir => {
+            return Err(Error::Message(format!(
+                "The components of this app were ejected into {}, where they import each other. \
+                 Leave --dir out.",
+                record.dir
+            )));
+        }
+        (Some(dir), _) => normalize_dir(dir)?,
+        (None, Some(record)) => record.dir.clone(),
+        (None, None) => channel.default_dir(project).to_owned(),
+    };
+    let compose_package = if channel == NativeChannel::Compose {
+        let pkg = match (&args.package, &record) {
+            (Some(pkg), Some(record)) if !record.package.is_empty() && *pkg != record.package => {
+                return Err(Error::Message(format!(
+                    "The components of this app were ejected into Kotlin package \"{}\". One app \
+                     keeps one package: leave --package out.",
+                    record.package
+                )));
+            }
+            (Some(pkg), _) => pkg.clone(),
+            (None, Some(record)) if !record.package.is_empty() => record.package.clone(),
+            (None, _) => eject_native::default_compose_package(&dir),
+        };
+        eject_native::validate_compose_package(&pkg)?;
+        pkg
+    } else {
+        String::new()
+    };
+
+    let directory = project.join(&dir);
+    let mut record = record.unwrap_or_else(|| Record {
+        library: library.to_owned(),
+        prefix: String::new(),
+        package: compose_package.clone(),
+        dir: dir.clone(),
+        ..Record::default()
+    });
+
+    let mut wanted: BTreeSet<usize> = BTreeSet::new();
+    if args.all {
+        wanted.extend(0..catalog.groups.len());
+    }
+    for name in &args.components {
+        let group = catalog.group_of(name).ok_or_else(|| {
+            Error::Message(format!(
+                "There is no component \"{name}\" to eject from {library}. Components: {}",
+                catalog.component_names().join(", ")
+            ))
+        })?;
+        wanted.extend(
+            catalog
+                .groups
+                .iter()
+                .position(|other| std::ptr::eq(other, group)),
+        );
+    }
+
+    let (already, groups): (Vec<&NativeGroup>, Vec<&NativeGroup>) = wanted
+        .iter()
+        .map(|index| &catalog.groups[*index])
+        .partition(|group| {
+            !args.force
+                && group
+                    .components
+                    .iter()
+                    .all(|component| record.components.contains_key(component))
+        });
+    let skipped: Vec<&str> = already
+        .iter()
+        .flat_map(|group| group.components.iter().map(String::as_str))
+        .collect();
+
+    let ejected: BTreeSet<String> = record
+        .components
+        .keys()
+        .cloned()
+        .chain(
+            groups
+                .iter()
+                .flat_map(|group| group.components.iter().cloned()),
+        )
+        .collect();
+
+    let rendered = catalog.render_ejected(&ejected, &compose_package)?;
+
+    let mut planned: Vec<(String, String)> = Vec::new();
+    let mut in_the_way = Vec::new();
+    let mut kept = Vec::new();
+    let mut conflicts = Vec::new();
+
+    for group in &groups {
+        if let Some(text) = rendered.component_files.get(&group.file_name) {
+            if directory.join(&group.file_name).exists() && !args.force {
+                in_the_way.push(group.file_name.clone());
+            } else {
+                planned.push((group.file_name.clone(), text.clone()));
+            }
+        }
+    }
+
+    if !groups.is_empty() {
+        for (path, text) in &rendered.support_files {
+            if !directory.join(path).exists() {
+                planned.push((path.clone(), text.clone()));
+                continue;
+            }
+            match record.unchanged(&directory, path) {
+                Some(true) => {
+                    if !holds(&directory.join(path), text) {
+                        planned.push((path.clone(), text.clone()));
+                    }
+                }
+                Some(false) => kept.push(path.clone()),
+                None if args.force => planned.push((path.clone(), text.clone())),
+                None => in_the_way.push(path.clone()),
+            }
+        }
+    }
+
+    if !in_the_way.is_empty() {
+        return Err(Error::Message(format!(
+            "These files are in the way in {dir}: {}. Pass --force to replace them.",
+            in_the_way.join(", ")
+        )));
+    }
+
+    if !groups.is_empty()
+        && let Some((index_name, index_text)) = &rendered.index
+    {
+        let on_disk = directory.join(index_name);
+        if !on_disk.exists() || record.unchanged(&directory, index_name) == Some(true) {
+            if !holds(&on_disk, index_text) {
+                planned.push((index_name.clone(), index_text.clone()));
+            }
+        } else if holds(&on_disk, index_text)
+            || record
+                .files
+                .get(index_name)
+                .is_some_and(|written| written.sha256 == sha256(index_text.as_bytes()))
+        {
+            // Already up to date or unchanged upstream.
+        } else {
+            conflicts.push(index_name.clone());
+            planned.push((format!("{index_name}{MERGE_SUFFIX}"), index_text.clone()));
+        }
+    }
+
+    if !args.dry_run {
+        fs::create_dir_all(&directory).context(directory.display())?;
+        for (path, text) in &planned {
+            let file = directory.join(path);
+            if let Some(parent) = file.parent() {
+                fs::create_dir_all(parent).context(parent.display())?;
+            }
+            fs::write(&file, text).context(file.display())?;
+            let recorded = path.strip_suffix(MERGE_SUFFIX).unwrap_or(path);
+            record.files.insert(
+                recorded.to_owned(),
+                Written {
+                    version: version.to_owned(),
+                    sha256: sha256(text.as_bytes()),
+                },
+            );
+        }
+        for group in &groups {
+            for component in &group.components {
+                record
+                    .components
+                    .insert(component.clone(), version.to_owned());
+            }
+        }
+        if !groups.is_empty() {
+            let path = project.join(RECORD);
+            fs::write(&path, record.text()).context(path.display())?;
+        }
+    }
+
+    let written: Vec<&str> = planned.iter().map(|(path, _)| path.as_str()).collect();
+    let result = json!({
+        "dryRun": args.dry_run,
+        "library": library,
+        "channel": channel.slug(),
+        "version": version,
+        "package": (!compose_package.is_empty()).then_some(&compose_package),
+        "dir": dir,
+        "ejected": groups.iter().map(|group| json!({
+            "components": group.components,
+            "files": [&group.file_name],
+        })).collect::<Vec<_>>(),
+        "skipped": skipped,
+        "written": written,
+        "kept": kept,
+        "conflicts": conflicts,
+        "index": channel.index_file().map(|name| format!("{dir}/{name}")),
+    });
+    if out.json {
+        return Ok(result);
+    }
+
+    let style = out.style;
+    if groups.is_empty() {
+        say!(
+            out,
+            "{} already ejected. Pass --force to copy {} again over the app's changes.",
+            skipped.join(", "),
+            if skipped.len() == 1 { "it" } else { "them" }
+        );
+        return Ok(result);
+    }
+    let verb = if args.dry_run {
+        "Would eject"
+    } else {
+        "Ejected"
+    };
+    say!(
+        out,
+        "{verb} from {library} {version} into {}",
+        style.bold(&dir)
+    );
+    for group in &groups {
+        say!(out, "  {}", style.cyan(&group.components.join(", ")));
+    }
+    if !skipped.is_empty() {
+        say!(
+            out,
+            "  {}",
+            style.dim(&format!("already ejected: {}", skipped.join(", ")))
+        );
+    }
+    say!(out, "  {} files", planned.len());
+    for path in &kept {
+        say!(
+            out,
+            "  {}",
+            style.dim(&format!("kept {path}, which the app has changed"))
+        );
+    }
+    for path in &conflicts {
+        say!(
+            out,
+            "  {} {path} was changed in the app: the new version is beside it as {path}{MERGE_SUFFIX}",
+            style.yellow("merge by hand:")
+        );
+    }
+    say!(out);
+    say!(out, "Next steps");
+    say!(out, "  {}", channel.next_step(&dir, &compose_package));
+    Ok(result)
+}
+
+// ---------------------------------------------------------------- diff & upgrade
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum EjectChange {
+    Add,
+    Update,
+    Delete,
+    Conflict,
+    Kept,
+}
+
+impl EjectChange {
+    const fn letter(self) -> char {
+        match self {
+            Self::Add => 'A',
+            Self::Update => 'M',
+            Self::Delete => 'D',
+            Self::Conflict => 'C',
+            Self::Kept => 'K',
+        }
+    }
+
+    const fn label(self) -> &'static str {
+        match self {
+            Self::Add => "add",
+            Self::Update => "update",
+            Self::Delete => "delete",
+            Self::Conflict => "conflict",
+            Self::Kept => "kept",
+        }
+    }
+}
+
+struct PlannedChange {
+    path: String,
+    change: EjectChange,
+    from_version: Option<String>,
+    ours: Option<String>,
+    new: Option<String>,
+}
+
+struct EjectUpgradePlan {
+    library: String,
+    installed: String,
+    changes: Vec<PlannedChange>,
+    own: Vec<String>,
+}
+
+/// Renders the complete expected file map for all components currently recorded in `record`.
+fn render_desired_files(
+    project: &Path,
+    record: &Record,
+) -> Result<(String, BTreeMap<String, String>)> {
+    match target_library_named(&record.library)? {
+        TargetLibrary::Js(library) => {
+            let package = Package::find(project, library)?;
+            let manifest = &package.manifest;
+            let has_styles = !manifest.styles.is_empty();
+            let uses_prefix = manifest.prefix.is_some() || has_styles;
+            let ejected: BTreeSet<&str> = record.components.keys().map(String::as_str).collect();
+            let mut desired = BTreeMap::new();
+
+            let mut active_groups: Vec<&Group> = Vec::new();
+            for group in &manifest.groups {
+                if group
+                    .components
+                    .iter()
+                    .any(|component| ejected.contains(component.as_str()))
+                {
+                    active_groups.push(group);
+                }
+            }
+            for group in &active_groups {
+                for file in &group.files {
+                    let copied = package.copy(&file.path)?;
+                    let mut text = if uses_prefix {
+                        copied.replace(PREFIX, &record.prefix)
+                    } else {
+                        copied
+                    };
+                    for import in &file.imports {
+                        if ejected.contains(import.component.as_str()) {
+                            continue;
+                        }
+                        let line = format!("{}\n", import.local);
+                        if !text.contains(&line) {
+                            return Err(Error::Message(format!(
+                                "{} {} is damaged: its copy of {} has no line {}",
+                                package.library, manifest.version, file.path, import.local
+                            )));
+                        }
+                        text = text.replacen(&line, &format!("{}\n", import.library), 1);
+                    }
+                    desired.insert(
+                        file.path.clone(),
+                        merge_library_imports(&text, &package.library, &package.base),
+                    );
+                }
+            }
+            if !active_groups.is_empty() {
+                for path in &manifest.support {
+                    let copied = package.copy(path)?;
+                    let text = if uses_prefix {
+                        copied.replace(PREFIX, &record.prefix)
+                    } else {
+                        copied
+                    };
+                    desired.insert(path.clone(), text);
+                }
+                if has_styles {
+                    let sheets: Vec<&str> = manifest
+                        .styles
+                        .iter()
+                        .map(String::as_str)
+                        .filter(|sheet| desired.contains_key(*sheet))
+                        .collect();
+                    let mut text = format!(
+                        "/*\n * Written by `xds eject`, which writes it again when it ejects a \
+                         component: import it once\n * in the app's stylesheet, after Tailwind \
+                         CSS. The stylesheets of the ejected\n * components, in the order of \
+                         {}'s stylesheet.\n */\n",
+                        package.library
+                    );
+                    for sheet in sheets {
+                        let _ = writeln!(text, "@import \"./{sheet}\";");
+                    }
+                    desired.insert(STYLES.to_owned(), text);
+                }
+            }
+            Ok((manifest.version.clone(), desired))
+        }
+        TargetLibrary::Native(channel) => {
+            let catalog = NativeCatalog::load(channel)?;
+            let ejected: BTreeSet<String> = record.components.keys().cloned().collect();
+            let compose_package = if record.package.is_empty() {
+                eject_native::default_compose_package(&record.dir)
+            } else {
+                record.package.clone()
+            };
+            let rendered = catalog.render_ejected(&ejected, &compose_package)?;
+            let mut desired = BTreeMap::new();
+            for (path, text) in rendered.component_files {
+                desired.insert(path, text);
+            }
+            for (path, text) in rendered.support_files {
+                desired.insert(path, text);
+            }
+            if let Some((path, text)) = rendered.index {
+                desired.insert(path, text);
+            }
+            Ok((eject_native::VERSION.to_owned(), desired))
+        }
+    }
+}
+
+fn compute_upgrade_plan(project: &Path, record: &Record) -> Result<EjectUpgradePlan> {
+    let (installed, desired) = render_desired_files(project, record)?;
+    let directory = project.join(&record.dir);
+    let paths: BTreeSet<&String> = record.files.keys().chain(desired.keys()).collect();
+
+    let mut changes = Vec::new();
+    let mut own = Vec::new();
+
+    for path in paths {
+        let recorded = record.files.get(path);
+        let after = desired.get(path);
+        let ours_bytes = fs::read(directory.join(path)).ok();
+        let ours_str = ours_bytes
+            .as_ref()
+            .and_then(|bytes| String::from_utf8(lf(bytes)).ok());
+        let ours_hash = ours_bytes.as_ref().map(|bytes| sha256(bytes));
+        let after_hash = after.map(|text| sha256(text.as_bytes()));
+
+        let change = match (recorded, after, &ours_hash) {
+            (_, Some(_), Some(ours_h)) if after_hash.as_deref() == Some(ours_h.as_str()) => None,
+            (Some(rec), Some(_), Some(ours_h)) if *ours_h == rec.sha256 => {
+                Some(EjectChange::Update)
+            }
+            (Some(rec), Some(_), Some(_)) if after_hash.as_deref() == Some(rec.sha256.as_str()) => {
+                own.push(path.clone());
+                None
+            }
+            (Some(rec), Some(_), None) if after_hash.as_deref() == Some(rec.sha256.as_str()) => {
+                None
+            }
+            (None, Some(_), None) => Some(EjectChange::Add),
+            (_, Some(_), _) => Some(EjectChange::Conflict),
+            (Some(rec), None, Some(ours_h)) if *ours_h == rec.sha256 => Some(EjectChange::Delete),
+            (Some(_), None, Some(_)) => Some(EjectChange::Kept),
+            (_, None, None) | (None, None, Some(_)) => None,
+        };
+
+        if let Some(change) = change {
+            changes.push(PlannedChange {
+                path: path.clone(),
+                change,
+                from_version: recorded.map(|rec| rec.version.clone()),
+                ours: ours_str,
+                new: after.filter(|_| change != EjectChange::Kept).cloned(),
+            });
+        }
+    }
+
+    Ok(EjectUpgradePlan {
+        library: record.library.clone(),
+        installed,
+        changes,
+        own,
+    })
+}
+
+/// `xds eject diff`: compares ejected copies on disk with the installed library (or CLI) version.
+pub fn diff(args: &DiffArgs, out: Out) -> Result<Value> {
+    let project = args.project.clone().unwrap_or_else(|| PathBuf::from("."));
+    let Some(record) = Record::read(&project)? else {
+        return Err(Error::Message(format!(
+            "Nothing was ejected in {}. Run `xds eject <component>` first.",
+            project.display()
+        )));
+    };
+    let plan = compute_upgrade_plan(&project, &record)?;
+
+    let entries: Vec<Value> = plan
+        .changes
+        .iter()
+        .map(|planned| {
+            let unified = if args.name_only {
+                None
+            } else {
+                let before = planned.ours.as_deref().unwrap_or("");
+                let after = planned.new.as_deref().unwrap_or("");
+                Some(
+                    TextDiff::from_lines(before, after)
+                        .unified_diff()
+                        .header(
+                            &format!("a/{}", planned.path),
+                            &format!("b/{}", planned.path),
+                        )
+                        .to_string(),
+                )
+            };
+            json!({
+                "path": planned.path,
+                "change": planned.change.label(),
+                "fromVersion": planned.from_version,
+                "toVersion": plan.installed,
+                "diff": unified,
+            })
+        })
+        .collect();
+
+    let result = json!({
+        "library": plan.library,
+        "dir": record.dir,
+        "installed": plan.installed,
+        "changes": entries,
+        "own": plan.own,
+    });
+    if out.json {
+        return Ok(result);
+    }
+
+    let style = out.style;
+    if plan.changes.is_empty() {
+        say!(
+            out,
+            "Ejected copies in {} are up to date with {} {}.",
+            style.bold(&record.dir),
+            plan.library,
+            plan.installed
+        );
+        if !plan.own.is_empty() {
+            say!(
+                out,
+                "  {}",
+                style.dim(&format!("your changes kept: {}", plan.own.join(", ")))
+            );
+        }
+        return Ok(result);
+    }
+
+    say!(
+        out,
+        "Differences in {} against {} {}",
+        style.bold(&record.dir),
+        plan.library,
+        plan.installed
+    );
+    for planned in &plan.changes {
+        let letter = planned.change.letter().to_string();
+        let colored = match planned.change {
+            EjectChange::Add => style.green(&letter),
+            EjectChange::Update => style.cyan(&letter),
+            EjectChange::Delete => style.red(&letter),
+            EjectChange::Conflict | EjectChange::Kept => style.yellow(&letter),
+        };
+        say!(out, "  {colored} {}", planned.path);
+        if !args.name_only {
+            let before = planned.ours.as_deref().unwrap_or("");
+            let after = planned.new.as_deref().unwrap_or("");
+            let text_diff = TextDiff::from_lines(before, after);
+            for hunk in text_diff.unified_diff().iter_hunks() {
+                say!(out, "    {}", style.cyan(&hunk.header().to_string()));
+                for change in hunk.iter_changes() {
+                    let line = change.value().trim_end_matches('\n');
+                    match change.tag() {
+                        ChangeTag::Delete => say!(out, "    {}", style.red(&format!("-{line}"))),
+                        ChangeTag::Insert => say!(out, "    {}", style.green(&format!("+{line}"))),
+                        ChangeTag::Equal => say!(out, "     {line}"),
+                    }
+                }
+            }
+        }
+    }
+    if !plan.own.is_empty() {
+        say!(
+            out,
+            "  {}",
+            style.dim(&format!("your changes kept: {}", plan.own.join(", ")))
+        );
+    }
+    Ok(result)
+}
+
+/// `xds eject upgrade`: brings ejected copies up to the installed library (or CLI) version.
+pub fn upgrade(args: &UpgradeArgs, out: Out) -> Result<Value> {
+    let project = args.project.clone().unwrap_or_else(|| PathBuf::from("."));
+    let Some(mut record) = Record::read(&project)? else {
+        return Err(Error::Message(format!(
+            "Nothing was ejected in {}. Run `xds eject <component>` first.",
+            project.display()
+        )));
+    };
+    let plan = compute_upgrade_plan(&project, &record)?;
+    let directory = project.join(&record.dir);
+
+    let names = |kind: EjectChange| -> Vec<&str> {
+        plan.changes
+            .iter()
+            .filter(|planned| planned.change == kind)
+            .map(|planned| planned.path.as_str())
+            .collect()
+    };
+
+    if !args.dry_run {
+        fs::create_dir_all(&directory).context(directory.display())?;
+        for planned in &plan.changes {
+            match (planned.change, &planned.new) {
+                (EjectChange::Add | EjectChange::Update, Some(text)) => {
+                    let target = directory.join(&planned.path);
+                    if let Some(parent) = target.parent() {
+                        fs::create_dir_all(parent).context(parent.display())?;
+                    }
+                    fs::write(&target, text).context(target.display())?;
+                    record.files.insert(
+                        planned.path.clone(),
+                        Written {
+                            version: plan.installed.clone(),
+                            sha256: sha256(text.as_bytes()),
+                        },
+                    );
+                }
+                (EjectChange::Conflict, Some(text)) => {
+                    let write_path = if args.force {
+                        planned.path.clone()
+                    } else {
+                        format!("{}{MERGE_SUFFIX}", planned.path)
+                    };
+                    let target = directory.join(&write_path);
+                    if let Some(parent) = target.parent() {
+                        fs::create_dir_all(parent).context(parent.display())?;
+                    }
+                    fs::write(&target, text).context(target.display())?;
+                    record.files.insert(
+                        planned.path.clone(),
+                        Written {
+                            version: plan.installed.clone(),
+                            sha256: sha256(text.as_bytes()),
+                        },
+                    );
+                }
+                (EjectChange::Delete, _) => {
+                    let target = directory.join(&planned.path);
+                    if target.exists() {
+                        fs::remove_file(&target).context(target.display())?;
+                    }
+                    record.files.remove(&planned.path);
+                }
+                _ => {}
+            }
+        }
+        for version in record.components.values_mut() {
+            version.clone_from(&plan.installed);
+        }
+        let record_path = project.join(RECORD);
+        fs::write(&record_path, record.text()).context(record_path.display())?;
+    }
+
+    let added = names(EjectChange::Add);
+    let updated = names(EjectChange::Update);
+    let deleted = names(EjectChange::Delete);
+    let conflicts = names(EjectChange::Conflict);
+    let kept = names(EjectChange::Kept);
+
+    let result = json!({
+        "dryRun": args.dry_run,
+        "force": args.force,
+        "library": plan.library,
+        "dir": record.dir,
+        "installed": plan.installed,
+        "added": added,
+        "updated": updated,
+        "deleted": deleted,
+        "conflicts": conflicts,
+        "kept": kept,
+        "own": plan.own,
+    });
+    if out.json {
+        return Ok(result);
+    }
+
+    let style = out.style;
+    let verb = if args.dry_run {
+        "Would upgrade"
+    } else {
+        "Upgraded"
+    };
+    say!(
+        out,
+        "{verb} ejected copies in {} to {} {}",
+        style.bold(&record.dir),
+        plan.library,
+        plan.installed
+    );
+    if plan.changes.is_empty() {
+        say!(out, "  Everything is already up to date.");
+    }
+    for path in &added {
+        say!(out, "  {} {path}", style.green("added:"));
+    }
+    for path in &updated {
+        say!(out, "  {} {path}", style.cyan("updated:"));
+    }
+    for path in &deleted {
+        say!(out, "  {} {path}", style.red("removed:"));
+    }
+    for path in &conflicts {
+        if args.force {
+            say!(
+                out,
+                "  {} {path} (overwritten with --force)",
+                style.yellow("replaced:")
+            );
+        } else {
+            say!(
+                out,
+                "  {} {path} was changed in the app: the new version is beside it as \
+                 {path}{MERGE_SUFFIX}",
+                style.yellow("merge by hand:")
+            );
+        }
+    }
+    for path in &kept {
+        say!(
+            out,
+            "  {}",
+            style.dim(&format!(
+                "kept {path} (removed upstream, modified in the app)"
+            ))
+        );
+    }
+    if !plan.own.is_empty() {
+        say!(
+            out,
+            "  {}",
+            style.dim(&format!("your changes kept: {}", plan.own.join(", ")))
+        );
+    }
+    Ok(result)
 }
 
 #[cfg(test)]
@@ -1353,14 +2255,8 @@ mod tests {
     fn eject(project: &Path, components: &[&str]) -> Value {
         let args = Args {
             components: components.iter().map(|name| (*name).to_owned()).collect(),
-            all: false,
-            list: false,
             project: Some(project.to_path_buf()),
-            dir: None,
-            prefix: None,
-            force: false,
-            dry_run: false,
-            library: None,
+            ..Args::default()
         };
         run(&args, Out::plain()).expect("eject succeeds")
     }
@@ -1368,7 +2264,13 @@ mod tests {
     fn states(project: &Path) -> BTreeMap<String, String> {
         let package = Package::find(project, REACT).expect("the package");
         let record = Record::read(project).expect("a record");
-        let listed = list(project, &package, record.as_ref(), Out::plain());
+        let listed = list_common(
+            project,
+            &package.library,
+            &package.manifest.version,
+            record.as_ref(),
+            Out::plain(),
+        );
         listed["files"]
             .as_array()
             .expect("files")
@@ -1435,14 +2337,9 @@ mod tests {
         // Nothing more to import: the app's index stays, and no merge is asked for again.
         let mut args = Args {
             components: vec!["Divider".to_owned()],
-            all: false,
-            list: false,
             project: Some(project.to_path_buf()),
-            dir: None,
-            prefix: None,
             force: true,
-            dry_run: false,
-            library: None,
+            ..Args::default()
         };
         let result = run(&args, Out::plain()).expect("eject succeeds");
         assert_eq!(result["conflicts"], json!([]));
@@ -1508,12 +2405,14 @@ mod tests {
 
     #[test]
     fn copies_from_the_library_the_app_depends_on() {
+        let empty = tempfile::tempdir().expect("tempdir");
         let app = |dependencies: Value| json!({ "dependencies": dependencies });
-        let chosen = |app: &Value, asked: Option<&str>| choose_library(app, asked, None);
+        let chosen = |app: &Value, asked: Option<&str>| {
+            choose_target_library(empty.path(), Some(app), asked, None)
+                .map(TargetLibrary::library_id)
+        };
         assert_eq!(
-            chosen(&app(json!({ "@xds/vue": "1" })), None)
-                .ok()
-                .as_deref(),
+            chosen(&app(json!({ "@xds/vue": "1" })), None).ok(),
             Some("@xds/vue")
         );
         let both = app(json!({ "@xds/react": "1", "@xds/svelte": "1" }));
@@ -1521,10 +2420,7 @@ mod tests {
             panic!("two libraries need --library");
         };
         assert!(message.contains("--library"), "{message}");
-        assert_eq!(
-            chosen(&both, Some("svelte")).ok().as_deref(),
-            Some("@xds/svelte")
-        );
+        assert_eq!(chosen(&both, Some("svelte")).ok(), Some("@xds/svelte"));
         chosen(&app(json!({})), None).unwrap_err();
         chosen(&both, Some("angular")).unwrap_err();
         // An app keeps the library it ejected from.
@@ -1533,10 +2429,12 @@ mod tests {
             ..Record::default()
         };
         assert_eq!(
-            choose_library(&both, None, Some(&record)).ok().as_deref(),
+            choose_target_library(empty.path(), Some(&both), None, Some(&record))
+                .map(TargetLibrary::library_id)
+                .ok(),
             Some("@xds/solid")
         );
-        choose_library(&both, Some("react"), Some(&record)).unwrap_err();
+        choose_target_library(empty.path(), Some(&both), Some("react"), Some(&record)).unwrap_err();
     }
 
     #[test]
@@ -1676,5 +2574,321 @@ mod tests {
         assert!(listed["prefix"].is_null(), "{listed}");
         assert_eq!(listed["components"][0]["name"], "AvatarStack");
         assert_eq!(listed["files"][0]["state"], "unchanged");
+    }
+
+    #[test]
+    fn eject_diff_and_upgrade_handle_updates_own_edits_and_conflicts() {
+        let temp = app();
+        let project = temp.path();
+        eject(project, &["Card", "Divider"]);
+        let dir = project.join(DEFAULT_DIR);
+
+        // Customize Divider.tsx locally; leave Card.tsx untouched; customize card.css too.
+        fs::write(
+            dir.join("Divider.tsx"),
+            "export function Divider() { return 'mine'; }\n",
+        )
+        .expect("edit divider");
+        fs::write(dir.join("card.css"), ".shop-card { color: red; }\n").expect("edit css");
+
+        // Simulate upgrading @xds/react from 1.0.0 -> 1.1.0 where Card.tsx and card.css changed,
+        // while Divider.tsx stayed the same upstream.
+        let pkg = project.join("node_modules/@xds/react");
+        let manifest_text = fs::read_to_string(pkg.join("eject/manifest.json"))
+            .expect("manifest")
+            .replace("\"1.0.0\"", "\"1.1.0\"");
+        fs::write(pkg.join("eject/manifest.json"), manifest_text).expect("bump manifest");
+        fs::write(
+            pkg.join("eject/files/Card.tsx"),
+            "export function Card() { return 'v1.1'; }\n",
+        )
+        .expect("bump card");
+        fs::write(
+            pkg.join("eject/files/card.css"),
+            ".{{prefix}}-card { padding: 8px; }\n",
+        )
+        .expect("bump css");
+
+        // `eject diff` reports Card.tsx as update, card.css as conflict, Divider.tsx as own.
+        let diff_out = diff(
+            &DiffArgs {
+                project: Some(project.to_path_buf()),
+                name_only: false,
+            },
+            Out::new(crate::style::Style::plain(), true),
+        )
+        .expect("diff succeeds");
+        assert_eq!(diff_out["installed"], "1.1.0");
+        assert_eq!(diff_out["own"], json!(["Divider.tsx"]));
+        let changes = diff_out["changes"].as_array().expect("changes");
+        let by_path: BTreeMap<&str, &str> = changes
+            .iter()
+            .map(|entry| {
+                (
+                    entry["path"].as_str().expect("path"),
+                    entry["change"].as_str().expect("change"),
+                )
+            })
+            .collect();
+        assert_eq!(by_path.get("Card.tsx"), Some(&"update"));
+        assert_eq!(by_path.get("card.css"), Some(&"conflict"));
+        assert!(
+            changes
+                .iter()
+                .find(|entry| entry["path"] == "Card.tsx")
+                .and_then(|entry| entry["diff"].as_str())
+                .is_some_and(|text| text.contains("+export function Card() { return 'v1.1'; }"))
+        );
+
+        // `--dry-run` writes nothing.
+        let dry = upgrade(
+            &UpgradeArgs {
+                project: Some(project.to_path_buf()),
+                dry_run: true,
+                force: false,
+            },
+            Out::new(crate::style::Style::plain(), true),
+        )
+        .expect("dry run upgrade");
+        assert_eq!(dry["updated"], json!(["Card.tsx"]));
+        assert_eq!(dry["conflicts"], json!(["card.css"]));
+        assert!(!dir.join("card.css.xds-new").exists());
+
+        // Real upgrade updates Card.tsx, keeps Divider.tsx & card.css, writes card.css.xds-new.
+        let applied = upgrade(
+            &UpgradeArgs {
+                project: Some(project.to_path_buf()),
+                dry_run: false,
+                force: false,
+            },
+            Out::new(crate::style::Style::plain(), true),
+        )
+        .expect("upgrade succeeds");
+        assert_eq!(applied["updated"], json!(["Card.tsx"]));
+        assert_eq!(applied["conflicts"], json!(["card.css"]));
+        assert_eq!(applied["own"], json!(["Divider.tsx"]));
+        assert_eq!(
+            fs::read_to_string(dir.join("Card.tsx")).expect("updated card"),
+            "export function Card() { return 'v1.1'; }\n"
+        );
+        assert_eq!(
+            fs::read_to_string(dir.join("Divider.tsx")).expect("kept divider"),
+            "export function Divider() { return 'mine'; }\n"
+        );
+        assert_eq!(
+            fs::read_to_string(dir.join("card.css")).expect("kept css"),
+            ".shop-card { color: red; }\n"
+        );
+        assert_eq!(
+            fs::read_to_string(dir.join("card.css.xds-new")).expect("merge file"),
+            ".shop-card { padding: 8px; }\n"
+        );
+
+        // Second diff shows no pending changes (card.css now recorded at 1.1.0 offer -> own).
+        let after_diff = diff(
+            &DiffArgs {
+                project: Some(project.to_path_buf()),
+                name_only: true,
+            },
+            Out::new(crate::style::Style::plain(), true),
+        )
+        .expect("second diff");
+        assert_eq!(after_diff["changes"], json!([]));
+        assert_eq!(after_diff["own"], json!(["Divider.tsx", "card.css"]));
+    }
+
+    #[test]
+    fn ejects_swift_flutter_compose_and_gpui_with_auto_detection_and_upgrade() {
+        let out = Out::new(crate::style::Style::plain(), true);
+
+        // 1. SwiftUI: auto-detected from Package.swift, no package.json needed.
+        let swift_app = tempfile::tempdir().expect("swift temp");
+        fs::write(
+            swift_app.path().join("Package.swift"),
+            "// swift-tools-version: 6.0\n// depends on XdsUI\n",
+        )
+        .expect("Package.swift");
+        let swift_res = run(
+            &Args {
+                components: vec!["Badge".to_owned()],
+                project: Some(swift_app.path().to_path_buf()),
+                ..Args::default()
+            },
+            out,
+        )
+        .expect("swift eject");
+        assert_eq!(swift_res["library"], "XdsUI");
+        assert_eq!(swift_res["dir"], "Sources/Components/Xds");
+        let badge_swift =
+            fs::read_to_string(swift_app.path().join("Sources/Components/Xds/Badge.swift"))
+                .expect("Badge.swift");
+        assert!(badge_swift.contains("import XdsUI"), "{badge_swift}");
+        assert!(
+            badge_swift.contains("public struct XdsBadge"),
+            "{badge_swift}"
+        );
+        assert!(!badge_swift.contains("Acme"), "{badge_swift}");
+        assert!(!badge_swift.contains("acme"), "{badge_swift}");
+
+        // --prefix and --package are rejected on Swift.
+        run(
+            &Args {
+                components: vec!["Button".to_owned()],
+                project: Some(swift_app.path().to_path_buf()),
+                prefix: Some("app".to_owned()),
+                ..Args::default()
+            },
+            out,
+        )
+        .unwrap_err();
+        run(
+            &Args {
+                components: vec!["Button".to_owned()],
+                project: Some(swift_app.path().to_path_buf()),
+                package: Some("com.example.ui".to_owned()),
+                ..Args::default()
+            },
+            out,
+        )
+        .unwrap_err();
+
+        // 2. Flutter: auto-detected from pubspec.yaml, shared file + support file + barrel.
+        let flutter_app = tempfile::tempdir().expect("flutter temp");
+        fs::write(
+            flutter_app.path().join("pubspec.yaml"),
+            "name: demo\ndependencies:\n  xds_ui: ^1.5.0\n",
+        )
+        .expect("pubspec.yaml");
+        let flutter_res = run(
+            &Args {
+                components: vec!["Button".to_owned()],
+                project: Some(flutter_app.path().to_path_buf()),
+                ..Args::default()
+            },
+            out,
+        )
+        .expect("flutter eject");
+        assert_eq!(flutter_res["library"], "xds_ui");
+        assert_eq!(
+            flutter_res["ejected"][0]["components"],
+            json!(["Button", "IconButton"])
+        );
+        let button_dart =
+            fs::read_to_string(flutter_app.path().join("lib/components/xds/button.dart"))
+                .expect("button.dart");
+        assert!(
+            button_dart.contains("import 'package:xds_ui/xds_ui.dart' hide "),
+            "{button_dart}"
+        );
+        assert!(!button_dart.contains("Acme"), "{button_dart}");
+        assert!(
+            flutter_app
+                .path()
+                .join("lib/components/xds/pressable.dart")
+                .is_file()
+        );
+        let barrel = fs::read_to_string(
+            flutter_app
+                .path()
+                .join("lib/components/xds/components.dart"),
+        )
+        .expect("components.dart");
+        assert!(barrel.contains("export 'button.dart';"), "{barrel}");
+
+        // 3. Compose: auto-detected from build.gradle.kts, custom --package, shared Card/Divider.
+        let compose_app = tempfile::tempdir().expect("compose temp");
+        fs::write(
+            compose_app.path().join("build.gradle.kts"),
+            "dependencies { implementation(\"io.github.kjmin-dev:xds-ui:1.5.0\") }\n",
+        )
+        .expect("build.gradle.kts");
+        let compose_res = run(
+            &Args {
+                components: vec!["Card".to_owned()],
+                project: Some(compose_app.path().to_path_buf()),
+                package: Some("com.demo.ui".to_owned()),
+                ..Args::default()
+            },
+            out,
+        )
+        .expect("compose eject");
+        assert_eq!(compose_res["library"], "io.github.kjmin-dev:xds-ui");
+        assert_eq!(compose_res["package"], "com.demo.ui");
+        assert_eq!(
+            compose_res["ejected"][0]["components"],
+            json!(["Card", "Divider"])
+        );
+        let card_kt = fs::read_to_string(
+            compose_app
+                .path()
+                .join("src/commonMain/kotlin/components/xds/Card.kt"),
+        )
+        .expect("Card.kt");
+        assert!(
+            card_kt.starts_with("package com.demo.ui\n\nimport xds.ui.*\n"),
+            "{card_kt}"
+        );
+        assert!(!card_kt.contains("acme"), "{card_kt}");
+
+        // 4. GPUI: auto-detected from Cargo.toml, crate:: rewrites + mod.rs + diff/upgrade round-trip.
+        let gpui_app = tempfile::tempdir().expect("gpui temp");
+        fs::write(
+            gpui_app.path().join("Cargo.toml"),
+            "[package]\nname = \"demo\"\n[dependencies]\nxds-ui = \"1.5.0\"\n",
+        )
+        .expect("Cargo.toml");
+        let gpui_res = run(
+            &Args {
+                components: vec!["Breadcrumb".to_owned()],
+                project: Some(gpui_app.path().to_path_buf()),
+                ..Args::default()
+            },
+            out,
+        )
+        .expect("gpui eject");
+        assert_eq!(gpui_res["library"], "xds-ui");
+        let breadcrumb_rs =
+            fs::read_to_string(gpui_app.path().join("src/components/xds/breadcrumb.rs"))
+                .expect("breadcrumb.rs");
+        assert!(
+            breadcrumb_rs.contains("use xds_tokens as tokens;"),
+            "{breadcrumb_rs}"
+        );
+        assert!(
+            breadcrumb_rs.contains("use xds_ui::theme::"),
+            "{breadcrumb_rs}"
+        );
+        assert!(
+            breadcrumb_rs.contains("use super::a11y::"),
+            "{breadcrumb_rs}"
+        );
+        assert!(gpui_app.path().join("src/components/xds/a11y.rs").is_file());
+        let mod_rs =
+            fs::read_to_string(gpui_app.path().join("src/components/xds/mod.rs")).expect("mod.rs");
+        assert!(mod_rs.contains("mod a11y;"), "{mod_rs}");
+        assert!(mod_rs.contains("pub mod breadcrumb;"), "{mod_rs}");
+
+        // Native `--list` and `eject diff` work cleanly on the GPUI app.
+        let listed = run(
+            &Args {
+                list: true,
+                project: Some(gpui_app.path().to_path_buf()),
+                ..Args::default()
+            },
+            out,
+        )
+        .expect("gpui list");
+        assert_eq!(listed["library"], "xds-ui");
+        assert_eq!(listed["components"][0]["name"], "Breadcrumb");
+
+        let diffed = diff(
+            &DiffArgs {
+                project: Some(gpui_app.path().to_path_buf()),
+                name_only: true,
+            },
+            out,
+        )
+        .expect("gpui diff");
+        assert_eq!(diffed["changes"], json!([]));
     }
 }

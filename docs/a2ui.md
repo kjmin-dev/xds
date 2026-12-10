@@ -4,7 +4,7 @@ This is the design of the first [extension](library.md#extensions) of the librar
 
 An agent that answers with a form instead of a paragraph sends the app a description of the form, and the app draws it with its own components. A2UI is the format of that description. What an agent may name in it is a catalog: the components an app can draw, with their options. A renderer applies the agent's messages and draws each named component with the implementation the app registered for it.
 
-xds takes one of those two halves. The renderers are A2UI's, and they take a catalog from the app. A catalog is what xds already has: [the contract](../design/components.json) gives 41 components the same names and options on every client. So the extension is the contract written as a catalog, and the components registered under its names. xds writes no renderer.
+xds takes one of those two halves. The renderers are A2UI's, and they take a catalog from the app. A catalog is what xds already has: [the contract](../design/components.json) gives 65 components the same names and options on every client. So the extension is the contract written as a catalog, and the components registered under its names. xds writes no renderer.
 
 ## What exists
 

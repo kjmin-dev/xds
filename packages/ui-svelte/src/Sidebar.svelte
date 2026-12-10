@@ -27,20 +27,25 @@
 <script lang="ts" generics="Value extends string = string">
   import {
     classes,
+    createRowScroller,
+    flattenSidebarSections,
     rootAttributes,
     rootPart,
     SIDEBAR_PARTS,
     sidebarClass,
     sidebarCount,
     sidebarIconClass,
+    sidebarItemCount,
     sidebarSectionClass,
     sidebarTitleClass,
     tooltipEndSide,
+    VIRTUAL_ROWS_FROM,
   } from "@acme/ui-core";
   import Icon from "./Icon.svelte";
   import PlaceRow from "./PlaceRow.svelte";
   import SidebarRailButton from "./SidebarRailButton.svelte";
   import TooltipOverlay from "./TooltipOverlay.svelte";
+  import { createVirtualRows } from "./virtual-rows.svelte.ts";
 
   let {
     sections,
@@ -56,6 +61,18 @@
   }: SidebarProps<Value> = $props();
 
   const id = $props.id();
+  const virtual = $derived(sidebarItemCount(sections) >= VIRTUAL_ROWS_FROM);
+  const flatEntries = $derived(virtual ? flattenSidebarSections(sections, collapsed) : []);
+  const scroller = createRowScroller({ rowHeight: 36 });
+  let places = $state<HTMLDivElement>();
+  const drawn = createVirtualRows(
+    scroller,
+    () => virtual,
+    () => flatEntries,
+    () => true,
+    () => places,
+    "[data-sidebar-entry]",
+  );
 </script>
 
 <nav
@@ -68,21 +85,21 @@
     <div class={SIDEBAR_PARTS.edge}>{@render header()}</div>
   {/if}
   <!-- The places scroll when there are more than fit; the header and footer stay. -->
-  <div class={SIDEBAR_PARTS.places}>
-    {#each sections as section, index (index)}
-      <!-- A section has nothing but its position to tell it apart: titles are optional. -->
-      {@const title = `${id}-${index}`}
-      <div class={sidebarSectionClass(index, collapsed)}>
-        {#if section.title}
-          <p id={title} class={sidebarTitleClass(collapsed)}>{section.title}</p>
-        {/if}
-        {#if collapsed && index > 0}
-          <div aria-hidden="true" class={SIDEBAR_PARTS.rule}></div>
-        {/if}
-        <ul aria-labelledby={section.title ? title : undefined} class={SIDEBAR_PARTS.list}>
-          {#each section.items as item (item.value)}
+  <div bind:this={places} class={SIDEBAR_PARTS.places}>
+    {#if virtual}
+      <div
+        class={SIDEBAR_PARTS.list}
+        style={`padding-top:${drawn.before}px;padding-bottom:${drawn.after}px`}
+      >
+        {#each drawn.items as entry (entry.key)}
+          {#if entry.kind === "title"}
+            <p class={sidebarTitleClass(collapsed)}>{entry.title}</p>
+          {:else if entry.kind === "rule"}
+            <div aria-hidden="true" class={SIDEBAR_PARTS.rule}></div>
+          {:else}
+            {@const item = entry.item}
             {@const selected = item.value === value}
-            <li class={SIDEBAR_PARTS.item}>
+            <div data-sidebar-entry="" class={SIDEBAR_PARTS.item}>
               {#if collapsed}
                 <TooltipOverlay variant="standard" label={item.label} placement={tooltipEndSide}>
                   <SidebarRailButton
@@ -116,11 +133,64 @@
                   {/snippet}
                 </PlaceRow>
               {/if}
-            </li>
-          {/each}
-        </ul>
+            </div>
+          {/if}
+        {/each}
       </div>
-    {/each}
+    {:else}
+      {#each sections as section, index (index)}
+        <!-- A section has nothing but its position to tell it apart: titles are optional. -->
+        {@const title = `${id}-${index}`}
+        <div class={sidebarSectionClass(index, collapsed)}>
+          {#if section.title}
+            <p id={title} class={sidebarTitleClass(collapsed)}>{section.title}</p>
+          {/if}
+          {#if collapsed && index > 0}
+            <div aria-hidden="true" class={SIDEBAR_PARTS.rule}></div>
+          {/if}
+          <ul aria-labelledby={section.title ? title : undefined} class={SIDEBAR_PARTS.list}>
+            {#each section.items as item (item.value)}
+              {@const selected = item.value === value}
+              <li class={SIDEBAR_PARTS.item}>
+                {#if collapsed}
+                  <TooltipOverlay variant="standard" label={item.label} placement={tooltipEndSide}>
+                    <SidebarRailButton
+                      label={item.label}
+                      icon={item.icon}
+                      {selected}
+                      onPress={() => onChange(item.value)}
+                    />
+                  </TooltipOverlay>
+                {:else}
+                  {@const count = sidebarCount(item.count)}
+                  <PlaceRow
+                    compact
+                    current="page"
+                    {selected}
+                    onPress={() => onChange(item.value)}
+                    title={item.label}
+                  >
+                    {#snippet leading()}
+                      <Icon
+                        icon={item.icon}
+                        size="md"
+                        filled={selected}
+                        class={sidebarIconClass(selected)}
+                      />
+                    {/snippet}
+                    {#snippet trailing()}
+                      {#if count}
+                        <span class={SIDEBAR_PARTS.count}>{count}</span>
+                      {/if}
+                    {/snippet}
+                  </PlaceRow>
+                {/if}
+              </li>
+            {/each}
+          </ul>
+        </div>
+      {/each}
+    {/if}
   </div>
   {#if footer}
     <div class={SIDEBAR_PARTS.edge}>{@render footer()}</div>

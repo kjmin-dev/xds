@@ -1,16 +1,20 @@
 const MODE_ATTR = "data-theme";
 const THEME_ATTR = "data-acme-theme";
 const CONTRAST_ATTR = "data-contrast";
+const DENSITY_ATTR = "data-density";
+const MOTION_ATTR = "data-motion";
 
 export type ThemeScope = {
   mode?: string;
   theme?: string;
   contrast?: string;
+  density?: string;
+  motion?: string;
 };
 
 /**
- * Finds the nearest subtree color mode, theme and contrast attributes around `origin`, ignoring
- * attributes on `<html>` because those already inherit into `document.body`.
+ * Finds the nearest subtree color mode, theme, contrast, density and motion attributes around
+ * `origin`, ignoring attributes on `<html>` because those already inherit into `document.body`.
  */
 export function readThemeScope(origin: Element | null | undefined): ThemeScope {
   if (!origin || typeof document === "undefined") return {};
@@ -19,13 +23,19 @@ export function readThemeScope(origin: Element | null | undefined): ThemeScope {
     const host = origin.closest(`[${name}]`);
     return host && host !== root ? (host.getAttribute(name) ?? undefined) : undefined;
   };
-  return { mode: read(MODE_ATTR), theme: read(THEME_ATTR), contrast: read(CONTRAST_ATTR) };
+  return {
+    mode: read(MODE_ATTR),
+    theme: read(THEME_ATTR),
+    contrast: read(CONTRAST_ATTR),
+    density: read(DENSITY_ATTR),
+    motion: read(MOTION_ATTR),
+  };
 }
 
 /**
- * Mirrors the nearest subtree `[data-theme]`, `[data-acme-theme]` and `[data-contrast]` onto
- * `target` (typically a portaled overlay wrapper in `document.body`) and keeps them synchronized
- * when ancestors change.
+ * Mirrors the nearest subtree `[data-theme]`, `[data-acme-theme]`, `[data-contrast]`,
+ * `[data-density]` and `[data-motion]` onto `target` (typically a portaled overlay wrapper in
+ * `document.body`) and keeps them synchronized when ancestors change.
  */
 export function syncThemeScope(
   origin: Element | null | undefined,
@@ -38,6 +48,8 @@ export function syncThemeScope(
       [MODE_ATTR, scope.mode],
       [THEME_ATTR, scope.theme],
       [CONTRAST_ATTR, scope.contrast],
+      [DENSITY_ATTR, scope.density],
+      [MOTION_ATTR, scope.motion],
     ] as const) {
       if (value !== undefined) target.setAttribute(name, value);
       else target.removeAttribute(name);
@@ -50,11 +62,26 @@ export function syncThemeScope(
   while (node && node !== document.documentElement) {
     observer.observe(node, {
       attributes: true,
-      attributeFilter: [MODE_ATTR, THEME_ATTR, CONTRAST_ATTR],
+      attributeFilter: [MODE_ATTR, THEME_ATTR, CONTRAST_ATTR, DENSITY_ATTR, MOTION_ATTR],
     });
     node = node.parentElement;
   }
   return () => observer.disconnect();
+}
+
+/**
+ * Whether reduced motion is active for `origin` (or the document): checks the nearest
+ * `[data-motion]` attribute (`"reduced"` / `"standard"`) before falling back to
+ * `prefers-reduced-motion: reduce`.
+ */
+export function prefersReducedMotion(origin?: Element | null): boolean {
+  if (typeof document !== "undefined") {
+    const host = (origin ?? document.documentElement).closest(`[${MOTION_ATTR}]`);
+    const forced = host?.getAttribute(MOTION_ATTR);
+    if (forced === "reduced") return true;
+    if (forced === "standard") return false;
+  }
+  return globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 }
 
 /**

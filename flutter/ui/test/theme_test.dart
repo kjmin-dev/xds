@@ -344,4 +344,76 @@ void main() {
     expect(own.fontFamily, 'Inter');
     expect(own.fontFamilyFallback, isNull);
   });
+
+  testWidgets(
+    'density scopes compact sizes and nested comfortable restores them',
+    (tester) async {
+      late AcmeThemeData outer, inner;
+      await tester.pumpWidget(
+        _host(
+          AcmeTheme(
+            input: Input.pointer,
+            density: Density.compact,
+            child: Builder(
+              builder: (context) {
+                outer = AcmeTheme.of(context);
+                return AcmeTheme(
+                  density: Density.comfortable,
+                  child: Builder(
+                    builder: (context) {
+                      inner = AcmeTheme.of(context);
+                      return const SizedBox();
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      expect(outer.density, Density.compact);
+      expect(outer.sizes.controlMd, 30);
+      expect(outer.sizes, same(defaultTheme.pointerCompact));
+
+      expect(inner.density, Density.comfortable);
+      expect(inner.sizes.controlMd, 36);
+      expect(inner.sizes, same(defaultTheme.pointer));
+    },
+  );
+
+  testWidgets(
+    'motion preference resolves reduced motion tokens and preserves semantic timers',
+    (tester) async {
+      late AcmeThemeData reduced, standard;
+      await tester.pumpWidget(
+        _host(
+          AcmeTheme(
+            motion: MotionPreference.reduced,
+            child: Builder(
+              builder: (context) {
+                reduced = AcmeTheme.of(context);
+                return AcmeTheme(
+                  motion: MotionPreference.standard,
+                  child: Builder(
+                    builder: (context) {
+                      standard = AcmeTheme.of(context);
+                      return const SizedBox();
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      expect(reduced.reducedMotion, isTrue);
+      expect(reduced.motion.durationFast, Duration.zero);
+      expect(reduced.motion.durationNormal, Duration.zero);
+      expect(reduced.motion.pressScale, 1.0);
+      expect(reduced.motion.durationToast, defaultTheme.motion.durationToast);
+
+      expect(standard.reducedMotion, isFalse);
+      expect(standard.motion.durationFast, defaultTheme.motion.durationFast);
+    },
+  );
 }

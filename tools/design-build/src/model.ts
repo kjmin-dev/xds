@@ -48,6 +48,14 @@ export type Value =
 export type InputMode = "pointer" | "touch";
 export const INPUT_MODES: readonly InputMode[] = ["pointer", "touch"];
 
+/** Layout density scale: standard comfortable spacing or tightened compact chrome. */
+export type Density = "comfortable" | "compact";
+export const DENSITIES: readonly Density[] = ["comfortable", "compact"];
+
+/** Motion preference: standard animated transitions or reduced/instant transitions. */
+export type MotionPreference = "standard" | "reduced";
+export const MOTION_PREFERENCES: readonly MotionPreference[] = ["standard", "reduced"];
+
 export type ColorToken = {
   path: string[];
   description?: string;
@@ -70,6 +78,8 @@ export type ValueToken = {
   description?: string;
   deprecated?: true | string;
   value: Value;
+  /** Override value under reduced motion (`motion.reduced.json`), when it differs. */
+  reduced?: Value;
 };
 /** A length that depends on the input mode, in pixels. */
 export type SizeToken = {
@@ -78,6 +88,8 @@ export type SizeToken = {
   deprecated?: true | string;
   pointer: number;
   touch: number;
+  /** Compact density overrides (`size.<input>.compact.json`), when either differs. */
+  compact?: { pointer: number; touch: number };
 };
 
 export type Model = {
@@ -393,14 +405,52 @@ export async function loadModel(
   ];
   const lightOverrides = { ...overrides.values, ...overrides.light };
   const darkOverrides = { ...overrides.values, ...overrides.dark };
-  const [light, dark, moreLight, moreDark, pointer, touch] = await Promise.all([
+  const hasCompactPointer = existsSync(resolve(tokensDir, "size.pointer.compact.json"));
+  const hasCompactTouch = existsSync(resolve(tokensDir, "size.touch.compact.json"));
+  const hasReducedMotion = existsSync(resolve(tokensDir, "motion.reduced.json"));
+  const [
+    light,
+    dark,
+    moreLight,
+    moreDark,
+    pointer,
+    touch,
+    compactPointer,
+    compactTouch,
+    reducedValues,
+  ] = await Promise.all([
     loadFiles(tokensDir, colorFiles("light"), lightOverrides),
     loadFiles(tokensDir, colorFiles("dark"), darkOverrides),
     loadFiles(tokensDir, colorFiles("light", true), lightOverrides),
     loadFiles(tokensDir, colorFiles("dark", true), darkOverrides),
     loadFiles(tokensDir, ["size.pointer.json"], overrides.pointer),
     loadFiles(tokensDir, ["size.touch.json"], overrides.touch),
+    hasCompactPointer
+      ? loadFiles(tokensDir, ["size.pointer.json", "size.pointer.compact.json"])
+      : Promise.resolve(undefined),
+    hasCompactTouch
+      ? loadFiles(tokensDir, ["size.touch.json", "size.touch.compact.json"])
+      : Promise.resolve(undefined),
+    hasReducedMotion ? loadFiles(tokensDir, ["motion.reduced.json"]) : Promise.resolve(undefined),
   ]);
+  const reducedByPath = new Map<string, Value>();
+  if (reducedValues) {
+    const baseByPath = new Map(light.map((token) => [token.path.join("."), token]));
+    for (const token of reducedValues) {
+      if (token.path[0] !== "motion") {
+        fail(token.path, 'motion.reduced.json may only change tokens under "motion"');
+      }
+      const key = token.path.join(".");
+      const base = baseByPath.get(key);
+      if (!base) {
+        fail(token.path, "motion.reduced.json may only change a token of base.json");
+      }
+      const parsed = parseValue(token);
+      if (!isDeepStrictEqual(parsed, parseValue(base))) {
+        reducedByPath.set(key, parsed);
+      }
+    }
+  }
   const moreOf = (mode: Mode, base: RawToken[], more: RawToken[]) => {
     const byPath = new Map(more.map((token) => [token.path.join("."), token]));
     const paths = new Set(base.map((token) => token.path.join(".")));
@@ -462,22 +512,94 @@ export async function loadModel(
       if (!isDeepStrictEqual(value, parseValue(counterpart))) {
         fail(token.path, "a shared value must resolve identically in light and dark mode");
       }
-      values.push({ path: token.path, ...meta, value });
+      const key = token.path.join(".");
+      const reduced = reducedByPath.get(key);
+      values.push({ path: token.path, ...meta, value, ...(reduced ? { reduced } : {}) });
     }
   });
+
+  const compactPointerByPath = new Map<string, number>();
+  const compactTouchByPath = new Map<string, number>();
+  const collectCompact = (
+    input: InputMode,
+    base: RawToken[],
+    compact: RawToken[] | undefined,
+    into: Map<string, number>,
+  ) => {
+    if (!compact) return;
+    const basePaths = new Set(base.map((t) => t.path.join(".")));
+    for (const token of compact) {
+      const key = token.path.join(".");
+      if (!basePaths.has(key)) {
+        fail(
+          token.path,
+          `size.${input}.compact.json may only change a token of size.${input}.json`,
+        );
+      }
+      if (token.path[0] !== "size" || token.$type !== "dimension") {
+        fail(token.path, 'the compact size files hold dimensions under "size" and nothing else');
+      }
+      const px = parseUnit(token.path, token.$value, "px", "a compact size");
+      if (px <= 0) fail(token.path, "compact size must be positive");
+      into.set(key, px);
+    }
+  };
+  collectCompact("pointer", pointer, compactPointer, compactPointerByPath);
+  collectCompact("touch", touch, compactTouch, compactTouchByPath);
 
   const sizes: SizeToken[] = [];
   pairUp(["pointer", "touch"], [pointer, touch], (token, counterpart) => {
     if (token.path[0] !== "size" || token.$type !== "dimension") {
       fail(token.path, 'the size files hold dimensions under "size" and nothing else');
     }
+    const key = token.path.join(".");
+    const pointerPx = parseUnit(token.path, token.$value, "px", "a size");
+    const touchPx = parseUnit(token.path, counterpart.$value, "px", "a size");
+    const rawCompactPointer = compactPointerByPath.get(key);
+    const rawCompactTouch = compactTouchByPath.get(key);
+    const pointerOverridden =
+      overrides.pointer !== undefined && Object.hasOwn(overrides.pointer, key);
+    const touchOverridden = overrides.touch !== undefined && Object.hasOwn(overrides.touch, key);
+    if (!pointerOverridden && rawCompactPointer !== undefined && rawCompactPointer > pointerPx) {
+      fail(
+        token.path,
+        `compact pointer size (${rawCompactPointer}px) exceeds comfortable (${pointerPx}px)`,
+      );
+    }
+    if (!touchOverridden && rawCompactTouch !== undefined && rawCompactTouch > touchPx) {
+      fail(
+        token.path,
+        `compact touch size (${rawCompactTouch}px) exceeds comfortable (${touchPx}px)`,
+      );
+    }
+    const compactPointerPx =
+      rawCompactPointer !== undefined ? Math.min(rawCompactPointer, pointerPx) : pointerPx;
+    const compactTouchPx =
+      rawCompactTouch !== undefined ? Math.min(rawCompactTouch, touchPx) : touchPx;
+    const compact =
+      compactPointerPx !== pointerPx || compactTouchPx !== touchPx
+        ? { pointer: compactPointerPx, touch: compactTouchPx }
+        : undefined;
     sizes.push({
       path: token.path.slice(1),
       ...(token.$description ? { description: token.$description } : {}),
       ...(token.$deprecated !== undefined ? { deprecated: token.$deprecated } : {}),
-      pointer: parseUnit(token.path, token.$value, "px", "a size"),
-      touch: parseUnit(token.path, counterpart.$value, "px", "a size"),
+      pointer: pointerPx,
+      touch: touchPx,
+      ...(compact ? { compact } : {}),
     });
   });
+  const pointerTargetMin = sizes.find((s) => s.path.join(".") === "target-min")?.pointer;
+  const pointerControlSm = sizes.find((s) => s.path.join(".") === "control.sm");
+  if (
+    pointerTargetMin !== undefined &&
+    pointerControlSm?.compact &&
+    pointerControlSm.compact.pointer < pointerTargetMin
+  ) {
+    fail(
+      ["size", "control", "sm"],
+      `compact pointer control.sm (${pointerControlSm.compact.pointer}px) must stay >= target-min (${pointerTargetMin}px)`,
+    );
+  }
   return { colors, values, sizes };
 }

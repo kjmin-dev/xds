@@ -499,6 +499,7 @@ export {
   textVariantAttributes,
 } from "./text.ts";
 export {
+  prefersReducedMotion,
   readCssMs,
   readCssPx,
   readThemeScope,

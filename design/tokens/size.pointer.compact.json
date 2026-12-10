@@ -1,0 +1,68 @@
+{
+  "size": {
+    "$type": "dimension",
+    "$description": "Compact pointer control heights for high-density layouts. Keeps control.sm at WCAG 2.2 target-min (24px).",
+    "control": {
+      "sm": {
+        "$value": {
+          "value": 24,
+          "unit": "px"
+        }
+      },
+      "md": {
+        "$value": {
+          "value": 30,
+          "unit": "px"
+        }
+      },
+      "lg": {
+        "$value": {
+          "value": 38,
+          "unit": "px"
+        }
+      }
+    },
+    "list-row": {
+      "$value": {
+        "value": 32,
+        "unit": "px"
+      }
+    },
+    "list-row-compact": {
+      "$value": {
+        "value": 26,
+        "unit": "px"
+      }
+    },
+    "bar": {
+      "$value": {
+        "value": 40,
+        "unit": "px"
+      }
+    },
+    "badge": {
+      "$value": {
+        "value": 20,
+        "unit": "px"
+      }
+    },
+    "chip": {
+      "$value": {
+        "value": 26,
+        "unit": "px"
+      }
+    },
+    "tab": {
+      "$value": {
+        "value": 34,
+        "unit": "px"
+      }
+    },
+    "calendar-day": {
+      "$value": {
+        "value": 30,
+        "unit": "px"
+      }
+    }
+  }
+}

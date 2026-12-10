@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { defaultTheme } from "@acme/tokens";
 import { settledSpring } from "./motion-core.ts";
 
 function simulateCriticallyDamped(durationMs: number) {
@@ -56,4 +57,24 @@ test("settledSpring forwards velocity and guards non-positive durations", () => 
   assert.ok(Number.isFinite(guarded.stiffness) && guarded.stiffness > 0);
   assert.ok(Number.isFinite(guarded.damping) && guarded.damping > 0);
   assert.ok(Number.isFinite(guarded.restSpeedThreshold) && guarded.restSpeedThreshold > 0);
+});
+
+test("defaultTheme provides compact sizes and reduced motion tokens", () => {
+  assert.equal(defaultTheme.size.pointer.controlMd, 36);
+  assert.equal(defaultTheme.size.compact.pointer.controlMd, 30);
+  assert.equal(defaultTheme.size.touch.controlMd, 48);
+  assert.equal(defaultTheme.size.compact.touch.controlMd, 40);
+  assert.ok(defaultTheme.size.compact.pointer.controlSm >= defaultTheme.size.pointer.targetMin);
+
+  assert.equal(defaultTheme.motionReduced.duration.fast, 0);
+  assert.equal(defaultTheme.motionReduced.duration.normal, 0);
+  assert.equal(defaultTheme.motionReduced.duration.slow, 0);
+  assert.equal(defaultTheme.motionReduced.duration.pulse, 0);
+  assert.equal(defaultTheme.motionReduced.pressScale, 1);
+  // Semantic timers stay intact under reduced motion.
+  assert.equal(defaultTheme.motionReduced.duration.toast, defaultTheme.motion.duration.toast);
+  assert.equal(
+    defaultTheme.motionReduced.duration.tooltipDelay,
+    defaultTheme.motion.duration.tooltipDelay,
+  );
 });

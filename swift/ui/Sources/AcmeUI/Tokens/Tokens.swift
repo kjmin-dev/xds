@@ -2172,37 +2172,130 @@ public struct GlassTokens: Sendable, Equatable {
 /// A full set of token values: the colors of both modes, the sizes of both input devices and
 /// the shared values. `lightMore` and `darkMore` are the colors at more contrast, which the
 /// components draw when Increase Contrast is enabled; a theme without them keeps its colors.
+/// Backed by immutable heap storage so passing `ThemeTokens` through SwiftUI `@Environment`
+/// stays pointer-sized instead of copying ~40 KB of color and size tables on the stack.
 public struct ThemeTokens: Sendable, Equatable {
+    private final class Storage: Sendable, Equatable {
+        let light: ColorTokens
+        let dark: ColorTokens
+        let pointer: SizeTokens
+        let touch: SizeTokens
+        let space: SpaceTokens
+        let radius: RadiusTokens
+        let border: BorderTokens
+        let focus: FocusTokens
+        let font: FontTokens
+        let typography: TypographyTokens
+        let motion: MotionTokens
+        let shadow: ShadowTokens
+        let glass: GlassTokens
+        let pointerCompact: SizeTokens?
+        let touchCompact: SizeTokens?
+        let motionReduced: MotionTokens?
+        let lightMore: ColorTokens?
+        let darkMore: ColorTokens?
+
+        init(
+            light: ColorTokens,
+            dark: ColorTokens,
+            pointer: SizeTokens,
+            touch: SizeTokens,
+            space: SpaceTokens,
+            radius: RadiusTokens,
+            border: BorderTokens,
+            focus: FocusTokens,
+            font: FontTokens,
+            typography: TypographyTokens,
+            motion: MotionTokens,
+            shadow: ShadowTokens,
+            glass: GlassTokens,
+            pointerCompact: SizeTokens?,
+            touchCompact: SizeTokens?,
+            motionReduced: MotionTokens?,
+            lightMore: ColorTokens?,
+            darkMore: ColorTokens?
+        ) {
+            self.light = light
+            self.dark = dark
+            self.pointer = pointer
+            self.touch = touch
+            self.space = space
+            self.radius = radius
+            self.border = border
+            self.focus = focus
+            self.font = font
+            self.typography = typography
+            self.motion = motion
+            self.shadow = shadow
+            self.glass = glass
+            self.pointerCompact = pointerCompact
+            self.touchCompact = touchCompact
+            self.motionReduced = motionReduced
+            self.lightMore = lightMore
+            self.darkMore = darkMore
+        }
+
+        static func == (lhs: Storage, rhs: Storage) -> Bool {
+            if lhs === rhs { return true }
+            return lhs.light == rhs.light
+                && lhs.dark == rhs.dark
+                && lhs.pointer == rhs.pointer
+                && lhs.touch == rhs.touch
+                && lhs.space == rhs.space
+                && lhs.radius == rhs.radius
+                && lhs.border == rhs.border
+                && lhs.focus == rhs.focus
+                && lhs.font == rhs.font
+                && lhs.typography == rhs.typography
+                && lhs.motion == rhs.motion
+                && lhs.shadow == rhs.shadow
+                && lhs.glass == rhs.glass
+                && lhs.pointerCompact == rhs.pointerCompact
+                && lhs.touchCompact == rhs.touchCompact
+                && lhs.motionReduced == rhs.motionReduced
+                && lhs.lightMore == rhs.lightMore
+                && lhs.darkMore == rhs.darkMore
+        }
+    }
+
+    private let storage: Storage
+
     /// The colors of light mode.
-    public let light: ColorTokens
+    public var light: ColorTokens { storage.light }
     /// The colors of dark mode.
-    public let dark: ColorTokens
+    public var dark: ColorTokens { storage.dark }
     /// The sizes for a mouse or a trackpad.
-    public let pointer: SizeTokens
+    public var pointer: SizeTokens { storage.pointer }
     /// The sizes for fingers.
-    public let touch: SizeTokens
+    public var touch: SizeTokens { storage.touch }
     /// The `space` tokens.
-    public let space: SpaceTokens
+    public var space: SpaceTokens { storage.space }
     /// The `radius` tokens.
-    public let radius: RadiusTokens
+    public var radius: RadiusTokens { storage.radius }
     /// The `border` tokens.
-    public let border: BorderTokens
+    public var border: BorderTokens { storage.border }
     /// The `focus` tokens.
-    public let focus: FocusTokens
+    public var focus: FocusTokens { storage.focus }
     /// The `font` tokens.
-    public let font: FontTokens
+    public var font: FontTokens { storage.font }
     /// The `typography` tokens.
-    public let typography: TypographyTokens
+    public var typography: TypographyTokens { storage.typography }
     /// The `motion` tokens.
-    public let motion: MotionTokens
+    public var motion: MotionTokens { storage.motion }
     /// The `shadow` tokens.
-    public let shadow: ShadowTokens
+    public var shadow: ShadowTokens { storage.shadow }
     /// The `glass` tokens.
-    public let glass: GlassTokens
+    public var glass: GlassTokens { storage.glass }
+    /// The compact sizes for a mouse or a trackpad.
+    public var pointerCompact: SizeTokens? { storage.pointerCompact }
+    /// The compact sizes for fingers.
+    public var touchCompact: SizeTokens? { storage.touchCompact }
+    /// The motion tokens under reduced motion.
+    public var motionReduced: MotionTokens? { storage.motionReduced }
     /// The colors of light mode at more contrast.
-    public let lightMore: ColorTokens?
+    public var lightMore: ColorTokens? { storage.lightMore }
     /// The colors of dark mode at more contrast.
-    public let darkMore: ColorTokens?
+    public var darkMore: ColorTokens? { storage.darkMore }
 
     public init(
         light: ColorTokens,
@@ -2218,24 +2311,36 @@ public struct ThemeTokens: Sendable, Equatable {
         motion: MotionTokens,
         shadow: ShadowTokens,
         glass: GlassTokens,
+        pointerCompact: SizeTokens? = nil,
+        touchCompact: SizeTokens? = nil,
+        motionReduced: MotionTokens? = nil,
         lightMore: ColorTokens? = nil,
         darkMore: ColorTokens? = nil
     ) {
-        self.light = light
-        self.dark = dark
-        self.pointer = pointer
-        self.touch = touch
-        self.space = space
-        self.radius = radius
-        self.border = border
-        self.focus = focus
-        self.font = font
-        self.typography = typography
-        self.motion = motion
-        self.shadow = shadow
-        self.glass = glass
-        self.lightMore = lightMore
-        self.darkMore = darkMore
+        self.storage = Storage(
+            light: light,
+            dark: dark,
+            pointer: pointer,
+            touch: touch,
+            space: space,
+            radius: radius,
+            border: border,
+            focus: focus,
+            font: font,
+            typography: typography,
+            motion: motion,
+            shadow: shadow,
+            glass: glass,
+            pointerCompact: pointerCompact,
+            touchCompact: touchCompact,
+            motionReduced: motionReduced,
+            lightMore: lightMore,
+            darkMore: darkMore
+        )
+    }
+
+    public static func == (lhs: ThemeTokens, rhs: ThemeTokens) -> Bool {
+        lhs.storage == rhs.storage
     }
 
     /// The colors of a color scheme, at more contrast when `more` is true.
@@ -2248,12 +2353,17 @@ public struct ThemeTokens: Sendable, Equatable {
         }
     }
 
-    /// The sizes for an input device.
-    public func sizes(for input: Input) -> SizeTokens {
+    /// The sizes for an input device and density.
+    public func sizes(for input: Input, density: Density = .comfortable) -> SizeTokens {
         switch input {
-        case .pointer: pointer
-        case .touch: touch
+        case .pointer: density == .compact ? (pointerCompact ?? pointer) : pointer
+        case .touch: density == .compact ? (touchCompact ?? touch) : touch
         }
+    }
+
+    /// The motion tokens for the reduced-motion setting in effect.
+    public func motion(reduced: Bool) -> MotionTokens {
+        reduced ? (motionReduced ?? motion) : motion
     }
 }
 
@@ -3497,6 +3607,104 @@ public let defaultTheme = ThemeTokens(
     glass: GlassTokens(
         blur: 12,
         saturation: 1.8
+    ),
+    pointerCompact: SizeTokens(
+        controlSm: 24,
+        controlMd: 30,
+        controlLg: 38,
+        targetMin: 24,
+        switchWidth: 36,
+        switchHeight: 20,
+        checkbox: 18,
+        radio: 18,
+        listRow: 32,
+        listRowCompact: 26,
+        bar: 40,
+        buttonRadius: 10,
+        iconXs: 12,
+        iconSm: 16,
+        iconMd: 20,
+        iconLg: 24,
+        iconXl: 32,
+        avatarSm: 24,
+        avatarMd: 32,
+        avatarLg: 40,
+        avatarXl: 56,
+        badge: 20,
+        chip: 26,
+        tab: 34,
+        countBadge: 18,
+        progress: 8,
+        progressRingSm: 24,
+        progressRingMd: 48,
+        progressRingLg: 64,
+        sliderTrack: 4,
+        sliderThumb: 16,
+        spinnerSm: 16,
+        spinnerMd: 24,
+        spinnerLg: 32,
+        dialog: 480,
+        toast: 480,
+        sidebar: 240,
+        sidebarRail: 72,
+        calendarDay: 30
+    ),
+    touchCompact: SizeTokens(
+        controlSm: 32,
+        controlMd: 40,
+        controlLg: 48,
+        targetMin: 48,
+        switchWidth: 52,
+        switchHeight: 32,
+        checkbox: 24,
+        radio: 24,
+        listRow: 42,
+        listRowCompact: 36,
+        bar: 48,
+        buttonRadius: 9999,
+        iconXs: 12,
+        iconSm: 16,
+        iconMd: 20,
+        iconLg: 24,
+        iconXl: 32,
+        avatarSm: 24,
+        avatarMd: 32,
+        avatarLg: 40,
+        avatarXl: 56,
+        badge: 22,
+        chip: 32,
+        tab: 42,
+        countBadge: 20,
+        progress: 8,
+        progressRingSm: 24,
+        progressRingMd: 48,
+        progressRingLg: 64,
+        sliderTrack: 4,
+        sliderThumb: 24,
+        spinnerSm: 16,
+        spinnerMd: 24,
+        spinnerLg: 32,
+        dialog: 480,
+        toast: 480,
+        sidebar: 240,
+        sidebarRail: 72,
+        calendarDay: 40
+    ),
+    motionReduced: MotionTokens(
+        durationFast: 0,
+        durationNormal: 0,
+        durationSlow: 0,
+        durationPulse: 0,
+        durationTooltipDelay: 0.5,
+        durationToast: 5,
+        easingStandard: CubicBezierToken(x1: 0.2, y1: 0, x2: 0, y2: 1),
+        easingEnter: CubicBezierToken(x1: 0, y1: 0, x2: 0, y2: 1),
+        easingExit: CubicBezierToken(x1: 0.3, y1: 0, x2: 1, y2: 1),
+        pressScale: 1,
+        springDefaultStiffness: 700,
+        springDefaultDamping: 0.9,
+        springFastStiffness: 1400,
+        springFastDamping: 0.9
     ),
     lightMore: defaultThemeLightMoreColors,
     darkMore: defaultThemeDarkMoreColors

@@ -9,6 +9,7 @@ public struct AcmeThemeData: Sendable, Equatable {
     public let colorScheme: ColorScheme
     public let input: Input
     public let contrast: Contrast
+    public let density: Density
     public let reducedMotion: Bool
     public let fontFamily: String?
 
@@ -17,6 +18,7 @@ public struct AcmeThemeData: Sendable, Equatable {
         colorScheme: ColorScheme = .light,
         input: Input = .touch,
         contrast: Contrast = .standard,
+        density: Density = .comfortable,
         reducedMotion: Bool = false,
         fontFamily: String? = nil
     ) {
@@ -24,6 +26,7 @@ public struct AcmeThemeData: Sendable, Equatable {
         self.colorScheme = colorScheme
         self.input = input
         self.contrast = contrast
+        self.density = density
         self.reducedMotion = reducedMotion
         self.fontFamily = fontFamily
     }
@@ -39,9 +42,9 @@ public struct AcmeThemeData: Sendable, Equatable {
         tokens.colors(for: colorScheme, more: contrast == .more)
     }
 
-    /// The control sizes of the input device in effect.
+    /// The control sizes of the input device and density in effect.
     public var sizes: SizeTokens {
-        tokens.sizes(for: input)
+        tokens.sizes(for: input, density: density)
     }
 
     public var space: SpaceTokens { tokens.space }
@@ -50,7 +53,7 @@ public struct AcmeThemeData: Sendable, Equatable {
     public var focus: FocusTokens { tokens.focus }
     public var font: FontTokens { tokens.font }
     public var typography: TypographyTokens { tokens.typography }
-    public var motion: MotionTokens { tokens.motion }
+    public var motion: MotionTokens { tokens.motion(reduced: reducedMotion) }
     public var shadow: ShadowTokens { tokens.shadow }
     public var glass: GlassTokens { tokens.glass }
 
@@ -176,6 +179,8 @@ struct AcmeThemeExplicit: Sendable, Equatable {
     var colorScheme: ColorScheme?
     var input: Input?
     var contrast: Contrast?
+    var density: Density?
+    var motion: MotionPreference?
     var fontFamily: String?
 }
 
@@ -194,6 +199,8 @@ public struct AcmeTheme<Content: View>: View {
     private let colorScheme: ColorScheme?
     private let input: Input?
     private let contrast: Contrast?
+    private let density: Density?
+    private let motion: MotionPreference?
     private let fontFamily: String?
     private let content: Content
 
@@ -207,6 +214,8 @@ public struct AcmeTheme<Content: View>: View {
         colorScheme: ColorScheme? = nil,
         input: Input? = nil,
         contrast: Contrast? = nil,
+        density: Density? = nil,
+        motion: MotionPreference? = nil,
         fontFamily: String? = nil,
         @ViewBuilder content: () -> Content
     ) {
@@ -214,6 +223,8 @@ public struct AcmeTheme<Content: View>: View {
         self.colorScheme = colorScheme
         self.input = input
         self.contrast = contrast
+        self.density = density
+        self.motion = motion
         self.fontFamily = fontFamily
         self.content = content()
     }
@@ -224,18 +235,25 @@ public struct AcmeTheme<Content: View>: View {
             colorScheme: colorScheme ?? outer.colorScheme,
             input: input ?? outer.input,
             contrast: contrast ?? outer.contrast,
+            density: density ?? outer.density,
+            motion: motion ?? outer.motion,
             fontFamily: fontFamily ?? outer.fontFamily
         )
         let resolvedScheme = mergedExplicit.colorScheme ?? systemColorScheme
         let resolvedContrast =
             mergedExplicit.contrast ?? (systemContrast == .increased ? .more : .standard)
         let resolvedInput = mergedExplicit.input ?? .touch
+        let resolvedDensity = mergedExplicit.density ?? .comfortable
+        let resolvedReducedMotion =
+            mergedExplicit.motion.map { $0 == .reduced }
+            ?? (systemReduceMotion || !UIView.areAnimationsEnabled)
         let data = AcmeThemeData(
             tokens: mergedExplicit.tokens ?? defaultTheme,
             colorScheme: resolvedScheme,
             input: resolvedInput,
             contrast: resolvedContrast,
-            reducedMotion: systemReduceMotion || !UIView.areAnimationsEnabled,
+            density: resolvedDensity,
+            reducedMotion: resolvedReducedMotion,
             fontFamily: mergedExplicit.fontFamily
         )
         content
@@ -254,6 +272,8 @@ public extension View {
         colorScheme: ColorScheme? = nil,
         input: Input? = nil,
         contrast: Contrast? = nil,
+        density: Density? = nil,
+        motion: MotionPreference? = nil,
         fontFamily: String? = nil
     ) -> some View {
         AcmeTheme(
@@ -261,6 +281,8 @@ public extension View {
             colorScheme: colorScheme,
             input: input,
             contrast: contrast,
+            density: density,
+            motion: motion,
             fontFamily: fontFamily
         ) {
             self

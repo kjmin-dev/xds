@@ -98,7 +98,7 @@ An app reaches for the first layer that does what it needs. Each layer is narrow
 
 | Layer | What the app changes | How much | Guarantees kept |
 | --- | --- | --- | --- |
-| 0. Mode | Light, dark, or the system's setting; may differ for a part of the screen | A setting | All |
+| 0. Mode | Light, dark, contrast (`standard`/`more`), density (`comfortable`/`compact`), and motion (`standard`/`reduced`), or the system's setting; may differ for a part of the screen | A setting | All |
 | 1. Preset | One of the built-in themes | A setting | All: contrast is checked for every preset |
 | 2. Generated theme | An accent hue, and optionally a neutral hue and vividness. xds derives both ramps | A few numbers | Contrast, once the theme passes the checker |
 | 3. Foundation | The scales every component reads: corner radius, type families and type scale, density (control heights and spacing), motion durations and easing, elevation | Token values | Parity between clients. Legibility at extreme values is the app's to check |

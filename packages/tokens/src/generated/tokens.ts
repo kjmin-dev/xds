@@ -926,6 +926,48 @@ export const glass = {
   "saturation": 1.8
 } as const;
 
+export const motionReduced = {
+  "duration": {
+    "fast": 0,
+    "normal": 0,
+    "slow": 0,
+    "pulse": 0,
+    "tooltipDelay": 500,
+    "toast": 5000
+  },
+  "easing": {
+    "standard": [
+      0.2,
+      0,
+      0,
+      1
+    ],
+    "enter": [
+      0,
+      0,
+      0,
+      1
+    ],
+    "exit": [
+      0.3,
+      0,
+      1,
+      1
+    ]
+  },
+  "pressScale": 1,
+  "spring": {
+    "default": {
+      "stiffness": 700,
+      "damping": 0.9
+    },
+    "fast": {
+      "stiffness": 1400,
+      "damping": 0.9
+    }
+  }
+} as const;
+
 /** Control sizes by input device: `pointer` for a mouse, `touch` for fingers. */
 export const size = {
   "pointer": {
@@ -1009,6 +1051,90 @@ export const size = {
     "sidebar": 240,
     "sidebarRail": 72,
     "calendarDay": 48
+  },
+  "compact": {
+    "pointer": {
+      "controlSm": 24,
+      "controlMd": 30,
+      "controlLg": 38,
+      "targetMin": 24,
+      "switchWidth": 36,
+      "switchHeight": 20,
+      "checkbox": 18,
+      "radio": 18,
+      "listRow": 32,
+      "listRowCompact": 26,
+      "bar": 40,
+      "buttonRadius": 10,
+      "iconXs": 12,
+      "iconSm": 16,
+      "iconMd": 20,
+      "iconLg": 24,
+      "iconXl": 32,
+      "avatarSm": 24,
+      "avatarMd": 32,
+      "avatarLg": 40,
+      "avatarXl": 56,
+      "badge": 20,
+      "chip": 26,
+      "tab": 34,
+      "countBadge": 18,
+      "progress": 8,
+      "progressRingSm": 24,
+      "progressRingMd": 48,
+      "progressRingLg": 64,
+      "sliderTrack": 4,
+      "sliderThumb": 16,
+      "spinnerSm": 16,
+      "spinnerMd": 24,
+      "spinnerLg": 32,
+      "dialog": 480,
+      "toast": 480,
+      "sidebar": 240,
+      "sidebarRail": 72,
+      "calendarDay": 30
+    },
+    "touch": {
+      "controlSm": 32,
+      "controlMd": 40,
+      "controlLg": 48,
+      "targetMin": 48,
+      "switchWidth": 52,
+      "switchHeight": 32,
+      "checkbox": 24,
+      "radio": 24,
+      "listRow": 42,
+      "listRowCompact": 36,
+      "bar": 48,
+      "buttonRadius": 9999,
+      "iconXs": 12,
+      "iconSm": 16,
+      "iconMd": 20,
+      "iconLg": 24,
+      "iconXl": 32,
+      "avatarSm": 24,
+      "avatarMd": 32,
+      "avatarLg": 40,
+      "avatarXl": 56,
+      "badge": 22,
+      "chip": 32,
+      "tab": 42,
+      "countBadge": 20,
+      "progress": 8,
+      "progressRingSm": 24,
+      "progressRingMd": 48,
+      "progressRingLg": 64,
+      "sliderTrack": 4,
+      "sliderThumb": 24,
+      "spinnerSm": 16,
+      "spinnerMd": 24,
+      "spinnerLg": 32,
+      "dialog": 480,
+      "toast": 480,
+      "sidebar": 240,
+      "sidebarRail": 72,
+      "calendarDay": 40
+    }
   }
 } as const;
 
@@ -1016,7 +1142,7 @@ export const size = {
  * Every group above as one value: the theme the token files describe. The React Native
  * components draw with it unless they are given another theme of the same shape.
  */
-export const defaultTheme = { colors, space, radius, border, focus, font, typography, motion, shadow, glass, size } as const;
+export const defaultTheme = { colors, space, radius, border, focus, font, typography, motion, shadow, glass, motionReduced, size } as const;
 
 /** Built-in BCP-47 locale tags with component label presets. */
 export const LABEL_LOCALES = ["ar","de","en","es","fr","ja","ko","zh-Hans"] as const;

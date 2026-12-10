@@ -13,22 +13,72 @@ export type TabsBaseProps<Value extends string> = {
   fullWidth?: boolean;
 };
 
+/** Selector for tab buttons inside a tablist. */
+export const TAB_SELECTOR = '[role="tab"]';
+
 /** The classes of the row's root, which is what scrolls. */
 export function tabsClass(fullWidth = false): string {
   return fullWidth ? "acme-tabs acme-tabs--full-width" : "acme-tabs";
 }
 
 /**
- * A tab's tabindex. Zag makes the selected tab the row's one stop for Tab and Shift+Tab. A tab
- * can have the focus without being selected, after a press that ended off it or from a script,
- * and the stop would then be another tab of the same row. While a tab has the focus it is the
- * stop, so that Tab and Shift+Tab leave the row from it.
+ * A tab's tabindex. The focused tab (or selected tab when none is focused) is the row's single
+ * stop for Tab and Shift+Tab.
  */
-export function tabStopIndex<ZagTabIndex>(
+export function tabStopIndex<Fallback = 0 | -1>(
   focusedValue: string | null,
   value: string,
-  zagTabIndex: ZagTabIndex,
-): ZagTabIndex | 0 | -1 {
-  if (focusedValue === null) return zagTabIndex;
+  fallback: Fallback,
+): Fallback | 0 | -1 {
+  if (focusedValue === null) return fallback;
   return focusedValue === value ? 0 : -1;
+}
+
+/** Measures the selected tab's horizontal offset and width relative to its tablist. */
+export function measureTabIndicator(list: HTMLElement): { left: number; width: number } | null {
+  const active = list.querySelector<HTMLElement>(`${TAB_SELECTOR}[aria-selected="true"]`);
+  if (!active) return null;
+  return { left: active.offsetLeft, width: active.offsetWidth };
+}
+
+export type TabIndicatorObserver = {
+  /** Re-measures the active tab and updates `--left` and `--width`. */
+  sync: (instant?: boolean) => void;
+  /** Stops observing resizes. */
+  disconnect: () => void;
+};
+
+/**
+ * Keeps `.acme-tabs__indicator` aligned under the selected tab. First placement and container
+ * resizes apply `[data-instant]` so the bar jumps into place; selection changes animate smoothly.
+ */
+export function observeTabIndicator(
+  list: HTMLElement,
+  indicator: HTMLElement,
+): TabIndicatorObserver {
+  let placed = false;
+  const sync = (instant?: boolean) => {
+    const rect = measureTabIndicator(list);
+    if (!rect) {
+      indicator.hidden = true;
+      return;
+    }
+    if (instant || !placed) {
+      indicator.setAttribute("data-instant", "");
+    } else {
+      indicator.removeAttribute("data-instant");
+    }
+    indicator.style.setProperty("--left", `${rect.left}px`);
+    indicator.style.setProperty("--width", `${rect.width}px`);
+    indicator.hidden = false;
+    placed = true;
+  };
+  const observer =
+    typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => sync(true));
+  observer?.observe(list);
+  sync(true);
+  return {
+    sync,
+    disconnect: () => observer?.disconnect(),
+  };
 }

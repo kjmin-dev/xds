@@ -23,6 +23,8 @@
   import {
     classes,
     columnSort,
+    createRowScroller,
+    isVirtualTable,
     nextSort,
     rootAttributes,
     rootPart,
@@ -30,6 +32,7 @@
     TABLE_PARTS,
   } from "@acme/ui-core";
   import Icon from "./Icon.svelte";
+  import { createVirtualRows } from "./virtual-rows.svelte.ts";
 
   let {
     label,
@@ -44,10 +47,25 @@
   }: TableProps = $props();
 
   const end = (align: string | undefined) => align === "end" && TABLE_PARTS.end;
+  const virtual = $derived(isVirtualTable(rows));
+  const scroller = createRowScroller({ rowHeight: 40, followAncestor: true });
+  let body = $state<HTMLTableSectionElement>();
+  const drawn = createVirtualRows(
+    scroller,
+    () => virtual,
+    () => rows,
+    () => true,
+    () => body,
+    `tr.${TABLE_PARTS.row}`,
+  );
 </script>
 
 <div {...rootAttributes(rest)} class={classes(rootPart("Table"), className)} {style}>
-  <table class={TABLE_PARTS.table} aria-label={label}>
+  <table
+    class={TABLE_PARTS.table}
+    aria-label={label}
+    aria-rowcount={virtual ? rows.length + 1 : undefined}
+  >
     <thead>
       <tr class={TABLE_PARTS.row}>
         {#each columns as column (column.key)}
@@ -73,19 +91,32 @@
         {/each}
       </tr>
     </thead>
-    <tbody>
+    <tbody bind:this={body}>
       {#if rows.length === 0 && empty !== undefined}
         <tr class={TABLE_PARTS.row}>
           <td class={TABLE_PARTS.empty} colspan={columns.length}>{empty}</td>
         </tr>
       {:else}
-        {#each rows as row (row.id)}
-          <tr class={TABLE_PARTS.row}>
+        {#if virtual && drawn.before > 0}
+          <tr aria-hidden="true" class="acme-table__spacer">
+            <td colspan={columns.length} style={`height:${drawn.before}px`}></td>
+          </tr>
+        {/if}
+        {#each drawn.items as row, rowIndex (row.id)}
+          <tr
+            aria-rowindex={virtual ? drawn.start + rowIndex + 2 : undefined}
+            class={TABLE_PARTS.row}
+          >
             {#each columns as column, index (column.key)}
               <td class={classes(TABLE_PARTS.cell, end(column.align))}>{row.cells[index]}</td>
             {/each}
           </tr>
         {/each}
+        {#if virtual && drawn.after > 0}
+          <tr aria-hidden="true" class="acme-table__spacer">
+            <td colspan={columns.length} style={`height:${drawn.after}px`}></td>
+          </tr>
+        {/if}
       {/if}
     </tbody>
   </table>

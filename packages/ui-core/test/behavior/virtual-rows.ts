@@ -1,7 +1,14 @@
 import { describe, expect, test } from "vitest";
 import { type Locator, page, userEvent } from "vitest/browser";
 import type { Mount } from "../behavior.ts";
-import { STOP_COUNT, STOP_PLACEHOLDER, ZURICH } from "../scenarios/virtual-rows.ts";
+import {
+  STOP_COUNT,
+  STOP_PLACEHOLDER,
+  VIRTUAL_SIDEBAR_COUNT,
+  VIRTUAL_TABLE_COUNT,
+  VIRTUAL_TREE_COUNT,
+  ZURICH,
+} from "../scenarios/virtual-rows.ts";
 import { isFocused, selectField, tab } from "./helpers.ts";
 
 export function describeVirtualRows(mount: Mount) {
@@ -222,6 +229,68 @@ export function describeVirtualRows(mount: Mount) {
       await expect.element(page.getByRole("listbox")).not.toBeInTheDocument();
       await expect.element(place).toHaveValue("Stop 1999");
       await expect.element(page.getByText("Place: stop-1999")).toBeVisible();
+    });
+
+    test("a long table draws only visible rows and exposes aria-rowcount and aria-rowindex", async () => {
+      await mount("virtual-rows");
+      const table = page.getByRole("table", { name: "Long table" });
+      await expect.element(table).toBeVisible();
+      await expect.element(table).toHaveAttribute("aria-rowcount", String(VIRTUAL_TABLE_COUNT + 1));
+      const bodyRows = () => [...table.element().querySelectorAll("tbody tr.acme-table__row")];
+      await expect.poll(() => bodyRows().length).toBeGreaterThan(3);
+      expect(bodyRows().length).toBeLessThan(120);
+      expect(bodyRows()[0]?.getAttribute("aria-rowindex")).toBe("2");
+      const scroller =
+        table.element().closest<HTMLElement>("div[style*='overflow']") ??
+        table.element().parentElement?.parentElement;
+      if (scroller) {
+        scroller.scrollTop = scroller.scrollHeight;
+        scroller.dispatchEvent(new Event("scroll"));
+      }
+      await expect
+        .element(
+          table.getByRole("cell", {
+            name: `Row ${String(VIRTUAL_TABLE_COUNT - 1).padStart(4, "0")}`,
+          }),
+        )
+        .toBeVisible();
+    });
+
+    test("a long tree draws only visible rows and Ctrl+A selects all visible nodes", async () => {
+      await mount("virtual-rows");
+      const tree = page.getByRole("tree", { name: "Long tree" });
+      await expect.element(tree).toBeVisible();
+      const items = () => tree.getByRole("treeitem").elements();
+      await expect.poll(() => items().length).toBeGreaterThan(3);
+      expect(items().length).toBeLessThan(120);
+      const first = tree.getByRole("treeitem", { name: "Node 0000", exact: true });
+      await first.click();
+      await expect.element(page.getByText("Tree selected count: 1")).toBeVisible();
+      await userEvent.keyboard("{Control>}a{/Control}");
+      await expect
+        .element(page.getByText(`Tree selected count: ${VIRTUAL_TREE_COUNT}`))
+        .toBeVisible();
+    });
+
+    test("a long sidebar draws only visible places and reveals far items on scroll", async () => {
+      await mount("virtual-rows");
+      const nav = page.getByRole("navigation", { name: "Long navigation" });
+      await expect.element(nav).toBeVisible();
+      const buttons = () => nav.getByRole("button").elements();
+      await expect.poll(() => buttons().length).toBeGreaterThan(3);
+      expect(buttons().length).toBeLessThan(120);
+      const places = nav.element().querySelector<HTMLElement>(".overflow-y-auto");
+      if (places) {
+        places.scrollTop = places.scrollHeight;
+        places.dispatchEvent(new Event("scroll"));
+      }
+      await expect
+        .element(
+          nav.getByRole("button", {
+            name: `Place ${String(VIRTUAL_SIDEBAR_COUNT - 1).padStart(4, "0")}`,
+          }),
+        )
+        .toBeVisible();
     });
   });
 }

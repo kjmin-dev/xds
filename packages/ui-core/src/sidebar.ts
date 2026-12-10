@@ -60,6 +60,47 @@ export function sidebarIconClass(selected = false): string {
   return selected ? "text-acme-text-primary" : "text-acme-text-secondary";
 }
 
+export type SidebarFlatEntry<Value extends string = string> =
+  | { kind: "title"; key: string; title: string; sectionIndex: number }
+  | { kind: "rule"; key: string; sectionIndex: number }
+  | { kind: "item"; key: string; item: SidebarItem<Value>; sectionIndex: number };
+
+/** Total number of items across all sidebar sections. */
+export function sidebarItemCount<Value extends string>(
+  sections: readonly SidebarSection<Value>[],
+): number {
+  let count = 0;
+  for (const section of sections) count += section.items.length;
+  return count;
+}
+
+/** Flattens sidebar sections into a single list of render entries for virtualized rendering. */
+export function flattenSidebarSections<Value extends string>(
+  sections: readonly SidebarSection<Value>[],
+  collapsed: boolean,
+): SidebarFlatEntry<Value>[] {
+  const entries: SidebarFlatEntry<Value>[] = [];
+  for (let index = 0; index < sections.length; index += 1) {
+    const section = sections[index];
+    if (!section) continue;
+    if (section.title && !collapsed) {
+      entries.push({
+        kind: "title",
+        key: `title-${index}`,
+        title: section.title,
+        sectionIndex: index,
+      });
+    }
+    if (collapsed && index > 0) {
+      entries.push({ kind: "rule", key: `rule-${index}`, sectionIndex: index });
+    }
+    for (const item of section.items) {
+      entries.push({ kind: "item", key: `item-${item.value}`, item, sectionIndex: index });
+    }
+  }
+  return entries;
+}
+
 export const SIDEBAR_PARTS = {
   /** The header and the footer stay; the places between them scroll. */
   edge: "shrink-0",

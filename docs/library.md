@@ -68,6 +68,7 @@ Decisions that hold for every channel:
 | crates.io | Nothing: built in L4 ([the GPUI library](gpui-library.md)) |
 | Maven Central | Nothing: built in L2 ([the Compose library](compose-library.md)) |
 | pub.dev | Nothing: built in L5 ([the Flutter library](flutter-library.md)) |
+| Swift Package Manager | Nothing: built for native iOS ([the Swift library](swift-library.md)) |
 
 ## Names and ownership
 
@@ -103,8 +104,8 @@ An app reaches for the first layer that does what it needs. Each layer is narrow
 | 3. Foundation | The scales every component reads: corner radius, type families and type scale, density (control heights and spacing), motion durations and easing, elevation | Token values | Parity between clients. Legibility at extreme values is the app's to check |
 | 4. Semantic colors | Individual color roles (surface, text, border, status colors) in either mode | Token values | Parity. Contrast only if the theme is checked again |
 | 5. Component tokens | One component's own colors and sizes | Token values | Parity. Contrast only if checked again |
-| 5b. Visual variants | Project-defined visual variants for `Button` / `IconButton` / `Text` and custom tones for `Badge` / `Banner` declared in a manifest (`design/variants.json` or `xds.variants.json`) | Token-driven appearance specs, optional custom color tokens (`color.*`), and state/tone/typography inheritance | Parity across all nine clients, interaction/accessibility semantics, and WCAG contrast (light, dark, and more-contrast) once validated by `xds check-variants` |
-| 6. Component defaults | Which variant, size or tone a component takes when the app passes none (including custom button/text variants and custom badge/banner tones), and the names it gives its own parts (`Labels`), with built-in locale presets and opt-in RTL direction (`applyDirection`) | A setting per component, locale preset, or per label | All |
+| 5b. Visual variants | Project-defined visual variants for `Button` / `IconButton` / `Text` / `Card` / `Chip` (plus pointer-only `Tooltip`) and custom tones for `Badge` / `Banner` declared in a manifest (`design/variants.json` or `xds.variants.json`) | Token-driven appearance specs, optional custom color tokens (`color.*`), and state/tone/typography/surface inheritance | Parity across all applicable clients, interaction/accessibility semantics, and WCAG contrast (light, dark, and more-contrast) once validated by `xds check-variants` |
+| 6. Component defaults | Which variant, size or tone a component takes when the app passes none (including custom button/text/card/chip/tooltip variants and custom badge/banner tones), and the names it gives its own parts (`Labels`), with built-in locale presets and opt-in RTL direction (`applyDirection`) | A setting per component, locale preset, or per label | All |
 | 7. Instance | Layout around a component, and the platform's own styling hook on a component or one of its parts | Per use | The component's behavior and accessibility. The look is the app's |
 | 8. Eject | Anything in one component | `xds eject <component>`: its sources in the app | None for that component: the app owns its sources. The other components keep theirs |
 
@@ -124,8 +125,7 @@ Visual variants use a bounded extension boundary so the core component contract 
 
 | Scope | Components | Why |
 | --- | --- | --- |
-| **Supported (v1 / Phase 2b)** | `Button`, `IconButton`, `Badge`, `Banner`, `Text` | Visual-only surface variants (`Button`/`IconButton`), visual tones (`Badge`/`Banner`), and token-driven typography roles (`Text`) with uniform WCAG contrast rules across all nine clients |
-| **Future candidates (Phase 3)** | `Card`, `Chip`, `Tooltip` | Surface components that would introduce a new visual variant axis |
+| **Supported (v1 / Phases 1–3)** | `Button`, `IconButton`, `Badge`, `Banner`, `Text`, `Card`, `Chip`, and pointer-only `Tooltip` | Visual-only surface variants (`Button`/`IconButton`/`Card`/`Chip`, plus pointer-only `Tooltip`), visual tones (`Badge`/`Banner`), and token-driven typography roles (`Text`) with uniform WCAG contrast rules across all applicable clients |
 | **Out of scope** | Form controls, navigation, overlays, and structural data display (`TextField`, `Select`, `Dialog`, `BottomSheet`, `Table`, `Sidebar`, `TopBar`, `TabBar`, etc.) | Structure, focus management, platform-native chrome, and interaction semantics are contract-owned; compose a wrapper or `xds eject` instead |
 
 **Choosing between layers:** use **theme tokens (Layers 1–5)** when restyling existing roles across the whole brand; use **visual variants (Layer 5b)** when adding a reusable semantic look (such as `promotion`, `ghost-danger`, or `on-inverse`) that must share one WCAG-verified definition across web and native clients without ejecting; use **composition or `xds eject` (Layer 8)** when changing component structure, slots, or behavior.
@@ -155,7 +155,7 @@ A channel gets eject when apps ask for it, and only with a consumer check of its
 | Flutter | The theme widget | Any subtree |
 | SwiftUI | The `XdsTheme` view / modifier (`@Environment(\.xdsTheme)`) | Any subtree |
 
-The L0 CLI checks a theme file against the versioned contract and all contrast pairs. Each channel adds its runtime carrier in its own phase. `xds export-theme` checks the file the same way and writes it for a channel: on the web, as a stylesheet that applies to the elements carrying `data-xds-theme="<name>"`; for Compose (`--format compose`), as a Kotlin `Theme` value that the theme composable takes; for React Native (`--format react-native`), as a TypeScript `Theme` value that the theme provider takes; for GPUI (`--format gpui`), as a Rust `Theme` constant that the app registers with the components; for Flutter (`--format flutter`), as a Dart `ThemeTokens` constant that the theme widget takes. Scaffolded projects can already generate color ramps from a hue.
+The L0 CLI checks a theme file against the versioned contract and all contrast pairs. Each channel adds its runtime carrier in its own phase. `xds export-theme` checks the file the same way and writes it for a channel: on the web, as a stylesheet that applies to the elements carrying `data-xds-theme="<name>"`; for Compose (`--format compose`), as a Kotlin `Theme` value that the theme composable takes; for React Native (`--format react-native`), as a TypeScript `Theme` value that the theme provider takes; for GPUI (`--format gpui`), as a Rust `Theme` constant that the app registers with the components; for Flutter (`--format flutter`), as a Dart `ThemeTokens` constant that the theme widget takes; and for SwiftUI (`--format swift`), as a Swift `Theme` constant (with `extension Theme` dot-syntax) that `XdsTheme` takes. Scaffolded projects can already generate color ramps from a hue.
 
 ### Against other systems
 

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { chevronDown, chevronRight } from "@acme/tokens/icons";
 import {
+  createRowScroller,
   enterTreeBranch,
+  isVirtual,
   treeCollection,
   treeOptions,
   treeSelection,
@@ -13,6 +15,8 @@ import { normalizeProps, useMachine, type PropTypes } from "@zag-js/vue";
 import { computed, getCurrentInstance, useId, useTemplateRef, watch } from "vue";
 import Icon from "./Icon.vue";
 import { useLabels } from "./labels.ts";
+import { useVirtualRows } from "./virtual-rows.ts";
+
 export type { TreeNode } from "@acme/ui-core";
 export type TreeViewProps = TreeViewBaseProps;
 const props = defineProps<TreeViewProps>();
@@ -26,6 +30,9 @@ const labels = useLabels();
 const instance = getCurrentInstance();
 const id = useId();
 const collection = computed(() => treeCollection(props.nodes));
+const scroller = createRowScroller({ rowHeight: 36 });
+const ranges = treeSelection();
+const root = useTemplateRef<HTMLDivElement>("root");
 const service = useMachine(
   tree.machine,
   computed(() => ({
@@ -40,11 +47,37 @@ const service = useMachine(
       emit("update:selected", d.selectedValue);
       emit("selectedChange", d.selectedValue);
     },
+    onFocusChange: (d: tree.FocusChangeDetails<TreeNode>) => {
+      const focused = d.focusedValue;
+      if (!focused || !virtual.value) return;
+      const index = visibleNodes.value.findIndex((row) => row.node.id === focused);
+      if (index < 0) return;
+      scroller.reveal({ index });
+      queueMicrotask(() => {
+        const element = root.value;
+        if (!element) return;
+        const active = document.activeElement;
+        if (active && active !== document.body && !element.contains(active)) return;
+        const target = element.querySelector<HTMLElement>(
+          `[data-tree-view-node][data-value="${CSS.escape(focused)}"]`,
+        );
+        if (target && document.activeElement !== target) target.focus({ preventScroll: true });
+      });
+    },
   })),
 );
 const api = computed(() => tree.connect<PropTypes, TreeNode>(service, normalizeProps));
-const ranges = treeSelection();
-const root = useTemplateRef<HTMLDivElement>("root");
+const visibleNodes = computed(() => api.value.getVisibleNodes());
+const virtual = computed(() => isVirtual(visibleNodes.value));
+const drawn = useVirtualRows(
+  scroller,
+  () => virtual.value,
+  () => visibleNodes.value,
+  () => true,
+  () => root.value,
+  ".acme-tree-view__item",
+);
+
 watch(root, (element, _, onCleanup) => {
   if (!element) return;
   onCleanup(
@@ -52,6 +85,15 @@ watch(root, (element, _, onCleanup) => {
       multiple: () => props.multiple === true,
       selected: () => api.value.selectedValue,
       select: (ids) => api.value.setSelectedValue(ids),
+      visibleRows: () =>
+        visibleNodes.value.map((row) => ({
+          id: row.node.id,
+          disabled: Boolean(row.node.disabled),
+        })),
+      reveal: (nodeId) => {
+        const index = visibleNodes.value.findIndex((row) => row.node.id === nodeId);
+        if (index >= 0) scroller.reveal({ index });
+      },
     }),
   );
 });
@@ -64,9 +106,10 @@ watch(root, (element, _, onCleanup) => {
     :aria-label="label"
     :aria-labelledby="undefined"
     class="acme-tree-view"
+    :style="drawn.style.value"
   >
     <div
-      v-for="row in api.getVisibleNodes()"
+      v-for="row in drawn.items.value"
       :key="row.node.id"
       v-bind="api.getNodeProps(row)"
       role="treeitem"

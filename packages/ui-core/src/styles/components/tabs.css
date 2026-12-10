@@ -81,7 +81,9 @@
      focus rings. It slides to the tab that is selected next; Zag marks the moves that should
      not slide, such as the first placing. */
   .acme-tabs__indicator {
+    position: absolute;
     bottom: 0;
+    left: var(--left);
     width: var(--width);
     height: var(--acme-border-width-thick);
     background: var(--acme-color-tabs-indicator);

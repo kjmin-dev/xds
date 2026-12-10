@@ -4,6 +4,7 @@
     color: var(--acme-color-tree-text);
     font-size: var(--acme-typography-detail-size);
     overflow: auto;
+    padding-block: var(--acme-rows-before, 0px) var(--acme-rows-after, 0px);
   }
   .acme-tree-view__item {
     display: flex;

@@ -1,11 +1,18 @@
-import { classes, isControlled, type TabsBaseProps, tabStopIndex, tabsClass } from "@acme/ui-core";
-import { mergeProps, normalizeProps, useMachine } from "@zag-js/solid";
-import * as tabs from "@zag-js/tabs";
-import { createMemo, createUniqueId, For, Show } from "solid-js";
+import {
+  classes,
+  isControlled,
+  moveRovingFocus,
+  observeTabIndicator,
+  TAB_SELECTOR,
+  type TabIndicatorObserver,
+  type TabsBaseProps,
+  tabStopIndex,
+  tabsClass,
+} from "@acme/ui-core";
+import { createEffect, createSignal, For, Show } from "solid-js";
 import { createControllable } from "./controllable.ts";
 import { Icon } from "./Icon.tsx";
 import { type RootProps, rootAttributes } from "./root.ts";
-import { withStyle } from "./zag-style.ts";
 
 export type TabsProps<Value extends string> = TabsBaseProps<Value> &
   RootProps & {
@@ -21,7 +28,6 @@ export type TabsProps<Value extends string> = TabsBaseProps<Value> &
  * between tabs. Without `value` they keep their own, from `defaultValue`, or the first tab.
  */
 export function Tabs<Value extends string>(props: TabsProps<Value>) {
-  const id = createUniqueId();
   const value = createControllable<Value | undefined>({
     controlled: () => isControlled(props, "value"),
     value: () => props.value,
@@ -30,41 +36,73 @@ export function Tabs<Value extends string>(props: TabsProps<Value>) {
       if (next !== undefined) props.onChange?.(next);
     },
   });
-  const service = useMachine(tabs.machine, () => ({
-    id,
-    // The app's id goes on the root, where Zag looks for it by this one.
-    ids: { root: props.id },
-    // Zag's own while the tabs are empty and nothing is chosen.
-    value: value.value() ?? null,
-    onValueChange: (details: tabs.ValueChangeDetails) => value.set(details.value as Value),
-  }));
-  const api = createMemo(() => tabs.connect(service, normalizeProps));
-  const root = withStyle(
-    () => api().getRootProps(),
-    () => props.style,
-    rootAttributes(props),
+  const [focused, setFocused] = createSignal<string | null>(null);
+  const [listElement, setListElement] = createSignal<HTMLDivElement>();
+  const [indicatorElement, setIndicatorElement] = createSignal<HTMLDivElement>();
+  let observer: TabIndicatorObserver | undefined;
+
+  createEffect(
+    () => [listElement(), indicatorElement()] as const,
+    ([list, indicator]) => {
+      if (!list || !indicator) return;
+      observer = observeTabIndicator(list, indicator);
+      return () => {
+        observer?.disconnect();
+        observer = undefined;
+      };
+    },
   );
+
+  createEffect(
+    () => [value.value(), props.items, props.fullWidth] as const,
+    () => {
+      observer?.sync(false);
+    },
+  );
+
   return (
     // Its root part, `acme-tabs`, is in the recipe.
-    <div {...root} class={classes(tabsClass(props.fullWidth), props.class)}>
-      <div {...api().getListProps()} aria-label={props.label} class="acme-tabs__list">
+    <div
+      {...rootAttributes(props)}
+      class={classes(tabsClass(props.fullWidth), props.class)}
+      style={props.style}
+    >
+      <div
+        ref={setListElement}
+        role="tablist"
+        aria-label={props.label}
+        aria-orientation="horizontal"
+        class="acme-tabs__list"
+        onFocusOut={(event) => {
+          if (!listElement()?.contains(event.relatedTarget as Node | null)) setFocused(null);
+        }}
+      >
         <For each={props.items}>
           {(item) => {
-            const trigger = () => api().getTriggerProps({ value: item.value });
-            // Zag's props carry it as `tabIndex`, which Solid's types do not list.
-            const tabIndex = () =>
-              tabStopIndex(
-                api().focusedValue,
-                item.value,
-                (trigger() as { tabIndex?: number }).tabIndex,
-              );
+            const selected = () => item.value === value.value();
             return (
               <button
-                {...mergeProps(trigger, () => ({ tabIndex: tabIndex() }))}
-                // Zag points the selected tab at its panel, which this row never renders: the
-                // app shows the view. A reference to an element that does not exist is invalid.
-                aria-controls={undefined}
+                type="button"
+                role="tab"
+                aria-selected={selected() ? "true" : "false"}
+                data-value={item.value}
+                tabindex={tabStopIndex(focused(), item.value, selected() ? 0 : -1)}
                 class="acme-tabs__tab"
+                onFocus={() => setFocused(() => item.value)}
+                onClick={() => value.set(item.value)}
+                onKeyDown={(event) => {
+                  const target = moveRovingFocus(
+                    listElement(),
+                    TAB_SELECTOR,
+                    event.currentTarget,
+                    event,
+                    { orientation: "horizontal", loop: true },
+                  );
+                  if (!target) return;
+                  event.preventDefault();
+                  const next = target.dataset.value as Value | undefined;
+                  if (next !== undefined) value.set(next);
+                }}
               >
                 <Show when={item.icon}>{(name) => <Icon icon={name()} size="sm" />}</Show>
                 {item.label}
@@ -72,7 +110,7 @@ export function Tabs<Value extends string>(props: TabsProps<Value>) {
             );
           }}
         </For>
-        <div {...api().getIndicatorProps()} class="acme-tabs__indicator" />
+        <div ref={setIndicatorElement} hidden aria-hidden="true" class="acme-tabs__indicator" />
       </div>
     </div>
   );

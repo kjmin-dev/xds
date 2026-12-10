@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide Icon;
 
 import 'calendars.dart' show shortTime;
+import 'diacritics.dart' show stripDiacritics;
 import 'fields.dart';
 import 'icon.dart';
 import 'labels.dart';
@@ -1021,7 +1022,7 @@ class Combobox<T> extends StatefulWidget {
 /// Text as a combobox compares it: in lower case, without accents and with runs of space as one.
 @visibleForTesting
 String foldText(String text) =>
-    _stripAccents(text).toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
+    stripDiacritics(text).toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
 
 /// The options whose label holds [query], in their own order, those whose label starts with it
 /// first. With nothing typed, every option. The same as the web's (`matchOptions`).
@@ -1043,23 +1044,6 @@ List<SelectOption<T>> matchOptions<T>(
   }
   return [...starting, ...holding];
 }
-
-// Dart has no Unicode decomposition, so the letters with accents are mapped to theirs: those of
-// Latin-1 and Latin Extended-A, which are the ones the Latin scripts of the web's tests use.
-String _stripAccents(String text) {
-  final out = StringBuffer();
-  for (final rune in text.runes) {
-    final char = String.fromCharCode(rune);
-    final index = _accented.indexOf(char);
-    out.write(index < 0 ? char : _plain[index]);
-  }
-  return out.toString();
-}
-
-const _accented =
-    'ÀÁÂÃÄÅàáâãäåĀāĂăĄąÇçĆćĈĉĊċČčĎďĐđÈÉÊËèéêëĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħÌÍÎÏìíîïĨĩĪīĬĭĮįİıĴĵĶķĹĺĻļĽľĿŀŁłÑñŃńŅņŇňÒÓÔÕÖØòóôõöøŌōŎŏŐőŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧÙÚÛÜùúûüŨũŪūŬŭŮůŰűŲųŴŵÝýÿŶŷŸŹźŻżŽž';
-const _plain =
-    'AAAAAAaaaaaaAaAaAaCcCcCcCcCcDdDdEEEEeeeeEeEeEeEeEeGgGgGgGgHhHhIIIIiiiiIiIiIiIiIiJjKkLlLlLlLlLlNnNnNnNnOOOOOOooooooOoOoOoRrRrRrSsSsSsSsTtTtTtUUUUuuuuUuUuUuUuUuUuWwYyyYyYZzZzZz';
 
 class _ComboboxState<T> extends State<Combobox<T>> {
   final _link = LayerLink();

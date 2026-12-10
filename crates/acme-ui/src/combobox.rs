@@ -48,6 +48,7 @@ use crate::theme::theme;
 use crate::virtual_rows::VIRTUAL_ROWS_FROM;
 use crate::virtual_rows::VirtualList;
 use crate::virtual_rows::VirtualRows;
+use unicode_normalization::UnicodeNormalization as _;
 
 type ValuesHandler = Rc<dyn Fn(&[SharedString], &mut Window, &mut App)>;
 
@@ -55,11 +56,17 @@ type ValuesHandler = Rc<dyn Fn(&[SharedString], &mut Window, &mut App)>;
 const ROWS: f32 = 8.0;
 
 /// Text as a combobox compares it: in lower case, without accents and with runs of white space
-/// as one, so that "sao paulo" finds "São Paulo". Rust's standard library has no Unicode
-/// decomposition, so the letters of Latin-1 and Latin Extended-A lose their accents through a
-/// table, as Flutter's do.
+/// as one, so that "sao paulo" finds "São Paulo", "pho" finds "Phở", and "αθηνα" finds "Αθήνα".
+/// Uses Unicode NFD decomposition to strip combining diacritics, plus folding for Latin letters
+/// that do not decompose in NFD (such as `đ`, `ł`, `ø`).
 pub(crate) fn fold_text(text: &str) -> String {
-    let plain: String = text.chars().map(strip_accent).collect();
+    let mut plain = String::with_capacity(text.len());
+    for ch in text.nfd() {
+        if is_combining_diacritic(ch) {
+            continue;
+        }
+        plain.push(fold_non_decomposing(ch));
+    }
     plain
         .to_lowercase()
         .split_whitespace()
@@ -67,19 +74,23 @@ pub(crate) fn fold_text(text: &str) -> String {
         .join(" ")
 }
 
-const ACCENTED: &str = "ÀÁÂÃÄÅàáâãäåĀāĂăĄąÇçĆćĈĉĊċČčĎďĐđÈÉÊËèéêëĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħÌÍÎÏìíîïĨĩĪīĬĭĮįİıĴĵĶķĹĺĻļĽľĿŀŁłÑñŃńŅņŇňÒÓÔÕÖØòóôõöøŌōŎŏŐőŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧÙÚÛÜùúûüŨũŪūŬŭŮůŰűŲųŴŵÝýÿŶŷŸŹźŻżŽž";
-const PLAIN: &str = "AAAAAAaaaaaaAaAaAaCcCcCcCcCcDdDdEEEEeeeeEeEeEeEeEeGgGgGgGgHhHhIIIIiiiiIiIiIiIiIiJjKkLlLlLlLlLlNnNnNnNnOOOOOOooooooOoOoOoRrRrRrSsSsSsSsTtTtTtUUUUuuuuUuUuUuUuUuUuWwYyyYyYZzZzZz";
+const fn is_combining_diacritic(c: char) -> bool {
+    matches!(
+        c as u32,
+        0x0300..=0x036F | 0x1AB0..=0x1AFF | 0x1DC0..=0x1DFF | 0x20D0..=0x20FF | 0xFE20..=0xFE2F
+    )
+}
 
-fn strip_accent(c: char) -> char {
-    // No letter of the table is ASCII, and nearly every letter typed is.
-    if c.is_ascii() {
-        return c;
+const fn fold_non_decomposing(c: char) -> char {
+    match c {
+        'Đ' | 'đ' => 'd',
+        'Ħ' | 'ħ' => 'h',
+        'ı' => 'i',
+        'Ł' | 'ł' => 'l',
+        'Ø' | 'ø' => 'o',
+        'Ŧ' | 'ŧ' => 't',
+        other => other,
     }
-    ACCENTED
-        .chars()
-        .position(|accented| accented == c)
-        .and_then(|index| PLAIN.chars().nth(index))
-        .unwrap_or(c)
 }
 
 /// The places in `options` of those whose label holds `query`, in their own order, those whose
@@ -952,6 +963,12 @@ mod tests {
     #[test]
     fn text_is_compared_without_case_accents_or_extra_spaces() {
         assert_eq!(fold_text("  São   Paulo "), "sao paulo");
+        assert_eq!(fold_text("Phở"), "pho");
+        assert_eq!(fold_text("Đà Nẵng"), "da nang");
+        assert_eq!(fold_text("Αθήνα"), "αθηνα");
+        assert_eq!(fold_text("Ёлка"), "елка");
+        assert_eq!(fold_text("Łódź"), "lodz");
+        assert_eq!(fold_text("Cafe\u{0301}"), "cafe");
     }
 
     #[test]

@@ -16,6 +16,12 @@ import { size, space, typography } from "@acme/tokens";
 export const VIRTUAL_ROWS_FROM = 500;
 
 /**
+ * How many rows a Table has before it draws only the rows in view (matching GPUI's
+ * `VIRTUAL_PARTS_ROWS_FROM`, since each table row draws multiple cells).
+ */
+export const VIRTUAL_TABLE_ROWS_FROM = 200;
+
+/**
  * How many props the cache of a list's rows keeps (`createItemPropsCache`), for a list that may
  * draw only the rows in view: it goes through all its rows as it scrolls, and would keep the
  * props of every one. A list under `VIRTUAL_ROWS_FROM` draws all its rows, and asks for the
@@ -42,16 +48,27 @@ type Describable = { readonly description?: string | undefined };
  * Where each row starts, from the top of the first: `offsets[index]` is the top of a row, and
  * the last entry, one past the rows, is the height of them all.
  */
-export function rowOffsets(options: readonly Describable[], heights: RowHeights): Float64Array {
+export function rowOffsets(options: readonly unknown[], heights: RowHeights): Float64Array {
   const offsets = new Float64Array(options.length + 1);
   let top = 0;
   let index = 0;
   for (const option of options) {
     offsets[index] = top;
-    top += option.description ? heights.described : heights.plain;
+    const described =
+      option !== null && typeof option === "object" && Boolean((option as Describable).description);
+    top += described ? heights.described : heights.plain;
     index += 1;
   }
   offsets[index] = top;
+  return offsets;
+}
+
+/** Where each row starts when every row shares the same height. */
+export function uniformRowOffsets(count: number, height: number): Float64Array {
+  const offsets = new Float64Array(count + 1);
+  for (let index = 0; index <= count; index += 1) {
+    offsets[index] = index * height;
+  }
   return offsets;
 }
 
@@ -164,6 +181,11 @@ export function isVirtual(options: readonly unknown[]): boolean {
   return options.length >= VIRTUAL_ROWS_FROM;
 }
 
+/** Whether a table of `rows` draws only the rows in view. */
+export function isVirtualTable(rows: readonly unknown[]): boolean {
+  return rows.length >= VIRTUAL_TABLE_ROWS_FROM;
+}
+
 /**
  * The option a page key moves the highlight to, for `keepListKeys`, in a list that draws only
  * the rows in view: from the option of value `highlighted`, a view on (`RowScroller.page`).
@@ -215,18 +237,55 @@ const TOKEN_HEIGHTS: RowHeights = {
 /** Sizes are compared this closely: a measure of a fraction of a pixel must not draw again. */
 const same = (a: number, b: number) => Math.abs(a - b) < 0.05;
 
-export function createRowScroller(): RowScroller {
+/** Options for `createRowScroller`. */
+export type RowScrollerOptions = {
+  /** Initial row height in px before the first row is measured. */
+  rowHeight?: number;
+  /**
+   * When true, tracks the nearest vertically scrollable ancestor (or `window`) when the attached
+   * element does not scroll vertically itself — used by `Table`.
+   */
+  followAncestor?: boolean;
+};
+
+function findScrollAncestor(element: HTMLElement): HTMLElement | Window {
+  let node: HTMLElement | null = element;
+  while (node) {
+    const overflowY = getComputedStyle(node).overflowY;
+    // Note: CSS computes `overflow-y` to `auto` whenever `overflow-x: auto` is set (as on
+    // `.acme-table`), so require actual vertical overflow (`scrollHeight > clientHeight`) to avoid
+    // binding to a horizontal-only frame.
+    if (
+      node.clientHeight > 0 &&
+      (overflowY === "scroll" ||
+        ((overflowY === "auto" || overflowY === "overlay") &&
+          node.scrollHeight > node.clientHeight + 1))
+    ) {
+      return node;
+    }
+    node = node.parentElement;
+  }
+  return window;
+}
+
+export function createRowScroller(options?: RowScrollerOptions): RowScroller {
+  const initialHeights: RowHeights =
+    options?.rowHeight !== undefined
+      ? { plain: options.rowHeight, described: options.rowHeight }
+      : TOKEN_HEIGHTS;
+  const followAncestor = options?.followAncestor === true;
   // Until the scroller has a size, the tallest it could be: a first draw then has rows to
   // measure, whatever room the list is given.
   let view: RowView = {
     top: 0,
     viewport: typeof window === "undefined" ? 0 : window.innerHeight,
-    heights: TOKEN_HEIGHTS,
-    lead: space[1],
+    heights: initialHeights,
+    lead: options?.rowHeight !== undefined ? 0 : space[1],
   };
   let offsets: Float64Array = new Float64Array(1);
   let shown = NO_ROWS;
   let element: HTMLElement | undefined;
+  let scrollTarget: HTMLElement | Window | undefined;
   let rowSelector = "";
   let measured = false;
   // A row to scroll to that could not be reached yet: the list was hidden, or its rows not yet
@@ -243,10 +302,31 @@ export function createRowScroller(): RowScroller {
   // tall as all its rows, which is no view to draw rows for. No list is taller than the window.
   const viewportOf = (scroller: HTMLElement) => Math.min(scroller.clientHeight, window.innerHeight);
 
+  const readScrollMetrics = (): { top: number; viewport: number } | null => {
+    if (!element) return null;
+    if (followAncestor && scrollTarget) {
+      if (scrollTarget === window) {
+        const rect = element.getBoundingClientRect();
+        return { top: Math.max(0, -rect.top), viewport: window.innerHeight };
+      }
+      const container = scrollTarget as HTMLElement;
+      if (container.clientHeight === 0) return null;
+      const containerRect = container.getBoundingClientRect();
+      const elementRect = element.getBoundingClientRect();
+      return {
+        top: Math.max(0, containerRect.top - elementRect.top),
+        viewport: viewportOf(container),
+      };
+    }
+    if (element.clientHeight === 0) return null;
+    return { top: element.scrollTop, viewport: viewportOf(element) };
+  };
+
   /** Takes the scroller's place and size, and tells the component if other rows are in view. */
   const follow = () => {
-    if (!element || element.clientHeight === 0) return;
-    const next = { ...view, top: element.scrollTop, viewport: viewportOf(element) };
+    const metrics = readScrollMetrics();
+    if (!metrics) return;
+    const next = { ...view, top: metrics.top, viewport: metrics.viewport };
     const rows = viewWindow(offsets, next);
     if (rows.start === shown.start && rows.end === shown.end && next.viewport === view.viewport) {
       return;
@@ -280,26 +360,35 @@ export function createRowScroller(): RowScroller {
     attach(scroller, rows) {
       element = scroller;
       rowSelector = rows;
+      scrollTarget = followAncestor ? findScrollAncestor(scroller) : scroller;
       const onScroll = () => follow();
-      scroller.addEventListener("scroll", onScroll, { passive: true });
+      scrollTarget.addEventListener("scroll", onScroll, { passive: true });
+      if (followAncestor) window.addEventListener("resize", onScroll, { passive: true });
       // Shown, and given its room, after it is attached: a list is placed a frame after it opens.
       const observer = new ResizeObserver(() => {
         scrollToWanted();
         follow();
       });
       observer.observe(scroller);
+      if (followAncestor && scrollTarget instanceof HTMLElement && scrollTarget !== scroller) {
+        observer.observe(scrollTarget);
+      }
       follow();
       return () => {
-        scroller.removeEventListener("scroll", onScroll);
+        scrollTarget?.removeEventListener("scroll", onScroll);
+        if (followAncestor) window.removeEventListener("resize", onScroll);
         observer.disconnect();
-        if (element === scroller) element = undefined;
+        if (element === scroller) {
+          element = undefined;
+          scrollTarget = undefined;
+        }
         wanted = undefined;
       };
     },
     drawn(nextOffsets, nextShown) {
       offsets = nextOffsets;
       shown = nextShown;
-      if (!element || element.clientHeight === 0) return;
+      if (!element || (!followAncestor && element.clientHeight === 0)) return;
       let { plain: plainHeight, described } = view.heights;
       let lead = view.lead;
       let first = true;
@@ -307,17 +396,22 @@ export function createRowScroller(): RowScroller {
       let foundDescribed = false;
       const scroller = element.getBoundingClientRect();
       // A list grows as it opens, and its boxes are measured as drawn, scaled: this is by how much.
-      const scale = scroller.height / element.offsetHeight || 1;
+      const scale = element.offsetHeight > 0 ? scroller.height / element.offsetHeight || 1 : 1;
       for (const row of element.querySelectorAll<HTMLElement>(rowSelector)) {
         const box = row.getBoundingClientRect();
+        if (box.height === 0) continue;
         if (first) {
-          // From the top of what scrolls, inside the border, to the first row drawn, less the
-          // room of the rows before it.
-          lead =
-            (box.top - scroller.top) / scale -
-            element.clientTop +
-            element.scrollTop -
-            at(offsets, nextShown.start);
+          if (!followAncestor) {
+            // From the top of what scrolls, inside the border, to the first row drawn, less the
+            // room of the rows before it.
+            lead =
+              (box.top - scroller.top) / scale -
+              element.clientTop +
+              element.scrollTop -
+              at(offsets, nextShown.start);
+          } else {
+            lead = 0;
+          }
           first = false;
         }
         // A row with a description points at it, which is how the two kinds are told apart.

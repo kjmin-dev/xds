@@ -1,4 +1,5 @@
 import type { AccordionBaseProps, AccordionItemBase } from "../accordion.ts";
+import type { AlertDialogBaseProps } from "../alert-dialog.ts";
 import type { AvatarStackBaseProps } from "../avatar-stack.ts";
 import type { AvatarBaseProps } from "../avatar.ts";
 import type { BadgeBaseProps } from "../badge.ts";
@@ -17,16 +18,23 @@ import type { CheckboxGroupBaseProps } from "../checkbox-group.ts";
 import type { CheckboxBaseProps } from "../checkbox.ts";
 import type { ChipBarBaseProps } from "../chip-bar.ts";
 import type { ChipBaseProps } from "../chip.ts";
+import type { CodeBlockBaseProps } from "../code-block.ts";
+import type { CollapsibleBaseProps } from "../collapsible.ts";
 import type { ColorPickerBaseProps } from "../color-picker.ts";
 import type { ComboboxBaseProps } from "../combobox.ts";
+import type { CommandPaletteBaseProps } from "../command-palette.ts";
+import type { CopyButtonBaseProps } from "../copy-button.ts";
 import type { CountBadgeBaseProps } from "../count-badge.ts";
 import type { DatePickerBaseProps, IsoDate } from "../date-picker.ts";
 import type { DateRange, DateRangePickerBaseProps } from "../date-range-picker.ts";
+import type { DateTimePickerBaseProps } from "../date-time-picker.ts";
 import type { ComponentDefaults } from "../defaults.ts";
 import type { DialogBaseProps } from "../dialog.ts";
 import type { DrawerBaseProps } from "../drawer.ts";
 import type { EmptyStateBaseProps } from "../empty-state.ts";
+import type { FieldsetBaseProps } from "../fieldset.ts";
 import type { FileUploadBaseProps, UploadFile } from "../file-upload.ts";
+import type { FormFieldBaseProps } from "../form-field.ts";
 import type { HoverCardBaseProps } from "../hover-card.ts";
 import type { IconBaseProps } from "../icon.ts";
 import type { KbdBaseProps } from "../kbd.ts";
@@ -56,6 +64,7 @@ import type { StepsBaseProps } from "../steps.ts";
 import type { SwitchBaseProps } from "../switch.ts";
 import type { TableBaseProps, TableSort } from "../table.ts";
 import type { TabsBaseProps } from "../tabs.ts";
+import type { TagInputBaseProps } from "../tag-input.ts";
 import type { SearchFieldBaseProps, TextFieldBaseProps } from "../text-field.ts";
 import type { TextBaseProps } from "../text.ts";
 import type { ThumbnailBaseProps } from "../thumbnail.ts";
@@ -82,6 +91,11 @@ interface Own<N> {
     items: readonly (AccordionItemBase & { content: string })[];
     onChange: (expanded: string[]) => void;
   };
+  AlertDialog: AlertDialogBaseProps & {
+    onConfirm?: () => void;
+    onCancel?: () => void;
+    onOpenChange?: (open: boolean) => void;
+  };
   Avatar: AvatarBaseProps;
   AvatarStack: AvatarStackBaseProps;
   Badge: BadgeBaseProps & { children: N };
@@ -100,6 +114,8 @@ interface Own<N> {
   CheckboxGroup: CheckboxGroupBaseProps & { onValuesChange?: (values: string[]) => void };
   Chip: ChipBaseProps & { onPress?: () => void };
   ChipBar: ChipBarBaseProps & { children: N };
+  CodeBlock: CodeBlockBaseProps & { onCopy?: (value: string) => void };
+  Collapsible: CollapsibleBaseProps & { children?: N; onOpenChange?: (open: boolean) => void };
   ColorPicker: ColorPickerBaseProps & {
     onChange?: (value: string) => void;
     onCommit?: (value: string) => void;
@@ -108,14 +124,22 @@ interface Own<N> {
     onChange?: (value: string) => void;
     onValuesChange?: (values: string[]) => void;
   };
+  CommandPalette: CommandPaletteBaseProps & {
+    onOpenChange?: (open: boolean) => void;
+    onSelect?: (id: string) => void;
+  };
+  CopyButton: CopyButtonBaseProps & { onCopy?: (value: string) => void };
   CountBadge: CountBadgeBaseProps & { children?: N };
   DatePicker: DatePickerBaseProps & { onChange: (value: IsoDate) => void };
   DateRangePicker: DateRangePickerBaseProps & { onChange: (value: DateRange) => void };
+  DateTimePicker: DateTimePickerBaseProps & { onValueChange?: (value: string) => void };
   Dialog: DialogBaseProps & { onClose: () => void; actions?: N; children?: N };
   Divider: Record<never, never>;
   Drawer: DrawerBaseProps & { onClose: () => void; actions?: N; children?: N };
   EmptyState: EmptyStateBaseProps & { action?: N };
+  Fieldset: FieldsetBaseProps & { children?: N };
   FileUpload: FileUploadBaseProps & { onFilesChange?: (files: UploadFile[]) => void };
+  FormField: FormFieldBaseProps & { children?: N };
   HoverCard: HoverCardBaseProps & {
     trigger: N;
     children: N;
@@ -163,8 +187,13 @@ interface Own<N> {
   Splitter: SplitterBaseProps<string> & { onSizesChange?: (sizes: number[]) => void };
   Steps: StepsBaseProps & { onChange?: (value: string) => void };
   Switch: SwitchBaseProps & Focus & { onChange?: (checked: boolean) => void };
-  Table: TableBaseProps & { onSortChange?: (sort: TableSort) => void };
+  Table: TableBaseProps & {
+    onSortChange?: (sort: TableSort) => void;
+    onSelectedRowsChange?: (ids: string[]) => void;
+    onPageChange?: (page: number) => void;
+  };
   Tabs: TabsBaseProps<string> & { onChange?: (value: string) => void };
+  TagInput: TagInputBaseProps & { onValuesChange?: (values: string[]) => void };
   Text: TextBaseProps & { as?: keyof HTMLElementTagNameMap; class?: string; children: N };
   TextField: TextFieldBaseProps &
     Focus & {

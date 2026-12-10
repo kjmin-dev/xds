@@ -24,7 +24,7 @@ export const CORE_CATALOG: CatalogDocument = {
   "title": "xds",
   "description": "The components of the xds design system that every client has, drawn in the app's own theme.",
   "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
-  "instructions": "These are the components of the xds design system that every client has. The app draws them in its own theme, in light and dark mode, so a component takes no colors, fonts or sizes: choose among its variants, sizes and tones instead.\n\nLay them out with Row, Column and List from A2UI's basic catalog, which has no xds counterpart. A surface mixes catalogs: create it with this catalog as its default, give Row, Column and List `\"@catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`, and give a function call, such as `required` in a check or `formatString`, `\"catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`. Leave out a component's options to take the app's defaults.\n\nA component that a person changes (a field, a switch, a select) reads its value from a path in the data model and writes it back there: bind `value`, or `checked`, `selected`, `open` or `expanded`, with `{\"@path\": ...}`. An action, such as a Button's `onPress`, sends an event to the agent; put the paths it needs in the event's `context`. A field shows the message of a failing check in `@checks` as its error, and a Button with checks is disabled while one fails.\n\n## Accessibility\n\n- Accordion: Each title row is a button that says whether its body is expanded.\n- Avatar: Assistive technology gets the full name, with or without a picture.\n- AvatarStack: One image whose name is every person's name, or `label`. The avatars inside are hidden from assistive technology.\n- Badge: Never relies on color alone: it always has a text label.\n- Banner: Each tone has its own mark. `warning` and `danger` interrupt a screen reader; `info` and `success` wait their turn. The dismiss control has a name of its own.\n- Button: The label is the accessible name. A loading button keeps its label and ignores presses. A button given `selected` reports whether it is pressed.\n- Card: The title is a heading. A pressable card is one button: put no other control inside it. A selected card is outlined, not only tinted.\n- Carousel: Each slide has an accessible name. The navigation controls and indicators expose the current slide and support keyboard navigation.\n- Checkbox: Without a visible label it needs an accessible label. An indeterminate checkbox is reported as mixed.\n- CheckboxGroup: A fieldset and legend with native checkboxes on the web. Each choice is independently focusable and names its description and the group error.\n- Chip: A toggle button that reports whether it is selected.\n- ChipBar: A group named by `label`. It holds no state: the app decides which chips are selected.\n- ColorPicker: A named color field with an editable hex alternative to the two-dimensional color area. Arrow keys adjust the area, and Shift increases the step.\n- Combobox: The field is a combo box that says it controls a list box, whether the list is open and which option is highlighted. The focus stays in the field while the arrow keys move the highlight, and Enter chooses the highlighted option, the first match as the person types. The chosen option is selected and checked. With `multiple`, the list box says that several can be chosen, choosing one toggles it and leaves the list open, and each chosen tag carries a labelled remove button (`removeItem` from the labels). When nothing matches, the list says so (`noMatches` from the labels, or `emptyLabel`) as a polite status.\n- CountBadge: `label` says what is counted, such as \"3 unread notifications\". Without it assistive technology reads the number.\n- DatePicker: The field is a button named by the chosen day and the label; it says that it opens a dialog and whether it is open, and the error describes it. The calendar is a grid of days, each named in full; the chosen day is selected and today is the current date. The arrow keys move a day or a week, Page Up and Page Down a month (with Shift a year), Home and End to the first and last day of the month, never past min or max. Enter or Space chooses and closes; Escape or Back closes without choosing. Focus returns to the field.\n- DateRangePicker: The field is a button named by the chosen range and the label; it says that it opens a dialog and whether it is open, and the error describes it. The calendar is a grid of days for each month shown, named by its month and allowing more than one selected day; each day is named in full, the two ends after startLabel and endLabel, and every day of the range is selected. The keys are DatePicker's. Enter or Space on a day sets the start and moves to the next day, and the moves after it preview the range; Enter or Space again sets the end. A day before the start starts again from there. Days the length does not allow as the end cannot be chosen. Escape or Back closes and drops an unfinished range. Focus returns to the field.\n- Dialog: A modal dialog named by its title. Focus moves into it, stays inside it, and returns on close. Escape, Back and the scrim close it unless `dismissible` is off.\n- Divider: Decorative.\n- EmptyState: The icon is decoration; the title says what is missing.\n- Icon: Decoration unless it has a label, which names it for assistive technology. An arrow or a chevron can mirror in a right-to-left layout.\n- IconButton: `label` is required: it is the accessible name, since there is no visible text. The pressable area is at least the minimum target even when the square is smaller.\n- Link: A link, named by its text. An external one opens outside the app (a new tab on the web, the browser elsewhere) and shows the external-link icon after its text.\n- ListRow: With an action the whole row is a button, so do not put another control in `trailing`.\n- MediaCard: A pressable card is one button named by its title and details. Its action is a control of its own.\n- Menu: A menu with menu items. The trigger says that it opens a menu and whether it is open; Escape or Back closes it and focus returns to the trigger.\n- NumberField: An editable spinbutton on the web and a native text editor with labelled increment/decrement buttons on native clients. Arrow keys step on the web and GPUI. Typed values are clamped on blur or Enter; clearing keeps the field empty.\n- Pagination: A navigation landmark named by `label` (`pagination` from Labels). Every page is a button named by its number, and the page shown is the current page (`aria-current=\"page\"` on the web, selected elsewhere). The steps are buttons named by `previousLabel` and `nextLabel` (`previousPage` and `nextPage` from Labels); a step with no page to go to is unavailable but stays focusable, so the focus is not lost at either end. The ellipsis and the chevrons are decoration, and the chevrons mirror in a right-to-left layout.\n- PinInput: The group has a visible label. Web cells have localized position labels and share the help or error. Native clients use one real text input to preserve selection and autofill. Completion fires on user changes that fill every position, not on mounting or rerendering.\n- Popover: A dialog named by its title, and not modal: the page behind it stays as it was. The trigger says that it opens a dialog and whether it is open. As it opens the focus moves to it, so its title is read first; Escape, a press outside or its close button (named by `closeLabel`, `close` from Labels) closes it, and the focus goes back to the trigger, unless the press outside gave it to another control.\n- ProgressBar: The label says what is progressing; it is read with the percentage.\n- ProgressRing: A progress bar named by `label` and read with its clamped whole percentage. When `showValue` is true, the percentage is drawn centered inside `md` and `lg` rings and beside `sm` rings without being announced twice.\n- RadioGroup: A radio group named by its visible legend. The whole row of an option is pressable, and the chosen one has a dot, not only a color.\n- Rating: Announces the current rating and maximum. Keyboard and assistive actions adjust the value by one star or half a star.\n- SearchField: `label` is required and not shown: it names the field. The clear control has a name of its own.\n- SectionHeader: The title is a heading, at the level given for the document outline.\n- SegmentedControl: A radio group: it needs a label that says what is being chosen. The selected segment is outlined as well as filled.\n- Select: The field says that it opens a list and whether it is open. The list is a listbox, and the chosen option is marked with a check. With `multiple`, the list box says that several can be chosen, each chosen option is selected and checked, and choosing one leaves the list open.\n- Slider: A slider named by its label, with its value, minimum and maximum. Each key press moves it one step. With `range`, two independently adjustable thumbs are named with the label and `start`/`end` from the labels, and neither thumb crosses the other.\n- Spinner: Announced only when it has a label. With reduced motion on the web it pulses instead of spinning.\n- Steps: An ordered list named by its label. The active item reports its current or selected state. Completed and invalid steps have text as well as a distinct indicator. Without a change handler the list has no buttons.\n- Switch: Has the switch role. Without a visible label it needs an accessible label.\n- Table: A table named by `label`, with a header cell for each column and a cell for each value. The header of a sortable column holds a button named by the column's label; the header the rows are sorted by says the order: `aria-sort` on the web, AccessKit's sort direction in GPUI, and `ascendingLabel` or `descendingLabel` after the column's name where the platform has no such property. A column aligned to the end, for numbers, is aligned so to assistive technology too. With no rows, the table says `empty` in a single cell across the columns.\n- Tabs: A tab list with a selected tab. The component is only the row: the app shows the matching view.\n- Text: Pick the element or heading flag for the document outline, and the variant for the look.\n- TextField: The label is always visible and tied to the input. An error replaces the description and is announced; clear it when the value changes.\n- Thumbnail: `alt` describes the picture; an empty `alt` makes it decoration.\n- TimePicker: The field is a button named by the chosen time and the label; it says that it opens a list box and whether it is open, and the error describes it. The times are options, the chosen one selected and checked and in view when the list opens. The arrow keys move, typing the hour jumps to the first time that starts with it, Enter or Space chooses and closes, and Escape or Back closes without choosing. Focus returns to the field.\n- ToggleGroup: A group named by `label` with roving keyboard focus (arrow keys, Home and End). Each item is a toggle button exposing its pressed state, outlined as well as tinted when active; icon-only items keep `label` as their accessible name.",
+  "instructions": "These are the components of the xds design system that every client has. The app draws them in its own theme, in light and dark mode, so a component takes no colors, fonts or sizes: choose among its variants, sizes and tones instead.\n\nLay them out with Row, Column and List from A2UI's basic catalog, which has no xds counterpart. A surface mixes catalogs: create it with this catalog as its default, give Row, Column and List `\"@catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`, and give a function call, such as `required` in a check or `formatString`, `\"catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`. Leave out a component's options to take the app's defaults.\n\nA component that a person changes (a field, a switch, a select) reads its value from a path in the data model and writes it back there: bind `value`, or `checked`, `selected`, `open` or `expanded`, with `{\"@path\": ...}`. An action, such as a Button's `onPress`, sends an event to the agent; put the paths it needs in the event's `context`. A field shows the message of a failing check in `@checks` as its error, and a Button with checks is disabled while one fails.\n\n## Accessibility\n\n- Accordion: Each title row is a button that says whether its body is expanded.\n- AlertDialog: A modal alert dialog (`role=\"alertdialog\"`) named by `title` and described by `description`. Clicking the scrim does not dismiss it; Escape cancels unless `loading` is on. Initial focus moves to the safe cancel button.\n- Avatar: Assistive technology gets the full name, with or without a picture.\n- AvatarStack: One image whose name is every person's name, or `label`. The avatars inside are hidden from assistive technology.\n- Badge: Never relies on color alone: it always has a text label.\n- Banner: Each tone has its own mark. `warning` and `danger` interrupt a screen reader; `info` and `success` wait their turn. The dismiss control has a name of its own.\n- Button: The label is the accessible name. A loading button keeps its label and ignores presses. A button given `selected` reports whether it is pressed.\n- Card: The title is a heading. A pressable card is one button: put no other control inside it. A selected card is outlined, not only tinted.\n- Carousel: Each slide has an accessible name. The navigation controls and indicators expose the current slide and support keyboard navigation.\n- Checkbox: Without a visible label it needs an accessible label. An indeterminate checkbox is reported as mixed.\n- CheckboxGroup: A fieldset and legend with native checkboxes on the web. Each choice is independently focusable and names its description and the group error.\n- Chip: A toggle button that reports whether it is selected.\n- ChipBar: A group named by `label`. It holds no state: the app decides which chips are selected.\n- CodeBlock: Renders semantic `<pre><code>` on the web with horizontal scrolling and keyboard access; optional copy button announces completion to assistive technology.\n- Collapsible: A disclosure button with `aria-expanded` and `aria-controls` linked to its content region. Space and Enter toggle it unless `disabled` is on.\n- ColorPicker: A named color field with an editable hex alternative to the two-dimensional color area. Arrow keys adjust the area, and Shift increases the step.\n- Combobox: The field is a combo box that says it controls a list box, whether the list is open and which option is highlighted. The focus stays in the field while the arrow keys move the highlight, and Enter chooses the highlighted option, the first match as the person types. The chosen option is selected and checked. With `multiple`, the list box says that several can be chosen, choosing one toggles it and leaves the list open, and each chosen tag carries a labelled remove button (`removeItem` from the labels). When nothing matches, the list says so (`noMatches` from the labels, or `emptyLabel`) as a polite status.\n- CopyButton: A button named by `label` (switching to `copiedLabel` while copied) with a polite live announcement so screen readers confirm the copy without moving focus.\n- CountBadge: `label` says what is counted, such as \"3 unread notifications\". Without it assistive technology reads the number.\n- DatePicker: The field is a button named by the chosen day and the label; it says that it opens a dialog and whether it is open, and the error describes it. The calendar is a grid of days, each named in full; the chosen day is selected and today is the current date. The arrow keys move a day or a week, Page Up and Page Down a month (with Shift a year), Home and End to the first and last day of the month, never past min or max. Enter or Space chooses and closes; Escape or Back closes without choosing. Focus returns to the field.\n- DateRangePicker: The field is a button named by the chosen range and the label; it says that it opens a dialog and whether it is open, and the error describes it. The calendar is a grid of days for each month shown, named by its month and allowing more than one selected day; each day is named in full, the two ends after startLabel and endLabel, and every day of the range is selected. The keys are DatePicker's. Enter or Space on a day sets the start and moves to the next day, and the moves after it preview the range; Enter or Space again sets the end. A day before the start starts again from there. Days the length does not allow as the end cannot be chosen. Escape or Back closes and drops an unfinished range. Focus returns to the field.\n- DateTimePicker: A labeled group combining date and time controls with shared description and error messaging and full keyboard navigation.\n- Dialog: A modal dialog named by its title. Focus moves into it, stays inside it, and returns on close. Escape, Back and the scrim close it unless `dismissible` is off.\n- Divider: Decorative.\n- EmptyState: The icon is decoration; the title says what is missing.\n- Fieldset: Uses semantic `<fieldset>` and `<legend>` on the web with `aria-describedby` linking description and error text, and a labeled group container on native clients.\n- FormField: Associates the label with the control (`for` on the web via `htmlFor`), marks required fields visibly and semantically, and announces errors with alert semantics.\n- Icon: Decoration unless it has a label, which names it for assistive technology. An arrow or a chevron can mirror in a right-to-left layout.\n- IconButton: `label` is required: it is the accessible name, since there is no visible text. The pressable area is at least the minimum target even when the square is smaller.\n- Link: A link, named by its text. An external one opens outside the app (a new tab on the web, the browser elsewhere) and shows the external-link icon after its text.\n- ListRow: With an action the whole row is a button, so do not put another control in `trailing`.\n- MediaCard: A pressable card is one button named by its title and details. Its action is a control of its own.\n- Menu: A menu with menu items. The trigger says that it opens a menu and whether it is open; Escape or Back closes it and focus returns to the trigger.\n- NumberField: An editable spinbutton on the web and a native text editor with labelled increment/decrement buttons on native clients. Arrow keys step on the web and GPUI. Typed values are clamped on blur or Enter; clearing keeps the field empty.\n- Pagination: A navigation landmark named by `label` (`pagination` from Labels). Every page is a button named by its number, and the page shown is the current page (`aria-current=\"page\"` on the web, selected elsewhere). The steps are buttons named by `previousLabel` and `nextLabel` (`previousPage` and `nextPage` from Labels); a step with no page to go to is unavailable but stays focusable, so the focus is not lost at either end. The ellipsis and the chevrons are decoration, and the chevrons mirror in a right-to-left layout.\n- PinInput: The group has a visible label. Web cells have localized position labels and share the help or error. Native clients use one real text input to preserve selection and autofill. Completion fires on user changes that fill every position, not on mounting or rerendering.\n- Popover: A dialog named by its title, and not modal: the page behind it stays as it was. The trigger says that it opens a dialog and whether it is open. As it opens the focus moves to it, so its title is read first; Escape, a press outside or its close button (named by `closeLabel`, `close` from Labels) closes it, and the focus goes back to the trigger, unless the press outside gave it to another control.\n- ProgressBar: The label says what is progressing; it is read with the percentage.\n- ProgressRing: A progress bar named by `label` and read with its clamped whole percentage. When `showValue` is true, the percentage is drawn centered inside `md` and `lg` rings and beside `sm` rings without being announced twice.\n- RadioGroup: A radio group named by its visible legend. The whole row of an option is pressable, and the chosen one has a dot, not only a color.\n- Rating: Announces the current rating and maximum. Keyboard and assistive actions adjust the value by one star or half a star.\n- SearchField: `label` is required and not shown: it names the field. The clear control has a name of its own.\n- SectionHeader: The title is a heading, at the level given for the document outline.\n- SegmentedControl: A radio group: it needs a label that says what is being chosen. The selected segment is outlined as well as filled.\n- Select: The field says that it opens a list and whether it is open. The list is a listbox, and the chosen option is marked with a check. With `multiple`, the list box says that several can be chosen, each chosen option is selected and checked, and choosing one leaves the list open.\n- Slider: A slider named by its label, with its value, minimum and maximum. Each key press moves it one step. With `range`, two independently adjustable thumbs are named with the label and `start`/`end` from the labels, and neither thumb crosses the other.\n- Spinner: Announced only when it has a label. With reduced motion on the web it pulses instead of spinning.\n- Steps: An ordered list named by its label. The active item reports its current or selected state. Completed and invalid steps have text as well as a distinct indicator. Without a change handler the list has no buttons.\n- Switch: Has the switch role. Without a visible label it needs an accessible label.\n- Table: A table named by `label`, with a header cell for each column and a cell for each value. The header of a sortable column holds a button named by the column's label; the header the rows are sorted by says the order: `aria-sort` on the web, AccessKit's sort direction in GPUI, and `ascendingLabel` or `descendingLabel` after the column's name where the platform has no such property. A column aligned to the end, for numbers, is aligned so to assistive technology too. With no rows, the table says `empty` in a single cell across the columns.\n- Tabs: A tab list with a selected tab. The component is only the row: the app shows the matching view.\n- TagInput: A labeled input inside a tag group. Pressing Enter or comma commits a tag; Backspace on an empty input removes the last tag. Each tag chip's remove button is named with `removeLabel` or `Labels.removeItem`.\n- Text: Pick the element or heading flag for the document outline, and the variant for the look.\n- TextField: The label is always visible and tied to the input. An error replaces the description and is announced; clear it when the value changes.\n- Thumbnail: `alt` describes the picture; an empty `alt` makes it decoration.\n- TimePicker: The field is a button named by the chosen time and the label; it says that it opens a list box and whether it is open, and the error describes it. The times are options, the chosen one selected and checked and in view when the list opens. The arrow keys move, typing the hour jumps to the first time that starts with it, Enter or Space chooses and closes, and Escape or Back closes without choosing. Focus returns to the field.\n- ToggleGroup: A group named by `label` with roving keyboard focus (arrow keys, Home and End). Each item is a toggle button exposing its pressed state, outlined as well as tinted when active; icon-only items keep `label` as their accessible name.",
   "components": {
     "Accordion": {
       "type": "object",
@@ -75,6 +75,53 @@ export const CORE_CATALOG: CatalogDocument = {
         "expanded"
       ],
       "description": "Items whose bodies open and close under their titles. One at a time, or several with `multiple`."
+    },
+    "AlertDialog": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "AlertDialog"
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "description": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "confirmLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "cancelLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "onConfirm": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent when the user confirms the action."
+        },
+        "onCancel": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent when the user cancels the dialog."
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "default",
+            "danger"
+          ]
+        },
+        "open": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Bind it to a path, which the component writes."
+        },
+        "loading": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        }
+      },
+      "required": [
+        "component",
+        "title"
+      ],
+      "description": "A modal confirmation dialog for important or destructive actions that blocks accidental scrim dismissal and defaults focus to the safe cancel action."
     },
     "Avatar": {
       "type": "object",
@@ -554,6 +601,71 @@ export const CORE_CATALOG: CatalogDocument = {
       ],
       "description": "A row of chips that scrolls sideways when it does not fit, and never wraps."
     },
+    "CodeBlock": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "CodeBlock"
+        },
+        "code": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "language": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "copyLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "copiedLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "onCopy": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent when the user copies the code."
+        },
+        "showLineNumbers": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        },
+        "copyable": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        }
+      },
+      "required": [
+        "component",
+        "code"
+      ],
+      "description": "Displays formatted monospace code with optional title, language label, line numbers, and one-tap copy button."
+    },
+    "Collapsible": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Collapsible"
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "Content shown while expanded."
+        },
+        "open": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Bind it to a path, which the component writes."
+        },
+        "disabled": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        }
+      },
+      "required": [
+        "component",
+        "title"
+      ],
+      "description": "A lightweight single-region disclosure toggled by a header button, for showing or hiding optional details without a full Accordion."
+    },
     "ColorPicker": {
       "type": "object",
       "description": "Choose an opaque sRGB color using saturation, brightness, hue, swatches or hex input.",
@@ -670,6 +782,52 @@ export const CORE_CATALOG: CatalogDocument = {
           ]
         }
       ]
+    },
+    "CopyButton": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "CopyButton"
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "copiedLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "copiedDuration": {
+          "$ref": "common_types.json#/$defs/DynamicNumber"
+        },
+        "onCopy": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent after copying the value."
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "secondary",
+            "ghost"
+          ]
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "sm",
+            "md"
+          ]
+        },
+        "disabled": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        }
+      },
+      "required": [
+        "component",
+        "value"
+      ],
+      "description": "Copies a string value to the clipboard, temporarily switching its icon and label and announcing completion to assistive technology."
     },
     "CountBadge": {
       "type": "object",
@@ -844,6 +1002,68 @@ export const CORE_CATALOG: CatalogDocument = {
         }
       ]
     },
+    "DateTimePicker": {
+      "type": "object",
+      "description": "Picks a calendar date and a time of day together as a single local ISO datetime value (`YYYY-MM-DDTHH:mm`).",
+      "allOf": [
+        {
+          "$ref": "common_types.json#/$defs/Checkable"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "component": {
+              "const": "DateTimePicker"
+            },
+            "label": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "value": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "Local ISO datetime (`YYYY-MM-DDTHH:mm`). Bind it to a path, which the picker writes."
+            },
+            "min": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "Earliest selectable local ISO datetime."
+            },
+            "max": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "Latest selectable local ISO datetime."
+            },
+            "step": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "Minutes between offered times (30 unless set)."
+            },
+            "placeholder": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "description": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "error": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "size": {
+              "type": "string",
+              "enum": [
+                "sm",
+                "md"
+              ]
+            },
+            "disabled": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean"
+            },
+            "use24Hour": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean"
+            }
+          },
+          "required": [
+            "component",
+            "label"
+          ]
+        }
+      ]
+    },
     "Dialog": {
       "type": "object",
       "properties": {
@@ -920,6 +1140,67 @@ export const CORE_CATALOG: CatalogDocument = {
         "title"
       ],
       "description": "What a screen says when it has nothing to show, and the one thing to do about it."
+    },
+    "Fieldset": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Fieldset"
+        },
+        "legend": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "description": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "error": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "Form controls inside the fieldset."
+        },
+        "disabled": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        }
+      },
+      "required": [
+        "component",
+        "legend"
+      ],
+      "description": "Groups related form controls under a shared legend, optional helper description, error message, and disabled state."
+    },
+    "FormField": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "FormField"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "description": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "error": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "The input control(s) wrapped by the field."
+        },
+        "required": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        },
+        "disabled": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        }
+      },
+      "required": [
+        "component",
+        "label"
+      ],
+      "description": "Wraps any standard or custom input control with consistent label, required marker, helper description, error text, and accessibility associations."
     },
     "Icon": {
       "type": "object",
@@ -2035,6 +2316,44 @@ export const CORE_CATALOG: CatalogDocument = {
         "descendingLabel": {
           "$ref": "common_types.json#/$defs/DynamicString",
           "description": "Said after the name of a column sorted descending. Only some clients use it: Announces descending sort order on touch platforms where accessibility has no `aria-sort` property (paired with `ascendingLabel`)."
+        },
+        "selectedRows": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "Selected row IDs when `selectable` is on."
+        },
+        "selectAllLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "selectRowLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "page": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "1-based current page when paginated."
+        },
+        "pageSize": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "Number of rows per page."
+        },
+        "totalRows": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "Total row count for server-side pagination."
+        },
+        "resizeColumnLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Only some clients use it: Accessible name for pointer column resize handles (`Labels.resizeColumn` unless set)."
+        },
+        "stickyHeader": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        },
+        "stickyFirstColumn": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        },
+        "resizableColumns": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        },
+        "selectable": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
         }
       },
       "required": [
@@ -2094,6 +2413,67 @@ export const CORE_CATALOG: CatalogDocument = {
         "label"
       ],
       "description": "Switches between views inside one screen. For two to four short modes a SegmentedControl is lighter; Tabs is for more items, longer labels, or a row that may scroll."
+    },
+    "TagInput": {
+      "type": "object",
+      "description": "Enters and edits multiple tags as removable chips inside a field, with optional suggestion filtering and tag count limits.",
+      "allOf": [
+        {
+          "$ref": "common_types.json#/$defs/Checkable"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "component": {
+              "const": "TagInput"
+            },
+            "label": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "values": {
+              "$ref": "common_types.json#/$defs/DynamicStringList",
+              "description": "The current list of tags. Bind it to a path, which the input writes."
+            },
+            "suggestions": {
+              "$ref": "common_types.json#/$defs/DynamicStringList",
+              "description": "Optional suggested tags filtered as the user types."
+            },
+            "placeholder": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "description": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "error": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "maxTags": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "Maximum number of tags allowed."
+            },
+            "removeLabel": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "size": {
+              "type": "string",
+              "enum": [
+                "sm",
+                "md"
+              ]
+            },
+            "disabled": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean"
+            },
+            "allowDuplicates": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean"
+            }
+          },
+          "required": [
+            "component",
+            "label"
+          ]
+        }
+      ]
     },
     "Text": {
       "type": "object",
@@ -2370,6 +2750,9 @@ export const CORE_CATALOG: CatalogDocument = {
           "$ref": "#/components/Accordion"
         },
         {
+          "$ref": "#/components/AlertDialog"
+        },
+        {
           "$ref": "#/components/Avatar"
         },
         {
@@ -2403,10 +2786,19 @@ export const CORE_CATALOG: CatalogDocument = {
           "$ref": "#/components/ChipBar"
         },
         {
+          "$ref": "#/components/CodeBlock"
+        },
+        {
+          "$ref": "#/components/Collapsible"
+        },
+        {
           "$ref": "#/components/ColorPicker"
         },
         {
           "$ref": "#/components/Combobox"
+        },
+        {
+          "$ref": "#/components/CopyButton"
         },
         {
           "$ref": "#/components/CountBadge"
@@ -2418,6 +2810,9 @@ export const CORE_CATALOG: CatalogDocument = {
           "$ref": "#/components/DateRangePicker"
         },
         {
+          "$ref": "#/components/DateTimePicker"
+        },
+        {
           "$ref": "#/components/Dialog"
         },
         {
@@ -2425,6 +2820,12 @@ export const CORE_CATALOG: CatalogDocument = {
         },
         {
           "$ref": "#/components/EmptyState"
+        },
+        {
+          "$ref": "#/components/Fieldset"
+        },
+        {
+          "$ref": "#/components/FormField"
         },
         {
           "$ref": "#/components/Icon"
@@ -2497,6 +2898,9 @@ export const CORE_CATALOG: CatalogDocument = {
         },
         {
           "$ref": "#/components/Tabs"
+        },
+        {
+          "$ref": "#/components/TagInput"
         },
         {
           "$ref": "#/components/Text"
@@ -2714,8 +3118,79 @@ export const POINTER_CATALOG: CatalogDocument = {
   "title": "xds for a pointer",
   "description": "The xds components that only clients with a mouse or a trackpad have: the web and the desktop.",
   "catalogId": "https://xds.studiocyf.app/a2ui/v1/pointer.json",
-  "instructions": "These are the xds components that only clients with a pointer have, beside those of the xds catalog. The app draws them in its own theme, in light and dark mode, so a component takes no colors, fonts or sizes: choose among its variants, sizes and tones instead.\n\nLay them out with Row, Column and List from A2UI's basic catalog, which has no xds counterpart. A surface mixes catalogs: create it with the xds catalog (https://xds.studiocyf.app/a2ui/v1/catalog.json) as its default, give Row, Column and List `\"@catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`, and give a function call, such as `required` in a check or `formatString`, `\"catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`. Give each component of this catalog `\"@catalogId\": \"https://xds.studiocyf.app/a2ui/v1/pointer.json\"`. Leave out a component's options to take the app's defaults.\n\nA component that a person changes (a field, a switch, a select) reads its value from a path in the data model and writes it back there: bind `value`, or `checked`, `selected`, `open` or `expanded`, with `{\"@path\": ...}`. An action, such as a Button's `onPress`, sends an event to the agent; put the paths it needs in the event's `context`. A field shows the message of a failing check in `@checks` as its error, and a Button with checks is disabled while one fails.\n\n## Accessibility\n\n- Drawer: A modal dialog. Focus enters the panel, stays inside and returns to the opener. Escape dismisses the innermost overlay first. Escape, scrim and the labelled close action are disabled when dismissible is false.\n- HoverCard: Remains open while the pointer or focus is in its content. Escape dismisses it.\n- Kbd: Readable key names, marked as keyboard input on the web.\n- Tooltip: Describes the control; it is not the control's name, which the control still needs.\n- TreeView: Tree items expose their depth, expansion and selection. Arrow keys move through the hierarchy, Home and End jump to the ends, and typing finds a label. With `multiple` on the web, Shift with a click, an arrow, Home or End selects the rows from the row last chosen on its own to that row, and Ctrl or Cmd with A selects every row shown; a disabled row is never selected.",
+  "instructions": "These are the xds components that only clients with a pointer have, beside those of the xds catalog. The app draws them in its own theme, in light and dark mode, so a component takes no colors, fonts or sizes: choose among its variants, sizes and tones instead.\n\nLay them out with Row, Column and List from A2UI's basic catalog, which has no xds counterpart. A surface mixes catalogs: create it with the xds catalog (https://xds.studiocyf.app/a2ui/v1/catalog.json) as its default, give Row, Column and List `\"@catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`, and give a function call, such as `required` in a check or `formatString`, `\"catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`. Give each component of this catalog `\"@catalogId\": \"https://xds.studiocyf.app/a2ui/v1/pointer.json\"`. Leave out a component's options to take the app's defaults.\n\nA component that a person changes (a field, a switch, a select) reads its value from a path in the data model and writes it back there: bind `value`, or `checked`, `selected`, `open` or `expanded`, with `{\"@path\": ...}`. An action, such as a Button's `onPress`, sends an event to the agent; put the paths it needs in the event's `context`. A field shows the message of a failing check in `@checks` as its error, and a Button with checks is disabled while one fails.\n\n## Accessibility\n\n- CommandPalette: A modal dialog (`role=\"dialog\"`, `aria-modal=\"true\"`) containing a search combobox (`aria-controls`, `aria-activedescendant`) and grouped listbox. Arrow keys, Home and End move the active command skipping disabled items; Enter selects and closes; Escape or clicking the scrim closes.\n- Drawer: A modal dialog. Focus enters the panel, stays inside and returns to the opener. Escape dismisses the innermost overlay first. Escape, scrim and the labelled close action are disabled when dismissible is false.\n- HoverCard: Remains open while the pointer or focus is in its content. Escape dismisses it.\n- Kbd: Readable key names, marked as keyboard input on the web.\n- Tooltip: Describes the control; it is not the control's name, which the control still needs.\n- TreeView: Tree items expose their depth, expansion and selection. Arrow keys move through the hierarchy, Home and End jump to the ends, and typing finds a label. With `multiple` on the web, Shift with a click, an arrow, Home or End selects the rows from the row last chosen on its own to that row, and Ctrl or Cmd with A selects every row shown; a disabled row is never selected.",
   "components": {
+    "CommandPalette": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "CommandPalette"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Command identifier passed to `onSelect`."
+              },
+              "label": {
+                "$ref": "common_types.json#/$defs/DynamicString",
+                "description": "Command title."
+              },
+              "description": {
+                "$ref": "common_types.json#/$defs/DynamicString",
+                "description": "Optional secondary line."
+              },
+              "group": {
+                "$ref": "common_types.json#/$defs/DynamicString",
+                "description": "Optional group heading."
+              },
+              "shortcut": {
+                "$ref": "common_types.json#/$defs/DynamicString",
+                "description": "Optional shortcut label."
+              },
+              "disabled": {
+                "$ref": "common_types.json#/$defs/DynamicBoolean",
+                "description": "Disables selection of this command."
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "placeholder": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "empty": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "onSelect": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent when a command is selected."
+        },
+        "open": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Bind it to a path, which the component writes."
+        },
+        "shortcut": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "commands"
+      ],
+      "description": "A keyboard-first modal command search palette (`Cmd+K` / `Ctrl+K`) for filtering and running grouped application commands on pointer clients."
+    },
     "Drawer": {
       "type": "object",
       "properties": {
@@ -2891,6 +3366,9 @@ export const POINTER_CATALOG: CatalogDocument = {
   "$defs": {
     "anyComponent": {
       "oneOf": [
+        {
+          "$ref": "#/components/CommandPalette"
+        },
         {
           "$ref": "#/components/Drawer"
         },
@@ -3165,6 +3643,18 @@ export type ResolvedProps = {
     multiple?: boolean;
     setExpanded: (value: string[]) => void;
   };
+  AlertDialog: {
+    title?: string;
+    description?: string;
+    confirmLabel?: string;
+    cancelLabel?: string;
+    onConfirm?: () => Promise<void>;
+    onCancel?: () => Promise<void>;
+    tone?: "default" | "danger";
+    open?: boolean;
+    loading?: boolean;
+    setOpen: (value: boolean) => void;
+  };
   Avatar: {
     name?: string;
     src?: string;
@@ -3271,6 +3761,23 @@ export type ResolvedProps = {
     label?: string;
     children?: ChildList;
   };
+  CodeBlock: {
+    code?: string;
+    language?: string;
+    title?: string;
+    copyLabel?: string;
+    copiedLabel?: string;
+    onCopy?: () => Promise<void>;
+    showLineNumbers?: boolean;
+    copyable?: boolean;
+  };
+  Collapsible: {
+    title?: string;
+    children?: ChildList;
+    open?: boolean;
+    disabled?: boolean;
+    setOpen: (value: boolean) => void;
+  };
   ColorPicker: {
     label?: string;
     value?: string;
@@ -3301,6 +3808,16 @@ export type ResolvedProps = {
     setValues: (value: string[]) => void;
     isValid?: boolean;
     validationErrors?: readonly string[];
+  };
+  CopyButton: {
+    value?: string;
+    label?: string;
+    copiedLabel?: string;
+    copiedDuration?: number;
+    onCopy?: () => Promise<void>;
+    variant?: "secondary" | "ghost";
+    size?: "sm" | "md";
+    disabled?: boolean;
   };
   CountBadge: {
     count?: number;
@@ -3343,6 +3860,22 @@ export type ResolvedProps = {
     isValid?: boolean;
     validationErrors?: readonly string[];
   };
+  DateTimePicker: {
+    label?: string;
+    value?: string;
+    min?: string;
+    max?: string;
+    step?: number;
+    placeholder?: string;
+    description?: string;
+    error?: string;
+    size?: "sm" | "md";
+    disabled?: boolean;
+    use24Hour?: boolean;
+    setValue: (value: string) => void;
+    isValid?: boolean;
+    validationErrors?: readonly string[];
+  };
   Dialog: {
     title?: string;
     description?: string;
@@ -3361,6 +3894,21 @@ export type ResolvedProps = {
     title?: string;
     description?: string;
     action?: string;
+  };
+  Fieldset: {
+    legend?: string;
+    description?: string;
+    error?: string;
+    children?: ChildList;
+    disabled?: boolean;
+  };
+  FormField: {
+    label?: string;
+    description?: string;
+    error?: string;
+    children?: ChildList;
+    required?: boolean;
+    disabled?: boolean;
   };
   Icon: {
     name?: CatalogIcon;
@@ -3612,6 +4160,17 @@ export type ResolvedProps = {
     empty?: string;
     ascendingLabel?: string;
     descendingLabel?: string;
+    selectedRows?: string[];
+    selectAllLabel?: string;
+    selectRowLabel?: string;
+    page?: number;
+    pageSize?: number;
+    totalRows?: number;
+    resizeColumnLabel?: string;
+    stickyHeader?: boolean;
+    stickyFirstColumn?: boolean;
+    resizableColumns?: boolean;
+    selectable?: boolean;
   };
   Tabs: {
     items?: readonly {
@@ -3623,6 +4182,22 @@ export type ResolvedProps = {
     label?: string;
     fullWidth?: boolean;
     setValue: (value: string) => void;
+  };
+  TagInput: {
+    label?: string;
+    values?: string[];
+    suggestions?: string[];
+    placeholder?: string;
+    description?: string;
+    error?: string;
+    maxTags?: number;
+    removeLabel?: string;
+    size?: "sm" | "md";
+    disabled?: boolean;
+    allowDuplicates?: boolean;
+    setValues: (value: string[]) => void;
+    isValid?: boolean;
+    validationErrors?: readonly string[];
   };
   Text: {
     text?: string;
@@ -3683,6 +4258,23 @@ export type ResolvedProps = {
     disabled?: boolean;
     setValues: (value: string[]) => void;
   };
+  CommandPalette: {
+    label?: string;
+    commands?: readonly {
+    id?: string;
+    label?: string;
+    description?: string;
+    group?: string;
+    shortcut?: string;
+    disabled?: boolean;
+  }[];
+    placeholder?: string;
+    empty?: string;
+    onSelect?: () => Promise<void>;
+    open?: boolean;
+    shortcut?: boolean;
+    setOpen: (value: boolean) => void;
+  };
   Drawer: {
     title?: string;
     description?: string;
@@ -3732,6 +4324,6 @@ export type ResolvedProps = {
   };
 };
 
-export type CoreComponent = "Accordion" | "Avatar" | "AvatarStack" | "Badge" | "Banner" | "Button" | "Card" | "Carousel" | "Checkbox" | "CheckboxGroup" | "Chip" | "ChipBar" | "ColorPicker" | "Combobox" | "CountBadge" | "DatePicker" | "DateRangePicker" | "Dialog" | "Divider" | "EmptyState" | "Icon" | "IconButton" | "Link" | "ListRow" | "MediaCard" | "Menu" | "NumberField" | "Pagination" | "PinInput" | "Popover" | "ProgressBar" | "ProgressRing" | "RadioGroup" | "Rating" | "SearchField" | "SectionHeader" | "SegmentedControl" | "Select" | "Slider" | "Spinner" | "Steps" | "Switch" | "Table" | "Tabs" | "Text" | "TextField" | "Thumbnail" | "TimePicker" | "ToggleGroup";
-export type PointerComponent = "Drawer" | "HoverCard" | "Kbd" | "Tooltip" | "TreeView";
+export type CoreComponent = "Accordion" | "AlertDialog" | "Avatar" | "AvatarStack" | "Badge" | "Banner" | "Button" | "Card" | "Carousel" | "Checkbox" | "CheckboxGroup" | "Chip" | "ChipBar" | "CodeBlock" | "Collapsible" | "ColorPicker" | "Combobox" | "CopyButton" | "CountBadge" | "DatePicker" | "DateRangePicker" | "DateTimePicker" | "Dialog" | "Divider" | "EmptyState" | "Fieldset" | "FormField" | "Icon" | "IconButton" | "Link" | "ListRow" | "MediaCard" | "Menu" | "NumberField" | "Pagination" | "PinInput" | "Popover" | "ProgressBar" | "ProgressRing" | "RadioGroup" | "Rating" | "SearchField" | "SectionHeader" | "SegmentedControl" | "Select" | "Slider" | "Spinner" | "Steps" | "Switch" | "Table" | "Tabs" | "TagInput" | "Text" | "TextField" | "Thumbnail" | "TimePicker" | "ToggleGroup";
+export type PointerComponent = "CommandPalette" | "Drawer" | "HoverCard" | "Kbd" | "Tooltip" | "TreeView";
 export type TouchComponent = "BottomSheet";

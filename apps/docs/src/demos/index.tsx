@@ -1,5 +1,6 @@
 import { A2uiDemo } from "./A2uiDemo.tsx";
 import { AccordionDemo } from "./AccordionDemo.tsx";
+import { AlertDialogDemo } from "./AlertDialogDemo.tsx";
 import { AvatarDemo } from "./AvatarDemo.tsx";
 import { AvatarStackDemo } from "./AvatarStackDemo.tsx";
 import { BadgeDemo } from "./BadgeDemo.tsx";
@@ -16,16 +17,23 @@ import { CheckboxDemo } from "./CheckboxDemo.tsx";
 import { CheckboxGroupDemo } from "./CheckboxGroupDemo.tsx";
 import { ChipBarDemo } from "./ChipBarDemo.tsx";
 import { ChipDemo } from "./ChipDemo.tsx";
+import { CodeBlockDemo } from "./CodeBlockDemo.tsx";
+import { CollapsibleDemo } from "./CollapsibleDemo.tsx";
 import { ColorPickerDemo } from "./ColorPickerDemo.tsx";
 import { ComboboxDemo } from "./ComboboxDemo.tsx";
+import { CommandPaletteDemo } from "./CommandPaletteDemo.tsx";
+import { CopyButtonDemo } from "./CopyButtonDemo.tsx";
 import { CountBadgeDemo } from "./CountBadgeDemo.tsx";
 import { DatePickerDemo } from "./DatePickerDemo.tsx";
 import { DateRangePickerDemo } from "./DateRangePickerDemo.tsx";
+import { DateTimePickerDemo } from "./DateTimePickerDemo.tsx";
 import { DialogDemo } from "./DialogDemo.tsx";
 import { DividerDemo } from "./DividerDemo.tsx";
 import { DrawerDemo } from "./DrawerDemo.tsx";
 import { EmptyStateDemo } from "./EmptyStateDemo.tsx";
+import { FieldsetDemo } from "./FieldsetDemo.tsx";
 import { FileUploadDemo } from "./FileUploadDemo.tsx";
+import { FormFieldDemo } from "./FormFieldDemo.tsx";
 import { HoverCardDemo } from "./HoverCardDemo.tsx";
 import { IconButtonDemo } from "./IconButtonDemo.tsx";
 import { IconDemo } from "./IconDemo.tsx";
@@ -55,6 +63,7 @@ import { StepsDemo } from "./StepsDemo.tsx";
 import { SwitchDemo } from "./SwitchDemo.tsx";
 import { TableDemo } from "./TableDemo.tsx";
 import { TabsDemo } from "./TabsDemo.tsx";
+import { TagInputDemo } from "./TagInputDemo.tsx";
 import { TextDemo } from "./TextDemo.tsx";
 import { TextFieldDemo } from "./TextFieldDemo.tsx";
 import { ThumbnailDemo } from "./ThumbnailDemo.tsx";
@@ -70,6 +79,7 @@ const DEMOS = {
   // keep-sorted start by_regex=['^\s*"?([\w-]+)']
   a2ui: A2uiDemo,
   accordion: AccordionDemo,
+  "alert-dialog": AlertDialogDemo,
   avatar: AvatarDemo,
   "avatar-stack": AvatarStackDemo,
   badge: BadgeDemo,
@@ -82,16 +92,23 @@ const DEMOS = {
   "checkbox-group": CheckboxGroupDemo,
   chip: ChipDemo,
   "chip-bar": ChipBarDemo,
+  "code-block": CodeBlockDemo,
+  collapsible: CollapsibleDemo,
   "color-picker": ColorPickerDemo,
   combobox: ComboboxDemo,
+  "command-palette": CommandPaletteDemo,
+  "copy-button": CopyButtonDemo,
   "count-badge": CountBadgeDemo,
   "date-picker": DatePickerDemo,
   "date-range-picker": DateRangePickerDemo,
+  "date-time-picker": DateTimePickerDemo,
   dialog: DialogDemo,
   divider: DividerDemo,
   drawer: DrawerDemo,
   "empty-state": EmptyStateDemo,
+  fieldset: FieldsetDemo,
   "file-upload": FileUploadDemo,
+  "form-field": FormFieldDemo,
   "hover-card": HoverCardDemo,
   icon: IconDemo,
   "icon-button": IconButtonDemo,
@@ -121,6 +138,7 @@ const DEMOS = {
   switch: SwitchDemo,
   table: TableDemo,
   tabs: TabsDemo,
+  "tag-input": TagInputDemo,
   text: TextDemo,
   "text-field": TextFieldDemo,
   thumbnail: ThumbnailDemo,

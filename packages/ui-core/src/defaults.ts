@@ -1,15 +1,19 @@
+import type { AlertDialogTone } from "./alert-dialog.ts";
 import type { AvatarSize } from "./avatar.ts";
 import type { BadgeToneStyle } from "./badge.ts";
 import type { BannerToneStyle } from "./banner.ts";
 import type { ButtonVariantStyle, ControlSize } from "./button.ts";
 import type { CardVariantStyle } from "./card.ts";
 import type { ChipVariantStyle } from "./chip.ts";
+import type { CopyButtonSize, CopyButtonVariant } from "./copy-button.ts";
+import type { DateTimePickerSize } from "./date-time-picker.ts";
 import type { IconSize } from "./icon.ts";
 import type { MediaCardLayout } from "./media-card.ts";
 import type { ProgressRingSize } from "./progress-ring.ts";
 import type { RatingSize } from "./rating.ts";
 import type { SkeletonShape } from "./skeleton.ts";
 import type { SpinnerSize } from "./spinner.ts";
+import type { TagInputSize } from "./tag-input.ts";
 import type { TextTone, TextVariantStyle } from "./text.ts";
 import type { ThumbnailRatio } from "./thumbnail.ts";
 import type { TooltipVariantStyle } from "./tooltip.ts";
@@ -20,6 +24,7 @@ import type { TooltipVariantStyle } from "./tooltip.ts";
  * `defaults.test.ts` holds this to design/components.json.
  */
 export const DEFAULT_OPTIONS = {
+  AlertDialog: ["tone"],
   Avatar: ["size"],
   AvatarStack: ["size"],
   Badge: ["tone"],
@@ -27,6 +32,8 @@ export const DEFAULT_OPTIONS = {
   Button: ["variant", "size"],
   Card: ["variant"],
   Chip: ["variant"],
+  CopyButton: ["variant", "size"],
+  DateTimePicker: ["size"],
   Icon: ["size"],
   IconButton: ["variant", "size"],
   MediaCard: ["layout"],
@@ -35,6 +42,7 @@ export const DEFAULT_OPTIONS = {
   Skeleton: ["shape"],
   Spinner: ["size"],
   Steps: ["layout"],
+  TagInput: ["size"],
   Text: ["variant", "tone"],
   Thumbnail: ["ratio"],
   ToggleGroup: ["size"],
@@ -47,6 +55,7 @@ export const DEFAULT_OPTIONS = {
  * takes the outer one's defaults and replaces those it names, option by option.
  */
 export type ComponentDefaults = {
+  AlertDialog?: { tone?: AlertDialogTone };
   Avatar?: { size?: AvatarSize };
   AvatarStack?: { size?: AvatarSize };
   Badge?: { tone?: BadgeToneStyle };
@@ -54,6 +63,8 @@ export type ComponentDefaults = {
   Button?: { variant?: ButtonVariantStyle; size?: ControlSize };
   Card?: { variant?: CardVariantStyle };
   Chip?: { variant?: ChipVariantStyle };
+  CopyButton?: { variant?: CopyButtonVariant; size?: CopyButtonSize };
+  DateTimePicker?: { size?: DateTimePickerSize };
   Icon?: { size?: IconSize };
   IconButton?: { variant?: ButtonVariantStyle; size?: ControlSize };
   MediaCard?: { layout?: MediaCardLayout };
@@ -62,6 +73,7 @@ export type ComponentDefaults = {
   Skeleton?: { shape?: SkeletonShape };
   Spinner?: { size?: SpinnerSize };
   Steps?: { layout?: "horizontal" | "vertical" };
+  TagInput?: { size?: TagInputSize };
   Text?: { variant?: TextVariantStyle; tone?: TextTone };
   Thumbnail?: { ratio?: ThumbnailRatio };
   ToggleGroup?: { size?: ControlSize };

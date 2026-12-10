@@ -157,6 +157,140 @@
       }
     },
     {
+      "name": "AlertDialog",
+      "purpose": "A modal confirmation dialog for important or destructive actions that blocks accidental scrim dismissal and defaults focus to the safe cancel action.",
+      "options": {
+        "fields": [
+          "title",
+          "description",
+          "confirmLabel",
+          "cancelLabel"
+        ],
+        "flags": [
+          "open",
+          "loading"
+        ],
+        "tone": [
+          "default",
+          "danger"
+        ]
+      },
+      "api": {
+        "props": {
+          "open": {
+            "type": "boolean",
+            "required": true
+          },
+          "title": {
+            "type": "string",
+            "required": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "tone": {
+            "type": "enum"
+          },
+          "confirmLabel": {
+            "type": "string"
+          },
+          "cancelLabel": {
+            "type": "string"
+          },
+          "loading": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onConfirm": {
+            "type": "() => void"
+          },
+          "onCancel": {
+            "type": "() => void"
+          },
+          "onOpenChange": {
+            "type": "(open: boolean) => void"
+          }
+        }
+      },
+      "states": [
+        "focus",
+        "disabled"
+      ],
+      "accessibility": "A modal alert dialog (`role=\"alertdialog\"`) named by `title` and described by `description`. Clicking the scrim does not dismiss it; Escape cancels unless `loading` is on. Initial focus moves to the safe cancel button.",
+      "tokens": [
+        "color.dialog",
+        "color.scrim",
+        "color.button",
+        "size.dialog",
+        "shadow.overlay"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/AlertDialog.tsx",
+          "symbol": "AlertDialog"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/AlertDialog.tsx",
+          "symbol": "AlertDialog"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/AlertDialog.vue",
+          "symbol": "AlertDialog"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/AlertDialog.svelte",
+          "symbol": "AlertDialog"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/alert_dialog.rs",
+          "symbol": "AlertDialog"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/AlertDialog.tsx",
+          "symbol": "AlertDialog"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/AlertDialog.kt",
+          "symbol": "AlertDialog"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/alert_dialog.dart",
+          "symbol": "AlertDialog"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/AlertDialog.swift",
+          "symbol": "AcmeAlertDialog"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "title": {
+            "type": "string",
+            "required": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "confirmLabel": {
+            "type": "string"
+          },
+          "cancelLabel": {
+            "type": "string"
+          },
+          "onConfirm": {
+            "type": "action",
+            "description": "Sent when the user confirms the action."
+          },
+          "onCancel": {
+            "type": "action",
+            "description": "Sent when the user cancels the dialog."
+          }
+        },
+        "value": "open"
+      }
+    },
+    {
       "name": "Avatar",
       "purpose": "Stands for a person or a team by a picture, or by their initials when there is none.",
       "options": {
@@ -1928,6 +2062,230 @@
       }
     },
     {
+      "name": "CodeBlock",
+      "purpose": "Displays formatted monospace code with optional title, language label, line numbers, and one-tap copy button.",
+      "options": {
+        "fields": [
+          "code",
+          "language",
+          "title",
+          "copyLabel",
+          "copiedLabel"
+        ],
+        "flags": [
+          "showLineNumbers",
+          "copyable"
+        ]
+      },
+      "api": {
+        "props": {
+          "code": {
+            "type": "string",
+            "required": true
+          },
+          "language": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "showLineNumbers": {
+            "type": "boolean"
+          },
+          "copyable": {
+            "type": "boolean"
+          },
+          "copyLabel": {
+            "type": "string"
+          },
+          "copiedLabel": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "onCopy": {
+            "type": "(value: string) => void"
+          }
+        }
+      },
+      "states": [
+        "focus"
+      ],
+      "accessibility": "Renders semantic `<pre><code>` on the web with horizontal scrolling and keyboard access; optional copy button announces completion to assistive technology.",
+      "tokens": [
+        "color.kbd",
+        "color.border",
+        "color.text",
+        "font.family.mono",
+        "radius.md",
+        "space"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/CodeBlock.tsx",
+          "symbol": "CodeBlock"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/CodeBlock.tsx",
+          "symbol": "CodeBlock"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/CodeBlock.vue",
+          "symbol": "CodeBlock"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/CodeBlock.svelte",
+          "symbol": "CodeBlock"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/code_block.rs",
+          "symbol": "CodeBlock"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/CodeBlock.tsx",
+          "symbol": "CodeBlock"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/CodeBlock.kt",
+          "symbol": "CodeBlock"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/code_block.dart",
+          "symbol": "CodeBlock"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/CodeBlock.swift",
+          "symbol": "AcmeCodeBlock"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "code": {
+            "type": "string",
+            "required": true
+          },
+          "language": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "copyLabel": {
+            "type": "string"
+          },
+          "copiedLabel": {
+            "type": "string"
+          },
+          "onCopy": {
+            "type": "action",
+            "description": "Sent when the user copies the code."
+          }
+        }
+      }
+    },
+    {
+      "name": "Collapsible",
+      "purpose": "A lightweight single-region disclosure toggled by a header button, for showing or hiding optional details without a full Accordion.",
+      "options": {
+        "fields": [
+          "title",
+          "children"
+        ],
+        "flags": [
+          "open",
+          "disabled"
+        ]
+      },
+      "api": {
+        "props": {
+          "title": {
+            "type": "string",
+            "required": true
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "defaultOpen": {
+            "type": "boolean"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "children": {
+            "type": "node"
+          }
+        },
+        "events": {
+          "onOpenChange": {
+            "type": "(open: boolean) => void"
+          }
+        }
+      },
+      "states": [
+        "hover",
+        "focus",
+        "disabled"
+      ],
+      "accessibility": "A disclosure button with `aria-expanded` and `aria-controls` linked to its content region. Space and Enter toggle it unless `disabled` is on.",
+      "tokens": [
+        "color.accordion",
+        "color.border",
+        "space",
+        "typography"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Collapsible.tsx",
+          "symbol": "Collapsible"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Collapsible.tsx",
+          "symbol": "Collapsible"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Collapsible.vue",
+          "symbol": "Collapsible"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Collapsible.svelte",
+          "symbol": "Collapsible"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/collapsible.rs",
+          "symbol": "Collapsible"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Collapsible.tsx",
+          "symbol": "Collapsible"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Collapsible.kt",
+          "symbol": "Collapsible"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/collapsible.dart",
+          "symbol": "Collapsible"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Collapsible.swift",
+          "symbol": "AcmeCollapsible"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "title": {
+            "type": "string",
+            "required": true
+          },
+          "children": {
+            "type": "children",
+            "description": "Content shown while expanded."
+          }
+        },
+        "value": "open"
+      }
+    },
+    {
       "name": "ColorPicker",
       "purpose": "Choose an opaque sRGB color using saturation, brightness, hue, swatches or hex input.",
       "options": {
@@ -2371,6 +2729,278 @@
           "values"
         ],
         "checks": "error"
+      }
+    },
+    {
+      "name": "CommandPalette",
+      "purpose": "A keyboard-first modal command search palette (`Cmd+K` / `Ctrl+K`) for filtering and running grouped application commands on pointer clients.",
+      "options": {
+        "fields": [
+          "label",
+          "commands",
+          "placeholder",
+          "empty"
+        ],
+        "flags": [
+          "open",
+          "shortcut"
+        ]
+      },
+      "api": {
+        "props": {
+          "open": {
+            "type": "boolean",
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "commands": {
+            "type": "CommandPaletteItem[]",
+            "required": true
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "empty": {
+            "type": "string"
+          },
+          "shortcut": {
+            "type": "boolean"
+          }
+        },
+        "events": {
+          "onOpenChange": {
+            "type": "(open: boolean) => void"
+          },
+          "onSelect": {
+            "type": "(id: string) => void"
+          }
+        }
+      },
+      "states": [
+        "hover",
+        "focus",
+        "disabled"
+      ],
+      "accessibility": "A modal dialog (`role=\"dialog\"`, `aria-modal=\"true\"`) containing a search combobox (`aria-controls`, `aria-activedescendant`) and grouped listbox. Arrow keys, Home and End move the active command skipping disabled items; Enter selects and closes; Escape or clicking the scrim closes.",
+      "tokens": [
+        "color.dialog",
+        "color.scrim",
+        "color.menu",
+        "color.kbd",
+        "shadow.overlay",
+        "space",
+        "typography"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/CommandPalette.tsx",
+          "symbol": "CommandPalette"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/CommandPalette.tsx",
+          "symbol": "CommandPalette"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/CommandPalette.vue",
+          "symbol": "CommandPalette"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/CommandPalette.svelte",
+          "symbol": "CommandPalette"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/command_palette.rs",
+          "symbol": "CommandPalette"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "commands": {
+            "type": "list",
+            "required": true,
+            "item": {
+              "id": {
+                "type": "key",
+                "required": true,
+                "description": "Command identifier passed to `onSelect`."
+              },
+              "label": {
+                "type": "string",
+                "required": true,
+                "description": "Command title."
+              },
+              "description": {
+                "type": "string",
+                "description": "Optional secondary line."
+              },
+              "group": {
+                "type": "string",
+                "description": "Optional group heading."
+              },
+              "shortcut": {
+                "type": "string",
+                "description": "Optional shortcut label."
+              },
+              "disabled": {
+                "type": "boolean",
+                "description": "Disables selection of this command."
+              }
+            }
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "empty": {
+            "type": "string"
+          },
+          "onSelect": {
+            "type": "action",
+            "description": "Sent when a command is selected."
+          }
+        },
+        "value": "open"
+      }
+    },
+    {
+      "name": "CopyButton",
+      "purpose": "Copies a string value to the clipboard, temporarily switching its icon and label and announcing completion to assistive technology.",
+      "options": {
+        "fields": [
+          "value",
+          "label",
+          "copiedLabel",
+          "copiedDuration"
+        ],
+        "flags": [
+          "disabled"
+        ],
+        "variant": [
+          "secondary",
+          "ghost"
+        ],
+        "size": [
+          "sm",
+          "md"
+        ]
+      },
+      "api": {
+        "props": {
+          "value": {
+            "type": "string",
+            "required": true
+          },
+          "label": {
+            "type": "string"
+          },
+          "copiedLabel": {
+            "type": "string"
+          },
+          "variant": {
+            "type": "enum"
+          },
+          "size": {
+            "type": "enum"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "copiedDuration": {
+            "type": "number"
+          }
+        },
+        "events": {
+          "onCopy": {
+            "type": "(value: string) => void"
+          }
+        }
+      },
+      "states": [
+        "hover",
+        "pressed",
+        "focus",
+        "disabled"
+      ],
+      "accessibility": "A button named by `label` (switching to `copiedLabel` while copied) with a polite live announcement so screen readers confirm the copy without moving focus.",
+      "tokens": [
+        "color.button",
+        "size.control",
+        "radius.md",
+        "typography"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/CopyButton.tsx",
+          "symbol": "CopyButton"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/CopyButton.tsx",
+          "symbol": "CopyButton"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/CopyButton.vue",
+          "symbol": "CopyButton"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/CopyButton.svelte",
+          "symbol": "CopyButton"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/copy_button.rs",
+          "symbol": "CopyButton"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/CopyButton.tsx",
+          "symbol": "CopyButton"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/CopyButton.kt",
+          "symbol": "CopyButton"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/copy_button.dart",
+          "symbol": "CopyButton"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/CopyButton.swift",
+          "symbol": "AcmeCopyButton"
+        }
+      },
+      "differences": [
+        {
+          "clients": [
+            "mobile-react-native"
+          ],
+          "kind": "system",
+          "note": "Writes to the clipboard when a platform Clipboard module or web navigator.clipboard is present, announces completion via AccessibilityInfo, and always invokes `onCopy` so apps can wire custom clipboard modules without extra peer dependencies."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "value": {
+            "type": "string",
+            "required": true
+          },
+          "label": {
+            "type": "string"
+          },
+          "copiedLabel": {
+            "type": "string"
+          },
+          "copiedDuration": {
+            "type": "number"
+          },
+          "onCopy": {
+            "type": "action",
+            "description": "Sent after copying the value."
+          }
+        }
       }
     },
     {
@@ -2973,6 +3603,164 @@
       }
     },
     {
+      "name": "DateTimePicker",
+      "purpose": "Picks a calendar date and a time of day together as a single local ISO datetime value (`YYYY-MM-DDTHH:mm`).",
+      "options": {
+        "fields": [
+          "label",
+          "value",
+          "min",
+          "max",
+          "step",
+          "placeholder",
+          "description",
+          "error"
+        ],
+        "flags": [
+          "disabled",
+          "use24Hour"
+        ],
+        "size": [
+          "sm",
+          "md"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "string"
+          },
+          "defaultValue": {
+            "type": "string"
+          },
+          "min": {
+            "type": "string"
+          },
+          "max": {
+            "type": "string"
+          },
+          "step": {
+            "type": "number"
+          },
+          "use24Hour": {
+            "type": "boolean"
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "size": {
+            "type": "enum"
+          }
+        },
+        "events": {
+          "onValueChange": {
+            "type": "(value: string) => void"
+          }
+        }
+      },
+      "states": [
+        "hover",
+        "focus",
+        "disabled",
+        "error"
+      ],
+      "accessibility": "A labeled group combining date and time controls with shared description and error messaging and full keyboard navigation.",
+      "tokens": [
+        "color.field",
+        "color.date-picker",
+        "color.menu",
+        "size.control",
+        "space",
+        "typography"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/DateTimePicker.tsx",
+          "symbol": "DateTimePicker"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/DateTimePicker.tsx",
+          "symbol": "DateTimePicker"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/DateTimePicker.vue",
+          "symbol": "DateTimePicker"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/DateTimePicker.svelte",
+          "symbol": "DateTimePicker"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/date_time_picker.rs",
+          "symbol": "DateTimePicker"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/DateTimePicker.tsx",
+          "symbol": "DateTimePicker"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/DateTimePicker.kt",
+          "symbol": "DateTimePicker"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/date_time_picker.dart",
+          "symbol": "DateTimePicker"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/DateTimePicker.swift",
+          "symbol": "AcmeDateTimePicker"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "string",
+            "description": "Local ISO datetime (`YYYY-MM-DDTHH:mm`). Bind it to a path, which the picker writes."
+          },
+          "min": {
+            "type": "string",
+            "description": "Earliest selectable local ISO datetime."
+          },
+          "max": {
+            "type": "string",
+            "description": "Latest selectable local ISO datetime."
+          },
+          "step": {
+            "type": "number",
+            "description": "Minutes between offered times (30 unless set)."
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "value": "value",
+        "checks": "error"
+      }
+    },
+    {
       "name": "Dialog",
       "purpose": "A window that interrupts the screen for a confirmation or a short task.",
       "options": {
@@ -3390,6 +4178,110 @@
       }
     },
     {
+      "name": "Fieldset",
+      "purpose": "Groups related form controls under a shared legend, optional helper description, error message, and disabled state.",
+      "options": {
+        "fields": [
+          "legend",
+          "description",
+          "error",
+          "children"
+        ],
+        "flags": [
+          "disabled"
+        ]
+      },
+      "api": {
+        "props": {
+          "legend": {
+            "type": "string",
+            "required": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "children": {
+            "type": "node"
+          }
+        },
+        "events": {}
+      },
+      "states": [
+        "disabled",
+        "error"
+      ],
+      "accessibility": "Uses semantic `<fieldset>` and `<legend>` on the web with `aria-describedby` linking description and error text, and a labeled group container on native clients.",
+      "tokens": [
+        "color.field",
+        "color.border",
+        "color.text",
+        "space",
+        "typography"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Fieldset.tsx",
+          "symbol": "Fieldset"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Fieldset.tsx",
+          "symbol": "Fieldset"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Fieldset.vue",
+          "symbol": "Fieldset"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Fieldset.svelte",
+          "symbol": "Fieldset"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/fieldset.rs",
+          "symbol": "Fieldset"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Fieldset.tsx",
+          "symbol": "Fieldset"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Fieldset.kt",
+          "symbol": "Fieldset"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/fieldset.dart",
+          "symbol": "Fieldset"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Fieldset.swift",
+          "symbol": "AcmeFieldset"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "legend": {
+            "type": "string",
+            "required": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "children": {
+            "type": "children",
+            "description": "Form controls inside the fieldset."
+          }
+        }
+      }
+    },
+    {
       "name": "FileUpload",
       "purpose": "Lets a person choose one or more files, inspect their names and sizes, and remove them. Pointer clients draw a drop zone with a picker button; touch clients draw a picker trigger with the chosen file list.",
       "options": {
@@ -3566,6 +4458,129 @@
       ],
       "a2ui": {
         "omit": "File uploads read local files from the person's device and transfer binary data through the app, not through an agent's data model."
+      }
+    },
+    {
+      "name": "FormField",
+      "purpose": "Wraps any standard or custom input control with consistent label, required marker, helper description, error text, and accessibility associations.",
+      "options": {
+        "fields": [
+          "label",
+          "description",
+          "error",
+          "children"
+        ],
+        "flags": [
+          "required",
+          "disabled"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "htmlFor": {
+            "type": "string"
+          },
+          "children": {
+            "type": "node"
+          }
+        },
+        "events": {}
+      },
+      "states": [
+        "disabled",
+        "error"
+      ],
+      "accessibility": "Associates the label with the control (`for` on the web via `htmlFor`), marks required fields visibly and semantically, and announces errors with alert semantics.",
+      "tokens": [
+        "color.field",
+        "color.text",
+        "space",
+        "typography"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/FormField.tsx",
+          "symbol": "FormField"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/FormField.tsx",
+          "symbol": "FormField"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/FormField.vue",
+          "symbol": "FormField"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/FormField.svelte",
+          "symbol": "FormField"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/form_field.rs",
+          "symbol": "FormField"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/FormField.tsx",
+          "symbol": "FormField"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/FormField.kt",
+          "symbol": "FormField"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/form_field.dart",
+          "symbol": "FormField"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/FormField.swift",
+          "symbol": "AcmeFormField"
+        }
+      },
+      "differences": [
+        {
+          "option": "htmlFor",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Links the HTML `<label for>` element to a custom input's `id` on the web. Native clients group label, control, description and error semantically without HTML element IDs."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "children": {
+            "type": "children",
+            "description": "The input control(s) wrapped by the field."
+          }
+        }
       }
     },
     {
@@ -7701,7 +8716,20 @@
           "sort",
           "empty",
           "ascendingLabel",
-          "descendingLabel"
+          "descendingLabel",
+          "selectedRows",
+          "selectAllLabel",
+          "selectRowLabel",
+          "page",
+          "pageSize",
+          "totalRows",
+          "resizeColumnLabel"
+        ],
+        "flags": [
+          "stickyHeader",
+          "stickyFirstColumn",
+          "resizableColumns",
+          "selectable"
         ]
       },
       "api": {
@@ -7729,11 +8757,50 @@
           },
           "descendingLabel": {
             "type": "string"
+          },
+          "stickyHeader": {
+            "type": "boolean"
+          },
+          "stickyFirstColumn": {
+            "type": "boolean"
+          },
+          "resizableColumns": {
+            "type": "boolean"
+          },
+          "resizeColumnLabel": {
+            "type": "string"
+          },
+          "selectable": {
+            "type": "boolean"
+          },
+          "selectedRows": {
+            "type": "string[]"
+          },
+          "selectAllLabel": {
+            "type": "string"
+          },
+          "selectRowLabel": {
+            "type": "string"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "totalRows": {
+            "type": "number"
           }
         },
         "events": {
           "onSortChange": {
             "type": "(sort: TableSort) => void"
+          },
+          "onSelectedRowsChange": {
+            "type": "(ids: string[]) => void"
+          },
+          "onPageChange": {
+            "type": "(page: number) => void"
           }
         }
       },
@@ -7841,6 +8908,30 @@
           ],
           "kind": "adapts",
           "note": "A table of 200 rows or more draws only the rows in view with top and bottom spacer rows, and announces total row count and row index through `aria-rowcount` and `aria-rowindex`."
+        },
+        {
+          "option": "resizableColumns",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "desktop-gpui"
+          ],
+          "kind": "only",
+          "note": "Column header drag/keyboard resize handles apply only to pointer clients; touch tables size columns automatically."
+        },
+        {
+          "option": "resizeColumnLabel",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte",
+            "desktop-gpui"
+          ],
+          "kind": "only",
+          "note": "Accessible name for pointer column resize handles (`Labels.resizeColumn` unless set)."
         }
       ],
       "a2ui": {
@@ -7920,6 +9011,31 @@
           "descendingLabel": {
             "type": "string",
             "description": "Said after the name of a column sorted descending."
+          },
+          "selectedRows": {
+            "type": "strings",
+            "description": "Selected row IDs when `selectable` is on."
+          },
+          "selectAllLabel": {
+            "type": "string"
+          },
+          "selectRowLabel": {
+            "type": "string"
+          },
+          "page": {
+            "type": "number",
+            "description": "1-based current page when paginated."
+          },
+          "pageSize": {
+            "type": "number",
+            "description": "Number of rows per page."
+          },
+          "totalRows": {
+            "type": "number",
+            "description": "Total row count for server-side pagination."
+          },
+          "resizeColumnLabel": {
+            "type": "string"
           }
         }
       }
@@ -8058,6 +9174,163 @@
           "note": "Initial tab value for an uncontrolled web tab strip."
         }
       ]
+    },
+    {
+      "name": "TagInput",
+      "purpose": "Enters and edits multiple tags as removable chips inside a field, with optional suggestion filtering and tag count limits.",
+      "options": {
+        "fields": [
+          "label",
+          "values",
+          "suggestions",
+          "placeholder",
+          "description",
+          "error",
+          "maxTags",
+          "removeLabel"
+        ],
+        "flags": [
+          "disabled",
+          "allowDuplicates"
+        ],
+        "size": [
+          "sm",
+          "md"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "values": {
+            "type": "string[]"
+          },
+          "defaultValues": {
+            "type": "string[]"
+          },
+          "suggestions": {
+            "type": "string[]"
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "maxTags": {
+            "type": "number"
+          },
+          "allowDuplicates": {
+            "type": "boolean"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "size": {
+            "type": "enum"
+          },
+          "removeLabel": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "onValuesChange": {
+            "type": "(values: string[]) => void"
+          }
+        }
+      },
+      "states": [
+        "hover",
+        "focus",
+        "disabled",
+        "error"
+      ],
+      "accessibility": "A labeled input inside a tag group. Pressing Enter or comma commits a tag; Backspace on an empty input removes the last tag. Each tag chip's remove button is named with `removeLabel` or `Labels.removeItem`.",
+      "tokens": [
+        "color.field",
+        "color.chip",
+        "color.menu",
+        "size.control",
+        "space",
+        "typography"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/TagInput.tsx",
+          "symbol": "TagInput"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/TagInput.tsx",
+          "symbol": "TagInput"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/TagInput.vue",
+          "symbol": "TagInput"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/TagInput.svelte",
+          "symbol": "TagInput"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/tag_input.rs",
+          "symbol": "TagInput"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/TagInput.tsx",
+          "symbol": "TagInput"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/TagInput.kt",
+          "symbol": "TagInput"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/tag_input.dart",
+          "symbol": "TagInput"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/TagInput.swift",
+          "symbol": "AcmeTagInput"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "values": {
+            "type": "strings",
+            "description": "The current list of tags. Bind it to a path, which the input writes."
+          },
+          "suggestions": {
+            "type": "strings",
+            "description": "Optional suggested tags filtered as the user types."
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "maxTags": {
+            "type": "number",
+            "description": "Maximum number of tags allowed."
+          },
+          "removeLabel": {
+            "type": "string"
+          }
+        },
+        "value": "values",
+        "checks": "error"
+      }
     },
     {
       "name": "Text",
@@ -9726,6 +10999,12 @@
         "FileUpload"
       ]
     },
+    "cancel": {
+      "default": "Cancel",
+      "components": [
+        "AlertDialog"
+      ]
+    },
     "clear": {
       "default": "Clear",
       "components": [
@@ -9755,6 +11034,26 @@
       "default": "Color area",
       "components": [
         "ColorPicker"
+      ]
+    },
+    "confirm": {
+      "default": "Confirm",
+      "components": [
+        "AlertDialog"
+      ]
+    },
+    "copied": {
+      "default": "Copied",
+      "components": [
+        "CodeBlock",
+        "CopyButton"
+      ]
+    },
+    "copy": {
+      "default": "Copy",
+      "components": [
+        "CodeBlock",
+        "CopyButton"
       ]
     },
     "decrement": {
@@ -9834,7 +11133,8 @@
     "noMatches": {
       "default": "No matches",
       "components": [
-        "Combobox"
+        "Combobox",
+        "CommandPalette"
       ]
     },
     "pagination": {
@@ -9872,13 +11172,32 @@
       "default": "Remove {name}",
       "components": [
         "Combobox",
-        "FileUpload"
+        "FileUpload",
+        "TagInput"
+      ]
+    },
+    "resizeColumn": {
+      "default": "Resize column",
+      "components": [
+        "Table"
       ]
     },
     "resizePane": {
       "default": "Resize pane",
       "components": [
         "Splitter"
+      ]
+    },
+    "selectAll": {
+      "default": "Select all",
+      "components": [
+        "Table"
+      ]
+    },
+    "selectRow": {
+      "default": "Select row",
+      "components": [
+        "Table"
       ]
     },
     "sortedAscending": {

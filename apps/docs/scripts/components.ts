@@ -1,8 +1,16 @@
+import { AlertDialogPage } from "./component-pages/AlertDialog.ts";
 import { CarouselPage } from "./component-pages/Carousel.ts";
 import { CheckboxGroupPage } from "./component-pages/CheckboxGroup.ts";
+import { CodeBlockPage } from "./component-pages/CodeBlock.ts";
+import { CollapsiblePage } from "./component-pages/Collapsible.ts";
 import { ColorPickerPage } from "./component-pages/ColorPicker.ts";
+import { CommandPalettePage } from "./component-pages/CommandPalette.ts";
+import { CopyButtonPage } from "./component-pages/CopyButton.ts";
+import { DateTimePickerPage } from "./component-pages/DateTimePicker.ts";
 import { DrawerPage } from "./component-pages/Drawer.ts";
+import { FieldsetPage } from "./component-pages/Fieldset.ts";
 import { FileUploadPage } from "./component-pages/FileUpload.ts";
+import { FormFieldPage } from "./component-pages/FormField.ts";
 import { HoverCardPage } from "./component-pages/HoverCard.ts";
 import { KbdPage } from "./component-pages/Kbd.ts";
 import { NavigationRailPage } from "./component-pages/NavigationRail.ts";
@@ -12,6 +20,7 @@ import { ProgressRingPage } from "./component-pages/ProgressRing.ts";
 import { RatingPage } from "./component-pages/Rating.ts";
 import { SplitterPage } from "./component-pages/Splitter.ts";
 import { StepsPage } from "./component-pages/Steps.ts";
+import { TagInputPage } from "./component-pages/TagInput.ts";
 import { ToggleGroupPage } from "./component-pages/ToggleGroup.ts";
 import { TreeViewPage } from "./component-pages/TreeView.ts";
 // What the component pages say. The prop tables describe the web components in packages/ui;
@@ -48,11 +57,19 @@ export type Component = {
 
 export const COMPONENTS: Component[] = [
   // keep-sorted start
+  AlertDialogPage,
   CarouselPage,
   CheckboxGroupPage,
+  CodeBlockPage,
+  CollapsiblePage,
   ColorPickerPage,
+  CommandPalettePage,
+  CopyButtonPage,
+  DateTimePickerPage,
   DrawerPage,
+  FieldsetPage,
   FileUploadPage,
+  FormFieldPage,
   HoverCardPage,
   KbdPage,
   NavigationRailPage,
@@ -62,6 +79,7 @@ export const COMPONENTS: Component[] = [
   RatingPage,
   SplitterPage,
   StepsPage,
+  TagInputPage,
   ToggleGroupPage,
   TreeViewPage,
   // keep-sorted end
@@ -811,6 +829,43 @@ import { bell, heart, search } from "@acme/ui/icons";
         description: "Called with the sort a press on a sortable header asks for.",
       },
       { name: "empty", type: "string", description: "Said in the table while it has no rows." },
+      {
+        name: "stickyHeader",
+        type: "boolean",
+        description: "Keeps the header row visible when scrolling vertically.",
+      },
+      {
+        name: "stickyFirstColumn",
+        type: "boolean",
+        description: "Keeps the leading column visible when scrolling horizontally.",
+      },
+      {
+        name: "resizableColumns",
+        type: "boolean",
+        description: "Pointer-only: adds column resize handles.",
+      },
+      {
+        name: "resizeColumnLabel",
+        type: "string",
+        description: "Pointer-only: overrides `Labels.resizeColumn`.",
+      },
+      { name: "selectable", type: "boolean", description: "Adds row selection checkboxes." },
+      { name: "selectedRows", type: "string[]", description: "Selected row IDs." },
+      { name: "selectAllLabel", type: "string", description: "Overrides `Labels.selectAll`." },
+      { name: "selectRowLabel", type: "string", description: "Overrides `Labels.selectRow`." },
+      {
+        name: "onSelectedRowsChange",
+        type: "(rows: string[]) => void",
+        description: "Called when row selection changes.",
+      },
+      { name: "page", type: "number", description: "Current 1-based page number." },
+      { name: "pageSize", type: "number", description: "Rows per page when paginated." },
+      { name: "totalRows", type: "number", description: "Total row count across all pages." },
+      {
+        name: "onPageChange",
+        type: "(page: number) => void",
+        description: "Called when the page changes.",
+      },
     ],
     demo: "web",
     preview: "List",

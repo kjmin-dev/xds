@@ -11,6 +11,7 @@ export type DesignState = {
   // One slot to a line, sorted: the sections add theirs here without touching each other's.
   // keep-sorted start block=yes
   agreed: boolean;
+  alertOpen: boolean;
   align: readonly string[];
   // How many reports the Toast section's queue has archived.
   archived: number;
@@ -46,6 +47,8 @@ export type DesignState = {
   numberValue: number | null;
   opened: string;
   page: string;
+  paletteLast: string;
+  paletteOpen: boolean;
   picked: boolean;
   pinCode: string;
   pinned: boolean;
@@ -62,13 +65,17 @@ export type DesignState = {
   results: number;
   revealed: boolean;
   saved: boolean;
+  scheduleAt: string;
   search: string;
   secret: string;
+  selectedTableRows: readonly string[];
   sharing: boolean;
   shirt: string | undefined;
   startDate: string | undefined;
   stay: DateRange;
   submitted: string;
+  tablePage: number;
+  tags: readonly string[];
   theme: string | undefined;
   timeZone: string | undefined;
   toast: boolean;

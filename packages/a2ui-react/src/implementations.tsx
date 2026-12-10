@@ -14,6 +14,7 @@ import { type IconGlyph } from "@acme/tokens";
 import { icons } from "@acme/tokens/icons-all";
 import {
   Accordion,
+  AlertDialog,
   Avatar,
   AvatarStack,
   Badge,
@@ -27,9 +28,17 @@ import {
   type CardVariantStyle,
   Checkbox,
   CheckboxGroup,
+  CodeBlock,
+  Collapsible,
+  CommandPalette,
+  CopyButton,
+  DateTimePicker,
+  Fieldset,
+  FormField,
   NumberField,
   PinInput,
   Steps,
+  TagInput,
   Drawer,
   Combobox,
   Chip,
@@ -626,6 +635,17 @@ export const CORE_VIEWS: Views<CoreComponent> = {
           : undefined
       }
       empty={props.empty}
+      stickyHeader={props.stickyHeader}
+      stickyFirstColumn={props.stickyFirstColumn}
+      resizableColumns={props.resizableColumns}
+      resizeColumnLabel={props.resizeColumnLabel}
+      selectable={props.selectable}
+      selectedRows={props.selectedRows}
+      selectAllLabel={props.selectAllLabel}
+      selectRowLabel={props.selectRowLabel}
+      page={props.page}
+      pageSize={props.pageSize}
+      totalRows={props.totalRows}
     />
   ),
   Pagination: ({ props }) => (
@@ -889,6 +909,110 @@ export const CORE_VIEWS: Views<CoreComponent> = {
       multiple={props.multiple}
     />
   ),
+  AlertDialog: ({ props }) => (
+    <AlertDialog
+      open={props.open ?? false}
+      title={props.title ?? ""}
+      description={props.description}
+      tone={props.tone}
+      confirmLabel={props.confirmLabel}
+      cancelLabel={props.cancelLabel}
+      loading={props.loading}
+      onConfirm={send(props.onConfirm)}
+      onCancel={() => {
+        props.setOpen(false);
+        void props.onCancel?.();
+      }}
+      onOpenChange={props.setOpen}
+    />
+  ),
+  CodeBlock: ({ props }) => (
+    <CodeBlock
+      code={props.code ?? ""}
+      language={props.language}
+      title={props.title}
+      showLineNumbers={props.showLineNumbers}
+      copyable={props.copyable}
+      copyLabel={props.copyLabel}
+      copiedLabel={props.copiedLabel}
+      onCopy={send(props.onCopy)}
+    />
+  ),
+  Collapsible: ({ props, buildChild }) => (
+    <Collapsible
+      title={props.title ?? ""}
+      open={props.open}
+      disabled={props.disabled}
+      onOpenChange={props.setOpen}
+    >
+      {children(buildChild, props.children)}
+    </Collapsible>
+  ),
+  CopyButton: ({ props }) => (
+    <CopyButton
+      value={props.value ?? ""}
+      label={props.label}
+      copiedLabel={props.copiedLabel}
+      variant={props.variant}
+      size={props.size}
+      disabled={props.disabled}
+      copiedDuration={props.copiedDuration}
+      onCopy={send(props.onCopy)}
+    />
+  ),
+  DateTimePicker: ({ props }) => (
+    <DateTimePicker
+      label={props.label ?? ""}
+      value={props.value}
+      onValueChange={props.setValue}
+      min={props.min}
+      max={props.max}
+      step={props.step}
+      use24Hour={props.use24Hour}
+      placeholder={props.placeholder}
+      description={props.description}
+      error={fieldError(props)}
+      disabled={props.disabled}
+      size={props.size}
+    />
+  ),
+  Fieldset: ({ props, buildChild }) => (
+    <Fieldset
+      legend={props.legend ?? ""}
+      description={props.description}
+      error={props.error}
+      disabled={props.disabled}
+    >
+      {children(buildChild, props.children)}
+    </Fieldset>
+  ),
+  FormField: ({ props, buildChild }) => (
+    <FormField
+      label={props.label ?? ""}
+      description={props.description}
+      error={props.error}
+      required={props.required}
+      disabled={props.disabled}
+    >
+      {children(buildChild, props.children)}
+    </FormField>
+  ),
+  TagInput: ({ props }) => (
+    <TagInput
+      label={props.label ?? ""}
+      values={props.values ?? []}
+      onValuesChange={props.setValues}
+      suggestions={props.suggestions}
+      placeholder={props.placeholder}
+      description={props.description}
+      error={fieldError(props)}
+      maxTags={props.maxTags}
+      allowDuplicates={props.allowDuplicates}
+      disabled={props.disabled}
+      size={props.size}
+      removeLabel={props.removeLabel}
+    />
+  ),
 };
 
 export function createPointerViews(
@@ -896,6 +1020,28 @@ export function createPointerViews(
     name as TooltipVariantStyle | undefined,
 ): Views<PointerComponent> {
   return {
+    CommandPalette: ({ props }) => (
+      <CommandPalette
+        open={props.open ?? false}
+        onOpenChange={props.setOpen}
+        label={props.label ?? "Command palette"}
+        placeholder={props.placeholder}
+        empty={props.empty}
+        shortcut={props.shortcut}
+        commands={(props.commands ?? []).map((cmd, index) => ({
+          id: cmd.id ?? String(index),
+          label: cmd.label ?? "",
+          description: cmd.description,
+          group: cmd.group,
+          shortcut: cmd.shortcut,
+          disabled: cmd.disabled,
+        }))}
+        onSelect={() => {
+          props.setOpen(false);
+          void props.onSelect?.();
+        }}
+      />
+    ),
     Drawer: ({ props, buildChild }) => (
       <Drawer
         title={props.title ?? ""}

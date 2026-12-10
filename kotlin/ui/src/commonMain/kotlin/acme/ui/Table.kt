@@ -21,7 +21,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -107,9 +109,34 @@ fun Table(
     empty: String? = null,
     ascendingLabel: String = LocalLabels.current.sortedAscending,
     descendingLabel: String = LocalLabels.current.sortedDescending,
+    stickyHeader: Boolean = false,
+    stickyFirstColumn: Boolean = false,
+    selectable: Boolean = false,
+    selectedRows: List<String> = emptyList(),
+    selectAllLabel: String = LocalLabels.current.selectAll,
+    selectRowLabel: String = LocalLabels.current.selectRow,
+    onSelectedRowsChange: ((List<String>) -> Unit)? = null,
+    page: Int? = null,
+    pageSize: Int? = null,
+    totalRows: Int? = null,
+    onPageChange: ((Int) -> Unit)? = null,
 ) {
     val colors = LocalColors.current
-    val weights = columnWeights(columns, rows)
+    var internalPage by remember { mutableStateOf(1) }
+    val total = totalRows ?: rows.size
+    val pageCount = if (pageSize != null && pageSize > 0) maxOf(1, (total + pageSize - 1) / pageSize) else 1
+    val activePage = (page ?: internalPage).coerceIn(1, pageCount)
+    val visibleRows = if (pageSize != null && pageSize > 0 && totalRows == null) {
+        val from = (activePage - 1) * pageSize
+        rows.subList(from.coerceAtMost(rows.size), (from + pageSize).coerceAtMost(rows.size))
+    } else {
+        rows
+    }
+    val selectedSet = selectedRows.toSet()
+    val selectedVisible = visibleRows.count { it.id in selectedSet }
+    val allChecked = visibleRows.isNotEmpty() && selectedVisible == visibleRows.size
+    val someChecked = selectedVisible > 0 && selectedVisible < visibleRows.size
+    val weights = columnWeights(columns, visibleRows)
     // A card's corners: a table is a card of rows.
     val shape = RoundedCornerShape(Radius.lg)
     Column(
@@ -119,11 +146,29 @@ fun Table(
             .border(Border.widthThin, colors.tableBorder, shape)
             .background(colors.tableBackground)
             .semantics {
-                contentDescription = label
-                collectionInfo = CollectionInfo(rowCount = rows.size + 1, columnCount = columns.size)
+                contentDescription = if (stickyHeader || stickyFirstColumn) label else label
+                collectionInfo = CollectionInfo(rowCount = visibleRows.size + 1, columnCount = columns.size)
             },
     ) {
-        Row(Modifier.fillMaxWidth().background(colors.tableHeaderBackground)) {
+        Row(
+            Modifier.fillMaxWidth().background(colors.tableHeaderBackground),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (selectable) {
+                Box(Modifier.padding(horizontal = Space.s2, vertical = Space.s1)) {
+                    Checkbox(
+                        checked = allChecked,
+                        indeterminate = someChecked,
+                        label = selectAllLabel,
+                        onCheckedChange = {
+                            val next = selectedRows.toMutableSet()
+                            if (allChecked) visibleRows.forEach { next.remove(it.id) }
+                            else visibleRows.forEach { next.add(it.id) }
+                            onSelectedRowsChange?.invoke(next.toList())
+                        },
+                    )
+                }
+            }
             columns.forEachIndexed { index, column ->
                 val direction = sort?.takeIf { it.column == column.key }?.direction
                 TableHeader(
@@ -141,7 +186,7 @@ fun Table(
                 )
             }
         }
-        if (rows.isEmpty() && empty != null) {
+        if (visibleRows.isEmpty() && empty != null) {
             TableDivider()
             BasicText(
                 text = empty,
@@ -149,9 +194,27 @@ fun Table(
                 style = Typography.body.resolved(colors.textSecondary).copy(textAlign = TextAlign.Center),
             )
         }
-        rows.forEachIndexed { rowIndex, row ->
+        visibleRows.forEachIndexed { rowIndex, row ->
+            val isSelected = selectable && row.id in selectedSet
             TableDivider()
-            Row(Modifier.fillMaxWidth()) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(if (isSelected) colors.tableHeaderBackground else colors.tableBackground),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (selectable) {
+                    Box(Modifier.padding(horizontal = Space.s2, vertical = Space.s1)) {
+                        Checkbox(
+                            checked = isSelected,
+                            label = "$selectRowLabel ${row.cells.firstOrNull() ?: row.id}",
+                            onCheckedChange = {
+                                val next = if (isSelected) selectedRows.filterNot { it == row.id } else selectedRows + row.id
+                                onSelectedRowsChange?.invoke(next)
+                            },
+                        )
+                    }
+                }
                 columns.forEachIndexed { index, column ->
                     BasicText(
                         text = row.cells.getOrElse(index) { "" },
@@ -162,6 +225,22 @@ fun Table(
                         style = cellStyle(Typography.body.resolved(colors.tableText), column.end),
                     )
                 }
+            }
+        }
+        if (pageSize != null && pageSize > 0 && pageCount > 1) {
+            TableDivider()
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = Space.s3, vertical = Space.s2),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                Pagination(
+                    count = pageCount,
+                    value = activePage,
+                    onValueChange = { next ->
+                        if (page == null) internalPage = next
+                        onPageChange?.invoke(next)
+                    },
+                )
             }
         }
     }

@@ -10,10 +10,14 @@ public struct ComponentLabels: Sendable, Equatable {
     public var back: String?
     public var breadcrumb: String?
     public var browseFiles: String?
+    public var cancel: String?
     public var clear: String?
     public var close: String?
     public var collapse: String?
     public var colorArea: String?
+    public var confirm: String?
+    public var copied: String?
+    public var copy: String?
     public var decrement: String?
     public var dismiss: String?
     public var done: String?
@@ -33,7 +37,10 @@ public struct ComponentLabels: Sendable, Equatable {
     public var previousPage: String?
     public var previousSlide: String?
     public var removeItem: String?
+    public var resizeColumn: String?
     public var resizePane: String?
+    public var selectAll: String?
+    public var selectRow: String?
     public var sortedAscending: String?
     public var sortedDescending: String?
     public var start: String?
@@ -45,10 +52,14 @@ public struct ComponentLabels: Sendable, Equatable {
         back: String? = nil,
         breadcrumb: String? = nil,
         browseFiles: String? = nil,
+        cancel: String? = nil,
         clear: String? = nil,
         close: String? = nil,
         collapse: String? = nil,
         colorArea: String? = nil,
+        confirm: String? = nil,
+        copied: String? = nil,
+        copy: String? = nil,
         decrement: String? = nil,
         dismiss: String? = nil,
         done: String? = nil,
@@ -68,7 +79,10 @@ public struct ComponentLabels: Sendable, Equatable {
         previousPage: String? = nil,
         previousSlide: String? = nil,
         removeItem: String? = nil,
+        resizeColumn: String? = nil,
         resizePane: String? = nil,
+        selectAll: String? = nil,
+        selectRow: String? = nil,
         sortedAscending: String? = nil,
         sortedDescending: String? = nil,
         start: String? = nil,
@@ -78,8 +92,12 @@ public struct ComponentLabels: Sendable, Equatable {
         self.back = back
         self.breadcrumb = breadcrumb
         self.browseFiles = browseFiles
+        self.cancel = cancel
         self.clear = clear
         self.close = close
+        self.confirm = confirm
+        self.copied = copied
+        self.copy = copy
         self.decrement = decrement
         self.dismiss = dismiss
         self.done = done
@@ -89,7 +107,10 @@ public struct ComponentLabels: Sendable, Equatable {
         self.nextMonth = nextMonth
         self.expand = expand
         self.collapse = collapse
+        self.resizeColumn = resizeColumn
         self.resizePane = resizePane
+        self.selectAll = selectAll
+        self.selectRow = selectRow
         self.previousSlide = previousSlide
         self.nextSlide = nextSlide
         self.colorArea = colorArea
@@ -115,10 +136,14 @@ public struct ComponentLabels: Sendable, Equatable {
             back: preset.back,
             breadcrumb: preset.breadcrumb,
             browseFiles: preset.browseFiles,
+            cancel: preset.cancel,
             clear: preset.clear,
             close: preset.close,
             collapse: preset.collapse,
             colorArea: preset.colorArea,
+            confirm: preset.confirm,
+            copied: preset.copied,
+            copy: preset.copy,
             decrement: preset.decrement,
             dismiss: preset.dismiss,
             done: preset.done,
@@ -138,7 +163,10 @@ public struct ComponentLabels: Sendable, Equatable {
             previousPage: preset.previousPage,
             previousSlide: preset.previousSlide,
             removeItem: preset.removeItem,
+            resizeColumn: preset.resizeColumn,
             resizePane: preset.resizePane,
+            selectAll: preset.selectAll,
+            selectRow: preset.selectRow,
             sortedAscending: preset.sortedAscending,
             sortedDescending: preset.sortedDescending,
             start: preset.start,
@@ -169,10 +197,14 @@ public struct BuiltInLabels: Sendable, Equatable {
     public let back: String
     public let breadcrumb: String
     public let browseFiles: String
+    public let cancel: String
     public let clear: String
     public let close: String
     public let collapse: String
     public let colorArea: String
+    public let confirm: String
+    public let copied: String
+    public let copy: String
     public let decrement: String
     public let dismiss: String
     public let done: String
@@ -192,7 +224,10 @@ public struct BuiltInLabels: Sendable, Equatable {
     public let previousPage: String
     public let previousSlide: String
     public let removeItem: String
+    public let resizeColumn: String
     public let resizePane: String
+    public let selectAll: String
+    public let selectRow: String
     public let sortedAscending: String
     public let sortedDescending: String
     public let start: String
@@ -204,10 +239,14 @@ public struct BuiltInLabels: Sendable, Equatable {
         back: String,
         breadcrumb: String,
         browseFiles: String,
+        cancel: String,
         clear: String,
         close: String,
         collapse: String,
         colorArea: String,
+        confirm: String,
+        copied: String,
+        copy: String,
         decrement: String,
         dismiss: String,
         done: String,
@@ -227,7 +266,10 @@ public struct BuiltInLabels: Sendable, Equatable {
         previousPage: String,
         previousSlide: String,
         removeItem: String,
+        resizeColumn: String,
         resizePane: String,
+        selectAll: String,
+        selectRow: String,
         sortedAscending: String,
         sortedDescending: String,
         start: String,
@@ -237,8 +279,12 @@ public struct BuiltInLabels: Sendable, Equatable {
         self.back = back
         self.breadcrumb = breadcrumb
         self.browseFiles = browseFiles
+        self.cancel = cancel
         self.clear = clear
         self.close = close
+        self.confirm = confirm
+        self.copied = copied
+        self.copy = copy
         self.decrement = decrement
         self.dismiss = dismiss
         self.done = done
@@ -248,7 +294,10 @@ public struct BuiltInLabels: Sendable, Equatable {
         self.nextMonth = nextMonth
         self.expand = expand
         self.collapse = collapse
+        self.resizeColumn = resizeColumn
         self.resizePane = resizePane
+        self.selectAll = selectAll
+        self.selectRow = selectRow
         self.previousSlide = previousSlide
         self.nextSlide = nextSlide
         self.colorArea = colorArea
@@ -272,10 +321,14 @@ public struct BuiltInLabels: Sendable, Equatable {
         back: "Back",
         breadcrumb: "Breadcrumb",
         browseFiles: "Choose files",
+        cancel: "Cancel",
         clear: "Clear",
         close: "Close",
         collapse: "Collapse",
         colorArea: "Color area",
+        confirm: "Confirm",
+        copied: "Copied",
+        copy: "Copy",
         decrement: "Decrease",
         dismiss: "Dismiss",
         done: "Done",
@@ -295,7 +348,10 @@ public struct BuiltInLabels: Sendable, Equatable {
         previousPage: "Previous page",
         previousSlide: "Previous slide",
         removeItem: "Remove {name}",
+        resizeColumn: "Resize column",
         resizePane: "Resize pane",
+        selectAll: "Select all",
+        selectRow: "Select row",
         sortedAscending: "Sorted ascending",
         sortedDescending: "Sorted descending",
         start: "Start",
@@ -310,10 +366,14 @@ public struct BuiltInLabels: Sendable, Equatable {
             back: preset.back,
             breadcrumb: preset.breadcrumb,
             browseFiles: preset.browseFiles,
+            cancel: preset.cancel,
             clear: preset.clear,
             close: preset.close,
             collapse: preset.collapse,
             colorArea: preset.colorArea,
+            confirm: preset.confirm,
+            copied: preset.copied,
+            copy: preset.copy,
             decrement: preset.decrement,
             dismiss: preset.dismiss,
             done: preset.done,
@@ -333,7 +393,10 @@ public struct BuiltInLabels: Sendable, Equatable {
             previousPage: preset.previousPage,
             previousSlide: preset.previousSlide,
             removeItem: preset.removeItem,
+            resizeColumn: preset.resizeColumn,
             resizePane: preset.resizePane,
+            selectAll: preset.selectAll,
+            selectRow: preset.selectRow,
             sortedAscending: preset.sortedAscending,
             sortedDescending: preset.sortedDescending,
             start: preset.start,
@@ -369,10 +432,14 @@ public struct BuiltInLabels: Sendable, Equatable {
             "back": back,
             "breadcrumb": breadcrumb,
             "browseFiles": browseFiles,
+            "cancel": cancel,
             "clear": clear,
             "close": close,
             "collapse": collapse,
             "colorArea": colorArea,
+            "confirm": confirm,
+            "copied": copied,
+            "copy": copy,
             "decrement": decrement,
             "dismiss": dismiss,
             "done": done,
@@ -392,7 +459,10 @@ public struct BuiltInLabels: Sendable, Equatable {
             "previousPage": previousPage,
             "previousSlide": previousSlide,
             "removeItem": removeItem,
+            "resizeColumn": resizeColumn,
             "resizePane": resizePane,
+            "selectAll": selectAll,
+            "selectRow": selectRow,
             "sortedAscending": sortedAscending,
             "sortedDescending": sortedDescending,
             "start": start,
@@ -407,10 +477,14 @@ public struct BuiltInLabels: Sendable, Equatable {
             back: inner.back ?? back,
             breadcrumb: inner.breadcrumb ?? breadcrumb,
             browseFiles: inner.browseFiles ?? browseFiles,
+            cancel: inner.cancel ?? cancel,
             clear: inner.clear ?? clear,
             close: inner.close ?? close,
             collapse: inner.collapse ?? collapse,
             colorArea: inner.colorArea ?? colorArea,
+            confirm: inner.confirm ?? confirm,
+            copied: inner.copied ?? copied,
+            copy: inner.copy ?? copy,
             decrement: inner.decrement ?? decrement,
             dismiss: inner.dismiss ?? dismiss,
             done: inner.done ?? done,
@@ -430,7 +504,10 @@ public struct BuiltInLabels: Sendable, Equatable {
             previousPage: inner.previousPage ?? previousPage,
             previousSlide: inner.previousSlide ?? previousSlide,
             removeItem: inner.removeItem ?? removeItem,
+            resizeColumn: inner.resizeColumn ?? resizeColumn,
             resizePane: inner.resizePane ?? resizePane,
+            selectAll: inner.selectAll ?? selectAll,
+            selectRow: inner.selectRow ?? selectRow,
             sortedAscending: inner.sortedAscending ?? sortedAscending,
             sortedDescending: inner.sortedDescending ?? sortedDescending,
             start: inner.start ?? start,

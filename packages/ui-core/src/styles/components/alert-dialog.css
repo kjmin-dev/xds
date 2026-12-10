@@ -1,0 +1,64 @@
+/*
+ * AlertDialog: modal confirmation dialog blocking scrim dismissal.
+ */
+@layer components {
+  .acme-alert-dialog__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--acme-z-modal, 50);
+    background-color: var(--acme-color-scrim);
+  }
+
+  .acme-alert-dialog__positioner {
+    position: fixed;
+    inset: 0;
+    z-index: var(--acme-z-modal, 50);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--acme-space-4);
+  }
+
+  .acme-alert-dialog__surface {
+    width: 100%;
+    max-width: var(--acme-size-dialog-max-width, 28rem);
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-4);
+    padding: var(--acme-space-5);
+    border: var(--acme-border-width-thin) solid var(--acme-color-dialog-border);
+    border-radius: var(--acme-radius-lg);
+    background-color: var(--acme-color-dialog-background);
+    color: var(--acme-color-text-primary);
+    box-shadow: var(--acme-shadow-overlay);
+    outline: none;
+  }
+
+  .acme-alert-dialog__header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-2);
+  }
+
+  .acme-alert-dialog__title {
+    margin: 0;
+    color: var(--acme-color-dialog-title, var(--acme-color-text-primary));
+    font-size: var(--acme-typography-heading-size);
+    font-weight: var(--acme-typography-heading-weight);
+    line-height: var(--acme-typography-heading-line-height);
+  }
+
+  .acme-alert-dialog__description {
+    margin: 0;
+    color: var(--acme-color-dialog-description, var(--acme-color-text-secondary));
+    font-size: var(--acme-typography-body-size);
+    font-weight: var(--acme-typography-body-weight);
+    line-height: var(--acme-typography-body-line-height);
+  }
+
+  .acme-alert-dialog__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--acme-space-2);
+  }
+}

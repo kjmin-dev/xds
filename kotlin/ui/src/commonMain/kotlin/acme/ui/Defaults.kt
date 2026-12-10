@@ -11,6 +11,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
 
+/** The defaults of an [AlertDialog]. */
+@Immutable
+class AlertDialogDefaults(val tone: AlertDialogTone? = null)
+
+/** The defaults of a [CopyButton]. */
+@Immutable
+class CopyButtonDefaults(val variant: CopyButtonVariant? = null, val size: CopyButtonSize? = null)
+
+/** The defaults of a [DateTimePicker]. */
+@Immutable
+class DateTimePickerDefaults(val size: DateTimePickerSize? = null)
+
+/** The defaults of a [TagInput]. */
+@Immutable
+class TagInputDefaults(val size: TagInputSize? = null)
+
 /** The defaults of an [Avatar]. */
 @Immutable
 class AvatarDefaults(val size: AvatarSize? = null)
@@ -113,6 +129,7 @@ class ToggleGroupDefaults(val size: ControlSize? = null)
  */
 @Immutable
 class ComponentDefaults(
+    val alertDialog: AlertDialogDefaults = AlertDialogDefaults(),
     val avatar: AvatarDefaults = AvatarDefaults(),
     val avatarStack: AvatarStackDefaults = AvatarStackDefaults(),
     val badge: BadgeDefaults = BadgeDefaults(),
@@ -120,6 +137,8 @@ class ComponentDefaults(
     val button: ButtonDefaults = ButtonDefaults(),
     val card: CardDefaults = CardDefaults(),
     val chip: ChipDefaults = ChipDefaults(),
+    val copyButton: CopyButtonDefaults = CopyButtonDefaults(),
+    val dateTimePicker: DateTimePickerDefaults = DateTimePickerDefaults(),
     val icon: IconDefaults = IconDefaults(),
     val iconButton: IconButtonDefaults = IconButtonDefaults(),
     val mediaCard: MediaCardDefaults = MediaCardDefaults(),
@@ -128,12 +147,14 @@ class ComponentDefaults(
     val steps: StepsDefaults = StepsDefaults(),
     val skeleton: SkeletonDefaults = SkeletonDefaults(),
     val spinner: SpinnerDefaults = SpinnerDefaults(),
+    val tagInput: TagInputDefaults = TagInputDefaults(),
     val text: TextDefaults = TextDefaults(),
     val thumbnail: ThumbnailDefaults = ThumbnailDefaults(),
     val toggleGroup: ToggleGroupDefaults = ToggleGroupDefaults(),
 ) {
     /** These defaults with every option [inner] gives in place of this one's. */
     internal fun with(inner: ComponentDefaults) = ComponentDefaults(
+        alertDialog = AlertDialogDefaults(inner.alertDialog.tone ?: alertDialog.tone),
         avatar = AvatarDefaults(inner.avatar.size ?: avatar.size),
         avatarStack = AvatarStackDefaults(inner.avatarStack.size ?: avatarStack.size),
         badge = BadgeDefaults(inner.badge.tone ?: badge.tone),
@@ -141,6 +162,8 @@ class ComponentDefaults(
         button = ButtonDefaults(inner.button.variant ?: button.variant, inner.button.size ?: button.size),
         card = CardDefaults(inner.card.variant ?: card.variant),
         chip = ChipDefaults(inner.chip.variant ?: chip.variant),
+        copyButton = CopyButtonDefaults(inner.copyButton.variant ?: copyButton.variant, inner.copyButton.size ?: copyButton.size),
+        dateTimePicker = DateTimePickerDefaults(inner.dateTimePicker.size ?: dateTimePicker.size),
         icon = IconDefaults(inner.icon.size ?: icon.size),
         iconButton = IconButtonDefaults(inner.iconButton.variant ?: iconButton.variant, inner.iconButton.size ?: iconButton.size),
         mediaCard = MediaCardDefaults(inner.mediaCard.layout ?: mediaCard.layout),
@@ -149,6 +172,7 @@ class ComponentDefaults(
         steps = StepsDefaults(inner.steps.layout ?: steps.layout),
         skeleton = SkeletonDefaults(inner.skeleton.shape ?: skeleton.shape),
         spinner = SpinnerDefaults(inner.spinner.size ?: spinner.size),
+        tagInput = TagInputDefaults(inner.tagInput.size ?: tagInput.size),
         text = text.with(inner.text),
         thumbnail = ThumbnailDefaults(inner.thumbnail.ratio ?: thumbnail.ratio),
         toggleGroup = ToggleGroupDefaults(inner.toggleGroup.size ?: toggleGroup.size),

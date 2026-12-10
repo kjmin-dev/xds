@@ -4016,10 +4016,14 @@ public struct LabelPreset: Sendable, Equatable {
     public let back: String
     public let breadcrumb: String
     public let browseFiles: String
+    public let cancel: String
     public let clear: String
     public let close: String
     public let collapse: String
     public let colorArea: String
+    public let confirm: String
+    public let copied: String
+    public let copy: String
     public let decrement: String
     public let dismiss: String
     public let done: String
@@ -4039,7 +4043,10 @@ public struct LabelPreset: Sendable, Equatable {
     public let previousPage: String
     public let previousSlide: String
     public let removeItem: String
+    public let resizeColumn: String
     public let resizePane: String
+    public let selectAll: String
+    public let selectRow: String
     public let sortedAscending: String
     public let sortedDescending: String
     public let start: String
@@ -4049,10 +4056,14 @@ public struct LabelPreset: Sendable, Equatable {
         back: String,
         breadcrumb: String,
         browseFiles: String,
+        cancel: String,
         clear: String,
         close: String,
         collapse: String,
         colorArea: String,
+        confirm: String,
+        copied: String,
+        copy: String,
         decrement: String,
         dismiss: String,
         done: String,
@@ -4072,7 +4083,10 @@ public struct LabelPreset: Sendable, Equatable {
         previousPage: String,
         previousSlide: String,
         removeItem: String,
+        resizeColumn: String,
         resizePane: String,
+        selectAll: String,
+        selectRow: String,
         sortedAscending: String,
         sortedDescending: String,
         start: String,
@@ -4081,10 +4095,14 @@ public struct LabelPreset: Sendable, Equatable {
         self.back = back
         self.breadcrumb = breadcrumb
         self.browseFiles = browseFiles
+        self.cancel = cancel
         self.clear = clear
         self.close = close
         self.collapse = collapse
         self.colorArea = colorArea
+        self.confirm = confirm
+        self.copied = copied
+        self.copy = copy
         self.decrement = decrement
         self.dismiss = dismiss
         self.done = done
@@ -4104,7 +4122,10 @@ public struct LabelPreset: Sendable, Equatable {
         self.previousPage = previousPage
         self.previousSlide = previousSlide
         self.removeItem = removeItem
+        self.resizeColumn = resizeColumn
         self.resizePane = resizePane
+        self.selectAll = selectAll
+        self.selectRow = selectRow
         self.sortedAscending = sortedAscending
         self.sortedDescending = sortedDescending
         self.start = start
@@ -4145,10 +4166,14 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 back: "رجوع",
                 breadcrumb: "مسار التنقل",
                 browseFiles: "اختيار ملفات",
+                cancel: "إلغاء",
                 clear: "مسح",
                 close: "إغلاق",
                 collapse: "طي",
                 colorArea: "منطقة اللون",
+                confirm: "تأكيد",
+                copied: "تم النسخ",
+                copy: "نسخ",
                 decrement: "تقليل",
                 dismiss: "تجاهل",
                 done: "تم",
@@ -4168,7 +4193,10 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 previousPage: "الصفحة السابقة",
                 previousSlide: "الشريحة السابقة",
                 removeItem: "إزالة {name}",
+                resizeColumn: "تغيير عرض العمود",
                 resizePane: "تغيير حجم اللوحة",
+                selectAll: "تحديد الكل",
+                selectRow: "تحديد الصف",
                 sortedAscending: "مرتب تصاعدياً",
                 sortedDescending: "مرتب تنازلياً",
                 start: "البداية",
@@ -4179,10 +4207,14 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 back: "Zurück",
                 breadcrumb: "Brotkrümelnavigation",
                 browseFiles: "Dateien auswählen",
+                cancel: "Abbrechen",
                 clear: "Leeren",
                 close: "Schließen",
                 collapse: "Einklappen",
                 colorArea: "Farbbereich",
+                confirm: "Bestätigen",
+                copied: "Kopiert",
+                copy: "Kopieren",
                 decrement: "Verringern",
                 dismiss: "Verwerfen",
                 done: "Fertig",
@@ -4202,7 +4234,10 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 previousPage: "Vorherige Seite",
                 previousSlide: "Vorherige Folie",
                 removeItem: "{name} entfernen",
+                resizeColumn: "Spaltenbreite ändern",
                 resizePane: "Bereich skalieren",
+                selectAll: "Alle auswählen",
+                selectRow: "Zeile auswählen",
                 sortedAscending: "Aufsteigend sortiert",
                 sortedDescending: "Absteigend sortiert",
                 start: "Start",
@@ -4213,10 +4248,14 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 back: "Back",
                 breadcrumb: "Breadcrumb",
                 browseFiles: "Choose files",
+                cancel: "Cancel",
                 clear: "Clear",
                 close: "Close",
                 collapse: "Collapse",
                 colorArea: "Color area",
+                confirm: "Confirm",
+                copied: "Copied",
+                copy: "Copy",
                 decrement: "Decrease",
                 dismiss: "Dismiss",
                 done: "Done",
@@ -4236,7 +4275,10 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 previousPage: "Previous page",
                 previousSlide: "Previous slide",
                 removeItem: "Remove {name}",
+                resizeColumn: "Resize column",
                 resizePane: "Resize pane",
+                selectAll: "Select all",
+                selectRow: "Select row",
                 sortedAscending: "Sorted ascending",
                 sortedDescending: "Sorted descending",
                 start: "Start",
@@ -4247,10 +4289,14 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 back: "Atrás",
                 breadcrumb: "Ruta de navegación",
                 browseFiles: "Elegir archivos",
+                cancel: "Cancelar",
                 clear: "Borrar",
                 close: "Cerrar",
                 collapse: "Contraer",
                 colorArea: "Área de color",
+                confirm: "Confirmar",
+                copied: "Copiado",
+                copy: "Copiar",
                 decrement: "Disminuir",
                 dismiss: "Descartar",
                 done: "Listo",
@@ -4270,7 +4316,10 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 previousPage: "Página anterior",
                 previousSlide: "Diapositiva anterior",
                 removeItem: "Quitar {name}",
+                resizeColumn: "Cambiar tamaño de columna",
                 resizePane: "Redimensionar panel",
+                selectAll: "Seleccionar todo",
+                selectRow: "Seleccionar fila",
                 sortedAscending: "Orden ascendente",
                 sortedDescending: "Orden descendente",
                 start: "Inicio",
@@ -4281,10 +4330,14 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 back: "Retour",
                 breadcrumb: "Fil d'Ariane",
                 browseFiles: "Choisir des fichiers",
+                cancel: "Annuler",
                 clear: "Effacer",
                 close: "Fermer",
                 collapse: "Réduire",
                 colorArea: "Zone de couleur",
+                confirm: "Confirmer",
+                copied: "Copié",
+                copy: "Copier",
                 decrement: "Diminuer",
                 dismiss: "Ignorer",
                 done: "Terminé",
@@ -4304,7 +4357,10 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 previousPage: "Page précédente",
                 previousSlide: "Diapositive précédente",
                 removeItem: "Retirer {name}",
+                resizeColumn: "Redimensionner la colonne",
                 resizePane: "Redimensionner le panneau",
+                selectAll: "Tout sélectionner",
+                selectRow: "Sélectionner la ligne",
                 sortedAscending: "Tri croissant",
                 sortedDescending: "Tri décroissant",
                 start: "Début",
@@ -4315,10 +4371,14 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 back: "戻る",
                 breadcrumb: "パンくずリスト",
                 browseFiles: "ファイルを選択",
+                cancel: "キャンセル",
                 clear: "クリア",
                 close: "閉じる",
                 collapse: "折りたたむ",
                 colorArea: "カラー領域",
+                confirm: "確認",
+                copied: "コピーしました",
+                copy: "コピー",
                 decrement: "減らす",
                 dismiss: "閉じる",
                 done: "完了",
@@ -4338,7 +4398,10 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 previousPage: "前のページ",
                 previousSlide: "前のスライド",
                 removeItem: "{name}を削除",
+                resizeColumn: "列幅を変更",
                 resizePane: "ペインのサイズを変更",
+                selectAll: "すべて選択",
+                selectRow: "行を選択",
                 sortedAscending: "昇順で並べ替え済み",
                 sortedDescending: "降順で並べ替え済み",
                 start: "開始",
@@ -4349,10 +4412,14 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 back: "뒤로",
                 breadcrumb: "이동 경로",
                 browseFiles: "파일 선택",
+                cancel: "취소",
                 clear: "지우기",
                 close: "닫기",
                 collapse: "접기",
                 colorArea: "색상 영역",
+                confirm: "확인",
+                copied: "복사됨",
+                copy: "복사",
                 decrement: "감소",
                 dismiss: "닫기",
                 done: "완료",
@@ -4372,7 +4439,10 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 previousPage: "이전 페이지",
                 previousSlide: "이전 슬라이드",
                 removeItem: "{name} 제거",
+                resizeColumn: "열 너비 조절",
                 resizePane: "패널 크기 조절",
+                selectAll: "모두 선택",
+                selectRow: "행 선택",
                 sortedAscending: "오름차순 정렬됨",
                 sortedDescending: "내림차순 정렬됨",
                 start: "시작",
@@ -4383,10 +4453,14 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 back: "返回",
                 breadcrumb: "面包屑导航",
                 browseFiles: "选择文件",
+                cancel: "取消",
                 clear: "清除",
                 close: "关闭",
                 collapse: "折叠",
                 colorArea: "颜色区域",
+                confirm: "确认",
+                copied: "已复制",
+                copy: "复制",
                 decrement: "减少",
                 dismiss: "关闭",
                 done: "完成",
@@ -4406,7 +4480,10 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 previousPage: "上一页",
                 previousSlide: "上一张幻灯片",
                 removeItem: "移除 {name}",
+                resizeColumn: "调整列宽",
                 resizePane: "调整面板大小",
+                selectAll: "全选",
+                selectRow: "选择行",
                 sortedAscending: "已升序排列",
                 sortedDescending: "已降序排列",
                 start: "开始",

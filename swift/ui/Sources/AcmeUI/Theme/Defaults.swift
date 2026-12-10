@@ -4,6 +4,40 @@
 
 import SwiftUI
 
+/// The defaults of an `AcmeAlertDialog`.
+public struct AlertDialogDefaults: Sendable, Equatable {
+    public var tone: AlertDialogTone?
+    public init(tone: AlertDialogTone? = nil) {
+        self.tone = tone
+    }
+}
+
+/// The defaults of an `AcmeCopyButton`.
+public struct CopyButtonDefaults: Sendable, Equatable {
+    public var variant: CopyButtonVariant?
+    public var size: CopyButtonSize?
+    public init(variant: CopyButtonVariant? = nil, size: CopyButtonSize? = nil) {
+        self.variant = variant
+        self.size = size
+    }
+}
+
+/// The defaults of an `AcmeDateTimePicker`.
+public struct DateTimePickerDefaults: Sendable, Equatable {
+    public var size: DateTimePickerSize?
+    public init(size: DateTimePickerSize? = nil) {
+        self.size = size
+    }
+}
+
+/// The defaults of an `AcmeTagInput`.
+public struct TagInputDefaults: Sendable, Equatable {
+    public var size: TagInputSize?
+    public init(size: TagInputSize? = nil) {
+        self.size = size
+    }
+}
+
 /// The defaults of an `AcmeAvatar`.
 public struct AvatarDefaults: Sendable, Equatable {
     public var size: AvatarSize?
@@ -401,6 +435,7 @@ public struct ToggleGroupDefaults: Sendable, Equatable {
 /// Any field left `nil` keeps the value of the enclosing `AcmeDefaults`, or the component's own default.
 public struct ComponentDefaults: Sendable, Equatable {
     // keep-sorted start
+    public var alertDialog: AlertDialogDefaults
     public var avatar: AvatarDefaults
     public var avatarStack: AvatarStackDefaults
     public var badge: BadgeDefaults
@@ -408,6 +443,8 @@ public struct ComponentDefaults: Sendable, Equatable {
     public var button: ButtonDefaults
     public var card: CardDefaults
     public var chip: ChipDefaults
+    public var copyButton: CopyButtonDefaults
+    public var dateTimePicker: DateTimePickerDefaults
     public var icon: IconDefaults
     public var iconButton: IconButtonDefaults
     public var mediaCard: MediaCardDefaults
@@ -416,6 +453,7 @@ public struct ComponentDefaults: Sendable, Equatable {
     public var skeleton: SkeletonDefaults
     public var spinner: SpinnerDefaults
     public var steps: StepsDefaults
+    public var tagInput: TagInputDefaults
     public var text: TextDefaults
     public var thumbnail: ThumbnailDefaults
     public var toggleGroup: ToggleGroupDefaults
@@ -423,6 +461,7 @@ public struct ComponentDefaults: Sendable, Equatable {
 
     public init(
         // keep-sorted start
+        alertDialog: AlertDialogDefaults = AlertDialogDefaults(),
         avatar: AvatarDefaults = AvatarDefaults(),
         avatarStack: AvatarStackDefaults = AvatarStackDefaults(),
         badge: BadgeDefaults = BadgeDefaults(),
@@ -430,6 +469,8 @@ public struct ComponentDefaults: Sendable, Equatable {
         button: ButtonDefaults = ButtonDefaults(),
         card: CardDefaults = CardDefaults(),
         chip: ChipDefaults = ChipDefaults(),
+        copyButton: CopyButtonDefaults = CopyButtonDefaults(),
+        dateTimePicker: DateTimePickerDefaults = DateTimePickerDefaults(),
         icon: IconDefaults = IconDefaults(),
         iconButton: IconButtonDefaults = IconButtonDefaults(),
         mediaCard: MediaCardDefaults = MediaCardDefaults(),
@@ -438,11 +479,13 @@ public struct ComponentDefaults: Sendable, Equatable {
         skeleton: SkeletonDefaults = SkeletonDefaults(),
         spinner: SpinnerDefaults = SpinnerDefaults(),
         steps: StepsDefaults = StepsDefaults(),
+        tagInput: TagInputDefaults = TagInputDefaults(),
         text: TextDefaults = TextDefaults(),
         thumbnail: ThumbnailDefaults = ThumbnailDefaults(),
         toggleGroup: ToggleGroupDefaults = ToggleGroupDefaults()
         // keep-sorted end
     ) {
+        self.alertDialog = alertDialog
         self.avatar = avatar
         self.avatarStack = avatarStack
         self.badge = badge
@@ -450,6 +493,8 @@ public struct ComponentDefaults: Sendable, Equatable {
         self.button = button
         self.card = card
         self.chip = chip
+        self.copyButton = copyButton
+        self.dateTimePicker = dateTimePicker
         self.icon = icon
         self.iconButton = iconButton
         self.mediaCard = mediaCard
@@ -458,6 +503,7 @@ public struct ComponentDefaults: Sendable, Equatable {
         self.skeleton = skeleton
         self.spinner = spinner
         self.steps = steps
+        self.tagInput = tagInput
         self.text = text
         self.thumbnail = thumbnail
         self.toggleGroup = toggleGroup
@@ -466,6 +512,7 @@ public struct ComponentDefaults: Sendable, Equatable {
     /// Returns these defaults with every non-nil option from `inner` overriding this one's.
     public func merging(_ inner: ComponentDefaults) -> ComponentDefaults {
         ComponentDefaults(
+            alertDialog: AlertDialogDefaults(tone: inner.alertDialog.tone ?? alertDialog.tone),
             avatar: AvatarDefaults(size: inner.avatar.size ?? avatar.size),
             avatarStack: AvatarStackDefaults(size: inner.avatarStack.size ?? avatarStack.size),
             badge: badge.merging(inner.badge),
@@ -473,6 +520,13 @@ public struct ComponentDefaults: Sendable, Equatable {
             button: button.merging(inner.button),
             card: card.merging(inner.card),
             chip: chip.merging(inner.chip),
+            copyButton: CopyButtonDefaults(
+                variant: inner.copyButton.variant ?? copyButton.variant,
+                size: inner.copyButton.size ?? copyButton.size
+            ),
+            dateTimePicker: DateTimePickerDefaults(
+                size: inner.dateTimePicker.size ?? dateTimePicker.size
+            ),
             icon: IconDefaults(size: inner.icon.size ?? icon.size),
             iconButton: iconButton.merging(inner.iconButton),
             mediaCard: MediaCardDefaults(layout: inner.mediaCard.layout ?? mediaCard.layout),
@@ -481,6 +535,7 @@ public struct ComponentDefaults: Sendable, Equatable {
             skeleton: SkeletonDefaults(shape: inner.skeleton.shape ?? skeleton.shape),
             spinner: SpinnerDefaults(size: inner.spinner.size ?? spinner.size),
             steps: StepsDefaults(layout: inner.steps.layout ?? steps.layout),
+            tagInput: TagInputDefaults(size: inner.tagInput.size ?? tagInput.size),
             text: text.merging(inner.text),
             thumbnail: ThumbnailDefaults(ratio: inner.thumbnail.ratio ?? thumbnail.ratio),
             toggleGroup: ToggleGroupDefaults(size: inner.toggleGroup.size ?? toggleGroup.size)

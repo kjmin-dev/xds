@@ -1,0 +1,118 @@
+/*
+ * TagInput: multi-chip tag entry field with optional suggestion list.
+ */
+@layer components {
+  .acme-tag-input {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-1);
+  }
+
+  .acme-tag-input__label {
+    color: var(--acme-color-field-label);
+    font-size: var(--acme-typography-label-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-label-line-height);
+  }
+
+  .acme-tag-input__box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--acme-space-1);
+    min-height: var(--acme-size-control-md);
+    padding: var(--acme-space-1) var(--acme-space-2);
+    border: var(--acme-border-width-thin) solid var(--acme-color-field-border);
+    border-radius: var(--acme-radius-md);
+    background-color: var(--acme-color-field-background);
+  }
+
+  .acme-tag-input[data-size="sm"] .acme-tag-input__box {
+    min-height: var(--acme-size-control-sm);
+  }
+
+  .acme-tag-input__box:focus-within {
+    border-color: var(--acme-color-field-border-focus);
+    box-shadow: 0 0 0 var(--acme-focus-width) var(--acme-color-border-focus);
+  }
+
+  .acme-tag-input[data-invalid="true"] .acme-tag-input__box {
+    border-color: var(--acme-color-field-border-error);
+  }
+
+  .acme-tag-input[data-disabled="true"] .acme-tag-input__box {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .acme-tag-input__tags {
+    display: contents;
+  }
+
+  .acme-tag-input__input {
+    flex: 1;
+    min-width: 6rem;
+    border: none;
+    background: transparent;
+    color: var(--acme-color-field-text);
+    font-size: var(--acme-typography-body-size);
+    line-height: var(--acme-typography-body-line-height);
+    outline: none;
+  }
+
+  .acme-tag-input__input::placeholder {
+    color: var(--acme-color-field-placeholder);
+  }
+
+  .acme-tag-input__suggestions {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--acme-space-1);
+    border: var(--acme-border-width-thin) solid var(--acme-color-menu-border);
+    border-radius: var(--acme-radius-md);
+    background-color: var(--acme-color-menu-background);
+    box-shadow: var(--acme-shadow-overlay);
+    max-height: 12rem;
+    overflow-y: auto;
+  }
+
+  .acme-tag-input__suggestion {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    padding: var(--acme-space-1) var(--acme-space-2);
+    border: none;
+    border-radius: var(--acme-radius-sm);
+    background: transparent;
+    color: var(--acme-color-menu-text);
+    font-size: var(--acme-typography-body-size);
+    text-align: start;
+    cursor: pointer;
+  }
+
+  @media (hover: hover) {
+    .acme-tag-input__suggestion:hover {
+      background-color: var(--acme-color-menu-item-hover);
+    }
+  }
+
+  .acme-tag-input__suggestion[data-active="true"] {
+    background-color: var(--acme-color-menu-item-hover);
+  }
+
+  .acme-tag-input__description {
+    margin: 0;
+    color: var(--acme-color-field-description);
+    font-size: var(--acme-typography-detail-size);
+    line-height: var(--acme-typography-detail-line-height);
+  }
+
+  .acme-tag-input__error {
+    margin: 0;
+    color: var(--acme-color-field-error);
+    font-size: var(--acme-typography-detail-size);
+    line-height: var(--acme-typography-detail-line-height);
+  }
+}

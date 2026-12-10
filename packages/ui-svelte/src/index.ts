@@ -9,6 +9,11 @@
 
 // keep-sorted start block=yes by_regex=['from "([^"]+)"']
 export { default as Accordion, type AccordionItem, type AccordionProps } from "./Accordion.svelte";
+export {
+  default as AlertDialog,
+  type AlertDialogProps,
+  type AlertDialogTone,
+} from "./AlertDialog.svelte";
 export { default as Avatar, type AvatarProps, type AvatarSize } from "./Avatar.svelte";
 export { default as AvatarStack, type AvatarStackProps } from "./AvatarStack.svelte";
 export {
@@ -97,8 +102,21 @@ export {
   isCustomChipVariant,
 } from "./Chip.svelte";
 export { default as ChipBar, type ChipBarProps } from "./ChipBar.svelte";
+export { default as CodeBlock, type CodeBlockProps } from "./CodeBlock.svelte";
+export { default as Collapsible, type CollapsibleProps } from "./Collapsible.svelte";
 export { default as ColorPicker, type ColorPickerProps } from "./ColorPicker.svelte";
 export { default as Combobox, type ComboboxProps } from "./Combobox.svelte";
+export {
+  default as CommandPalette,
+  type CommandPaletteItem,
+  type CommandPaletteProps,
+} from "./CommandPalette.svelte";
+export {
+  default as CopyButton,
+  type CopyButtonProps,
+  type CopyButtonSize,
+  type CopyButtonVariant,
+} from "./CopyButton.svelte";
 export { default as CountBadge, type CountBadgeProps } from "./CountBadge.svelte";
 export { default as DatePicker, type DatePickerProps, type IsoDate } from "./DatePicker.svelte";
 export {
@@ -106,12 +124,19 @@ export {
   default as DateRangePicker,
   type DateRangePickerProps,
 } from "./DateRangePicker.svelte";
+export {
+  default as DateTimePicker,
+  type DateTimePickerProps,
+  type DateTimePickerSize,
+} from "./DateTimePicker.svelte";
 export { type ComponentDefaults, default as Defaults, type DefaultsProps } from "./Defaults.svelte";
 export { default as Dialog, type DialogProps } from "./Dialog.svelte";
 export { default as Divider, type DividerProps } from "./Divider.svelte";
 export { default as Drawer, type DrawerProps } from "./Drawer.svelte";
 export { default as EmptyState, type EmptyStateProps } from "./EmptyState.svelte";
+export { default as Fieldset, type FieldsetProps } from "./Fieldset.svelte";
 export { default as FileUpload, type FileUploadProps, type UploadFile } from "./FileUpload.svelte";
+export { default as FormField, type FormFieldProps } from "./FormField.svelte";
 export { default as HoverCard, type HoverCardProps } from "./HoverCard.svelte";
 export { default as Icon, type IconProps } from "./Icon.svelte";
 export { default as IconButton, type IconButtonProps } from "./IconButton.svelte";
@@ -170,6 +195,7 @@ export {
   type TableSort,
 } from "./Table.svelte";
 export { default as Tabs, type TabsProps } from "./Tabs.svelte";
+export { default as TagInput, type TagInputProps, type TagInputSize } from "./TagInput.svelte";
 export {
   type CustomTextVariant,
   default as Text,

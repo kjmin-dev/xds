@@ -18,6 +18,7 @@ import {
   scrollToHash,
 } from "./page.ts";
 import { accordion } from "./sections/accordion.ts";
+import { alertDialog } from "./sections/alert-dialog.ts";
 // The design preview of every web app, at `/design`: every token group and every component in
 // every variant and state. The mobile app has the same screen at `/design`, and the desktop app
 // opens it with `acme --design`.
@@ -28,12 +29,19 @@ import { card } from "./sections/card.ts";
 import { carousel } from "./sections/carousel.ts";
 import { checkboxGroup } from "./sections/checkbox-group.ts";
 import { chips } from "./sections/chips.ts";
+import { codeBlock } from "./sections/code-block.ts";
+import { collapsible } from "./sections/collapsible.ts";
 import { colorPicker } from "./sections/color-picker.ts";
+import { commandPalette } from "./sections/command-palette.ts";
 import { controls } from "./sections/controls.ts";
+import { copyButton } from "./sections/copy-button.ts";
+import { dateTimePicker } from "./sections/date-time-picker.ts";
 import { dialog } from "./sections/dialog.ts";
 import { drawer } from "./sections/drawer.ts";
 import { emptyState } from "./sections/empty-state.ts";
+import { fieldset } from "./sections/fieldset.ts";
 import { fileUpload } from "./sections/file-upload.ts";
+import { formField } from "./sections/form-field.ts";
 import { hoverCard } from "./sections/hover-card.ts";
 import { kbd } from "./sections/kbd.ts";
 import { links } from "./sections/links.ts";
@@ -51,6 +59,7 @@ import { skeleton } from "./sections/skeleton.ts";
 import { splitter } from "./sections/splitter.ts";
 import { steps } from "./sections/steps.ts";
 import { tabs } from "./sections/tabs.ts";
+import { tagInput } from "./sections/tag-input.ts";
 import { textFields } from "./sections/text-fields.ts";
 import { toast } from "./sections/toast.ts";
 import { toggleGroup } from "./sections/toggle-group.ts";
@@ -104,6 +113,15 @@ const sections = [
   ["Kbd", kbd],
   ["Menu", menu],
   ["Dialog", dialog],
+  ["AlertDialog", alertDialog],
+  ["CommandPalette", commandPalette],
+  ["Collapsible", collapsible],
+  ["CopyButton", copyButton],
+  ["CodeBlock", codeBlock],
+  ["DateTimePicker", dateTimePicker],
+  ["FormField", formField],
+  ["Fieldset", fieldset],
+  ["TagInput", tagInput],
   ["Toast", toast],
   ["Skeleton", skeleton],
   ["Empty state", emptyState],
@@ -148,6 +166,7 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
   const state: DesignState = {
     // keep-sorted start block=yes
     agreed: true,
+    alertOpen: false,
     align: ["list"],
     archived: 0,
     asking: false,
@@ -182,6 +201,8 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     numberValue: 2,
     opened: "Nothing opened yet.",
     page: "overview",
+    paletteLast: "No command selected yet.",
+    paletteOpen: false,
     picked: true,
     pinCode: "",
     pinned: true,
@@ -197,13 +218,17 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     results: 4,
     revealed: false,
     saved: true,
+    scheduleAt: "2026-03-10T09:30",
     search: "",
     secret: "correct horse",
+    selectedTableRows: [],
     sharing: false,
     shirt: undefined,
     startDate: undefined,
     stay: { start: "2026-03-10", end: "2026-03-14" },
     submitted: "",
+    tablePage: 1,
+    tags: ["design-systems", "web"],
     theme: document.documentElement.dataset.theme,
     timeZone: undefined,
     toast: open === "toast",

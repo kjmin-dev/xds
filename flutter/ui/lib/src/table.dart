@@ -2,8 +2,10 @@ import 'dart:ui' show FontFeature, SemanticsRole;
 
 import 'package:flutter/widgets.dart' hide Icon, Table, TableRow;
 
+import 'choices.dart';
 import 'icon.dart';
 import 'labels.dart';
+import 'pagination.dart';
 import 'pressable.dart';
 import 'theme.dart';
 import 'tokens/tokens.g.dart';
@@ -102,6 +104,17 @@ class Table extends StatelessWidget {
     this.empty,
     this.ascendingLabel,
     this.descendingLabel,
+    this.stickyHeader = false,
+    this.stickyFirstColumn = false,
+    this.selectable = false,
+    this.selectedRows = const [],
+    this.selectAllLabel,
+    this.selectRowLabel,
+    this.onSelectedRowsChanged,
+    this.page,
+    this.pageSize,
+    this.totalRows,
+    this.onPageChanged,
   });
 
   /// Names the table for assistive technology.
@@ -127,11 +140,87 @@ class Table extends StatelessWidget {
   /// Said after the name of a column sorted descending: `sortedDescending` from [Labels].
   final String? descendingLabel;
 
+  /// Keeps column headers visible when scrolling vertically.
+  final bool stickyHeader;
+
+  /// Keeps the leading column visible when scrolling horizontally.
+  final bool stickyFirstColumn;
+
+  /// Enables row selection checkboxes.
+  final bool selectable;
+
+  /// IDs of the currently selected rows.
+  final List<String> selectedRows;
+
+  /// Accessible label for the header select-all checkbox.
+  final String? selectAllLabel;
+
+  /// Accessible label template for a row checkbox (`{row}`).
+  final String? selectRowLabel;
+
+  /// Called with the updated list of selected row IDs.
+  final ValueChanged<List<String>>? onSelectedRowsChanged;
+
+  /// Current 1-based page number when paginated.
+  final int? page;
+
+  /// Number of rows per page when paginated.
+  final int? pageSize;
+
+  /// Total row count across all pages (defaults to `rows.length`).
+  final int? totalRows;
+
+  /// Called when the user selects another page.
+  final ValueChanged<int>? onPageChanged;
+
   @override
   Widget build(BuildContext context) {
     final theme = AcmeTheme.of(context), c = theme.colors;
     final labels = Labels.of(context);
     final weights = columnWeights(columns, rows);
+    final selectedSet = selectedRows.toSet();
+    final total = totalRows ?? rows.length;
+    final pageCount = pageSize != null && pageSize! > 0
+        ? (total + pageSize! - 1) ~/ pageSize!
+        : 0;
+    final currentPage = page ?? 1;
+    final visibleRows =
+        pageSize != null && pageSize! > 0 && rows.length > pageSize!
+        ? rows.skip((currentPage - 1) * pageSize!).take(pageSize!).toList()
+        : rows;
+    final allSelected =
+        selectable &&
+        visibleRows.isNotEmpty &&
+        visibleRows.every((r) => selectedSet.contains(r.id));
+    final someSelected =
+        selectable &&
+        !allSelected &&
+        visibleRows.any((r) => selectedSet.contains(r.id));
+
+    void toggleAll(bool checked) {
+      if (onSelectedRowsChanged == null) return;
+      if (checked) {
+        final next = {...selectedSet, for (final r in visibleRows) r.id};
+        onSelectedRowsChanged!(next.toList());
+      } else {
+        final visibleIds = {for (final r in visibleRows) r.id};
+        onSelectedRowsChanged!(
+          selectedRows.where((id) => !visibleIds.contains(id)).toList(),
+        );
+      }
+    }
+
+    void toggleRow(String id, bool checked) {
+      if (onSelectedRowsChanged == null) return;
+      if (checked) {
+        if (!selectedSet.contains(id)) {
+          onSelectedRowsChanged!([...selectedRows, id]);
+        }
+      } else {
+        onSelectedRowsChanged!(selectedRows.where((r) => r != id).toList());
+      }
+    }
+
     final divider = BorderSide(
       color: c.tableBorder,
       width: theme.border.widthThin,
@@ -143,24 +232,29 @@ class Table extends StatelessWidget {
     TextStyle cellStyle(TextStyle style, bool end) => end
         ? style.copyWith(fontFeatures: const [FontFeature.tabularFigures()])
         : style;
-    Widget row(List<Widget> cells, {Color? color, bool divided = true}) =>
-        Semantics(
-          role: SemanticsRole.row,
-          container: true,
-          child: Container(
-            decoration: BoxDecoration(
-              color: color,
-              border: divided ? Border(top: divider) : null,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                for (final (index, cell) in cells.indexed)
-                  Expanded(flex: weights[index], child: cell),
-              ],
-            ),
-          ),
-        );
+    Widget row(
+      List<Widget> cells, {
+      Widget? leading,
+      Color? color,
+      bool divided = true,
+    }) => Semantics(
+      role: SemanticsRole.row,
+      container: true,
+      child: Container(
+        decoration: BoxDecoration(
+          color: color,
+          border: divided ? Border(top: divider) : null,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            ?leading,
+            for (final (index, cell) in cells.indexed)
+              Expanded(flex: weights[index], child: cell),
+          ],
+        ),
+      ),
+    );
     final headers = [
       for (final column in columns)
         _Header(
@@ -180,46 +274,54 @@ class Table extends StatelessWidget {
     ];
     // A card's corners: a table is a card of rows.
     final corner = BorderRadius.circular(theme.radius.lg);
-    return Semantics(
-      role: SemanticsRole.table,
-      container: true,
-      explicitChildNodes: true,
-      label: label,
-      child: Container(
-        decoration: BoxDecoration(
-          color: c.tableBackground,
-          border: Border.fromBorderSide(divider),
-          borderRadius: corner,
-        ),
-        child: ClipRRect(
-          borderRadius: corner,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              row(headers, color: c.tableHeaderBackground, divided: false),
-              if (rows.isEmpty && empty != null)
-                Semantics(
-                  role: SemanticsRole.row,
-                  container: true,
-                  child: Container(
-                    decoration: BoxDecoration(border: Border(top: divider)),
-                    padding: padding,
-                    child: Semantics(
-                      role: SemanticsRole.cell,
-                      child: Text(
-                        empty!,
-                        textAlign: TextAlign.center,
-                        style: theme.text(
-                          theme.typography.body,
-                          c.textSecondary,
-                        ),
+    final tableBox = Container(
+      decoration: BoxDecoration(
+        color: c.tableBackground,
+        border: Border.fromBorderSide(divider),
+        borderRadius: corner,
+      ),
+      child: ClipRRect(
+        borderRadius: corner,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            row(
+              headers,
+              leading: selectable
+                  ? Padding(
+                      padding: EdgeInsets.only(left: theme.space.s3),
+                      child: Checkbox(
+                        checked: allSelected,
+                        indeterminate: someSelected,
+                        accessibilityLabel: selectAllLabel ?? labels.selectAll,
+                        onChanged: toggleAll,
                       ),
+                    )
+                  : null,
+              color: c.tableHeaderBackground,
+              divided: false,
+            ),
+            if (visibleRows.isEmpty && empty != null)
+              Semantics(
+                role: SemanticsRole.row,
+                container: true,
+                child: Container(
+                  decoration: BoxDecoration(border: Border(top: divider)),
+                  padding: padding,
+                  child: Semantics(
+                    role: SemanticsRole.cell,
+                    child: Text(
+                      empty!,
+                      textAlign: TextAlign.center,
+                      style: theme.text(theme.typography.body, c.textSecondary),
                     ),
                   ),
-                )
-              else
-                for (final item in rows)
-                  row([
+                ),
+              )
+            else
+              for (final item in visibleRows)
+                row(
+                  [
                     for (final (index, column) in columns.indexed)
                       Semantics(
                         role: SemanticsRole.cell,
@@ -238,12 +340,50 @@ class Table extends StatelessWidget {
                           ),
                         ),
                       ),
-                  ]),
-            ],
-          ),
+                  ],
+                  leading: selectable
+                      ? Padding(
+                          padding: EdgeInsets.only(left: theme.space.s3),
+                          child: Checkbox(
+                            checked: selectedSet.contains(item.id),
+                            accessibilityLabel:
+                                (selectRowLabel ?? labels.selectRow).replaceAll(
+                                  '{row}',
+                                  item.id,
+                                ),
+                            onChanged: (checked) => toggleRow(item.id, checked),
+                          ),
+                        )
+                      : null,
+                ),
+          ],
         ),
       ),
     );
+    final semanticTable = Semantics(
+      role: SemanticsRole.table,
+      container: true,
+      explicitChildNodes: true,
+      label: label,
+      child: tableBox,
+    );
+    return pageCount > 1 && onPageChanged != null
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: theme.space.s3,
+            children: [
+              semanticTable,
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Pagination(
+                  count: pageCount,
+                  value: currentPage,
+                  onChanged: onPageChanged!,
+                ),
+              ),
+            ],
+          )
+        : semanticTable;
   }
 }
 

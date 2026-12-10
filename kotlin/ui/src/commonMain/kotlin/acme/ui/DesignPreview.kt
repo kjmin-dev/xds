@@ -158,6 +158,7 @@ fun DesignPreviewScreen(
                     "pin-input" to { PinInputSection() },
                     "file-upload" to { FileUploadSection() },
                     "steps" to { StepsSection() },
+                    "extended" to { ExtendedComponentsSection() },
                     "rating" to { RatingSection() },
                     "color-picker" to { ColorPickerSection() },
                     "carousel" to { CarouselSection() },

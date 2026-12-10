@@ -4,6 +4,7 @@
 
 // keep-sorted start block=yes by_regex=['from "([^"]+)"']
 export { Accordion, type AccordionItem, type AccordionProps } from "./Accordion.tsx";
+export { AlertDialog, type AlertDialogProps, type AlertDialogTone } from "./AlertDialog.tsx";
 export { Avatar, type AvatarSize } from "./Avatar.tsx";
 export { AvatarStack, type AvatarStackPerson, type AvatarStackProps } from "./AvatarStack.tsx";
 export {
@@ -78,19 +79,34 @@ export {
   isCustomChipVariant,
 } from "./Chip.tsx";
 export { ChipBar, type ChipBarProps } from "./ChipBar.tsx";
+export { CodeBlock, type CodeBlockProps } from "./CodeBlock.tsx";
+export { Collapsible, type CollapsibleProps } from "./Collapsible.tsx";
 export { ColorPicker, type ColorPickerProps } from "./ColorPicker.tsx";
 export { Combobox, type ComboboxProps } from "./Combobox.tsx";
+export {
+  CopyButton,
+  type CopyButtonProps,
+  type CopyButtonSize,
+  type CopyButtonVariant,
+} from "./CopyButton.tsx";
 export { CountBadge, type CountBadgeProps } from "./CountBadge.tsx";
 export { DatePicker, type DatePickerProps, type IsoDate } from "./DatePicker.tsx";
 export { type DateRange, DateRangePicker, type DateRangePickerProps } from "./DateRangePicker.tsx";
+export {
+  DateTimePicker,
+  type DateTimePickerProps,
+  type DateTimePickerSize,
+} from "./DateTimePicker.tsx";
 export { Dialog, type DialogProps } from "./Dialog.tsx";
 export { EmptyState, type EmptyStateProps } from "./EmptyState.tsx";
+export { Fieldset, type FieldsetProps } from "./Fieldset.tsx";
 export {
   FileUpload,
   type FileUploadProps,
   formatFileSize,
   type UploadFile,
 } from "./FileUpload.tsx";
+export { FormField, type FormFieldProps } from "./FormField.tsx";
 export type { Surface } from "./Glass";
 export { Icon, type IconGlyph, type IconName, type IconProps, type IconSize } from "./Icon.tsx";
 export { IconButton, type IconButtonProps } from "./IconButton.tsx";
@@ -130,6 +146,7 @@ export {
   type TableSort,
 } from "./Table.tsx";
 export { Tabs, type TabsItem, type TabsProps } from "./Tabs.tsx";
+export { TagInput, type TagInputProps, type TagInputSize } from "./TagInput.tsx";
 export {
   type CustomTextVariant,
   defineTextVariant,

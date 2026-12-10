@@ -63,6 +63,20 @@ const previewSections = <(String, String, List<String>)>[
   ('skeleton', 'Skeleton', ['Skeleton']),
   ('empty', 'Empty state', ['EmptyState']),
   ('accordion', 'Accordion', ['Accordion']),
+  (
+    'extended',
+    'Extended Components',
+    [
+      'AlertDialog',
+      'Collapsible',
+      'CopyButton',
+      'CodeBlock',
+      'DateTimePicker',
+      'FormField',
+      'Fieldset',
+      'TagInput',
+    ],
+  ),
   ('glass', 'Glass', []),
 ];
 

@@ -13,7 +13,7 @@ test("design/locales.json matches design/components.json and validates cleanly",
   );
   assert.equal(catalog.entries.find((entry) => entry.tag === "ar")?.direction, "rtl");
   assert.equal(catalog.entries.find((entry) => entry.tag === "ko")?.direction, "ltr");
-  assert.equal(catalog.keys.length, 31);
+  assert.equal(catalog.keys.length, 38);
 });
 
 test("validateLocales rejects missing placeholders or mismatched English defaults", () => {

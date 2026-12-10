@@ -1,10 +1,13 @@
 import { describeAccessibility } from "./behavior/accessibility.ts";
 import { describeAccordion } from "./behavior/accordion.ts";
+import { describeAlertDialog } from "./behavior/alert-dialog.ts";
 import { describeBreadcrumb } from "./behavior/breadcrumb.ts";
 import { describeCarousel } from "./behavior/carousel.ts";
 import { describeCheckboxGroup } from "./behavior/checkbox-group.ts";
+import { describeCollapsible } from "./behavior/collapsible.ts";
 import { describeColorPicker } from "./behavior/color-picker.ts";
 import { describeCombobox } from "./behavior/combobox.ts";
+import { describeCommandPalette } from "./behavior/command-palette.ts";
 // How the interactive components behave, checked the way a person meets them: through roles,
 // accessible names, ARIA state, the keyboard and the pointer. Nothing here knows which
 // framework drew the component, so every web component library runs the same checks: its
@@ -12,6 +15,7 @@ import { describeCombobox } from "./behavior/combobox.ts";
 // describeBehavior, imported from @acme/ui-core/test/behavior. The checks of each component are
 // a file of behavior/, and what the checks of more than one use is behavior/helpers.ts.
 import { describeControlledValues } from "./behavior/controlled-values.ts";
+import { describeCopyButton } from "./behavior/copy-button.ts";
 import { describeCustomVariants } from "./behavior/custom-variants.ts";
 import { describeDatePicker } from "./behavior/date-picker.ts";
 import { describeDateRangePicker } from "./behavior/date-range-picker.ts";
@@ -39,6 +43,7 @@ import { describeSteps } from "./behavior/steps.ts";
 import { describeSwitchAndCheckbox } from "./behavior/switch-and-checkbox.ts";
 import { describeTable } from "./behavior/table.ts";
 import { describeTabs } from "./behavior/tabs.ts";
+import { describeTagInput } from "./behavior/tag-input.ts";
 import { describeTimePicker } from "./behavior/time-picker.ts";
 import { describeToastQueue } from "./behavior/toast-queue.ts";
 import { describeToast } from "./behavior/toast.ts";
@@ -61,12 +66,16 @@ export function describeBehavior(mount: Mount) {
   // keep-sorted start
   describeAccessibility(mount);
   describeAccordion(mount);
+  describeAlertDialog(mount);
   describeBreadcrumb(mount);
   describeCarousel(mount);
   describeCheckboxGroup(mount);
+  describeCollapsible(mount);
   describeColorPicker(mount);
   describeCombobox(mount);
+  describeCommandPalette(mount);
   describeControlledValues(mount);
+  describeCopyButton(mount);
   describeCustomVariants(mount);
   describeDatePicker(mount);
   describeDateRangePicker(mount);
@@ -94,6 +103,7 @@ export function describeBehavior(mount: Mount) {
   describeSwitchAndCheckbox(mount);
   describeTable(mount);
   describeTabs(mount);
+  describeTagInput(mount);
   describeTimePicker(mount);
   describeToast(mount);
   describeToastQueue(mount);

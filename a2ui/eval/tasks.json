@@ -1,0 +1,273 @@
+{
+  "$description": "What an agent is asked to draw, to measure a catalog by. Each `request` is what a person would ask for, and `expect` is what any good answer has, whichever components it picks among those that fit: every one of `uses`, one of each group of `anyOf`, none of `forbid`, and at least `actions` different actions. `reference` names the recorded case (a2ui/cases) that draws such a surface: the oracle run scores it in the model's place, and it is kept out of that task's own examples. The last three have none: they ask for restraint, which requests that each name something to draw cannot. a2ui/eval/run.ts says how a run is scored.",
+  "tasks": [
+    {
+      "id": "accent",
+      "tags": ["input"],
+      "request": "Let the person pick an accent color for their report from a handful of swatches.",
+      "reference": "accent",
+      "expect": {
+        "uses": ["ColorPicker"]
+      }
+    },
+    {
+      "id": "notice-and-name",
+      "tags": ["form"],
+      "request": "Inside a card, tell the person their trial ends in three days, and let them enter the name for their workspace and save it.",
+      "reference": "basic",
+      "expect": {
+        "uses": ["TextField", "Button"],
+        "anyOf": [["Banner", "Text"]],
+        "actions": 1
+      }
+    },
+    {
+      "id": "booking",
+      "tags": ["form"],
+      "request": "A hotel booking form: the guest's name, which is required; the room, one of single, double or suite; the number of guests, from 1 to 4; whether they want breakfast; and a button that books. The button is disabled as long as the name is missing, and the booking reaches you with every value.",
+      "reference": "booking",
+      "expect": {
+        "uses": ["TextField", "Button"],
+        "anyOf": [
+          ["RadioGroup", "SegmentedControl", "Select"],
+          ["Checkbox", "Switch"]
+        ],
+        "actions": 1
+      }
+    },
+    {
+      "id": "confirm-delete",
+      "tags": ["overlay"],
+      "request": "Ask the person to confirm deleting 3 files, in a dialog that is open from the start, with an option to keep copies on this device. You need to hear when they close it.",
+      "reference": "confirm",
+      "expect": {
+        "anyOf": [["Dialog", "AlertDialog"]],
+        "actions": 1
+      }
+    },
+    {
+      "id": "trip",
+      "tags": ["form"],
+      "request": "Plan a trip: the day of arrival, the nights of the stay as a range of days, a check-in time, and the city, Lisbon or Porto. A button sends it all to you.",
+      "reference": "dates",
+      "expect": {
+        "uses": ["Button"],
+        "anyOf": [
+          ["DatePicker", "DateTimePicker"],
+          ["DateRangePicker"],
+          ["TimePicker", "DateTimePicker"],
+          ["Select", "Combobox", "RadioGroup", "SegmentedControl"]
+        ],
+        "actions": 1
+      }
+    },
+    {
+      "id": "destination",
+      "tags": ["form"],
+      "request": "Let the person choose a destination among about ten cities by typing part of its name, then confirm it with a button.",
+      "reference": "destination",
+      "expect": {
+        "uses": ["Combobox", "Button"],
+        "actions": 1
+      }
+    },
+    {
+      "id": "project-panel",
+      "tags": ["overlay", "pointer"],
+      "request": "Show the details of a project in a panel at the side of the screen, which the person can close. Tell me when it closes. The app is on a desktop.",
+      "reference": "drawer",
+      "expect": {
+        "uses": ["Drawer"],
+        "actions": 1
+      }
+    },
+    {
+      "id": "api-key",
+      "tags": ["display"],
+      "request": "Show a new API key in a block the person can copy from, with a line saying it is shown only once, and let them tag the key with labels of their own.",
+      "reference": "extended-components",
+      "expect": {
+        "uses": ["TagInput"],
+        "anyOf": [["CodeBlock", "CopyButton"]]
+      }
+    },
+    {
+      "id": "library",
+      "tags": ["data"],
+      "request": "Show the person's library: a heading, the book they are reading now with its cover, and then a row for each of their other books. The other books are a list in the data model, and a press on a row tells you which book it is.",
+      "reference": "library",
+      "expect": {
+        "uses": ["ListRow"],
+        "anyOf": [["MediaCard", "Card", "Thumbnail"]],
+        "actions": 1
+      }
+    },
+    {
+      "id": "links",
+      "tags": ["display"],
+      "request": "Offer three links: the terms, which you will show yourself when it is pressed; the public help site at https://example.com/help, in a new tab; and a status page that is not available yet.",
+      "reference": "links",
+      "expect": {
+        "uses": ["Link"],
+        "actions": 1
+      }
+    },
+    {
+      "id": "order-status",
+      "tags": ["display"],
+      "request": "Show the status of order 1042: that it is on its way, how far along the delivery is, the courier with their picture, and a notice that it is running late with a way to contact support.",
+      "reference": "order",
+      "expect": {
+        "uses": ["Banner"],
+        "anyOf": [
+          ["ProgressBar", "ProgressRing", "Steps"],
+          ["Avatar", "AvatarStack"]
+        ],
+        "actions": 1
+      }
+    },
+    {
+      "id": "orders-table",
+      "tags": ["data"],
+      "request": "Show the orders as a table of number, customer and total. You will replace the rows later without sending the table again. The person can sort by number or by total and select orders, and you need to hear of both.",
+      "reference": "orders",
+      "expect": {
+        "uses": ["Table"],
+        "actions": 2
+      }
+    },
+    {
+      "id": "reminder-days",
+      "tags": ["form"],
+      "request": "Let the person choose which weekdays to be reminded on, any number of them, and send you their choice.",
+      "reference": "reminders",
+      "expect": {
+        "uses": ["Button"],
+        "anyOf": [["Select", "CheckboxGroup", "ToggleGroup", "ChipBar", "Combobox"]],
+        "actions": 1
+      }
+    },
+    {
+      "id": "result-pages",
+      "tags": ["data"],
+      "request": "The person is on page 2 of 12 of their search results. Give them a way to move between pages. You will send the results of the page they go to.",
+      "reference": "results",
+      "expect": {
+        "uses": ["Pagination"]
+      }
+    },
+    {
+      "id": "review",
+      "tags": ["input"],
+      "request": "Let the person rate a report out of five stars, and read its three sections one at a time.",
+      "reference": "reviews",
+      "expect": {
+        "uses": ["Rating"],
+        "anyOf": [["Carousel", "Tabs", "Pagination", "Steps", "Accordion"]]
+      }
+    },
+    {
+      "id": "upload",
+      "tags": ["display"],
+      "request": "Show that an upload is 60% done as a ring, with toggles for bold, italic and underline under it.",
+      "reference": "ring-and-toggles",
+      "expect": {
+        "uses": ["ProgressRing"],
+        "anyOf": [["ToggleGroup", "Button", "IconButton", "Chip"]]
+      }
+    },
+    {
+      "id": "settings",
+      "tags": ["form"],
+      "request": "A settings screen: the sections General and Privacy; a choice of density, comfortable or compact; a switch for notifications; topics to filter by; a few questions whose answers open; and a search box that sends you what was typed.",
+      "reference": "settings",
+      "expect": {
+        "uses": ["Switch", "SearchField"],
+        "anyOf": [
+          ["Tabs", "SegmentedControl"],
+          ["Accordion", "Collapsible"],
+          ["Chip", "ChipBar", "CheckboxGroup", "ToggleGroup"]
+        ],
+        "actions": 1
+      }
+    },
+    {
+      "id": "share",
+      "tags": ["overlay"],
+      "request": "A Share button that opens a small panel beside it, saying who can see the document.",
+      "reference": "share",
+      "expect": {
+        "uses": ["Button"],
+        "anyOf": [["Popover", "HoverCard"]]
+      }
+    },
+    {
+      "id": "standings",
+      "tags": ["data"],
+      "request": "Show the standings of three teams with their points, from the most points to the fewest, and a second table of fixtures, which has no matches yet.",
+      "reference": "standings",
+      "expect": {
+        "uses": ["Table"]
+      }
+    },
+    {
+      "id": "checkout-details",
+      "tags": ["form"],
+      "request": "Checkout details: which of email, SMS and push to be notified on, any of them; a quantity; a four-digit code; and where the person is among cart, delivery and payment.",
+      "reference": "structured-inputs",
+      "expect": {
+        "anyOf": [
+          ["CheckboxGroup", "ToggleGroup", "ChipBar"],
+          ["NumberField", "Slider"],
+          ["PinInput"],
+          ["Steps", "Tabs", "SegmentedControl"]
+        ]
+      }
+    },
+    {
+      "id": "toolbar",
+      "tags": ["overlay", "pointer"],
+      "request": "A toolbar for a desktop app: an inbox button that shows 3 unread; a toggle that pins the view; and a More button that opens a menu of Rename, Duplicate and, apart from those, Delete. The inbox button has a tooltip with its keyboard shortcut.",
+      "reference": "toolbar",
+      "expect": {
+        "uses": ["Menu", "Tooltip"],
+        "anyOf": [
+          ["CountBadge", "Badge"],
+          ["IconButton", "Button"]
+        ],
+        "actions": 1
+      }
+    },
+    {
+      "id": "pull-request",
+      "tags": ["restraint"],
+      "request": "A card for a pull request with three things to do: merge it, close it, or view its changes. Merging is what most people come for.",
+      "expect": {
+        "uses": ["Card", "Button"],
+        "actions": 3
+      }
+    },
+    {
+      "id": "export-done",
+      "tags": ["restraint"],
+      "request": "Tell the person their export finished and where to find it: a heading and two short paragraphs. There is nothing for them to do.",
+      "expect": {
+        "uses": ["Text"],
+        "forbid": ["Dialog", "AlertDialog", "Drawer", "Popover", "BottomSheet", "Button"]
+      }
+    },
+    {
+      "id": "no-saved-searches",
+      "tags": ["restraint"],
+      "request": "The person has no saved searches yet. Say so, and offer to create the first one.",
+      "expect": {
+        "anyOf": [
+          ["EmptyState", "Text"],
+          ["Button", "Link"]
+        ],
+        "forbid": ["Table", "Dialog", "AlertDialog"],
+        "actions": 1
+      }
+    }
+  ]
+}

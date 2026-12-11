@@ -2,6 +2,7 @@
 //! stacks, a name and a color theme, and get a repository that holds only those.
 
 mod a2ui;
+mod a2ui_validate;
 mod check_theme;
 mod commands;
 mod eject;

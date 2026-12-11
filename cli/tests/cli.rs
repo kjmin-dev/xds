@@ -643,7 +643,9 @@ fn mcp_serves_the_tools_over_stdio() {
         names,
         [
             "a2ui_catalog",
+            "a2ui_examples",
             "a2ui_mcp_app",
+            "a2ui_validate",
             "add",
             "check_theme",
             "check_variants",
@@ -723,6 +725,38 @@ fn mcp_serves_the_tools_over_stdio() {
         "https://xds.studiocyf.app/a2ui/v1/pointer.json"
     );
     assert!(catalog["components"]["Tooltip"].is_object());
+
+    // An agent that writes A2UI messages asks whether they hold, and reads what to change.
+    send(call(
+        41,
+        "a2ui_validate",
+        serde_json::json!({ "messages": [
+            { "version": "1.0", "createSurface": {
+                "surfaceId": "s", "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json" } },
+            { "version": "1.0", "updateComponents": { "surfaceId": "s", "components": [
+                { "id": "root", "component": "Button", "label": "Save", "tone": "loud" },
+            ] } },
+        ] }),
+    ));
+    let checked = result(&answer(41));
+    assert_eq!(checked["valid"], false, "{checked}");
+    assert_eq!(checked["findings"][0]["code"], "schema");
+    assert_eq!(
+        checked["findings"][0]["path"],
+        "/1/updateComponents/components/0"
+    );
+    send(call(
+        42,
+        "a2ui_examples",
+        serde_json::json!({ "name": "booking" }),
+    ));
+    let example = result(&answer(42));
+    send(call(
+        43,
+        "a2ui_validate",
+        serde_json::json!({ "messages": example[0]["messages"], "strict": true }),
+    ));
+    assert_eq!(result(&answer(43))["valid"], true);
 
     // A theme is checked, and written for a client only when the tool is told to write it.
     let theme = temp.path().join("brand.json");

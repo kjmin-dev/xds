@@ -313,7 +313,8 @@
           "dataModel": {
             "dialog": {
               "open": true
-            }
+            },
+            "keepCopies": false
           }
         }
       },
@@ -347,7 +348,9 @@
               "id": "keep_copies",
               "component": "Checkbox",
               "label": "Keep copies on this device",
-              "checked": false
+              "checked": {
+                "@path": "/keepCopies"
+              }
             },
             {
               "id": "cancel",

@@ -287,7 +287,8 @@
             "description": "Sent when the user cancels the dialog."
           }
         },
-        "value": "open"
+        "value": "open",
+        "view": true
       }
     },
     {
@@ -871,7 +872,8 @@
             "required": true
           }
         },
-        "value": "open"
+        "value": "open",
+        "view": true
       }
     },
     {
@@ -1172,7 +1174,15 @@
           }
         },
         "value": "selected",
-        "checks": "disable"
+        "checks": "disable",
+        "rules": [
+          {
+            "once": {
+              "variant": "primary"
+            },
+            "message": "A view has one primary action. Make the others `secondary`, or `ghost` for those that stay out of the way."
+          }
+        ]
       }
     },
     {
@@ -3908,7 +3918,8 @@
             "description": "Sent when the dialog closes, after a bound `open` has become false."
           }
         },
-        "value": "open"
+        "value": "open",
+        "view": true
       }
     },
     {
@@ -4082,7 +4093,8 @@
             "type": "string"
           }
         },
-        "value": "open"
+        "value": "open",
+        "view": true
       }
     },
     {
@@ -4685,7 +4697,8 @@
             "type": "number"
           }
         },
-        "value": "open"
+        "value": "open",
+        "view": true
       },
       "differences": [
         {
@@ -5666,7 +5679,14 @@
               "end"
             ]
           }
-        }
+        },
+        "rules": [
+          {
+            "slot": "trigger",
+            "without": "onPress",
+            "message": "A press on a Menu's trigger opens the menu, so the trigger sends no action of its own: leave `onPress` out of it."
+          }
+        ]
       }
     },
     {
@@ -6475,7 +6495,8 @@
             "description": "Names the close button. \"Close\" unless given."
           }
         },
-        "value": "open"
+        "value": "open",
+        "view": true
       }
     },
     {
@@ -7433,7 +7454,15 @@
             "required": true
           }
         },
-        "value": "value"
+        "value": "value",
+        "rules": [
+          {
+            "count": "options",
+            "min": 2,
+            "max": 5,
+            "message": "A SegmentedControl shows two to five choices at once. For more, or for longer labels, use Tabs or a Select."
+          }
+        ]
       },
       "differences": [
         {
@@ -8460,7 +8489,10 @@
             "type": "string"
           }
         },
-        "value": "value"
+        "value": "value",
+        "shows": [
+          "value"
+        ]
       }
     },
     {
@@ -9062,6 +9094,11 @@
           }
         },
         "value": [
+          "sort",
+          "selectedRows",
+          "page"
+        ],
+        "shows": [
           "sort",
           "selectedRows",
           "page"

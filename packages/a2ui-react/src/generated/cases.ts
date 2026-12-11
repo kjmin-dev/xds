@@ -1213,7 +1213,8 @@ export const CASES: readonly Case[] = [
           "dataModel": {
             "dialog": {
               "open": true
-            }
+            },
+            "keepCopies": false
           }
         }
       },
@@ -1247,7 +1248,9 @@ export const CASES: readonly Case[] = [
               "id": "keep_copies",
               "component": "Checkbox",
               "label": "Keep copies on this device",
-              "checked": false
+              "checked": {
+                "@path": "/keepCopies"
+              }
             },
             {
               "id": "cancel",

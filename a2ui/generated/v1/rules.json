@@ -1,0 +1,150 @@
+{
+  "$description": "What `xds a2ui validate` checks beyond the catalogs' schemas, written by a2ui/catalog.ts from the `a2ui` entries of design/components.json. `bound`: the props a person changes, which a component can write only to a path, apart from those an agent may give only to show a state. `views`: the components that open a view of their own. `rules`: what a component's purpose asks, as a check.",
+  "bound": {
+    "Accordion": [
+      "expanded"
+    ],
+    "AlertDialog": [
+      "open"
+    ],
+    "BottomSheet": [
+      "open"
+    ],
+    "Button": [
+      "selected"
+    ],
+    "Carousel": [
+      "index"
+    ],
+    "Checkbox": [
+      "checked"
+    ],
+    "CheckboxGroup": [
+      "values"
+    ],
+    "Chip": [
+      "selected"
+    ],
+    "Collapsible": [
+      "open"
+    ],
+    "ColorPicker": [
+      "value"
+    ],
+    "Combobox": [
+      "value",
+      "values"
+    ],
+    "CommandPalette": [
+      "open"
+    ],
+    "DatePicker": [
+      "value"
+    ],
+    "DateRangePicker": [
+      "value"
+    ],
+    "DateTimePicker": [
+      "value"
+    ],
+    "Dialog": [
+      "open"
+    ],
+    "Drawer": [
+      "open"
+    ],
+    "HoverCard": [
+      "open"
+    ],
+    "IconButton": [
+      "selected"
+    ],
+    "NumberField": [
+      "value"
+    ],
+    "Pagination": [
+      "value"
+    ],
+    "PinInput": [
+      "value"
+    ],
+    "Popover": [
+      "open"
+    ],
+    "RadioGroup": [
+      "value"
+    ],
+    "Rating": [
+      "value"
+    ],
+    "SearchField": [
+      "value"
+    ],
+    "SegmentedControl": [
+      "value"
+    ],
+    "Select": [
+      "value",
+      "values"
+    ],
+    "Slider": [
+      "value",
+      "values"
+    ],
+    "Switch": [
+      "checked"
+    ],
+    "Tabs": [
+      "value"
+    ],
+    "TagInput": [
+      "values"
+    ],
+    "TextField": [
+      "value"
+    ],
+    "TimePicker": [
+      "value"
+    ],
+    "ToggleGroup": [
+      "values"
+    ],
+    "TreeView": [
+      "expanded",
+      "selected"
+    ]
+  },
+  "views": [
+    "AlertDialog",
+    "BottomSheet",
+    "Dialog",
+    "Drawer",
+    "HoverCard",
+    "Popover"
+  ],
+  "rules": {
+    "Button": [
+      {
+        "once": {
+          "variant": "primary"
+        },
+        "message": "A view has one primary action. Make the others `secondary`, or `ghost` for those that stay out of the way."
+      }
+    ],
+    "Menu": [
+      {
+        "slot": "trigger",
+        "without": "onPress",
+        "message": "A press on a Menu's trigger opens the menu, so the trigger sends no action of its own: leave `onPress` out of it."
+      }
+    ],
+    "SegmentedControl": [
+      {
+        "count": "options",
+        "min": 2,
+        "max": 5,
+        "message": "A SegmentedControl shows two to five choices at once. For more, or for longer labels, use Tabs or a Select."
+      }
+    ]
+  }
+}

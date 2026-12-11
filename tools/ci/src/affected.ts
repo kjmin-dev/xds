@@ -153,7 +153,9 @@ export const RULES: Record<string, Need[] | typeof ALL> = {
   "crates-io": ["js", "library-gpui"],
   "pub-dev": ["js", "library-flutter"],
   "swift-pm": ["js", "library-swift"],
-  a2ui: ["js", "a2ui-react", "docs"],
+  // The CLI compiles in the catalogs, the rules and the examples written here, and its tests
+  // hold `xds a2ui validate` to the recorded cases.
+  a2ui: ["js", "cli", "a2ui-react", "docs"],
   "packages/a2ui-react": ["js", "a2ui-react", "docs"],
   "apps/docs": ["js", "docs"],
   // Every project has it, but it is a page to read: only the documentation site is built from it.

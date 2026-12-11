@@ -12,7 +12,8 @@ use rmcp::{ServerHandler, ServiceExt as _, schemars, tool, tool_handler, tool_ro
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::a2ui::{self, CatalogArgs, McpAppArgs};
+use crate::a2ui::{self, CatalogArgs, ExamplesArgs, McpAppArgs};
+use crate::a2ui_validate;
 use crate::check_theme::{self, ExportArgs, Format};
 use crate::commands::{self, AddArgs, CreateArgs, RemoveArgs, ThemeArgs};
 use crate::eject;
@@ -234,6 +235,29 @@ struct A2uiCatalogRequest {
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct A2uiValidateRequest {
+    /// The A2UI messages an agent wrote: a list of them, or the text of one (a JSON list, or a
+    /// message a line).
+    messages: Value,
+    /// Catalog documents the surfaces may name beside the built-in ones: an extended or a
+    /// narrowed catalog, as `a2ui_catalog` returns it.
+    #[serde(default)]
+    catalogs: Vec<Value>,
+    /// Count a warning as a failure too.
+    #[serde(default)]
+    strict: bool,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct A2uiExamplesRequest {
+    /// One example, by its name. Omit to get every example.
+    name: Option<String>,
+    /// Keep the examples that draw at least one of these components.
+    #[serde(default)]
+    only: Vec<String>,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
 struct A2uiMcpAppRequest {
     /// `core` (default), `pointer` or `touch`.
     name: Option<String>,
@@ -439,6 +463,41 @@ impl Server {
                 variants: request.variants,
                 catalog_id: request.catalog_id,
                 project: request.project,
+            },
+            out(),
+        ))
+    }
+
+    #[tool(
+        description = "Check A2UI messages before an app draws them: each component against its \
+                       catalog, the surface's tree and function calls, and the design system's \
+                       rules. Returns the findings, each with a path into the messages and what \
+                       to write instead."
+    )]
+    fn a2ui_validate(
+        &self,
+        Parameters(request): Parameters<A2uiValidateRequest>,
+    ) -> CallToolResult {
+        reply(a2ui_validate::validate_value(
+            &request.messages,
+            &request.catalogs,
+            request.strict,
+        ))
+    }
+
+    #[tool(
+        description = "Example A2UI message streams that draw the xds catalogs, each one valid: \
+                       what to write an agent's own messages from. Pass `only` for the examples \
+                       of some components."
+    )]
+    fn a2ui_examples(
+        &self,
+        Parameters(request): Parameters<A2uiExamplesRequest>,
+    ) -> CallToolResult {
+        reply(a2ui::examples(
+            &ExamplesArgs {
+                name: request.name,
+                only: request.only,
             },
             out(),
         ))

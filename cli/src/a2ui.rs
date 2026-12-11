@@ -10,6 +10,7 @@ use std::path::PathBuf;
 
 use serde_json::{Map, Value, json};
 
+use crate::a2ui_validate::{self, ValidateArgs};
 use crate::error::{Context as _, Error, Result};
 use crate::output::Out;
 use crate::{say, variants};
@@ -20,11 +21,15 @@ pub(crate) const CORE_CATALOG: &str = include_str!("../../a2ui/generated/v1/cata
 /// The built-in pointer A2UI catalog document.
 pub(crate) const POINTER_CATALOG: &str = include_str!("../../a2ui/generated/v1/pointer.json");
 
+/// The streams an agent can write its own from: the recorded cases' messages, which the
+/// renderer's tests replay and `xds a2ui validate` passes (`a2ui/cases`).
+const EXAMPLES: &str = include_str!("../../a2ui/generated/v1/examples.json");
+
 const BUILT_IN_A2UI_PREFIX: &str = "https://xds.studiocyf.app/a2ui/";
 const MCP_APP_MIME: &str = "text/html;profile=mcp-app";
 
 /// Each catalog: its name on the command line, what it holds, and the document.
-const CATALOGS: [(&str, &str, &str); 3] = [
+pub(crate) const CATALOGS: [(&str, &str, &str); 3] = [
     ("core", "the components every client has", CORE_CATALOG),
     (
         "pointer",
@@ -44,6 +49,10 @@ pub enum Command {
     Catalog(CatalogArgs),
     /// Generate a self-contained MCP Apps host HTML template wired to `@xds/a2ui-react/mcp-app`
     McpApp(McpAppArgs),
+    /// Check the messages an agent wrote against the catalogs and the design system's rules
+    Validate(ValidateArgs),
+    /// List the example streams to write an agent's messages from. With --json, print them
+    Examples(ExamplesArgs),
 }
 
 #[derive(Debug, Default, clap::Args)]
@@ -63,6 +72,15 @@ pub struct CatalogArgs {
     /// The project to read tokens from when validating `--variants`
     #[arg(long, value_name = "DIR")]
     pub project: Option<PathBuf>,
+}
+
+#[derive(Debug, Default, clap::Args)]
+pub struct ExamplesArgs {
+    /// One example, by its name
+    pub name: Option<String>,
+    /// Keep the examples that draw at least one of these components (comma-separated or repeated)
+    #[arg(long, value_delimiter = ',', value_name = "COMPONENT")]
+    pub only: Vec<String>,
 }
 
 #[derive(Debug, Default, clap::Args)]
@@ -88,6 +106,8 @@ pub fn run(command: &Command, out: Out) -> Result<Value> {
     match command {
         Command::Catalog(args) => catalog(args, out),
         Command::McpApp(args) => mcp_app(args, out),
+        Command::Validate(args) => a2ui_validate::validate(args, out),
+        Command::Examples(args) => examples(args, out),
     }
 }
 
@@ -368,6 +388,98 @@ pub fn catalog(args: &CatalogArgs, out: Out) -> Result<Value> {
     Ok(document)
 }
 
+/// `xds a2ui examples`: the recorded streams, to put beside a catalog in an agent's prompt.
+pub fn examples(args: &ExamplesArgs, out: Out) -> Result<Value> {
+    let style = out.style;
+    let all: Vec<Value> = serde_json::from_str(EXAMPLES).context("the A2UI examples")?;
+    let names = |list: &[Value]| {
+        list.iter()
+            .filter_map(|example| example["name"].as_str())
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let wanted: Vec<String> = args
+        .only
+        .iter()
+        .map(|component| component.replace('-', "").to_lowercase())
+        .collect();
+    let draws = |example: &Value| {
+        wanted.is_empty()
+            || example["components"].as_array().is_some_and(|components| {
+                components
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .any(|component| wanted.contains(&component.to_lowercase()))
+            })
+    };
+    let kept: Vec<Value> = match &args.name {
+        Some(name) => {
+            let Some(example) = all.iter().find(|example| example["name"] == json!(name)) else {
+                return Err(Error::Message(format!(
+                    "There is no A2UI example \"{name}\". Examples: {}",
+                    names(&all)
+                )));
+            };
+            vec![example.clone()]
+        }
+        None => all
+            .iter()
+            .filter(|example| draws(example))
+            .cloned()
+            .collect(),
+    };
+    if kept.is_empty() {
+        return Err(Error::Message(format!(
+            "No A2UI example draws {}. Examples: {}",
+            args.only.join(", "),
+            names(&all)
+        )));
+    }
+    let width = kept
+        .iter()
+        .filter_map(|example| example["name"].as_str().map(str::len))
+        .max()
+        .unwrap_or(0);
+    for example in &kept {
+        say!(
+            out,
+            "{}  {}",
+            style.cyan(&format!(
+                "{:<width$}",
+                example["name"].as_str().unwrap_or_default()
+            )),
+            example["description"].as_str().unwrap_or_default()
+        );
+        let components: Vec<&str> = example["components"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .collect();
+        say!(
+            out,
+            "{}  {}",
+            " ".repeat(width),
+            style.dim(&components.join(", "))
+        );
+    }
+    say!(out);
+    say!(
+        out,
+        "{}",
+        style.dim(&format!(
+            "{} {}. `xds a2ui examples <name> --json` prints one's messages to give an agent.",
+            kept.len(),
+            if kept.len() == 1 {
+                "example"
+            } else {
+                "examples"
+            }
+        ))
+    );
+    Ok(Value::Array(kept))
+}
+
 fn escape_html(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -595,7 +707,7 @@ mod tests {
             narrowed
         };
         let cases = fixture["cases"].as_array().expect("cases");
-        assert!(!cases.is_empty());
+        assert_eq!(cases.len(), 3);
         for case in cases {
             assert_eq!(
                 narrow(&fixture["document"], &case["only"], &case["catalogId"]),
@@ -632,6 +744,63 @@ mod tests {
             .map(String::as_str)
             .collect();
         assert_eq!(definitions, ["anyComponent", "anyFunction"]);
+    }
+
+    #[test]
+    fn the_examples_are_the_recorded_streams_and_each_one_is_valid() {
+        let quiet = Out::new(Style::plain(), true);
+        let all = examples(&ExamplesArgs::default(), quiet).expect("the examples");
+        let all = all.as_array().expect("a list");
+        assert!(all.len() > 15, "{}", all.len());
+        for example in all {
+            let messages: Vec<Value> =
+                serde_json::from_value(example["messages"].clone()).expect("messages");
+            let report = a2ui_validate::check(&messages, &[]).expect("a report");
+            assert!(
+                report.findings.is_empty(),
+                "{}: {:#?}",
+                example["name"],
+                report.findings
+            );
+        }
+        // By name, and by what they draw, whatever case the component is asked for in.
+        let one = examples(
+            &ExamplesArgs {
+                name: Some("booking".to_owned()),
+                ..ExamplesArgs::default()
+            },
+            quiet,
+        )
+        .expect("an example");
+        assert_eq!(one[0]["name"], json!("booking"));
+        let tables = examples(
+            &ExamplesArgs {
+                only: vec!["table".to_owned()],
+                ..ExamplesArgs::default()
+            },
+            quiet,
+        )
+        .expect("the examples with a table");
+        let tables = tables.as_array().expect("a list");
+        assert!(!tables.is_empty() && tables.len() < all.len());
+        assert!(tables.iter().all(|example| {
+            example["components"]
+                .as_array()
+                .expect("components")
+                .contains(&json!("Table"))
+        }));
+        for refused in [
+            ExamplesArgs {
+                name: Some("nothing".to_owned()),
+                ..ExamplesArgs::default()
+            },
+            ExamplesArgs {
+                only: vec!["Hologram".to_owned()],
+                ..ExamplesArgs::default()
+            },
+        ] {
+            examples(&refused, quiet).unwrap_err();
+        }
     }
 
     #[test]

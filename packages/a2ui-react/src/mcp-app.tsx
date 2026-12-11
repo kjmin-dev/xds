@@ -150,6 +150,8 @@ class Session {
     );
     this.ready = this.bridge
       .request("ui/initialize", {
+        // The sources do not know the version they are published at, which the release sets:
+        // the app names the version of the protocol it was written to instead.
         appInfo: { name: "xds-a2ui", version: MCP_APPS_PROTOCOL_VERSION },
         appCapabilities: {},
         protocolVersion: MCP_APPS_PROTOCOL_VERSION,
@@ -303,7 +305,6 @@ export function XdsMcpApp({
     };
     // The host is greeted once for the app's time on the page: a new transport or a new way to
     // send actions is a new app, which its parent gives a new key.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- see above
   }, [processor, link]);
 
   // How much room the surfaces take, as it changes: a host that left the frame's height to the

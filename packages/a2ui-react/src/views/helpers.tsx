@@ -31,11 +31,6 @@ import type {
 
 export type BuildChild = (id: string, basePath?: string) => ReactNode;
 
-// A name of its own, so that each resolver below is a line the sorted list can keep in order.
-type ButtonVariantName =
-  | ResolvedProps["Button"]["variant"]
-  | ResolvedProps["IconButton"]["variant"];
-
 /**
  * What a name of an option that a project may add to resolves to: the name itself for one of the
  * contract's, which the component takes, and the project's descriptor for one of its own.
@@ -47,7 +42,7 @@ export type Resolvers = {
   // keep-sorted start
   badgeTone: (name: ResolvedProps["Badge"]["tone"]) => BadgeToneStyle | undefined;
   bannerTone: (name: ResolvedProps["Banner"]["tone"]) => BannerToneStyle | undefined;
-  buttonVariant: (name: ButtonVariantName) => ButtonVariantStyle | undefined;
+  buttonVariant: (name: ResolvedProps["Button"]["variant"]) => ButtonVariantStyle | undefined;
   cardVariant: (name: ResolvedProps["Card"]["variant"]) => CardVariantStyle | undefined;
   chipVariant: (name: ResolvedProps["Chip"]["variant"]) => ChipVariantStyle | undefined;
   textVariant: (name: ResolvedProps["Text"]["variant"]) => TextVariantStyle | undefined;

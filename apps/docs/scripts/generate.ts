@@ -550,6 +550,7 @@ const libraryLinks: [RegExp, string][] = [
   [/\]\(a2ui\.md(#[^)]+)?\)/g, `](${REPO}/docs/a2ui.md$1)`],
   [/\]\(cli\.md#xds-check-theme-file\)/g, "](/cli/commands/#xds-check-theme-file)"],
   [/\]\(cli\.md#xds-check-variants-file\)/g, "](/cli/commands/#xds-check-variants-file)"],
+  [/\]\(cli\.md#xds-a2ui-validate-file\)/g, "](/cli/commands/#xds-a2ui-validate-file)"],
   [/\]\(cli\.md#rehearsing-a-release\)/g, "](/cli/releasing/#rehearsing-a-release)"],
   [/\]\(cli\.md\)/g, "](/cli/commands/)"],
   [/\]\(design-system\.md#how-it-fits-together\)/g, "](/design-system/overview/)"],

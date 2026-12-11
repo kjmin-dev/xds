@@ -178,7 +178,7 @@ Import it after `@xds/react/styles.css`. An app that sets one of the `--a2ui-*` 
 
 ## The recorded cases
 
-`@xds/a2ui-react/preview` holds <!-- a2ui:case-count -->22<!-- /a2ui --> recorded cases. Each one is the messages an agent sends, what a person does, and what should follow: the actions the agent gets back, the values the data model holds, and what is on screen. Between them they draw every component of the web catalogs and every basic component xds draws. They are data, a file each in `a2ui/cases`, which names no framework: a client that gets the extension replays the same streams.
+`@xds/a2ui-react/preview` holds <!-- a2ui:case-count -->23<!-- /a2ui --> recorded cases. Each one is the messages an agent sends, what a person does, and what should follow: the actions the agent gets back, the values the data model holds, and what is on screen. Between them they draw every component of the web catalogs and every basic component xds draws. They are data, a file each in `a2ui/cases`, which names no framework: a client that gets the extension replays the same streams.
 
 <!-- a2ui:cases -->
 | Case | What it shows |
@@ -196,6 +196,7 @@ Import it after `@xds/react/styles.css`. An app that sets one of the `--a2ui-*` 
 | `library` | A section header, a media card, a thumbnail, and rows drawn from a list in the data model, each reading its own item and sending it with its action. |
 | `links` | A link that sends an action, an external one that opens its address in a new tab, and a disabled one. |
 | `order` | Text, a badge, a progress bar, a row with an avatar and a banner whose button and dismiss button send actions. |
+| `orders` | A table whose rows and a select whose options are lists in the data model, which the agent replaces without sending either again. A press on a sortable header and a selected row are written to the paths the agent bound, and reach it as actions. |
 | `reminders` | A select with `multiple`, its values bound: the person adds a day and takes one away with the list open, then sends the days with an action, which the agent reads in the options' order. |
 | `results` | A pagination bound to the data model: the steps and the pages write the page to show, which the agent reads to send the next results. |
 | `reviews` | A rating and a paged report bind their values to the surface data model. |

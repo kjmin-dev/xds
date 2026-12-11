@@ -92,6 +92,12 @@ type Prop = {
   item?: Record<string, Prop>;
   /** The props of an `object`. */
   props?: Record<string, Prop>;
+  /**
+   * A `list` or an `object` an agent may also give whole as a path in the data model, which an
+   * `updateDataModel` then replaces without the component being sent again, and which the
+   * component writes when the entry names it in `value`.
+   */
+  bind?: boolean;
 };
 
 export type Entry =
@@ -154,6 +160,13 @@ const BINDABLE = new Set<PropType>([
   "numberRange",
 ]);
 
+/** What a list read from the data model cannot hold: the data model has values, not components. */
+const NOT_DATA = new Set<PropType>(["child", "children", "action"]);
+
+/** Whether an agent may bind the prop to a path: a type A2UI binds, or one the entry says. */
+const bindable = (prop: Prop | undefined) =>
+  prop !== undefined && (BINDABLE.has(prop.type) || prop.bind === true);
+
 /** Option groups that hold names rather than values. */
 const NAME_GROUPS = new Set(["flags", "fields"]);
 
@@ -171,9 +184,16 @@ function checkProp(where: string, name: string, prop: Prop) {
     const props = prop.type === "list" ? prop.item : prop.props;
     if (!props || Object.keys(props).length === 0)
       throw new CatalogError(`${where}: ${name} has no ${prop.type === "list" ? "item" : "props"}`);
-    for (const [inner, innerProp] of Object.entries(props))
+    for (const [inner, innerProp] of Object.entries(props)) {
       checkProp(`${where}.${name}`, inner, innerProp);
+      if (prop.bind && NOT_DATA.has(innerProp.type))
+        throw new CatalogError(
+          `${where}: ${name} is bound to the data model, which cannot hold its ${inner}`,
+        );
+    }
   }
+  if (prop.bind !== undefined && (prop.bind !== true || !["list", "object"].includes(prop.type)))
+    throw new CatalogError(`${where}: only a list or an object is given "bind": true`);
 }
 
 /**
@@ -202,7 +222,7 @@ export function checkEntry(component: Component, entry: Entry) {
   }
   for (const value of boundOf(entry)) {
     const prop = entry.props[value];
-    if (!flags.includes(value) && (!prop || !BINDABLE.has(prop.type)))
+    if (!flags.includes(value) && !bindable(prop))
       throw new CatalogError(`${where}: value ${value} is not a flag or a prop A2UI binds`);
   }
   if (entry.checks === "error" && entry.props.error?.type !== "string")
@@ -283,15 +303,30 @@ function propSchema(prop: Prop, defs: Set<string>): Schema {
       defs.add("TreeNode");
       defs.add("IconName");
       return { type: "array", items: { $ref: "#/$defs/TreeNode" } };
-    case "list":
-      return {
-        type: "array",
-        ...(description ? { description } : {}),
-        items: objectSchema(prop.item ?? {}, defs),
-      };
-    case "object":
-      return { ...objectSchema(prop.props ?? {}, defs), ...(description ? { description } : {}) };
+    case "list": {
+      const items = objectSchema(prop.item ?? {}, defs);
+      return prop.bind
+        ? bound({ type: "array", items }, description)
+        : { type: "array", ...(description ? { description } : {}), items };
+    }
+    case "object": {
+      const schema = objectSchema(prop.props ?? {}, defs);
+      return prop.bind
+        ? bound(schema, description)
+        : { ...schema, ...(description ? { description } : {}) };
+    }
   }
+}
+
+/**
+ * A list or an object an agent may bind, with the path beside it: the renderer reads the whole
+ * value from the data model then, as it reads a string.
+ */
+function bound(schema: Schema, description: string | undefined): Schema {
+  return {
+    oneOf: [schema, { $ref: `${COMMON}DataBinding` }],
+    ...(description ? { description } : {}),
+  };
 }
 
 function objectSchema(props: Record<string, Prop>, defs: Set<string>): Schema {

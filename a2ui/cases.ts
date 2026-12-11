@@ -28,7 +28,7 @@ const KEYS: Record<string, boolean> = {
 };
 
 /** The keys of a step, one of which each step has. */
-const STEPS = ["click", "clickText", "fill", "press", "hover", "see"];
+const STEPS = ["click", "clickText", "check", "fill", "press", "hover", "see"];
 
 export type CaseFile = {
   name: string;

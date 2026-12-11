@@ -2420,6 +2420,257 @@ export const CASES: readonly Case[] = [
     ]
   },
   {
+    "name": "orders",
+    "title": "A table from the data model",
+    "description": "A table whose rows and a select whose options are lists in the data model, which the agent replaces without sending either again. A press on a sortable header and a selected row are written to the paths the agent bound, and reach it as actions.",
+    "messages": [
+      {
+        "version": "1.0",
+        "createSurface": {
+          "surfaceId": "orders",
+          "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+          "dataModel": {
+            "orders": [
+              {
+                "id": "1041",
+                "cells": [
+                  "1041",
+                  "Katherine Johnson",
+                  "$12.00"
+                ]
+              }
+            ],
+            "sort": {
+              "column": "order",
+              "direction": "ascending"
+            },
+            "selected": [],
+            "statuses": [
+              {
+                "value": "open",
+                "label": "Open"
+              }
+            ],
+            "status": "open"
+          }
+        }
+      },
+      {
+        "version": "1.0",
+        "updateComponents": {
+          "surfaceId": "orders",
+          "components": [
+            {
+              "id": "root",
+              "component": "Column",
+              "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+              "children": [
+                "status",
+                "table"
+              ]
+            },
+            {
+              "id": "status",
+              "component": "Select",
+              "label": "Status",
+              "options": {
+                "@path": "/statuses"
+              },
+              "value": {
+                "@path": "/status"
+              }
+            },
+            {
+              "id": "table",
+              "component": "Table",
+              "label": "Orders",
+              "columns": [
+                {
+                  "key": "order",
+                  "label": "Order",
+                  "sortable": true
+                },
+                {
+                  "key": "customer",
+                  "label": "Customer"
+                },
+                {
+                  "key": "total",
+                  "label": "Total",
+                  "align": "end",
+                  "sortable": true
+                }
+              ],
+              "rows": {
+                "@path": "/orders"
+              },
+              "sort": {
+                "@path": "/sort"
+              },
+              "onSortChange": {
+                "event": {
+                  "name": "sortOrders",
+                  "context": {
+                    "sort": {
+                      "@path": "/sort"
+                    }
+                  }
+                }
+              },
+              "selectable": true,
+              "selectedRows": {
+                "@path": "/selected"
+              },
+              "selectRowLabel": "Select order",
+              "selectAllLabel": "Select every order",
+              "onSelectedRowsChange": {
+                "event": {
+                  "name": "selectOrders",
+                  "context": {
+                    "orders": {
+                      "@path": "/selected"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "version": "1.0",
+        "updateDataModel": {
+          "surfaceId": "orders",
+          "path": "/orders",
+          "value": [
+            {
+              "id": "1042",
+              "cells": [
+                "1042",
+                "Ada Lovelace",
+                "$120.00"
+              ]
+            },
+            {
+              "id": "1043",
+              "cells": [
+                "1043",
+                "Grace Hopper",
+                "$84.50"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "version": "1.0",
+        "updateDataModel": {
+          "surfaceId": "orders",
+          "path": "/statuses",
+          "value": [
+            {
+              "value": "open",
+              "label": "Open"
+            },
+            {
+              "value": "shipped",
+              "label": "Shipped",
+              "description": "On its way"
+            }
+          ]
+        }
+      }
+    ],
+    "screen": [
+      {
+        "role": "table",
+        "name": "Orders"
+      },
+      {
+        "role": "cell",
+        "name": "Ada Lovelace"
+      },
+      {
+        "role": "cell",
+        "name": "Grace Hopper"
+      },
+      {
+        "role": "cell",
+        "name": "Katherine Johnson",
+        "absent": true
+      },
+      {
+        "role": "checkbox",
+        "name": "Select order 1042",
+        "checked": false
+      }
+    ],
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Total"
+        }
+      },
+      {
+        "check": {
+          "role": "checkbox",
+          "name": "Select order 1042"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Status",
+          "exact": false
+        }
+      },
+      {
+        "click": {
+          "role": "option",
+          "name": "Shipped",
+          "exact": false
+        }
+      }
+    ],
+    "after": [
+      {
+        "role": "checkbox",
+        "name": "Select order 1042",
+        "checked": true
+      }
+    ],
+    "actions": [
+      {
+        "name": "sortOrders",
+        "context": {
+          "sort": {
+            "column": "total",
+            "direction": "ascending"
+          }
+        }
+      },
+      {
+        "name": "selectOrders",
+        "context": {
+          "orders": [
+            "1042"
+          ]
+        }
+      }
+    ],
+    "data": {
+      "/sort": {
+        "column": "total",
+        "direction": "ascending"
+      },
+      "/selected": [
+        "1042"
+      ],
+      "/status": "shipped"
+    }
+  },
+  {
     "name": "reminders",
     "title": "A select of several",
     "description": "A select with `multiple`, its values bound: the person adds a day and takes one away with the list open, then sends the days with an action, which the agent reads in the options' order.",

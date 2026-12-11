@@ -1,12 +1,12 @@
 import { Combobox } from "@acme/ui";
-import { fieldError, type View } from "./helpers.tsx";
+import { fieldError, items, type View } from "./helpers.tsx";
 
 export const view: View<"Combobox"> = ({ props }) => (
   <Combobox
     label={props.label ?? ""}
-    options={(props.options ?? []).map((option) => ({
-      value: option.value ?? "",
-      label: option.label ?? "",
+    options={items(props.options).map((option) => ({
+      value: String(option.value ?? ""),
+      label: String(option.label ?? ""),
       description: option.description,
     }))}
     value={props.value}

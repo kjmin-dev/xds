@@ -2698,7 +2698,9 @@
                 "type": "string"
               }
             },
-            "required": true
+            "required": true,
+            "bind": true,
+            "description": "Give the options, or bind them to a list in the data model with `{\"@path\": ...}`, which an `updateDataModel` then replaces."
           },
           "value": {
             "type": "string",
@@ -7679,7 +7681,9 @@
                 "type": "string"
               }
             },
-            "required": true
+            "required": true,
+            "bind": true,
+            "description": "Give the options, or bind them to a list in the data model with `{\"@path\": ...}`, which an `updateDataModel` then replaces."
           },
           "value": {
             "type": "string",
@@ -8961,6 +8965,10 @@
                   "end"
                 ],
                 "description": "`end` for numbers, so that their digits line up. `start` unless set."
+              },
+              "sortable": {
+                "type": "boolean",
+                "description": "Its header is a button that asks for the rows sorted by this column. Give the table `onSortChange`."
               }
             },
             "required": true
@@ -8979,7 +8987,9 @@
                 "required": true
               }
             },
-            "required": true
+            "required": true,
+            "bind": true,
+            "description": "The rows, or a list of them in the data model, bound with `{\"@path\": ...}`: an `updateDataModel` then replaces the rows without the table being sent again."
           },
           "sort": {
             "type": "object",
@@ -8998,7 +9008,12 @@
                 "required": true
               }
             },
-            "description": "The column the agent sorted the rows by, which the table shows. The agent sorts them."
+            "description": "The column the rows are sorted by, which the table shows. The agent sorts the rows: bind `sort` to a path, and a press on a sortable column's header writes the sort it asks for there before `onSortChange` is sent.",
+            "bind": true
+          },
+          "onSortChange": {
+            "type": "action",
+            "description": "Sent when a person presses a sortable column's header, after the sort asked for is written to the path `sort` is bound to. Read it in the event's `context`, sort the rows and send them."
           },
           "empty": {
             "type": "string",
@@ -9014,7 +9029,11 @@
           },
           "selectedRows": {
             "type": "strings",
-            "description": "Selected row IDs when `selectable` is on."
+            "description": "The IDs of the selected rows when `selectable` is on. Bind it to a path, which a person's selection writes."
+          },
+          "onSelectedRowsChange": {
+            "type": "action",
+            "description": "Sent when a person changes the selection, after it is written to the path `selectedRows` is bound to."
           },
           "selectAllLabel": {
             "type": "string"
@@ -9024,7 +9043,7 @@
           },
           "page": {
             "type": "number",
-            "description": "1-based current page when paginated."
+            "description": "The page shown, from 1, when `pageSize` is set. Bind it to a path, which the table's pagination writes."
           },
           "pageSize": {
             "type": "number",
@@ -9034,10 +9053,19 @@
             "type": "number",
             "description": "Total row count for server-side pagination."
           },
+          "onPageChange": {
+            "type": "action",
+            "description": "Sent when a person changes the page, after it is written to the path `page` is bound to. With `totalRows`, send that page's rows."
+          },
           "resizeColumnLabel": {
             "type": "string"
           }
-        }
+        },
+        "value": [
+          "sort",
+          "selectedRows",
+          "page"
+        ]
       }
     },
     {

@@ -21,6 +21,11 @@ export type Step =
   | { click: Target }
   /** Presses the visible text of a label, as a person presses a switch or a radio button. */
   | { clickText: string }
+  /**
+   * Presses a checkbox that has a name and no visible label, such as the one that selects a
+   * table's row: its box is drawn over the native input, which is what has the role.
+   */
+  | { check: Target }
   /** Types into a field after clearing it. */
   | { fill: Target; text: string }
   /** Presses a key, such as `Enter` or `Escape`. */

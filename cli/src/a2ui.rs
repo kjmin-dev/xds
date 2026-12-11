@@ -107,8 +107,9 @@ fn validate_custom_catalog_id(catalog_id: &str) -> Result<()> {
     Ok(())
 }
 
-/// Filters `document["components"]` and trims the `## Accessibility` bullets in
-/// `document["instructions"]` to only the requested components.
+/// Narrows `document` to the components asked for: its `components`, the `- <Component>:` lines
+/// under `## Accessibility` in its instructions, and its definitions, as `subsetCatalogDocument`
+/// of `@xds/a2ui-react` does. Both are held to `a2ui/fixtures/subset.json`.
 fn filter_catalog(
     document: &mut Value,
     only: &[String],
@@ -152,6 +153,9 @@ fn filter_catalog(
         document["instructions"] = Value::String(trimmed);
     }
 
+    if let Some(definitions) = document["$defs"].as_object() {
+        document["$defs"] = Value::Object(pruned_definitions(definitions, &filtered));
+    }
     document["components"] = Value::Object(filtered);
     document["x-xds-subset"] = json!({
         "baseCatalogId": base_id,
@@ -166,26 +170,101 @@ fn filter_catalog(
     Ok(())
 }
 
-/// Trims `- <Component>: ...` bullets under `## Accessibility` to only those in `selected`.
+/// The local definitions (`#/$defs/<name>`) that a part of a catalog document refers to.
+fn local_references(value: &Value, found: &mut BTreeSet<String>) {
+    match value {
+        Value::Array(items) => {
+            for item in items {
+                local_references(item, found);
+            }
+        }
+        Value::Object(map) => {
+            for (key, inner) in map {
+                if key == "$ref"
+                    && let Some(name) = inner.as_str().and_then(|r| r.strip_prefix("#/$defs/"))
+                {
+                    found.insert(name.to_owned());
+                } else {
+                    local_references(inner, found);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+/// A narrowed catalog's definitions: the union of its components names the ones it kept, and a
+/// definition only the components left out referred to (the names of the icons, a tree's nodes)
+/// is left out with them, so the catalog is no larger in a prompt than what it describes.
+fn pruned_definitions(
+    definitions: &Map<String, Value>,
+    components: &Map<String, Value>,
+) -> Map<String, Value> {
+    let mut used = BTreeSet::new();
+    for schema in components.values() {
+        local_references(schema, &mut used);
+    }
+    // A definition may refer to another: a tree's node names an icon.
+    let mut pending: Vec<String> = used.iter().cloned().collect();
+    while let Some(name) = pending.pop() {
+        let mut inner = BTreeSet::new();
+        if let Some(definition) = definitions.get(&name) {
+            local_references(definition, &mut inner);
+        }
+        for reference in inner {
+            if used.insert(reference.clone()) {
+                pending.push(reference);
+            }
+        }
+    }
+    let mut kept = Map::new();
+    for (name, definition) in definitions {
+        if name == "anyComponent" {
+            let mut union = definition.clone();
+            union["oneOf"] = components
+                .keys()
+                .map(|component| json!({ "$ref": format!("#/components/{component}") }))
+                .collect();
+            kept.insert(name.clone(), union);
+        } else if name == "anyFunction" || used.contains(name) {
+            kept.insert(name.clone(), definition.clone());
+        }
+    }
+    kept
+}
+
+/// Keeps the `- <Component>: ...` lines under `## Accessibility` of the components in `selected`,
+/// and the heading only while a line is left under it.
 fn trim_accessibility_instructions(instructions: &str, selected: &BTreeSet<String>) -> String {
     let marker = "## Accessibility\n\n";
     let Some(pos) = instructions.find(marker) else {
         return instructions.to_owned();
     };
-    let (head, tail) = instructions.split_at(pos + marker.len());
-    let kept_lines: Vec<&str> = tail
-        .lines()
+    let (head, tail) = instructions.split_at(pos);
+    let kept_lines: Vec<&str> = tail[marker.len()..]
+        .split('\n')
         .filter(|line| {
-            let Some(rest) = line.strip_prefix("- ") else {
+            let Some((component, _)) = line
+                .strip_prefix("- ")
+                .and_then(|rest| rest.split_once(':'))
+            else {
                 return true;
             };
-            let Some((component, _)) = rest.split_once(':') else {
-                return true;
-            };
-            selected.contains(component.trim())
+            // A line whose first words are not a name is not the line of a component.
+            let names_a_component = !component.is_empty()
+                && component
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '_');
+            !names_a_component || selected.contains(component)
         })
         .collect();
-    format!("{head}{}", kept_lines.join("\n"))
+    let kept = kept_lines.join("\n");
+    let kept = kept.trim();
+    if kept.is_empty() {
+        head.trim_end().to_owned()
+    } else {
+        format!("{head}{marker}{kept}")
+    }
 }
 
 /// The catalog's document, which `--json` prints and an agent is given.
@@ -502,6 +581,57 @@ mod tests {
             Out::new(Style::plain(), true),
         )
         .unwrap_err();
+    }
+
+    #[test]
+    fn narrows_a_catalog_as_the_react_package_does() {
+        let fixture: Value =
+            serde_json::from_str(include_str!("../../a2ui/fixtures/subset.json")).expect("JSON");
+        let narrow = |document: &Value, only: &Value, id: &Value| {
+            let mut narrowed = document.clone();
+            let only: Vec<String> =
+                serde_json::from_value(only.clone()).expect("the components to keep");
+            filter_catalog(&mut narrowed, &only, id.as_str()).expect("a narrowed catalog");
+            narrowed
+        };
+        let cases = fixture["cases"].as_array().expect("cases");
+        assert!(!cases.is_empty());
+        for case in cases {
+            assert_eq!(
+                narrow(&fixture["document"], &case["only"], &case["catalogId"]),
+                case["expected"],
+                "{}",
+                case["name"]
+            );
+        }
+        let bare = &fixture["bare"];
+        assert_eq!(
+            narrow(&bare["document"], &bare["only"], &Value::Null),
+            bare["expected"]
+        );
+    }
+
+    #[test]
+    fn a_narrowed_catalog_names_the_components_it_kept_and_no_definition_they_do_not_use() {
+        let subset = catalog(
+            &CatalogArgs {
+                only: vec!["Text".to_owned()],
+                ..CatalogArgs::default()
+            },
+            Out::new(Style::plain(), true),
+        )
+        .expect("subset catalog");
+        assert_eq!(
+            subset["$defs"]["anyComponent"]["oneOf"],
+            json!([{ "$ref": "#/components/Text" }])
+        );
+        let definitions: Vec<&str> = subset["$defs"]
+            .as_object()
+            .expect("definitions")
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(definitions, ["anyComponent", "anyFunction"]);
     }
 
     #[test]

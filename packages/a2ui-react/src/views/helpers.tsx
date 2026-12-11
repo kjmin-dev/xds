@@ -106,6 +106,16 @@ export function children(buildChild: BuildChild, list: ChildList | undefined): R
   );
 }
 
+/**
+ * The items of a list an agent may bind to the data model. A2UI checks a list the agent writes
+ * in a component against the catalog, and nothing checks what a path holds: anything that is not
+ * a list is no items, and anything in it that is not an object is left out.
+ */
+export const items = <Item extends object>(list: readonly Item[] | undefined): readonly Item[] =>
+  Array.isArray(list)
+    ? list.filter((item: unknown): item is Item => typeof item === "object" && item !== null)
+    : [];
+
 /** An action, called the way a component calls its handler. */
 export const send = (action: (() => Promise<void>) | undefined) =>
   action === undefined ? undefined : () => void action();
@@ -171,21 +181,27 @@ export const toggle =
     void props.onPress?.();
   };
 
+/** Views of some of the catalogs' components: those of one catalog, or of a part of one. */
+export type SomeViews = Partial<Views<keyof ResolvedProps>>;
+
 /**
  * The components of a catalog as A2UI's React renderer takes them: each view under the API the
  * catalog document gives it, so the schema an agent's message is checked against is the one
  * the document publishes, not a copy of it.
  */
-export function implementations<Name extends keyof ResolvedProps>(
+export function implementations(
   apis: ReadonlyMap<string, ComponentApi>,
-  views: Views<Name>,
+  views: SomeViews,
   resolve: Resolvers = BUILT_IN,
 ): ReactComponentImplementation[] {
-  return (Object.entries(views) as [Name, View<Name>][]).map(([name, view]) => {
+  return Object.entries(views).map(([name, view]) => {
     const api = apis.get(name);
     if (!api) throw new Error(`The catalog has no ${name}`);
+    // Each view takes the props of the component it is registered under, which the catalog
+    // document gave the renderer: the views' own types hold the two together (Views).
+    const draw = view as View<keyof ResolvedProps>;
     return createComponentImplementation(api, ({ props, buildChild }) =>
-      view({ props: props as unknown as ResolvedProps[Name], buildChild, resolve }),
+      draw({ props: props as unknown as ResolvedProps[keyof ResolvedProps], buildChild, resolve }),
     );
   });
 }

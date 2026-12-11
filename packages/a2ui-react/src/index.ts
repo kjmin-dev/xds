@@ -12,7 +12,14 @@
 // The catalogs are the documents a2ui/catalog.ts writes from the component contract, so an
 // agent prompted with a document reaches the same components here. See docs/a2ui-react.md.
 
-import { Catalog, type CatalogApi } from "@a2ui/web_core";
+import type { ReactCatalogComponent } from "@a2ui/react";
+import {
+  type CapabilitiesOptions,
+  Catalog,
+  type CatalogApi,
+  type MessageProcessor,
+  type RendererCapabilities,
+} from "@a2ui/web_core";
 import {
   type CustomBadgeTone,
   type CustomBannerTone,
@@ -37,20 +44,26 @@ import {
   type ResolvedProps,
   TOUCH_CATALOG,
 } from "./generated/catalogs.ts";
-import { BUILT_IN, implementations, type Resolvers, type Views } from "./views/helpers.tsx";
+import { BUILT_IN, implementations, type Resolvers, type SomeViews } from "./views/helpers.tsx";
 import { CORE_VIEWS, POINTER_VIEWS } from "./views/index.ts";
 
 /**
- * A catalog document's components, with the document's ID, version, instructions and
- * definitions, so that what the renderer reports to an agent is the published document.
+ * The document each catalog built here was built from. The renderer writes a catalog's document
+ * back from its entries (`toJson`), and an entry that has a view is no longer the one the
+ * document was loaded into: it is written from its schema, without the component's description
+ * and with its references resolved. What an agent is given is the document itself.
  */
-function catalog<Name extends keyof ResolvedProps>(
-  document: CatalogDocument,
-  views: Views<Name>,
-  resolve: Resolvers = BUILT_IN,
-) {
+const DOCUMENTS = new WeakMap<object, CatalogDocument>();
+
+/**
+ * A catalog document's components, each drawn by its view, under the document's ID, version and
+ * instructions, and checked against the document's own definitions.
+ */
+function catalog(document: CatalogDocument, views: SomeViews, resolve: Resolvers = BUILT_IN) {
   const loaded: CatalogApi = Catalog.fromJson(document);
-  return loaded.withEntries(implementations(loaded.components, views, resolve), []);
+  const drawn = loaded.withEntries(implementations(loaded.components, views, resolve), []);
+  DOCUMENTS.set(drawn, document);
+  return drawn;
 }
 
 /** The components every xds client has. */
@@ -73,6 +86,37 @@ export const CATALOG_DOCUMENTS = {
   pointer: POINTER_CATALOG,
   touch: TOUCH_CATALOG,
 } as const;
+
+/**
+ * What an app tells its agent it can draw: the renderer's capabilities
+ * (`processor.getRendererCapabilities(options)`), with each xds catalog sent inline as the
+ * document an agent is prompted with, not as the renderer writes it back from the components
+ * registered under it, which leaves out their descriptions.
+ *
+ * With `includeInlineCatalogs`, the agent gets the catalogs of the package the app installed, so
+ * its messages never name a component that a newer document has and the app has not; and it gets
+ * an extended or a narrowed catalog, whose ID is the app's own and is served nowhere.
+ */
+export function xdsRendererCapabilities(
+  processor: MessageProcessor<ReactCatalogComponent>,
+  options: CapabilitiesOptions,
+): RendererCapabilities {
+  const capabilities = processor.getRendererCapabilities(options);
+  const documents = new Map<string, CatalogDocument>();
+  for (const registered of processor.catalogs) {
+    const document = DOCUMENTS.get(registered);
+    if (document) documents.set(registered.id, document);
+  }
+  for (const version of Object.values(capabilities) as { inlineCatalogs?: unknown[] }[]) {
+    version.inlineCatalogs = version.inlineCatalogs?.map((inline) => {
+      const id = (inline as { catalogId?: unknown }).catalogId;
+      // A copy: the documents are the package's own, and the capabilities are the caller's.
+      const document = typeof id === "string" ? documents.get(id) : undefined;
+      return document ? structuredClone(document) : inline;
+    });
+  }
+  return capabilities;
+}
 
 export { BASIC_DRAWN, BASIC_ICONS, BASIC_KEPT, xdsBasicCatalog } from "./basic.tsx";
 export type { CatalogDocument, ResolvedProps } from "./generated/catalogs.ts";
@@ -143,6 +187,12 @@ function appendEnumValues(
     }
   }
 }
+
+/**
+ * What draws an extended catalog: its views, and what its project's names resolve to. A
+ * sub-catalog of it is drawn by the same, which the catalog itself does not give back.
+ */
+const DRAWN = new WeakMap<ExtendedXdsCatalog, { views: SomeViews; resolve: Resolvers }>();
 
 /** What a project gives for one of its own values: its name, and what to tell an agent of it. */
 type Descriptor = { name: string; description?: string };
@@ -221,10 +271,10 @@ function builtIn(component: keyof typeof CONTRACT_OPTIONS, option: string): read
  * A catalog document under an application's own ID, with the project's values added to the
  * options they extend, and the catalog that draws it: each added name resolves to its descriptor.
  */
-function extend<Name extends keyof ResolvedProps>(
+function extend(
   caller: string,
   base: CatalogDocument,
-  views: Views<Name>,
+  views: SomeViews,
   { catalogId, extensionId }: { catalogId: string; extensionId?: string },
   given: readonly (readonly [Extension, readonly unknown[]])[],
 ): ExtendedXdsCatalog {
@@ -294,11 +344,10 @@ function extend<Name extends keyof ResolvedProps>(
   };
 
   const document = cloned as unknown as CatalogDocument;
-  return {
-    catalog: catalog(document, views, { ...BUILT_IN, ...resolve } as Resolvers),
-    document,
-    catalogId,
-  };
+  const resolvers = { ...BUILT_IN, ...resolve } as Resolvers;
+  const extended = { catalog: catalog(document, views, resolvers), document, catalogId };
+  DRAWN.set(extended, { views, resolve: resolvers });
+  return extended;
 }
 
 /**
@@ -357,6 +406,52 @@ function filterAccessibilityInstructions(
   return trimmed.length > 0 ? `${head}${marker}${trimmed}` : head.trimEnd();
 }
 
+/** The local definitions (`#/$defs/<name>`) that a part of a catalog document refers to. */
+function localReferences(value: unknown, found: Set<string>) {
+  if (Array.isArray(value)) {
+    for (const item of value) localReferences(item, found);
+  } else if (typeof value === "object" && value !== null) {
+    for (const [key, inner] of Object.entries(value)) {
+      if (key === "$ref" && typeof inner === "string" && inner.startsWith("#/$defs/")) {
+        found.add(inner.slice("#/$defs/".length));
+      } else {
+        localReferences(inner, found);
+      }
+    }
+  }
+}
+
+/**
+ * A narrowed catalog's definitions: the union of its components, which A2UI's definition of a
+ * catalog asks for, names the components it kept and no others, and a definition only the
+ * components left out referred to (the names of the icons, a tree's nodes) is left out with
+ * them, so the catalog is no larger in a prompt than what it describes.
+ */
+function prunedDefinitions(
+  definitions: Record<string, unknown> | undefined,
+  components: Record<string, unknown>,
+): Record<string, unknown> | undefined {
+  if (!definitions) return definitions;
+  const used = new Set<string>();
+  localReferences(components, used);
+  // A definition may refer to another: a tree's node names an icon.
+  for (const name of used) localReferences(definitions[name], used);
+  const kept: Record<string, unknown> = {};
+  for (const [name, definition] of Object.entries(definitions)) {
+    if (name === "anyComponent") {
+      kept[name] = {
+        ...(definition as object),
+        oneOf: Object.keys(components).map((component) => ({
+          $ref: `#/components/${component}`,
+        })),
+      };
+    } else if (name === "anyFunction" || used.has(name)) {
+      kept[name] = definition;
+    }
+  }
+  return kept;
+}
+
 /**
  * Returns a cloned A2UI catalog document narrowed to `components`, trimming the
  * `## Accessibility` section of `instructions` to match and recording `x-xds-subset` metadata.
@@ -395,6 +490,7 @@ export function subsetCatalogDocument(
     catalogId: string;
     instructions?: string;
     components: Record<string, unknown>;
+    $defs?: Record<string, unknown>;
     "x-xds-subset"?: {
       baseCatalogId: string;
       components: string[];
@@ -409,6 +505,7 @@ export function subsetCatalogDocument(
     }
   }
   cloned.components = filteredComponents;
+  cloned.$defs = prunedDefinitions(cloned.$defs, filteredComponents);
   if (typeof cloned.instructions === "string") {
     cloned.instructions = filterAccessibilityInstructions(cloned.instructions, selected);
   }
@@ -429,15 +526,18 @@ export function subsetCatalogDocument(
  */
 export function subsetXdsCatalog(options: SubsetXdsCatalogOptions): ExtendedXdsCatalog {
   const sourceDocument = options.base?.document ?? CORE_CATALOG;
-  const sourceCatalog = options.base?.catalog ?? xdsCatalog;
+  const source: { views: SomeViews; resolve: Resolvers } = (options.base &&
+    DRAWN.get(options.base)) ?? { views: CORE_VIEWS, resolve: BUILT_IN };
   const document = subsetCatalogDocument(sourceDocument, options.components, options.catalogId);
-  const selected = new Set(Object.keys(document.components));
-  const loaded: CatalogApi = Catalog.fromJson(document);
-  const entries = [...sourceCatalog.components.values()].filter((entry) =>
-    selected.has(entry.name),
+  // The views are registered under the narrowed document's own definitions, as every catalog's
+  // are. Entries taken from the base catalog would carry its definitions instead, and the
+  // document the renderer reports to an agent would be written from those, without the
+  // components' descriptions.
+  const views: SomeViews = Object.fromEntries(
+    Object.entries(source.views).filter(([name]) => name in document.components),
   );
   return {
-    catalog: loaded.withEntries(entries, []),
+    catalog: catalog(document, views, source.resolve),
     document,
     catalogId: document.catalogId,
   };

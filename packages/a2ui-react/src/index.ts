@@ -41,7 +41,6 @@ import {
   CORE_CATALOG,
   type CatalogDocument,
   POINTER_CATALOG,
-  type ResolvedProps,
   TOUCH_CATALOG,
 } from "./generated/catalogs.ts";
 import { BUILT_IN, implementations, type Resolvers, type SomeViews } from "./views/helpers.tsx";

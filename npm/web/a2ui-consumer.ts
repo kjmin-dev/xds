@@ -12,6 +12,9 @@
 // same components, so a difference is the published package drawing differently from its
 // sources: a stylesheet left out, a token renamed in one place and not another, or a module the
 // build changed.
+//
+// It then runs the package's MCP App, the one page a host serves, in the host of the MCP Apps
+// specification's own SDK (a2ui-mcp-host.ts).
 
 import { execFileSync } from "node:child_process";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -30,6 +33,7 @@ import {
   type Tolerance,
   WIDTHS,
 } from "../../packages/ui-core/scripts/preview-capture.ts";
+import { checkMcpApp } from "./a2ui-mcp-host.ts";
 
 const root = resolve(import.meta.dirname, "../..");
 const here = import.meta.dirname;
@@ -267,13 +271,17 @@ try {
       differences += found;
     }
   }
+  // The page a host serves as an MCP App, in the specification's own host.
+  await checkMcpApp(browser, work, app, async (directory) =>
+    listen(await devServer(app, { root: directory, configFile: false }), servers),
+  );
 } finally {
   await browser.close();
   await Promise.all(servers.map((server) => server.close()));
 }
 console.log(
   differences === 0
-    ? `@xds/a2ui-react draws the ${cases.length} cases as its sources do, at ${WIDTHS.join(" and ")} px in both color modes.`
+    ? `@xds/a2ui-react draws the ${cases.length} cases as its sources do, at ${WIDTHS.join(" and ")} px in both color modes, and its MCP App runs in the specification's host.`
     : `${differences} captures differ. Both sides of each are in ${out}.`,
 );
 process.exitCode = differences === 0 ? 0 : 1;

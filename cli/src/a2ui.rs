@@ -1,12 +1,14 @@
 //! `xds a2ui`: the A2UI catalogs that describe the xds components to an agent (`catalog`,
-//! including `--only` sub-catalog filtering) and MCP Apps host template generation (`mcp-app`).
+//! including `--only` sub-catalog filtering), the example streams (`examples`), the check of an
+//! agent's messages (`validate`, in `a2ui_validate`) and the page a server serves as an MCP App
+//! (`mcp-app`).
 //!
 //! Built-in catalogs are compiled in from `a2ui/generated/v1/*.json`, so an agent gets the exact
 //! published document without the network and without a project.
 
 use std::collections::BTreeSet;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value, json};
 
@@ -47,7 +49,7 @@ pub(crate) const CATALOGS: [(&str, &str, &str); 3] = [
 pub enum Command {
     /// Describe a catalog: its ID and its components. With --json, print the document itself
     Catalog(CatalogArgs),
-    /// Generate a self-contained MCP Apps host HTML template wired to `@xds/a2ui-react/mcp-app`
+    /// Write the page a server serves as an MCP App: `@xds/a2ui-react`'s, with its options set
     McpApp(McpAppArgs),
     /// Check the messages an agent wrote against the catalogs and the design system's rules
     Validate(ValidateArgs),
@@ -88,16 +90,31 @@ pub struct McpAppArgs {
     /// `core`, `pointer` or `touch` [default: core]
     #[arg(long, default_value = "core")]
     pub name: String,
-    /// Restrict the embedded catalog metadata to these components (comma-separated or repeated)
+    /// Draw only these components of the catalog (comma-separated or repeated)
     #[arg(long, value_delimiter = ',', value_name = "COMPONENT")]
     pub only: Vec<String>,
-    /// Document `<title>` of the generated MCP App HTML page
+    /// The application's own ID for the catalog narrowed with `--only`
+    /// (must not use `https://xds.studiocyf.app/a2ui/`)
+    #[arg(long, value_name = "URI")]
+    pub catalog_id: Option<String>,
+    /// How a press on a surface reaches the agent: `auto` (a tool call where the host passes
+    /// them on, a message where it does not), `tool` or `message` [default: auto]
+    #[arg(long, value_name = "HOW")]
+    pub actions: Option<String>,
+    /// Document `<title>` of the page
     #[arg(long, default_value = "xds MCP App")]
     pub title: String,
     /// MCP Apps resource URI (`ui://...`) recorded in the JSON output
     #[arg(long, default_value = "ui://xds/app")]
     pub resource_uri: String,
-    /// Write the HTML host template to a file instead of stdout
+    /// The project that installs `@xds/a2ui-react`, whose page is written [default: .]
+    #[arg(long, value_name = "DIR")]
+    pub project: Option<PathBuf>,
+    /// Write a page for the app's own bundler instead: one that imports `@xds/a2ui-react/mcp-app`
+    /// and is not a page a host can draw until it is bundled
+    #[arg(long)]
+    pub template: bool,
+    /// Write the page to a file instead of stdout
     #[arg(long, short, value_name = "FILE")]
     pub out: Option<PathBuf>,
 }
@@ -487,13 +504,104 @@ fn escape_html(text: &str) -> String {
         .replace('"', "&quot;")
 }
 
-/// `xds a2ui mcp-app`: emits an MCP Apps (`text/html;profile=mcp-app`) host HTML template wired to
-/// `@xds/a2ui-react/mcp-app`.
+/// The package whose page `xds a2ui mcp-app` writes.
+const A2UI_REACT: &str = "@xds/a2ui-react";
+/// Where the page keeps the app's options, as the package publishes it: empty.
+const OPTIONS_SLOT: &str = r#"<script type="application/json" id="xds-a2ui-options">{}</script>"#;
+const TITLE_SLOT: &str = "<title>xds MCP App</title>";
+
+/// JSON for a `<script>` element of a page: the element ends at `</script`, wherever it is.
+fn script_json(value: &Value) -> String {
+    serde_json::to_string(value)
+        .expect("a JSON value can be written")
+        .replace("</", "<\\/")
+}
+
+/// The page `@xds/a2ui-react` publishes (`mcp-app.html`), from the package the project installs,
+/// as Node finds it: the app and its stylesheets in one document, which a host can draw as it is.
+fn installed_page(project: &Path) -> Result<(String, String)> {
+    let start = std::path::absolute(project).context(project.display())?;
+    let Some(package) = start
+        .ancestors()
+        .map(|directory| directory.join("node_modules").join(A2UI_REACT))
+        .find(|directory| directory.join("package.json").is_file())
+    else {
+        return Err(Error::Message(format!(
+            "{A2UI_REACT} is not installed in {}. Install it first (npm install {A2UI_REACT}), or \
+             pass --template for a page to bundle with the app's own tools.",
+            project.display()
+        )));
+    };
+    let manifest: Value = serde_json::from_str(
+        &fs::read_to_string(package.join("package.json")).context(package.display())?,
+    )
+    .context(package.display())?;
+    let version = manifest["version"].as_str().unwrap_or("?").to_owned();
+    let page = package.join("mcp-app.html");
+    if !page.is_file() {
+        return Err(Error::Message(format!(
+            "{A2UI_REACT} {version} has no mcp-app.html: it was published before the package \
+             shipped its MCP App as one page. Upgrade it, or pass --template."
+        )));
+    }
+    Ok((fs::read_to_string(&page).context(page.display())?, version))
+}
+
+/// A page that imports the app from the package, for an app that bundles its own MCP App: a host
+/// cannot draw it as it is, since a host fetches nothing the page names.
+fn template_page(title: &str, options: &Value) -> String {
+    format!(
+        r#"<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <div id="xds-mcp-app"></div>
+    <script type="application/json" id="xds-a2ui-options">{options}</script>
+    <script type="application/json" id="xds-a2ui-initial">[]</script>
+    <script type="module">
+      // Bundle this page into one file before a server serves it: a host draws an MCP App in a
+      // sandbox, where these imports are not fetched.
+      import "@xds/react/styles.css";
+      import "@xds/a2ui-react/styles.css";
+      import {{ mountXdsMcpApp }} from "@xds/a2ui-react/mcp-app";
+
+      const container = document.getElementById("xds-mcp-app");
+      if (container) mountXdsMcpApp(container);
+    </script>
+  </body>
+</html>
+"#,
+        title = escape_html(title),
+        options = script_json(options),
+    )
+}
+
+/// `xds a2ui mcp-app`: the page a server serves as an MCP App (`text/html;profile=mcp-app`), which
+/// draws the A2UI messages its tools answer with. It is the page `@xds/a2ui-react` publishes, of
+/// the version the project installs, with the app's options written into it.
 pub fn mcp_app(args: &McpAppArgs, out: Out) -> Result<Value> {
+    if args.catalog_id.is_some() && args.only.is_empty() {
+        return Err(Error::Message(
+            "--catalog-id names the catalog narrowed with --only: the built-in catalogs keep \
+             their published IDs"
+                .to_owned(),
+        ));
+    }
+    let actions = args.actions.as_deref().unwrap_or("auto");
+    if !["auto", "tool", "message"].contains(&actions) {
+        return Err(Error::Message(format!(
+            "--actions is auto, tool or message, not \"{actions}\"."
+        )));
+    }
     let document = catalog(
         &CatalogArgs {
             name: Some(args.name.clone()),
             only: args.only.clone(),
+            catalog_id: args.catalog_id.clone(),
             ..CatalogArgs::default()
         },
         Out::new(out.style, true),
@@ -505,47 +613,47 @@ pub fn mcp_app(args: &McpAppArgs, out: Out) -> Result<Value> {
     let components: Vec<String> = document["components"]
         .as_object()
         .map_or_default(|map| map.keys().cloned().collect());
-    let subset_json = serde_json::to_string(&json!({
-        "catalogId": catalog_id,
-        "components": components,
-    }))
-    .expect("valid json");
-    let only_option = if args.only.is_empty() {
-        String::new()
-    } else {
-        format!(
-            "\n        only: {},",
-            serde_json::to_string(&components).expect("valid json")
-        )
-    };
-    let html = format!(
-        r#"<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <link rel="stylesheet" href="@xds/react/styles.css" />
-    <link rel="stylesheet" href="@xds/a2ui-react/styles.css" />
-  </head>
-  <body>
-    <div id="xds-mcp-app"></div>
-    <script type="application/json" id="xds-a2ui-catalog">{subset_json}</script>
-    <script type="application/json" id="xds-a2ui-initial">[]</script>
-    <script type="module">
-      import {{ mountXdsMcpApp }} from "@xds/a2ui-react/mcp-app";
+    // What the page's app reads (`mountXdsMcpApp`): the catalog it registers is the one the
+    // server's tools write their messages for.
+    let mut options = Map::new();
+    if !args.only.is_empty() {
+        options.insert("only".to_owned(), json!(components));
+        if args.catalog_id.is_some() {
+            options.insert("catalogId".to_owned(), json!(catalog_id));
+        }
+    }
+    if actions != "auto" {
+        options.insert("actions".to_owned(), json!(actions));
+    }
+    let options = Value::Object(options);
 
-      const container = document.getElementById("xds-mcp-app");
-      if (container) {{
-        mountXdsMcpApp(container, {{{only_option}
-        }});
-      }}
-    </script>
-  </body>
-</html>
-"#,
-        title = escape_html(&args.title),
-    );
+    let (html, version) = if args.template {
+        (template_page(&args.title, &options), None)
+    } else {
+        let project = args.project.clone().unwrap_or_else(|| PathBuf::from("."));
+        let (page, version) = installed_page(&project)?;
+        if !page.contains(OPTIONS_SLOT) || !page.contains(TITLE_SLOT) {
+            return Err(Error::Message(format!(
+                "The mcp-app.html of {A2UI_REACT} {version} is not one this version of xds can \
+                 set the options of. Upgrade xds, or pass --template."
+            )));
+        }
+        let html = page
+            .replacen(
+                TITLE_SLOT,
+                &format!("<title>{}</title>", escape_html(&args.title)),
+                1,
+            )
+            .replacen(
+                OPTIONS_SLOT,
+                &format!(
+                    r#"<script type="application/json" id="xds-a2ui-options">{}</script>"#,
+                    script_json(&options)
+                ),
+                1,
+            );
+        (html, Some(version))
+    };
 
     if let Some(path) = &args.out {
         if let Some(parent) = path.parent()
@@ -558,22 +666,34 @@ pub fn mcp_app(args: &McpAppArgs, out: Out) -> Result<Value> {
         print!("{html}");
     }
 
-    let result = json!({
+    let mut result = json!({
         "resourceUri": args.resource_uri,
         "mimeType": MCP_APP_MIME,
         "catalogId": catalog_id,
         "components": components,
+        "options": options,
+        "package": version.as_ref().map(|version| format!("{A2UI_REACT}@{version}")),
+        "bundled": !args.template,
+        "bytes": html.len(),
         "file": args.out.as_ref().map(|path| path.display().to_string()),
-        "html": html,
     });
+    // The page itself, for a program that asked for no file. The bundled page is the whole app,
+    // well over a megabyte: written to a file, it is not printed again beside the file's name.
+    if args.out.is_none() {
+        result["html"] = Value::String(html);
+    }
     if !out.json
         && let Some(path) = &args.out
     {
         say!(
             out,
-            "Wrote {} ({} components, {MCP_APP_MIME})",
+            "Wrote {} ({} components, {MCP_APP_MIME}{})",
             out.style.bold(&path.display().to_string()),
-            components.len()
+            components.len(),
+            version.as_ref().map_or_else(
+                || ", to bundle before it is served".to_owned(),
+                |version| format!(", {A2UI_REACT} {version}")
+            )
         );
     }
     Ok(result)
@@ -803,15 +923,48 @@ mod tests {
         }
     }
 
+    /// A project that installs `@xds/a2ui-react`, with the page the package publishes.
+    fn project_with_package(page: Option<&str>) -> tempfile::TempDir {
+        let project = tempfile::tempdir().expect("a directory");
+        let package = project.path().join("node_modules/@xds/a2ui-react");
+        fs::create_dir_all(&package).expect("the package");
+        fs::write(
+            package.join("package.json"),
+            r#"{"name": "@xds/a2ui-react", "version": "1.6.0"}"#,
+        )
+        .expect("its manifest");
+        if let Some(page) = page {
+            fs::write(package.join("mcp-app.html"), page).expect("its page");
+        }
+        project
+    }
+
+    const PAGE: &str = concat!(
+        "<!doctype html><html><head><title>xds MCP App</title><style>.xds-card{}</style></head>",
+        "<body><div id=\"xds-mcp-app\"></div>",
+        "<script type=\"application/json\" id=\"xds-a2ui-options\">{}</script>",
+        "<script type=\"application/json\" id=\"xds-a2ui-initial\">[]</script>",
+        "<script type=\"module\">mount()</script></body></html>",
+    );
+
     #[test]
-    fn mcp_app_emits_html_host_template_and_metadata() {
+    fn mcp_app_is_the_installed_packages_page_with_the_apps_options() {
+        let project = project_with_package(Some(PAGE));
+        let nested = project.path().join("server/src");
+        fs::create_dir_all(&nested).expect("a directory");
+        let file = project.path().join("dist/approval.html");
         let res = mcp_app(
             &McpAppArgs {
                 name: "core".to_owned(),
-                only: vec!["Button".to_owned(), "Card".to_owned()],
-                title: "Order Approval".to_owned(),
+                only: vec!["Button".to_owned(), "card".to_owned()],
+                catalog_id: Some("https://shop.example.com/a2ui/v1/approval.json".to_owned()),
+                actions: Some("tool".to_owned()),
+                title: "Orders </title> & more".to_owned(),
                 resource_uri: "ui://shop/orders".to_owned(),
-                out: None,
+                // Found as Node finds a package: here or above.
+                project: Some(nested),
+                template: false,
+                out: Some(file.clone()),
             },
             Out::new(Style::plain(), true),
         )
@@ -819,9 +972,119 @@ mod tests {
         assert_eq!(res["mimeType"], json!(MCP_APP_MIME));
         assert_eq!(res["resourceUri"], json!("ui://shop/orders"));
         assert_eq!(res["components"], json!(["Button", "Card"]));
+        assert_eq!(res["package"], json!("@xds/a2ui-react@1.6.0"));
+        assert_eq!(res["bundled"], json!(true));
+        // Written to the file, and not printed again beside its name.
+        assert!(res.get("html").is_none());
+        let html = fs::read_to_string(&file).expect("the page");
+        assert_eq!(res["bytes"], json!(html.len()));
+        assert!(html.contains("<title>Orders &lt;/title&gt; &amp; more</title>"));
+        assert!(html.contains(concat!(
+            r#"<script type="application/json" id="xds-a2ui-options">"#,
+            r#"{"only":["Button","Card"],"#,
+            r#""catalogId":"https://shop.example.com/a2ui/v1/approval.json","actions":"tool"}"#,
+            "</script>"
+        )));
+        // The rest of the page is the package's, as it published it.
+        assert!(html.contains("<style>.xds-card{}</style>"));
+        assert!(html.contains(r#"<script type="module">mount()</script>"#));
+
+        // With nothing asked, the page keeps the package's own options, and is the result.
+        let plain = mcp_app(
+            &McpAppArgs {
+                name: "core".to_owned(),
+                title: "xds MCP App".to_owned(),
+                resource_uri: "ui://xds/app".to_owned(),
+                project: Some(project.path().to_path_buf()),
+                ..McpAppArgs::default()
+            },
+            Out::new(Style::plain(), true),
+        )
+        .expect("mcp app");
+        assert_eq!(plain["html"], json!(PAGE));
+        assert_eq!(plain["options"], json!({}));
+    }
+
+    #[test]
+    fn mcp_app_says_what_is_missing_and_what_it_was_given_wrongly() {
+        let args = |project: &Path| McpAppArgs {
+            name: "core".to_owned(),
+            title: "xds MCP App".to_owned(),
+            resource_uri: "ui://xds/app".to_owned(),
+            project: Some(project.to_path_buf()),
+            ..McpAppArgs::default()
+        };
+        let quiet = Out::new(Style::plain(), true);
+        let message = |result: Result<Value>| result.expect_err("an error").to_string();
+
+        let empty = tempfile::tempdir().expect("a directory");
+        let error = message(mcp_app(&args(empty.path()), quiet));
+        assert!(error.contains("npm install @xds/a2ui-react") && error.contains("--template"));
+
+        let older = project_with_package(None);
+        let error = message(mcp_app(&args(older.path()), quiet));
+        assert!(
+            error.contains("@xds/a2ui-react 1.6.0 has no mcp-app.html"),
+            "{error}"
+        );
+
+        let other = project_with_package(Some("<html><title>Another</title></html>"));
+        assert!(message(mcp_app(&args(other.path()), quiet)).contains("Upgrade xds"));
+
+        let project = project_with_package(Some(PAGE));
+        let error = message(mcp_app(
+            &McpAppArgs {
+                actions: Some("event".to_owned()),
+                ..args(project.path())
+            },
+            quiet,
+        ));
+        assert!(error.contains("auto, tool or message"), "{error}");
+        let error = message(mcp_app(
+            &McpAppArgs {
+                catalog_id: Some("https://shop.example.com/a2ui/v1/approval.json".to_owned()),
+                ..args(project.path())
+            },
+            quiet,
+        ));
+        assert!(error.contains("--only"), "{error}");
+        mcp_app(
+            &McpAppArgs {
+                only: vec!["Button".to_owned()],
+                catalog_id: Some("https://xds.studiocyf.app/a2ui/v1/mine.json".to_owned()),
+                ..args(project.path())
+            },
+            quiet,
+        )
+        .unwrap_err();
+    }
+
+    #[test]
+    fn mcp_app_template_is_a_page_to_bundle_and_needs_no_package() {
+        let empty = tempfile::tempdir().expect("a directory");
+        let res = mcp_app(
+            &McpAppArgs {
+                name: "core".to_owned(),
+                only: vec!["Button".to_owned(), "Card".to_owned()],
+                title: "Order Approval".to_owned(),
+                resource_uri: "ui://shop/orders".to_owned(),
+                project: Some(empty.path().to_path_buf()),
+                template: true,
+                ..McpAppArgs::default()
+            },
+            Out::new(Style::plain(), true),
+        )
+        .expect("mcp app");
+        assert_eq!(res["bundled"], json!(false));
+        assert_eq!(res["package"], Value::Null);
         let html = res["html"].as_str().expect("html");
-        assert!(html.contains("@xds/a2ui-react/mcp-app"));
-        assert!(html.contains("Order Approval"));
-        assert!(html.contains("mountXdsMcpApp"));
+        assert!(html.contains(r#"import { mountXdsMcpApp } from "@xds/a2ui-react/mcp-app";"#));
+        assert!(html.contains(r#"import "@xds/react/styles.css";"#));
+        assert!(html.contains("<title>Order Approval</title>"));
+        assert!(html.contains(r#"id="xds-a2ui-options">{"only":["Button","Card"]}</script>"#));
+        assert_eq!(
+            script_json(&json!({ "a": "</script>" })),
+            r#"{"a":"<\/script>"}"#
+        );
     }
 }

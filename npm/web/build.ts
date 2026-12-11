@@ -118,6 +118,7 @@ const TEXT = new Set([
   ".json",
   ".md",
   ".map",
+  ".html",
 ]);
 
 async function renameTree(dir: string) {
@@ -159,6 +160,72 @@ async function emitTypeScript(key: PackageKey, target: string, jsx?: "preserve")
   for (const file of await files(target)) {
     if (/\.test\.(js|jsx|d\.ts)$/.test(file)) await rm(file);
   }
+}
+
+/**
+ * The MCP App as one page (`mcp-app.html`): the app's script and its stylesheets in the document
+ * itself. A host serves the page as a `text/html;profile=mcp-app` resource and draws it in a
+ * sandbox, where nothing the page names by address is fetched unless the server lists the
+ * address, so the page names nothing. It is bundled from the sources, as an app's bundler
+ * bundles them, with the finished stylesheet of @xds/react, and renamed with the rest of the
+ * package.
+ */
+async function mcpAppPage(target: string) {
+  const dir = join(root, PACKAGES.a2ui.dir);
+  const built = await viteBuild({
+    root: dir,
+    configFile: false,
+    logLevel: "warn",
+    define: { "process.env.NODE_ENV": JSON.stringify("production") },
+    build: {
+      write: false,
+      // An app's build, not a library's: a library's keeps its lines for the app's bundler to
+      // shake, and this page is the app, which a host reads whole each time it shows it.
+      minify: true,
+      copyPublicDir: false,
+      modulePreload: false,
+      rolldownOptions: {
+        input: join(dir, "src/mcp-app-entry.tsx"),
+        output: { format: "es", inlineDynamicImports: true },
+      },
+    },
+  });
+  const chunks = (Array.isArray(built) ? built : [built])
+    .flatMap((result) => ("output" in result ? result.output : []))
+    .filter((file) => file.type === "chunk");
+  const [script] = chunks;
+  if (!script || chunks.length !== 1)
+    throw new Error(`The MCP App is ${chunks.length} scripts, and its page holds one`);
+  const styles = [
+    await readFile(join(out, "react/styles.css"), "utf8"),
+    await readFile(join(dir, "src/styles.css"), "utf8"),
+  ].join("\n");
+  // Text inside an element ends at the element's closing tag, wherever it is written.
+  const inline = (text: string, element: string) =>
+    text.replaceAll(new RegExp(`</(${element})`, "gi"), "<\\/$1");
+  await writeFile(
+    join(target, "mcp-app.html"),
+    [
+      "<!doctype html>",
+      '<html lang="en">',
+      "  <head>",
+      '    <meta charset="utf-8" />',
+      '    <meta name="viewport" content="width=device-width, initial-scale=1" />',
+      "    <title>xds MCP App</title>",
+      `    <style>${inline(styles, "style")}</style>`,
+      "  </head>",
+      "  <body>",
+      '    <div id="xds-mcp-app"></div>',
+      // What `xds a2ui mcp-app` and a server write into the page: the app's options, and
+      // messages to draw before the first tool result.
+      '    <script type="application/json" id="xds-a2ui-options">{}</script>',
+      '    <script type="application/json" id="xds-a2ui-initial">[]</script>',
+      `    <script type="module">${inline(script.code, "script")}</script>`,
+      "  </body>",
+      "</html>",
+      "",
+    ].join("\n"),
+  );
 }
 
 /** A framework's compiled modules, one per source module, with every package left external. */
@@ -687,6 +754,7 @@ function exportsOf(key: PackageKey): Record<string, unknown> {
         "./mcp-app": typed("./dist/mcp-app.d.ts", "./dist/mcp-app.js"),
         "./preview": typed("./dist/preview.d.ts", "./dist/preview.js"),
         "./styles.css": "./styles.css",
+        "./mcp-app.html": "./mcp-app.html",
       };
   }
 }
@@ -779,7 +847,12 @@ for (const key of Object.keys(PACKAGES) as PackageKey[]) {
   if (key === "a2ui") {
     // Plain CSS that reads the tokens' custom properties: nothing for Tailwind to compile.
     await copyFile(join(root, PACKAGES.a2ui.dir, "src/styles.css"), join(target, "styles.css"));
-    extra.push("styles.css");
+    // The page's entry is the page's, and no module of the package's.
+    for (const file of await files(dist)) {
+      if (basename(file).startsWith("mcp-app-entry.")) await rm(file);
+    }
+    await mcpAppPage(target);
+    extra.push("styles.css", "mcp-app.html");
   }
   await writeJson(
     join(target, "package.json"),

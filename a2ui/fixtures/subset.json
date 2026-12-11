@@ -1,0 +1,581 @@
+{
+  "$description": "What narrowing a catalog to some of its components gives. `subsetCatalogDocument` of @acme/a2ui-react and `xds a2ui catalog --only` each narrow `document` to `only` under `catalogId`, and each one's tests hold it to `expected`, so the two cannot come apart. `bare` is a second document, whose instructions name none of the components kept from it.",
+  "document": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+    "protocolVersion": "1.0",
+    "title": "xds",
+    "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+    "instructions": "Lay the components out with Row and Column.\n\n## Accessibility\n\n- Button: The label is the accessible name.\n- Card: A group named by its title.\n- DateRangePicker: A button that opens a calendar.\n- Text: Read as text.\n- TreeView: A tree of rows.",
+    "components": {
+      "Button": {
+        "type": "object",
+        "description": "An action.",
+        "properties": {
+          "component": {
+            "const": "Button"
+          },
+          "label": {
+            "$ref": "common_types.json#/$defs/DynamicString"
+          },
+          "iconStart": {
+            "$ref": "#/$defs/IconName"
+          }
+        },
+        "required": ["component", "label"]
+      },
+      "Card": {
+        "type": "object",
+        "description": "A surface that groups content.",
+        "properties": {
+          "component": {
+            "const": "Card"
+          },
+          "children": {
+            "$ref": "common_types.json#/$defs/ChildList"
+          }
+        },
+        "required": ["component"]
+      },
+      "DateRangePicker": {
+        "type": "object",
+        "description": "A field that picks two days.",
+        "properties": {
+          "component": {
+            "const": "DateRangePicker"
+          },
+          "value": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/DateRange"
+              },
+              {
+                "$ref": "common_types.json#/$defs/DataBinding"
+              }
+            ]
+          }
+        },
+        "required": ["component"]
+      },
+      "Text": {
+        "type": "object",
+        "description": "Text in one of the type roles.",
+        "properties": {
+          "component": {
+            "const": "Text"
+          },
+          "text": {
+            "$ref": "common_types.json#/$defs/DynamicString"
+          }
+        },
+        "required": ["component"]
+      },
+      "TreeView": {
+        "type": "object",
+        "description": "A tree.",
+        "properties": {
+          "component": {
+            "const": "TreeView"
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/TreeNode"
+            }
+          }
+        },
+        "required": ["component"]
+      }
+    },
+    "$defs": {
+      "anyComponent": {
+        "oneOf": [
+          {
+            "$ref": "#/components/Button"
+          },
+          {
+            "$ref": "#/components/Card"
+          },
+          {
+            "$ref": "#/components/DateRangePicker"
+          },
+          {
+            "$ref": "#/components/Text"
+          },
+          {
+            "$ref": "#/components/TreeView"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "component"
+        }
+      },
+      "anyFunction": {
+        "not": {}
+      },
+      "IconName": {
+        "type": "string",
+        "enum": ["check", "close"]
+      },
+      "TreeNode": {
+        "type": "object",
+        "required": ["id", "label"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "icon": {
+            "$ref": "#/$defs/IconName"
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/TreeNode"
+            }
+          }
+        }
+      },
+      "DateRange": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string"
+          },
+          "end": {
+            "type": "string"
+          }
+        },
+        "required": ["start", "end"]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "keeps the kept components, their bullets and the definitions they use, under the app's ID",
+      "only": ["Text", "Button"],
+      "catalogId": "https://app.example.com/a2ui/v1/approval.json",
+      "expected": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "https://app.example.com/a2ui/v1/approval.json",
+        "protocolVersion": "1.0",
+        "title": "xds",
+        "catalogId": "https://app.example.com/a2ui/v1/approval.json",
+        "instructions": "Lay the components out with Row and Column.\n\n## Accessibility\n\n- Button: The label is the accessible name.\n- Text: Read as text.",
+        "components": {
+          "Button": {
+            "type": "object",
+            "description": "An action.",
+            "properties": {
+              "component": {
+                "const": "Button"
+              },
+              "label": {
+                "$ref": "common_types.json#/$defs/DynamicString"
+              },
+              "iconStart": {
+                "$ref": "#/$defs/IconName"
+              }
+            },
+            "required": ["component", "label"]
+          },
+          "Text": {
+            "type": "object",
+            "description": "Text in one of the type roles.",
+            "properties": {
+              "component": {
+                "const": "Text"
+              },
+              "text": {
+                "$ref": "common_types.json#/$defs/DynamicString"
+              }
+            },
+            "required": ["component"]
+          }
+        },
+        "$defs": {
+          "anyComponent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/Button"
+              },
+              {
+                "$ref": "#/components/Text"
+              }
+            ],
+            "discriminator": {
+              "propertyName": "component"
+            }
+          },
+          "anyFunction": {
+            "not": {}
+          },
+          "IconName": {
+            "type": "string",
+            "enum": ["check", "close"]
+          }
+        },
+        "x-xds-subset": {
+          "baseCatalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+          "components": ["Button", "Text"]
+        }
+      }
+    },
+    {
+      "name": "keeps a definition that another one refers to, and the catalog's ID when none is given",
+      "only": ["TreeView"],
+      "catalogId": null,
+      "expected": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+        "protocolVersion": "1.0",
+        "title": "xds",
+        "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+        "instructions": "Lay the components out with Row and Column.\n\n## Accessibility\n\n- TreeView: A tree of rows.",
+        "components": {
+          "TreeView": {
+            "type": "object",
+            "description": "A tree.",
+            "properties": {
+              "component": {
+                "const": "TreeView"
+              },
+              "nodes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/TreeNode"
+                }
+              }
+            },
+            "required": ["component"]
+          }
+        },
+        "$defs": {
+          "anyComponent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/TreeView"
+              }
+            ],
+            "discriminator": {
+              "propertyName": "component"
+            }
+          },
+          "anyFunction": {
+            "not": {}
+          },
+          "IconName": {
+            "type": "string",
+            "enum": ["check", "close"]
+          },
+          "TreeNode": {
+            "type": "object",
+            "required": ["id", "label"],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "icon": {
+                "$ref": "#/$defs/IconName"
+              },
+              "children": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/TreeNode"
+                }
+              }
+            }
+          }
+        },
+        "x-xds-subset": {
+          "baseCatalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+          "components": ["TreeView"]
+        }
+      }
+    },
+    {
+      "name": "keeps the components in the catalog's order, whatever order they were asked for in",
+      "only": ["DateRangePicker", "Card"],
+      "catalogId": null,
+      "expected": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+        "protocolVersion": "1.0",
+        "title": "xds",
+        "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+        "instructions": "Lay the components out with Row and Column.\n\n## Accessibility\n\n- Card: A group named by its title.\n- DateRangePicker: A button that opens a calendar.",
+        "components": {
+          "Card": {
+            "type": "object",
+            "description": "A surface that groups content.",
+            "properties": {
+              "component": {
+                "const": "Card"
+              },
+              "children": {
+                "$ref": "common_types.json#/$defs/ChildList"
+              }
+            },
+            "required": ["component"]
+          },
+          "DateRangePicker": {
+            "type": "object",
+            "description": "A field that picks two days.",
+            "properties": {
+              "component": {
+                "const": "DateRangePicker"
+              },
+              "value": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/DateRange"
+                  },
+                  {
+                    "$ref": "common_types.json#/$defs/DataBinding"
+                  }
+                ]
+              }
+            },
+            "required": ["component"]
+          }
+        },
+        "$defs": {
+          "anyComponent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/Card"
+              },
+              {
+                "$ref": "#/components/DateRangePicker"
+              }
+            ],
+            "discriminator": {
+              "propertyName": "component"
+            }
+          },
+          "anyFunction": {
+            "not": {}
+          },
+          "DateRange": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "string"
+              },
+              "end": {
+                "type": "string"
+              }
+            },
+            "required": ["start", "end"]
+          }
+        },
+        "x-xds-subset": {
+          "baseCatalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+          "components": ["Card", "DateRangePicker"]
+        }
+      }
+    }
+  ],
+  "bare": {
+    "document": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+      "protocolVersion": "1.0",
+      "title": "xds",
+      "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+      "instructions": "Lay the components out with Row and Column.\n\n## Accessibility\n\n- Button: The label is the accessible name.",
+      "components": {
+        "Button": {
+          "type": "object",
+          "description": "An action.",
+          "properties": {
+            "component": {
+              "const": "Button"
+            },
+            "label": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "iconStart": {
+              "$ref": "#/$defs/IconName"
+            }
+          },
+          "required": ["component", "label"]
+        },
+        "Card": {
+          "type": "object",
+          "description": "A surface that groups content.",
+          "properties": {
+            "component": {
+              "const": "Card"
+            },
+            "children": {
+              "$ref": "common_types.json#/$defs/ChildList"
+            }
+          },
+          "required": ["component"]
+        },
+        "DateRangePicker": {
+          "type": "object",
+          "description": "A field that picks two days.",
+          "properties": {
+            "component": {
+              "const": "DateRangePicker"
+            },
+            "value": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/DateRange"
+                },
+                {
+                  "$ref": "common_types.json#/$defs/DataBinding"
+                }
+              ]
+            }
+          },
+          "required": ["component"]
+        },
+        "Text": {
+          "type": "object",
+          "description": "Text in one of the type roles.",
+          "properties": {
+            "component": {
+              "const": "Text"
+            },
+            "text": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            }
+          },
+          "required": ["component"]
+        },
+        "TreeView": {
+          "type": "object",
+          "description": "A tree.",
+          "properties": {
+            "component": {
+              "const": "TreeView"
+            },
+            "nodes": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/TreeNode"
+              }
+            }
+          },
+          "required": ["component"]
+        }
+      },
+      "$defs": {
+        "anyComponent": {
+          "oneOf": [
+            {
+              "$ref": "#/components/Button"
+            },
+            {
+              "$ref": "#/components/Card"
+            },
+            {
+              "$ref": "#/components/DateRangePicker"
+            },
+            {
+              "$ref": "#/components/Text"
+            },
+            {
+              "$ref": "#/components/TreeView"
+            }
+          ],
+          "discriminator": {
+            "propertyName": "component"
+          }
+        },
+        "anyFunction": {
+          "not": {}
+        },
+        "IconName": {
+          "type": "string",
+          "enum": ["check", "close"]
+        },
+        "TreeNode": {
+          "type": "object",
+          "required": ["id", "label"],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "icon": {
+              "$ref": "#/$defs/IconName"
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/TreeNode"
+              }
+            }
+          }
+        },
+        "DateRange": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          },
+          "required": ["start", "end"]
+        }
+      }
+    },
+    "only": ["Text"],
+    "expected": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+      "protocolVersion": "1.0",
+      "title": "xds",
+      "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+      "instructions": "Lay the components out with Row and Column.",
+      "components": {
+        "Text": {
+          "type": "object",
+          "description": "Text in one of the type roles.",
+          "properties": {
+            "component": {
+              "const": "Text"
+            },
+            "text": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            }
+          },
+          "required": ["component"]
+        }
+      },
+      "$defs": {
+        "anyComponent": {
+          "oneOf": [
+            {
+              "$ref": "#/components/Text"
+            }
+          ],
+          "discriminator": {
+            "propertyName": "component"
+          }
+        },
+        "anyFunction": {
+          "not": {}
+        }
+      },
+      "x-xds-subset": {
+        "baseCatalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+        "components": ["Text"]
+      }
+    }
+  }
+}

@@ -308,6 +308,17 @@ description = "Install the A2UI extension's package in a new React app and compa
 depends = ["install"]
 run = "node npm/web/a2ui-consumer.ts"
 
+# Measures the A2UI catalogs by asking a model for surfaces with them and scoring what comes back
+# with `xds a2ui validate` (a2ui/eval/run.ts). Without arguments it calls no model: it scores the
+# recorded cases in a model's place, which must all pass, and then an empty answer, which must
+# not, so that the tasks and the check are known to hold before a run that costs money.
+# `-- --model claude-opus-5-5 --label before` is such a run, on the account whose credentials it
+# finds, and `-- compare before after` sets two of them side by side. No check runs a model.
+[tasks."a2ui:eval"]
+description = "Score the A2UI catalogs' recorded cases as a model's answers, or with --model ask one"
+depends = ["install"]
+run = ["cargo build --quiet --package xds", "node a2ui/eval/run.ts"]
+
 # The React Native package, in an Expo app and in apps on the oldest and newest React Native it
 # supports: it type-checks and bundles them, then compares their design previews on an Android
 # emulator. That needs a JDK and the Android SDK with an emulator system image;

@@ -1,15 +1,15 @@
-// MCP Apps (`text/html;profile=mcp-app`) host bridge for xds A2UI surfaces.
+// An MCP App (`text/html;profile=mcp-app`) that draws A2UI surfaces with the xds components.
 //
-// An MCP host embeds an HTML resource in an iframe and speaks JSON-RPC 2.0 over `postMessage`:
-// - Host -> App: `ui/notifications/tool-result` (carrying A2UI messages in `params.a2uiMessages`,
-//   `params.structuredContent.a2uiMessages`, or `params.content`), `a2ui/messages`, and
-//   `ui/notifications/host-context-changed` (theme, contrast, density, dir).
-// - App -> Host: `ui/notifications/initialized` on mount, and `ui/message` when a surface emits
-//   an A2UI user action.
+// A host embeds the app in a frame beside a tool's result. The app greets the host
+// (`ui/initialize`), takes its theme and locale, draws the A2UI messages each tool result
+// carries, and sends what a person does on a surface back, as a call of a tool of the server or
+// as a message in the conversation. mcp-bridge.ts is the protocol, and says which messages go
+// which way.
 
 import type { ReactCatalogComponent } from "@a2ui/react";
-import { type ActionListener, MessageProcessor } from "@a2ui/web_core";
-import { useEffect, useState } from "react";
+import { type ActionListener, type ActionPayload, MessageProcessor } from "@a2ui/web_core";
+import { directionForLocale, Labels } from "@acme/ui";
+import { type CSSProperties, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   type ExtendedXdsCatalog,
@@ -18,23 +18,46 @@ import {
   xdsCatalog,
   xdsPointerCatalog,
 } from "./index.ts";
+import {
+  createWindowTransport,
+  extractA2uiMessages,
+  extractHostContext,
+  MCP_APPS_PROTOCOL_VERSION,
+  McpAppBridge,
+  type McpAppHostCapabilities,
+  type McpAppHostContext,
+  type McpAppInitializeResult,
+  type McpAppTransport,
+} from "./mcp-bridge.ts";
 import { Surfaces } from "./preview.tsx";
+
+export {
+  A2UI_MIME_TYPES,
+  extractA2uiMessages,
+  extractHostContext,
+  MCP_APPS_PROTOCOL_VERSION,
+  McpAppBridge,
+  type McpAppHostCapabilities,
+  type McpAppHostContext,
+  McpAppRequestError,
+  type McpAppTransport,
+} from "./mcp-bridge.ts";
 
 type ProcessableMessages = Parameters<MessageProcessor["processMessages"]>[0];
 export type A2uiMessage = Extract<ProcessableMessages, readonly unknown[]>[number];
 
-export type McpAppThemeContext = {
-  theme?: "light" | "dark";
-  contrast?: "standard" | "more";
-  density?: "comfortable" | "compact";
-  dir?: "ltr" | "rtl";
-};
-
-/** Transport adapter for MCP Apps JSON-RPC messages (defaults to iframe `window.parent`). */
-export type McpAppTransport = {
-  postMessage: (message: unknown) => void;
-  subscribe: (listener: (message: unknown) => void) => () => void;
-};
+/**
+ * How what a person does on a surface reaches the agent.
+ *
+ * - `tool`: the action's name is a tool of the server, called with the action's context as its
+ *   arguments (`tools/call`). The tool's result may carry A2UI messages, which are drawn. This
+ *   is how A2UI's guide to MCP Apps writes it: the server declares those tools visible to the
+ *   app (`_meta.ui.visibility: ["app"]`).
+ * - `message`: the action is a message in the conversation (`ui/message`), which the model reads.
+ * - `auto`: `tool` where the host passes tool calls on (`hostCapabilities.serverTools`), and
+ *   `message` where it does not.
+ */
+export type McpAppActions = "auto" | "tool" | "message";
 
 export type XdsMcpAppProps = {
   /** Optional A2UI messages to replay immediately on mount. */
@@ -47,129 +70,180 @@ export type XdsMcpAppProps = {
   baseCatalog?: ExtendedXdsCatalog;
   /** Optional custom transport (useful for tests or non-iframe hosts). */
   transport?: McpAppTransport;
-  /** Target origin used by the default `window.parent.postMessage` transport (defaults to `"*"`). */
+  /**
+   * The origin the default transport posts to. `*` unless given: an app in a host's sandbox does
+   * not know the host's origin, and hears only its parent window either way.
+   */
   targetOrigin?: string;
-  /** Optional initial host theme/contrast/density/direction context. */
-  initialContext?: McpAppThemeContext;
-  /** Optional callback invoked alongside `ui/message` whenever a surface dispatches an action. */
+  /** How a surface's action reaches the agent. `auto` unless given. */
+  actions?: McpAppActions;
+  /** The context to draw in before the host gives its own. */
+  initialContext?: McpAppHostContext;
+  /**
+   * Also puts the theme, the contrast, the density, the direction and the language on the
+   * document's root element, for an app that is the whole document: what the components draw
+   * outside the app's own element, a dialog or a menu, takes them from there.
+   */
+  ownsDocument?: boolean;
+  /** Called with every action a surface sends, whatever the host does with it. */
   onAction?: ActionListener;
+  /**
+   * Called when an agent's messages are refused, or the host answers an action with an error.
+   * The host is told too, where it takes log messages.
+   */
+  onError?: (error: Error) => void;
 };
 
 export type MountedMcpApp = {
   unmount: () => void;
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isA2uiMessage(value: unknown): value is A2uiMessage {
-  if (!isRecord(value)) return false;
-  return (
-    "createSurface" in value ||
-    "updateComponents" in value ||
-    "updateDataModel" in value ||
-    "deleteSurface" in value
-  );
-}
-
-function parseA2uiArray(value: unknown): A2uiMessage[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter(isA2uiMessage);
-}
+const asError = (error: unknown) => (error instanceof Error ? error : new Error(String(error)));
 
 /**
- * Extracts A2UI messages from an MCP Apps JSON-RPC payload (`ui/notifications/tool-result`,
- * `a2ui/messages`, `{ a2uiMessages }`, or a direct array of A2UI messages).
+ * One app's conversation with its host: the handshake, then messages in and actions out. Made
+ * when the app is on the page, and closed when it leaves it.
  */
-export function extractA2uiMessages(payload: unknown): A2uiMessage[] {
-  if (Array.isArray(payload)) return parseA2uiArray(payload);
-  if (!isRecord(payload)) return [];
+class Session {
+  private readonly bridge: McpAppBridge;
+  /** The host's capabilities, once it has answered the handshake. */
+  private readonly ready: Promise<McpAppHostCapabilities>;
+  private capabilities: McpAppHostCapabilities | undefined;
+  private size = "";
+  /** What the renderer said of the messages being drawn, each once. */
+  private refused: Map<string, Error> | undefined;
+  private readonly errors: { unsubscribe: () => void };
+  private readonly processor: MessageProcessor<ReactCatalogComponent>;
+  private readonly actions: McpAppActions;
+  private readonly onContext: (context: McpAppHostContext) => void;
+  private readonly onError: ((error: Error) => void) | undefined;
 
-  if (Array.isArray(payload.a2uiMessages)) {
-    return parseA2uiArray(payload.a2uiMessages);
-  }
-  if (Array.isArray(payload.messages)) {
-    return parseA2uiArray(payload.messages);
+  constructor(
+    transport: McpAppTransport,
+    processor: MessageProcessor<ReactCatalogComponent>,
+    actions: McpAppActions,
+    onContext: (context: McpAppHostContext) => void,
+    onError: ((error: Error) => void) | undefined,
+  ) {
+    this.processor = processor;
+    this.actions = actions;
+    this.onContext = onContext;
+    this.onError = onError;
+    // The renderer throws for a message it cannot take at all, and says the rest here: a
+    // component no catalog has, a value of the wrong type.
+    this.errors = processor.model.onError.subscribe((error) => {
+      const refusal = new Error(`${error.code}: ${error.message}`);
+      if (this.refused) this.refused.set(refusal.message, refusal);
+      else this.report(refusal);
+    });
+    this.bridge = new McpAppBridge(
+      transport,
+      (_method, message) => {
+        const context = extractHostContext(message);
+        if (context) this.onContext(context);
+        // A tool's result, or a host's own `a2ui/messages`. A tool's input, and its
+        // cancellation, carry nothing to draw.
+        this.draw(extractA2uiMessages(message));
+      },
+      // The host asks whether the app is there, and tells it before it takes the frame away.
+      (method) => (method === "ping" || method === "ui/resource-teardown" ? {} : undefined),
+    );
+    this.ready = this.bridge
+      .request("ui/initialize", {
+        // The sources do not know the version they are published at, which the release sets:
+        // the app names the version of the protocol it was written to instead.
+        appInfo: { name: "xds-a2ui", version: MCP_APPS_PROTOCOL_VERSION },
+        appCapabilities: {},
+        protocolVersion: MCP_APPS_PROTOCOL_VERSION,
+      })
+      .then((result) => {
+        const answer = (result ?? {}) as McpAppInitializeResult;
+        const context = extractHostContext({ hostContext: answer.hostContext });
+        if (context) this.onContext(context);
+        this.capabilities = answer.hostCapabilities ?? {};
+        // The host sends nothing before this, and the app nothing but the handshake.
+        this.bridge.notify("ui/notifications/initialized");
+        return this.capabilities;
+      });
+    // A host that refuses the handshake is told of by the first action that needs it.
+    this.ready.catch(() => {});
   }
 
-  const params = isRecord(payload.params) ? payload.params : undefined;
-  if (!params) return [];
-
-  if (Array.isArray(params.a2uiMessages)) {
-    return parseA2uiArray(params.a2uiMessages);
-  }
-  if (Array.isArray(params.messages)) {
-    return parseA2uiArray(params.messages);
-  }
-  const structured = isRecord(params.structuredContent) ? params.structuredContent : undefined;
-  if (structured && Array.isArray(structured.a2uiMessages)) {
-    return parseA2uiArray(structured.a2uiMessages);
-  }
-  if (Array.isArray(params.content)) {
-    const collected: A2uiMessage[] = [];
-    for (const item of params.content) {
-      if (!isRecord(item) || typeof item.text !== "string") continue;
-      try {
-        const parsed: unknown = JSON.parse(item.text);
-        collected.push(...extractA2uiMessages(parsed));
-      } catch {
-        // Non-JSON text content blocks are ignored.
-      }
+  /** Draws an agent's messages. Messages the renderer refuses are reported, not thrown. */
+  draw(messages: readonly Record<string, unknown>[]) {
+    if (messages.length === 0) return;
+    // The renderer may say of one fault both ways, by throwing and by its event.
+    const refused = new Map<string, Error>();
+    this.refused = refused;
+    try {
+      this.processor.processMessages(messages as unknown as A2uiMessage[]);
+    } catch (error) {
+      const refusal = asError(error);
+      if (![...refused.keys()].some((said) => said.includes(refusal.message)))
+        refused.set(refusal.message, refusal);
+    } finally {
+      this.refused = undefined;
     }
-    return collected;
+    for (const refusal of refused.values()) this.report(refusal);
   }
-  return [];
-}
 
-/**
- * Extracts theme, contrast, density, and text direction updates from an MCP host
- * `ui/notifications/host-context-changed` notification (or plain context object).
- */
-export function extractHostContext(payload: unknown): McpAppThemeContext | null {
-  if (!isRecord(payload)) return null;
-  const source =
-    payload.method === "ui/notifications/host-context-changed" && isRecord(payload.params)
-      ? payload.params
-      : payload;
-
-  const context: McpAppThemeContext = {};
-  if (source.theme === "light" || source.theme === "dark") {
-    context.theme = source.theme;
-  }
-  if (source.contrast === "standard" || source.contrast === "more") {
-    context.contrast = source.contrast;
-  }
-  if (source.density === "comfortable" || source.density === "compact") {
-    context.density = source.density;
-  }
-  if (source.dir === "ltr" || source.dir === "rtl") {
-    context.dir = source.dir;
-  }
-  return Object.keys(context).length > 0 ? context : null;
-}
-
-function createWindowTransport(targetOrigin: string): McpAppTransport {
-  return {
-    postMessage(message) {
-      if (typeof window !== "undefined" && window.parent && window.parent !== window) {
-        window.parent.postMessage(message, targetOrigin);
+  /** Sends what a person did on a surface to the agent, the way the app was told to. */
+  async send(action: ActionPayload) {
+    try {
+      const capabilities = await this.ready;
+      const asTool =
+        this.actions === "tool" || (this.actions === "auto" && capabilities.serverTools);
+      if (asTool) {
+        const result = await this.bridge.request("tools/call", {
+          name: action.name,
+          arguments: action.context,
+        });
+        if ((result as { isError?: unknown } | null)?.isError === true) {
+          this.report(new Error(`The tool ${action.name} answered with an error`));
+        }
+        this.draw(extractA2uiMessages(result));
+      } else {
+        await this.bridge.request("ui/message", {
+          role: "user",
+          content: [{ type: "text", text: JSON.stringify({ a2uiAction: action }) }],
+        });
       }
-    },
-    subscribe(listener) {
-      if (typeof window === "undefined") return () => {};
-      const onMessage = (event: MessageEvent) => {
-        listener(event.data);
-      };
-      window.addEventListener("message", onMessage);
-      return () => window.removeEventListener("message", onMessage);
-    },
-  };
+    } catch (error) {
+      this.report(asError(error));
+    }
+  }
+
+  /** Tells the host how much room the surfaces take, once it changed, after the handshake. */
+  resized(width: number, height: number) {
+    const size = `${width}x${height}`;
+    if (size === this.size) return;
+    this.size = size;
+    void this.ready.then(
+      () => this.bridge.notify("ui/notifications/size-changed", { width, height }),
+      () => {},
+    );
+  }
+
+  private report(error: Error) {
+    this.onError?.(error);
+    if (this.capabilities?.logging) {
+      this.bridge.notify("notifications/message", {
+        level: "error",
+        logger: "xds-a2ui",
+        data: error.message,
+      });
+    }
+  }
+
+  close() {
+    this.errors.unsubscribe();
+    this.bridge.close();
+  }
 }
 
 /**
- * Renders A2UI surfaces inside an MCP Apps host iframe, syncing host theme/contrast/density
- * context and forwarding user actions over JSON-RPC `postMessage`.
+ * Renders A2UI surfaces inside an MCP Apps host, in the host's theme and locale, and sends the
+ * actions a person takes on them back to the agent.
  */
 export function XdsMcpApp({
   initialMessages,
@@ -178,45 +252,29 @@ export function XdsMcpApp({
   baseCatalog,
   transport,
   targetOrigin = "*",
+  actions = "auto",
   initialContext,
+  ownsDocument = false,
   onAction,
+  onError,
 }: XdsMcpAppProps) {
-  const [context, setContext] = useState<McpAppThemeContext>(() => initialContext ?? {});
-  const [resolvedTransport] = useState<McpAppTransport>(
-    () => transport ?? createWindowTransport(targetOrigin),
-  );
+  const [context, setContext] = useState<McpAppHostContext>(() => initialContext ?? {});
+  const [element, setElement] = useState<HTMLDivElement | null>(null);
+  // The session of the app while it is on the page, which the processor's listener sends
+  // actions through: the processor is made once, before there is a session.
+  const [link] = useState<{ session?: Session }>(() => ({}));
 
   const [processor] = useState(() => {
     const core =
       only && only.length > 0
-        ? subsetXdsCatalog({
-            components: only,
-            catalogId,
-            base: baseCatalog,
-          }).catalog
+        ? subsetXdsCatalog({ components: only, catalogId, base: baseCatalog }).catalog
         : (baseCatalog?.catalog ?? xdsCatalog);
-
-    const handleAction: ActionListener = (action) => {
-      resolvedTransport.postMessage({
-        jsonrpc: "2.0",
-        method: "ui/message",
-        params: {
-          role: "user",
-          content: [
-            {
-              type: "text",
-              text: JSON.stringify({ a2uiAction: action }),
-            },
-          ],
-          a2uiAction: action,
-        },
-      });
-      return onAction?.(action);
-    };
-
     const instance = new MessageProcessor<ReactCatalogComponent>(
       [xdsBasicCatalog, core, xdsPointerCatalog],
-      handleAction,
+      (action) => {
+        void link.session?.send(action);
+        return onAction?.(action);
+      },
     );
     if (initialMessages && initialMessages.length > 0) {
       instance.processMessages([...initialMessages]);
@@ -225,59 +283,133 @@ export function XdsMcpApp({
   });
 
   useEffect(() => {
-    const unsubscribe = resolvedTransport.subscribe((payload) => {
-      const nextContext = extractHostContext(payload);
-      if (nextContext) {
-        setContext((prev) => ({ ...prev, ...nextContext }));
-      }
-      const messages = extractA2uiMessages(payload);
-      if (messages.length > 0) {
-        processor.processMessages(messages);
-      }
+    // After the effects of this commit: in development React mounts a component, takes it away
+    // and mounts it again, and the host is to be greeted once.
+    let session: Session | undefined;
+    let left = false;
+    queueMicrotask(() => {
+      if (left) return;
+      session = new Session(
+        transport ?? createWindowTransport(targetOrigin),
+        processor,
+        actions,
+        (next) => setContext((previous) => ({ ...previous, ...next })),
+        onError,
+      );
+      link.session = session;
     });
+    return () => {
+      left = true;
+      session?.close();
+      if (link.session === session) link.session = undefined;
+    };
+    // The host is greeted once for the app's time on the page: a new transport or a new way to
+    // send actions is a new app, which its parent gives a new key.
+  }, [processor, link]);
 
-    resolvedTransport.postMessage({
-      jsonrpc: "2.0",
-      method: "ui/notifications/initialized",
-      params: {},
+  // How much room the surfaces take, as it changes: a host that left the frame's height to the
+  // app resizes the frame to it.
+  useEffect(() => {
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      const { width, height } = element.getBoundingClientRect();
+      link.session?.resized(Math.ceil(width), Math.ceil(height));
     });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [element, link]);
 
-    return unsubscribe;
-  }, [processor, resolvedTransport]);
+  const dir = context.dir ?? (context.locale ? directionForLocale(context.locale) : undefined);
+  useEffect(() => {
+    if (!ownsDocument) return;
+    const root = document.documentElement;
+    const attributes: [string, string | undefined][] = [
+      ["data-theme", context.theme],
+      ["data-contrast", context.contrast],
+      ["data-density", context.density],
+      ["dir", dir],
+      ["lang", context.locale],
+    ];
+    for (const [name, value] of attributes) {
+      if (value === undefined) root.removeAttribute(name);
+      else root.setAttribute(name, value);
+    }
+  }, [ownsDocument, context.theme, context.contrast, context.density, context.locale, dir]);
 
+  // The room a host asks the app to leave clear at its edges, as a phone's does.
+  const insets = context.safeAreaInsets;
+  const style: CSSProperties | undefined = insets
+    ? {
+        paddingTop: insets.top,
+        paddingRight: insets.right,
+        paddingBottom: insets.bottom,
+        paddingLeft: insets.left,
+      }
+    : undefined;
+  const surfaces = <Surfaces processor={processor} />;
   return (
     <div
+      ref={setElement}
       className="acme-mcp-app"
       data-theme={context.theme}
       data-contrast={context.contrast}
       data-density={context.density}
-      dir={context.dir}
+      dir={dir}
+      lang={context.locale}
+      style={style}
     >
-      <Surfaces processor={processor} />
+      {/* The components' own words, a dialog's close button or a calendar's months, in the
+          host's language where xds has it. */}
+      {context.locale ? <Labels locale={context.locale}>{surfaces}</Labels> : surfaces}
     </div>
   );
 }
 
-function readInitialMessagesFromDocument(): A2uiMessage[] {
-  if (typeof document === "undefined") return [];
-  const node = document.getElementById("xds-a2ui-initial");
-  if (!node?.textContent) return [];
+/** A JSON value a host or a server wrote into the app's document, by the element's ID. */
+function embedded(id: string): unknown {
+  if (typeof document === "undefined") return undefined;
+  const text = document.getElementById(id)?.textContent;
+  if (!text) return undefined;
   try {
-    const parsed: unknown = JSON.parse(node.textContent);
-    return extractA2uiMessages(parsed);
+    return JSON.parse(text);
   } catch {
-    return [];
+    return undefined;
   }
 }
 
 /**
- * Mounts `<XdsMcpApp />` into `container`, automatically reading any inline `#xds-a2ui-initial`
- * JSON script tag when `options.initialMessages` is not provided.
+ * The options a document gives the app in `<script type="application/json"
+ * id="xds-a2ui-options">`: what `xds a2ui mcp-app` writes into the page it makes.
+ */
+function embeddedOptions(): Pick<XdsMcpAppProps, "only" | "catalogId" | "actions"> {
+  const options = embedded("xds-a2ui-options");
+  if (typeof options !== "object" || options === null) return {};
+  const { only, catalogId, actions } = options as Record<string, unknown>;
+  return {
+    ...(Array.isArray(only) && only.every((name) => typeof name === "string") ? { only } : {}),
+    ...(typeof catalogId === "string" ? { catalogId } : {}),
+    ...(actions === "auto" || actions === "tool" || actions === "message" ? { actions } : {}),
+  };
+}
+
+/**
+ * Mounts `<XdsMcpApp />` into `container`, as the app of the whole document. What the document
+ * embeds is read where `options` leaves it out: the options in `#xds-a2ui-options`, and messages
+ * to draw at once in `#xds-a2ui-initial`.
  */
 export function mountXdsMcpApp(container: Element, options: XdsMcpAppProps = {}): MountedMcpApp {
-  const initialMessages = options.initialMessages ?? readInitialMessagesFromDocument();
+  const initialMessages =
+    options.initialMessages ??
+    (extractA2uiMessages(embedded("xds-a2ui-initial")) as unknown as A2uiMessage[]);
   const root = createRoot(container);
-  root.render(<XdsMcpApp {...options} initialMessages={initialMessages} />);
+  root.render(
+    <XdsMcpApp
+      ownsDocument
+      {...embeddedOptions()}
+      {...options}
+      initialMessages={initialMessages}
+    />,
+  );
   return {
     unmount() {
       root.unmount();

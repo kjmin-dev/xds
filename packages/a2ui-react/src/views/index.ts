@@ -1,0 +1,144 @@
+// The views of the catalogs' components, a file each: a pull request that adds a component adds
+// its file and a line here, so two of them do not meet. A component of a catalog with no view
+// does not compile.
+
+import type { CoreComponent, PointerComponent } from "../generated/catalogs.ts";
+import { view as Accordion } from "./Accordion.tsx";
+import { view as AlertDialog } from "./AlertDialog.tsx";
+import { view as Avatar } from "./Avatar.tsx";
+import { view as AvatarStack } from "./AvatarStack.tsx";
+import { view as Badge } from "./Badge.tsx";
+import { view as Banner } from "./Banner.tsx";
+import { view as Button } from "./Button.tsx";
+import { view as Card } from "./Card.tsx";
+import { view as Carousel } from "./Carousel.tsx";
+import { view as Checkbox } from "./Checkbox.tsx";
+import { view as CheckboxGroup } from "./CheckboxGroup.tsx";
+import { view as Chip } from "./Chip.tsx";
+import { view as ChipBar } from "./ChipBar.tsx";
+import { view as CodeBlock } from "./CodeBlock.tsx";
+import { view as Collapsible } from "./Collapsible.tsx";
+import { view as ColorPicker } from "./ColorPicker.tsx";
+import { view as Combobox } from "./Combobox.tsx";
+import { view as CommandPalette } from "./CommandPalette.tsx";
+import { view as CopyButton } from "./CopyButton.tsx";
+import { view as CountBadge } from "./CountBadge.tsx";
+import { view as DatePicker } from "./DatePicker.tsx";
+import { view as DateRangePicker } from "./DateRangePicker.tsx";
+import { view as DateTimePicker } from "./DateTimePicker.tsx";
+import { view as Dialog } from "./Dialog.tsx";
+import { view as Divider } from "./Divider.tsx";
+import { view as Drawer } from "./Drawer.tsx";
+import { view as EmptyState } from "./EmptyState.tsx";
+import { view as Fieldset } from "./Fieldset.tsx";
+import { view as FormField } from "./FormField.tsx";
+import type { Views } from "./helpers.tsx";
+import { view as HoverCard } from "./HoverCard.tsx";
+import { view as Icon } from "./Icon.tsx";
+import { view as IconButton } from "./IconButton.tsx";
+import { view as Kbd } from "./Kbd.tsx";
+import { view as Link } from "./Link.tsx";
+import { view as ListRow } from "./ListRow.tsx";
+import { view as MediaCard } from "./MediaCard.tsx";
+import { view as Menu } from "./Menu.tsx";
+import { view as NumberField } from "./NumberField.tsx";
+import { view as Pagination } from "./Pagination.tsx";
+import { view as PinInput } from "./PinInput.tsx";
+import { view as Popover } from "./Popover.tsx";
+import { view as ProgressBar } from "./ProgressBar.tsx";
+import { view as ProgressRing } from "./ProgressRing.tsx";
+import { view as RadioGroup } from "./RadioGroup.tsx";
+import { view as Rating } from "./Rating.tsx";
+import { view as SearchField } from "./SearchField.tsx";
+import { view as SectionHeader } from "./SectionHeader.tsx";
+import { view as SegmentedControl } from "./SegmentedControl.tsx";
+import { view as Select } from "./Select.tsx";
+import { view as Slider } from "./Slider.tsx";
+import { view as Spinner } from "./Spinner.tsx";
+import { view as Steps } from "./Steps.tsx";
+import { view as Switch } from "./Switch.tsx";
+import { view as Table } from "./Table.tsx";
+import { view as Tabs } from "./Tabs.tsx";
+import { view as TagInput } from "./TagInput.tsx";
+import { view as Text } from "./Text.tsx";
+import { view as TextField } from "./TextField.tsx";
+import { view as Thumbnail } from "./Thumbnail.tsx";
+import { view as TimePicker } from "./TimePicker.tsx";
+import { view as ToggleGroup } from "./ToggleGroup.tsx";
+import { view as Tooltip } from "./Tooltip.tsx";
+import { view as TreeView } from "./TreeView.tsx";
+
+/** The components every xds client has. */
+export const CORE_VIEWS: Views<CoreComponent> = {
+  // keep-sorted start
+  Accordion,
+  AlertDialog,
+  Avatar,
+  AvatarStack,
+  Badge,
+  Banner,
+  Button,
+  Card,
+  Carousel,
+  Checkbox,
+  CheckboxGroup,
+  Chip,
+  ChipBar,
+  CodeBlock,
+  Collapsible,
+  ColorPicker,
+  Combobox,
+  CopyButton,
+  CountBadge,
+  DatePicker,
+  DateRangePicker,
+  DateTimePicker,
+  Dialog,
+  Divider,
+  EmptyState,
+  Fieldset,
+  FormField,
+  Icon,
+  IconButton,
+  Link,
+  ListRow,
+  MediaCard,
+  Menu,
+  NumberField,
+  Pagination,
+  PinInput,
+  Popover,
+  ProgressBar,
+  ProgressRing,
+  RadioGroup,
+  Rating,
+  SearchField,
+  SectionHeader,
+  SegmentedControl,
+  Select,
+  Slider,
+  Spinner,
+  Steps,
+  Switch,
+  Table,
+  Tabs,
+  TagInput,
+  Text,
+  TextField,
+  Thumbnail,
+  TimePicker,
+  ToggleGroup,
+  // keep-sorted end
+};
+
+/** The components only clients with a pointer have. */
+export const POINTER_VIEWS: Views<PointerComponent> = {
+  // keep-sorted start
+  CommandPalette,
+  Drawer,
+  HoverCard,
+  Kbd,
+  Tooltip,
+  TreeView,
+  // keep-sorted end
+};

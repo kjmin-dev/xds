@@ -18,6 +18,8 @@
 
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { caseOutputs, readCases } from "./cases.ts";
+import { docOutputs } from "./docs.ts";
 
 /** The version of A2UI's specification the catalogs are written for. */
 export const PROTOCOL_VERSION = "1.0";
@@ -90,7 +92,36 @@ type Prop = {
   item?: Record<string, Prop>;
   /** The props of an `object`. */
   props?: Record<string, Prop>;
+  /**
+   * A `list` or an `object` an agent may also give whole as a path in the data model, which an
+   * `updateDataModel` then replaces without the component being sent again, and which the
+   * component writes when the entry names it in `value`.
+   */
+  bind?: boolean;
 };
+
+/**
+ * What an agent's surface is held to beyond the shape of a message, where a component's purpose
+ * says it in words a program can check. `xds a2ui validate` reports each as a warning, with the
+ * rule's message: a surface that breaks one is still drawn.
+ */
+export type Rule = { message: string } & (
+  | {
+      /** At most one component of a view has these values of the contract's options. */
+      once: Record<string, string>;
+    }
+  | {
+      /** The list prop whose items are counted, and how many it may have. */
+      count: string;
+      min?: number;
+      max?: number;
+    }
+  | {
+      /** The child in this prop is given without this prop of its own. */
+      slot: string;
+      without: string;
+    }
+);
 
 export type Entry =
   | { omit: string }
@@ -106,6 +137,18 @@ export type Entry =
        * component's `error`, or be disabled, as a button that submits a form is.
        */
       checks?: "error" | "disable";
+      rules?: Rule[];
+      /**
+       * The values of `value` that an agent may also give as they are, to show a state it holds:
+       * a table's sort, which a person changes only where a column is sortable, or the step a
+       * flow has reached. A literal there is not a value nobody can change.
+       */
+      shows?: string[];
+      /**
+       * The component opens over the page, and what it holds is a view of its own: a dialog's
+       * primary action is not the page's. The control that opens it stays in the page's.
+       */
+      view?: true;
     };
 
 export type Component = {
@@ -152,6 +195,13 @@ const BINDABLE = new Set<PropType>([
   "numberRange",
 ]);
 
+/** What a list read from the data model cannot hold: the data model has values, not components. */
+const NOT_DATA = new Set<PropType>(["child", "children", "action"]);
+
+/** Whether an agent may bind the prop to a path: a type A2UI binds, or one the entry says. */
+const bindable = (prop: Prop | undefined) =>
+  prop !== undefined && (BINDABLE.has(prop.type) || prop.bind === true);
+
 /** Option groups that hold names rather than values. */
 const NAME_GROUPS = new Set(["flags", "fields"]);
 
@@ -169,9 +219,16 @@ function checkProp(where: string, name: string, prop: Prop) {
     const props = prop.type === "list" ? prop.item : prop.props;
     if (!props || Object.keys(props).length === 0)
       throw new CatalogError(`${where}: ${name} has no ${prop.type === "list" ? "item" : "props"}`);
-    for (const [inner, innerProp] of Object.entries(props))
+    for (const [inner, innerProp] of Object.entries(props)) {
       checkProp(`${where}.${name}`, inner, innerProp);
+      if (prop.bind && NOT_DATA.has(innerProp.type))
+        throw new CatalogError(
+          `${where}: ${name} is bound to the data model, which cannot hold its ${inner}`,
+        );
+    }
   }
+  if (prop.bind !== undefined && (prop.bind !== true || !["list", "object"].includes(prop.type)))
+    throw new CatalogError(`${where}: only a list or an object is given "bind": true`);
 }
 
 /**
@@ -200,7 +257,7 @@ export function checkEntry(component: Component, entry: Entry) {
   }
   for (const value of boundOf(entry)) {
     const prop = entry.props[value];
-    if (!flags.includes(value) && (!prop || !BINDABLE.has(prop.type)))
+    if (!flags.includes(value) && !bindable(prop))
       throw new CatalogError(`${where}: value ${value} is not a flag or a prop A2UI binds`);
   }
   if (entry.checks === "error" && entry.props.error?.type !== "string")
@@ -209,6 +266,48 @@ export function checkEntry(component: Component, entry: Entry) {
     throw new CatalogError(`${where}: checks needs a disabled flag to disable the component`);
   if (entry.checks !== undefined && entry.checks !== "error" && entry.checks !== "disable")
     throw new CatalogError(`${where}: checks is "error" or "disable"`);
+  for (const shown of entry.shows ?? []) {
+    if (!boundOf(entry).includes(shown))
+      throw new CatalogError(`${where}: shows names ${shown}, which is not one of value`);
+  }
+  if (entry.view !== undefined && entry.view !== true)
+    throw new CatalogError(`${where}: view is true, or left out`);
+  for (const rule of entry.rules ?? []) checkRule(where, component, entry, rule);
+}
+
+/** A rule names what the contract and the entry have, so that it cannot check nothing. */
+function checkRule(
+  where: string,
+  component: Component,
+  entry: Exclude<Entry, { omit: string }>,
+  rule: Rule,
+) {
+  if (typeof rule.message !== "string" || !rule.message.trim())
+    throw new CatalogError(`${where}: a rule says what to do instead, in "message"`);
+  const kinds = ["once", "count", "slot"].filter((kind) => kind in rule);
+  if (kinds.length !== 1)
+    throw new CatalogError(`${where}: a rule is one of "once", "count" and "slot"`);
+  if ("once" in rule) {
+    const pairs = Object.entries(rule.once);
+    if (pairs.length === 0) throw new CatalogError(`${where}: once names an option and its value`);
+    for (const [option, value] of pairs) {
+      const values = NAME_GROUPS.has(option) ? undefined : component.options?.[option];
+      if (!values?.includes(value))
+        throw new CatalogError(
+          `${where}: once names ${option} "${value}", which the contract lacks`,
+        );
+    }
+  } else if ("count" in rule) {
+    if (entry.props[rule.count]?.type !== "list")
+      throw new CatalogError(`${where}: count names ${rule.count}, which is not a list`);
+    if (rule.min === undefined && rule.max === undefined)
+      throw new CatalogError(`${where}: count gives a min, a max or both`);
+  } else {
+    if (entry.props[rule.slot]?.type !== "child")
+      throw new CatalogError(`${where}: slot names ${rule.slot}, which is not a child`);
+    if (typeof rule.without !== "string" || !rule.without)
+      throw new CatalogError(`${where}: slot says which prop the child is given without`);
+  }
 }
 
 // ----------------------------------------------------------------------------- the documents
@@ -281,15 +380,30 @@ function propSchema(prop: Prop, defs: Set<string>): Schema {
       defs.add("TreeNode");
       defs.add("IconName");
       return { type: "array", items: { $ref: "#/$defs/TreeNode" } };
-    case "list":
-      return {
-        type: "array",
-        ...(description ? { description } : {}),
-        items: objectSchema(prop.item ?? {}, defs),
-      };
-    case "object":
-      return { ...objectSchema(prop.props ?? {}, defs), ...(description ? { description } : {}) };
+    case "list": {
+      const items = objectSchema(prop.item ?? {}, defs);
+      return prop.bind
+        ? bound({ type: "array", items }, description)
+        : { type: "array", ...(description ? { description } : {}), items };
+    }
+    case "object": {
+      const schema = objectSchema(prop.props ?? {}, defs);
+      return prop.bind
+        ? bound(schema, description)
+        : { ...schema, ...(description ? { description } : {}) };
+    }
   }
+}
+
+/**
+ * A list or an object an agent may bind, with the path beside it: the renderer reads the whole
+ * value from the data model then, as it reads a string.
+ */
+function bound(schema: Schema, description: string | undefined): Schema {
+  return {
+    oneOf: [schema, { $ref: `${COMMON}DataBinding` }],
+    ...(description ? { description } : {}),
+  };
 }
 
 function objectSchema(props: Record<string, Prop>, defs: Set<string>): Schema {
@@ -560,6 +674,23 @@ function typeScript(
     );
   }
   out.push("};", "");
+  // The values the contract gives, apart from the documents: what tells a project's own value
+  // of an option from one of the contract's reads these, not a list of its own.
+  out.push(
+    "/** The values the contract gives each option of each component of the catalogs. */",
+    "export const CONTRACT_OPTIONS = {",
+  );
+  for (const component of Object.values(byCatalog).flat()) {
+    const entry = component.a2ui;
+    if (!entry || "omit" in entry) continue;
+    const groups = Object.entries(component.options ?? {}).filter(
+      ([group]) => !NAME_GROUPS.has(group),
+    );
+    if (groups.length === 0) continue;
+    const body = groups.map(([group, values]) => `${group}: ${JSON.stringify(values)}`).join(", ");
+    out.push(`  ${component.name}: { ${body} },`);
+  }
+  out.push("} as const;", "");
   for (const name of Object.keys(CATALOGS) as CatalogName[]) {
     const names = byCatalog[name]
       .filter((component) => component.a2ui && !("omit" in component.a2ui))
@@ -568,6 +699,33 @@ function typeScript(
   }
   out.push("");
   return out.join("\n");
+}
+
+// ----------------------------------------------------------------------------- rules
+
+/**
+ * What `xds a2ui validate` holds a surface to beyond the catalogs' schemas, for every catalog at
+ * once: a component's name is in one catalog only.
+ */
+function rules(components: Component[]) {
+  const bound: Record<string, string[]> = {};
+  const views: string[] = [];
+  const byComponent: Record<string, Rule[]> = {};
+  for (const component of components) {
+    const entry = component.a2ui;
+    if (!entry || "omit" in entry) continue;
+    const changed = boundOf(entry).filter((prop) => !entry.shows?.includes(prop));
+    if (changed.length > 0) bound[component.name] = changed;
+    if (entry.view) views.push(component.name);
+    if (entry.rules?.length) byComponent[component.name] = entry.rules;
+  }
+  return {
+    $description:
+      "What `xds a2ui validate` checks beyond the catalogs' schemas, written by a2ui/catalog.ts from the `a2ui` entries of design/components.json. `bound`: the props a person changes, which a component can write only to a path, apart from those an agent may give only to show a state. `views`: the components that open a view of their own. `rules`: what a component's purpose asks, as a check.",
+    bound,
+    views,
+    rules: byComponent,
+  };
 }
 
 // ----------------------------------------------------------------------------- outputs
@@ -625,7 +783,17 @@ export async function a2uiOutputs(root: string): Promise<[path: string, content:
           `${JSON.stringify(documents[name], null, 2)}\n`,
         ] as [string, string],
     ),
+    ["a2ui/generated/v1/rules.json", `${JSON.stringify(rules(contract.components), null, 2)}\n`],
     ["packages/a2ui-react/src/generated/catalogs.ts", typeScript(byCatalog, documents, icons)],
+    ...(await caseOutputs(root)),
+    ...(await docOutputs(root, {
+      contract: contract.components.map((component) => component.name),
+      omitted: contract.components
+        .filter((component) => component.a2ui && "omit" in component.a2ui)
+        .map((component) => component.name),
+      catalogs: documents as Record<CatalogName, { components: Record<string, unknown> }>,
+      cases: await readCases(root),
+    })),
   ];
 }
 

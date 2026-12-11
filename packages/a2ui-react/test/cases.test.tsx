@@ -73,6 +73,8 @@ async function meets(expected: Expected) {
 async function perform(step: Step) {
   if ("click" in step) await find(step.click).click();
   else if ("clickText" in step) await page.getByText(step.clickText, { exact: true }).click();
+  // The press lands on the box drawn over the input, which the input's own click waits behind.
+  else if ("check" in step) await find(step.check).click({ force: true });
   else if ("fill" in step) await find(step.fill).fill(step.text);
   else if ("press" in step) await userEvent.keyboard(`{${step.press}}`);
   else if ("see" in step) await meets(step.see);

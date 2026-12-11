@@ -12,7 +12,8 @@ use rmcp::{ServerHandler, ServiceExt as _, schemars, tool, tool_handler, tool_ro
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::a2ui::{self, CatalogArgs, McpAppArgs};
+use crate::a2ui::{self, CatalogArgs, ExamplesArgs, McpAppArgs};
+use crate::a2ui_validate;
 use crate::check_theme::{self, ExportArgs, Format};
 use crate::commands::{self, AddArgs, CreateArgs, RemoveArgs, ThemeArgs};
 use crate::eject;
@@ -234,16 +235,52 @@ struct A2uiCatalogRequest {
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct A2uiValidateRequest {
+    /// The A2UI messages an agent wrote: a list of them, or the text of one (a JSON list, or a
+    /// message a line).
+    messages: Value,
+    /// Catalog documents the surfaces may name beside the built-in ones: an extended or a
+    /// narrowed catalog, as `a2ui_catalog` returns it.
+    #[serde(default)]
+    catalogs: Vec<Value>,
+    /// Count a warning as a failure too.
+    #[serde(default)]
+    strict: bool,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct A2uiExamplesRequest {
+    /// One example, by its name. Omit to get every example.
+    name: Option<String>,
+    /// Keep the examples that draw at least one of these components.
+    #[serde(default)]
+    only: Vec<String>,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
 struct A2uiMcpAppRequest {
     /// `core` (default), `pointer` or `touch`.
     name: Option<String>,
-    /// Optional component subset to embed in the MCP App template.
+    /// Draw only these components of the catalog.
     #[serde(default)]
     only: Vec<String>,
-    /// Document `<title>` for the generated MCP App HTML page.
+    /// The application's own ID for the catalog narrowed with `only`.
+    catalog_id: Option<String>,
+    /// How a press on a surface reaches the agent: `auto` (the default), `tool` or `message`.
+    actions: Option<String>,
+    /// Document `<title>` of the page.
     title: Option<String>,
     /// MCP Apps resource URI (`ui://...`).
     resource_uri: Option<String>,
+    /// The project that installs `@xds/a2ui-react`, whose page is written.
+    project: Option<PathBuf>,
+    /// Return a page that imports the package, for the app's own bundler, instead.
+    #[serde(default)]
+    template: bool,
+    /// Where to write the page. Without `write`, nothing is written.
+    out: Option<PathBuf>,
+    #[serde(default)]
+    write: bool,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
@@ -445,22 +482,80 @@ impl Server {
     }
 
     #[tool(
-        description = "Generate a self-contained MCP Apps (`text/html;profile=mcp-app`) host HTML \
-                       template wired to `@xds/a2ui-react/mcp-app`."
+        description = "Check A2UI messages before an app draws them: each component against its \
+                       catalog, the surface's tree and function calls, and the design system's \
+                       rules. Returns the findings, each with a path into the messages and what \
+                       to write instead."
+    )]
+    fn a2ui_validate(
+        &self,
+        Parameters(request): Parameters<A2uiValidateRequest>,
+    ) -> CallToolResult {
+        reply(a2ui_validate::validate_value(
+            &request.messages,
+            &request.catalogs,
+            request.strict,
+        ))
+    }
+
+    #[tool(
+        description = "Example A2UI message streams that draw the xds catalogs, each one valid: \
+                       what to write an agent's own messages from. Pass `only` for the examples \
+                       of some components."
+    )]
+    fn a2ui_examples(
+        &self,
+        Parameters(request): Parameters<A2uiExamplesRequest>,
+    ) -> CallToolResult {
+        reply(a2ui::examples(
+            &ExamplesArgs {
+                name: request.name,
+                only: request.only,
+            },
+            out(),
+        ))
+    }
+
+    #[tool(
+        description = "The page a server serves as an MCP App (`text/html;profile=mcp-app`) to \
+                       draw A2UI surfaces with xds: the one page `@xds/a2ui-react` publishes, \
+                       from the project's installed package, with the app's options set. It is \
+                       over a megabyte: pass `out` and `write` to have it written to a file, and \
+                       the result says where. Without them the result describes the page and \
+                       writes nothing."
     )]
     fn a2ui_mcp_app(&self, Parameters(request): Parameters<A2uiMcpAppRequest>) -> CallToolResult {
-        reply(a2ui::mcp_app(
+        // Without `write`, a file that is never read: the page is made, and only described.
+        let scratch = tempfile::tempdir();
+        let file = match (&request.out, request.write, &scratch) {
+            (Some(path), true, _) => Some(path.clone()),
+            (_, _, Ok(directory)) if !request.template => Some(directory.path().join("page.html")),
+            _ => None,
+        };
+        let written = request.write && request.out.is_some();
+        let mut result = a2ui::mcp_app(
             &McpAppArgs {
                 name: request.name.unwrap_or_else(|| "core".to_owned()),
                 only: request.only,
+                catalog_id: request.catalog_id,
+                actions: request.actions,
                 title: request.title.unwrap_or_else(|| "xds MCP App".to_owned()),
                 resource_uri: request
                     .resource_uri
                     .unwrap_or_else(|| "ui://xds/app".to_owned()),
-                out: None,
+                project: request.project,
+                template: request.template,
+                out: file,
             },
             out(),
-        ))
+        );
+        if let Ok(value) = &mut result
+            && !written
+        {
+            value["file"] = Value::Null;
+            value["written"] = Value::Bool(false);
+        }
+        reply(result)
     }
 
     #[tool(

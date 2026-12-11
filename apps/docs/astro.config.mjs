@@ -119,15 +119,30 @@ export default defineConfig({
               url: REPOSITORY,
               description: "source code, issue tracker, and release notes",
             },
+            // The catalogs at their IDs, which scripts/generate.ts copies from a2ui/generated/v1.
+            // a2ui/catalog.test.ts fails when one of these names a file that is not there.
             {
               label: "A2UI v1 catalog (xds)",
-              url: new URL("/a2ui/v1/xds.json", site).href,
-              description: "JSON schema for the full xds A2UI v1 component catalog",
+              url: new URL("/a2ui/v1/catalog.json", site).href,
+              description:
+                "the A2UI v1 catalog of the xds components every client has: their options as JSON Schema, and instructions for an agent",
             },
             {
-              label: "A2UI v1 basic catalog",
-              url: new URL("/a2ui/v1/xds-basic.json", site).href,
-              description: "JSON schema for the basic A2UI v1 catalog rendered with @xds/react",
+              label: "A2UI v1 catalog (xds for pointers)",
+              url: new URL("/a2ui/v1/pointer.json", site).href,
+              description:
+                "the A2UI v1 catalog of the xds components only web and desktop clients have",
+            },
+            {
+              label: "A2UI v1 catalog (xds for touch)",
+              url: new URL("/a2ui/v1/touch.json", site).href,
+              description: "the A2UI v1 catalog of the xds components only touch clients have",
+            },
+            {
+              label: "A2UI v1 example streams",
+              url: new URL("/a2ui/v1/examples.json", site).href,
+              description:
+                "recorded A2UI v1 message streams that draw the xds catalogs, to write an agent's messages from",
             },
             ...(preview
               ? [

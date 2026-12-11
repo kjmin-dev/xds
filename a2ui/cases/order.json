@@ -1,0 +1,183 @@
+{
+  "name": "order",
+  "title": "A status",
+  "description": "Text, a badge, a progress bar, a row with an avatar and a banner whose button and dismiss button send actions.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "order",
+        "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+        "dataModel": {
+          "order": {
+            "id": "A-1024",
+            "progress": 0.6
+          }
+        }
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "order",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+            "children": ["banner", "card"]
+          },
+          {
+            "id": "banner",
+            "component": "Banner",
+            "tone": "warning",
+            "title": "Delivery is late",
+            "message": "The parcel left the depot a day after it was due.",
+            "action": {
+              "label": "Track",
+              "onPress": {
+                "event": {
+                  "name": "track",
+                  "context": {
+                    "order": {
+                      "@path": "/order/id"
+                    }
+                  }
+                }
+              }
+            },
+            "onDismiss": {
+              "event": {
+                "name": "dismiss"
+              }
+            },
+            "dismissLabel": "Dismiss"
+          },
+          {
+            "id": "card",
+            "component": "Card",
+            "title": "Order A-1024",
+            "description": "Two items, paid by card",
+            "children": ["status", "progress", "divider", "courier", "watchers"]
+          },
+          {
+            "id": "status",
+            "component": "Row",
+            "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+            "children": ["state", "spinner"],
+            "align": "center"
+          },
+          {
+            "id": "state",
+            "component": "Badge",
+            "label": "On the way",
+            "tone": "accent",
+            "dot": true
+          },
+          {
+            "id": "spinner",
+            "component": "Spinner",
+            "size": "sm",
+            "label": "Updating"
+          },
+          {
+            "id": "progress",
+            "component": "ProgressBar",
+            "label": "Shipping",
+            "value": {
+              "@path": "/order/progress"
+            }
+          },
+          {
+            "id": "divider",
+            "component": "Divider"
+          },
+          {
+            "id": "courier",
+            "component": "ListRow",
+            "title": "Grace Hopper",
+            "description": "Your courier",
+            "leading": "courier_avatar",
+            "trailing": "eta"
+          },
+          {
+            "id": "courier_avatar",
+            "component": "Avatar",
+            "name": "Grace Hopper",
+            "size": "md"
+          },
+          {
+            "id": "eta",
+            "component": "Text",
+            "text": "14:30",
+            "variant": "detail",
+            "tone": "secondary"
+          },
+          {
+            "id": "watchers",
+            "component": "AvatarStack",
+            "label": "Following the order",
+            "people": [
+              {
+                "name": "Ada Lovelace"
+              },
+              {
+                "name": "Alan Turing"
+              },
+              {
+                "name": "Katherine Johnson"
+              }
+            ],
+            "max": 2,
+            "size": "sm"
+          }
+        ]
+      }
+    }
+  ],
+  "screen": [
+    {
+      "role": "alert",
+      "name": ""
+    },
+    {
+      "role": "progressbar",
+      "name": "Shipping",
+      "value": "60"
+    },
+    {
+      "role": "img",
+      "name": "Grace Hopper"
+    },
+    {
+      "role": "status",
+      "name": "Updating"
+    }
+  ],
+  "steps": [
+    {
+      "click": {
+        "role": "button",
+        "name": "Track"
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Dismiss"
+      }
+    }
+  ],
+  "actions": [
+    {
+      "name": "track",
+      "context": {
+        "order": "A-1024"
+      }
+    },
+    {
+      "name": "dismiss",
+      "context": {}
+    }
+  ]
+}

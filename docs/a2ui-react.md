@@ -9,6 +9,8 @@ An agent that answers with a form instead of a paragraph can send the app an [A2
 | The catalogs | Three JSON documents an agent writes its messages from, one per set of clients, generated from the component contract |
 | `@xds/a2ui-react` | The xds components of `@xds/react` registered under the catalogs' names, A2UI's basic catalog with its components drawn by xds, the stylesheet that puts A2UI's own components in the app's theme, and the recorded cases at `./preview` |
 | `xds a2ui catalog` | The catalogs on the command line, and as the `a2ui_catalog` tool of `xds mcp` |
+| `xds a2ui validate`, `xds a2ui examples` | [The check of what an agent wrote](#check-what-an-agent-wrote), and example streams that pass it |
+| `mcp-app.html`, `@xds/a2ui-react/mcp-app` | [The surfaces as an MCP App](#an-mcp-app): one page a server serves, which `xds a2ui mcp-app` writes |
 
 ## The catalogs
 
@@ -16,11 +18,11 @@ A catalog lists the components an app can draw, with their options. Each one's I
 
 | Catalog | ID | Components |
 | --- | --- | --- |
-| xds | `https://xds.studiocyf.app/a2ui/v1/catalog.json` | The 46 components every client has |
-| xds for pointers | `https://xds.studiocyf.app/a2ui/v1/pointer.json` | Drawer, Tooltip |
-| xds for touch | `https://xds.studiocyf.app/a2ui/v1/touch.json` | BottomSheet |
+| xds | `https://xds.studiocyf.app/a2ui/v1/catalog.json` | The <!-- a2ui:core-count -->57<!-- /a2ui --> components every client has |
+| xds for pointers | `https://xds.studiocyf.app/a2ui/v1/pointer.json` | <!-- a2ui:pointer-names -->CommandPalette, Drawer, HoverCard, Kbd, Tooltip and TreeView<!-- /a2ui --> |
+| xds for touch | `https://xds.studiocyf.app/a2ui/v1/touch.json` | <!-- a2ui:touch-names -->BottomSheet<!-- /a2ui --> |
 
-A component's props are its names in the contract: its variants, sizes and tones as enumerations, its flags as booleans, and its fields, with a few props the contract leaves to each client's code, such as a Button's `label` and `onPress`. Each component's description is its purpose, and the catalog's instructions tell the agent how to lay the components out and what each one's accessibility asks of it. Toast, ToastQueue, Skeleton, and FileUpload belong to the app or local file pickers, and Sidebar, TopBar, TabBar, and NavigationRail are the app's own navigation, so they are not in any catalog.
+A component's props are its names in the contract: its variants, sizes and tones as enumerations, its flags as booleans, and its fields, with a few props the contract leaves to each client's code, such as a Button's `label` and `onPress`. Each component's description is its purpose, and the catalog's instructions tell the agent how to lay the components out and what each one's accessibility asks of it. <!-- a2ui:omitted-names -->Breadcrumb, FileUpload, NavigationRail, Sidebar, Skeleton, Splitter, TabBar, Toast, ToastQueue and TopBar<!-- /a2ui --> are in no catalog. Each is the app's own: its navigation and the layout of its panes, what it says of its own work, and the files on a person's device. The contract says why for each (`a2ui.omit`).
 
 The catalogs have no rows, columns or functions: a surface mixes catalogs, and takes `Row`, `Column`, `List` and functions such as `required` from A2UI's basic catalog. The instructions tell the agent to.
 
@@ -69,8 +71,21 @@ The touch catalog is for clients with a touch screen. Its BottomSheet has no web
 
 - **Values.** A component that a person changes reads its value from a path in the surface's data model and writes it back there: a field's `value`, a Switch's `checked`, a Chip's `selected`, a Dialog's `open`, an Accordion's `expanded`.
 - **Actions.** A Button's `onPress`, a Menu item's `onSelect` and every other action send an event to the agent with the context it names. A Menu's trigger opens the menu, so the agent gives it no action of its own.
+- **Lists.** A Table's `rows` and the `options` of a Select or a Combobox are a list or a path to one: `"rows": {"@path": "/orders"}`. The agent sends the list in `updateDataModel` and replaces it there, without sending the component again. A Table's `sort`, `selectedRows` and `page` are bound the same way: a press on a sortable header, a row's checkbox or a page writes to the path, and sends `onSortChange`, `onSelectedRowsChange` or `onPageChange` where the agent gave one. The agent sorts and pages its own rows; the Table shows what it is given.
 - **Checks.** A field shows the message of a failing check as its error, and a Button with checks is disabled while one fails, as A2UI's own Button is.
 - **Theme.** The components take the app's theme, its mode and its `Defaults`, as everywhere else: an agent chooses a variant, never a color.
+
+### Tell the agent what the app draws
+
+An agent can be told the catalogs by their IDs, or sent the documents. `xdsRendererCapabilities` is the renderer's capabilities with the xds catalogs inline as the documents an agent is prompted with:
+
+```tsx
+import { xdsRendererCapabilities } from "@xds/a2ui-react";
+
+agent.connect(xdsRendererCapabilities(processor, { versions: ["v1.0"], includeInlineCatalogs: true }));
+```
+
+The agent then writes for the catalogs of the package the app installed, not for a newer document at the same address, and it gets an extended or a narrowed catalog, whose ID is the app's own and is served nowhere. The renderer's own `getRendererCapabilities` writes each catalog back from the components registered under it, which leaves out what each component is for.
 
 ### Project-defined visual variants
 
@@ -114,27 +129,77 @@ const processor = new MessageProcessor([basicCatalog, approvalCatalog.catalog], 
 );
 ```
 
-`subsetCatalogDocument(document, components, catalogId?)` clones and filters a catalog document on its own (pruning `components`, trimming `## Accessibility` bullets in `instructions`, and recording `x-xds-subset`). Pass `base: extendedCatalog` to `subsetXdsCatalog` to narrow an extended catalog from `extendXdsCatalog`. Export the matching JSON from the CLI with `xds a2ui catalog --only Card,Text,Button --catalog-id https://app.example.com/a2ui/v1/approval.json --json`.
+`subsetCatalogDocument(document, components, catalogId?)` clones and filters a catalog document on its own (pruning `components`, keeping only the definitions those components use, trimming `## Accessibility` bullets in `instructions`, and recording `x-xds-subset`). Pass `base: extendedCatalog` to `subsetXdsCatalog` to narrow an extended catalog from `extendXdsCatalog`. Export the matching JSON from the CLI with `xds a2ui catalog --only Card,Text,Button --catalog-id https://app.example.com/a2ui/v1/approval.json --json`.
 
-## MCP Apps host (`@xds/a2ui-react/mcp-app`)
+## Check what an agent wrote
 
-`@xds/a2ui-react/mcp-app` bridges A2UI surfaces into an MCP Apps (`text/html;profile=mcp-app`) iframe host over JSON-RPC 2.0 `postMessage`:
+`xds a2ui validate` reads the messages an agent wrote and says what an app would refuse and what breaks a rule of the design system, each with a path into the messages and what to write instead. It needs no project and no network: the catalogs are compiled into `xds`.
 
-- **Incoming messages (`Host -> App`):** `ui/notifications/tool-result` (reading A2UI messages from `params.a2uiMessages`, `params.structuredContent.a2uiMessages`, or JSON `params.content` text blocks), `a2ui/messages`, and `ui/notifications/host-context-changed` (syncing `data-theme`, `data-contrast`, `data-density`, and `dir`).
-- **Outgoing messages (`App -> Host`):** `ui/notifications/initialized` on mount, and `ui/message` whenever a surface dispatches an A2UI user action.
+```sh
+xds a2ui validate surface.json
+my-agent --dry-run | xds a2ui validate - --json --strict
+```
 
-```tsx
-import { mountXdsMcpApp } from "@xds/a2ui-react/mcp-app";
+| Finding | Example |
+| --- | --- |
+| An error: the renderer would refuse the message, or draw nothing for it | A component no catalog has (with the catalog that has it, when one does), a prop the component does not take, a child that is not there, a surface with no `root` |
+| A warning: it draws, and it is not what the design system asks | Two `primary` Buttons in one view, a SegmentedControl with seven options, a Switch whose `checked` is a literal and has no action, so that nobody can turn it |
 
-const container = document.getElementById("xds-mcp-app");
-if (container) {
-  mountXdsMcpApp(container, {
-    only: ["Card", "Text", "Button"],
-  });
+`xds a2ui examples --json` prints streams that pass, the [recorded cases](#the-recorded-cases), to put beside a catalog in a prompt; `--only Table,Select` keeps those that draw one of the components. Both are tools of `xds mcp` too (`a2ui_validate`, `a2ui_examples`), so an agent that writes surfaces can check its own. [The CLI's page](cli.md#xds-a2ui-validate-file) lists the findings.
+
+## An MCP App
+
+An [MCP App](https://github.com/modelcontextprotocol/ext-apps) is a page a server gives a host, which the host draws in a frame beside a tool's result. `@xds/a2ui-react` ships one that draws A2UI surfaces with the xds components, so a server whose tools answer with A2UI messages has its interface without writing one.
+
+```sh
+npm install @xds/a2ui-react
+xds a2ui mcp-app --only Card,Text,Button --title "Approval" --out approval.html
+```
+
+The page is the package's `mcp-app.html` with the app's options written into it: the app, the renderer and the stylesheets in one document, since a host draws an app in a sandbox and fetches nothing the page names. The server serves it as a resource of type `text/html;profile=mcp-app` and names it in a tool's `_meta.ui.resourceUri`. That tool, and the tools a surface's actions call, answer with the messages as a resource, as [A2UI's guide](https://a2ui.org/guides/a2ui-in-mcp-apps/) carries them:
+
+```json
+{
+  "content": [
+    {
+      "type": "resource",
+      "resource": {
+        "uri": "a2ui://approval",
+        "mimeType": "application/a2ui+json",
+        "text": "[{\"version\":\"1.0\",\"createSurface\":{…}},{\"version\":\"1.0\",\"updateComponents\":{…}}]"
+      }
+    }
+  ]
 }
 ```
 
-Use `<XdsMcpApp />` directly inside a React tree (accepting `initialMessages`, `only`, `catalogId`, `baseCatalog`, `transport`, `targetOrigin`, `initialContext`, and `onAction`), or `extractA2uiMessages` / `extractHostContext` for custom host bridges. `xds a2ui mcp-app --only Card,Text,Button --out mcp-app.html` scaffolds a ready-to-serve `text/html;profile=mcp-app` HTML resource wired to `mountXdsMcpApp`.
+What the app does in the host, by the MCP Apps specification of 2026-01-26:
+
+| When | The app |
+| --- | --- |
+| It is drawn | Sends `ui/initialize`, takes the host's capabilities and context from the answer, then sends `ui/notifications/initialized`. It sends nothing else first |
+| The host sends a tool's result (`ui/notifications/tool-result`) | Draws the A2UI messages in it: a resource of type `application/a2ui+json`, or `structuredContent.a2uiMessages`, or JSON in a text block. Messages the renderer refuses are reported (`onError`, and `notifications/message` where the host takes logs), and the next ones are still drawn |
+| A person presses a button | Calls the tool the action names, with the action's context as its arguments (`tools/call`), and draws the messages in the result. Where the host passes no tool calls on (`hostCapabilities.serverTools`), the action goes into the conversation instead, as a `ui/message` whose text is `{"a2uiAction": …}`. `actions` (`--actions`) chooses one way for every host |
+| The host's context changes | Takes its `theme`, and its `locale` for the components' own labels and the direction they are laid in. It leaves room at the edges a host asks to be kept clear (`safeAreaInsets`). `contrast`, `density` and `dir` are keys of xds's own, for a host that knows it draws xds. The host's style variables are not applied: the app is in the theme its stylesheet has |
+| The surfaces change size | Sends `ui/notifications/size-changed`, each size once, so the host can fit the frame |
+| The host asks (`ping`, `ui/resource-teardown`) | Answers, and answers a request it does not know with JSON-RPC's error for one |
+
+It hears only the window that embeds it.
+
+For a tool an action calls to be the app's and not the model's, the server declares it with `_meta.ui.visibility: ["app"]`. The action's name is the tool's name, so an agent that writes `"event": {"name": "approve_order"}` is naming a tool of the server that prompted it.
+
+An app with a bundler of its own mounts the same thing from `@xds/a2ui-react/mcp-app`, and bundles it into one file itself (`xds a2ui mcp-app --template` writes the page to start from):
+
+```tsx
+import "@xds/react/styles.css";
+import "@xds/a2ui-react/styles.css";
+import { mountXdsMcpApp } from "@xds/a2ui-react/mcp-app";
+
+const container = document.getElementById("xds-mcp-app");
+if (container) mountXdsMcpApp(container, { only: ["Card", "Text", "Button"], actions: "tool" });
+```
+
+`mountXdsMcpApp` is the app of the whole document: it also puts the theme and the language on the document's root, where a dialog or a menu drawn outside the app's element finds them. `<XdsMcpApp />` is the same inside a React tree, and leaves the document alone unless `ownsDocument` is set. Both take `only`, `catalogId`, `baseCatalog`, `actions`, `initialMessages`, `initialContext`, `transport`, `targetOrigin`, `onAction` and `onError`. `McpAppBridge`, `extractA2uiMessages` and `extractHostContext` are the protocol without the drawing, for a host bridge of the app's own.
 
 ## An agent that knows only the basic catalog
 
@@ -178,7 +243,35 @@ Import it after `@xds/react/styles.css`. An app that sets one of the `--a2ui-*` 
 
 ## The recorded cases
 
-`@xds/a2ui-react/preview` holds ten recorded cases: a form with checks, a status with actions, choices bound to the data model, a menu and a tooltip, a dialog, a list drawn from the data model, dates and a select, A2UI's basic components in the theme, and two streams of an agent that knows only the basic catalog, a form and a page of content, drawn with `xdsBasicCatalog`. Each one is the messages an agent sends, what a person does, and what should follow: the actions the agent gets back, the values the data model holds, and what is on screen. Between them they draw every component of the web catalogs and every basic component xds draws.
+`@xds/a2ui-react/preview` holds <!-- a2ui:case-count -->23<!-- /a2ui --> recorded cases. Each one is the messages an agent sends, what a person does, and what should follow: the actions the agent gets back, the values the data model holds, and what is on screen. Between them they draw every component of the web catalogs and every basic component xds draws. They are data, a file each in `a2ui/cases`, which names no framework: a client that gets the extension replays the same streams.
+
+<!-- a2ui:cases -->
+| Case | What it shows |
+| --- | --- |
+| `accent` | Swatches update the opaque sRGB color in the data model. |
+| `basic` | Components of A2UI's basic catalog beside xds ones: the extension's stylesheet gives them the app's colors, type and spacing. |
+| `basic-content` | Text, pictures, icons, a card, tabs, a modal, dividers and chips from the basic catalog, drawn with the xds components. |
+| `basic-form` | An agent that knows only A2UI's basic catalog asks for a booking. Its fields, choices, slider, dates, checkbox and button are drawn with the xds components, with their checks. |
+| `booking` | Fields bound to the data model, a check that holds the button back until the name is given, and the form's values sent with the action. |
+| `confirm` | A dialog the agent opens with a bound flag, which the person closes with Escape: the flag is written back and the dialog's close action is sent. |
+| `dates` | A date picker, a date range picker, a time picker and a select, each writing what the person picks to the data model. |
+| `destination` | A combobox with its value bound: the person types part of a city's name, without its accent, and Enter chooses the first match, which an action then sends. |
+| `drawer` | A pointer panel closes through its bound open state and sends its close action. |
+| `extended-components` | AlertDialog, CodeBlock, Collapsible, CopyButton, DateTimePicker, Fieldset, FormField, TagInput, and CommandPalette. |
+| `library` | A section header, a media card, a thumbnail, and rows drawn from a list in the data model, each reading its own item and sending it with its action. |
+| `links` | A link that sends an action, an external one that opens its address in a new tab, and a disabled one. |
+| `order` | Text, a badge, a progress bar, a row with an avatar and a banner whose button and dismiss button send actions. |
+| `orders` | A table whose rows and a select whose options are lists in the data model, which the agent replaces without sending either again. A press on a sortable header and a selected row are written to the paths the agent bound, and reach it as actions. |
+| `reminders` | A select with `multiple`, its values bound: the person adds a day and takes one away with the list open, then sends the days with an action, which the agent reads in the options' order. |
+| `results` | A pagination bound to the data model: the steps and the pages write the page to show, which the agent reads to send the next results. |
+| `reviews` | A rating and a paged report bind their values to the surface data model. |
+| `ring-and-toggles` | A determinate circular progress ring and a formatting toggle group bound to the data model. |
+| `settings` | Tabs, a segmented control, a switch, chips and an accordion that write what the person chooses, and a search field that sends its query. |
+| `share` | A popover beside the button that opens it, its open flag bound: the person opens it, sees what it holds, and closes it with Escape, and the flag is written back each time. |
+| `standings` | A table the agent sorted by points, which its header shows, with the points aligned to the end, beside an empty one. |
+| `structured-inputs` | Independent choices, an empty numeric value, a leading-zero code, and explicit flow steps bound to the model. |
+| `toolbar` | An icon button with a count, a toggle, a menu that opens from a button and sends the item chosen, and a tooltip and a tree from the pointer catalog, the tree writing what is open and chosen to the data model. |
+<!-- /a2ui -->
 
 <!-- demo: a2ui -->
 
@@ -189,4 +282,6 @@ Import it after `@xds/react/styles.css`. An app that sets one of the `--a2ui-*` 
 - **The catalogs.** `mise run check:generated` fails when a document is older than the contract. A test validates each document against A2UI's own definition of a catalog, loads it into the renderer's core and checks that the core writes it back unchanged.
 - **The basic catalog.** Tests check that every icon name of the basic catalog has an xds icon, and that xds draws every basic component but the layouts and the players, so a release of the renderer that changes the basic catalog fails them.
 - **The cases.** The package's browser tests replay every case through the renderer, in Google Chrome, and check what is on screen, the actions sent and the data model.
+- **The MCP App.** The package's browser tests run the app against a host that holds it to the MCP Apps specification: every message is checked for its shape and its place in the conversation, and the host sends nothing before the app is initialized. `mise run check:a2ui-react` then runs the published page in the host of the specification's own SDK (`AppBridge`), in a sandboxed frame, through a tool's result, a press and the tool call that follows.
+- **The validator.** The CLI's tests ask that `xds a2ui validate` finds nothing in any recorded case, and one fixture catalog is narrowed by the CLI and by the package and compared.
 - **A consumer.** `mise run check:a2ui-react` packs the package with `@xds/react`, installs them with npm in a new React app outside the repository, and compares every case there, pixel by pixel, with the same case drawn from the sources, at a desktop and a phone width in both color modes. CI runs it for every change that can reach it.

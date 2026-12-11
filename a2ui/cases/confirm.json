@@ -1,0 +1,104 @@
+{
+  "name": "confirm",
+  "title": "A dialog",
+  "description": "A dialog the agent opens with a bound flag, which the person closes with Escape: the flag is written back and the dialog's close action is sent.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "confirm",
+        "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+        "dataModel": {
+          "dialog": {
+            "open": true
+          },
+          "keepCopies": false
+        }
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "confirm",
+        "components": [
+          {
+            "id": "root",
+            "component": "Dialog",
+            "title": "Delete the album?",
+            "description": "Its 24 photos go to the bin for 30 days.",
+            "open": {
+              "@path": "/dialog/open"
+            },
+            "onClose": {
+              "event": {
+                "name": "closed"
+              }
+            },
+            "children": ["keep_copies"],
+            "actions": ["cancel", "delete"]
+          },
+          {
+            "id": "keep_copies",
+            "component": "Checkbox",
+            "label": "Keep copies on this device",
+            "checked": {
+              "@path": "/keepCopies"
+            }
+          },
+          {
+            "id": "cancel",
+            "component": "Button",
+            "label": "Cancel",
+            "onPress": {
+              "event": {
+                "name": "cancel"
+              }
+            }
+          },
+          {
+            "id": "delete",
+            "component": "Button",
+            "label": "Delete",
+            "variant": "danger",
+            "onPress": {
+              "event": {
+                "name": "delete"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "screen": [
+    {
+      "role": "dialog",
+      "name": "Delete the album?"
+    },
+    {
+      "role": "button",
+      "name": "Delete"
+    }
+  ],
+  "steps": [
+    {
+      "press": "Escape"
+    }
+  ],
+  "after": [
+    {
+      "role": "dialog",
+      "name": "Delete the album?",
+      "absent": true
+    }
+  ],
+  "actions": [
+    {
+      "name": "closed",
+      "context": {}
+    }
+  ],
+  "data": {
+    "/dialog/open": false
+  }
+}

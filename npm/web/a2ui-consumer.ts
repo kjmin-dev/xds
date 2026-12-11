@@ -12,9 +12,12 @@
 // same components, so a difference is the published package drawing differently from its
 // sources: a stylesheet left out, a token renamed in one place and not another, or a module the
 // build changed.
+//
+// It then runs the package's MCP App, the one page a host serves, in the host of the MCP Apps
+// specification's own SDK (a2ui-mcp-host.ts).
 
 import { execFileSync } from "node:child_process";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -30,6 +33,7 @@ import {
   type Tolerance,
   WIDTHS,
 } from "../../packages/ui-core/scripts/preview-capture.ts";
+import { checkMcpApp } from "./a2ui-mcp-host.ts";
 
 const root = resolve(import.meta.dirname, "../..");
 const here = import.meta.dirname;
@@ -219,18 +223,17 @@ await mkdir(work, { recursive: true });
 
 const tarballs = await pack();
 const app = await consumerApp(tarballs);
-// The cases' names, from the source both pages draw.
-const allCases = [
-  ...(await readFile(join(extension, "src/cases.ts"), "utf8")).matchAll(
-    /^ {4}name: "([\w-]+)",$/gm,
-  ),
-].map((match) => match[1] ?? "");
-if (allCases.length === 0) throw new Error("packages/a2ui-react/src/cases.ts has no cases");
+// The cases' names, from the data both pages draw: a file each, named after its case.
+const allCases = (await readdir(join(root, "a2ui/cases")))
+  .filter((file) => file.endsWith(".json"))
+  .map((file) => file.slice(0, -".json".length))
+  .toSorted();
+if (allCases.length === 0) throw new Error("a2ui/cases has no cases");
 const cases = options.full
   ? allCases
   : SMOKE_CASES.map((name) => {
       if (!allCases.includes(name)) {
-        throw new Error(`packages/a2ui-react/src/cases.ts has no "${name}" smoke case`);
+        throw new Error(`a2ui/cases has no "${name}" smoke case`);
       }
       return name;
     });
@@ -268,13 +271,17 @@ try {
       differences += found;
     }
   }
+  // The page a host serves as an MCP App, in the specification's own host.
+  await checkMcpApp(browser, work, app, async (directory) =>
+    listen(await devServer(app, { root: directory, configFile: false }), servers),
+  );
 } finally {
   await browser.close();
   await Promise.all(servers.map((server) => server.close()));
 }
 console.log(
   differences === 0
-    ? `@xds/a2ui-react draws the ${cases.length} cases as its sources do, at ${WIDTHS.join(" and ")} px in both color modes.`
+    ? `@xds/a2ui-react draws the ${cases.length} cases as its sources do, at ${WIDTHS.join(" and ")} px in both color modes, and its MCP App runs in the specification's host.`
     : `${differences} captures differ. Both sides of each are in ${out}.`,
 );
 process.exitCode = differences === 0 ? 0 : 1;

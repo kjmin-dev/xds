@@ -12,13 +12,15 @@
 // The catalogs are the documents a2ui/catalog.ts writes from the component contract, so an
 // agent prompted with a document reaches the same components here. See docs/a2ui-react.md.
 
-import { Catalog, type CatalogApi } from "@a2ui/web_core";
+import type { ReactCatalogComponent } from "@a2ui/react";
 import {
-  type BadgeToneStyle,
-  type BannerToneStyle,
-  type ButtonVariantStyle,
-  type CardVariantStyle,
-  type ChipVariantStyle,
+  type CapabilitiesOptions,
+  Catalog,
+  type CatalogApi,
+  type MessageProcessor,
+  type RendererCapabilities,
+} from "@a2ui/web_core";
+import {
   type CustomBadgeTone,
   type CustomBannerTone,
   type CustomButtonVariant,
@@ -33,32 +35,34 @@ import {
   isCustomChipVariant,
   isCustomTextVariant,
   isCustomTooltipVariant,
-  type TextVariantStyle,
-  type TooltipVariantStyle,
 } from "@acme/ui";
 import {
+  CONTRACT_OPTIONS,
   CORE_CATALOG,
   type CatalogDocument,
   POINTER_CATALOG,
-  type ResolvedProps,
   TOUCH_CATALOG,
 } from "./generated/catalogs.ts";
-import {
-  CORE_VIEWS,
-  createCoreViews,
-  createPointerViews,
-  implementations,
-  POINTER_VIEWS,
-  type Views,
-} from "./implementations.tsx";
+import { BUILT_IN, implementations, type Resolvers, type SomeViews } from "./views/helpers.tsx";
+import { CORE_VIEWS, POINTER_VIEWS } from "./views/index.ts";
 
 /**
- * A catalog document's components, with the document's ID, version, instructions and
- * definitions, so that what the renderer reports to an agent is the published document.
+ * The document each catalog built here was built from. The renderer writes a catalog's document
+ * back from its entries (`toJson`), and an entry that has a view is no longer the one the
+ * document was loaded into: it is written from its schema, without the component's description
+ * and with its references resolved. What an agent is given is the document itself.
  */
-function catalog<Name extends keyof ResolvedProps>(document: CatalogDocument, views: Views<Name>) {
+const DOCUMENTS = new WeakMap<object, CatalogDocument>();
+
+/**
+ * A catalog document's components, each drawn by its view, under the document's ID, version and
+ * instructions, and checked against the document's own definitions.
+ */
+function catalog(document: CatalogDocument, views: SomeViews, resolve: Resolvers = BUILT_IN) {
   const loaded: CatalogApi = Catalog.fromJson(document);
-  return loaded.withEntries(implementations(loaded.components, views), []);
+  const drawn = loaded.withEntries(implementations(loaded.components, views, resolve), []);
+  DOCUMENTS.set(drawn, document);
+  return drawn;
 }
 
 /** The components every xds client has. */
@@ -82,33 +86,41 @@ export const CATALOG_DOCUMENTS = {
   touch: TOUCH_CATALOG,
 } as const;
 
+/**
+ * What an app tells its agent it can draw: the renderer's capabilities
+ * (`processor.getRendererCapabilities(options)`), with each xds catalog sent inline as the
+ * document an agent is prompted with, not as the renderer writes it back from the components
+ * registered under it, which leaves out their descriptions.
+ *
+ * With `includeInlineCatalogs`, the agent gets the catalogs of the package the app installed, so
+ * its messages never name a component that a newer document has and the app has not; and it gets
+ * an extended or a narrowed catalog, whose ID is the app's own and is served nowhere.
+ */
+export function xdsRendererCapabilities(
+  processor: MessageProcessor<ReactCatalogComponent>,
+  options: CapabilitiesOptions,
+): RendererCapabilities {
+  const capabilities = processor.getRendererCapabilities(options);
+  const documents = new Map<string, CatalogDocument>();
+  for (const registered of processor.catalogs) {
+    const document = DOCUMENTS.get(registered);
+    if (document) documents.set(registered.id, document);
+  }
+  for (const version of Object.values(capabilities) as { inlineCatalogs?: unknown[] }[]) {
+    version.inlineCatalogs = version.inlineCatalogs?.map((inline) => {
+      const id = (inline as { catalogId?: unknown }).catalogId;
+      // A copy: the documents are the package's own, and the capabilities are the caller's.
+      const document = typeof id === "string" ? documents.get(id) : undefined;
+      return document ? structuredClone(document) : inline;
+    });
+  }
+  return capabilities;
+}
+
 export { BASIC_DRAWN, BASIC_ICONS, BASIC_KEPT, xdsBasicCatalog } from "./basic.tsx";
 export type { CatalogDocument, ResolvedProps } from "./generated/catalogs.ts";
 
 const BUILT_IN_A2UI_PREFIX = "https://xds.studiocyf.app/a2ui/";
-const BUILT_IN_BUTTON_VARIANTS = new Set(["primary", "secondary", "ghost", "danger"]);
-const BUILT_IN_BADGE_TONES = new Set([
-  "neutral",
-  "accent",
-  "success",
-  "warning",
-  "danger",
-  "overlay",
-]);
-const BUILT_IN_BANNER_TONES = new Set(["info", "success", "warning", "danger"]);
-const BUILT_IN_TEXT_VARIANTS = new Set([
-  "display",
-  "title",
-  "heading",
-  "body",
-  "body-strong",
-  "label",
-  "detail",
-  "footnote",
-]);
-const BUILT_IN_CARD_VARIANTS = new Set(["standard"]);
-const BUILT_IN_CHIP_VARIANTS = new Set(["standard"]);
-const BUILT_IN_TOOLTIP_VARIANTS = new Set(["standard"]);
 
 export type ExtendXdsCatalogOptions = {
   /** Application-owned URI for the extended catalog. Must not reuse the built-in xds URI prefix. */
@@ -148,8 +160,10 @@ type SchemaPart = {
   properties?: Record<string, { enum?: string[]; description?: string }>;
 };
 
+type ComponentSchema = { properties?: SchemaPart["properties"]; allOf?: SchemaPart[] };
+
 function appendEnumValues(
-  schema: { properties?: SchemaPart["properties"]; allOf?: SchemaPart[] } | undefined,
+  schema: ComponentSchema | undefined,
   propName: string,
   extraNames: string[],
   extraDocs: string,
@@ -174,233 +188,183 @@ function appendEnumValues(
 }
 
 /**
- * Builds an opt-in extended A2UI catalog under an application-owned `catalogId`, exposing
- * registered project Button/IconButton variants, Badge tones, and Banner tones to A2UI schema
- * validation and React rendering without mutating `xdsCatalog` or `XDS_CATALOG_ID`.
+ * What draws an extended catalog: its views, and what its project's names resolve to. A
+ * sub-catalog of it is drawn by the same, which the catalog itself does not give back.
  */
-export function extendXdsCatalog(options: ExtendXdsCatalogOptions): ExtendedXdsCatalog {
-  const {
-    catalogId,
-    extensionId,
-    variants = [],
-    badgeTones = [],
-    bannerTones = [],
-    textVariants = [],
-    cardVariants = [],
-    chipVariants = [],
-  } = options;
+const DRAWN = new WeakMap<ExtendedXdsCatalog, { views: SomeViews; resolve: Resolvers }>();
+
+/** What a project gives for one of its own values: its name, and what to tell an agent of it. */
+type Descriptor = { name: string; description?: string };
+
+/**
+ * One option a project may add values to: the components that take it, what tells one of its
+ * descriptors from anything else, and the resolver a view reads its names through. A component
+ * that gains project values gets a line here, and nothing else in this file changes.
+ */
+type Extension = {
+  resolver: keyof Resolvers;
+  /** The components whose option the values extend. The first one's values are the built-in ones. */
+  components: readonly (keyof typeof CONTRACT_OPTIONS)[];
+  option: "variant" | "tone";
+  /** The descriptor's type, as an error names it. */
+  descriptor: string;
+  is: (value: unknown) => value is Descriptor;
+};
+
+const BUTTON_VARIANTS: Extension = {
+  resolver: "buttonVariant",
+  components: ["Button", "IconButton"],
+  option: "variant",
+  descriptor: "CustomButtonVariant",
+  is: isCustomButtonVariant,
+};
+const BADGE_TONES: Extension = {
+  resolver: "badgeTone",
+  components: ["Badge"],
+  option: "tone",
+  descriptor: "CustomBadgeTone",
+  is: isCustomBadgeTone,
+};
+const BANNER_TONES: Extension = {
+  resolver: "bannerTone",
+  components: ["Banner"],
+  option: "tone",
+  descriptor: "CustomBannerTone",
+  is: isCustomBannerTone,
+};
+const TEXT_VARIANTS: Extension = {
+  resolver: "textVariant",
+  components: ["Text"],
+  option: "variant",
+  descriptor: "CustomTextVariant",
+  is: isCustomTextVariant,
+};
+const CARD_VARIANTS: Extension = {
+  resolver: "cardVariant",
+  components: ["Card"],
+  option: "variant",
+  descriptor: "CustomCardVariant",
+  is: isCustomCardVariant,
+};
+const CHIP_VARIANTS: Extension = {
+  resolver: "chipVariant",
+  components: ["Chip"],
+  option: "variant",
+  descriptor: "CustomChipVariant",
+  is: isCustomChipVariant,
+};
+const TOOLTIP_VARIANTS: Extension = {
+  resolver: "tooltipVariant",
+  components: ["Tooltip"],
+  option: "variant",
+  descriptor: "CustomTooltipVariant",
+  is: isCustomTooltipVariant,
+};
+
+/** The values the contract gives a component's option, which a project's own may not reuse. */
+function builtIn(component: keyof typeof CONTRACT_OPTIONS, option: string): readonly string[] {
+  return (CONTRACT_OPTIONS[component] as Record<string, readonly string[]>)[option] ?? [];
+}
+
+/**
+ * A catalog document under an application's own ID, with the project's values added to the
+ * options they extend, and the catalog that draws it: each added name resolves to its descriptor.
+ */
+function extend(
+  caller: string,
+  base: CatalogDocument,
+  views: SomeViews,
+  { catalogId, extensionId }: { catalogId: string; extensionId?: string },
+  given: readonly (readonly [Extension, readonly unknown[]])[],
+): ExtendedXdsCatalog {
   if (!catalogId || !/^https?:\/\/\S+$/.test(catalogId)) {
-    throw new Error("extendXdsCatalog requires a valid http(s) catalogId URI");
+    throw new Error(`${caller} requires a valid http(s) catalogId URI`);
   }
   if (catalogId.startsWith(BUILT_IN_A2UI_PREFIX)) {
     throw new Error(
-      `extendXdsCatalog cannot reuse the built-in catalog namespace "${BUILT_IN_A2UI_PREFIX}"`,
+      `${caller} cannot reuse the built-in catalog namespace "${BUILT_IN_A2UI_PREFIX}"`,
     );
   }
 
-  const byName = new Map<string, CustomButtonVariant>();
-  for (const variant of variants) {
-    if (!isCustomButtonVariant(variant)) {
-      throw new Error("extendXdsCatalog received an invalid CustomButtonVariant descriptor");
-    }
-    if (BUILT_IN_BUTTON_VARIANTS.has(variant.name)) {
-      throw new Error(`custom variant "${variant.name}" collides with a built-in Button variant`);
-    }
-    if (byName.has(variant.name)) {
-      throw new Error(`duplicate custom variant "${variant.name}" in extendXdsCatalog`);
-    }
-    byName.set(variant.name, variant);
-  }
-
-  const badgesByName = new Map<string, CustomBadgeTone>();
-  for (const tone of badgeTones) {
-    if (!isCustomBadgeTone(tone)) {
-      throw new Error("extendXdsCatalog received an invalid CustomBadgeTone descriptor");
-    }
-    if (BUILT_IN_BADGE_TONES.has(tone.name)) {
-      throw new Error(`custom Badge tone "${tone.name}" collides with a built-in Badge tone`);
-    }
-    if (badgesByName.has(tone.name)) {
-      throw new Error(`duplicate custom Badge tone "${tone.name}" in extendXdsCatalog`);
-    }
-    badgesByName.set(tone.name, tone);
-  }
-
-  const bannersByName = new Map<string, CustomBannerTone>();
-  for (const tone of bannerTones) {
-    if (!isCustomBannerTone(tone)) {
-      throw new Error("extendXdsCatalog received an invalid CustomBannerTone descriptor");
-    }
-    if (BUILT_IN_BANNER_TONES.has(tone.name)) {
-      throw new Error(`custom Banner tone "${tone.name}" collides with a built-in Banner tone`);
-    }
-    if (bannersByName.has(tone.name)) {
-      throw new Error(`duplicate custom Banner tone "${tone.name}" in extendXdsCatalog`);
-    }
-    bannersByName.set(tone.name, tone);
-  }
-
-  const textsByName = new Map<string, CustomTextVariant>();
-  for (const variant of textVariants) {
-    if (!isCustomTextVariant(variant)) {
-      throw new Error("extendXdsCatalog received an invalid CustomTextVariant descriptor");
-    }
-    if (BUILT_IN_TEXT_VARIANTS.has(variant.name)) {
-      throw new Error(
-        `custom Text variant "${variant.name}" collides with a built-in Text variant`,
-      );
-    }
-    if (textsByName.has(variant.name)) {
-      throw new Error(`duplicate custom Text variant "${variant.name}" in extendXdsCatalog`);
-    }
-    textsByName.set(variant.name, variant);
-  }
-
-  const cardsByName = new Map<string, CustomCardVariant>();
-  for (const variant of cardVariants) {
-    if (!isCustomCardVariant(variant)) {
-      throw new Error("extendXdsCatalog received an invalid CustomCardVariant descriptor");
-    }
-    if (BUILT_IN_CARD_VARIANTS.has(variant.name)) {
-      throw new Error(
-        `custom Card variant "${variant.name}" collides with a built-in Card variant`,
-      );
-    }
-    if (cardsByName.has(variant.name)) {
-      throw new Error(`duplicate custom Card variant "${variant.name}" in extendXdsCatalog`);
-    }
-    cardsByName.set(variant.name, variant);
-  }
-
-  const chipsByName = new Map<string, CustomChipVariant>();
-  for (const variant of chipVariants) {
-    if (!isCustomChipVariant(variant)) {
-      throw new Error("extendXdsCatalog received an invalid CustomChipVariant descriptor");
-    }
-    if (BUILT_IN_CHIP_VARIANTS.has(variant.name)) {
-      throw new Error(
-        `custom Chip variant "${variant.name}" collides with a built-in Chip variant`,
-      );
-    }
-    if (chipsByName.has(variant.name)) {
-      throw new Error(`duplicate custom Chip variant "${variant.name}" in extendXdsCatalog`);
-    }
-    chipsByName.set(variant.name, variant);
-  }
-
-  const extraNames = [...byName.keys()];
-  const extraDocs = [...byName.values()]
-    .filter((variant) => variant.description)
-    .map((variant) => `\`${variant.name}\`: ${variant.description}`)
-    .join(" ");
-  const badgeNames = [...badgesByName.keys()];
-  const badgeDocs = [...badgesByName.values()]
-    .filter((tone) => tone.description)
-    .map((tone) => `\`${tone.name}\`: ${tone.description}`)
-    .join(" ");
-  const bannerNames = [...bannersByName.keys()];
-  const bannerDocs = [...bannersByName.values()]
-    .filter((tone) => tone.description)
-    .map((tone) => `\`${tone.name}\`: ${tone.description}`)
-    .join(" ");
-  const textNames = [...textsByName.keys()];
-  const textDocs = [...textsByName.values()]
-    .filter((variant) => variant.description)
-    .map((variant) => `\`${variant.name}\`: ${variant.description}`)
-    .join(" ");
-  const cardNames = [...cardsByName.keys()];
-  const cardDocs = [...cardsByName.values()]
-    .filter((variant) => variant.description)
-    .map((variant) => `\`${variant.name}\`: ${variant.description}`)
-    .join(" ");
-  const chipNames = [...chipsByName.keys()];
-  const chipDocs = [...chipsByName.values()]
-    .filter((variant) => variant.description)
-    .map((variant) => `\`${variant.name}\`: ${variant.description}`)
-    .join(" ");
-
-  const cloned = structuredClone(CORE_CATALOG) as unknown as {
+  const cloned = structuredClone(base) as unknown as {
     $id: string;
     catalogId: string;
-    components: Record<
-      string,
-      {
-        properties?: SchemaPart["properties"];
-        allOf?: SchemaPart[];
-      }
-    >;
+    components: Record<string, ComponentSchema>;
     "x-xds-extension"?: unknown;
   };
   cloned.$id = catalogId;
   cloned.catalogId = catalogId;
-  for (const componentName of ["Button", "IconButton"] as const) {
-    appendEnumValues(
-      cloned.components[componentName],
-      "variant",
-      extraNames,
-      extraDocs,
-      "Project variants",
-    );
-  }
-  appendEnumValues(cloned.components.Badge, "tone", badgeNames, badgeDocs, "Project tones");
-  appendEnumValues(cloned.components.Banner, "tone", bannerNames, bannerDocs, "Project tones");
-  appendEnumValues(cloned.components.Text, "variant", textNames, textDocs, "Project variants");
-  appendEnumValues(cloned.components.Card, "variant", cardNames, cardDocs, "Project variants");
-  appendEnumValues(cloned.components.Chip, "variant", chipNames, chipDocs, "Project variants");
-  cloned["x-xds-extension"] = {
-    baseCatalogId: CORE_CATALOG.catalogId,
-    ...(extensionId ? { extensionId } : {}),
-    variants: {
-      ...(extraNames.length > 0 ? { Button: extraNames, IconButton: extraNames } : {}),
-      ...(badgeNames.length > 0 ? { Badge: badgeNames } : {}),
-      ...(bannerNames.length > 0 ? { Banner: bannerNames } : {}),
-      ...(textNames.length > 0 ? { Text: textNames } : {}),
-      ...(cardNames.length > 0 ? { Card: cardNames } : {}),
-      ...(chipNames.length > 0 ? { Chip: chipNames } : {}),
-    },
-  };
 
-  const resolveVariant = (name: string | undefined): ButtonVariantStyle | undefined => {
-    if (name === undefined) return undefined;
-    return byName.get(name) ?? (name as ButtonVariantStyle);
-  };
-  const resolveBadge = (name: string | undefined): BadgeToneStyle | undefined => {
-    if (name === undefined) return undefined;
-    return badgesByName.get(name) ?? (name as BadgeToneStyle);
-  };
-  const resolveBanner = (name: string | undefined): BannerToneStyle | undefined => {
-    if (name === undefined) return undefined;
-    return bannersByName.get(name) ?? (name as BannerToneStyle);
-  };
-  const resolveText = (name: string | undefined): TextVariantStyle | undefined => {
-    if (name === undefined) return undefined;
-    return textsByName.get(name) ?? (name as TextVariantStyle);
-  };
-  const resolveCard = (name: string | undefined): CardVariantStyle | undefined => {
-    if (name === undefined) return undefined;
-    return cardsByName.get(name) ?? (name as CardVariantStyle);
-  };
-  const resolveChip = (name: string | undefined): ChipVariantStyle | undefined => {
-    if (name === undefined) return undefined;
-    return chipsByName.get(name) ?? (name as ChipVariantStyle);
+  // A resolver of an extended catalog takes the names its document adds, which the generated
+  // types of the built-in catalogs do not have.
+  const resolve: Partial<Record<keyof Resolvers, (name: string | undefined) => unknown>> = {};
+  const added: Record<string, string[]> = {};
+  for (const [extension, descriptors] of given) {
+    const [owner] = extension.components;
+    if (owner === undefined) continue;
+    // "Button variant", "Badge tone": how an error names the option.
+    const what = `${owner} ${extension.option}`;
+    const taken = new Set(builtIn(owner, extension.option));
+    const byName = new Map<string, Descriptor>();
+    for (const descriptor of descriptors) {
+      if (!extension.is(descriptor)) {
+        throw new Error(`${caller} received an invalid ${extension.descriptor} descriptor`);
+      }
+      if (taken.has(descriptor.name)) {
+        throw new Error(`custom ${what} "${descriptor.name}" collides with a built-in ${what}`);
+      }
+      if (byName.has(descriptor.name)) {
+        throw new Error(`duplicate custom ${what} "${descriptor.name}" in ${caller}`);
+      }
+      byName.set(descriptor.name, descriptor);
+    }
+    const names = [...byName.keys()];
+    const docs = [...byName.values()]
+      .filter((descriptor) => descriptor.description)
+      .map((descriptor) => `\`${descriptor.name}\`: ${descriptor.description}`)
+      .join(" ");
+    for (const component of extension.components) {
+      appendEnumValues(
+        cloned.components[component],
+        extension.option,
+        names,
+        docs,
+        `Project ${extension.option}s`,
+      );
+      if (names.length > 0) added[component] = names;
+    }
+    resolve[extension.resolver] = (name) =>
+      name === undefined ? undefined : (byName.get(name) ?? name);
+  }
+  cloned["x-xds-extension"] = {
+    baseCatalogId: base.catalogId,
+    ...(extensionId ? { extensionId } : {}),
+    variants: added,
   };
 
   const document = cloned as unknown as CatalogDocument;
-  return {
-    catalog: catalog(
-      document,
-      createCoreViews(
-        resolveVariant,
-        resolveBadge,
-        resolveBanner,
-        resolveText,
-        resolveCard,
-        resolveChip,
-      ),
-    ),
-    document,
-    catalogId,
-  };
+  const resolvers = { ...BUILT_IN, ...resolve } as Resolvers;
+  const extended = { catalog: catalog(document, views, resolvers), document, catalogId };
+  DRAWN.set(extended, { views, resolve: resolvers });
+  return extended;
+}
+
+/**
+ * Builds an opt-in extended A2UI catalog under an application-owned `catalogId`, exposing
+ * registered project Button/IconButton, Text, Card and Chip variants and Badge and Banner tones
+ * to A2UI schema validation and React rendering without mutating `xdsCatalog` or
+ * `XDS_CATALOG_ID`.
+ */
+export function extendXdsCatalog(options: ExtendXdsCatalogOptions): ExtendedXdsCatalog {
+  // In the order the catalog's metadata lists them.
+  return extend("extendXdsCatalog", CORE_CATALOG, CORE_VIEWS, options, [
+    [BUTTON_VARIANTS, options.variants ?? []],
+    [BADGE_TONES, options.badgeTones ?? []],
+    [BANNER_TONES, options.bannerTones ?? []],
+    [TEXT_VARIANTS, options.textVariants ?? []],
+    [CARD_VARIANTS, options.cardVariants ?? []],
+    [CHIP_VARIANTS, options.chipVariants ?? []],
+  ]);
 }
 
 /**
@@ -410,80 +374,9 @@ export function extendXdsCatalog(options: ExtendXdsCatalogOptions): ExtendedXdsC
 export function extendXdsPointerCatalog(
   options: ExtendXdsPointerCatalogOptions,
 ): ExtendedXdsCatalog {
-  const { catalogId, extensionId, tooltipVariants = [] } = options;
-  if (!catalogId || !/^https?:\/\/\S+$/.test(catalogId)) {
-    throw new Error("extendXdsPointerCatalog requires a valid http(s) catalogId URI");
-  }
-  if (catalogId.startsWith(BUILT_IN_A2UI_PREFIX)) {
-    throw new Error(
-      `extendXdsPointerCatalog cannot reuse the built-in catalog namespace "${BUILT_IN_A2UI_PREFIX}"`,
-    );
-  }
-
-  const tooltipsByName = new Map<string, CustomTooltipVariant>();
-  for (const variant of tooltipVariants) {
-    if (!isCustomTooltipVariant(variant)) {
-      throw new Error(
-        "extendXdsPointerCatalog received an invalid CustomTooltipVariant descriptor",
-      );
-    }
-    if (BUILT_IN_TOOLTIP_VARIANTS.has(variant.name)) {
-      throw new Error(
-        `custom Tooltip variant "${variant.name}" collides with a built-in Tooltip variant`,
-      );
-    }
-    if (tooltipsByName.has(variant.name)) {
-      throw new Error(
-        `duplicate custom Tooltip variant "${variant.name}" in extendXdsPointerCatalog`,
-      );
-    }
-    tooltipsByName.set(variant.name, variant);
-  }
-
-  const tooltipNames = [...tooltipsByName.keys()];
-  const tooltipDocs = [...tooltipsByName.values()]
-    .filter((variant) => variant.description)
-    .map((variant) => `\`${variant.name}\`: ${variant.description}`)
-    .join(" ");
-
-  const cloned = structuredClone(POINTER_CATALOG) as unknown as {
-    $id: string;
-    catalogId: string;
-    components: Record<
-      string,
-      {
-        properties?: SchemaPart["properties"];
-        allOf?: SchemaPart[];
-      }
-    >;
-    "x-xds-extension"?: unknown;
-  };
-  cloned.$id = catalogId;
-  cloned.catalogId = catalogId;
-  appendEnumValues(
-    cloned.components.Tooltip,
-    "variant",
-    tooltipNames,
-    tooltipDocs,
-    "Project variants",
-  );
-  cloned["x-xds-extension"] = {
-    baseCatalogId: POINTER_CATALOG.catalogId,
-    ...(extensionId ? { extensionId } : {}),
-    variants: tooltipNames.length > 0 ? { Tooltip: tooltipNames } : {},
-  };
-
-  const resolveTooltip = (name: string | undefined): TooltipVariantStyle | undefined => {
-    if (name === undefined) return undefined;
-    return tooltipsByName.get(name) ?? (name as TooltipVariantStyle);
-  };
-
-  const document = cloned as unknown as CatalogDocument;
-  return {
-    catalog: catalog(document, createPointerViews(resolveTooltip)),
-    document,
-    catalogId,
-  };
+  return extend("extendXdsPointerCatalog", POINTER_CATALOG, POINTER_VIEWS, options, [
+    [TOOLTIP_VARIANTS, options.tooltipVariants ?? []],
+  ]);
 }
 
 export type SubsetXdsCatalogOptions = {
@@ -510,6 +403,52 @@ function filterAccessibilityInstructions(
   });
   const trimmed = kept.join("\n").trim();
   return trimmed.length > 0 ? `${head}${marker}${trimmed}` : head.trimEnd();
+}
+
+/** The local definitions (`#/$defs/<name>`) that a part of a catalog document refers to. */
+function localReferences(value: unknown, found: Set<string>) {
+  if (Array.isArray(value)) {
+    for (const item of value) localReferences(item, found);
+  } else if (typeof value === "object" && value !== null) {
+    for (const [key, inner] of Object.entries(value)) {
+      if (key === "$ref" && typeof inner === "string" && inner.startsWith("#/$defs/")) {
+        found.add(inner.slice("#/$defs/".length));
+      } else {
+        localReferences(inner, found);
+      }
+    }
+  }
+}
+
+/**
+ * A narrowed catalog's definitions: the union of its components, which A2UI's definition of a
+ * catalog asks for, names the components it kept and no others, and a definition only the
+ * components left out referred to (the names of the icons, a tree's nodes) is left out with
+ * them, so the catalog is no larger in a prompt than what it describes.
+ */
+function prunedDefinitions(
+  definitions: Record<string, unknown> | undefined,
+  components: Record<string, unknown>,
+): Record<string, unknown> | undefined {
+  if (!definitions) return definitions;
+  const used = new Set<string>();
+  localReferences(components, used);
+  // A definition may refer to another: a tree's node names an icon.
+  for (const name of used) localReferences(definitions[name], used);
+  const kept: Record<string, unknown> = {};
+  for (const [name, definition] of Object.entries(definitions)) {
+    if (name === "anyComponent") {
+      kept[name] = {
+        ...(definition as object),
+        oneOf: Object.keys(components).map((component) => ({
+          $ref: `#/components/${component}`,
+        })),
+      };
+    } else if (name === "anyFunction" || used.has(name)) {
+      kept[name] = definition;
+    }
+  }
+  return kept;
 }
 
 /**
@@ -550,6 +489,7 @@ export function subsetCatalogDocument(
     catalogId: string;
     instructions?: string;
     components: Record<string, unknown>;
+    $defs?: Record<string, unknown>;
     "x-xds-subset"?: {
       baseCatalogId: string;
       components: string[];
@@ -564,6 +504,7 @@ export function subsetCatalogDocument(
     }
   }
   cloned.components = filteredComponents;
+  cloned.$defs = prunedDefinitions(cloned.$defs, filteredComponents);
   if (typeof cloned.instructions === "string") {
     cloned.instructions = filterAccessibilityInstructions(cloned.instructions, selected);
   }
@@ -584,15 +525,18 @@ export function subsetCatalogDocument(
  */
 export function subsetXdsCatalog(options: SubsetXdsCatalogOptions): ExtendedXdsCatalog {
   const sourceDocument = options.base?.document ?? CORE_CATALOG;
-  const sourceCatalog = options.base?.catalog ?? xdsCatalog;
+  const source: { views: SomeViews; resolve: Resolvers } = (options.base &&
+    DRAWN.get(options.base)) ?? { views: CORE_VIEWS, resolve: BUILT_IN };
   const document = subsetCatalogDocument(sourceDocument, options.components, options.catalogId);
-  const selected = new Set(Object.keys(document.components));
-  const loaded: CatalogApi = Catalog.fromJson(document);
-  const entries = [...sourceCatalog.components.values()].filter((entry) =>
-    selected.has(entry.name),
+  // The views are registered under the narrowed document's own definitions, as every catalog's
+  // are. Entries taken from the base catalog would carry its definitions instead, and the
+  // document the renderer reports to an agent would be written from those, without the
+  // components' descriptions.
+  const views: SomeViews = Object.fromEntries(
+    Object.entries(source.views).filter(([name]) => name in document.components),
   );
   return {
-    catalog: loaded.withEntries(entries, []),
+    catalog: catalog(document, views, source.resolve),
     document,
     catalogId: document.catalogId,
   };

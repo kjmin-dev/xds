@@ -143,6 +143,12 @@ async function docPage(
  */
 const DEMO_MARKER = /<!-- demo: ([\w-]+) -->/g;
 
+/**
+ * The markers around what `mise run tokens` writes into the A2UI guide (a2ui/docs.ts). A page
+ * has their values and not the comments, which the plain Markdown of the site would carry too.
+ */
+const GENERATED_MARKER = /<!-- \/?a2ui(?::[\w-]+)? -->/g;
+
 // ---------------------------------------------------------------- tokens
 
 const hex = ({ r, g, b, a }: Rgba) => {
@@ -544,6 +550,7 @@ const libraryLinks: [RegExp, string][] = [
   [/\]\(a2ui\.md(#[^)]+)?\)/g, `](${REPO}/docs/a2ui.md$1)`],
   [/\]\(cli\.md#xds-check-theme-file\)/g, "](/cli/commands/#xds-check-theme-file)"],
   [/\]\(cli\.md#xds-check-variants-file\)/g, "](/cli/commands/#xds-check-variants-file)"],
+  [/\]\(cli\.md#xds-a2ui-validate-file\)/g, "](/cli/commands/#xds-a2ui-validate-file)"],
   [/\]\(cli\.md#rehearsing-a-release\)/g, "](/cli/releasing/#rehearsing-a-release)"],
   [/\]\(cli\.md\)/g, "](/cli/commands/)"],
   [/\]\(design-system\.md#how-it-fits-together\)/g, "](/design-system/overview/)"],
@@ -580,7 +587,7 @@ await guide(
       path: "commands",
       title: "Commands",
       description:
-        "Reference for xds list, create, add, remove, upgrade, diff, themes, theme, tokens, components, contrast, check-theme, export-theme, check-variants, export-variants, doctor, eject, a2ui catalog, self-update, and mcp.",
+        "Reference for xds list, create, add, remove, upgrade, diff, themes, theme, tokens, components, contrast, check-theme, export-theme, check-variants, export-variants, doctor, eject, a2ui catalog, a2ui validate, a2ui examples, a2ui mcp-app, self-update, and mcp.",
       take: ["Commands"],
     },
     {
@@ -674,7 +681,7 @@ for (const [index, entry] of [
     entry.source,
     `libraries/${entry.path}.md`,
     { title: entry.title, description: entry.description, order: index + 1 },
-    [...libraryLinks, [DEMO_MARKER, demoFrame]],
+    [...libraryLinks, [DEMO_MARKER, demoFrame], [GENERATED_MARKER, ""]],
   );
 }
 

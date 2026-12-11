@@ -1,0 +1,90 @@
+{
+  "name": "links",
+  "title": "Links",
+  "description": "A link that sends an action, an external one that opens its address in a new tab, and a disabled one.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "links",
+        "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+        "dataModel": {}
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "links",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+            "children": ["intro", "terms", "courier", "invoice"]
+          },
+          {
+            "id": "intro",
+            "component": "Text",
+            "text": "The parcel is on its way."
+          },
+          {
+            "id": "terms",
+            "component": "Link",
+            "label": "Read the delivery terms",
+            "onPress": {
+              "event": {
+                "name": "terms"
+              }
+            }
+          },
+          {
+            "id": "courier",
+            "component": "Link",
+            "label": "Track it on the courier's site",
+            "href": "https://example.com/track",
+            "external": true
+          },
+          {
+            "id": "invoice",
+            "component": "Link",
+            "label": "Download the invoice",
+            "disabled": true,
+            "onPress": {
+              "event": {
+                "name": "invoice"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "screen": [
+    {
+      "role": "link",
+      "name": "Read the delivery terms"
+    },
+    {
+      "role": "link",
+      "name": "Track it on the courier's site"
+    },
+    {
+      "role": "link",
+      "name": "Download the invoice"
+    }
+  ],
+  "steps": [
+    {
+      "click": {
+        "role": "link",
+        "name": "Read the delivery terms"
+      }
+    }
+  ],
+  "actions": [
+    {
+      "name": "terms",
+      "context": {}
+    }
+  ]
+}

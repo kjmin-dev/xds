@@ -3,11 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test \"*.test.ts\"",
+    "test": "node --test \"*.test.ts\" \"eval/*.test.ts\"",
     "typecheck": "tsrs --noEmit"
   },
   "devDependencies": {
     "@a2ui/web_core": "0.17.0",
+    "@anthropic-ai/sdk": "1.18.0",
     "@types/node": "^26.0.0",
     "ajv": "^8.17.1",
     "tsrs": "catalog:",

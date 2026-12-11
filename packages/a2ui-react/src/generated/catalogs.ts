@@ -722,28 +722,36 @@ export const CORE_CATALOG: CatalogDocument = {
               "$ref": "common_types.json#/$defs/DynamicString"
             },
             "options": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "value": {
-                    "type": "string",
-                    "description": "What the option stands for: the value that is bound when it is chosen."
-                  },
-                  "label": {
-                    "$ref": "common_types.json#/$defs/DynamicString",
-                    "description": "The text of the option."
-                  },
-                  "description": {
-                    "$ref": "common_types.json#/$defs/DynamicString"
+              "oneOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "string",
+                        "description": "What the option stands for: the value that is bound when it is chosen."
+                      },
+                      "label": {
+                        "$ref": "common_types.json#/$defs/DynamicString",
+                        "description": "The text of the option."
+                      },
+                      "description": {
+                        "$ref": "common_types.json#/$defs/DynamicString"
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "label"
+                    ],
+                    "additionalProperties": false
                   }
                 },
-                "required": [
-                  "value",
-                  "label"
-                ],
-                "additionalProperties": false
-              }
+                {
+                  "$ref": "common_types.json#/$defs/DataBinding"
+                }
+              ],
+              "description": "Give the options, or bind them to a list in the data model with `{\"@path\": ...}`, which an `updateDataModel` then replaces."
             },
             "value": {
               "$ref": "common_types.json#/$defs/DynamicString",
@@ -2006,28 +2014,36 @@ export const CORE_CATALOG: CatalogDocument = {
               "$ref": "common_types.json#/$defs/DynamicString"
             },
             "options": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "value": {
-                    "type": "string",
-                    "description": "What the option stands for: the value that is bound when it is chosen."
-                  },
-                  "label": {
-                    "$ref": "common_types.json#/$defs/DynamicString",
-                    "description": "The text of the option."
-                  },
-                  "description": {
-                    "$ref": "common_types.json#/$defs/DynamicString"
+              "oneOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "string",
+                        "description": "What the option stands for: the value that is bound when it is chosen."
+                      },
+                      "label": {
+                        "$ref": "common_types.json#/$defs/DynamicString",
+                        "description": "The text of the option."
+                      },
+                      "description": {
+                        "$ref": "common_types.json#/$defs/DynamicString"
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "label"
+                    ],
+                    "additionalProperties": false
                   }
                 },
-                "required": [
-                  "value",
-                  "label"
-                ],
-                "additionalProperties": false
-              }
+                {
+                  "$ref": "common_types.json#/$defs/DataBinding"
+                }
+              ],
+              "description": "Give the options, or bind them to a list in the data model with `{\"@path\": ...}`, which an `updateDataModel` then replaces."
             },
             "value": {
               "$ref": "common_types.json#/$defs/DynamicString",
@@ -2253,6 +2269,10 @@ export const CORE_CATALOG: CatalogDocument = {
                   "end"
                 ],
                 "description": "`end` for numbers, so that their digits line up. `start` unless set."
+              },
+              "sortable": {
+                "$ref": "common_types.json#/$defs/DynamicBoolean",
+                "description": "Its header is a button that asks for the rows sorted by this column. Give the table `onSortChange`."
               }
             },
             "required": [
@@ -2263,47 +2283,66 @@ export const CORE_CATALOG: CatalogDocument = {
           }
         },
         "rows": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "description": "Tells the row from the others."
-              },
-              "cells": {
-                "$ref": "common_types.json#/$defs/DynamicStringList",
-                "description": "The row's values, one for each column, in the columns' order."
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Tells the row from the others."
+                  },
+                  "cells": {
+                    "$ref": "common_types.json#/$defs/DynamicStringList",
+                    "description": "The row's values, one for each column, in the columns' order."
+                  }
+                },
+                "required": [
+                  "id",
+                  "cells"
+                ],
+                "additionalProperties": false
               }
             },
-            "required": [
-              "id",
-              "cells"
-            ],
-            "additionalProperties": false
-          }
+            {
+              "$ref": "common_types.json#/$defs/DataBinding"
+            }
+          ],
+          "description": "The rows, or a list of them in the data model, bound with `{\"@path\": ...}`: an `updateDataModel` then replaces the rows without the table being sent again."
         },
         "sort": {
-          "type": "object",
-          "properties": {
-            "column": {
-              "type": "string",
-              "description": "The `key` of the column the rows are sorted by."
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "column": {
+                  "type": "string",
+                  "description": "The `key` of the column the rows are sorted by."
+                },
+                "direction": {
+                  "type": "string",
+                  "enum": [
+                    "ascending",
+                    "descending"
+                  ]
+                }
+              },
+              "required": [
+                "column",
+                "direction"
+              ],
+              "additionalProperties": false
             },
-            "direction": {
-              "type": "string",
-              "enum": [
-                "ascending",
-                "descending"
-              ]
+            {
+              "$ref": "common_types.json#/$defs/DataBinding"
             }
-          },
-          "required": [
-            "column",
-            "direction"
           ],
-          "additionalProperties": false,
-          "description": "The column the agent sorted the rows by, which the table shows. The agent sorts them."
+          "description": "The column the rows are sorted by, which the table shows. The agent sorts the rows: bind `sort` to a path, and a press on a sortable column's header writes the sort it asks for there before `onSortChange` is sent."
+        },
+        "onSortChange": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent when a person presses a sortable column's header, after the sort asked for is written to the path `sort` is bound to. Read it in the event's `context`, sort the rows and send them."
         },
         "empty": {
           "$ref": "common_types.json#/$defs/DynamicString",
@@ -2319,7 +2358,11 @@ export const CORE_CATALOG: CatalogDocument = {
         },
         "selectedRows": {
           "$ref": "common_types.json#/$defs/DynamicStringList",
-          "description": "Selected row IDs when `selectable` is on."
+          "description": "The IDs of the selected rows when `selectable` is on. Bind it to a path, which a person's selection writes."
+        },
+        "onSelectedRowsChange": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent when a person changes the selection, after it is written to the path `selectedRows` is bound to."
         },
         "selectAllLabel": {
           "$ref": "common_types.json#/$defs/DynamicString"
@@ -2329,7 +2372,7 @@ export const CORE_CATALOG: CatalogDocument = {
         },
         "page": {
           "$ref": "common_types.json#/$defs/DynamicNumber",
-          "description": "1-based current page when paginated."
+          "description": "The page shown, from 1, when `pageSize` is set. Bind it to a path, which the table's pagination writes."
         },
         "pageSize": {
           "$ref": "common_types.json#/$defs/DynamicNumber",
@@ -2338,6 +2381,10 @@ export const CORE_CATALOG: CatalogDocument = {
         "totalRows": {
           "$ref": "common_types.json#/$defs/DynamicNumber",
           "description": "Total row count for server-side pagination."
+        },
+        "onPageChange": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent when a person changes the page, after it is written to the path `page` is bound to. With `totalRows`, send that page's rows."
         },
         "resizeColumnLabel": {
           "$ref": "common_types.json#/$defs/DynamicString",
@@ -4148,6 +4195,7 @@ export type ResolvedProps = {
     key?: string;
     label?: string;
     align?: "start" | "end";
+    sortable?: boolean;
   }[];
     rows?: readonly {
     id?: string;
@@ -4157,20 +4205,29 @@ export type ResolvedProps = {
     column?: string;
     direction?: "ascending" | "descending";
   };
+    onSortChange?: () => Promise<void>;
     empty?: string;
     ascendingLabel?: string;
     descendingLabel?: string;
     selectedRows?: string[];
+    onSelectedRowsChange?: () => Promise<void>;
     selectAllLabel?: string;
     selectRowLabel?: string;
     page?: number;
     pageSize?: number;
     totalRows?: number;
+    onPageChange?: () => Promise<void>;
     resizeColumnLabel?: string;
     stickyHeader?: boolean;
     stickyFirstColumn?: boolean;
     resizableColumns?: boolean;
     selectable?: boolean;
+    setSort: (value: {
+    column?: string;
+    direction?: "ascending" | "descending";
+  }) => void;
+    setSelectedRows: (value: string[]) => void;
+    setPage: (value: number) => void;
   };
   Tabs: {
     items?: readonly {
@@ -4323,6 +4380,35 @@ export type ResolvedProps = {
     setOpen: (value: boolean) => void;
   };
 };
+
+/** The values the contract gives each option of each component of the catalogs. */
+export const CONTRACT_OPTIONS = {
+  AlertDialog: { tone: ["default","danger"] },
+  Avatar: { size: ["sm","md","lg","xl"] },
+  AvatarStack: { size: ["sm","md","lg","xl"] },
+  Badge: { tone: ["neutral","accent","success","warning","danger","overlay"] },
+  Banner: { tone: ["info","success","warning","danger"] },
+  Button: { variant: ["primary","secondary","ghost","danger"], size: ["sm","md","lg"] },
+  Card: { variant: ["standard"] },
+  Chip: { variant: ["standard"] },
+  CopyButton: { variant: ["secondary","ghost"], size: ["sm","md"] },
+  DateTimePicker: { size: ["sm","md"] },
+  Icon: { size: ["xs","sm","md","lg","xl"] },
+  IconButton: { variant: ["primary","secondary","ghost","danger"], size: ["sm","md","lg"] },
+  MediaCard: { layout: ["vertical","horizontal"] },
+  Menu: { triggerMode: ["press","context"] },
+  PinInput: { type: ["numeric","alphanumeric"] },
+  ProgressRing: { size: ["sm","md","lg"] },
+  Rating: { size: ["sm","md","lg"] },
+  Spinner: { size: ["sm","md","lg"] },
+  Steps: { layout: ["horizontal","vertical"] },
+  TagInput: { size: ["sm","md"] },
+  Text: { variant: ["display","title","heading","body","body-strong","label","detail","footnote"], tone: ["primary","secondary","accent","danger","success","warning","inherit"] },
+  Thumbnail: { ratio: ["16:9","1:1","4:3","9:16"] },
+  ToggleGroup: { size: ["sm","md","lg"] },
+  Tooltip: { variant: ["standard"] },
+  BottomSheet: { surface: ["solid","glass"] },
+} as const;
 
 export type CoreComponent = "Accordion" | "AlertDialog" | "Avatar" | "AvatarStack" | "Badge" | "Banner" | "Button" | "Card" | "Carousel" | "Checkbox" | "CheckboxGroup" | "Chip" | "ChipBar" | "CodeBlock" | "Collapsible" | "ColorPicker" | "Combobox" | "CopyButton" | "CountBadge" | "DatePicker" | "DateRangePicker" | "DateTimePicker" | "Dialog" | "Divider" | "EmptyState" | "Fieldset" | "FormField" | "Icon" | "IconButton" | "Link" | "ListRow" | "MediaCard" | "Menu" | "NumberField" | "Pagination" | "PinInput" | "Popover" | "ProgressBar" | "ProgressRing" | "RadioGroup" | "Rating" | "SearchField" | "SectionHeader" | "SegmentedControl" | "Select" | "Slider" | "Spinner" | "Steps" | "Switch" | "Table" | "Tabs" | "TagInput" | "Text" | "TextField" | "Thumbnail" | "TimePicker" | "ToggleGroup";
 export type PointerComponent = "CommandPalette" | "Drawer" | "HoverCard" | "Kbd" | "Tooltip" | "TreeView";

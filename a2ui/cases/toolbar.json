@@ -1,0 +1,293 @@
+{
+  "name": "toolbar",
+  "title": "A menu and a tooltip",
+  "description": "An icon button with a count, a toggle, a menu that opens from a button and sends the item chosen, and a tooltip and a tree from the pointer catalog, the tree writing what is open and chosen to the data model.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "toolbar",
+        "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+        "dataModel": {
+          "pinned": false,
+          "unread": 3,
+          "expanded": [],
+          "selected": []
+        }
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "toolbar",
+        "components": [
+          {
+            "id": "root",
+            "component": "Row",
+            "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+            "children": ["inbox", "pin", "share", "menu", "preview", "files"],
+            "align": "center"
+          },
+          {
+            "id": "files",
+            "component": "TreeView",
+            "@catalogId": "https://xds.studiocyf.app/a2ui/v1/pointer.json",
+            "label": "Files",
+            "nodes": [
+              {
+                "id": "src",
+                "label": "Source",
+                "children": [
+                  {
+                    "id": "readme",
+                    "label": "Readme"
+                  }
+                ]
+              }
+            ],
+            "expanded": {
+              "@path": "/expanded"
+            },
+            "selected": {
+              "@path": "/selected"
+            }
+          },
+          {
+            "id": "preview",
+            "component": "HoverCard",
+            "@catalogId": "https://xds.studiocyf.app/a2ui/v1/pointer.json",
+            "trigger": "preview_button",
+            "children": ["shortcut"],
+            "open": {
+              "@path": "/previewOpen"
+            }
+          },
+          {
+            "id": "preview_button",
+            "component": "Button",
+            "label": "Keyboard shortcuts"
+          },
+          {
+            "id": "shortcut",
+            "component": "Kbd",
+            "@catalogId": "https://xds.studiocyf.app/a2ui/v1/pointer.json",
+            "label": "F2"
+          },
+          {
+            "id": "inbox",
+            "component": "CountBadge",
+            "count": {
+              "@path": "/unread"
+            },
+            "label": "unread messages",
+            "children": "inbox_button"
+          },
+          {
+            "id": "inbox_button",
+            "component": "IconButton",
+            "icon": "mail",
+            "label": "Inbox",
+            "onPress": {
+              "event": {
+                "name": "inbox"
+              }
+            }
+          },
+          {
+            "id": "pin",
+            "component": "IconButton",
+            "icon": "pin",
+            "label": "Pin",
+            "variant": "secondary",
+            "selected": {
+              "@path": "/pinned"
+            },
+            "onPress": {
+              "event": {
+                "name": "pin",
+                "context": {
+                  "pinned": {
+                    "@path": "/pinned"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "share",
+            "component": "Tooltip",
+            "@catalogId": "https://xds.studiocyf.app/a2ui/v1/pointer.json",
+            "label": "Share",
+            "shortcut": "⌘S",
+            "children": "share_button"
+          },
+          {
+            "id": "share_button",
+            "component": "IconButton",
+            "icon": "share-2",
+            "label": "Share",
+            "onPress": {
+              "event": {
+                "name": "share"
+              }
+            }
+          },
+          {
+            "id": "menu",
+            "component": "Menu",
+            "label": "More",
+            "align": "end",
+            "trigger": "menu_button",
+            "items": [
+              {
+                "label": "Rename",
+                "icon": "pencil",
+                "onSelect": {
+                  "event": {
+                    "name": "rename"
+                  }
+                }
+              },
+              {
+                "label": "Copy link",
+                "icon": "link",
+                "onSelect": {
+                  "event": {
+                    "name": "copy"
+                  }
+                }
+              },
+              {
+                "separator": true
+              },
+              {
+                "label": "Delete",
+                "icon": "trash",
+                "danger": true,
+                "onSelect": {
+                  "event": {
+                    "name": "delete"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "id": "menu_button",
+            "component": "IconButton",
+            "icon": "ellipsis",
+            "label": "More actions"
+          }
+        ]
+      }
+    }
+  ],
+  "screen": [
+    {
+      "role": "button",
+      "name": "Inbox"
+    },
+    {
+      "role": "button",
+      "name": "Pin",
+      "pressed": false
+    },
+    {
+      "role": "button",
+      "name": "More actions",
+      "expanded": false
+    },
+    {
+      "role": "tooltip",
+      "name": "Share",
+      "absent": true
+    },
+    {
+      "role": "treeitem",
+      "name": "Source",
+      "expanded": false
+    },
+    {
+      "role": "treeitem",
+      "name": "Readme",
+      "absent": true
+    }
+  ],
+  "steps": [
+    {
+      "click": {
+        "role": "treeitem",
+        "name": "Source"
+      }
+    },
+    {
+      "click": {
+        "role": "treeitem",
+        "name": "Readme"
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Pin"
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "More actions"
+      }
+    },
+    {
+      "click": {
+        "role": "menuitem",
+        "name": "Delete"
+      }
+    },
+    {
+      "hover": {
+        "role": "button",
+        "name": "Share"
+      }
+    }
+  ],
+  "after": [
+    {
+      "role": "button",
+      "name": "Pin",
+      "pressed": true
+    },
+    {
+      "role": "tooltip",
+      "name": "Share",
+      "exact": false
+    },
+    {
+      "role": "treeitem",
+      "name": "Source",
+      "expanded": true
+    },
+    {
+      "role": "treeitem",
+      "name": "Readme",
+      "selected": true
+    }
+  ],
+  "actions": [
+    {
+      "name": "pin",
+      "context": {
+        "pinned": true
+      }
+    },
+    {
+      "name": "delete",
+      "context": {}
+    }
+  ],
+  "data": {
+    "/pinned": true,
+    "/expanded": ["src"],
+    "/selected": ["readme"]
+  }
+}

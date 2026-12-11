@@ -33,6 +33,9 @@ mise.*.local.toml
 # Local coding-agent overrides that stay machine-specific
 .claude/settings.local.json
 .codex/
+
+# What a run of the A2UI evaluation wrote: a model's answers and their grades
+/a2ui/eval/runs/
 # @endif
 
 # @if desktop-electron

@@ -1,0 +1,307 @@
+{
+  "name": "basic-content",
+  "title": "The basic catalog drawn with xds: content",
+  "description": "Text, pictures, icons, a card, tabs, a modal, dividers and chips from the basic catalog, drawn with the xds components.",
+  "xdsBasic": true,
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "basic_content",
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "dataModel": {
+          "tags": ["quiet"]
+        }
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "basic_content",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": ["host", "card", "tabs", "tags", "divider", "actions"]
+          },
+          {
+            "id": "host",
+            "component": "Row",
+            "align": "center",
+            "children": ["host_avatar", "host_words", "host_rule", "host_star"]
+          },
+          {
+            "id": "host_avatar",
+            "component": "Image",
+            "url": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%209%22%3E%3Crect%20width%3D%2216%22%20height%3D%229%22%20fill%3D%22%236d7fd6%22%2F%3E%3Crect%20width%3D%228%22%20height%3D%229%22%20fill%3D%22%233b4a9c%22%2F%3E%3C%2Fsvg%3E",
+            "variant": "avatar",
+            "description": "Grace Hopper"
+          },
+          {
+            "id": "host_words",
+            "component": "Column",
+            "children": ["host_name", "host_note"]
+          },
+          {
+            "id": "host_name",
+            "component": "Text",
+            "text": "Grace Hopper"
+          },
+          {
+            "id": "host_note",
+            "component": "Text",
+            "text": "Your host",
+            "variant": "caption"
+          },
+          {
+            "id": "host_rule",
+            "component": "Divider",
+            "axis": "vertical"
+          },
+          {
+            "id": "host_star",
+            "component": "Icon",
+            "name": "star",
+            "@accessibility": {
+              "label": "Favorite host"
+            }
+          },
+          {
+            "id": "card",
+            "component": "Card",
+            "child": "card_body"
+          },
+          {
+            "id": "card_body",
+            "component": "Column",
+            "children": ["card_picture", "card_text"]
+          },
+          {
+            "id": "card_picture",
+            "component": "Image",
+            "url": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%209%22%3E%3Crect%20width%3D%2216%22%20height%3D%229%22%20fill%3D%22%236d7fd6%22%2F%3E%3Crect%20width%3D%228%22%20height%3D%229%22%20fill%3D%22%233b4a9c%22%2F%3E%3C%2Fsvg%3E",
+            "description": "The garden room",
+            "variant": "mediumFeature"
+          },
+          {
+            "id": "card_text",
+            "component": "Text",
+            "text": "The garden room faces south."
+          },
+          {
+            "id": "tabs",
+            "component": "Tabs",
+            "tabs": [
+              {
+                "title": "Overview",
+                "child": "overview"
+              },
+              {
+                "title": "Rules",
+                "child": "rules"
+              }
+            ]
+          },
+          {
+            "id": "overview",
+            "component": "Text",
+            "text": "Check in from three."
+          },
+          {
+            "id": "rules",
+            "component": "Text",
+            "text": "No parties after ten."
+          },
+          {
+            "id": "tags",
+            "component": "ChoicePicker",
+            "label": "Tags",
+            "variant": "multipleSelection",
+            "displayStyle": "chips",
+            "filterable": true,
+            "options": [
+              {
+                "value": "quiet",
+                "label": "Quiet"
+              },
+              {
+                "value": "garden",
+                "label": "Garden"
+              },
+              {
+                "value": "view",
+                "label": "Sea view"
+              }
+            ],
+            "value": {
+              "@path": "/tags"
+            }
+          },
+          {
+            "id": "divider",
+            "component": "Divider"
+          },
+          {
+            "id": "actions",
+            "component": "Row",
+            "align": "center",
+            "children": ["details", "share"]
+          },
+          {
+            "id": "details",
+            "component": "Modal",
+            "trigger": "details_button",
+            "content": "details_text"
+          },
+          {
+            "id": "details_button",
+            "component": "Button",
+            "child": "details_label",
+            "action": {
+              "event": {
+                "name": "details"
+              }
+            }
+          },
+          {
+            "id": "details_label",
+            "component": "Text",
+            "text": "House details"
+          },
+          {
+            "id": "details_text",
+            "component": "Text",
+            "text": "Towels are in the hall cupboard."
+          },
+          {
+            "id": "share",
+            "component": "Button",
+            "child": "share_icon",
+            "variant": "borderless",
+            "action": {
+              "event": {
+                "name": "share"
+              }
+            },
+            "@accessibility": {
+              "label": "Share"
+            }
+          },
+          {
+            "id": "share_icon",
+            "component": "Icon",
+            "name": "share"
+          }
+        ]
+      }
+    }
+  ],
+  "screen": [
+    {
+      "role": "img",
+      "name": "Grace Hopper"
+    },
+    {
+      "role": "img",
+      "name": "Favorite host"
+    },
+    {
+      "role": "img",
+      "name": "The garden room"
+    },
+    {
+      "role": "heading",
+      "name": "Grace Hopper",
+      "absent": true
+    },
+    {
+      "role": "tab",
+      "name": "Overview",
+      "selected": true
+    },
+    {
+      "role": "button",
+      "name": "Quiet",
+      "pressed": true
+    },
+    {
+      "role": "button",
+      "name": "Share"
+    }
+  ],
+  "steps": [
+    {
+      "click": {
+        "role": "button",
+        "name": "House details"
+      }
+    },
+    {
+      "see": {
+        "role": "dialog",
+        "name": "House details"
+      }
+    },
+    {
+      "press": "Escape"
+    },
+    {
+      "click": {
+        "role": "tab",
+        "name": "Rules"
+      }
+    },
+    {
+      "fill": {
+        "role": "searchbox",
+        "name": "Tags"
+      },
+      "text": "sea"
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Sea view"
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Share"
+      }
+    }
+  ],
+  "after": [
+    {
+      "role": "dialog",
+      "name": "House details",
+      "absent": true
+    },
+    {
+      "role": "tab",
+      "name": "Rules",
+      "selected": true
+    },
+    {
+      "role": "button",
+      "name": "Garden",
+      "absent": true
+    },
+    {
+      "role": "button",
+      "name": "Sea view",
+      "pressed": true
+    }
+  ],
+  "actions": [
+    {
+      "name": "details"
+    },
+    {
+      "name": "share"
+    }
+  ],
+  "data": {
+    "/tags": ["quiet", "view"]
+  }
+}

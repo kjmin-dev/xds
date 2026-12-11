@@ -18,6 +18,10 @@
     // @if dart-flutter
     "flutter",
     // @endif
+    // @if template
+    // A2UI's own schemas, kept byte for byte as the renderer's package ships them.
+    "/a2ui/vendor",
+    // @endif
   ],
   // @if template
   // The documentation site's pages; Astro brings the compiler that formats them.

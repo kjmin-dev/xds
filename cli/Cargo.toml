@@ -14,6 +14,10 @@ workspace = true
 clap = { version = "4.6.7", features = ["derive"] }
 crossterm = { version = "0.29.0", default-features = false, features = ["events", "windows"] }
 flate2 = "1.1.11"
+# What `xds a2ui validate` checks an agent's messages against: the catalogs are JSON Schema
+# documents (draft 2020-12). Its defaults fetch a schema it does not have over HTTP, and the
+# catalogs and A2UI's own types are compiled in, so nothing is fetched.
+jsonschema = { version = "0.65.0", default-features = false }
 # The official Model Context Protocol SDK, for `xds mcp`.
 rmcp = { version = "3.10.0", features = ["transport-io", "schemars"] }
 serde = { version = "1.0.229", features = ["derive"] }
@@ -25,6 +29,8 @@ similar = "2.7.0"
 tar = { version = "0.4.46", default-features = false }
 tempfile = "3.27.0"
 tokio = { version = "1", default-features = false, features = ["rt", "io-std"] }
+# A component's ID is a Unicode identifier (UAX #31), which A2UI's renderer holds it to.
+unicode-ident = "1.0.27"
 
 [build-dependencies]
 flate2 = "1.1.11"

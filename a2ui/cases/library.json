@@ -1,0 +1,193 @@
+{
+  "name": "library",
+  "title": "A list from the data model",
+  "description": "A section header, a media card, a thumbnail, and rows drawn from a list in the data model, each reading its own item and sending it with its action.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "library",
+        "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+        "dataModel": {
+          "books": [
+            {
+              "id": "dune",
+              "title": "Dune",
+              "author": "Frank Herbert"
+            },
+            {
+              "id": "solaris",
+              "title": "Solaris",
+              "author": "Stanisław Lem"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "library",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+            "children": ["header", "feature", "trailer", "books", "empty"]
+          },
+          {
+            "id": "header",
+            "component": "SectionHeader",
+            "title": "Reading",
+            "description": "Two books on loan",
+            "icon": "bookmark",
+            "action": {
+              "label": "See all",
+              "onPress": {
+                "event": {
+                  "name": "all"
+                }
+              }
+            }
+          },
+          {
+            "id": "feature",
+            "component": "MediaCard",
+            "layout": "horizontal",
+            "title": "The Left Hand of Darkness",
+            "alt": "A snowfield under a pale sky",
+            "ratio": "16:9",
+            "badge": "New",
+            "meta": ["Ursula K. Le Guin", "1969"],
+            "onPress": {
+              "event": {
+                "name": "open",
+                "context": {
+                  "id": "left-hand"
+                }
+              }
+            }
+          },
+          {
+            "id": "trailer",
+            "component": "Thumbnail",
+            "alt": "The trailer of Dune",
+            "ratio": "16:9",
+            "badge": "2:35",
+            "progress": 0.4
+          },
+          {
+            "id": "books",
+            "component": "List",
+            "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+            "children": {
+              "componentId": "book",
+              "path": "/books"
+            }
+          },
+          {
+            "id": "book",
+            "component": "ListRow",
+            "title": {
+              "@path": "title"
+            },
+            "description": {
+              "@path": "author"
+            },
+            "chevron": true,
+            "leading": "book_icon",
+            "onPress": {
+              "event": {
+                "name": "open",
+                "context": {
+                  "id": {
+                    "@path": "id"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "book_icon",
+            "component": "Icon",
+            "name": "file-text",
+            "size": "md"
+          },
+          {
+            "id": "empty",
+            "component": "EmptyState",
+            "icon": "history",
+            "title": "Nothing returned yet",
+            "description": "Books you return show up here.",
+            "action": "browse"
+          },
+          {
+            "id": "browse",
+            "component": "Button",
+            "label": "Browse the shelves",
+            "onPress": {
+              "event": {
+                "name": "browse"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "screen": [
+    {
+      "role": "heading",
+      "name": "Reading"
+    },
+    {
+      "role": "img",
+      "name": "The trailer of Dune"
+    },
+    {
+      "role": "button",
+      "name": "See all"
+    },
+    {
+      "role": "button",
+      "name": "Dune",
+      "exact": false
+    },
+    {
+      "role": "button",
+      "name": "Solaris",
+      "exact": false
+    },
+    {
+      "role": "button",
+      "name": "Browse the shelves"
+    }
+  ],
+  "steps": [
+    {
+      "click": {
+        "role": "button",
+        "name": "Solaris",
+        "exact": false
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "See all"
+      }
+    }
+  ],
+  "actions": [
+    {
+      "name": "open",
+      "context": {
+        "id": "solaris"
+      }
+    },
+    {
+      "name": "all",
+      "context": {}
+    }
+  ]
+}

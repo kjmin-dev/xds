@@ -1,0 +1,188 @@
+{
+  "name": "extended-components",
+  "title": "Extended workflow components",
+  "description": "AlertDialog, CodeBlock, Collapsible, CopyButton, DateTimePicker, Fieldset, FormField, TagInput, and CommandPalette.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "extended",
+        "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+        "dataModel": {
+          "alertOpen": false,
+          "paletteOpen": false,
+          "notesOpen": false,
+          "schedule": "2026-03-10T09:30",
+          "tags": ["design-systems"]
+        }
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "extended",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+            "children": [
+              "fieldset",
+              "collapsible",
+              "code",
+              "copy",
+              "schedule",
+              "tags",
+              "alert",
+              "palette"
+            ]
+          },
+          {
+            "id": "fieldset",
+            "component": "Fieldset",
+            "legend": "Release settings",
+            "description": "Configure the next release.",
+            "children": ["field"]
+          },
+          {
+            "id": "field",
+            "component": "FormField",
+            "label": "Channel",
+            "required": true,
+            "children": ["field_text"]
+          },
+          {
+            "id": "field_text",
+            "component": "Text",
+            "text": "stable"
+          },
+          {
+            "id": "collapsible",
+            "component": "Collapsible",
+            "title": "Release notes",
+            "open": {
+              "@path": "/notesOpen"
+            },
+            "children": ["notes_body"]
+          },
+          {
+            "id": "notes_body",
+            "component": "Text",
+            "text": "Nine new components."
+          },
+          {
+            "id": "code",
+            "component": "CodeBlock",
+            "title": "Check",
+            "language": "sh",
+            "code": "xds doctor",
+            "showLineNumbers": true,
+            "copyable": true
+          },
+          {
+            "id": "copy",
+            "component": "CopyButton",
+            "value": "xds doctor",
+            "label": "Copy CLI command",
+            "onCopy": {
+              "event": {
+                "name": "copied"
+              }
+            }
+          },
+          {
+            "id": "schedule",
+            "component": "DateTimePicker",
+            "label": "Publish window",
+            "value": {
+              "@path": "/schedule"
+            }
+          },
+          {
+            "id": "tags",
+            "component": "TagInput",
+            "label": "Reviewers",
+            "values": {
+              "@path": "/tags"
+            }
+          },
+          {
+            "id": "alert",
+            "component": "AlertDialog",
+            "open": {
+              "@path": "/alertOpen"
+            },
+            "title": "Delete workspace?",
+            "description": "Cannot be undone.",
+            "tone": "danger",
+            "onConfirm": {
+              "event": {
+                "name": "confirmed"
+              }
+            }
+          },
+          {
+            "id": "palette",
+            "component": "CommandPalette",
+            "@catalogId": "https://xds.studiocyf.app/a2ui/v1/pointer.json",
+            "open": {
+              "@path": "/paletteOpen"
+            },
+            "label": "Quick actions",
+            "commands": [
+              {
+                "id": "doctor",
+                "label": "Run doctor"
+              }
+            ],
+            "onSelect": {
+              "event": {
+                "name": "command"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "screen": [
+    {
+      "role": "button",
+      "name": "Release notes",
+      "expanded": false
+    },
+    {
+      "role": "button",
+      "name": "Copy CLI command"
+    }
+  ],
+  "steps": [
+    {
+      "click": {
+        "role": "button",
+        "name": "Release notes"
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Copy CLI command"
+      }
+    }
+  ],
+  "after": [
+    {
+      "role": "button",
+      "name": "Release notes",
+      "expanded": true
+    }
+  ],
+  "actions": [
+    {
+      "name": "copied"
+    }
+  ],
+  "data": {
+    "/notesOpen": true
+  }
+}

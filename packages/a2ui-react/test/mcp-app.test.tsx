@@ -463,7 +463,7 @@ describe("XdsMcpApp", () => {
 
     await expect.poll(() => host.of("ui/message")).toHaveLength(1);
     const [sent] = host.of("ui/message");
-    const [block] = sent?.params?.content as { text: string }[];
+    const [block] = (sent?.params?.content ?? []) as { text: string }[];
     expect(JSON.parse(block?.text ?? "{}")).toMatchObject({
       a2uiAction: { name: "approve_deploy", surfaceId: "mcp-card", context: { env: "prod" } },
     });

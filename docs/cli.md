@@ -574,23 +574,63 @@ xds a2ui catalog --variants xds.variants.json --catalog-id https://shop.example.
 
 The built-in catalogs are compiled into `xds` and are the documents served at their IDs, so without `--variants` the command reads no project and needs no network. Passing `--only <COMPONENT,...>` narrows `components` and trims the `## Accessibility` bullets in `instructions` to the selected components, recording `x-xds-subset` metadata (and accepts an optional application-owned `--catalog-id`). Passing `--variants` and `--catalog-id` extends visual variants on the `core` or `pointer` catalog under your application's own catalog URI (rejecting any URI under `https://xds.studiocyf.app/a2ui/`). [A2UI for React](a2ui-react.md) says how an app draws what an agent sends.
 
+### `xds a2ui validate [file]`
+
+Checks the A2UI messages an agent wrote, before an app draws them: a JSON list of messages, a message a line, or `-` for standard input. A renderer checks a message as it takes it; this is the same question from a terminal, for an agent that is being written or a model that is being tried against a catalog.
+
+```sh
+xds a2ui validate surface.json
+my-agent --dry-run | xds a2ui validate - --json
+xds a2ui validate surface.json --catalog approval.json --strict
+```
+
+It holds a stream to three things, in the order an agent gets them wrong:
+
+| Held to | Findings | Severity |
+| --- | --- | --- |
+| The messages | `envelope` (not one of A2UI 1.0's messages), `unknown-surface`, `duplicate-surface`, `unknown-catalog`, `unknown-component` (with the catalog that has it), `component-id` (not an identifier), `schema` (a prop the catalog does not give the component, or a value of the wrong kind) | error |
+| The surface | `missing-root`, `missing-child`, `cycle`, `unknown-function` (with the catalog that has it); `unreachable` | error; warning |
+| The design system | `rule` (what a component's purpose asks: one `primary` Button a view, two to five choices in a SegmentedControl, no action on a Menu's trigger), `literal-value` (a value a person changes, given as a literal with no action either, so that nobody can change it) | warning |
+
+Each finding has a JSON pointer into the messages and says what to write instead. The command exits with 1 when it finds an error, and with `--strict` when it finds a warning; `--json` prints `{ "valid", "errors", "warnings", "findings": [{ "severity", "code", "path", "surfaceId", "componentId", "component", "message" }] }` either way.
+
+The built-in catalogs, A2UI's basic catalog and its common types are compiled into `xds`, so the command reads no project and needs no network. `--catalog <file>` adds a catalog the surfaces may name beside them: the document of an extended or a narrowed catalog, as `xds a2ui catalog --json` prints it. The rules come from the `a2ui` entries of the component contract (`rules`, `view`, `value` and `shows`), so a component's purpose and its check are written in one place.
+
+### `xds a2ui examples [name]`
+
+Lists the example streams: the recorded cases of the A2UI extension, each one a list of messages that A2UI's renderer draws and `xds a2ui validate` passes. `--json` prints them, to put beside a catalog in an agent's prompt.
+
+```sh
+xds a2ui examples
+xds a2ui examples --only Table,Select --json
+xds a2ui examples booking --json
+```
+
+`--only <COMPONENT,...>` keeps the examples that draw at least one of the components.
+
 ### `xds a2ui mcp-app`
 
-Generates an MCP Apps (`text/html;profile=mcp-app`) HTML host resource wired to `@xds/a2ui-react/mcp-app` (`mountXdsMcpApp`), optionally narrowed to a sub-catalog with `--only`.
+Writes the page a server serves as an MCP App (`text/html;profile=mcp-app`) to draw A2UI surfaces with xds. It is the one page `@xds/a2ui-react` publishes (`mcp-app.html`), from the package the project installs, with the app's options written into it: the app and its stylesheets are in the document itself, since a host draws an MCP App in a sandbox and fetches nothing the page names. [A2UI for React](a2ui-react.md#an-mcp-app) says what the app does there.
 
 ```sh
 xds a2ui mcp-app --out mcp-app.html
-xds a2ui mcp-app --only Card,Text,Button --title "Approval" --resource-uri ui://app/approval.html --out approval.html
-xds a2ui mcp-app --only Card,Text,Button --json
+xds a2ui mcp-app --only Card,Text,Button --title "Approval" --out approval.html
+xds a2ui mcp-app --template --out src/mcp-app.html
 ```
 
 | Flag | Meaning |
 | --- | --- |
-| `--name <catalog>` | Base catalog to embed (`core`, `pointer`, or `touch`; defaults to `core`) |
-| `--only <COMPONENT,...>` | Narrow the embedded catalog and `mountXdsMcpApp` registration to specific components |
+| `--name <catalog>` | The catalog whose components the page draws (`core`, `pointer`, or `touch`; defaults to `core`) |
+| `--only <COMPONENT,...>` | Draw only these components: the app registers the narrowed catalog, as `subsetXdsCatalog` makes it |
+| `--catalog-id <uri>` | The application's own ID for the catalog narrowed with `--only` |
+| `--actions <how>` | How a press on a surface reaches the agent: `auto` (the default: a tool call where the host passes them on, a message where it does not), `tool` or `message` |
 | `--title <title>` | HTML document `<title>` (defaults to `xds MCP App`) |
-| `--resource-uri <uri>` | Resource URI recorded in `--json` metadata (defaults to `ui://xds/a2ui-app.html`) |
-| `--out <path>` | Write the generated HTML resource to a file instead of printing it to stdout |
+| `--resource-uri <uri>` | Resource URI recorded in `--json` metadata (defaults to `ui://xds/app`) |
+| `--project <dir>` | The project that installs `@xds/a2ui-react` (defaults to the current directory). The package is found as Node finds it, there or above |
+| `--template` | Write a page that imports `@xds/a2ui-react/mcp-app` instead, for an app that bundles its own. A host cannot draw it until it is bundled into one file |
+| `--out <path>` | Write the page to a file instead of printing it to stdout |
+
+The page is the whole app, over a megabyte: with `--out`, `--json` describes it (`package`, `bytes`, `options`, `file`) without printing it again.
 
 ### `xds self-update`
 
@@ -702,7 +742,9 @@ claude mcp add xds -- npx -y @xds/cli@latest mcp
 | `check_variants` | Checks a visual variant manifest against the token contract and WCAG contrast rules, as `xds check-variants` does |
 | `export_variants` | Checks a visual variant manifest and exports `web`, `css`, `react-native`, `compose`, `flutter`, `gpui`, `swift`, or `a2ui`, as `xds export-variants` does; writes to `out` only with `"write": true` |
 | `a2ui_catalog` | Returns an A2UI catalog of the components (`core`, `pointer` or `touch`), optionally narrowed with `only` or extended when `variants` and `catalog_id` are supplied |
-| `a2ui_mcp_app` | Generates an MCP Apps (`text/html;profile=mcp-app`) HTML host resource wired to `@xds/a2ui-react/mcp-app`, optionally narrowed with `only`; writes to `out` only with `"write": true` |
+| `a2ui_validate` | Checks A2UI `messages` (a list, or the text an agent wrote) against the catalogs, the surface's tree and the design system's rules, as `xds a2ui validate` does, with any `catalogs` given beside the built-in ones; returns the findings, each with a path and what to write instead |
+| `a2ui_examples` | Returns the example A2UI streams, each one valid, by `name` or for `only` some components |
+| `a2ui_mcp_app` | Describes the page a server serves as an MCP App, from the `@xds/a2ui-react` that `project` installs, with `only`, `catalog_id` and `actions` as its options; writes it to `out` only with `"write": true`, since the page is over a megabyte. With `template`, returns a page for the app's own bundler |
 | `self_update` | Checks whether a newer release of the `xds` CLI and MCP server is available, and updates it when `"write": true` (setting `restartRequired: true` so the client knows to restart the server) |
 
 Each tool returns the same JSON payload as the corresponding CLI command with `--json`. `create`, `add`, `remove`, `upgrade`, `theme`, `eject`, `export_theme`, `export_variants` and `self_update` run in dry-run mode unless `"write": true` is passed. The read-only tools accept an optional `project` directory; when omitted, they inspect the server's working directory, or fall back to the embedded template if the working directory is not a project.

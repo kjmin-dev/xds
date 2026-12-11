@@ -586,7 +586,7 @@ await guide(
       path: "commands",
       title: "Commands",
       description:
-        "Reference for xds list, create, add, remove, upgrade, diff, themes, theme, tokens, components, contrast, check-theme, export-theme, check-variants, export-variants, doctor, eject, a2ui catalog, self-update, and mcp.",
+        "Reference for xds list, create, add, remove, upgrade, diff, themes, theme, tokens, components, contrast, check-theme, export-theme, check-variants, export-variants, doctor, eject, a2ui catalog, a2ui validate, a2ui examples, a2ui mcp-app, self-update, and mcp.",
       take: ["Commands"],
     },
     {

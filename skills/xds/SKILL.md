@@ -29,6 +29,7 @@ xds is used in two ways:
 | How do I copy a web library component into my app's source? | `xds eject Button --dry-run --json` (React, Solid, Vue, Svelte) |
 | Is a scaffolded project in a valid, consistent state? | `xds doctor --json` |
 | What may an agent draw with A2UI, and with which props? | `xds a2ui catalog --json` (`pointer` or `touch` for the input-specific components) |
+| Will an app draw these A2UI messages, and do they keep the design system's rules? | `xds a2ui validate <file> --json`, with `xds a2ui examples --json` for streams that do |
 | Is a newer version of the xds CLI and MCP server available? | `xds self-update --check --json` (run `xds self-update` to update) |
 
 When run inside a scaffolded project directory, these commands inspect the project's own files. Outside a project (or in an app consuming published packages), they inspect the template embedded in `xds`. Avoid reading raw `design/components.json`, unfiltered `xds tokens --json`, or generated token files (`generated.rs`, `Tokens.kt`, `tokens.g.dart`, `packages/tokens/src/generated`) directly unless you are inspecting a generator change—targeted CLI queries keep context compact and prevent early compaction. Agents with shell access should call the `xds` CLI directly rather than attaching `xds mcp`. If `xds` is not installed globally, invoke it via `npx @xds/cli <command>` or fall back to reading only the targeted sections of `design/tokens/*.json` and `design/components.json`.

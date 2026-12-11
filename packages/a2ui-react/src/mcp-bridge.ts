@@ -49,9 +49,6 @@ export type McpAppHostContext = {
   dir?: "ltr" | "rtl";
 };
 
-/** @deprecated The name before the context had more than the theme: `McpAppHostContext`. */
-export type McpAppThemeContext = McpAppHostContext;
-
 /** What the host can do for the app (`McpUiHostCapabilities`), as far as the app asks. */
 export type McpAppHostCapabilities = {
   /** The host passes `tools/call` on to the server. */

@@ -23,7 +23,7 @@ This repository is the xds template: one design system across different framewor
 | `swift-pm` | The SwiftUI/UIKit library's Swift package: its build for Swift Package Manager, its consumer check on macOS, and its publication (`swift-pm/publish.ts`) |
 | `changes` | The changelog's entries that no release has yet, a file each (`changes/README.md`) |
 | `tools/repo` | What keeps this repository's pull requests mergeable with each other: the changelog's entries (`changelog.ts`), the READMEs' component lists (`readme.ts`), the resolver of conflicts in generated files (`resolve.ts`), and the tests that hold the contract's JSON in order |
-| `a2ui`, `packages/a2ui-react` | The A2UI extension (`docs/a2ui.md`): the generator of the A2UI catalogs and the catalogs it writes (`a2ui/generated/v1`), and the React package that draws them with `@acme/ui`, with its recorded cases. Both stay in this repository; `xds create` copies neither |
+| `a2ui`, `packages/a2ui-react` | The A2UI extension (`docs/a2ui.md`): the generator of the A2UI catalogs and the catalogs it writes (`a2ui/generated/v1`), its recorded cases (`a2ui/cases`), and the React package that draws them with `@acme/ui`, also as an MCP App. `xds a2ui validate` (`cli/src/a2ui_validate.rs`) checks an agent's messages against them. Both stay in this repository; `xds create` copies neither |
 
 ## Scoped rules
 
@@ -85,7 +85,7 @@ Prefer the fast scoped checks (`check:affected`, `check:js:changed`) during inne
 | Web component behavior tests in headless Chrome | `pnpm --filter @acme/ui test` (and `@acme/ui-solid`, `@acme/ui-vue`, `@acme/ui-svelte`) |
 | Pixel-compare web apps' design previews in headless Chrome | `mise run compare:previews` |
 | Build or check published libraries | `mise run build:packages`, `mise run check:library-web`, `mise run check:a2ui-react`, `mise run check:library-react-native` (`-- --skip-android`), `mise run check:library-compose` (`-- --platforms desktop`), `mise run check:library-gpui`, `mise run check:library-flutter` (`-- --platforms render`), `mise run check:library-swift` (macOS) |
-| Test A2UI catalogs & recorded cases | `pnpm --filter @acme/a2ui test`, `pnpm --filter @acme/a2ui-react test` |
+| Test A2UI catalogs & recorded cases, or score them as a model's answers (no model is called) | `pnpm --filter @acme/a2ui test`, `pnpm --filter @acme/a2ui-react test`, `mise run a2ui:eval` |
 | Rust lint and tests | `mise run check:rust`, `mise run check:desktop` (macOS), `mise run check:cli` |
 | Flutter checks and Linux reference goldens | `mise run //flutter:check`, `mise run //flutter:goldens` |
 | Kotlin tests and builds | `mise run //kotlin:check` |

@@ -40,7 +40,6 @@ export {
   type McpAppHostCapabilities,
   type McpAppHostContext,
   McpAppRequestError,
-  type McpAppThemeContext,
   type McpAppTransport,
 } from "./mcp-bridge.ts";
 

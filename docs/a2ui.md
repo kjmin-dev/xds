@@ -1,6 +1,6 @@
 # The A2UI extension
 
-This is the design of the first [extension](library.md#extensions) of the library, the component contract as a catalog that an agent can draw from over [A2UI](https://a2ui.org/), and the record of its work. Phases A0 to A4 are built: the catalogs, `xds a2ui catalog`, `@xds/a2ui-react` with its cases and its consumer check, its job on the release train, and A2UI's basic catalog drawn with the xds components. Every release since 0.2.0, of 2026-12-02, has published the package. How an app uses it is in [A2UI for React](a2ui-react.md).
+This is the design of the first [extension](library.md#extensions) of the library, the component contract as a catalog that an agent can draw from over [A2UI](https://a2ui.org/), and the record of its work. Phases A0 to A4 are built: the catalogs, `xds a2ui catalog`, `@xds/a2ui-react` with its cases and its consumer check, its job on the release train, and A2UI's basic catalog drawn with the xds components. Every release since 0.2.0, of 2026-12-02, has published the package. Phases A5 to A9 followed on 2026-12-11, and are in [What A5 to A9 found](#what-a5-to-a9-found): the app that draws surfaces inside an MCP Apps host keeps to that specification, an agent's messages can be checked from the command line, a list or a table can come from the data model, and the cases and the views are a file each. How an app uses it is in [A2UI for React](a2ui-react.md).
 
 An agent that answers with a form instead of a paragraph sends the app a description of the form, and the app draws it with its own components. A2UI is the format of that description. What an agent may name in it is a catalog: the components an app can draw, with their options. A renderer applies the agent's messages and draws each named component with the implementation the app registered for it.
 
@@ -74,6 +74,8 @@ The catalog is generated from `design/components.json`, and `mise run check:gene
 - **Descriptions.** A component's `purpose` and `accessibility` become its description and the catalog's `instructions`, so the rule that `primary` is used once per view reaches an agent as it reaches a person.
 - **Options.** Variants, sizes and tones become enumerations, and flags become booleans.
 - **What the contract lacks.** It does not say what type a field has, which props take a child, or which callback is an action. Each component gains an `a2ui` entry that types its props (a string, a list of items, a child, an action), names the value a person changes, which the renderer binds both ways (or the two a component may change, as a Select changes `value` or, with `multiple`, `values`), and says what the component does while a check fails: show the message as its error, as a field does, or be disabled, as a Button is. The React implementations, which pass the resolved props to the components, check the entries against the React library's types. A component either has an entry or says why it stays out: a Toast or a Skeleton is the app's, not an agent's, and a Sidebar, a TopBar or a TabBar is the app's own navigation.
+- **Lists from the data model.** A prop that is a list of plain values (a Table's `rows`, the `options` of a Select or a Combobox) or an object of them (a Table's `sort`) may say `bind` in its entry, and its schema then takes the list itself or a path to one. An agent that shows a query's results sends the rows once, in `updateDataModel`, and replaces them there. A list whose items hold a child or an action cannot be bound: the renderer resolves those where the component is written.
+- **Rules.** What a component's `purpose` asks in a sentence, an entry may also say as a rule a program can hold a surface to: `once` (one Button with the `primary` variant a view), `count` (two to five options in a SegmentedControl), `slot` (a Menu's trigger without an action of its own). `view` marks the components that start a view of their own, a Dialog or a Drawer, and `shows` the values an agent may set to show a state without anyone changing them. The generator writes them to `a2ui/generated/v1/rules.json`, which `xds a2ui validate` reads.
 - **Layout and functions.** The catalog has no rows or columns and no functions of its own. A surface mixes catalogs: `Row`, `Column`, `List` and the functions come from the basic catalog, and the components from this one.
 - **Client coverage.** The core catalog exposes the <!-- a2ui:core-count -->57<!-- /a2ui --> components every client has that an agent may draw, including `Rating`, `Carousel` and `ColorPicker`. The pointer catalog adds <!-- a2ui:pointer-names -->CommandPalette, Drawer, HoverCard, Kbd, Tooltip and TreeView<!-- /a2ui -->. The touch catalog adds <!-- a2ui:touch-names -->BottomSheet<!-- /a2ui -->. <!-- a2ui:omitted-names -->Breadcrumb, FileUpload, NavigationRail, Sidebar, Skeleton, Splitter, TabBar, Toast, ToastQueue and TopBar<!-- /a2ui --> carry an `a2ui.omit` entry: they are the app's own, as the host application owns pane layout and so `Splitter`. A platform-specific option such as DateRangePicker's `doneLabel` is documented on its catalog prop.
 - **Versions.** The catalog's ID is a URI served by the documentation site, and its path carries the version, as A2UI's guide asks. Removing or renaming a component, an option or a value changes what an agent was prompted with, so it is breaking exactly as [the version policy](library.md#what-counts-as-breaking) says for the contract.
@@ -84,9 +86,10 @@ The catalog is generated from `design/components.json`, and `mise run check:gene
 
 The package is `@xds/a2ui-react`. In the template it is `packages/a2ui-react`, and it stays there: `xds create` copies neither it nor the generator, and a new project's contract leaves out the `a2ui` entries.
 
-- For each component of the catalog, one `createComponentImplementation`: the schema comes from the generated catalog and is not written a second time, and the render passes the resolved props to the `@xds/react` component.
+- For each component of the catalog, one `createComponentImplementation`: the schema comes from the generated catalog and is not written a second time, and the render passes the resolved props to the `@xds/react` component. A component's view is a file of its own, `src/views/<Name>.tsx`, as its specimen and its behavior test are, so two pull requests that each add a component do not meet in one file.
 - A component's callback sends its action. A field's value is bound both ways, as the renderer's own inputs are.
-- The package exports the catalogs. The app gives them to its `MessageProcessor`, beside the basic catalog, and draws surfaces with the renderer's `A2uiSurface`.
+- The package exports the catalogs. The app gives them to its `MessageProcessor`, beside the basic catalog, and draws surfaces with the renderer's `A2uiSurface`. `xdsRendererCapabilities` is what the app tells its agent it can draw, with the catalogs of the installed package inline.
+- `./mcp-app` is the same surfaces as an MCP App, and `mcp-app.html` that app as one page a server can serve.
 - A stylesheet sets the renderer's `--a2ui-*` variables from xds's custom properties.
 
 `@a2ui/react`, `@a2ui/web_core`, `zod` and `@xds/react` are platform peers: what the extension asks of the app is declared and short, as principle 5 says. The extension is `preview` while the renderer is 0.x, and its support window is the range of renderer versions its checks ran against.
@@ -113,8 +116,10 @@ An agent that knows only A2UI's basic catalog draws A2UI's own components, which
 ## Checks
 
 - **The catalog.** The generated document passes the validation of `@a2ui/web_core`, the renderer's own core.
-- **Cases.** A case is a recorded stream of messages, the user's steps, the actions expected back and the structure expected on screen (each node's role, name, value and state). The React library's browser tests replay the cases through the renderer with the xds catalog, as they run the behavior tests. They test xds's implementations, not the renderer. Two cases are streams of the basic catalog alone, replayed with `xdsBasicCatalog`, and between them they draw every basic component xds draws. A test holds the icon table to the basic catalog's names, and the components xds leaves to A2UI to the layouts and the players.
-- **A consumer.** The package is installed in a new app outside the repository and drawn there, as every channel's packages are.
+- **Cases.** A case is a recorded stream of messages, the user's steps, the actions expected back and the structure expected on screen (each node's role, name, value and state). It is data, a JSON file in `a2ui/cases` that names no framework, so the same streams are what another client's renderer would replay, what `xds a2ui examples` gives an agent, and what the validator must pass. The React library's browser tests replay the cases through the renderer with the xds catalog, as they run the behavior tests. They test xds's implementations, not the renderer. Two cases are streams of the basic catalog alone, replayed with `xdsBasicCatalog`, and between them they draw every basic component xds draws. A test holds the icon table to the basic catalog's names, and the components xds leaves to A2UI to the layouts and the players.
+- **A consumer.** The package is installed in a new app outside the repository and drawn there, as every channel's packages are. Its MCP App page is run there in the host of the MCP Apps specification's own SDK, in a sandboxed frame.
+- **The validator.** `xds a2ui validate` passes every recorded case with no finding, and a test in each language narrows one fixture catalog (`a2ui/fixtures/subset.json`) and compares the result, so the CLI and the React package cannot drift apart on what a sub-catalog is.
+- **The documents.** The counts, the lists of names and the table of cases in this page and in [A2UI for React](a2ui-react.md) are written by `mise run tokens` between `<!-- a2ui:… -->` markers, and `check:generated` fails when they are stale.
 - **A new specification.** A scheduled check fails when the specification names a version newer than the catalog's, which is how a new version becomes a task.
 
 ## Documentation
@@ -131,7 +136,37 @@ The extension has a page on the documentation site, [A2UI for React](a2ui-react.
 | A3. First release | On the release train as `preview`. A row proposed for the ecosystem page's table of catalogs | The package is published | Published: the release job `a2ui-react` publishes the package after the web packages, first at 0.2.0 on 2026-12-02. [The listing](#the-listing) is yet to be proposed |
 | A4. The basic catalog | Its components drawn with xds's, if A0 allows | The cases pass with the basic catalog | Done: [`xdsBasicCatalog`](#the-basic-catalog-with-xds-components) |
 
+| A5. Documents that follow the contract | The counts, the names and the table of cases in the two pages written from the contract. The site's `llms.txt` pointed at the catalogs' real addresses | `check:generated` fails on a stale page | Done |
+| A6. MCP Apps | The app's handshake, its messages and its actions as the specification of 2026-01-26 has them. The app as one page in the package, which `xds a2ui mcp-app` writes with the app's options | The package's tests pass against a host that holds the app to the specification, and the consumer check against the specification's own host | Done |
+| A7. Validate and evaluate | `xds a2ui validate` and `xds a2ui examples`, with their MCP tools. The rules in the contract. An evaluation that asks a model for surfaces and scores them | Every case validates clean, and the evaluation's two baselines hold | Done. No model has been asked yet: see [the evaluation](#the-evaluation) |
+| A8. Data | Lists and a Table's sort, selection and page bound to the data model. The capabilities an app sends its agent. Sub-catalogs that keep only the definitions they use | The `orders` case passes | Done |
+| A9. A file each | The cases as data in `a2ui/cases`. The views in `src/views`. The variant extensions as a table | The same cases pass before and after | Done |
+
 Another client is added when its condition in [Which clients](#which-clients) holds and someone asks for it.
+
+## What A5 to A9 found
+
+Measured on 2026-12-11 with `@a2ui/react` and `@a2ui/web_core` 0.17.0 and `@modelcontextprotocol/ext-apps` 2.0.4.
+
+| Question | Answer |
+| --- | --- |
+| Does the renderer resolve a whole list from a path? | Yes. A prop whose schema is the list or a `DataBinding` resolves to the list at the path, and gets a setter that writes the list back. A setter on a literal does nothing, so a view may always call it |
+| Can an app send its agent the catalogs it registered? | Not as the renderer writes them. `catalog.toJson()` of a catalog whose implementations were replaced, which is every xds catalog, leaves out each component's `description`, flattens `allOf` and writes the icon names inline: an agent prompted with it knows the props and not what a component is for. `xdsRendererCapabilities` puts the published documents in their place, and a test fails when the renderer starts keeping the descriptions, which is when the helper can go |
+| What did a sub-catalog leave behind? | `$defs.anyComponent` still named every component of the full catalog, and the other definitions stayed whether a kept component used them or not. Both the CLI and the package now keep the definitions the kept components reach, and rebuild `anyComponent` |
+| Did the MCP App keep to the MCP Apps specification? | No. It announced `ui/notifications/initialized` without the `ui/initialize` request the specification opens with, so it never had the host's capabilities or context; sent an action as `ui/message` with no ID and a parameter of its own, where the specification has a request with a `role` and `content`; did not read the `application/a2ui+json` resource that A2UI's guide carries messages in; told the host nothing of its size; and heard any window that posted to it |
+| Can the specification's SDK be the bridge? | Not in the package: `@modelcontextprotocol/ext-apps` asks for zod 4 and the MCP SDK as peers, beside A2UI's renderer with zod 3. The bridge is a file with no dependency (`mcp-bridge.ts`), and the SDK's host, `AppBridge`, is what the consumer check runs the published page against |
+| Can a host draw the page `xds a2ui mcp-app` wrote? | Not the one it wrote before: it imported `@xds/a2ui-react/mcp-app` by name, and a host draws an app in a sandbox that fetches nothing. The package now builds the app into one page with its script and stylesheets inside, 1.8 MB and 460 kB compressed, most of it A2UI's renderer with zod, the components, and their labels in every language |
+| What did the validator get wrong on the recorded cases? | Three things, each a rule that was too simple. The basic catalog tells a date from a time by `format`, so formats are checked. A Table sorted by the agent has a literal `sort` nobody changes, which is right, so an entry says which values a component may only `shows`. And a prop the schema does not know made every branch of a component's `oneOf` fail, so one finding names the prop |
+
+Left alone: A2UI's `getRendererCapabilities` keys its result `v1.0` where its own schema says `1.0`. That is the renderer's to settle, and the helper passes through what it gets.
+
+## The evaluation
+
+A catalog's descriptions and instructions are a prompt, and whether a change to them helps is a measurement, not an opinion. `a2ui/eval` asks a model for a surface for each of 24 tasks, with the catalogs in its prompt, and scores each answer four ways: `valid` (`xds a2ui validate` finds no error), `clean` (and no warning), `fits` (it draws the components the task needs, and a task that needs none of the heavier ones does not reach for them), and `pass`, all three. It reports each with a Wilson interval, the tokens the catalogs cost, and two runs side by side.
+
+`mise run a2ui:eval` calls no model. It scores each task's recorded case in a model's place, which must all pass, and then an empty answer, which must never pass: 21 of 21 and 0 of 24 on 2026-12-11. Those two runs are what show the tasks and the check to be sound before an answer is paid for. A run that asks a model needs `--model` and the maintainer's own credentials, writes under `a2ui/eval/runs`, which is not committed, and is no part of any check. It asks for no fallback model: an answer another model wrote would be scored as this one's.
+
+No such run has been made. The first use for one is the open question it was built for: whether an agent given a narrowed catalog and two examples writes valid surfaces as often as one given everything.
 
 ## The listing
 
@@ -156,6 +191,9 @@ Three months after the release that first published the package, 0.2.0, that is 
 - **Peers.** The app adds the renderer and `zod`. They are declared, and nothing else is asked.
 - **A2UI may theme design systems itself.** Its roadmap plans declarative primitives styled to the design system. If that arrives, the stylesheet of this extension becomes smaller, which is the direction it should go.
 - **A large catalog.** The shared components and their instructions may be more than a prompt should carry. See the open questions.
+- **The MCP Apps specification changes.** The bridge is written from the specification of 2026-01-26, not built on its SDK. The consumer check runs the page in the SDK's host at a pinned version, so a new version of the specification is taken by raising the pin and seeing what fails.
+- **The page is large.** A host reads `mcp-app.html` whole each time it shows the app. `--only` narrows what the app registers, not what the page holds: a smaller page is one an app bundles itself, from `--template`.
+- **Rules that are wrong.** A rule turns a sentence of guidance into a finding. Each one is a warning, not an error, and the recorded cases must pass them all, which is where a rule that is too strict shows first.
 
 ## Open questions
 
@@ -164,16 +202,19 @@ Three months after the release that first published the package, 0.2.0, that is 
 3. How much of the catalog an agent needs in its prompt. Addressed by sub-catalog filtering (`xds a2ui catalog --only ...` and `subsetXdsCatalog` in `@xds/a2ui-react`).
 4. How the scaffold offers an extension: a target of its own in `template.json`, or a unit that a client's target may include. Until it is answered, the extension stays in the template, and a project has none of it.
 5. The contribution rules of the A2UI repository for work written with coding agents. Listing needs Google's contributor agreement.
+6. Whether the app in an MCP host should leave the pointer catalog out where the host says the device has no hover (`deviceCapabilities.hover`). It does not: the agent chose its catalog before the app was drawn, and a surface that names a catalog the app dropped is refused whole.
+7. What a model does with the catalogs. [The evaluation](#the-evaluation) can say, and has not been run against one.
 
 ## Not in this design
 
 - **A renderer, for any client.** Solid, Vue, Svelte, React Native and GPUI wait for one. If people who use xds there ask and none appears, an engine on `@a2ui/web_core` for the web libraries is the first thing to reconsider.
 - **A chat kit over AG-UI.** AG-UI carries A2UI surfaces between an agent and an app, and CopilotKit draws conversations for React, Angular, Vue and React Native. The app's transport and its conversation are its own.
 - **A conformance suite for renderers**, or any proposal to A2UI beyond the row in its table of catalogs.
-- **An agent, a server, or a hosted demo that calls a model.** (`@xds/a2ui-react/mcp-app` and `xds a2ui mcp-app` provide the client-side MCP Apps iframe host bridge and HTML resource template; the MCP server and model remain the application's own.)
+- **An agent, a server, or a hosted demo that calls a model.** `@xds/a2ui-react/mcp-app` and `xds a2ui mcp-app` are the app a host draws; the MCP server, its tools and the model remain the application's own. The evaluation calls a model only when a maintainer runs it with one named: it is not published, and no check runs it.
 
 ## Sources
 
 - A2UI: [specification v1.0](https://a2ui.org/specification/v1.0-a2ui/) and its [evolution guide](https://a2ui.org/specification/v1.0-evolution-guide/), [basic catalog](https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json) and its [implementation guide](https://a2ui.org/specification/v1.0-basic-catalog-implementation-guide/), [catalogs](https://a2ui.org/concepts/catalogs/), [defining a catalog](https://a2ui.org/guides/defining-a-catalog/), [SDKs and renderers](https://a2ui.org/concepts/sdks/), [A2UI in MCP Apps](https://a2ui.org/guides/a2ui-in-mcp-apps/), [ecosystem](https://a2ui.org/ecosystem/renderers/), [roadmap](https://a2ui.org/roadmap/)
 - Renderers: [`@a2ui/react`](https://github.com/a2ui-project/a2ui/tree/main/typescript/renderers/react), [`@a2ui/web_core`](https://github.com/a2ui-project/a2ui/tree/main/typescript/core/web_core), [`a2ui_flutter`](https://github.com/a2ui-project/a2ui/tree/main/dart/a2ui_flutter), [material3-expressive-a2ui](https://github.com/Language-Lit/material3-expressive-a2ui)
+- MCP Apps: [`@modelcontextprotocol/ext-apps`](https://github.com/modelcontextprotocol/ext-apps), whose specification of 2026-01-26 and whose types (`spec.types.ts`) the bridge is written from
 - AG-UI: [introduction](https://docs.ag-ui.com/introduction), [generative UI specifications](https://docs.ag-ui.com/concepts/generative-ui-specs)

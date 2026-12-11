@@ -18,6 +18,8 @@
 
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { caseOutputs, readCases } from "./cases.ts";
+import { docOutputs } from "./docs.ts";
 
 /** The version of A2UI's specification the catalogs are written for. */
 export const PROTOCOL_VERSION = "1.0";
@@ -560,6 +562,23 @@ function typeScript(
     );
   }
   out.push("};", "");
+  // The values the contract gives, apart from the documents: what tells a project's own value
+  // of an option from one of the contract's reads these, not a list of its own.
+  out.push(
+    "/** The values the contract gives each option of each component of the catalogs. */",
+    "export const CONTRACT_OPTIONS = {",
+  );
+  for (const component of Object.values(byCatalog).flat()) {
+    const entry = component.a2ui;
+    if (!entry || "omit" in entry) continue;
+    const groups = Object.entries(component.options ?? {}).filter(
+      ([group]) => !NAME_GROUPS.has(group),
+    );
+    if (groups.length === 0) continue;
+    const body = groups.map(([group, values]) => `${group}: ${JSON.stringify(values)}`).join(", ");
+    out.push(`  ${component.name}: { ${body} },`);
+  }
+  out.push("} as const;", "");
   for (const name of Object.keys(CATALOGS) as CatalogName[]) {
     const names = byCatalog[name]
       .filter((component) => component.a2ui && !("omit" in component.a2ui))
@@ -626,6 +645,15 @@ export async function a2uiOutputs(root: string): Promise<[path: string, content:
         ] as [string, string],
     ),
     ["packages/a2ui-react/src/generated/catalogs.ts", typeScript(byCatalog, documents, icons)],
+    ...(await caseOutputs(root)),
+    ...(await docOutputs(root, {
+      contract: contract.components.map((component) => component.name),
+      omitted: contract.components
+        .filter((component) => component.a2ui && "omit" in component.a2ui)
+        .map((component) => component.name),
+      catalogs: documents as Record<CatalogName, { components: Record<string, unknown> }>,
+      cases: await readCases(root),
+    })),
   ];
 }
 

@@ -1,0 +1,191 @@
+// What the views share. A view takes the props A2UI has resolved (values read from the data
+// model, actions as functions, children as IDs) and hands them to the @acme/ui component of the
+// same name, which draws it as anywhere else in the app: in the app's theme and modes, and with
+// the app's Defaults for what the agent leaves out.
+//
+// The props are typed from the generated catalogs, so the type checker holds each catalog to
+// the React library: an enumeration with a value the component does not take, or a prop of the
+// wrong type, does not compile.
+
+import { createComponentImplementation, type ReactComponentImplementation } from "@a2ui/react";
+import type { ComponentApi } from "@a2ui/web_core";
+import type { IconGlyph } from "@acme/tokens";
+import { icons } from "@acme/tokens/icons-all";
+import type {
+  BadgeToneStyle,
+  BannerToneStyle,
+  ButtonVariantStyle,
+  CardVariantStyle,
+  ChipVariantStyle,
+  TextVariantStyle,
+  TooltipVariantStyle,
+  TreeNode,
+} from "@acme/ui";
+import { Fragment, type ReactNode } from "react";
+import type {
+  CatalogIcon,
+  CatalogTreeNode,
+  ChildList,
+  ResolvedProps,
+} from "../generated/catalogs.ts";
+
+export type BuildChild = (id: string, basePath?: string) => ReactNode;
+
+/**
+ * What a name of an option that a project may add to resolves to: the name itself for one of the
+ * contract's, which the component takes, and the project's descriptor for one of its own.
+ *
+ * Each takes the names its catalog gives, so the built-in resolvers, which hand the name on, do
+ * not compile once a catalog has a value the component does not take.
+ */
+export type Resolvers = {
+  // keep-sorted start
+  badgeTone: (name: ResolvedProps["Badge"]["tone"]) => BadgeToneStyle | undefined;
+  bannerTone: (name: ResolvedProps["Banner"]["tone"]) => BannerToneStyle | undefined;
+  buttonVariant: (
+    name: ResolvedProps["Button"]["variant"] | ResolvedProps["IconButton"]["variant"],
+  ) => ButtonVariantStyle | undefined;
+  cardVariant: (name: ResolvedProps["Card"]["variant"]) => CardVariantStyle | undefined;
+  chipVariant: (name: ResolvedProps["Chip"]["variant"]) => ChipVariantStyle | undefined;
+  textVariant: (name: ResolvedProps["Text"]["variant"]) => TextVariantStyle | undefined;
+  tooltipVariant: (name: ResolvedProps["Tooltip"]["variant"]) => TooltipVariantStyle | undefined;
+  // keep-sorted end
+};
+
+/** The resolvers of the published catalogs, which have the contract's names and no others. */
+export const BUILT_IN: Resolvers = {
+  // keep-sorted start
+  badgeTone: (name) => name,
+  bannerTone: (name) => name,
+  buttonVariant: (name) => name,
+  cardVariant: (name) => name,
+  chipVariant: (name) => name,
+  textVariant: (name) => name,
+  tooltipVariant: (name) => name,
+  // keep-sorted end
+};
+
+export type View<Name extends keyof ResolvedProps> = (args: {
+  props: ResolvedProps[Name];
+  buildChild: BuildChild;
+  resolve: Resolvers;
+}) => ReactNode;
+
+/** The views of a catalog's components, one for each: a missing one does not compile. */
+export type Views<Name extends keyof ResolvedProps> = { [Key in Name]: View<Key> };
+
+export const glyph = (name: CatalogIcon | undefined): IconGlyph | undefined =>
+  name === undefined ? undefined : icons[name];
+
+export function mapTreeNodes(nodes: readonly CatalogTreeNode[]): TreeNode[] {
+  return nodes.map((node) => ({
+    ...node,
+    icon: glyph(node.icon),
+    children: node.children ? mapTreeNodes(node.children) : undefined,
+  }));
+}
+
+/** A child slot: the component the agent named, or nothing. */
+export const child = (buildChild: BuildChild, id: string | undefined) =>
+  id === undefined ? undefined : buildChild(id);
+
+/**
+ * A list of children: the components the agent named, or one for each item of a list in the data
+ * model, each reading that item.
+ */
+export function children(buildChild: BuildChild, list: ChildList | undefined): ReactNode {
+  if (!list || list.length === 0) return undefined;
+  return list.map((entry) =>
+    typeof entry === "string" ? (
+      <Fragment key={entry}>{buildChild(entry)}</Fragment>
+    ) : (
+      <Fragment key={`${entry.id} ${entry.basePath}`}>
+        {buildChild(entry.id, entry.basePath)}
+      </Fragment>
+    ),
+  );
+}
+
+/** An action, called the way a component calls its handler. */
+export const send = (action: (() => Promise<void>) | undefined) =>
+  action === undefined ? undefined : () => void action();
+
+/**
+ * An address the agent gave a link, if it has a scheme that A2UI's own `openUrl` opens. Any
+ * other is dropped, and the link only sends its action: a `javascript:` address would run in the
+ * app's page.
+ */
+export const linkHref = (value: string | undefined) => {
+  if (value === undefined) return undefined;
+  try {
+    const url = new URL(value, location.href);
+    return ["http:", "https:", "mailto:", "tel:"].includes(url.protocol) ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/** A time an agent wrote as HH:MM, or none for anything else. */
+export const time = (value: string | undefined) =>
+  value !== undefined && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : undefined;
+
+/** A valid calendar day: rejects malformed strings and impossible dates like 2026-02-30. */
+export const day = (value: string | undefined) => {
+  if (value === undefined) return undefined;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return undefined;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const d = Number(match[3]);
+  const check = new Date(Date.UTC(year, month - 1, d));
+  return check.getUTCFullYear() === year &&
+    check.getUTCMonth() === month - 1 &&
+    check.getUTCDate() === d
+    ? value
+    : undefined;
+};
+
+/**
+ * The message a field shows: what a failing check says, which comes from the person's input,
+ * before the agent's own error.
+ */
+export const fieldError = (props: { error?: string; validationErrors?: readonly string[] }) =>
+  props.validationErrors?.[0] ?? props.error;
+
+/** A button is disabled while one of its checks fails, as A2UI's own Button is. */
+export const blocked = (props: { disabled?: boolean; isValid?: boolean }) =>
+  props.disabled === true || props.isValid === false;
+
+/**
+ * A toggle that a person flips: when the agent bound `selected`, a press writes the other state
+ * before the action is sent, so the action's context reads the new one.
+ */
+export const toggle =
+  (props: {
+    selected?: boolean;
+    setSelected: (value: boolean) => void;
+    onPress?: () => Promise<void>;
+  }) =>
+  () => {
+    if (props.selected !== undefined) props.setSelected(!props.selected);
+    void props.onPress?.();
+  };
+
+/**
+ * The components of a catalog as A2UI's React renderer takes them: each view under the API the
+ * catalog document gives it, so the schema an agent's message is checked against is the one
+ * the document publishes, not a copy of it.
+ */
+export function implementations<Name extends keyof ResolvedProps>(
+  apis: ReadonlyMap<string, ComponentApi>,
+  views: Views<Name>,
+  resolve: Resolvers = BUILT_IN,
+): ReactComponentImplementation[] {
+  return (Object.entries(views) as [Name, View<Name>][]).map(([name, view]) => {
+    const api = apis.get(name);
+    if (!api) throw new Error(`The catalog has no ${name}`);
+    return createComponentImplementation(api, ({ props, buildChild }) =>
+      view({ props: props as unknown as ResolvedProps[Name], buildChild, resolve }),
+    );
+  });
+}

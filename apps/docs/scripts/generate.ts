@@ -143,6 +143,12 @@ async function docPage(
  */
 const DEMO_MARKER = /<!-- demo: ([\w-]+) -->/g;
 
+/**
+ * The markers around what `mise run tokens` writes into the A2UI guide (a2ui/docs.ts). A page
+ * has their values and not the comments, which the plain Markdown of the site would carry too.
+ */
+const GENERATED_MARKER = /<!-- \/?a2ui(?::[\w-]+)? -->/g;
+
 // ---------------------------------------------------------------- tokens
 
 const hex = ({ r, g, b, a }: Rgba) => {
@@ -674,7 +680,7 @@ for (const [index, entry] of [
     entry.source,
     `libraries/${entry.path}.md`,
     { title: entry.title, description: entry.description, order: index + 1 },
-    [...libraryLinks, [DEMO_MARKER, demoFrame]],
+    [...libraryLinks, [DEMO_MARKER, demoFrame], [GENERATED_MARKER, ""]],
   );
 }
 

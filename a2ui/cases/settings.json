@@ -1,0 +1,265 @@
+{
+  "name": "settings",
+  "title": "Choices",
+  "description": "Tabs, a segmented control, a switch, chips and an accordion that write what the person chooses, and a search field that sends its query.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "settings",
+        "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+        "dataModel": {
+          "tab": "general",
+          "theme": "system",
+          "sync": true,
+          "filters": {
+            "unread": false,
+            "starred": true
+          },
+          "open": [],
+          "query": ""
+        }
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "settings",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+            "children": ["tabs", "theme", "sync", "filters", "more", "search"]
+          },
+          {
+            "id": "tabs",
+            "component": "Tabs",
+            "label": "Settings",
+            "items": [
+              {
+                "value": "general",
+                "label": "General",
+                "icon": "settings"
+              },
+              {
+                "value": "privacy",
+                "label": "Privacy",
+                "icon": "lock"
+              }
+            ],
+            "value": {
+              "@path": "/tab"
+            }
+          },
+          {
+            "id": "theme",
+            "component": "SegmentedControl",
+            "label": "Appearance",
+            "options": [
+              {
+                "value": "system",
+                "label": "System"
+              },
+              {
+                "value": "light",
+                "label": "Light"
+              },
+              {
+                "value": "dark",
+                "label": "Dark"
+              }
+            ],
+            "value": {
+              "@path": "/theme"
+            }
+          },
+          {
+            "id": "sync",
+            "component": "Switch",
+            "label": "Sync across devices",
+            "checked": {
+              "@path": "/sync"
+            }
+          },
+          {
+            "id": "filters",
+            "component": "ChipBar",
+            "label": "Filters",
+            "children": ["unread", "starred"]
+          },
+          {
+            "id": "unread",
+            "component": "Chip",
+            "label": "Unread",
+            "selected": {
+              "@path": "/filters/unread"
+            }
+          },
+          {
+            "id": "starred",
+            "component": "Chip",
+            "label": "Starred",
+            "iconStart": "star",
+            "selected": {
+              "@path": "/filters/starred"
+            }
+          },
+          {
+            "id": "more",
+            "component": "Accordion",
+            "expanded": {
+              "@path": "/open"
+            },
+            "items": [
+              {
+                "value": "advanced",
+                "title": "Advanced",
+                "description": "For people who know what they are changing",
+                "content": "advanced_text"
+              }
+            ]
+          },
+          {
+            "id": "advanced_text",
+            "component": "Text",
+            "text": "Clearing the cache signs you out of every device."
+          },
+          {
+            "id": "search",
+            "component": "SearchField",
+            "label": "Search settings",
+            "value": {
+              "@path": "/query"
+            },
+            "placeholder": "Search",
+            "onSubmit": {
+              "event": {
+                "name": "search",
+                "context": {
+                  "query": {
+                    "@path": "/query"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "screen": [
+    {
+      "role": "tab",
+      "name": "General",
+      "selected": true
+    },
+    {
+      "role": "radio",
+      "name": "System",
+      "checked": true
+    },
+    {
+      "role": "switch",
+      "name": "Sync across devices",
+      "checked": true
+    },
+    {
+      "role": "button",
+      "name": "Unread",
+      "pressed": false
+    },
+    {
+      "role": "button",
+      "name": "Starred",
+      "pressed": true
+    },
+    {
+      "role": "button",
+      "name": "Advanced",
+      "exact": false,
+      "expanded": false
+    }
+  ],
+  "steps": [
+    {
+      "click": {
+        "role": "tab",
+        "name": "Privacy"
+      }
+    },
+    {
+      "clickText": "Dark"
+    },
+    {
+      "clickText": "Sync across devices"
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Unread"
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Advanced",
+        "exact": false
+      }
+    },
+    {
+      "fill": {
+        "role": "searchbox",
+        "name": "Search settings"
+      },
+      "text": "fonts"
+    },
+    {
+      "press": "Enter"
+    }
+  ],
+  "after": [
+    {
+      "role": "tab",
+      "name": "Privacy",
+      "selected": true
+    },
+    {
+      "role": "radio",
+      "name": "Dark",
+      "checked": true
+    },
+    {
+      "role": "switch",
+      "name": "Sync across devices",
+      "checked": false
+    },
+    {
+      "role": "button",
+      "name": "Unread",
+      "pressed": true
+    },
+    {
+      "role": "button",
+      "name": "Advanced",
+      "exact": false,
+      "expanded": true
+    }
+  ],
+  "actions": [
+    {
+      "name": "search",
+      "context": {
+        "query": "fonts"
+      }
+    }
+  ],
+  "data": {
+    "/tab": "privacy",
+    "/theme": "dark",
+    "/sync": false,
+    "/filters/unread": true,
+    "/open": ["advanced"],
+    "/query": "fonts"
+  }
+}

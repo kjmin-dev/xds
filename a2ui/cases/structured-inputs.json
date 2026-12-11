@@ -1,0 +1,156 @@
+{
+  "name": "structured-inputs",
+  "title": "Choices, numbers and codes",
+  "description": "Independent choices, an empty numeric value, a leading-zero code, and explicit flow steps bound to the model.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "structured-inputs",
+        "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+        "dataModel": {
+          "values": [],
+          "quantity": 1,
+          "code": "",
+          "step": "account"
+        }
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "structured-inputs",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+            "children": ["choices", "quantity", "code", "flow"]
+          },
+          {
+            "id": "choices",
+            "component": "CheckboxGroup",
+            "label": "Channels",
+            "options": [
+              {
+                "value": "email",
+                "label": "Email"
+              },
+              {
+                "value": "sms",
+                "label": "SMS"
+              }
+            ],
+            "values": {
+              "@path": "/values"
+            }
+          },
+          {
+            "id": "quantity",
+            "component": "NumberField",
+            "label": "Quantity",
+            "value": {
+              "@path": "/quantity"
+            },
+            "min": 0,
+            "max": 10,
+            "step": 0.5
+          },
+          {
+            "id": "code",
+            "component": "PinInput",
+            "label": "Code",
+            "value": {
+              "@path": "/code"
+            },
+            "length": 4
+          },
+          {
+            "id": "flow",
+            "component": "Steps",
+            "label": "Checkout",
+            "value": {
+              "@path": "/step"
+            },
+            "steps": [
+              {
+                "value": "account",
+                "label": "Account",
+                "completed": true
+              },
+              {
+                "value": "delivery",
+                "label": "Delivery"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "screen": [
+    {
+      "role": "group",
+      "name": "Channels"
+    },
+    {
+      "role": "spinbutton",
+      "name": "Quantity",
+      "value": "1"
+    },
+    {
+      "role": "textbox",
+      "name": "Digit 1 of 4"
+    },
+    {
+      "role": "list",
+      "name": "Checkout"
+    }
+  ],
+  "steps": [
+    {
+      "click": {
+        "role": "checkbox",
+        "name": "SMS"
+      }
+    },
+    {
+      "fill": {
+        "role": "spinbutton",
+        "name": "Quantity"
+      },
+      "text": ""
+    },
+    {
+      "fill": {
+        "role": "textbox",
+        "name": "Digit 1 of 4"
+      },
+      "text": "0123"
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Delivery"
+      }
+    }
+  ],
+  "after": [
+    {
+      "role": "checkbox",
+      "name": "SMS",
+      "checked": true
+    },
+    {
+      "role": "spinbutton",
+      "name": "Quantity",
+      "value": ""
+    }
+  ],
+  "actions": [],
+  "data": {
+    "/values": ["sms"],
+    "/code": "0123",
+    "/step": "delivery"
+  }
+}

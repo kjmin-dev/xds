@@ -4324,6 +4324,35 @@ export type ResolvedProps = {
   };
 };
 
+/** The values the contract gives each option of each component of the catalogs. */
+export const CONTRACT_OPTIONS = {
+  AlertDialog: { tone: ["default","danger"] },
+  Avatar: { size: ["sm","md","lg","xl"] },
+  AvatarStack: { size: ["sm","md","lg","xl"] },
+  Badge: { tone: ["neutral","accent","success","warning","danger","overlay"] },
+  Banner: { tone: ["info","success","warning","danger"] },
+  Button: { variant: ["primary","secondary","ghost","danger"], size: ["sm","md","lg"] },
+  Card: { variant: ["standard"] },
+  Chip: { variant: ["standard"] },
+  CopyButton: { variant: ["secondary","ghost"], size: ["sm","md"] },
+  DateTimePicker: { size: ["sm","md"] },
+  Icon: { size: ["xs","sm","md","lg","xl"] },
+  IconButton: { variant: ["primary","secondary","ghost","danger"], size: ["sm","md","lg"] },
+  MediaCard: { layout: ["vertical","horizontal"] },
+  Menu: { triggerMode: ["press","context"] },
+  PinInput: { type: ["numeric","alphanumeric"] },
+  ProgressRing: { size: ["sm","md","lg"] },
+  Rating: { size: ["sm","md","lg"] },
+  Spinner: { size: ["sm","md","lg"] },
+  Steps: { layout: ["horizontal","vertical"] },
+  TagInput: { size: ["sm","md"] },
+  Text: { variant: ["display","title","heading","body","body-strong","label","detail","footnote"], tone: ["primary","secondary","accent","danger","success","warning","inherit"] },
+  Thumbnail: { ratio: ["16:9","1:1","4:3","9:16"] },
+  ToggleGroup: { size: ["sm","md","lg"] },
+  Tooltip: { variant: ["standard"] },
+  BottomSheet: { surface: ["solid","glass"] },
+} as const;
+
 export type CoreComponent = "Accordion" | "AlertDialog" | "Avatar" | "AvatarStack" | "Badge" | "Banner" | "Button" | "Card" | "Carousel" | "Checkbox" | "CheckboxGroup" | "Chip" | "ChipBar" | "CodeBlock" | "Collapsible" | "ColorPicker" | "Combobox" | "CopyButton" | "CountBadge" | "DatePicker" | "DateRangePicker" | "DateTimePicker" | "Dialog" | "Divider" | "EmptyState" | "Fieldset" | "FormField" | "Icon" | "IconButton" | "Link" | "ListRow" | "MediaCard" | "Menu" | "NumberField" | "Pagination" | "PinInput" | "Popover" | "ProgressBar" | "ProgressRing" | "RadioGroup" | "Rating" | "SearchField" | "SectionHeader" | "SegmentedControl" | "Select" | "Slider" | "Spinner" | "Steps" | "Switch" | "Table" | "Tabs" | "TagInput" | "Text" | "TextField" | "Thumbnail" | "TimePicker" | "ToggleGroup";
 export type PointerComponent = "CommandPalette" | "Drawer" | "HoverCard" | "Kbd" | "Tooltip" | "TreeView";
 export type TouchComponent = "BottomSheet";

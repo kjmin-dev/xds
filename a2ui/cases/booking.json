@@ -1,0 +1,229 @@
+{
+  "name": "booking",
+  "title": "A form",
+  "description": "Fields bound to the data model, a check that holds the button back until the name is given, and the form's values sent with the action.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "booking",
+        "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+        "dataModel": {
+          "form": {
+            "name": "",
+            "room": "double",
+            "guests": 2,
+            "breakfast": false
+          }
+        }
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "booking",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+            "children": ["heading", "name", "room", "guests", "breakfast", "book"]
+          },
+          {
+            "id": "heading",
+            "component": "Text",
+            "text": "Book a room",
+            "variant": "title"
+          },
+          {
+            "id": "name",
+            "component": "TextField",
+            "label": "Name",
+            "value": {
+              "@path": "/form/name"
+            },
+            "description": "As it is on the guest's passport.",
+            "@checks": [
+              {
+                "condition": {
+                  "@call": "required",
+                  "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+                  "args": {
+                    "value": {
+                      "@path": "/form/name"
+                    }
+                  }
+                },
+                "message": "Enter the guest's name."
+              }
+            ]
+          },
+          {
+            "id": "room",
+            "component": "RadioGroup",
+            "label": "Room",
+            "options": [
+              {
+                "value": "single",
+                "label": "Single"
+              },
+              {
+                "value": "double",
+                "label": "Double"
+              },
+              {
+                "value": "suite",
+                "label": "Suite",
+                "description": "With a view of the sea"
+              }
+            ],
+            "value": {
+              "@path": "/form/room"
+            }
+          },
+          {
+            "id": "guests",
+            "component": "Slider",
+            "label": "Guests",
+            "value": {
+              "@path": "/form/guests"
+            },
+            "min": 1,
+            "max": 4,
+            "showValue": true
+          },
+          {
+            "id": "breakfast",
+            "component": "Checkbox",
+            "label": "Breakfast",
+            "checked": {
+              "@path": "/form/breakfast"
+            }
+          },
+          {
+            "id": "book",
+            "component": "Button",
+            "label": "Book",
+            "variant": "primary",
+            "@checks": [
+              {
+                "condition": {
+                  "@call": "required",
+                  "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+                  "args": {
+                    "value": {
+                      "@path": "/form/name"
+                    }
+                  }
+                },
+                "message": "Enter the guest's name."
+              }
+            ],
+            "onPress": {
+              "event": {
+                "name": "book",
+                "context": {
+                  "name": {
+                    "@path": "/form/name"
+                  },
+                  "room": {
+                    "@path": "/form/room"
+                  },
+                  "guests": {
+                    "@path": "/form/guests"
+                  },
+                  "breakfast": {
+                    "@path": "/form/breakfast"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "screen": [
+    {
+      "role": "textbox",
+      "name": "Name",
+      "value": "",
+      "invalid": true
+    },
+    {
+      "role": "radio",
+      "name": "Double",
+      "checked": true
+    },
+    {
+      "role": "slider",
+      "name": "Guests",
+      "value": "2"
+    },
+    {
+      "role": "checkbox",
+      "name": "Breakfast",
+      "checked": false
+    },
+    {
+      "role": "button",
+      "name": "Book",
+      "disabled": true
+    }
+  ],
+  "steps": [
+    {
+      "fill": {
+        "role": "textbox",
+        "name": "Name"
+      },
+      "text": "Ada Lovelace"
+    },
+    {
+      "clickText": "Suite"
+    },
+    {
+      "clickText": "Breakfast"
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Book"
+      }
+    }
+  ],
+  "after": [
+    {
+      "role": "textbox",
+      "name": "Name",
+      "value": "Ada Lovelace",
+      "invalid": false
+    },
+    {
+      "role": "radio",
+      "name": "Suite",
+      "checked": true
+    },
+    {
+      "role": "checkbox",
+      "name": "Breakfast",
+      "checked": true
+    }
+  ],
+  "actions": [
+    {
+      "name": "book",
+      "context": {
+        "name": "Ada Lovelace",
+        "room": "suite",
+        "guests": 2,
+        "breakfast": true
+      }
+    }
+  ],
+  "data": {
+    "/form/name": "Ada Lovelace",
+    "/form/room": "suite",
+    "/form/breakfast": true
+  }
+}

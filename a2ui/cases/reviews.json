@@ -1,0 +1,99 @@
+{
+  "name": "reviews",
+  "title": "Report reviews",
+  "description": "A rating and a paged report bind their values to the surface data model.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "reviews",
+        "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+        "dataModel": {
+          "rating": 2.5,
+          "index": 0
+        }
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "reviews",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+            "children": ["review", "reports"]
+          },
+          {
+            "id": "review",
+            "component": "Rating",
+            "label": "Review",
+            "value": {
+              "@path": "/rating"
+            },
+            "allowHalf": true
+          },
+          {
+            "id": "reports",
+            "component": "Carousel",
+            "label": "Reports",
+            "index": {
+              "@path": "/index"
+            },
+            "items": [
+              {
+                "id": "design",
+                "label": "Design",
+                "content": "design"
+              },
+              {
+                "id": "release",
+                "label": "Release",
+                "content": "release"
+              }
+            ]
+          },
+          {
+            "id": "design",
+            "component": "Text",
+            "text": "Design review"
+          },
+          {
+            "id": "release",
+            "component": "Text",
+            "text": "Release notes"
+          }
+        ]
+      }
+    }
+  ],
+  "screen": [
+    {
+      "role": "radiogroup",
+      "name": "Review"
+    },
+    {
+      "role": "region",
+      "name": "Reports"
+    }
+  ],
+  "steps": [
+    {
+      "click": {
+        "role": "button",
+        "name": "Next slide"
+      }
+    }
+  ],
+  "after": [
+    {
+      "role": "button",
+      "name": "Release"
+    }
+  ],
+  "data": {
+    "/index": 1
+  },
+  "actions": []
+}

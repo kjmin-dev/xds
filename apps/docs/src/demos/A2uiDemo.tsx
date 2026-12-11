@@ -17,7 +17,11 @@ export function A2uiDemo() {
     () => true,
     () => false,
   );
-  const [name, setName] = useState<string>(CASES[0]?.name ?? "");
+  // The cases are in alphabetical order, which says nothing of where to start: a form with
+  // checks shows values, checks and an action at once.
+  const [name, setName] = useState<string>(
+    CASES.some((candidate) => candidate.name === "booking") ? "booking" : (CASES[0]?.name ?? ""),
+  );
   const [sent, setSent] = useState<string[]>([]);
   const entry = CASES.find((candidate) => candidate.name === name);
   return (

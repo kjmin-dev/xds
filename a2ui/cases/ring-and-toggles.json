@@ -1,0 +1,106 @@
+{
+  "name": "ring-and-toggles",
+  "title": "Progress ring and toggle group",
+  "description": "A determinate circular progress ring and a formatting toggle group bound to the data model.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "ring-and-toggles",
+        "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+        "dataModel": {
+          "formatting": ["bold"],
+          "progress": 0.65
+        }
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "ring-and-toggles",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+            "children": ["ring", "toggles"]
+          },
+          {
+            "id": "ring",
+            "component": "ProgressRing",
+            "label": "Upload progress",
+            "value": {
+              "@path": "/progress"
+            },
+            "size": "md",
+            "showValue": true
+          },
+          {
+            "id": "toggles",
+            "component": "ToggleGroup",
+            "label": "Formatting",
+            "multiple": true,
+            "options": [
+              {
+                "value": "bold",
+                "label": "Bold"
+              },
+              {
+                "value": "italic",
+                "label": "Italic"
+              }
+            ],
+            "values": {
+              "@path": "/formatting"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "screen": [
+    {
+      "role": "progressbar",
+      "name": "Upload progress"
+    },
+    {
+      "role": "group",
+      "name": "Formatting"
+    },
+    {
+      "role": "button",
+      "name": "Bold",
+      "pressed": true
+    },
+    {
+      "role": "button",
+      "name": "Italic",
+      "pressed": false
+    }
+  ],
+  "steps": [
+    {
+      "click": {
+        "role": "button",
+        "name": "Italic"
+      }
+    }
+  ],
+  "after": [
+    {
+      "role": "button",
+      "name": "Bold",
+      "pressed": true
+    },
+    {
+      "role": "button",
+      "name": "Italic",
+      "pressed": true
+    }
+  ],
+  "actions": [],
+  "data": {
+    "/formatting": ["bold", "italic"],
+    "/progress": 0.65
+  }
+}

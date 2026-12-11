@@ -1,0 +1,421 @@
+{
+  "name": "basic-form",
+  "title": "The basic catalog drawn with xds: a form",
+  "description": "An agent that knows only A2UI's basic catalog asks for a booking. Its fields, choices, slider, dates, checkbox and button are drawn with the xds components, with their checks.",
+  "xdsBasic": true,
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "basic_form",
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "dataModel": {
+          "stay": {
+            "name": "",
+            "code": "",
+            "notes": "",
+            "nights": 1,
+            "room": ["double"],
+            "extras": [],
+            "guests": 2,
+            "day": "2026-03-10",
+            "arrival": "",
+            "departure": "",
+            "terms": false
+          }
+        }
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "basic_form",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "heading",
+              "name",
+              "code",
+              "nights",
+              "notes",
+              "room",
+              "extras",
+              "guests",
+              "day",
+              "arrival",
+              "departure",
+              "terms",
+              "book"
+            ]
+          },
+          {
+            "id": "heading",
+            "component": "Text",
+            "text": "Book a room"
+          },
+          {
+            "id": "name",
+            "component": "TextField",
+            "label": "Name",
+            "value": {
+              "@path": "/stay/name"
+            },
+            "placeholder": "As on your passport",
+            "@checks": [
+              {
+                "condition": {
+                  "@call": "required",
+                  "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+                  "args": {
+                    "value": {
+                      "@path": "/stay/name"
+                    }
+                  }
+                },
+                "message": "Enter the guest's name."
+              }
+            ]
+          },
+          {
+            "id": "code",
+            "component": "TextField",
+            "label": "Door code",
+            "value": {
+              "@path": "/stay/code"
+            },
+            "variant": "obscured"
+          },
+          {
+            "id": "nights",
+            "component": "TextField",
+            "label": "Nights",
+            "value": {
+              "@path": "/stay/nights"
+            },
+            "variant": "number"
+          },
+          {
+            "id": "notes",
+            "component": "TextField",
+            "label": "Notes",
+            "value": {
+              "@path": "/stay/notes"
+            },
+            "variant": "longText"
+          },
+          {
+            "id": "room",
+            "component": "ChoicePicker",
+            "label": "Room",
+            "options": [
+              {
+                "value": "single",
+                "label": "Single"
+              },
+              {
+                "value": "double",
+                "label": "Double"
+              },
+              {
+                "value": "suite",
+                "label": "Suite"
+              }
+            ],
+            "value": {
+              "@path": "/stay/room"
+            }
+          },
+          {
+            "id": "extras",
+            "component": "ChoicePicker",
+            "label": "Extras",
+            "variant": "multipleSelection",
+            "options": [
+              {
+                "value": "breakfast",
+                "label": "Breakfast"
+              },
+              {
+                "value": "parking",
+                "label": "Parking"
+              }
+            ],
+            "value": {
+              "@path": "/stay/extras"
+            },
+            "@checks": [
+              {
+                "condition": {
+                  "@call": "required",
+                  "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+                  "args": {
+                    "value": {
+                      "@path": "/stay/extras"
+                    }
+                  }
+                },
+                "message": "Choose at least one extra."
+              }
+            ]
+          },
+          {
+            "id": "guests",
+            "component": "Slider",
+            "label": "Guests",
+            "min": 1,
+            "max": 4,
+            "steps": 3,
+            "value": {
+              "@path": "/stay/guests"
+            }
+          },
+          {
+            "id": "day",
+            "component": "DateTimeInput",
+            "label": "Day",
+            "enableDate": true,
+            "value": {
+              "@path": "/stay/day"
+            },
+            "min": "2026-03-01",
+            "max": "2026-03-31"
+          },
+          {
+            "id": "arrival",
+            "component": "DateTimeInput",
+            "label": "Arrival",
+            "enableTime": true,
+            "value": {
+              "@path": "/stay/arrival"
+            }
+          },
+          {
+            "id": "departure",
+            "component": "DateTimeInput",
+            "label": "Departure",
+            "enableDate": true,
+            "enableTime": true,
+            "value": {
+              "@path": "/stay/departure"
+            }
+          },
+          {
+            "id": "terms",
+            "component": "CheckBox",
+            "label": "I accept the terms",
+            "value": {
+              "@path": "/stay/terms"
+            },
+            "@checks": [
+              {
+                "condition": {
+                  "@path": "/stay/terms"
+                },
+                "message": "Accept the terms to book."
+              }
+            ]
+          },
+          {
+            "id": "book",
+            "component": "Button",
+            "child": "book_label",
+            "variant": "primary",
+            "action": {
+              "event": {
+                "name": "book",
+                "context": {
+                  "name": {
+                    "@path": "/stay/name"
+                  },
+                  "room": {
+                    "@path": "/stay/room"
+                  },
+                  "extras": {
+                    "@path": "/stay/extras"
+                  },
+                  "guests": {
+                    "@path": "/stay/guests"
+                  },
+                  "day": {
+                    "@path": "/stay/day"
+                  }
+                }
+              }
+            },
+            "@checks": [
+              {
+                "condition": {
+                  "@call": "required",
+                  "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+                  "args": {
+                    "value": {
+                      "@path": "/stay/name"
+                    }
+                  }
+                },
+                "message": "Enter the guest's name."
+              },
+              {
+                "condition": {
+                  "@call": "required",
+                  "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+                  "args": {
+                    "value": {
+                      "@path": "/stay/extras"
+                    }
+                  }
+                },
+                "message": "Choose at least one extra."
+              },
+              {
+                "condition": {
+                  "@path": "/stay/terms"
+                },
+                "message": "Accept the terms to book."
+              }
+            ]
+          },
+          {
+            "id": "book_label",
+            "component": "Text",
+            "text": "Book"
+          }
+        ]
+      }
+    }
+  ],
+  "screen": [
+    {
+      "role": "textbox",
+      "name": "Name",
+      "value": "",
+      "invalid": true
+    },
+    {
+      "role": "spinbutton",
+      "name": "Nights",
+      "value": "1"
+    },
+    {
+      "role": "textbox",
+      "name": "Notes",
+      "value": ""
+    },
+    {
+      "role": "radio",
+      "name": "Double",
+      "checked": true
+    },
+    {
+      "role": "group",
+      "name": "Extras",
+      "invalid": true
+    },
+    {
+      "role": "checkbox",
+      "name": "Breakfast",
+      "checked": false
+    },
+    {
+      "role": "slider",
+      "name": "Guests",
+      "value": "2"
+    },
+    {
+      "role": "button",
+      "name": "Day",
+      "exact": false
+    },
+    {
+      "role": "checkbox",
+      "name": "I accept the terms",
+      "checked": false
+    },
+    {
+      "role": "button",
+      "name": "Book",
+      "disabled": true
+    }
+  ],
+  "steps": [
+    {
+      "fill": {
+        "role": "textbox",
+        "name": "Name"
+      },
+      "text": "Ada Lovelace"
+    },
+    {
+      "clickText": "Suite"
+    },
+    {
+      "clickText": "Breakfast"
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Day",
+        "exact": false
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "March 12, 2026",
+        "exact": false
+      }
+    },
+    {
+      "clickText": "I accept the terms"
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Book"
+      }
+    }
+  ],
+  "after": [
+    {
+      "role": "textbox",
+      "name": "Name",
+      "value": "Ada Lovelace",
+      "invalid": false
+    },
+    {
+      "role": "radio",
+      "name": "Suite",
+      "checked": true
+    },
+    {
+      "role": "group",
+      "name": "Extras",
+      "invalid": false
+    },
+    {
+      "role": "button",
+      "name": "Book",
+      "disabled": false
+    }
+  ],
+  "actions": [
+    {
+      "name": "book",
+      "context": {
+        "name": "Ada Lovelace",
+        "room": ["suite"],
+        "extras": ["breakfast"],
+        "guests": 2,
+        "day": "2026-03-12"
+      }
+    }
+  ],
+  "data": {
+    "/stay/room": ["suite"],
+    "/stay/extras": ["breakfast"],
+    "/stay/day": "2026-03-12",
+    "/stay/terms": true
+  }
+}

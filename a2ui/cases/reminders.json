@@ -1,0 +1,129 @@
+{
+  "name": "reminders",
+  "title": "A select of several",
+  "description": "A select with `multiple`, its values bound: the person adds a day and takes one away with the list open, then sends the days with an action, which the agent reads in the options' order.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "reminders",
+        "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+        "dataModel": {
+          "reminders": {
+            "days": ["mon", "thu"]
+          }
+        }
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "reminders",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+            "children": ["days", "save"]
+          },
+          {
+            "id": "days",
+            "component": "Select",
+            "label": "Reminder days",
+            "multiple": true,
+            "values": {
+              "@path": "/reminders/days"
+            },
+            "options": [
+              {
+                "value": "mon",
+                "label": "Monday"
+              },
+              {
+                "value": "tue",
+                "label": "Tuesday"
+              },
+              {
+                "value": "wed",
+                "label": "Wednesday"
+              },
+              {
+                "value": "thu",
+                "label": "Thursday"
+              }
+            ]
+          },
+          {
+            "id": "save",
+            "component": "Button",
+            "label": "Save",
+            "onPress": {
+              "event": {
+                "name": "save",
+                "context": {
+                  "days": {
+                    "@path": "/reminders/days"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "screen": [
+    {
+      "role": "button",
+      "name": "Monday, Thursday Reminder days",
+      "expanded": false
+    }
+  ],
+  "steps": [
+    {
+      "click": {
+        "role": "button",
+        "name": "Monday, Thursday Reminder days"
+      }
+    },
+    {
+      "click": {
+        "role": "option",
+        "name": "Tuesday"
+      }
+    },
+    {
+      "click": {
+        "role": "option",
+        "name": "Monday"
+      }
+    },
+    {
+      "press": "Escape"
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Save"
+      }
+    }
+  ],
+  "after": [
+    {
+      "role": "button",
+      "name": "Tuesday, Thursday Reminder days",
+      "expanded": false
+    }
+  ],
+  "actions": [
+    {
+      "name": "save",
+      "context": {
+        "days": ["tue", "thu"]
+      }
+    }
+  ],
+  "data": {
+    "/reminders/days": ["tue", "thu"]
+  }
+}

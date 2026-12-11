@@ -16,11 +16,11 @@ A catalog lists the components an app can draw, with their options. Each one's I
 
 | Catalog | ID | Components |
 | --- | --- | --- |
-| xds | `https://xds.studiocyf.app/a2ui/v1/catalog.json` | The 46 components every client has |
-| xds for pointers | `https://xds.studiocyf.app/a2ui/v1/pointer.json` | Drawer, Tooltip |
-| xds for touch | `https://xds.studiocyf.app/a2ui/v1/touch.json` | BottomSheet |
+| xds | `https://xds.studiocyf.app/a2ui/v1/catalog.json` | The <!-- a2ui:core-count -->57<!-- /a2ui --> components every client has |
+| xds for pointers | `https://xds.studiocyf.app/a2ui/v1/pointer.json` | <!-- a2ui:pointer-names -->CommandPalette, Drawer, HoverCard, Kbd, Tooltip and TreeView<!-- /a2ui --> |
+| xds for touch | `https://xds.studiocyf.app/a2ui/v1/touch.json` | <!-- a2ui:touch-names -->BottomSheet<!-- /a2ui --> |
 
-A component's props are its names in the contract: its variants, sizes and tones as enumerations, its flags as booleans, and its fields, with a few props the contract leaves to each client's code, such as a Button's `label` and `onPress`. Each component's description is its purpose, and the catalog's instructions tell the agent how to lay the components out and what each one's accessibility asks of it. Toast, ToastQueue, Skeleton, and FileUpload belong to the app or local file pickers, and Sidebar, TopBar, TabBar, and NavigationRail are the app's own navigation, so they are not in any catalog.
+A component's props are its names in the contract: its variants, sizes and tones as enumerations, its flags as booleans, and its fields, with a few props the contract leaves to each client's code, such as a Button's `label` and `onPress`. Each component's description is its purpose, and the catalog's instructions tell the agent how to lay the components out and what each one's accessibility asks of it. <!-- a2ui:omitted-names -->Breadcrumb, FileUpload, NavigationRail, Sidebar, Skeleton, Splitter, TabBar, Toast, ToastQueue and TopBar<!-- /a2ui --> are in no catalog. Each is the app's own: its navigation and the layout of its panes, what it says of its own work, and the files on a person's device. The contract says why for each (`a2ui.omit`).
 
 The catalogs have no rows, columns or functions: a surface mixes catalogs, and takes `Row`, `Column`, `List` and functions such as `required` from A2UI's basic catalog. The instructions tell the agent to.
 
@@ -178,7 +178,34 @@ Import it after `@xds/react/styles.css`. An app that sets one of the `--a2ui-*` 
 
 ## The recorded cases
 
-`@xds/a2ui-react/preview` holds ten recorded cases: a form with checks, a status with actions, choices bound to the data model, a menu and a tooltip, a dialog, a list drawn from the data model, dates and a select, A2UI's basic components in the theme, and two streams of an agent that knows only the basic catalog, a form and a page of content, drawn with `xdsBasicCatalog`. Each one is the messages an agent sends, what a person does, and what should follow: the actions the agent gets back, the values the data model holds, and what is on screen. Between them they draw every component of the web catalogs and every basic component xds draws.
+`@xds/a2ui-react/preview` holds <!-- a2ui:case-count -->22<!-- /a2ui --> recorded cases. Each one is the messages an agent sends, what a person does, and what should follow: the actions the agent gets back, the values the data model holds, and what is on screen. Between them they draw every component of the web catalogs and every basic component xds draws. They are data, a file each in `a2ui/cases`, which names no framework: a client that gets the extension replays the same streams.
+
+<!-- a2ui:cases -->
+| Case | What it shows |
+| --- | --- |
+| `accent` | Swatches update the opaque sRGB color in the data model. |
+| `basic` | Components of A2UI's basic catalog beside xds ones: the extension's stylesheet gives them the app's colors, type and spacing. |
+| `basic-content` | Text, pictures, icons, a card, tabs, a modal, dividers and chips from the basic catalog, drawn with the xds components. |
+| `basic-form` | An agent that knows only A2UI's basic catalog asks for a booking. Its fields, choices, slider, dates, checkbox and button are drawn with the xds components, with their checks. |
+| `booking` | Fields bound to the data model, a check that holds the button back until the name is given, and the form's values sent with the action. |
+| `confirm` | A dialog the agent opens with a bound flag, which the person closes with Escape: the flag is written back and the dialog's close action is sent. |
+| `dates` | A date picker, a date range picker, a time picker and a select, each writing what the person picks to the data model. |
+| `destination` | A combobox with its value bound: the person types part of a city's name, without its accent, and Enter chooses the first match, which an action then sends. |
+| `drawer` | A pointer panel closes through its bound open state and sends its close action. |
+| `extended-components` | AlertDialog, CodeBlock, Collapsible, CopyButton, DateTimePicker, Fieldset, FormField, TagInput, and CommandPalette. |
+| `library` | A section header, a media card, a thumbnail, and rows drawn from a list in the data model, each reading its own item and sending it with its action. |
+| `links` | A link that sends an action, an external one that opens its address in a new tab, and a disabled one. |
+| `order` | Text, a badge, a progress bar, a row with an avatar and a banner whose button and dismiss button send actions. |
+| `reminders` | A select with `multiple`, its values bound: the person adds a day and takes one away with the list open, then sends the days with an action, which the agent reads in the options' order. |
+| `results` | A pagination bound to the data model: the steps and the pages write the page to show, which the agent reads to send the next results. |
+| `reviews` | A rating and a paged report bind their values to the surface data model. |
+| `ring-and-toggles` | A determinate circular progress ring and a formatting toggle group bound to the data model. |
+| `settings` | Tabs, a segmented control, a switch, chips and an accordion that write what the person chooses, and a search field that sends its query. |
+| `share` | A popover beside the button that opens it, its open flag bound: the person opens it, sees what it holds, and closes it with Escape, and the flag is written back each time. |
+| `standings` | A table the agent sorted by points, which its header shows, with the points aligned to the end, beside an empty one. |
+| `structured-inputs` | Independent choices, an empty numeric value, a leading-zero code, and explicit flow steps bound to the model. |
+| `toolbar` | An icon button with a count, a toggle, a menu that opens from a button and sends the item chosen, and a tooltip and a tree from the pointer catalog, the tree writing what is open and chosen to the data model. |
+<!-- /a2ui -->
 
 <!-- demo: a2ui -->
 

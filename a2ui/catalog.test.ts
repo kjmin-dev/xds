@@ -3,7 +3,7 @@
 // the generator refuses an entry of the component contract that an agent would misread.
 
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -57,6 +57,23 @@ describe("catalog documents", () => {
       );
       assert.deepEqual(JSON.parse(JSON.stringify(catalog.toJson())), document, name);
     }
+  });
+
+  test("the documentation site links only to documents that exist", async () => {
+    // The site serves a2ui/generated/v1 at /a2ui/v1 (apps/docs/scripts/generate.ts), and its
+    // llms.txt names the documents there. It named two that never existed, which an agent
+    // following the link found out before anyone else.
+    const config = await readFile(
+      join(import.meta.dirname, "../apps/docs/astro.config.mjs"),
+      "utf8",
+    );
+    const linked = [...config.matchAll(/"\/a2ui\/v1\/([\w.-]+)"/g)].map((match) => match[1] ?? "");
+    assert.ok(linked.includes("catalog.json"), "llms.txt links to the catalog");
+    const served = new Set(await readdir(generated));
+    assert.deepEqual(
+      linked.filter((file) => !served.has(file)),
+      [],
+    );
   });
 
   test("no component is in two catalogs", () => {

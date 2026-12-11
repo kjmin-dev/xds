@@ -1,0 +1,205 @@
+{
+  "name": "dates",
+  "title": "Dates, a time and a select",
+  "description": "A date picker, a date range picker, a time picker and a select, each writing what the person picks to the data model.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "dates",
+        "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+        "dataModel": {
+          "trip": {
+            "arrival": "2026-03-10",
+            "stay": {
+              "start": "2026-03-10",
+              "end": "2026-03-13"
+            },
+            "checkIn": "14:00",
+            "city": ""
+          }
+        }
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "dates",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+            "children": ["arrival", "stay", "checkIn", "city", "go"]
+          },
+          {
+            "id": "arrival",
+            "component": "DatePicker",
+            "label": "Arrival",
+            "value": {
+              "@path": "/trip/arrival"
+            },
+            "min": "2026-03-01",
+            "max": "2026-03-31"
+          },
+          {
+            "id": "stay",
+            "component": "DateRangePicker",
+            "label": "Stay",
+            "value": {
+              "@path": "/trip/stay"
+            }
+          },
+          {
+            "id": "checkIn",
+            "component": "TimePicker",
+            "label": "Check-in",
+            "value": {
+              "@path": "/trip/checkIn"
+            },
+            "min": "12:00",
+            "max": "18:00"
+          },
+          {
+            "id": "city",
+            "component": "Select",
+            "label": "City",
+            "placeholder": "Choose a city",
+            "options": [
+              {
+                "value": "lisbon",
+                "label": "Lisbon"
+              },
+              {
+                "value": "porto",
+                "label": "Porto",
+                "description": "In the north"
+              }
+            ],
+            "value": {
+              "@path": "/trip/city"
+            },
+            "@checks": [
+              {
+                "condition": {
+                  "@call": "required",
+                  "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+                  "args": {
+                    "value": {
+                      "@path": "/trip/city"
+                    }
+                  }
+                },
+                "message": "Choose where you are going."
+              }
+            ]
+          },
+          {
+            "id": "go",
+            "component": "Button",
+            "label": "Continue",
+            "variant": "primary",
+            "onPress": {
+              "event": {
+                "name": "continue",
+                "context": {
+                  "arrival": {
+                    "@path": "/trip/arrival"
+                  },
+                  "checkIn": {
+                    "@path": "/trip/checkIn"
+                  },
+                  "city": {
+                    "@path": "/trip/city"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "screen": [
+    {
+      "role": "button",
+      "name": "Arrival",
+      "exact": false
+    },
+    {
+      "role": "button",
+      "name": "Stay",
+      "exact": false
+    },
+    {
+      "role": "button",
+      "name": "Check-in",
+      "exact": false
+    }
+  ],
+  "steps": [
+    {
+      "click": {
+        "role": "button",
+        "name": "Arrival",
+        "exact": false
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "March 12, 2026",
+        "exact": false
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Check-in",
+        "exact": false
+      }
+    },
+    {
+      "click": {
+        "role": "option",
+        "name": "3:00",
+        "exact": false
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "City",
+        "exact": false
+      }
+    },
+    {
+      "click": {
+        "role": "option",
+        "name": "Porto",
+        "exact": false
+      }
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Continue"
+      }
+    }
+  ],
+  "actions": [
+    {
+      "name": "continue",
+      "context": {
+        "arrival": "2026-03-12",
+        "checkIn": "15:00",
+        "city": "porto"
+      }
+    }
+  ],
+  "data": {
+    "/trip/arrival": "2026-03-12",
+    "/trip/checkIn": "15:00",
+    "/trip/city": "porto"
+  }
+}

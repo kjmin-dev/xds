@@ -1,0 +1,120 @@
+{
+  "name": "basic",
+  "title": "The basic catalog in the app's theme",
+  "description": "Components of A2UI's basic catalog beside xds ones: the extension's stylesheet gives them the app's colors, type and spacing.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "basic",
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "dataModel": {
+          "note": ""
+        }
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "basic",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": ["title", "card", "xds"]
+          },
+          {
+            "id": "title",
+            "component": "Text",
+            "text": "Leave a note"
+          },
+          {
+            "id": "card",
+            "component": "Card",
+            "child": "form"
+          },
+          {
+            "id": "form",
+            "component": "Column",
+            "children": ["note", "send"]
+          },
+          {
+            "id": "note",
+            "component": "TextField",
+            "label": "Note",
+            "value": {
+              "@path": "/note"
+            }
+          },
+          {
+            "id": "send",
+            "component": "Button",
+            "child": "send_label",
+            "variant": "primary",
+            "action": {
+              "event": {
+                "name": "send",
+                "context": {
+                  "note": {
+                    "@path": "/note"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "send_label",
+            "component": "Text",
+            "text": "Send"
+          },
+          {
+            "id": "xds",
+            "component": "Banner",
+            "@catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+            "message": "Notes are visible to everyone on the team."
+          }
+        ]
+      }
+    }
+  ],
+  "screen": [
+    {
+      "role": "textbox",
+      "name": "Note"
+    },
+    {
+      "role": "button",
+      "name": "Send"
+    },
+    {
+      "role": "status",
+      "name": ""
+    }
+  ],
+  "steps": [
+    {
+      "fill": {
+        "role": "textbox",
+        "name": "Note"
+      },
+      "text": "Back at three"
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Send"
+      }
+    }
+  ],
+  "actions": [
+    {
+      "name": "send",
+      "context": {
+        "note": "Back at three"
+      }
+    }
+  ],
+  "data": {
+    "/note": "Back at three"
+  }
+}

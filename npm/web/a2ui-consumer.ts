@@ -14,7 +14,7 @@
 // build changed.
 
 import { execFileSync } from "node:child_process";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -219,18 +219,17 @@ await mkdir(work, { recursive: true });
 
 const tarballs = await pack();
 const app = await consumerApp(tarballs);
-// The cases' names, from the source both pages draw.
-const allCases = [
-  ...(await readFile(join(extension, "src/cases.ts"), "utf8")).matchAll(
-    /^ {4}name: "([\w-]+)",$/gm,
-  ),
-].map((match) => match[1] ?? "");
-if (allCases.length === 0) throw new Error("packages/a2ui-react/src/cases.ts has no cases");
+// The cases' names, from the data both pages draw: a file each, named after its case.
+const allCases = (await readdir(join(root, "a2ui/cases")))
+  .filter((file) => file.endsWith(".json"))
+  .map((file) => file.slice(0, -".json".length))
+  .toSorted();
+if (allCases.length === 0) throw new Error("a2ui/cases has no cases");
 const cases = options.full
   ? allCases
   : SMOKE_CASES.map((name) => {
       if (!allCases.includes(name)) {
-        throw new Error(`packages/a2ui-react/src/cases.ts has no "${name}" smoke case`);
+        throw new Error(`a2ui/cases has no "${name}" smoke case`);
       }
       return name;
     });

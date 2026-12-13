@@ -191,7 +191,7 @@ jobs:
           retention-days: 1
 
   # @endif
-  # @if desktop-gpui
+  # @if desktop-gpui desktop-nsh
   # @if template
   # It runs for every change: the CLI's tests read every file of the template.
   # @endif
@@ -226,6 +226,8 @@ jobs:
           CARGO_TARGET_DIR="$(mktemp -d)" mise exec -- rustup run 1.85.0 cargo test --package acme-tokens
       # @endif
 
+  # @endif
+  # @if desktop-gpui
   desktop:
     name: Desktop (macOS)
     # @if template
@@ -303,6 +305,32 @@ jobs:
           fi
           mise run check:library-gpui -- --no-verify "${extra[@]}" ${{ needs.plan.outputs.quick }}
       # @endif
+
+  # @endif
+  # @if desktop-nsh
+  desktop-nsh:
+    name: Desktop (NSH)
+    # @if template
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'desktop-nsh')
+    # @endif
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: rust
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: desktop-nsh
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install GTK4 development headers
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgtk-4-dev
+      - run: mise run check:desktop-nsh
 
   # @endif
   # @if desktop-electron
@@ -824,6 +852,7 @@ jobs:
       - build
       - rust
       - desktop
+      - desktop-nsh
       - desktop-electron
       - desktop-tauri
       - kotlin

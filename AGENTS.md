@@ -10,7 +10,7 @@ This repository is the xds template: one design system across different framewor
 | `design/themes` | Color themes, each defining an accent ramp and a neutral ramp |
 | `design/components.json` | Component contract: variants, sizes, tones, and the source file for each client |
 | `tools/design-build` | Token compiler and WCAG contrast checker |
-| `packages/ui`, `packages/ui-solid`, `packages/ui-vue`, `packages/ui-svelte`, `packages/ui-native`, `crates/acme-ui`, `kotlin/ui`, `flutter/ui`, `swift/ui` | Component libraries for the web (React, Solid, Vue, and Svelte), React Native, GPUI, Compose, Flutter, and SwiftUI/UIKit |
+| `packages/ui`, `packages/ui-solid`, `packages/ui-vue`, `packages/ui-svelte`, `packages/ui-native`, `crates/acme-ui`, `crates/acme-ui-nsh`, `kotlin/ui`, `flutter/ui`, `swift/ui` | Component libraries for the web (React, Solid, Vue, and Svelte), React Native, GPUI, Native Shell (NSH), Compose, Flutter, and SwiftUI/UIKit |
 | `apps/desktop-electron`, `apps/desktop-tauri` | Desktop shells that run the selected web app and its design preview |
 | `packages/ui-core` | What the web libraries share: the prop types, class recipes, and stylesheet of their components, the DOM helpers their behavior needs, the web design preview as data (`src/preview`), and the behavior tests that each of them runs. It imports no framework |
 | `apps/*`, `kotlin/*App`, `flutter/app`, `swift/app` | Client apps, each with a design preview screen |
@@ -33,7 +33,7 @@ Stack-specific rules and upgrade runbooks live under `.claude/rules/` with `path
 | --- | --- |
 | [`.claude/rules/web.md`](.claude/rules/web.md) | Web libraries (`ui-core`, React, Solid, Vue, Svelte), preview/behavior tests, React Compiler, `xds eject`, Electron/Tauri, `tsrs`/`vue-tsc`/`svelte-check` |
 | [`.claude/rules/react-native.md`](.claude/rules/react-native.md) | `packages/ui-native`, `apps/mobile`, React Compiler, Gesture Handler sheets, Expo SDK upgrade runbook |
-| [`.claude/rules/gpui-rust.md`](.claude/rules/gpui-rust.md) | `crates/*`, `apps/desktop`, `cli`, GPUI conventions, Rust lints & toolchain idioms, Rust release runbook |
+| [`.claude/rules/gpui-rust.md`](.claude/rules/gpui-rust.md) | `crates/*`, `apps/desktop`, `apps/desktop-nsh`, `cli`, GPUI/NSH conventions, Rust lints & toolchain idioms, Rust release runbook |
 | [`.claude/rules/compose.md`](.claude/rules/compose.md) | `kotlin/**`, Compose theme/defaults and split preview files |
 | [`.claude/rules/flutter.md`](.claude/rules/flutter.md) | `flutter/**`, Flutter theme/defaults, split specimens, Linux widget goldens |
 | [`.claude/rules/swift.md`](.claude/rules/swift.md) | `swift/**`, SwiftUI/UIKit `Acme<Name>` conventions, theme/defaults/labels, Simulator preview render |
@@ -86,7 +86,7 @@ Prefer the fast scoped checks (`check:affected`, `check:js:changed`) during inne
 | Pixel-compare web apps' design previews in headless Chrome | `mise run compare:previews` |
 | Build or check published libraries | `mise run build:packages`, `mise run check:library-web`, `mise run check:a2ui-react`, `mise run check:library-react-native` (`-- --skip-android`), `mise run check:library-compose` (`-- --platforms desktop`), `mise run check:library-gpui`, `mise run check:library-flutter` (`-- --platforms render`), `mise run check:library-swift` (macOS) |
 | Test A2UI catalogs & recorded cases, or score them as a model's answers (no model is called) | `pnpm --filter @acme/a2ui test`, `pnpm --filter @acme/a2ui-react test`, `mise run a2ui:eval` |
-| Rust lint and tests | `mise run check:rust`, `mise run check:desktop` (macOS), `mise run check:cli` |
+| Rust lint and tests | `mise run check:rust`, `mise run check:desktop` (macOS), `mise run check:desktop-nsh`, `mise run check:cli` |
 | Flutter checks and Linux reference goldens | `mise run //flutter:check`, `mise run //flutter:goldens` |
 | Kotlin tests and builds | `mise run //kotlin:check` |
 | SwiftUI tests, sample app build, and Simulator preview render (macOS) | `mise run check:swift` |

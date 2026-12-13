@@ -52,6 +52,7 @@ const NAMES: Record<string, string> = {
   "web-vue": "Vue",
   "web-svelte": "Svelte",
   "desktop-gpui": "GPUI",
+  "desktop-nsh": "NSH",
   "mobile-react-native": "React Native",
   "kotlin-compose": "Compose",
   "dart-flutter": "Flutter",

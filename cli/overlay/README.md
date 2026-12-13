@@ -29,6 +29,9 @@ A single set of design tokens drives a component library for each client, paired
 <!-- @if desktop-gpui -->
 | Desktop (macOS) | Rust, GPUI, GPUI Component | `crates/acme-ui` | `apps/desktop` |
 <!-- @endif -->
+<!-- @if desktop-nsh -->
+| Desktop (macOS, Windows, Linux) | Rust, Native Shell (NSH) | `crates/acme-ui-nsh` | `apps/desktop-nsh` |
+<!-- @endif -->
 <!-- @if mobile-react-native -->
 | Mobile | React Native, Expo | `packages/ui-native` | `apps/mobile` |
 <!-- @endif -->
@@ -83,6 +86,10 @@ The first run resolves dependencies and generates the lockfiles. Commit them to 
 <!-- @if desktop-gpui -->
 | Start the desktop app | `mise run //desktop:dev` |
 | Open the desktop design preview | `mise run //desktop:design` |
+<!-- @endif -->
+<!-- @if desktop-nsh -->
+| Start the NSH desktop app | `mise run //desktop-nsh:dev` |
+| Open the NSH design preview | `mise run //desktop-nsh:design` |
 <!-- @endif -->
 <!-- @if mobile-react-native -->
 | Start the mobile app | `mise run //mobile:ios` or `mise run //mobile:android` |

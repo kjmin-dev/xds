@@ -17,6 +17,7 @@
 | `desktop-electron` | macOS, Windows, Linux | Electron, Chromium | Selected web app | `apps/desktop-electron` |
 | `desktop-tauri` | macOS, Windows, Linux | Tauri 2, WebView | Selected web app | `apps/desktop-tauri` |
 | `desktop-gpui` | macOS | Rust, GPUI, GPUI Component | `crates/acme-ui` | `apps/desktop` |
+| `desktop-nsh` | macOS, Windows, Linux | Rust, Native Shell (NSH) | `crates/acme-ui-nsh` | `apps/desktop-nsh` |
 | `mobile-react-native` | iOS, Android | React Native, Expo | `packages/ui-native` | `apps/mobile` |
 | `kotlin-compose` | Android, iOS, desktop | Kotlin Multiplatform, Compose Multiplatform | `kotlin/ui` | `kotlin/androidApp`, `kotlin/iosApp`, `kotlin/desktopApp` |
 | `dart-flutter` | Android, iOS | Dart, Flutter widgets | `flutter/ui` | `flutter/app` |
@@ -238,6 +239,7 @@ packages/ui-svelte/     Svelte web components
 packages/ui-native/     React Native components
 crates/acme-tokens/     generated Rust
 crates/acme-ui/         GPUI components
+crates/acme-ui-nsh/     Native Shell (NSH) Full Rust components
 flutter/                Flutter widgets and the Android/iOS app (one pub workspace)
 kotlin/                 Compose components and apps (a Gradle build of its own)
 apps/web/               React app

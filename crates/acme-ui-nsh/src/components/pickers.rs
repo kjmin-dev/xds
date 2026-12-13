@@ -30,10 +30,11 @@ fn fold_search(input: &str) -> String {
 }
 
 /// An option inside [`Select`] or [`Combobox`].
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, JsObject)]
 pub struct SelectOption {
     pub value: SharedString,
     pub label: SharedString,
+    #[prop(default)]
     pub disabled: bool,
 }
 
@@ -1879,7 +1880,7 @@ impl IntoElement for TimePicker {
 }
 
 /// Size token for [`DateTimePicker`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum DateTimePickerSize {
     Sm,
     #[default]

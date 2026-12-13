@@ -1,0 +1,32 @@
+[tasks.dev]
+description = "Run the Native Shell (NSH) app in TSX on this machine's desktop, with hot reload"
+# Arguments go to nsh: `mise run //nsh-ts:dev --verbose`.
+run = "nsh run"
+
+[tasks.setup]
+description = "Install the nsh command line tool, which builds and runs the app, at the release of the NSH crates in Cargo.toml"
+# The tool builds the app around the NSH crates of its own release only, so this names the
+# release `Cargo.toml` pins them at; a test of the UI crate holds the two together.
+run = "curl -fsSL https://nsh.dev/install.sh | NSH_VERSION=v0.9.0 sh"
+run_windows = "$env:NSH_VERSION = 'v0.9.0'; irm https://nsh.dev/install.ps1 | iex"
+
+[tasks.ios]
+description = "Run the NSH app in the iOS Simulator (macOS, with Xcode)"
+# Arguments go to nsh: `mise run //nsh-ts:ios --device "iPad Pro 11-inch (M5)"`.
+run = "nsh run --target ios"
+
+[tasks.android]
+description = "Run the NSH app on an Android device or emulator (with the Android SDK)"
+run = "nsh run --target android"
+
+[tasks.typecheck]
+description = "Type check the TSX app against the declarations nsh writes from the UI crate"
+run = "nsh check"
+
+[tasks.test]
+description = "Test the TSX app headless, as a desktop and as a phone"
+run = "nsh test"
+
+[tasks.check]
+description = "Type check the TSX app, then test it headless"
+run = [{ task = "typecheck" }, { task = "test" }]

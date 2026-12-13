@@ -1,0 +1,11 @@
+{
+  "name": "Acme",
+  "id": "com.acme.app",
+  "version": "1.0.0",
+  "build": 1,
+  "dependencies": {
+    "acme-ui-nsh": {
+      "path": "../../crates/acme-ui-nsh"
+    }
+  }
+}

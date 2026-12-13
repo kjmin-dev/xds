@@ -501,7 +501,7 @@ Runs a set of health checks on a project and reports each one as `ok`, `warning`
 | `node` | A Node version capable of running the token generator is available on `PATH` |
 | `generated` | The generated platform token files are up to date with the token sources |
 | `variants` | `design/variants.json`, when present, passes schema and WCAG contrast validation |
-| `nsh` | In a project with the NSH client, the `nsh` command line tool on `PATH` is the release `Cargo.toml` pins the NSH crates at, since it builds the iOS and Android apps around them. Without the tool it is a warning: the desktop app needs none |
+| `nsh` | In a project with an NSH client, the `nsh` command line tool on `PATH` is the release `Cargo.toml` pins the NSH crates at, since it builds the apps around them. Without the tool it is a warning: a Rust app needs none on the desktop, and an app in TSX needs it everywhere |
 
 The command exits with code 1 if any check fails. Warnings do not affect the exit code.
 

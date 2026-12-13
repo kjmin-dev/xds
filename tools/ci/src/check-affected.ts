@@ -80,6 +80,9 @@ export function localTasks(
       tasks.push({ task: "//nsh:check:ios", label: "//nsh:check:ios" });
     }
   }
+  if (jobs.has("nsh-ts")) {
+    tasks.push({ task: "check:nsh-ts", label: "check:nsh-ts" });
+  }
   if (jobs.has("desktop-electron")) {
     tasks.push({ task: "//desktop-electron:check", label: "//desktop-electron:check" });
   }

@@ -49,12 +49,12 @@ acme-ui = { path = "crates/acme-ui" }
 gpui-kit = "=0.9.1"
 
 # @endif
-# @if rust-nsh
+# @if nsh-ui
 acme-ui-nsh = { path = "crates/acme-ui-nsh" }
 # Whether iOS is set to increase contrast, which NSH does not report.
 objc2-ui-kit = { version = "0.3.2", default-features = false, features = ["std", "UIAccessibility"] }
 # Native Shell (NSH) is pre-1.0, so pin exact matching releases, and keep the `nsh` command
-# line tool that builds the iOS and Android apps at the same release (`mise run //nsh:doctor`).
+# line tool that builds the apps at the same release (`xds doctor` tells whether it is).
 # Keep default-features off to exclude QuickJS, shaders, editor/syntect, plot, term, and math.
 # The app names every platform crate itself, iOS's and Android's too: `nsh` builds a phone's
 # runner with the features the app's crates turn on, and with every feature but the JS runtime

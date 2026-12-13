@@ -3,6 +3,7 @@ paths:
   - "crates/**"
   - "apps/desktop/**"
   - "apps/nsh/**"
+  - "apps/nsh-ts/**"
   - "cli/**"
   - "Cargo.toml"
 ---
@@ -24,6 +25,15 @@ paths:
 - The headless tests (`tests/headless.rs`) mount on a desktop and on iOS and Android phones (`mount_on`, `Device`). `nsh_testing::Headless` starts as an iOS phone, and a desktop draws nothing outside a window, so a desktop test mounts through `nsh_testing::windowed_root_with`. Test a component that adapts in both forms.
 - The `nsh` tool builds a phone's app around the NSH crates of its own release only. Move the `=` pins of the `nsh-*` crates in `Cargo.toml` and the release in `apps/nsh/mise.toml` (`tasks.setup`) together; a test of `acme-nsh` holds them, and `xds doctor` reports a tool of another release. `apps/nsh/Cargo.toml` names every platform crate, because `nsh` gives a runner every feature but `js` of a platform crate the app leaves out. `apps/nsh/.nsh` is what the tool writes, and is not committed.
 - Run `mise run check:nsh` to lint, to run the `api_contract`, `defaults`, `labels`, and headless tests, and to compile the app and the library for Android; `mise run //nsh:check:ios` compiles them for the iOS Simulator on macOS; `cargo run --release --package acme-ui-nsh --example bench_large_data` measures large-data mount and appearance-switch latency.
+
+### NSH in TSX
+
+- `apps/nsh-ts` is the `ts-nsh` target: one TSX app on the same library, which NSH takes into TSX as the module `@acme/ui-nsh` (`#[native_module]` in `src/lib.rs`, the app's `nsh.json` `"dependencies"`). `crates/acme-ui-nsh` is the shared unit `nsh-ui` of `template.json`, so a marker for what serves the crate is `@if nsh-ui`, and `@if rust-nsh` or `@if ts-nsh` only what serves one app.
+- `src/native` has a `#[component]` for every component: its `Props` and `Event` under the contract's own names (a field in snake case is camel case in JS, a variant `Change` is `onChange`, `#[prop(rename = "…")]` for `loop`, `type` and an enum's value of several words such as `"body-strong"`), made into the builder of `src/components`. Nothing is drawn there. An option is a builder method first, then a field; the `api_contract` tests hold both to `design/components.json`, and what only TSX has (`renderItem`, `ownPicker`, `onSelect` of Menu) is a `differences` entry of kind `only` for `ts-nsh`. Every field and variant has a doc comment: `nsh` writes them into the TypeScript declarations and warns of one that has none.
+- A component there is made again (`dynamic`) when a prop changes, and when the theme does, since a builder reads both as it is made. What the user changes inside it and it holds itself (a field's text, a slider's thumb, a splitter's handle) is read through `controlled`, so the value the app gives back does not make it again; what draws only what it is given (a checkbox, tabs, an overlay's `open`) reads its prop as it is. Test a new one both ways in `apps/nsh-ts/App.test.tsx`.
+- What a container holds is a slot named `children` (`Prop<Option<Slot>>`), which is placed again each time; an overlay's is its lazy `Children` held with `held` and placed with `place`, because a view places its children once, and a slot is not found from inside the popup NSH opens. An item that holds an element or a handler on the Rust side is data in TSX: the element comes from a `Renderer` prop, the handler is an event that reports the item's `value`.
+- A function of a `#[module]` takes `&mut ModuleCx` (`Theme`): without it NSH runs the function in the JS call, outside the engine, where the theme's state is not, and a setter does nothing.
+- The app styles its own views with the tokens of `packages/tokens`, which `src/theme.ts` reads in the mode, the contrast and the input it also hands to `Theme`. `nsh check` type checks it against the declarations `nsh` writes from the crate, and `nsh test` runs `App.test.tsx` headless (`open(…, { platform })`); an overlay opens beside its trigger, so a test that opens one has the trigger in view. Run `mise run check:nsh-ts`, after `mise run //nsh-ts:setup`.
 
 ## Rust lints and toolchain idioms
 

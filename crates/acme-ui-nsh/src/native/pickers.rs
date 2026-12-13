@@ -1,0 +1,536 @@
+use nsh_core::prelude::*;
+
+use super::{DateTimePickerSize, Day, DayRange, SelectOption, controlled};
+use crate::components::pickers as c;
+
+/// The props of [`ColorPicker`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct ColorPickerProps {
+    /// Its name: the text with it, or what a screen reader calls it where none shows.
+    pub label: Prop<Option<SharedString>>,
+    /// Its value. The app keeps it: `onChange` reports the next one, to give back here.
+    pub value: Prop<SharedString>,
+    /// Colors offered to choose from.
+    pub swatches: Prop<Option<Vec<SharedString>>>,
+    /// A line of help under it.
+    pub description: Prop<Option<SharedString>>,
+    /// What is wrong with what it holds, said under it in the danger color.
+    pub error: Prop<Option<SharedString>>,
+    /// It takes no input, and is drawn dimmed.
+    pub disabled: Prop<Option<bool>>,
+}
+
+/// The events of a [`ColorPicker`].
+#[derive(Debug, Clone, PartialEq, Event)]
+pub enum ColorPickerEvent {
+    /// The user changed its value: the next one.
+    Change(SharedString),
+    /// The user finished a change: the value it ended on.
+    Commit(SharedString),
+}
+
+/// Choose an opaque sRGB color using saturation, brightness, hue, swatches or hex input.
+#[component]
+pub fn ColorPicker(props: ColorPickerProps, cx: Scope<ColorPickerEvent>) -> impl IntoElement {
+    let held_value = controlled(props.value);
+    dynamic(move || {
+        let mut it = c::ColorPicker::new(held_value.get());
+        if let Some(value) = props.label.get() {
+            it = it.label(value);
+        }
+        if let Some(value) = props.swatches.get() {
+            it = it.swatches(value);
+        }
+        if let Some(value) = props.description.get() {
+            it = it.description(value);
+        }
+        if let Some(value) = props.error.get() {
+            it = it.error(value);
+        }
+        if let Some(value) = props.disabled.get() {
+            it = it.disabled(value);
+        }
+        it = it.on_change(move |value| {
+            held_value.said(value.clone());
+            cx.emit(ColorPickerEvent::Change(value));
+        });
+        it = it.on_commit(move |value| cx.emit(ColorPickerEvent::Commit(value)));
+        it.into_element()
+    })
+}
+
+/// The props of [`Combobox`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct ComboboxProps {
+    /// Its name: the text with it, or what a screen reader calls it where none shows.
+    pub label: Prop<Option<SharedString>>,
+    /// What can be chosen.
+    #[prop(default)]
+    pub options: Prop<Vec<SelectOption>>,
+    /// Its value. The app keeps it: `onChange` reports the next one, to give back here.
+    pub value: Prop<Option<SharedString>>,
+    /// The chosen values. The app keeps them: `onValuesChange` reports the next ones.
+    pub values: Prop<Option<Vec<SharedString>>>,
+    /// What shows in its place while it is empty.
+    pub placeholder: Prop<Option<SharedString>>,
+    /// A line of help under it.
+    pub description: Prop<Option<SharedString>>,
+    /// What is wrong with what it holds, said under it in the danger color.
+    pub error: Prop<Option<SharedString>>,
+    /// What it says while nothing matches.
+    pub empty_label: Prop<Option<SharedString>>,
+    /// It takes no input, and is drawn dimmed.
+    pub disabled: Prop<Option<bool>>,
+    /// More than one can be chosen: `values` holds them, not `value`.
+    pub multiple: Prop<Option<bool>>,
+}
+
+/// The events of a [`Combobox`].
+#[derive(Debug, Clone, PartialEq, Event)]
+pub enum ComboboxEvent {
+    /// The user changed its value: the next one.
+    Change(SharedString),
+    /// The user changed what is chosen: the next values.
+    ValuesChange(Vec<SharedString>),
+}
+
+/// A field for choosing one option, or with `multiple` any number of them shown as removable tags, from a long list by typing part of its name: the options whose label holds what was typed open under it, those that start with it first. Only an option can be chosen; text that names none goes back to the chosen option's label (or clears the search query with `multiple`) when the field is left.
+#[component]
+pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElement {
+    dynamic(move || {
+        let mut it = c::Combobox::new(props.options.get());
+        if let Some(value) = props.label.get() {
+            it = it.label(value);
+        }
+        if let Some(value) = props.value.get() {
+            it = it.value(value);
+        }
+        if let Some(value) = props.values.get() {
+            it = it.values(value);
+        }
+        if let Some(value) = props.placeholder.get() {
+            it = it.placeholder(value);
+        }
+        if let Some(value) = props.description.get() {
+            it = it.description(value);
+        }
+        if let Some(value) = props.error.get() {
+            it = it.error(value);
+        }
+        if let Some(value) = props.empty_label.get() {
+            it = it.empty_label(value);
+        }
+        if let Some(value) = props.disabled.get() {
+            it = it.disabled(value);
+        }
+        if let Some(value) = props.multiple.get() {
+            it = it.multiple(value);
+        }
+        it = it.on_change(move |value| cx.emit(ComboboxEvent::Change(value)));
+        it = it.on_values_change(move |value| cx.emit(ComboboxEvent::ValuesChange(value)));
+        it.into_element()
+    })
+}
+
+/// The props of [`DatePicker`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct DatePickerProps {
+    /// Its name: the text with it, or what a screen reader calls it where none shows.
+    pub label: Prop<Option<SharedString>>,
+    /// The chosen day, as `"2026-06-15"`. The app keeps it.
+    pub value: Prop<Option<Day>>,
+    /// The first day that can be chosen.
+    pub min: Prop<Option<Day>>,
+    /// The last day that can be chosen.
+    pub max: Prop<Option<Day>>,
+    /// What shows in its place while it is empty.
+    pub placeholder: Prop<Option<SharedString>>,
+    /// A line of help under it.
+    pub description: Prop<Option<SharedString>>,
+    /// What is wrong with what it holds, said under it in the danger color.
+    pub error: Prop<Option<SharedString>>,
+    /// What a screen reader calls the action to the previous one.
+    pub previous_label: Prop<Option<SharedString>>,
+    /// What a screen reader calls the action to the next one.
+    pub next_label: Prop<Option<SharedString>>,
+    /// It takes no input, and is drawn dimmed.
+    pub disabled: Prop<Option<bool>>,
+}
+
+/// The events of a [`DatePicker`].
+#[derive(Debug, Clone, PartialEq, Event)]
+pub enum DatePickerEvent {
+    /// The user changed its value: the next one.
+    Change(Option<Day>),
+}
+
+/// A field for choosing one day. Closed, it looks like a Select. Pressed, it opens a calendar of one month: a popup where a pointer is used, a bottom sheet where fingers are.
+#[component]
+pub fn DatePicker(props: DatePickerProps, cx: Scope<DatePickerEvent>) -> impl IntoElement {
+    dynamic(move || {
+        let mut it = c::DatePicker::new();
+        if let Some(value) = props.label.get() {
+            it = it.label(value);
+        }
+        if let Some(value) = props.value.get() {
+            it = it.value(Some(value.0));
+        }
+        if let Some(value) = props.min.get() {
+            it = it.min(value.0);
+        }
+        if let Some(value) = props.max.get() {
+            it = it.max(value.0);
+        }
+        if let Some(value) = props.placeholder.get() {
+            it = it.placeholder(value);
+        }
+        if let Some(value) = props.description.get() {
+            it = it.description(value);
+        }
+        if let Some(value) = props.error.get() {
+            it = it.error(value);
+        }
+        if let Some(value) = props.previous_label.get() {
+            it = it.previous_label(value);
+        }
+        if let Some(value) = props.next_label.get() {
+            it = it.next_label(value);
+        }
+        if let Some(value) = props.disabled.get() {
+            it = it.disabled(value);
+        }
+        it = it.on_change(move |value| {
+            let value = value.map(Day);
+            cx.emit(DatePickerEvent::Change(value));
+        });
+        it.into_element()
+    })
+}
+
+/// The props of [`DateRangePicker`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct DateRangePickerProps {
+    /// Its name: the text with it, or what a screen reader calls it where none shows.
+    pub label: Prop<Option<SharedString>>,
+    /// The chosen range of days. The app keeps it.
+    pub value: Prop<Option<DayRange>>,
+    /// The first day that can be chosen.
+    pub min: Prop<Option<Day>>,
+    /// The last day that can be chosen.
+    pub max: Prop<Option<Day>>,
+    /// The fewest days a range has.
+    pub min_length: Prop<Option<u32>>,
+    /// The most days a range has.
+    pub max_length: Prop<Option<u32>>,
+    /// What shows in its place while it is empty.
+    pub placeholder: Prop<Option<SharedString>>,
+    /// A line of help under it.
+    pub description: Prop<Option<SharedString>>,
+    /// What is wrong with what it holds, said under it in the danger color.
+    pub error: Prop<Option<SharedString>>,
+    /// What the field of the first day is called.
+    pub start_label: Prop<Option<SharedString>>,
+    /// What the field of the last day is called.
+    pub end_label: Prop<Option<SharedString>>,
+    /// What a screen reader calls the action to the previous one.
+    pub previous_label: Prop<Option<SharedString>>,
+    /// What a screen reader calls the action to the next one.
+    pub next_label: Prop<Option<SharedString>>,
+    /// What its done action says.
+    pub done_label: Prop<Option<SharedString>>,
+    /// It takes no input, and is drawn dimmed.
+    pub disabled: Prop<Option<bool>>,
+}
+
+/// The events of a [`DateRangePicker`].
+#[derive(Debug, Clone, PartialEq, Event)]
+pub enum DateRangePickerEvent {
+    /// The user changed its value: the next one.
+    Change(Option<DayRange>),
+}
+
+/// A field for choosing a range of days, a start and an end, as for a stay or a trip. Closed, it looks like a `DatePicker` and shows both days. Pressed, it opens a calendar where the first day pressed starts the range and the second ends it: a popup of two months side by side where a pointer is used, a tall bottom sheet of months scrolling down where fingers are.
+#[component]
+pub fn DateRangePicker(
+    props: DateRangePickerProps,
+    cx: Scope<DateRangePickerEvent>,
+) -> impl IntoElement {
+    dynamic(move || {
+        let mut it = c::DateRangePicker::new();
+        if let Some(value) = props.label.get() {
+            it = it.label(value);
+        }
+        if let Some(value) = props.value.get() {
+            it = it.value(Some(value.into()));
+        }
+        if let Some(value) = props.min.get() {
+            it = it.min(value.0);
+        }
+        if let Some(value) = props.max.get() {
+            it = it.max(value.0);
+        }
+        if let Some(value) = props.min_length.get() {
+            it = it.min_length(value);
+        }
+        if let Some(value) = props.max_length.get() {
+            it = it.max_length(value);
+        }
+        if let Some(value) = props.placeholder.get() {
+            it = it.placeholder(value);
+        }
+        if let Some(value) = props.description.get() {
+            it = it.description(value);
+        }
+        if let Some(value) = props.error.get() {
+            it = it.error(value);
+        }
+        if let Some(value) = props.start_label.get() {
+            it = it.start_label(value);
+        }
+        if let Some(value) = props.end_label.get() {
+            it = it.end_label(value);
+        }
+        if let Some(value) = props.previous_label.get() {
+            it = it.previous_label(value);
+        }
+        if let Some(value) = props.next_label.get() {
+            it = it.next_label(value);
+        }
+        if let Some(value) = props.done_label.get() {
+            it = it.done_label(value);
+        }
+        if let Some(value) = props.disabled.get() {
+            it = it.disabled(value);
+        }
+        it = it.on_change(move |value| {
+            let value = value.map(Into::into);
+            cx.emit(DateRangePickerEvent::Change(value));
+        });
+        it.into_element()
+    })
+}
+
+/// The props of [`DateTimePicker`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct DateTimePickerProps {
+    /// Its name: the text with it, or what a screen reader calls it where none shows.
+    pub label: Prop<Option<SharedString>>,
+    /// Its value. The app keeps it: `onChange` reports the next one, to give back here.
+    pub value: Prop<Option<SharedString>>,
+    /// The value it starts with, where the app does not keep it.
+    pub default_value: Prop<Option<SharedString>>,
+    /// The earliest that can be chosen.
+    pub min: Prop<Option<SharedString>>,
+    /// The latest that can be chosen.
+    pub max: Prop<Option<SharedString>>,
+    /// The minutes between two times that can be chosen.
+    pub step: Prop<Option<u32>>,
+    /// It writes the hours from 0 to 23.
+    pub use24_hour: Prop<Option<bool>>,
+    /// What shows in its place while it is empty.
+    pub placeholder: Prop<Option<SharedString>>,
+    /// A line of help under it.
+    pub description: Prop<Option<SharedString>>,
+    /// What is wrong with what it holds, said under it in the danger color.
+    pub error: Prop<Option<SharedString>>,
+    /// It takes no input, and is drawn dimmed.
+    pub disabled: Prop<Option<bool>>,
+    /// How large it is.
+    pub size: Prop<Option<DateTimePickerSize>>,
+}
+
+/// The events of a [`DateTimePicker`].
+#[derive(Debug, Clone, PartialEq, Event)]
+pub enum DateTimePickerEvent {
+    /// The user changed its value: the next one.
+    ValueChange(SharedString),
+}
+
+/// Picks a calendar date and a time of day together as a single local ISO datetime value (`YYYY-MM-DDTHH:mm`).
+#[component]
+pub fn DateTimePicker(
+    props: DateTimePickerProps,
+    cx: Scope<DateTimePickerEvent>,
+) -> impl IntoElement {
+    dynamic(move || {
+        let mut it = c::DateTimePicker::new();
+        if let Some(value) = props.label.get() {
+            it = it.label(value);
+        }
+        if let Some(value) = props.value.get() {
+            it = it.value(value);
+        }
+        if let Some(value) = props.default_value.get() {
+            it = it.default_value(value);
+        }
+        if let Some(value) = props.min.get() {
+            it = it.min(value);
+        }
+        if let Some(value) = props.max.get() {
+            it = it.max(value);
+        }
+        if let Some(value) = props.step.get() {
+            it = it.step(value);
+        }
+        if let Some(value) = props.use24_hour.get() {
+            it = it.use24_hour(value);
+        }
+        if let Some(value) = props.placeholder.get() {
+            it = it.placeholder(value);
+        }
+        if let Some(value) = props.description.get() {
+            it = it.description(value);
+        }
+        if let Some(value) = props.error.get() {
+            it = it.error(value);
+        }
+        if let Some(value) = props.disabled.get() {
+            it = it.disabled(value);
+        }
+        if let Some(value) = props.size.get() {
+            it = it.size(value);
+        }
+        it = it.on_value_change(move |value| cx.emit(DateTimePickerEvent::ValueChange(value)));
+        it.into_element()
+    })
+}
+
+/// The props of [`Select`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct SelectProps {
+    /// Its name: the text with it, or what a screen reader calls it where none shows.
+    pub label: Prop<Option<SharedString>>,
+    /// What can be chosen.
+    #[prop(default)]
+    pub options: Prop<Vec<SelectOption>>,
+    /// Its value. The app keeps it: `onChange` reports the next one, to give back here.
+    pub value: Prop<Option<SharedString>>,
+    /// The chosen values. The app keeps them: `onValuesChange` reports the next ones.
+    pub values: Prop<Option<Vec<SharedString>>>,
+    /// What shows in its place while it is empty.
+    pub placeholder: Prop<Option<SharedString>>,
+    /// A line of help under it.
+    pub description: Prop<Option<SharedString>>,
+    /// What is wrong with what it holds, said under it in the danger color.
+    pub error: Prop<Option<SharedString>>,
+    /// It takes no input, and is drawn dimmed.
+    pub disabled: Prop<Option<bool>>,
+    /// More than one can be chosen: `values` holds them, not `value`.
+    pub multiple: Prop<Option<bool>>,
+}
+
+/// The events of a [`Select`].
+#[derive(Debug, Clone, PartialEq, Event)]
+pub enum SelectEvent {
+    /// The user changed its value: the next one.
+    Change(SharedString),
+    /// The user changed what is chosen: the next values.
+    ValuesChange(Vec<SharedString>),
+}
+
+/// A field for choosing one option, or with `multiple` any number of them, from a list too long to show at once. The list opens as a popup where a pointer is used and as a bottom sheet where fingers are.
+#[component]
+pub fn Select(props: SelectProps, cx: Scope<SelectEvent>) -> impl IntoElement {
+    dynamic(move || {
+        let mut it = c::Select::new(props.options.get());
+        if let Some(value) = props.label.get() {
+            it = it.label(value);
+        }
+        if let Some(value) = props.value.get() {
+            it = it.value(value);
+        }
+        if let Some(value) = props.values.get() {
+            it = it.values(value);
+        }
+        if let Some(value) = props.placeholder.get() {
+            it = it.placeholder(value);
+        }
+        if let Some(value) = props.description.get() {
+            it = it.description(value);
+        }
+        if let Some(value) = props.error.get() {
+            it = it.error(value);
+        }
+        if let Some(value) = props.disabled.get() {
+            it = it.disabled(value);
+        }
+        if let Some(value) = props.multiple.get() {
+            it = it.multiple(value);
+        }
+        it = it.on_change(move |value| cx.emit(SelectEvent::Change(value)));
+        it = it.on_values_change(move |value| cx.emit(SelectEvent::ValuesChange(value)));
+        it.into_element()
+    })
+}
+
+/// The props of [`TimePicker`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct TimePickerProps {
+    /// Its name: the text with it, or what a screen reader calls it where none shows.
+    pub label: Prop<Option<SharedString>>,
+    /// Its value. The app keeps it: `onChange` reports the next one, to give back here.
+    pub value: Prop<Option<SharedString>>,
+    /// The earliest time that can be chosen.
+    pub min: Prop<Option<SharedString>>,
+    /// The latest time that can be chosen.
+    pub max: Prop<Option<SharedString>>,
+    /// The minutes between two times that can be chosen.
+    pub step: Prop<Option<u32>>,
+    /// What shows in its place while it is empty.
+    pub placeholder: Prop<Option<SharedString>>,
+    /// A line of help under it.
+    pub description: Prop<Option<SharedString>>,
+    /// What is wrong with what it holds, said under it in the danger color.
+    pub error: Prop<Option<SharedString>>,
+    /// The BCP 47 tag of the language it writes numbers and times in.
+    pub locale: Prop<Option<SharedString>>,
+    /// It takes no input, and is drawn dimmed.
+    pub disabled: Prop<Option<bool>>,
+}
+
+/// The events of a [`TimePicker`].
+#[derive(Debug, Clone, PartialEq, Event)]
+pub enum TimePickerEvent {
+    /// The user changed its value: the next one.
+    Change(SharedString),
+}
+
+/// A field for choosing a time of day. Closed, it looks like a Select with a clock, the chosen time on the locale's own clock. Pressed, it opens the times from `min` to `max`, `step` minutes apart: a list under the field where a pointer is used, a bottom sheet where fingers are.
+#[component]
+pub fn TimePicker(props: TimePickerProps, cx: Scope<TimePickerEvent>) -> impl IntoElement {
+    dynamic(move || {
+        let mut it = c::TimePicker::new();
+        if let Some(value) = props.label.get() {
+            it = it.label(value);
+        }
+        if let Some(value) = props.value.get() {
+            it = it.value(value);
+        }
+        if let Some(value) = props.min.get() {
+            it = it.min(value);
+        }
+        if let Some(value) = props.max.get() {
+            it = it.max(value);
+        }
+        if let Some(value) = props.step.get() {
+            it = it.step(value);
+        }
+        if let Some(value) = props.placeholder.get() {
+            it = it.placeholder(value);
+        }
+        if let Some(value) = props.description.get() {
+            it = it.description(value);
+        }
+        if let Some(value) = props.error.get() {
+            it = it.error(value);
+        }
+        if let Some(value) = props.locale.get() {
+            it = it.locale(value);
+        }
+        if let Some(value) = props.disabled.get() {
+            it = it.disabled(value);
+        }
+        it = it.on_change(move |value| cx.emit(TimePickerEvent::Change(value)));
+        it.into_element()
+    })
+}

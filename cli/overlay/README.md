@@ -32,6 +32,9 @@ A single set of design tokens drives a component library for each client, paired
 <!-- @if rust-nsh -->
 | Desktop (macOS, Windows, Linux) and mobile (iOS, Android) | Rust, Native Shell (NSH) | `crates/acme-ui-nsh` | `apps/nsh` |
 <!-- @endif -->
+<!-- @if ts-nsh -->
+| Desktop (macOS, Windows, Linux) and mobile (iOS, Android) | TypeScript (TSX), Native Shell (NSH) | `crates/acme-ui-nsh` | `apps/nsh-ts` |
+<!-- @endif -->
 <!-- @if mobile-react-native -->
 | Mobile | React Native, Expo | `packages/ui-native` | `apps/mobile` |
 <!-- @endif -->
@@ -93,6 +96,11 @@ The first run resolves dependencies and generates the lockfiles. Commit them to 
 | Install the `nsh` command line tool, which builds the iOS and Android apps | `mise run //nsh:setup` |
 | Run the NSH app in the iOS Simulator, or on Android | `mise run //nsh:ios`, `mise run //nsh:android` |
 <!-- @endif -->
+<!-- @if ts-nsh -->
+| Install the `nsh` command line tool, which builds and runs the NSH app in TSX | `mise run //nsh-ts:setup` |
+| Start the NSH app in TSX on this machine's desktop | `mise run //nsh-ts:dev` |
+| Run the NSH app in TSX in the iOS Simulator, or on Android | `mise run //nsh-ts:ios`, `mise run //nsh-ts:android` |
+<!-- @endif -->
 <!-- @if mobile-react-native -->
 | Start the mobile app | `mise run //mobile:ios` or `mise run //mobile:android` |
 | Check the mobile app against its Expo SDK | `mise run //mobile:check`, `mise run //mobile:bundle` |
@@ -142,6 +150,9 @@ The GPUI app requires macOS.
 <!-- @endif -->
 <!-- @if rust-nsh -->
 The NSH app is one Rust app for the desktop, iOS and Android: `cargo run` starts it on a desktop, and NSH's `nsh` command line tool builds the phones' apps from the same code. See `apps/nsh/README.md`.
+<!-- @endif -->
+<!-- @if ts-nsh -->
+The NSH app in TSX is one app for the desktop, iOS and Android: NSH's `nsh` command line tool runs it on each, with the components of `crates/acme-ui-nsh` as the module `@acme/ui-nsh`. Its home screen has a button that opens the design preview. See `apps/nsh-ts/README.md`.
 <!-- @endif -->
 <!-- @if mobile-react-native -->
 On mobile, use the button on the home screen to open the design preview.

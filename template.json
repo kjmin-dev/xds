@@ -90,6 +90,9 @@
     },
     "rust-tokens": {
       "paths": ["crates/acme-tokens"]
+    },
+    "nsh-ui": {
+      "paths": ["crates/acme-ui-nsh"]
     }
   },
   "targets": [
@@ -213,12 +216,12 @@
     },
     {
       "id": "rust-nsh",
-      "title": "Native Shell (NSH)",
+      "title": "Native Shell (NSH), Rust",
       "stack": "Rust, Native Shell (NSH)",
       "platforms": ["macOS", "Windows", "Linux", "iOS", "Android"],
       "input": ["pointer", "touch"],
-      "paths": ["apps/nsh", "crates/acme-ui-nsh"],
-      "requires": ["rust-workspace", "rust-tokens"],
+      "paths": ["apps/nsh"],
+      "requires": ["rust-workspace", "rust-tokens", "nsh-ui"],
       "outputs": ["rust"],
       "format": "mise run fmt",
       "run": [
@@ -233,6 +236,31 @@
         {
           "command": "mise run //nsh:android",
           "description": "Run the NSH app on Android"
+        }
+      ]
+    },
+    {
+      "id": "ts-nsh",
+      "title": "Native Shell (NSH), TSX",
+      "stack": "TypeScript (TSX), Native Shell (NSH)",
+      "platforms": ["macOS", "Windows", "Linux", "iOS", "Android"],
+      "input": ["pointer", "touch"],
+      "paths": ["apps/nsh-ts"],
+      "requires": ["rust-workspace", "rust-tokens", "nsh-ui", "js-tokens"],
+      "outputs": ["rust", "typescript"],
+      "format": "mise run fmt",
+      "run": [
+        {
+          "command": "mise run //nsh-ts:dev",
+          "description": "Start the NSH app in TSX on this machine's desktop"
+        },
+        {
+          "command": "mise run //nsh-ts:ios",
+          "description": "Run the NSH app in TSX in the iOS Simulator"
+        },
+        {
+          "command": "mise run //nsh-ts:android",
+          "description": "Run the NSH app in TSX on Android"
         }
       ]
     },

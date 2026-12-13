@@ -416,7 +416,10 @@ mod tests {
         let expected_keys = ["variant", "size", "tone", "shape", "ratio", "layout"];
         let mut from_contract: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for component in contract["components"].as_array().expect("components array") {
-            if component["clients"].get("rust-nsh").is_none() {
+            // Either front end of the library: a project has the Rust app's client, the TSX
+            // app's, or both.
+            let clients = &component["clients"];
+            if clients.get("rust-nsh").is_none() && clients.get("ts-nsh").is_none() {
                 continue;
             }
             let name = component["name"].as_str().expect("name").to_owned();

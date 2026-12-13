@@ -48,6 +48,9 @@ desktop = "apps/desktop"
 # @if rust-nsh
 nsh = "apps/nsh"
 # @endif
+# @if ts-nsh
+nsh-ts = "apps/nsh-ts"
+# @endif
 # @if desktop-electron
 desktop-electron = "apps/desktop-electron"
 # @endif
@@ -232,7 +235,7 @@ run = "pnpm --filter './packages/ui*' --filter '!./packages/ui-core' --filter '!
 XDS_BROWSER = "webkit"
 
 # @endif
-# @if desktop-gpui rust-nsh
+# @if desktop-gpui rust-nsh ts-nsh
 [tasks."check:rust"]
 description = "Format-check the Rust workspace, then lint and test the crates that build on any OS"
 run = [
@@ -262,6 +265,17 @@ run = [
   "cargo test --package acme-nsh --package acme-ui-nsh",
   # What only the Android backend compiles; `mise run //nsh:check:ios` is its like on a Mac.
   { task = "//nsh:check:android" },
+]
+
+# @endif
+# @if ts-nsh
+[tasks."check:nsh-ts"]
+description = "Lint and test the NSH UI crate, then type check the TSX app and test it headless as a desktop and as a phone (with `mise run //nsh-ts:setup`)"
+run = [
+  "cargo clippy --package acme-ui-nsh --all-targets -- --deny warnings",
+  # These hold what TSX takes to the contract, and the app's design preview to its components.
+  "cargo test --package acme-ui-nsh",
+  { task = "//nsh-ts:check" },
 ]
 
 # @endif
@@ -472,7 +486,7 @@ run = [
     # @if js-workspace
     "check:js",
     # @endif
-    # @if desktop-gpui rust-nsh
+    # @if desktop-gpui rust-nsh ts-nsh
     "check:rust",
     # @endif
     # @if desktop-gpui
@@ -480,6 +494,9 @@ run = [
     # @endif
     # @if rust-nsh
     "check:nsh",
+    # @endif
+    # @if ts-nsh
+    "check:nsh-ts",
     # @endif
     # @if desktop-electron
     "//desktop-electron:check",

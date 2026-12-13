@@ -50,6 +50,9 @@ Acme is built around a shared design system: a single set of design tokens and a
 <!-- @if rust-nsh -->
 | `crates/acme-ui-nsh`, `apps/nsh` | Native Shell (NSH) component library in Rust, and the one app it draws on the desktop, iOS and Android |
 <!-- @endif -->
+<!-- @if ts-nsh -->
+| `crates/acme-ui-nsh`, `apps/nsh-ts` | Native Shell (NSH) component library in Rust, which is also the NSH module `@acme/ui-nsh`, and the one TSX app that draws its components on the desktop, iOS and Android |
+<!-- @endif -->
 <!-- @if dart-flutter -->
 | `flutter/ui`, `flutter/app` | Flutter components, generated tokens, and sample app for Android and iOS |
 <!-- @endif -->
@@ -105,6 +108,11 @@ Acme is built around a shared design system: a single set of design tokens and a
 - The NSH components are one crate for every platform, and take the form of the device: `input()` is `Input::Pointer` on a desktop and `Input::Touch` on iOS and Android, where `sizes()` gives the touch sizes and Menu, Popover, Select, Combobox, TimePicker, ColorPicker and DateRangePicker open as a `BottomSheet` (`components/sheet.rs`) instead of beside their trigger. Decide by `input()`, never by `cfg(target_os)` or a Cargo feature, so that a headless test on any machine draws either form (`set_input`, or the environment of `tests/headless.rs`). TopBar, TabBar, NavigationRail and BottomSheet are the touch clients' own, and the design preview shows the components of the input in effect.
 - `apps/nsh` is one app: `src/lib.rs` has the root that `nsh.json` names, `cargo run` (`mise run //nsh:dev`) starts it on a desktop, and the `nsh` command line tool builds the iOS and Android apps around the same root (`mise run //nsh:ios`, `//nsh:android`). The tool and the NSH crates must be one release: move the pins in `Cargo.toml` and the release in `apps/nsh/mise.toml` together (a test of the app holds them), and install the tool with `mise run //nsh:setup`. The app's `Cargo.toml` names every platform crate with `default-features = false`, iOS's and Android's too, because `nsh` gives a runner every feature of a platform crate the app leaves out. `nsh` writes its runners into `apps/nsh/.nsh`, which is not committed.
 <!-- @endif -->
+<!-- @if ts-nsh -->
+- The NSH components reach TSX through `crates/acme-ui-nsh/src/native`: a `#[component]` for each, whose props and events are the contract's own names (`iconStart`, `onChange`, `"body-strong"`) and which makes the Rust builder of `src/components` from them, so nothing is drawn twice. A new option is a builder method first, then a field of the component's props; `cargo test --package acme-ui-nsh` holds both to `design/components.json`. `nsh` writes the TypeScript declarations from those types, with the fields' doc comments, so every field and event has one.
+- A component in `src/native` is made again when a prop changes. A value the user changes inside it (a field's text, a slider's thumb) is read through `controlled`, so the value coming back from the app does not make it again; what a container holds is a slot named `children`, and an overlay's is its lazy `Children`, held across with `held`. A function of the `Theme` module takes `&mut ModuleCx`: one without it runs outside the engine, where the theme is not.
+- `apps/nsh-ts` is one TSX app: `App.tsx` is the entry `nsh` runs on every platform (`mise run //nsh-ts:dev`, `//nsh-ts:ios`, `//nsh-ts:android`), `src/theme.ts` keeps the theme of the app's own views beside the components', with the tokens of `packages/tokens`, and `App.test.tsx` opens the app headless as a desktop and as a phone (`mise run //nsh-ts:check`). An event's handler takes one object, whose `value` is what it reports.
+<!-- @endif -->
 <!-- @if dart-flutter -->
 - In Flutter, a component takes every token from the theme in effect, never from a constant: `AcmeTheme.of(context)` gives the colors of the mode and the sizes of the input device in effect (`theme.colors`, `theme.sizes`) and the shared values (`theme.space.s4`, `theme.typography.body`), read where the component builds and handed to what it draws. A component with a variant, size, tone, shape, ratio or layout takes its default from `Defaults.of(context)` (`defaults.dart`) when the app gives none, and a component drawn inside another passes every such option explicitly. An overlay pushed as a route takes the theme and the defaults of the place it opened from. The test in `flutter/ui/test/theme_test.dart` holds the options to `design/components.json`.
 <!-- @endif -->
@@ -157,6 +165,12 @@ Acme is built around a shared design system: a single set of design tokens and a
 | Run the NSH app in the iOS Simulator, or on Android | `mise run //nsh:ios`, `mise run //nsh:android` |
 | Verify the NSH app and UI crate as a desktop and as a phone, and compile them for Android | `mise run check:nsh` |
 | Compile the NSH app and UI crate for the iOS Simulator (macOS) | `mise run //nsh:check:ios` |
+<!-- @endif -->
+<!-- @if ts-nsh -->
+| Install the `nsh` command line tool at the release of the NSH crates | `mise run //nsh-ts:setup` |
+| Start the NSH app in TSX on this machine's desktop | `mise run //nsh-ts:dev` |
+| Run the NSH app in TSX in the iOS Simulator, or on Android | `mise run //nsh-ts:ios`, `mise run //nsh-ts:android` |
+| Verify the NSH UI crate, then type check the TSX app and test it headless as a desktop and as a phone | `mise run check:nsh-ts` |
 <!-- @endif -->
 <!-- @if mobile-react-native -->
 | Start the mobile app | `mise run //mobile:ios` or `mise run //mobile:android` |
@@ -218,6 +232,9 @@ Inspect the design preview in both light and dark modes after making visual chan
 <!-- @endif -->
 <!-- @if rust-nsh -->
 | NSH | Run `mise run //nsh:design`, with `--light` or `--dark` to pin the mode, `--more-contrast` and `--rtl`. The toolbar's Pointer / Touch switch draws the touch form on a desktop, bottom sheets included; `mise run //nsh:ios` and `//nsh:android` show it on a phone, where the home screen opens the preview. |
+<!-- @endif -->
+<!-- @if ts-nsh -->
+| NSH in TSX | Run `mise run //nsh-ts:dev` and press Open Design Preview. The toolbar switches the mode, the contrast, the density, the direction and the input: Pointer / Touch draws the touch form on a desktop, bottom sheets included. `mise run //nsh-ts:ios` and `mise run //nsh-ts:android` show it on a device, and `mise run //nsh-ts:check` presses through it headless as both. |
 <!-- @endif -->
 <!-- @if mobile-react-native -->
 | Mobile | Tap the preview button on the home screen, or navigate to the design route with `?section=<key>` (`navigation`), `?from=<section number>`, `?sheet=1`, `?menu=1`, `?popover=1`, `?select=1`, `?datepicker=1`, `?daterange=1`, `?dialog=1`, or `?toast=1` |

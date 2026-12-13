@@ -191,7 +191,7 @@ jobs:
           retention-days: 1
 
   # @endif
-  # @if desktop-gpui rust-nsh
+  # @if desktop-gpui rust-nsh ts-nsh
   # @if template
   # It runs for every change: the CLI's tests read every file of the template.
   # @endif
@@ -334,6 +334,42 @@ jobs:
       - name: Install GTK4 development headers
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgtk-4-dev
       - run: mise run check:nsh
+
+  # @endif
+  # @if ts-nsh
+  # On Linux too: `nsh test` opens the TSX app headless, as a desktop and as a phone, on the UI
+  # crate the job builds, after the crate's own tests hold what TSX takes to the contract.
+  nsh-ts:
+    name: Native Shell (NSH), TSX
+    # @if template
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'nsh-ts')
+    # @endif
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: rust
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: nsh-ts
+          # What `nsh` builds for the app, beside the workspace's own target directory.
+          workspaces: |
+            .
+            apps/nsh-ts
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install GTK4 development headers
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgtk-4-dev
+      - name: Install the nsh command line tool
+        run: |
+          mise run //nsh-ts:setup
+          echo "$HOME/.nsh/bin" >> "$GITHUB_PATH"
+      - run: mise run check:nsh-ts
 
   # @endif
   # @if desktop-electron
@@ -856,6 +892,7 @@ jobs:
       - rust
       - desktop
       - nsh
+      - nsh-ts
       - desktop-electron
       - desktop-tauri
       - kotlin

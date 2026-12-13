@@ -131,11 +131,12 @@ impl IntoElement for Checkbox {
 }
 
 /// One option inside a [`CheckboxGroup`].
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, JsObject)]
 pub struct CheckboxOption {
     pub value: SharedString,
     pub label: SharedString,
     pub description: Option<SharedString>,
+    #[prop(default)]
     pub disabled: bool,
 }
 
@@ -397,11 +398,12 @@ impl IntoElement for Switch {
 }
 
 /// One option inside a [`RadioGroup`].
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, JsObject)]
 pub struct RadioOption {
     pub value: SharedString,
     pub label: SharedString,
     pub description: Option<SharedString>,
+    #[prop(default)]
     pub disabled: bool,
 }
 

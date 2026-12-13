@@ -1,0 +1,474 @@
+use nsh_core::prelude::*;
+
+use super::{
+    SidebarSection, SplitterOrientation, StepItem, StepsLayout, TableColumn, TableRow, TableSort,
+    TreeNode, controlled, rendered,
+};
+use crate::components::data_nav as c;
+
+/// A step of a [`Breadcrumb`]'s trail.
+#[derive(Debug, Clone, Default, PartialEq, Eq, JsObject)]
+pub struct BreadcrumbItem {
+    /// What it is called.
+    pub label: SharedString,
+    /// What `onPress` reports when it is pressed. A step without one is text: the page the
+    /// trail ends on.
+    pub value: Option<SharedString>,
+}
+
+/// The props of [`Breadcrumb`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct BreadcrumbProps {
+    /// Its steps, the current page last.
+    #[prop(default)]
+    pub items: Prop<Vec<BreadcrumbItem>>,
+    /// Its name: the text with it, or what a screen reader calls it where none shows.
+    pub label: Prop<Option<SharedString>>,
+}
+
+/// The events of a [`Breadcrumb`].
+#[derive(Debug, Clone, PartialEq, Event)]
+pub enum BreadcrumbEvent {
+    /// A step was pressed: its `value`.
+    Press(SharedString),
+}
+
+/// The trail of pages that leads to the current one.
+#[component]
+pub fn Breadcrumb(props: BreadcrumbProps, cx: Scope<BreadcrumbEvent>) -> impl IntoElement {
+    dynamic(move || {
+        let items = props.items.get().into_iter().map(|item| {
+            let step = c::BreadcrumbItem::new(item.label);
+            match item.value {
+                Some(value) => {
+                    step.on_press(move || cx.emit(BreadcrumbEvent::Press(value.clone())))
+                }
+                None => step,
+            }
+        });
+        let mut it = c::Breadcrumb::new(items);
+        if let Some(value) = props.label.get() {
+            it = it.label(value);
+        }
+        it.into_element()
+    })
+}
+
+/// The props of [`Pagination`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct PaginationProps {
+    /// How many pages there are.
+    #[prop(default)]
+    pub count: Prop<usize>,
+    /// The page shown. The app keeps it: `onChange` reports the next one.
+    pub value: Prop<Option<usize>>,
+    /// Its name: the text with it, or what a screen reader calls it where none shows.
+    pub label: Prop<Option<SharedString>>,
+    /// What a screen reader calls the action to the previous one.
+    pub previous_label: Prop<Option<SharedString>>,
+    /// What a screen reader calls the action to the next one.
+    pub next_label: Prop<Option<SharedString>>,
+}
+
+/// The events of a [`Pagination`].
+#[derive(Debug, Clone, PartialEq, Event)]
+pub enum PaginationEvent {
+    /// The user changed its value: the next one.
+    Change(usize),
+}
+
+/// Moves through a list split into pages: a step back, the first and the last pages, the page shown, and a step on. For results or records that come a page at a time; a list that grows as it scrolls needs none.
+#[component]
+pub fn Pagination(props: PaginationProps, cx: Scope<PaginationEvent>) -> impl IntoElement {
+    dynamic(move || {
+        let mut it = c::Pagination::new(props.count.get());
+        if let Some(value) = props.value.get() {
+            it = it.value(value);
+        }
+        if let Some(value) = props.label.get() {
+            it = it.label(value);
+        }
+        if let Some(value) = props.previous_label.get() {
+            it = it.previous_label(value);
+        }
+        if let Some(value) = props.next_label.get() {
+            it = it.next_label(value);
+        }
+        it = it.on_change(move |value| cx.emit(PaginationEvent::Change(value)));
+        it.into_element()
+    })
+}
+
+/// The props of [`Sidebar`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct SidebarProps {
+    /// Its groups of places.
+    #[prop(default)]
+    pub sections: Prop<Vec<SidebarSection>>,
+    /// The current place. The app keeps it: `onChange` reports the next one.
+    pub value: Prop<Option<SharedString>>,
+    /// Its name: the text with it, or what a screen reader calls it where none shows.
+    pub label: Prop<Option<SharedString>>,
+    /// What sits over its places.
+    pub header: Prop<Option<Slot>>,
+    /// What sits under its places.
+    pub footer: Prop<Option<Slot>>,
+    /// Only the icons of its places show.
+    pub collapsed: Prop<Option<bool>>,
+}
+
+/// The events of a [`Sidebar`].
+#[derive(Debug, Clone, PartialEq, Event)]
+pub enum SidebarEvent {
+    /// The user changed its value: the next one.
+    Change(SharedString),
+}
+
+/// The top-level places of an app where a pointer is used, the counterpart of `TabBar` on touch. Pointer clients only. Collapsed, it shows icons only.
+#[component]
+pub fn Sidebar(props: SidebarProps, cx: Scope<SidebarEvent>) -> impl IntoElement {
+    dynamic(move || {
+        let mut it = c::Sidebar::new(props.sections.get().into_iter().map(Into::into));
+        if let Some(value) = props.value.get() {
+            it = it.value(value);
+        }
+        if let Some(value) = props.label.get() {
+            it = it.label(value);
+        }
+        if let Some(value) = props.header.get() {
+            it = it.header(value.element());
+        }
+        if let Some(value) = props.footer.get() {
+            it = it.footer(value.element());
+        }
+        if let Some(value) = props.collapsed.get() {
+            it = it.collapsed(value);
+        }
+        it = it.on_change(move |value| cx.emit(SidebarEvent::Change(value)));
+        it.into_element()
+    })
+}
+
+/// A panel of a [`Splitter`]. `renderPanel` draws what it holds.
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+pub struct SplitterPanel {
+    /// The least room it keeps, in points.
+    pub min_size: Option<f32>,
+}
+
+/// The props of [`Splitter`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct SplitterProps {
+    /// Its name: the text with it, or what a screen reader calls it where none shows.
+    pub label: Prop<Option<SharedString>>,
+    /// Its panels.
+    #[prop(default)]
+    pub panels: Prop<Vec<SplitterPanel>>,
+    /// Draws what the panel at this place holds, counted from 0.
+    pub render_panel: Prop<Option<Renderer<usize>>>,
+    /// The share of the room each panel takes. The app keeps them.
+    pub sizes: Prop<Option<Vec<f32>>>,
+    /// Whether the panels sit side by side or one over the other.
+    pub orientation: Prop<Option<SplitterOrientation>>,
+}
+
+/// The events of a [`Splitter`].
+#[derive(Debug, Clone, PartialEq, Event)]
+pub enum SplitterEvent {
+    /// The user dragged a handle: the next sizes.
+    SizesChange(Vec<f32>),
+}
+
+/// Panels side by side or stacked, with a handle between two that gives one the other's room.
+#[component]
+pub fn Splitter(props: SplitterProps, cx: Scope<SplitterEvent>) -> impl IntoElement {
+    let held_sizes = controlled(props.sizes);
+    dynamic(move || {
+        let render = props.render_panel.get();
+        let panels = props
+            .panels
+            .get()
+            .into_iter()
+            .enumerate()
+            .map(|(index, panel)| {
+                let made =
+                    c::SplitterPanel::new(rendered(render.as_ref(), index.to_string(), index));
+                match panel.min_size {
+                    Some(min_size) => made.min_size(min_size),
+                    None => made,
+                }
+            });
+        let mut it = c::Splitter::new(panels);
+        if let Some(value) = props.label.get() {
+            it = it.label(value);
+        }
+        if let Some(value) = held_sizes.get() {
+            it = it.sizes(value);
+        }
+        if let Some(value) = props.orientation.get() {
+            it = it.orientation(value);
+        }
+        it = it.on_sizes_change(move |value| {
+            held_sizes.said(Some(value.clone()));
+            cx.emit(SplitterEvent::SizesChange(value));
+        });
+        it.into_element()
+    })
+}
+
+/// The props of [`Steps`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct StepsProps {
+    /// Its name: the text with it, or what a screen reader calls it where none shows.
+    pub label: Prop<Option<SharedString>>,
+    /// Its steps.
+    #[prop(default)]
+    pub steps: Prop<Vec<StepItem>>,
+    /// The step under way.
+    pub value: Prop<Option<usize>>,
+    /// The direction it is laid out in.
+    pub layout: Prop<Option<StepsLayout>>,
+    /// What a screen reader calls a step that is done.
+    pub completed_label: Prop<Option<SharedString>>,
+}
+
+/// The events of a [`Steps`].
+#[derive(Debug, Clone, PartialEq, Event)]
+pub enum StepsEvent {
+    /// The user changed its value: the next one.
+    Change(usize),
+}
+
+/// An ordered flow with an explicit current step, completion and per-step errors. Optional navigation requests a change; the app owns validation and progression.
+#[component]
+pub fn Steps(props: StepsProps, cx: Scope<StepsEvent>) -> impl IntoElement {
+    dynamic(move || {
+        let mut it = c::Steps::new(props.steps.get());
+        if let Some(value) = props.label.get() {
+            it = it.label(value);
+        }
+        if let Some(value) = props.value.get() {
+            it = it.value(value);
+        }
+        if let Some(value) = props.layout.get() {
+            it = it.layout(value);
+        }
+        if let Some(value) = props.completed_label.get() {
+            it = it.completed_label(value);
+        }
+        it = it.on_change(move |value| cx.emit(StepsEvent::Change(value)));
+        it.into_element()
+    })
+}
+
+/// The props of [`Table`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct TableProps {
+    /// Its name: the text with it, or what a screen reader calls it where none shows.
+    pub label: Prop<Option<SharedString>>,
+    /// Its columns.
+    #[prop(default)]
+    pub columns: Prop<Vec<TableColumn>>,
+    /// Its rows.
+    #[prop(default)]
+    pub rows: Prop<Vec<TableRow>>,
+    /// The column it is sorted by, and which way. The app sorts the rows.
+    pub sort: Prop<Option<TableSort>>,
+    /// What it says while there is nothing to list.
+    pub empty: Prop<Option<SharedString>>,
+    /// The header stays in place while the rows scroll.
+    pub sticky_header: Prop<Option<bool>>,
+    /// The first column stays in place while the others scroll.
+    pub sticky_first_column: Prop<Option<bool>>,
+    /// A column's width can be dragged.
+    pub resizable_columns: Prop<Option<bool>>,
+    /// What a screen reader calls a column's resize handle.
+    pub resize_column_label: Prop<Option<SharedString>>,
+    /// Its rows can be chosen, each by a box at its start.
+    pub selectable: Prop<Option<bool>>,
+    /// The ids of the chosen rows.
+    pub selected_rows: Prop<Option<Vec<SharedString>>>,
+    /// What a screen reader calls the box that chooses every row.
+    pub select_all_label: Prop<Option<SharedString>>,
+    /// What a screen reader calls the box that chooses a row.
+    pub select_row_label: Prop<Option<SharedString>>,
+    /// The page of rows shown.
+    pub page: Prop<Option<usize>>,
+    /// How many rows a page holds.
+    pub page_size: Prop<Option<usize>>,
+    /// How many rows there are over every page.
+    pub total_rows: Prop<Option<usize>>,
+}
+
+/// The events of a [`Table`].
+#[derive(Debug, Clone, PartialEq, Event)]
+pub enum TableEvent {
+    /// The user pressed a column's header: the next sort.
+    SortChange(Option<TableSort>),
+    /// The user chose or let go of rows: the ids of the chosen ones.
+    SelectedRowsChange(Vec<SharedString>),
+    /// The user went to another page.
+    PageChange(usize),
+}
+
+/// Rows of data under a row of column headers, to read and compare across. A column can be sortable: its header is then a button that asks the app to sort the rows by it, ascending first and then the other way, and shows which column the rows are sorted by and in which order. The table shows the rows in the order the app gives them.
+#[component]
+pub fn Table(props: TableProps, cx: Scope<TableEvent>) -> impl IntoElement {
+    dynamic(move || {
+        let mut it = c::Table::new(props.columns.get(), props.rows.get());
+        if let Some(value) = props.label.get() {
+            it = it.label(value);
+        }
+        if let Some(value) = props.sort.get() {
+            it = it.sort(Some(value));
+        }
+        if let Some(value) = props.empty.get() {
+            it = it.empty(value);
+        }
+        if let Some(value) = props.sticky_header.get() {
+            it = it.sticky_header(value);
+        }
+        if let Some(value) = props.sticky_first_column.get() {
+            it = it.sticky_first_column(value);
+        }
+        if let Some(value) = props.resizable_columns.get() {
+            it = it.resizable_columns(value);
+        }
+        if let Some(value) = props.resize_column_label.get() {
+            it = it.resize_column_label(value);
+        }
+        if let Some(value) = props.selectable.get() {
+            it = it.selectable(value);
+        }
+        if let Some(value) = props.selected_rows.get() {
+            it = it.selected_rows(value);
+        }
+        if let Some(value) = props.select_all_label.get() {
+            it = it.select_all_label(value);
+        }
+        if let Some(value) = props.select_row_label.get() {
+            it = it.select_row_label(value);
+        }
+        if let Some(value) = props.page.get() {
+            it = it.page(value);
+        }
+        if let Some(value) = props.page_size.get() {
+            it = it.page_size(value);
+        }
+        if let Some(value) = props.total_rows.get() {
+            it = it.total_rows(value);
+        }
+        it = it.on_sort_change(move |value| cx.emit(TableEvent::SortChange(value)));
+        it =
+            it.on_selected_rows_change(move |value| cx.emit(TableEvent::SelectedRowsChange(value)));
+        it = it.on_page_change(move |value| cx.emit(TableEvent::PageChange(value)));
+        it.into_element()
+    })
+}
+
+/// A tab of [`Tabs`]. `renderItem` draws what it shows.
+#[derive(Debug, Clone, Default, PartialEq, Eq, JsObject)]
+pub struct TabItem {
+    /// Names the tab in `value`.
+    pub value: SharedString,
+    /// What it is called.
+    pub label: SharedString,
+    /// It cannot be chosen.
+    #[prop(default)]
+    pub disabled: bool,
+}
+
+/// The props of [`Tabs`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct TabsProps {
+    /// Its tabs.
+    #[prop(default)]
+    pub items: Prop<Vec<TabItem>>,
+    /// Draws what the tab of this `value` shows, while it is the chosen one.
+    pub render_item: Prop<Option<Renderer<SharedString>>>,
+    /// The chosen tab. The app keeps it: `onChange` reports the next one.
+    pub value: Prop<Option<SharedString>>,
+    /// Its name: the text with it, or what a screen reader calls it where none shows.
+    pub label: Prop<Option<SharedString>>,
+    /// It takes the whole width it is given.
+    pub full_width: Prop<Option<bool>>,
+}
+
+/// The events of [`Tabs`].
+#[derive(Debug, Clone, PartialEq, Event)]
+pub enum TabsEvent {
+    /// The user changed its value: the next one.
+    Change(SharedString),
+}
+
+/// A row of tabs over the content of the chosen one.
+#[component]
+pub fn Tabs(props: TabsProps, cx: Scope<TabsEvent>) -> impl IntoElement {
+    dynamic(move || {
+        let render = props.render_item.get();
+        let items = props.items.get().into_iter().map(|item| {
+            let content = rendered(render.as_ref(), item.value.clone(), item.value.clone());
+            c::TabItem::new(item.value, item.label, content).disabled(item.disabled)
+        });
+        let mut it = c::Tabs::new(items);
+        if let Some(value) = props.value.get() {
+            it = it.value(value);
+        }
+        if let Some(value) = props.label.get() {
+            it = it.label(value);
+        }
+        if let Some(value) = props.full_width.get() {
+            it = it.full_width(value);
+        }
+        it = it.on_change(move |value| cx.emit(TabsEvent::Change(value)));
+        it.into_element()
+    })
+}
+
+/// The props of [`TreeView`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct TreeViewProps {
+    /// Its name: the text with it, or what a screen reader calls it where none shows.
+    pub label: Prop<Option<SharedString>>,
+    /// Its rows, each with the rows under it.
+    #[prop(default)]
+    pub nodes: Prop<Vec<TreeNode>>,
+    /// The ids of the open rows. The app keeps them.
+    pub expanded: Prop<Option<Vec<SharedString>>>,
+    /// The ids of the chosen rows. The app keeps them.
+    pub selected: Prop<Option<Vec<SharedString>>>,
+    /// More than one row can be chosen.
+    pub multiple: Prop<Option<bool>>,
+}
+
+/// The events of a [`TreeView`].
+#[derive(Debug, Clone, PartialEq, Event)]
+pub enum TreeViewEvent {
+    /// The user opened or closed a row: the ids of the open ones.
+    ExpandedChange(Vec<SharedString>),
+    /// The user chose a row: the ids of the chosen ones.
+    SelectedChange(Vec<SharedString>),
+}
+
+/// A navigable hierarchy of selectable items.
+#[component]
+pub fn TreeView(props: TreeViewProps, cx: Scope<TreeViewEvent>) -> impl IntoElement {
+    dynamic(move || {
+        let mut it = c::TreeView::new(props.nodes.get().into_iter().map(Into::into));
+        if let Some(value) = props.label.get() {
+            it = it.label(value);
+        }
+        if let Some(value) = props.expanded.get() {
+            it = it.expanded(value);
+        }
+        if let Some(value) = props.selected.get() {
+            it = it.selected(value);
+        }
+        if let Some(value) = props.multiple.get() {
+            it = it.multiple(value);
+        }
+        it = it.on_expanded_change(move |value| cx.emit(TreeViewEvent::ExpandedChange(value)));
+        it = it.on_selected_change(move |value| cx.emit(TreeViewEvent::SelectedChange(value)));
+        it.into_element()
+    })
+}

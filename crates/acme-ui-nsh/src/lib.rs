@@ -18,9 +18,94 @@ pub mod components;
 mod defaults;
 mod direction;
 mod labels;
+pub mod native;
 pub mod preview;
 mod theme;
 mod variants;
+
+/// The components as the NSH module `@acme/ui-nsh`: what a TSX app imports them by
+/// ([`native`]). A Rust app takes them from this crate as it does any other.
+#[nsh_core::prelude::native_module("@acme/ui-nsh")]
+fn native_module(registry: &mut nsh_core::prelude::Registry) {
+    registry
+        // keep-sorted start
+        .register::<native::buttons::Button>()
+        .register::<native::buttons::CopyButton>()
+        .register::<native::buttons::IconButton>()
+        .register::<native::buttons::ToggleGroup>()
+        .register::<native::controls::Checkbox>()
+        .register::<native::controls::CheckboxGroup>()
+        .register::<native::controls::RadioGroup>()
+        .register::<native::controls::Rating>()
+        .register::<native::controls::SegmentedControl>()
+        .register::<native::controls::Slider>()
+        .register::<native::controls::Switch>()
+        .register::<native::data_nav::Breadcrumb>()
+        .register::<native::data_nav::Pagination>()
+        .register::<native::data_nav::Sidebar>()
+        .register::<native::data_nav::Splitter>()
+        .register::<native::data_nav::Steps>()
+        .register::<native::data_nav::Table>()
+        .register::<native::data_nav::Tabs>()
+        .register::<native::data_nav::TreeView>()
+        .register::<native::feedback::Badge>()
+        .register::<native::feedback::Banner>()
+        .register::<native::feedback::CountBadge>()
+        .register::<native::feedback::ProgressBar>()
+        .register::<native::feedback::ProgressRing>()
+        .register::<native::feedback::Spinner>()
+        .register::<native::feedback::Toast>()
+        .register::<native::feedback::ToastQueue>()
+        .register::<native::inputs::Fieldset>()
+        .register::<native::inputs::FileUpload>()
+        .register::<native::inputs::FormField>()
+        .register::<native::inputs::NumberField>()
+        .register::<native::inputs::PinInput>()
+        .register::<native::inputs::SearchField>()
+        .register::<native::inputs::TagInput>()
+        .register::<native::inputs::TextField>()
+        .register::<native::media::Avatar>()
+        .register::<native::media::AvatarStack>()
+        .register::<native::media::Carousel>()
+        .register::<native::media::Icon>()
+        .register::<native::media::MediaCard>()
+        .register::<native::media::Skeleton>()
+        .register::<native::media::Thumbnail>()
+        .register::<native::navigation::NavigationRail>()
+        .register::<native::navigation::TabBar>()
+        .register::<native::navigation::TopBar>()
+        .register::<native::overlays::AlertDialog>()
+        .register::<native::overlays::CommandPalette>()
+        .register::<native::overlays::Dialog>()
+        .register::<native::overlays::Drawer>()
+        .register::<native::overlays::HoverCard>()
+        .register::<native::overlays::Menu>()
+        .register::<native::overlays::Popover>()
+        .register::<native::overlays::Tooltip>()
+        .register::<native::pickers::ColorPicker>()
+        .register::<native::pickers::Combobox>()
+        .register::<native::pickers::DatePicker>()
+        .register::<native::pickers::DateRangePicker>()
+        .register::<native::pickers::DateTimePicker>()
+        .register::<native::pickers::Select>()
+        .register::<native::pickers::TimePicker>()
+        .register::<native::sheet::BottomSheet>()
+        .register::<native::surfaces::Accordion>()
+        .register::<native::surfaces::Card>()
+        .register::<native::surfaces::Chip>()
+        .register::<native::surfaces::ChipBar>()
+        .register::<native::surfaces::Collapsible>()
+        .register::<native::surfaces::ListRow>()
+        .register::<native::typography::CodeBlock>()
+        .register::<native::typography::Divider>()
+        .register::<native::typography::EmptyState>()
+        .register::<native::typography::Kbd>()
+        .register::<native::typography::Link>()
+        .register::<native::typography::SectionHeader>()
+        .register::<native::typography::Text>()
+        // keep-sorted end
+        .module::<native::theme::Theme>();
+}
 
 // keep-sorted start
 pub use acme_tokens::LabelLocale;

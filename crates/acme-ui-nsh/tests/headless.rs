@@ -330,10 +330,20 @@ fn design_preview_takes_the_form_of_the_device() {
     drop(app);
 
     for phone in PHONES {
-        let app = mount_on(phone, || DesignPreview::new().into_element());
+        let mut app = mount_on(phone, || DesignPreview::new().into_element());
         assert!(app.screen().shows("Touch · 66 components"), "{phone:?}");
         assert!(app.screen().shows("Touch navigation"), "{phone:?}");
         assert!(!app.screen().shows("Open Drawer"), "{phone:?}");
+
+        // The pointer form on a phone's width: its switches wrap inside the screen.
+        app.press("text:Pointer / Touch").expect("switch the input");
+        assert!(app.screen().shows("Pointer · 70 components"), "{phone:?}");
+        let screen = app.screen();
+        let id = screen.id("text:Reset Theme").expect("the last switch");
+        let node = screen.layout_nodes().into_iter().find(|node| node.id == id);
+        let bounds = node.expect("its place").bounds;
+        let right = bounds.origin.x.0 + bounds.size.width.0;
+        assert!(right <= 390.0, "{phone:?}: the switches end at {right}");
     }
 }
 

@@ -140,6 +140,9 @@ fn toolbar() -> AnyElement {
         view()
             .flex_row()
             .flex_wrap()
+            // No wider than the bar, so the switches wrap in a window as narrow as a phone.
+            .flex_shrink(1.0)
+            .min_w(px(0.0))
             .items_center()
             .gap(px(tok.space.s2))
             .child(

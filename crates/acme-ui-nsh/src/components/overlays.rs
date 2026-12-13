@@ -1,0 +1,1277 @@
+//! Overlays, dialogs, popovers, menus, tooltips, and command palette:
+//! [`Dialog`], [`AlertDialog`], [`Drawer`], [`Popover`], [`HoverCard`],
+//! [`Menu`], [`Tooltip`], [`CommandPalette`].
+
+use std::rc::Rc;
+
+use acme_tokens as tokens;
+use nsh_core::prelude::*;
+
+use crate::a11y::styled_root;
+use crate::components::buttons::{ButtonVariant, ControlSize, button};
+use crate::components::media::{IconSize, icon};
+use crate::components::typography::{Kbd, divider};
+use crate::defaults::defaults;
+use crate::labels::labels;
+use crate::theme::{TypographyExt as _, active_hsla, sizes, theme, token_color};
+use crate::variants::{TooltipVariant, TooltipVariantStyle};
+
+/// Modal dialog with title, description, body, actions, and backdrop dismissal.
+pub struct Dialog {
+    open: bool,
+    title: SharedString,
+    description: Option<SharedString>,
+    children: Vec<AnyElement>,
+    actions: Vec<AnyElement>,
+    dismissible: bool,
+    on_close: Option<Rc<dyn Fn()>>,
+    root: View,
+}
+
+impl Dialog {
+    pub fn new(title: impl Into<SharedString>) -> Self {
+        Self {
+            open: true,
+            title: title.into(),
+            description: None,
+            children: Vec::new(),
+            actions: Vec::new(),
+            dismissible: true,
+            on_close: None,
+            root: view(),
+        }
+    }
+
+    pub const fn open(mut self, open: bool) -> Self {
+        self.open = open;
+        self
+    }
+
+    pub fn description(mut self, description: impl Into<SharedString>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        self.children.push(child.into_element());
+        self
+    }
+
+    pub fn action(mut self, action: impl IntoElement) -> Self {
+        self.actions.push(action.into_element());
+        self
+    }
+
+    pub const fn dismissible(mut self, dismissible: bool) -> Self {
+        self.dismissible = dismissible;
+        self
+    }
+
+    pub fn on_close(mut self, handler: impl Fn() + 'static) -> Self {
+        self.on_close = Some(Rc::new(handler));
+        self
+    }
+}
+
+styled_root!(Dialog);
+
+impl IntoElement for Dialog {
+    fn into_element(self) -> AnyElement {
+        if !self.open {
+            return view().into_element();
+        }
+        let t = theme();
+        let l = labels();
+        let on_close = self.on_close;
+
+        let mut header = view()
+            .flex_row()
+            .items_center()
+            .justify_between()
+            .gap(px(t.space.s3))
+            .child(
+                text(self.title)
+                    .typography(t.typography.heading)
+                    .text_color(token_color(|c| c.text_primary)),
+            );
+
+        if self.dismissible
+            && let Some(cb) = &on_close
+        {
+            let cb = cb.clone();
+            header = header.child(
+                nsh_base::button()
+                    .accessibility_label(Some(l.close))
+                    .size(px(28.0))
+                    .items_center()
+                    .justify_center()
+                    .rounded(px(t.radius.sm))
+                    .hover(|st| st.bg(token_color(|c| c.control_hover)))
+                    .on_press(move |(): &()| cb())
+                    .child(icon(tokens::Icon::X).icon_size(IconSize::Sm)),
+            );
+        }
+
+        let mut panel = self
+            .root
+            .flex_col()
+            .gap(px(t.space.s3))
+            .w(px(440.0))
+            .p(px(t.space.s5))
+            .rounded(px(t.radius.lg))
+            .bg(token_color(|c| c.background_raised))
+            .border_1()
+            .border_color(token_color(|c| c.border_default))
+            .child(header);
+
+        if let Some(desc) = self.description {
+            panel = panel.child(
+                text(desc)
+                    .typography(t.typography.body)
+                    .text_color(token_color(|c| c.text_secondary)),
+            );
+        }
+        if !self.children.is_empty() {
+            panel = panel.child(
+                view()
+                    .flex_col()
+                    .gap(px(t.space.s2))
+                    .children(self.children),
+            );
+        }
+        if !self.actions.is_empty() {
+            panel = panel.child(
+                view()
+                    .flex_row()
+                    .items_center()
+                    .justify_end()
+                    .gap(px(t.space.s2))
+                    .pt(px(t.space.s2))
+                    .children(self.actions),
+            );
+        }
+
+        let mut dlg = nsh_core::element::modal()
+            .close_on_escape(self.dismissible)
+            .child(
+                view()
+                    .flex_1()
+                    .items_center()
+                    .justify_center()
+                    .bg(token_color(|c| c.scrim))
+                    .child(panel),
+            );
+        if self.dismissible
+            && let Some(cb) = on_close
+        {
+            dlg = dlg.on_cancel(move || cb());
+        }
+        dlg.into_element()
+    }
+}
+
+/// Semantic tone for [`AlertDialog`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum AlertDialogTone {
+    #[default]
+    Default,
+    Danger,
+}
+
+/// Confirmation dialog with cancel and confirm actions.
+pub struct AlertDialog {
+    open: bool,
+    title: SharedString,
+    description: Option<SharedString>,
+    tone: Option<AlertDialogTone>,
+    confirm_label: Option<SharedString>,
+    cancel_label: Option<SharedString>,
+    loading: bool,
+    on_confirm: Option<Rc<dyn Fn()>>,
+    on_cancel: Option<Rc<dyn Fn()>>,
+    on_open_change: Option<Rc<dyn Fn(bool)>>,
+    root: View,
+}
+
+impl AlertDialog {
+    pub fn new(title: impl Into<SharedString>) -> Self {
+        Self {
+            open: true,
+            title: title.into(),
+            description: None,
+            tone: None,
+            confirm_label: None,
+            cancel_label: None,
+            loading: false,
+            on_confirm: None,
+            on_cancel: None,
+            on_open_change: None,
+            root: view(),
+        }
+    }
+
+    pub const fn open(mut self, open: bool) -> Self {
+        self.open = open;
+        self
+    }
+
+    pub fn description(mut self, description: impl Into<SharedString>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    pub const fn tone(mut self, tone: AlertDialogTone) -> Self {
+        self.tone = Some(tone);
+        self
+    }
+
+    pub fn confirm_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.confirm_label = Some(label.into());
+        self
+    }
+
+    pub fn cancel_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.cancel_label = Some(label.into());
+        self
+    }
+
+    pub const fn loading(mut self, loading: bool) -> Self {
+        self.loading = loading;
+        self
+    }
+
+    pub fn on_confirm(mut self, handler: impl Fn() + 'static) -> Self {
+        self.on_confirm = Some(Rc::new(handler));
+        self
+    }
+
+    pub fn on_cancel(mut self, handler: impl Fn() + 'static) -> Self {
+        self.on_cancel = Some(Rc::new(handler));
+        self
+    }
+
+    pub fn on_open_change(mut self, handler: impl Fn(bool) + 'static) -> Self {
+        self.on_open_change = Some(Rc::new(handler));
+        self
+    }
+}
+
+styled_root!(AlertDialog);
+
+impl IntoElement for AlertDialog {
+    fn into_element(self) -> AnyElement {
+        if !self.open {
+            return view().into_element();
+        }
+        let tone = self
+            .tone
+            .or_else(|| defaults().alert_dialog.tone)
+            .unwrap_or_default();
+        let l = labels();
+        let confirm_variant = match tone {
+            AlertDialogTone::Default => ButtonVariant::Primary,
+            AlertDialogTone::Danger => ButtonVariant::Danger,
+        };
+        let on_cancel = self.on_cancel;
+        let on_open_cancel = self.on_open_change.clone();
+        let on_open_confirm = self.on_open_change;
+        let on_confirm = self.on_confirm;
+
+        let cancel_btn = button(self.cancel_label.unwrap_or(l.cancel))
+            .variant(ButtonVariant::Secondary)
+            .control_size(ControlSize::Md)
+            .disabled(self.loading)
+            .on_press(move || {
+                if let Some(cb) = &on_cancel {
+                    cb();
+                }
+                if let Some(cb) = &on_open_cancel {
+                    cb(false);
+                }
+            });
+
+        let confirm_btn = button(self.confirm_label.unwrap_or(l.confirm))
+            .variant(confirm_variant)
+            .control_size(ControlSize::Md)
+            .loading(self.loading)
+            .on_press(move || {
+                if let Some(cb) = &on_confirm {
+                    cb();
+                }
+                if let Some(cb) = &on_open_confirm {
+                    cb(false);
+                }
+            });
+
+        let mut dlg = Dialog::new(self.title)
+            .open(self.open)
+            .dismissible(false)
+            .action(cancel_btn)
+            .action(confirm_btn);
+        if let Some(desc) = self.description {
+            dlg = dlg.description(desc);
+        }
+        self.root.child(dlg).into_element()
+    }
+}
+
+/// Edge that a [`Drawer`] slides in from.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum DrawerSide {
+    Left,
+    #[default]
+    Right,
+}
+
+/// Side-anchored modal drawer panel.
+pub struct Drawer {
+    open: bool,
+    title: SharedString,
+    description: Option<SharedString>,
+    children: Vec<AnyElement>,
+    actions: Vec<AnyElement>,
+    side: DrawerSide,
+    dismissible: bool,
+    close_label: Option<SharedString>,
+    on_close: Option<Rc<dyn Fn()>>,
+    root: View,
+}
+
+impl Drawer {
+    pub fn new(title: impl Into<SharedString>) -> Self {
+        Self {
+            open: true,
+            title: title.into(),
+            description: None,
+            children: Vec::new(),
+            actions: Vec::new(),
+            side: DrawerSide::Right,
+            dismissible: true,
+            close_label: None,
+            on_close: None,
+            root: view(),
+        }
+    }
+
+    pub const fn open(mut self, open: bool) -> Self {
+        self.open = open;
+        self
+    }
+
+    pub fn description(mut self, description: impl Into<SharedString>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        self.children.push(child.into_element());
+        self
+    }
+
+    pub fn action(mut self, action: impl IntoElement) -> Self {
+        self.actions.push(action.into_element());
+        self
+    }
+
+    pub const fn side(mut self, side: DrawerSide) -> Self {
+        self.side = side;
+        self
+    }
+
+    pub const fn dismissible(mut self, dismissible: bool) -> Self {
+        self.dismissible = dismissible;
+        self
+    }
+
+    pub fn close_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.close_label = Some(label.into());
+        self
+    }
+
+    pub fn on_close(mut self, handler: impl Fn() + 'static) -> Self {
+        self.on_close = Some(Rc::new(handler));
+        self
+    }
+}
+
+styled_root!(Drawer);
+
+impl IntoElement for Drawer {
+    fn into_element(self) -> AnyElement {
+        if !self.open {
+            return view().into_element();
+        }
+        let t = theme();
+        let l = labels();
+        let on_close = self.on_close;
+
+        let mut header = view().flex_row().items_center().justify_between().child(
+            text(self.title)
+                .typography(t.typography.heading)
+                .text_color(token_color(|c| c.text_primary)),
+        );
+
+        if self.dismissible
+            && let Some(cb) = &on_close
+        {
+            let cb = cb.clone();
+            let close_lbl = self.close_label.unwrap_or(l.close);
+            header = header.child(
+                nsh_base::button()
+                    .accessibility_label(Some(close_lbl))
+                    .size(px(28.0))
+                    .items_center()
+                    .justify_center()
+                    .rounded(px(t.radius.sm))
+                    .hover(|st| st.bg(token_color(|c| c.control_hover)))
+                    .on_press(move |(): &()| cb())
+                    .child(icon(tokens::Icon::X).icon_size(IconSize::Sm)),
+            );
+        }
+
+        let mut panel = self
+            .root
+            .flex_col()
+            .w(px(360.0))
+            .h_full()
+            .p(px(t.space.s5))
+            .gap(px(t.space.s3))
+            .bg(token_color(|c| c.background_raised))
+            .border_1()
+            .border_color(token_color(|c| c.border_default))
+            .child(header);
+
+        if let Some(desc) = self.description {
+            panel = panel.child(
+                text(desc)
+                    .typography(t.typography.body)
+                    .text_color(token_color(|c| c.text_secondary)),
+            );
+        }
+        if !self.children.is_empty() {
+            panel = panel.child(
+                view()
+                    .flex_col()
+                    .flex_1()
+                    .gap(px(t.space.s2))
+                    .children(self.children),
+            );
+        }
+        if !self.actions.is_empty() {
+            panel = panel.child(
+                view()
+                    .flex_row()
+                    .justify_end()
+                    .gap(px(t.space.s2))
+                    .children(self.actions),
+            );
+        }
+
+        let mut container = view().flex_1().flex_row().bg(token_color(|c| c.scrim));
+        container = match self.side {
+            DrawerSide::Left => container.justify_start().child(panel),
+            DrawerSide::Right => container.justify_end().child(panel),
+        };
+
+        let mut dlg = nsh_core::element::modal()
+            .close_on_escape(self.dismissible)
+            .child(container);
+        if self.dismissible
+            && let Some(cb) = on_close
+        {
+            dlg = dlg.on_cancel(move || cb());
+        }
+        dlg.into_element()
+    }
+}
+
+/// Placement side for [`Popover`], [`HoverCard`], and [`Tooltip`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum PopoverPlacement {
+    Top,
+    #[default]
+    Bottom,
+    Left,
+    Right,
+}
+
+impl PopoverPlacement {
+    const fn to_nsh(self) -> Placement {
+        match self {
+            Self::Top => Placement::Top,
+            Self::Bottom => Placement::Bottom,
+            Self::Left => Placement::Left,
+            Self::Right => Placement::Right,
+        }
+    }
+}
+
+/// Anchored popover surface built directly on `nsh_base::popover`.
+pub struct Popover {
+    title: Option<SharedString>,
+    trigger: AnyElement,
+    children: Vec<AnyElement>,
+    placement: PopoverPlacement,
+    close_label: Option<SharedString>,
+    open: Option<bool>,
+    on_open_change: Option<Rc<dyn Fn(bool)>>,
+    root: View,
+}
+
+impl Popover {
+    pub fn new(trigger: impl IntoElement) -> Self {
+        Self {
+            title: None,
+            trigger: trigger.into_element(),
+            children: Vec::new(),
+            placement: PopoverPlacement::Bottom,
+            close_label: None,
+            open: None,
+            on_open_change: None,
+            root: view(),
+        }
+    }
+
+    pub fn title(mut self, title: impl Into<SharedString>) -> Self {
+        self.title = Some(title.into());
+        self
+    }
+
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        self.children.push(child.into_element());
+        self
+    }
+
+    pub const fn placement(mut self, placement: PopoverPlacement) -> Self {
+        self.placement = placement;
+        self
+    }
+
+    pub fn close_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.close_label = Some(label.into());
+        self
+    }
+
+    pub const fn open(mut self, open: bool) -> Self {
+        self.open = Some(open);
+        self
+    }
+
+    pub fn on_open_change(mut self, handler: impl Fn(bool) + 'static) -> Self {
+        self.on_open_change = Some(Rc::new(handler));
+        self
+    }
+}
+
+styled_root!(Popover);
+
+impl IntoElement for Popover {
+    fn into_element(self) -> AnyElement {
+        let t = theme();
+        let _close_lbl = self.close_label.unwrap_or_else(|| labels().close);
+        let trigger = self.trigger;
+        let mut pop = nsh_base::popover()
+            .placement(self.placement.to_nsh())
+            .offset(px(6.0))
+            .popup_style(move |st| {
+                st.p(px(t.space.s3))
+                    .rounded(px(t.radius.md))
+                    .bg(token_color(|c| c.background_raised))
+                    .border_1()
+                    .border_color(token_color(|c| c.border_default))
+            })
+            .trigger(trigger);
+
+        if let Some(open) = self.open {
+            pop = pop.open(Some(open));
+        }
+        if let Some(cb) = self.on_open_change {
+            pop = pop.on_open_change(move |ev: &nsh_base::PopoverEvent| {
+                if let nsh_base::PopoverEvent::OpenChange(open, _) = *ev {
+                    cb(open);
+                }
+            });
+        }
+        if let Some(title) = self.title {
+            pop = pop.child(
+                text(title)
+                    .pb(px(t.space.s1))
+                    .typography(t.typography.label)
+                    .text_color(token_color(|c| c.text_primary)),
+            );
+        }
+        pop = pop.children(self.children);
+        self.root.child(pop).into_element()
+    }
+}
+
+/// Hover-triggered preview card built directly on `nsh_base::hover_card`.
+pub struct HoverCard {
+    trigger: AnyElement,
+    children: Vec<AnyElement>,
+    placement: PopoverPlacement,
+    open: Option<bool>,
+    default_open: bool,
+    open_delay: u64,
+    close_delay: u64,
+    on_open_change: Option<Rc<dyn Fn(bool)>>,
+    root: View,
+}
+
+impl HoverCard {
+    pub fn new(trigger: impl IntoElement) -> Self {
+        Self {
+            trigger: trigger.into_element(),
+            children: Vec::new(),
+            placement: PopoverPlacement::Bottom,
+            open: None,
+            default_open: false,
+            open_delay: 300,
+            close_delay: 150,
+            on_open_change: None,
+            root: view(),
+        }
+    }
+
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        self.children.push(child.into_element());
+        self
+    }
+
+    pub const fn placement(mut self, placement: PopoverPlacement) -> Self {
+        self.placement = placement;
+        self
+    }
+
+    pub const fn open(mut self, open: bool) -> Self {
+        self.open = Some(open);
+        self
+    }
+
+    pub const fn default_open(mut self, open: bool) -> Self {
+        self.default_open = open;
+        self
+    }
+
+    pub const fn open_delay(mut self, millis: u64) -> Self {
+        self.open_delay = millis;
+        self
+    }
+
+    pub const fn close_delay(mut self, millis: u64) -> Self {
+        self.close_delay = millis;
+        self
+    }
+
+    pub fn on_open_change(mut self, handler: impl Fn(bool) + 'static) -> Self {
+        self.on_open_change = Some(Rc::new(handler));
+        self
+    }
+}
+
+styled_root!(HoverCard);
+
+impl IntoElement for HoverCard {
+    fn into_element(self) -> AnyElement {
+        let t = theme();
+        let trigger = self.trigger;
+        let mut hc = nsh_base::hover_card()
+            .placement(self.placement.to_nsh())
+            .default_open(self.default_open)
+            .open_delay(self.open_delay as f64)
+            .close_delay(self.close_delay as f64)
+            .popup_style(move |st| {
+                st.p(px(t.space.s3))
+                    .rounded(px(t.radius.md))
+                    .bg(token_color(|c| c.background_raised))
+                    .border_1()
+                    .border_color(token_color(|c| c.border_default))
+            })
+            .trigger(trigger)
+            .children(self.children);
+
+        if let Some(open) = self.open {
+            hc = hc.open(Some(open));
+        }
+        if let Some(cb) = self.on_open_change {
+            hc = hc.on_open_change(move |ev: &nsh_base::HoverCardEvent| {
+                if let nsh_base::HoverCardEvent::OpenChange(open, _) = *ev {
+                    cb(open);
+                }
+            });
+        }
+        self.root.child(hc).into_element()
+    }
+}
+
+/// Alignment for [`Menu`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum MenuAlign {
+    #[default]
+    Start,
+    End,
+}
+
+/// Trigger interaction mode for [`Menu`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum MenuTriggerMode {
+    #[default]
+    Press,
+    Context,
+}
+
+/// One action item inside a [`Menu`].
+pub struct MenuItem {
+    pub label: SharedString,
+    pub icon: Option<tokens::Icon>,
+    pub shortcut: Option<SharedString>,
+    pub danger: bool,
+    pub disabled: bool,
+    pub on_select: Option<Rc<dyn Fn()>>,
+}
+
+impl MenuItem {
+    pub fn new(label: impl Into<SharedString>) -> Self {
+        Self {
+            label: label.into(),
+            icon: None,
+            shortcut: None,
+            danger: false,
+            disabled: false,
+            on_select: None,
+        }
+    }
+
+    pub const fn icon(mut self, icon: tokens::Icon) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+
+    pub fn shortcut(mut self, shortcut: impl Into<SharedString>) -> Self {
+        self.shortcut = Some(shortcut.into());
+        self
+    }
+
+    pub const fn danger(mut self, danger: bool) -> Self {
+        self.danger = danger;
+        self
+    }
+
+    pub const fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    pub fn on_select(mut self, handler: impl Fn() + 'static) -> Self {
+        self.on_select = Some(Rc::new(handler));
+        self
+    }
+}
+
+enum MenuEntry {
+    Item(MenuItem),
+    Separator,
+}
+
+/// Anchored action menu built over `nsh_base::popover`.
+pub struct Menu {
+    trigger: AnyElement,
+    entries: Vec<MenuEntry>,
+    label: Option<SharedString>,
+    align: MenuAlign,
+    default_open: bool,
+    trigger_mode: MenuTriggerMode,
+    root: View,
+}
+
+impl Menu {
+    pub fn new(trigger: impl IntoElement) -> Self {
+        Self {
+            trigger: trigger.into_element(),
+            entries: Vec::new(),
+            label: None,
+            align: MenuAlign::Start,
+            default_open: false,
+            trigger_mode: MenuTriggerMode::Press,
+            root: view(),
+        }
+    }
+
+    pub fn item(mut self, item: MenuItem) -> Self {
+        self.entries.push(MenuEntry::Item(item));
+        self
+    }
+
+    pub fn separator(mut self) -> Self {
+        self.entries.push(MenuEntry::Separator);
+        self
+    }
+
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
+    pub const fn align(mut self, align: MenuAlign) -> Self {
+        self.align = align;
+        self
+    }
+
+    pub const fn default_open(mut self, open: bool) -> Self {
+        self.default_open = open;
+        self
+    }
+
+    pub const fn trigger_mode(mut self, mode: MenuTriggerMode) -> Self {
+        self.trigger_mode = mode;
+        self
+    }
+}
+
+styled_root!(Menu);
+
+impl IntoElement for Menu {
+    fn into_element(self) -> AnyElement {
+        let t = theme();
+        let s = sizes();
+        let open = signal(self.default_open);
+        let align = match self.align {
+            MenuAlign::Start => Align::Start,
+            MenuAlign::End => Align::End,
+        };
+        let _mode = self.trigger_mode;
+
+        let mut list_col = view().flex_col().min_w(px(180.0)).gap(px(2.0));
+        if let Some(lbl) = self.label {
+            list_col = list_col.role(AccessibilityRole::Menu).label(lbl);
+        }
+        for entry in self.entries {
+            match entry {
+                MenuEntry::Separator => {
+                    list_col = list_col.child(divider().my(px(t.space.s1)));
+                }
+                MenuEntry::Item(item) => {
+                    let fg = if item.disabled {
+                        token_color(|c| c.text_disabled)
+                    } else if item.danger {
+                        token_color(|c| c.status_danger)
+                    } else {
+                        token_color(|c| c.text_primary)
+                    };
+                    let mut row = nsh_base::button()
+                        .disabled(item.disabled)
+                        .role(Some(AccessibilityRole::Menuitem))
+                        .flex_row()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(t.space.s3))
+                        .w_full()
+                        .h(px(s.control_sm))
+                        .px(px(t.space.s2))
+                        .rounded(px(t.radius.sm))
+                        .hover(|st| st.bg(token_color(|c| c.control_hover)));
+
+                    let mut left = view().flex_row().items_center().gap(px(t.space.s2));
+                    if let Some(ic) = item.icon {
+                        left = left.child(icon(ic).icon_size(IconSize::Sm).text_color(fg));
+                    }
+                    left = left.child(
+                        text(item.label)
+                            .typography(t.typography.body)
+                            .text_color(fg),
+                    );
+                    row = row.child(left);
+                    if let Some(sc) = item.shortcut {
+                        row = row.child(Kbd::new(sc));
+                    }
+                    if let Some(cb) = item.on_select {
+                        let disabled = item.disabled;
+                        row = row.on_press(move |(): &()| {
+                            if !disabled {
+                                open.set(false);
+                                cb();
+                            }
+                        });
+                    }
+                    list_col = list_col.child(row);
+                }
+            }
+        }
+
+        let trigger = self.trigger;
+        let pop = nsh_base::popover()
+            .open(move || Some(open.get()))
+            .on_open_change(move |ev: &nsh_base::PopoverEvent| {
+                if let nsh_base::PopoverEvent::OpenChange(next, _) = *ev {
+                    open.set(next);
+                }
+            })
+            .placement(Placement::Bottom)
+            .align(align)
+            .offset(px(4.0))
+            .popup_style(move |st| {
+                st.p(px(t.space.s1))
+                    .rounded(px(t.radius.md))
+                    .bg(token_color(|c| c.background_raised))
+                    .border_1()
+                    .border_color(token_color(|c| c.border_default))
+            })
+            .trigger(trigger)
+            .child(list_col);
+
+        self.root.child(pop).into_element()
+    }
+}
+
+/// Placement for [`Tooltip`].
+pub type TooltipPlacement = PopoverPlacement;
+
+/// Hover/focus hint overlay built on `nsh_base::tooltip`.
+pub struct Tooltip {
+    variant: Option<TooltipVariantStyle>,
+    label: SharedString,
+    shortcut: Option<SharedString>,
+    placement: TooltipPlacement,
+    child: AnyElement,
+    root: View,
+}
+
+/// Creates a [`Tooltip`] wrapping `child`.
+pub fn tooltip(label: impl Into<SharedString>, child: impl IntoElement) -> Tooltip {
+    Tooltip {
+        variant: None,
+        label: label.into(),
+        shortcut: None,
+        placement: TooltipPlacement::Top,
+        child: child.into_element(),
+        root: view(),
+    }
+}
+
+impl Tooltip {
+    pub fn variant(mut self, variant: impl Into<TooltipVariantStyle>) -> Self {
+        self.variant = Some(variant.into());
+        self
+    }
+
+    pub fn shortcut(mut self, shortcut: impl Into<SharedString>) -> Self {
+        self.shortcut = Some(shortcut.into());
+        self
+    }
+
+    pub const fn placement(mut self, placement: TooltipPlacement) -> Self {
+        self.placement = placement;
+        self
+    }
+}
+
+styled_root!(Tooltip);
+
+impl IntoElement for Tooltip {
+    fn into_element(self) -> AnyElement {
+        let variant = self
+            .variant
+            .or_else(|| defaults().tooltip.resolved_variant())
+            .unwrap_or(TooltipVariantStyle::BuiltIn(TooltipVariant::Standard));
+        let t = theme();
+        let (bg, fg) = match variant {
+            TooltipVariantStyle::BuiltIn(TooltipVariant::Standard) => (
+                token_color(|c| c.tooltip_background),
+                token_color(|c| c.tooltip_text),
+            ),
+            TooltipVariantStyle::Custom(custom) => (
+                custom.appearance.background.resolve(),
+                custom.appearance.foreground.resolve(),
+            ),
+        };
+
+        let label = self.label;
+        let shortcut = self.shortcut;
+        let tip = nsh_base::tooltip()
+            .placement(self.placement.to_nsh())
+            .px(px(t.space.s2))
+            .py(px(t.space.s1))
+            .rounded(px(t.radius.sm))
+            .bg(bg)
+            .flex_row()
+            .items_center()
+            .gap(px(t.space.s2))
+            .child(text(label).typography(t.typography.footnote).text_color(fg))
+            .when_some(shortcut, |el, sc| {
+                el.child(text(sc).typography(t.typography.footnote).text_color(fg))
+            });
+
+        self.root.tooltip(tip).child(self.child).into_element()
+    }
+}
+
+/// One searchable command inside a [`CommandPalette`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CommandPaletteItem {
+    pub id: SharedString,
+    pub label: SharedString,
+    pub group: Option<SharedString>,
+    pub shortcut: Option<SharedString>,
+    pub icon: Option<tokens::Icon>,
+    pub disabled: bool,
+}
+
+impl CommandPaletteItem {
+    pub fn new(id: impl Into<SharedString>, label: impl Into<SharedString>) -> Self {
+        Self {
+            id: id.into(),
+            label: label.into(),
+            group: None,
+            shortcut: None,
+            icon: None,
+            disabled: false,
+        }
+    }
+
+    pub fn group(mut self, group: impl Into<SharedString>) -> Self {
+        self.group = Some(group.into());
+        self
+    }
+
+    pub fn shortcut(mut self, shortcut: impl Into<SharedString>) -> Self {
+        self.shortcut = Some(shortcut.into());
+        self
+    }
+
+    pub const fn icon(mut self, icon: tokens::Icon) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+
+    pub const fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+}
+
+/// Keyboard-driven modal command palette with live filtering and virtualized results.
+pub struct CommandPalette {
+    open: bool,
+    label: Option<SharedString>,
+    commands: Vec<CommandPaletteItem>,
+    placeholder: Option<SharedString>,
+    empty: Option<SharedString>,
+    shortcut: Option<SharedString>,
+    on_open_change: Option<Rc<dyn Fn(bool)>>,
+    on_select: Option<Rc<dyn Fn(SharedString)>>,
+    root: View,
+}
+
+impl CommandPalette {
+    pub fn new(commands: impl IntoIterator<Item = CommandPaletteItem>) -> Self {
+        Self {
+            open: true,
+            label: None,
+            commands: commands.into_iter().collect(),
+            placeholder: None,
+            empty: None,
+            shortcut: None,
+            on_open_change: None,
+            on_select: None,
+            root: view(),
+        }
+    }
+
+    pub const fn open(mut self, open: bool) -> Self {
+        self.open = open;
+        self
+    }
+
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
+    pub fn placeholder(mut self, placeholder: impl Into<SharedString>) -> Self {
+        self.placeholder = Some(placeholder.into());
+        self
+    }
+
+    pub fn empty(mut self, empty: impl Into<SharedString>) -> Self {
+        self.empty = Some(empty.into());
+        self
+    }
+
+    pub fn shortcut(mut self, shortcut: impl Into<SharedString>) -> Self {
+        self.shortcut = Some(shortcut.into());
+        self
+    }
+
+    pub fn on_open_change(mut self, handler: impl Fn(bool) + 'static) -> Self {
+        self.on_open_change = Some(Rc::new(handler));
+        self
+    }
+
+    pub fn on_select(mut self, handler: impl Fn(SharedString) + 'static) -> Self {
+        self.on_select = Some(Rc::new(handler));
+        self
+    }
+}
+
+styled_root!(CommandPalette);
+
+impl IntoElement for CommandPalette {
+    fn into_element(self) -> AnyElement {
+        if !self.open {
+            return view().into_element();
+        }
+        let t = theme();
+        let s = sizes();
+        let l = labels();
+        let cmds: Rc<[CommandPaletteItem]> = Rc::from(self.commands);
+        let query = signal(SharedString::from(""));
+        let empty_text = self.empty.unwrap_or(l.no_matches);
+        let on_open_change = self.on_open_change;
+        let on_select = self.on_select;
+        let _shortcut = self.shortcut;
+
+        let cmds_filter = cmds.clone();
+        let filtered = computed(move || {
+            let needle = query.get().to_lowercase();
+            let idxs: Vec<usize> = if needle.is_empty() {
+                (0..cmds_filter.len()).collect()
+            } else {
+                cmds_filter
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, c)| c.label.to_lowercase().contains(&needle).then_some(i))
+                    .collect()
+            };
+            Rc::new(idxs)
+        });
+
+        let mut search = nsh_base::input()
+            .value(move || query.get().to_string())
+            .auto_focus(true)
+            .flex_1()
+            .typography(t.typography.body)
+            .text_color(token_color(|c| c.text_primary))
+            .placeholder_color(move || active_hsla(|c| c.text_tertiary))
+            .on_change(move |raw: &str| query.set(SharedString::from(raw.to_owned())));
+        if let Some(ph) = self.placeholder {
+            search = search.placeholder(ph.to_string());
+        }
+
+        let cmds_render = cmds;
+        let on_open_for_row = on_open_change.clone();
+        let results_list = list(
+            move || filtered.get().len(),
+            move |pos: Position| {
+                let idxs = filtered.get();
+                let Some(&cmd_idx) = idxs.get(pos.index()) else {
+                    return view().into_element();
+                };
+                let item = &cmds_render[cmd_idx];
+                let id = item.id.clone();
+                let lbl = item.label.clone();
+                let disabled = item.disabled;
+                let ic = item.icon;
+                let sc = item.shortcut.clone();
+                let on_sel = on_select.clone();
+                let on_close = on_open_for_row.clone();
+                let mut left = view().flex_row().items_center().gap(px(t.space.s2));
+                if let Some(ic) = ic {
+                    left = left.child(icon(ic).icon_size(IconSize::Sm));
+                }
+                left = left.child(text(lbl).typography(t.typography.body).text_color(
+                    if disabled {
+                        token_color(|c| c.text_disabled)
+                    } else {
+                        token_color(|c| c.text_primary)
+                    },
+                ));
+                let mut btn = nsh_base::button()
+                    .disabled(disabled)
+                    .flex_row()
+                    .items_center()
+                    .justify_between()
+                    .w_full()
+                    .h(px(s.control_md))
+                    .px(px(t.space.s3))
+                    .hover(|st| st.bg(token_color(|c| c.control_hover)))
+                    .on_press(move |(): &()| {
+                        if !disabled {
+                            if let Some(cb) = &on_sel {
+                                cb(id.clone());
+                            }
+                            if let Some(cb) = &on_close {
+                                cb(false);
+                            }
+                        }
+                    })
+                    .child(left);
+                if let Some(sc) = sc {
+                    btn = btn.child(Kbd::new(sc));
+                }
+                btn.into_element()
+            },
+        )
+        .estimated_item_size(px(s.control_md))
+        .w_full()
+        .h(move || {
+            let count = filtered.get().len();
+            px(((count as f32) * s.control_md).min(280.0).max(s.control_md))
+        })
+        .style_when(move || filtered.get().is_empty(), |st| st.hidden());
+
+        let empty_view = view()
+            .p(px(t.space.s4))
+            .items_center()
+            .style_when(move || !filtered.get().is_empty(), |st| st.hidden())
+            .child(
+                text(empty_text)
+                    .typography(t.typography.detail)
+                    .text_color(token_color(|c| c.text_secondary)),
+            );
+
+        let mut panel = self
+            .root
+            .flex_col()
+            .w(px(520.0))
+            .rounded(px(t.radius.lg))
+            .bg(token_color(|c| c.background_raised))
+            .border_1()
+            .border_color(token_color(|c| c.border_default))
+            .overflow_hidden()
+            .child(
+                view()
+                    .flex_row()
+                    .items_center()
+                    .gap(px(t.space.s2))
+                    .h(px(s.control_lg))
+                    .px(px(t.space.s3))
+                    .border_b_1()
+                    .border_color(token_color(|c| c.border_default))
+                    .child(
+                        icon(tokens::Icon::Search)
+                            .icon_size(IconSize::Sm)
+                            .text_color(token_color(|c| c.text_tertiary)),
+                    )
+                    .child(search),
+            )
+            .child(empty_view)
+            .child(results_list);
+
+        if let Some(lbl) = self.label {
+            panel = panel.label(lbl);
+        }
+
+        let mut dlg = nsh_core::element::modal().child(
+            view()
+                .flex_1()
+                .items_center()
+                .pt(px(80.0))
+                .bg(token_color(|c| c.scrim))
+                .child(panel),
+        );
+        if let Some(cb) = on_open_change {
+            dlg = dlg.on_cancel(move || cb(false));
+        }
+        dlg.into_element()
+    }
+}

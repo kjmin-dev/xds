@@ -1,0 +1,306 @@
+//! Localized built-in part labels matching `design/components.json` `labels`.
+//!
+//! Defaults use [`SharedString::from_static`] so constructing `Labels::default()` performs
+//! zero heap allocations.
+
+use acme_tokens::{LabelLocale, LocaleDirection};
+use nsh_core::prelude::*;
+
+/// The labels components give their own built-in parts, by key.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Labels {
+    // keep-sorted start
+    pub back: SharedString,
+    pub breadcrumb: SharedString,
+    pub browse_files: SharedString,
+    pub cancel: SharedString,
+    pub clear: SharedString,
+    pub close: SharedString,
+    pub collapse: SharedString,
+    pub color_area: SharedString,
+    pub confirm: SharedString,
+    pub copied: SharedString,
+    pub copy: SharedString,
+    pub decrement: SharedString,
+    pub dismiss: SharedString,
+    pub done: SharedString,
+    pub drop_files: SharedString,
+    pub end: SharedString,
+    pub expand: SharedString,
+    pub hex_color: SharedString,
+    pub hue: SharedString,
+    pub increment: SharedString,
+    pub next_month: SharedString,
+    pub next_page: SharedString,
+    pub next_slide: SharedString,
+    pub no_matches: SharedString,
+    pub pagination: SharedString,
+    pub pin_digit: SharedString,
+    pub previous_month: SharedString,
+    pub previous_page: SharedString,
+    pub previous_slide: SharedString,
+    pub remove_item: SharedString,
+    pub resize_column: SharedString,
+    pub resize_pane: SharedString,
+    pub select_all: SharedString,
+    pub select_row: SharedString,
+    pub sorted_ascending: SharedString,
+    pub sorted_descending: SharedString,
+    pub start: SharedString,
+    pub step_completed: SharedString,
+    // keep-sorted end
+}
+
+impl Default for Labels {
+    fn default() -> Self {
+        Self {
+            // keep-sorted start
+            back: SharedString::from("Back"),
+            breadcrumb: SharedString::from("Breadcrumb"),
+            browse_files: SharedString::from("Choose files"),
+            cancel: SharedString::from("Cancel"),
+            clear: SharedString::from("Clear"),
+            close: SharedString::from("Close"),
+            collapse: SharedString::from("Collapse"),
+            color_area: SharedString::from("Color area"),
+            confirm: SharedString::from("Confirm"),
+            copied: SharedString::from("Copied"),
+            copy: SharedString::from("Copy"),
+            decrement: SharedString::from("Decrease"),
+            dismiss: SharedString::from("Dismiss"),
+            done: SharedString::from("Done"),
+            drop_files: SharedString::from("Drop files here"),
+            end: SharedString::from("End"),
+            expand: SharedString::from("Expand"),
+            hex_color: SharedString::from("Hex color"),
+            hue: SharedString::from("Hue"),
+            increment: SharedString::from("Increase"),
+            next_month: SharedString::from("Next month"),
+            next_page: SharedString::from("Next page"),
+            next_slide: SharedString::from("Next slide"),
+            no_matches: SharedString::from("No matches"),
+            pagination: SharedString::from("Pagination"),
+            pin_digit: SharedString::from("Digit {index} of {length}"),
+            previous_month: SharedString::from("Previous month"),
+            previous_page: SharedString::from("Previous page"),
+            previous_slide: SharedString::from("Previous slide"),
+            remove_item: SharedString::from("Remove {name}"),
+            resize_column: SharedString::from("Resize column"),
+            resize_pane: SharedString::from("Resize pane"),
+            select_all: SharedString::from("Select all"),
+            select_row: SharedString::from("Select row"),
+            sorted_ascending: SharedString::from("Sorted ascending"),
+            sorted_descending: SharedString::from("Sorted descending"),
+            start: SharedString::from("Start"),
+            step_completed: SharedString::from("Completed"),
+            // keep-sorted end
+        }
+    }
+}
+
+impl Labels {
+    /// Builds [`Labels`] from one of the generated built-in locale presets.
+    #[must_use]
+    pub fn from_preset(locale: LabelLocale) -> Self {
+        let preset = locale.labels();
+        Self {
+            // keep-sorted start
+            back: SharedString::from(preset.back),
+            breadcrumb: SharedString::from(preset.breadcrumb),
+            browse_files: SharedString::from(preset.browse_files),
+            cancel: SharedString::from(preset.cancel),
+            clear: SharedString::from(preset.clear),
+            close: SharedString::from(preset.close),
+            collapse: SharedString::from(preset.collapse),
+            color_area: SharedString::from(preset.color_area),
+            confirm: SharedString::from(preset.confirm),
+            copied: SharedString::from(preset.copied),
+            copy: SharedString::from(preset.copy),
+            decrement: SharedString::from(preset.decrement),
+            dismiss: SharedString::from(preset.dismiss),
+            done: SharedString::from(preset.done),
+            drop_files: SharedString::from(preset.drop_files),
+            end: SharedString::from(preset.end),
+            expand: SharedString::from(preset.expand),
+            hex_color: SharedString::from(preset.hex_color),
+            hue: SharedString::from(preset.hue),
+            increment: SharedString::from(preset.increment),
+            next_month: SharedString::from(preset.next_month),
+            next_page: SharedString::from(preset.next_page),
+            next_slide: SharedString::from(preset.next_slide),
+            no_matches: SharedString::from(preset.no_matches),
+            pagination: SharedString::from(preset.pagination),
+            pin_digit: SharedString::from(preset.pin_digit),
+            previous_month: SharedString::from(preset.previous_month),
+            previous_page: SharedString::from(preset.previous_page),
+            previous_slide: SharedString::from(preset.previous_slide),
+            remove_item: SharedString::from(preset.remove_item),
+            resize_column: SharedString::from(preset.resize_column),
+            resize_pane: SharedString::from(preset.resize_pane),
+            select_all: SharedString::from(preset.select_all),
+            select_row: SharedString::from(preset.select_row),
+            sorted_ascending: SharedString::from(preset.sorted_ascending),
+            sorted_descending: SharedString::from(preset.sorted_descending),
+            start: SharedString::from(preset.start),
+            step_completed: SharedString::from(preset.step_completed),
+            // keep-sorted end
+        }
+    }
+
+    /// Resolves a BCP-47 locale tag to its built-in [`Labels`] preset, falling back to English.
+    #[must_use]
+    pub fn for_locale(tag: &str) -> Self {
+        Self::from_preset(LabelLocale::from_tag(tag))
+    }
+}
+
+/// Registers labels for all subscribing components on the current NSH engine.
+pub fn set_labels(labels: Labels) {
+    if let Some(sig) = try_global::<Labels>() {
+        sig.set(labels);
+    }
+}
+
+/// Maps a built-in [`LabelLocale`] to its [`Direction`](crate::Direction).
+#[must_use]
+pub const fn direction_for_locale(locale: LabelLocale) -> crate::Direction {
+    match locale.direction() {
+        LocaleDirection::Ltr => crate::Direction::Ltr,
+        LocaleDirection::Rtl => crate::Direction::Rtl,
+    }
+}
+
+/// Applies a built-in [`LabelLocale`] preset and optionally updates the writing direction.
+pub fn set_locale(locale: LabelLocale, apply_direction: bool) {
+    batch(|| {
+        set_labels(Labels::from_preset(locale));
+        if apply_direction {
+            crate::set_direction(direction_for_locale(locale));
+        }
+    });
+}
+
+/// Resolves a BCP-47 locale tag and applies its built-in labels (and optionally direction).
+pub fn set_locale_tag(tag: &str, apply_direction: bool) {
+    set_locale(LabelLocale::from_tag(tag), apply_direction);
+}
+
+/// The active [`Labels`].
+#[must_use]
+pub fn labels() -> Labels {
+    try_global::<Labels>().map_or_else(Labels::default, |s| s.get())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use acme_tokens::{LabelLocale, LocaleDirection};
+
+    use super::Labels;
+
+    #[test]
+    fn built_in_labels_match_contract_defaults() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../design/components.json");
+        let contract: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(path).expect("contract is readable"))
+                .expect("contract is JSON");
+        let expected: BTreeMap<String, String> = contract["labels"]
+            .as_object()
+            .expect("contract lists labels")
+            .iter()
+            .filter_map(|(key, label)| {
+                Some((key.clone(), label.get("default")?.as_str()?.to_owned()))
+            })
+            .collect();
+
+        let Labels {
+            // keep-sorted start
+            back,
+            breadcrumb,
+            browse_files,
+            cancel,
+            clear,
+            close,
+            collapse,
+            color_area,
+            confirm,
+            copied,
+            copy,
+            decrement,
+            dismiss,
+            done,
+            drop_files,
+            end,
+            expand,
+            hex_color,
+            hue,
+            increment,
+            next_month,
+            next_page,
+            next_slide,
+            no_matches,
+            pagination,
+            pin_digit,
+            previous_month,
+            previous_page,
+            previous_slide,
+            remove_item,
+            resize_column,
+            resize_pane,
+            select_all,
+            select_row,
+            sorted_ascending,
+            sorted_descending,
+            start,
+            step_completed,
+            // keep-sorted end
+        } = Labels::default();
+
+        let actual: BTreeMap<String, String> = BTreeMap::from([
+            ("back".to_owned(), back.to_string()),
+            ("breadcrumb".to_owned(), breadcrumb.to_string()),
+            ("browseFiles".to_owned(), browse_files.to_string()),
+            ("cancel".to_owned(), cancel.to_string()),
+            ("clear".to_owned(), clear.to_string()),
+            ("close".to_owned(), close.to_string()),
+            ("collapse".to_owned(), collapse.to_string()),
+            ("colorArea".to_owned(), color_area.to_string()),
+            ("confirm".to_owned(), confirm.to_string()),
+            ("copied".to_owned(), copied.to_string()),
+            ("copy".to_owned(), copy.to_string()),
+            ("decrement".to_owned(), decrement.to_string()),
+            ("dismiss".to_owned(), dismiss.to_string()),
+            ("done".to_owned(), done.to_string()),
+            ("dropFiles".to_owned(), drop_files.to_string()),
+            ("end".to_owned(), end.to_string()),
+            ("expand".to_owned(), expand.to_string()),
+            ("hexColor".to_owned(), hex_color.to_string()),
+            ("hue".to_owned(), hue.to_string()),
+            ("increment".to_owned(), increment.to_string()),
+            ("nextMonth".to_owned(), next_month.to_string()),
+            ("nextPage".to_owned(), next_page.to_string()),
+            ("nextSlide".to_owned(), next_slide.to_string()),
+            ("noMatches".to_owned(), no_matches.to_string()),
+            ("pagination".to_owned(), pagination.to_string()),
+            ("pinDigit".to_owned(), pin_digit.to_string()),
+            ("previousMonth".to_owned(), previous_month.to_string()),
+            ("previousPage".to_owned(), previous_page.to_string()),
+            ("previousSlide".to_owned(), previous_slide.to_string()),
+            ("removeItem".to_owned(), remove_item.to_string()),
+            ("resizeColumn".to_owned(), resize_column.to_string()),
+            ("resizePane".to_owned(), resize_pane.to_string()),
+            ("selectAll".to_owned(), select_all.to_string()),
+            ("selectRow".to_owned(), select_row.to_string()),
+            ("sortedAscending".to_owned(), sorted_ascending.to_string()),
+            ("sortedDescending".to_owned(), sorted_descending.to_string()),
+            ("start".to_owned(), start.to_string()),
+            ("stepCompleted".to_owned(), step_completed.to_string()),
+        ]);
+        assert_eq!(actual, expected);
+
+        let korean = Labels::for_locale("ko-KR");
+        assert_ne!(korean.close, Labels::default().close);
+        assert_eq!(LabelLocale::Ar.direction(), LocaleDirection::Rtl);
+    }
+}

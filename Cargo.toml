@@ -1,9 +1,14 @@
 [workspace]
 resolver = "3"
 members = [
-  # @if desktop-gpui
+  # @if rust-tokens
   "crates/*",
+  # @endif
+  # @if desktop-gpui
   "apps/desktop",
+  # @endif
+  # @if desktop-nsh
+  "apps/desktop-nsh",
   # @endif
   # @if desktop-tauri
   "apps/desktop-tauri/src-tauri",
@@ -19,13 +24,9 @@ edition = "2024"
 rust-version = "1.100"
 publish = false
 
-# @if desktop-gpui
+# @if rust-tokens
 [workspace.dependencies]
 acme-tokens = { path = "crates/acme-tokens" }
-acme-ui = { path = "crates/acme-ui" }
-
-# GPUI, GPUI Component and their assets. GPUI has no stable release, so pin exactly.
-gpui-kit = "=0.9.1"
 
 # Dates for the date picker, and the names, formats and first weekday of the system's locale.
 # pure-rust-locales is the table chrono's `unstable-locales` reads; it is named here as well for
@@ -39,10 +40,29 @@ unicode-normalization = "0.1.24"
 # rows, and a table reads a window of them. No dependencies of its own, and no unsafe code. It
 # is at 0.x, where a minor release may change its API, so pin exactly.
 zwire-collections = "=0.4.0"
-# Whether macOS is set to increase contrast, which GPUI does not say. GPUI Kit already depends on
-# this version.
+# Whether macOS is set to increase contrast, which GPUI and NSH do not report directly.
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSAccessibility", "NSWorkspace"] }
 
+# @if desktop-gpui
+acme-ui = { path = "crates/acme-ui" }
+# GPUI, GPUI Component and their assets. GPUI has no stable release, so pin exactly.
+gpui-kit = "=0.9.1"
+
+# @endif
+# @if desktop-nsh
+acme-ui-nsh = { path = "crates/acme-ui-nsh" }
+# Native Shell (NSH) is pre-1.0, so pin exact matching releases.
+# Keep default-features off to exclude QuickJS, shaders, editor/syntect, plot, term, and math.
+nsh-core = { version = "=0.9.0", default-features = false, features = ["svg"] }
+nsh-base = { version = "=0.9.0", default-features = false }
+nsh-engine = { version = "=0.9.0", default-features = false }
+nsh-testing = { version = "=0.9.0", default-features = false }
+nsh-platform-macos = { version = "=0.9.0", default-features = false, features = ["svg"] }
+nsh-platform-linux = { version = "=0.9.0", default-features = false, features = ["svg"] }
+nsh-platform-windows = { version = "=0.9.0", default-features = false, features = ["svg"] }
+env_logger = "0.11"
+
+# @endif
 # @endif
 
 # The lints are the Rust guidelines that hold whoever writes the code, a person or a model, to the

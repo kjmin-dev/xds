@@ -22,6 +22,10 @@
         "children": "child",
         "onPress": "on_click"
       },
+      "desktop-nsh": {
+        "case": "snake_case",
+        "children": "child"
+      },
       "web-vue": {
         "aria-label": "ariaLabel",
         "eventModelPrefix": "update:"
@@ -90,6 +94,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/controls.rs",
+          "symbol": "Accordion"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/surfaces.rs",
           "symbol": "Accordion"
         },
         "mobile-react-native": {
@@ -246,6 +254,10 @@
           "source": "crates/acme-ui/src/alert_dialog.rs",
           "symbol": "AlertDialog"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/overlays.rs",
+          "symbol": "AlertDialog"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/AlertDialog.tsx",
           "symbol": "AlertDialog"
@@ -318,7 +330,8 @@
           "size": {
             "type": "enum",
             "names": {
-              "desktop-gpui": "avatar_size"
+              "desktop-gpui": "avatar_size",
+              "desktop-nsh": "avatar_size"
             }
           }
         },
@@ -349,6 +362,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/controls.rs",
+          "symbol": "Avatar"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/media.rs",
           "symbol": "Avatar"
         },
         "mobile-react-native": {
@@ -410,7 +427,8 @@
           "size": {
             "type": "enum",
             "names": {
-              "desktop-gpui": "avatar_size"
+              "desktop-gpui": "avatar_size",
+              "desktop-nsh": "avatar_size"
             }
           },
           "label": {
@@ -444,6 +462,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/controls.rs",
+          "symbol": "AvatarStack"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/media.rs",
           "symbol": "AvatarStack"
         },
         "mobile-react-native": {
@@ -519,6 +541,7 @@
               "kotlin-compose": "label",
               "dart-flutter": "label",
               "desktop-gpui": "label",
+              "desktop-nsh": "label",
               "ios-swiftui": "label"
             }
           },
@@ -558,6 +581,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/components.rs",
+          "symbol": "Badge"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/feedback.rs",
           "symbol": "Badge"
         },
         "mobile-react-native": {
@@ -615,6 +642,7 @@
               "kotlin-compose": "message",
               "dart-flutter": "message",
               "desktop-gpui": "message",
+              "desktop-nsh": "message",
               "ios-swiftui": "message"
             }
           },
@@ -663,6 +691,10 @@
           "source": "crates/acme-ui/src/components.rs",
           "symbol": "Banner"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/feedback.rs",
+          "symbol": "Banner"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/Banner.tsx",
           "symbol": "Banner"
@@ -684,6 +716,7 @@
         {
           "clients": [
             "desktop-gpui",
+            "desktop-nsh",
             "mobile-react-native",
             "dart-flutter",
             "kotlin-compose"
@@ -924,6 +957,10 @@
           "source": "crates/acme-ui/src/breadcrumb.rs",
           "symbol": "Breadcrumb"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/data_nav.rs",
+          "symbol": "Breadcrumb"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/Breadcrumb.tsx",
           "symbol": "Breadcrumb"
@@ -950,6 +987,7 @@
             "web-vue",
             "web-svelte",
             "desktop-gpui",
+            "desktop-nsh",
             "mobile-react-native",
             "kotlin-compose"
           ],
@@ -997,6 +1035,7 @@
               "kotlin-compose": "label",
               "dart-flutter": "label",
               "desktop-gpui": "label",
+              "desktop-nsh": "label",
               "ios-swiftui": "label"
             }
           },
@@ -1006,7 +1045,8 @@
           "size": {
             "type": "enum",
             "names": {
-              "desktop-gpui": "control_size"
+              "desktop-gpui": "control_size",
+              "desktop-nsh": "control_size"
             }
           },
           "disabled": {
@@ -1086,6 +1126,10 @@
           "source": "crates/acme-ui/src/components.rs",
           "symbol": "button"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/buttons.rs",
+          "symbol": "button"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/Button.tsx",
           "symbol": "Button"
@@ -1111,7 +1155,8 @@
         },
         {
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "system",
           "note": "GPUI Component draws a disabled button by fading its enabled colors to half or less of their opacity, with the label in `color.text.secondary`, instead of with the disabled colors of the `button` group."
@@ -1235,7 +1280,8 @@
           "onPress": {
             "type": "() => void",
             "names": {
-              "desktop-gpui": "on_press"
+              "desktop-gpui": "on_press",
+              "desktop-nsh": "on_press"
             }
           }
         }
@@ -1272,6 +1318,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/components.rs",
+          "symbol": "card"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/surfaces.rs",
           "symbol": "card"
         },
         "mobile-react-native": {
@@ -1414,7 +1464,8 @@
           "loop": {
             "type": "boolean",
             "names": {
-              "desktop-gpui": "looping"
+              "desktop-gpui": "looping",
+              "desktop-nsh": "looping"
             }
           },
           "showControls": {
@@ -1462,6 +1513,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/carousel.rs",
+          "symbol": "Carousel"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/media.rs",
           "symbol": "Carousel"
         },
         "mobile-react-native": {
@@ -1617,6 +1672,10 @@
           "source": "crates/acme-ui/src/controls.rs",
           "symbol": "checkbox"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/controls.rs",
+          "symbol": "checkbox"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/Checkbox.tsx",
           "symbol": "Checkbox"
@@ -1637,14 +1696,16 @@
       "differences": [
         {
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "system",
           "note": "GPUI Component draws a disabled checkbox by fading its enabled colors to half or less of their opacity, with the label in `color.text.secondary`, instead of with the disabled colors of the `checkbox` group."
         },
         {
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "system",
           "note": "GPUI Component draws the label to the right of the box in a right-to-left layout too."
@@ -1659,7 +1720,8 @@
             "mobile-react-native",
             "kotlin-compose",
             "dart-flutter",
-            "ios-swiftui"
+            "ios-swiftui",
+            "desktop-nsh"
           ],
           "kind": "only",
           "note": "Shows a dash in place of the check and is reported as mixed, whatever `checked` is; a press still reports the opposite of `checked`, and the app clears it. GPUI's `checkbox` is GPUI Component's checkbox, which has no mixed state to draw or report."
@@ -1794,6 +1856,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/checkbox_group.rs",
+          "symbol": "CheckboxGroup"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/controls.rs",
           "symbol": "CheckboxGroup"
         },
         "mobile-react-native": {
@@ -1954,6 +2020,10 @@
           "source": "crates/acme-ui/src/controls.rs",
           "symbol": "Chip"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/surfaces.rs",
+          "symbol": "Chip"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/Chip.tsx",
           "symbol": "Chip"
@@ -2037,6 +2107,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/controls.rs",
+          "symbol": "ChipBar"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/surfaces.rs",
           "symbol": "ChipBar"
         },
         "mobile-react-native": {
@@ -2151,6 +2225,10 @@
           "source": "crates/acme-ui/src/code_block.rs",
           "symbol": "CodeBlock"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/typography.rs",
+          "symbol": "CodeBlock"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/CodeBlock.tsx",
           "symbol": "CodeBlock"
@@ -2262,6 +2340,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/collapsible.rs",
+          "symbol": "Collapsible"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/surfaces.rs",
           "symbol": "Collapsible"
         },
         "mobile-react-native": {
@@ -2379,6 +2461,10 @@
           "source": "crates/acme-ui/src/color_picker.rs",
           "symbol": "ColorPicker"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/pickers.rs",
+          "symbol": "ColorPicker"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/ColorPicker.tsx",
           "symbol": "ColorPicker"
@@ -2459,6 +2545,7 @@
         {
           "clients": [
             "desktop-gpui",
+            "desktop-nsh",
             "dart-flutter"
           ],
           "kind": "adapts",
@@ -2574,6 +2661,10 @@
           "source": "crates/acme-ui/src/combobox.rs",
           "symbol": "Combobox"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/pickers.rs",
+          "symbol": "Combobox"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/Combobox.tsx",
           "symbol": "Combobox"
@@ -2654,7 +2745,8 @@
             "web-svelte",
             "mobile-react-native",
             "dart-flutter",
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "only",
           "note": "Enables multi-selection with removable tags (`Combobox.multiple` in Flutter, `Combobox::multiple` in GPUI). Compose and SwiftUI select multi-selection through the overload taking `values`."
@@ -2672,14 +2764,16 @@
         },
         {
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "adapts",
           "note": "A list of 500 options or more draws only the rows in view and keeps the room of the others. The arrow keys move the highlight through the options, so it reaches a row that is not drawn, and each row tells assistive technology where it is among them all. The options' labels are compared as they were folded when the list was first searched, not folded again at each key."
         },
         {
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "system",
           "note": "Deferred option overlays mount under the GPUI window root rather than the field node, so AccessKit omits an active_descendant relation from the input to the highlighted option; the listbox and option nodes remain individually accessible."
@@ -2826,6 +2920,10 @@
         "desktop-gpui": {
           "source": "crates/acme-ui/src/command_palette.rs",
           "symbol": "CommandPalette"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/overlays.rs",
+          "symbol": "CommandPalette"
         }
       },
       "a2ui": {
@@ -2967,6 +3065,10 @@
           "source": "crates/acme-ui/src/copy_button.rs",
           "symbol": "CopyButton"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/buttons.rs",
+          "symbol": "CopyButton"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/CopyButton.tsx",
           "symbol": "CopyButton"
@@ -3070,6 +3172,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/components.rs",
+          "symbol": "CountBadge"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/feedback.rs",
           "symbol": "CountBadge"
         },
         "mobile-react-native": {
@@ -3212,6 +3318,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/date_picker.rs",
+          "symbol": "DatePicker"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/pickers.rs",
           "symbol": "DatePicker"
         },
         "mobile-react-native": {
@@ -3451,6 +3561,10 @@
           "source": "crates/acme-ui/src/date_range_picker.rs",
           "symbol": "DateRangePicker"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/pickers.rs",
+          "symbol": "DateRangePicker"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/DateRangePicker.tsx",
           "symbol": "DateRangePicker"
@@ -3493,6 +3607,7 @@
         {
           "clients": [
             "desktop-gpui",
+            "desktop-nsh",
             "mobile-react-native",
             "dart-flutter",
             "kotlin-compose"
@@ -3719,6 +3834,10 @@
           "source": "crates/acme-ui/src/date_time_picker.rs",
           "symbol": "DateTimePicker"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/pickers.rs",
+          "symbol": "DateTimePicker"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/DateTimePicker.tsx",
           "symbol": "DateTimePicker"
@@ -3807,7 +3926,8 @@
           "actions": {
             "type": "node",
             "names": {
-              "desktop-gpui": "action"
+              "desktop-gpui": "action",
+              "desktop-nsh": "action"
             }
           },
           "dismissible": {
@@ -3850,6 +3970,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/overlays.rs",
+          "symbol": "Dialog"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/overlays.rs",
           "symbol": "Dialog"
         },
         "mobile-react-native": {
@@ -3956,6 +4080,10 @@
           "source": "crates/acme-ui/src/components.rs",
           "symbol": "divider"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/typography.rs",
+          "symbol": "divider"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/Card.tsx",
           "symbol": "Divider"
@@ -4012,7 +4140,8 @@
           "actions": {
             "type": "node",
             "names": {
-              "desktop-gpui": "action"
+              "desktop-gpui": "action",
+              "desktop-nsh": "action"
             }
           },
           "side": {
@@ -4058,6 +4187,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/drawer.rs",
+          "symbol": "Drawer"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/overlays.rs",
           "symbol": "Drawer"
         }
       },
@@ -4152,6 +4285,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/components.rs",
+          "symbol": "EmptyState"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/typography.rs",
           "symbol": "EmptyState"
         },
         "mobile-react-native": {
@@ -4257,6 +4394,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/fieldset.rs",
+          "symbol": "Fieldset"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/inputs.rs",
           "symbol": "Fieldset"
         },
         "mobile-react-native": {
@@ -4405,6 +4546,10 @@
           "source": "crates/acme-ui/src/file_upload.rs",
           "symbol": "FileUpload"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/inputs.rs",
+          "symbol": "FileUpload"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/FileUpload.tsx",
           "symbol": "FileUpload"
@@ -4464,7 +4609,8 @@
         },
         {
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "adapts",
           "note": "A list of 200 files or more draws only the files in view and keeps the room of the others."
@@ -4546,6 +4692,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/form_field.rs",
+          "symbol": "FormField"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/inputs.rs",
           "symbol": "FormField"
         },
         "mobile-react-native": {
@@ -4671,6 +4821,10 @@
         "desktop-gpui": {
           "source": "crates/acme-ui/src/hover_card.rs",
           "symbol": "HoverCard"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/overlays.rs",
+          "symbol": "HoverCard"
         }
       },
       "a2ui": {
@@ -4703,7 +4857,8 @@
       "differences": [
         {
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "adapts",
           "note": "Escape closes the card while focus is on the trigger or inside the card. The web also closes a card that only the pointer opened."
@@ -4745,7 +4900,8 @@
           "size": {
             "type": "enum",
             "names": {
-              "desktop-gpui": "icon_size"
+              "desktop-gpui": "icon_size",
+              "desktop-nsh": "icon_size"
             }
           },
           "filled": {
@@ -4790,6 +4946,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/controls.rs",
+          "symbol": "icon"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/media.rs",
           "symbol": "icon"
         },
         "mobile-react-native": {
@@ -4840,6 +5000,7 @@
             "kotlin-compose",
             "dart-flutter",
             "desktop-gpui",
+            "desktop-nsh",
             "ios-swiftui"
           ],
           "kind": "only",
@@ -4848,7 +5009,8 @@
         {
           "option": "rotate",
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "only",
           "note": "Rotates the rendered icon element in GPUI (used for animated indicators)."
@@ -4896,7 +5058,8 @@
           "size": {
             "type": "enum",
             "names": {
-              "desktop-gpui": "control_size"
+              "desktop-gpui": "control_size",
+              "desktop-nsh": "control_size"
             }
           },
           "selected": {
@@ -4952,6 +5115,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/components.rs",
+          "symbol": "icon_button"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/buttons.rs",
           "symbol": "icon_button"
         },
         "mobile-react-native": {
@@ -5042,6 +5209,10 @@
         "desktop-gpui": {
           "source": "crates/acme-ui/src/kbd.rs",
           "symbol": "Kbd"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/typography.rs",
+          "symbol": "Kbd"
         }
       },
       "a2ui": {
@@ -5128,6 +5299,10 @@
           "source": "crates/acme-ui/src/link.rs",
           "symbol": "Link"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/typography.rs",
+          "symbol": "Link"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/Link.tsx",
           "symbol": "Link"
@@ -5154,6 +5329,7 @@
             "web-vue",
             "web-svelte",
             "desktop-gpui",
+            "desktop-nsh",
             "mobile-react-native",
             "kotlin-compose",
             "ios-swiftui"
@@ -5271,6 +5447,10 @@
           "source": "crates/acme-ui/src/controls.rs",
           "symbol": "ListRow"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/surfaces.rs",
+          "symbol": "ListRow"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/ListRow.tsx",
           "symbol": "ListRow"
@@ -5371,7 +5551,8 @@
           "onPress": {
             "type": "() => void",
             "names": {
-              "desktop-gpui": "on_press"
+              "desktop-gpui": "on_press",
+              "desktop-nsh": "on_press"
             }
           }
         }
@@ -5406,6 +5587,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/components.rs",
+          "symbol": "MediaCard"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/media.rs",
           "symbol": "MediaCard"
         },
         "mobile-react-native": {
@@ -5500,7 +5685,8 @@
             "type": "MenuItem[]",
             "required": true,
             "names": {
-              "desktop-gpui": "item"
+              "desktop-gpui": "item",
+              "desktop-nsh": "item"
             }
           },
           "separator": {
@@ -5556,6 +5742,10 @@
           "source": "crates/acme-ui/src/overlays.rs",
           "symbol": "Menu"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/overlays.rs",
+          "symbol": "Menu"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/Menu.tsx",
           "symbol": "Menu"
@@ -5582,7 +5772,8 @@
         {
           "option": "separator",
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "only",
           "note": "Appends a divider between items on GPUI's builder (`Menu::item` / `Menu::separator`). Other clients pass separators inside `items`."
@@ -5592,7 +5783,8 @@
           "clients": [
             "mobile-react-native",
             "dart-flutter",
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "only",
           "note": "Starts with the menu open for previews and screenshot captures."
@@ -5600,6 +5792,7 @@
         {
           "clients": [
             "desktop-gpui",
+            "desktop-nsh",
             "kotlin-compose",
             "dart-flutter"
           ],
@@ -5615,7 +5808,8 @@
         },
         {
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "system",
           "note": "GPUI sets expanded and has_popup on the menu trigger button in AccessKit, but accesskit_macos 0.26 does not map those attributes onto macOS AXButton properties; the menu and menu-item roles, selection state, and focus transitions remain exposed."
@@ -5901,6 +6095,10 @@
           "source": "crates/acme-ui/src/number_field.rs",
           "symbol": "NumberField"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/inputs.rs",
+          "symbol": "NumberField"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/NumberField.tsx",
           "symbol": "NumberField"
@@ -5944,6 +6142,7 @@
         {
           "clients": [
             "desktop-gpui",
+            "desktop-nsh",
             "mobile-react-native",
             "kotlin-compose",
             "dart-flutter",
@@ -5954,7 +6153,8 @@
         },
         {
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "system",
           "note": "GPUI inputs built on gpui-base Input omit disabled, read_only, invalid, and description flags on the AccessKit text-input node; validation errors are still announced via the sibling Role::Alert live-region node."
@@ -6065,6 +6265,10 @@
           "source": "crates/acme-ui/src/pagination.rs",
           "symbol": "Pagination"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/data_nav.rs",
+          "symbol": "Pagination"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/Pagination.tsx",
           "symbol": "Pagination"
@@ -6162,7 +6366,8 @@
           "type": {
             "type": "enum",
             "names": {
-              "desktop-gpui": "input_type"
+              "desktop-gpui": "input_type",
+              "desktop-nsh": "input_type"
             }
           },
           "mask": {
@@ -6231,6 +6436,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/pin_input.rs",
+          "symbol": "PinInput"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/inputs.rs",
           "symbol": "PinInput"
         },
         "mobile-react-native": {
@@ -6302,6 +6511,7 @@
         {
           "clients": [
             "desktop-gpui",
+            "desktop-nsh",
             "mobile-react-native",
             "kotlin-compose",
             "dart-flutter",
@@ -6312,7 +6522,8 @@
         },
         {
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "system",
           "note": "GPUI inputs built on gpui-base Input omit disabled, read_only, invalid, and description flags on the AccessKit text-input node; validation errors are still announced via the sibling Role::Alert live-region node."
@@ -6416,6 +6627,10 @@
           "source": "crates/acme-ui/src/popover.rs",
           "symbol": "Popover"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/overlays.rs",
+          "symbol": "Popover"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/Popover.tsx",
           "symbol": "Popover"
@@ -6453,7 +6668,8 @@
         },
         {
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "system",
           "note": "GPUI sets expanded and has_popup on the popover trigger button in AccessKit, but accesskit_macos 0.26 does not map those attributes onto macOS AXButton properties; the popover exposes a single named AXDialog surface."
@@ -6547,6 +6763,10 @@
           "source": "crates/acme-ui/src/controls.rs",
           "symbol": "ProgressBar"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/feedback.rs",
+          "symbol": "ProgressBar"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/ProgressBar.tsx",
           "symbol": "ProgressBar"
@@ -6609,7 +6829,8 @@
           "size": {
             "type": "enum",
             "names": {
-              "desktop-gpui": "ring_size"
+              "desktop-gpui": "ring_size",
+              "desktop-nsh": "ring_size"
             }
           },
           "showValue": {
@@ -6643,6 +6864,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/progress_ring.rs",
+          "symbol": "ProgressRing"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/feedback.rs",
           "symbol": "ProgressRing"
         },
         "mobile-react-native": {
@@ -6752,6 +6977,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/controls.rs",
+          "symbol": "RadioGroup"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/controls.rs",
           "symbol": "RadioGroup"
         },
         "mobile-react-native": {
@@ -6875,7 +7104,8 @@
           "size": {
             "type": "enum",
             "names": {
-              "desktop-gpui": "control_size"
+              "desktop-gpui": "control_size",
+              "desktop-nsh": "control_size"
             }
           },
           "readOnly": {
@@ -6923,6 +7153,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/rating.rs",
+          "symbol": "Rating"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/controls.rs",
           "symbol": "Rating"
         },
         "mobile-react-native": {
@@ -7068,6 +7302,10 @@
           "source": "crates/acme-ui/src/components.rs",
           "symbol": "SearchField"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/inputs.rs",
+          "symbol": "SearchField"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/SearchField.tsx",
           "symbol": "SearchField"
@@ -7133,7 +7371,8 @@
             "mobile-react-native",
             "kotlin-compose",
             "dart-flutter",
-            "ios-swiftui"
+            "ios-swiftui",
+            "desktop-nsh"
           ],
           "kind": "only",
           "note": "Current query string. GPUI binds the field to a GPUI Component `Entity<InputState>` via `state` instead."
@@ -7148,7 +7387,8 @@
             "mobile-react-native",
             "kotlin-compose",
             "dart-flutter",
-            "ios-swiftui"
+            "ios-swiftui",
+            "desktop-nsh"
           ],
           "kind": "only",
           "note": "Called as the query changes. GPUI observes changes on the `Entity<InputState>` passed to `state`."
@@ -7163,7 +7403,8 @@
             "mobile-react-native",
             "kotlin-compose",
             "dart-flutter",
-            "ios-swiftui"
+            "ios-swiftui",
+            "desktop-nsh"
           ],
           "kind": "only",
           "note": "Placeholder text shown while empty. GPUI configures placeholder text on its `InputState`."
@@ -7171,7 +7412,8 @@
         {
           "option": "state",
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "only",
           "note": "GPUI Component `Entity<InputState>` holding the field's text, placeholder, selection, and IME state."
@@ -7197,7 +7439,8 @@
         },
         {
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "system",
           "note": "GPUI inputs built on gpui-base Input omit disabled, read_only, invalid, and description flags on the AccessKit text-input node; validation errors are still announced via the sibling Role::Alert live-region node."
@@ -7262,6 +7505,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/components.rs",
+          "symbol": "SectionHeader"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/typography.rs",
           "symbol": "SectionHeader"
         },
         "mobile-react-native": {
@@ -7342,14 +7589,16 @@
             "type": "SegmentOption[]",
             "required": true,
             "names": {
-              "desktop-gpui": "labels"
+              "desktop-gpui": "labels",
+              "desktop-nsh": "labels"
             }
           },
           "value": {
             "type": "string",
             "names": {
               "kotlin-compose": "selected",
-              "desktop-gpui": "selected"
+              "desktop-gpui": "selected",
+              "desktop-nsh": "selected"
             }
           },
           "defaultValue": {
@@ -7405,6 +7654,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/controls.rs",
+          "symbol": "SegmentedControl"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/controls.rs",
           "symbol": "SegmentedControl"
         },
         "mobile-react-native": {
@@ -7581,6 +7834,10 @@
           "source": "crates/acme-ui/src/overlays.rs",
           "symbol": "Select"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/pickers.rs",
+          "symbol": "Select"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/Select.tsx",
           "symbol": "Select"
@@ -7632,7 +7889,8 @@
             "web-svelte",
             "mobile-react-native",
             "dart-flutter",
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "only",
           "note": "Enables multi-selection (`Select.multiple` in Flutter, `Select::multiple` in GPUI). Compose selects multi-selection through the overload taking `values` and `onValuesChange`."
@@ -7681,7 +7939,8 @@
         },
         {
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "adapts",
           "note": "A list of 500 options or more draws only the rows in view and keeps the room of the others. The arrow keys, Home, End and a search by typing work on the options, so they reach a row that is not drawn, and each row tells assistive technology where it is among them all."
@@ -7819,6 +8078,10 @@
         "desktop-gpui": {
           "source": "crates/acme-ui/src/navigation.rs",
           "symbol": "Sidebar"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/data_nav.rs",
+          "symbol": "Sidebar"
         }
       },
       "differences": [
@@ -7838,7 +8101,8 @@
             "web-solid",
             "web-vue",
             "web-svelte",
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "adapts",
           "note": "A sidebar of 500 places or more draws only the places and the section titles in view and keeps the room of the others. The place with the focus stays drawn, and the one on each side of it, so the Tab key goes on from it."
@@ -7901,6 +8165,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/controls.rs",
+          "symbol": "Skeleton"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/media.rs",
           "symbol": "Skeleton"
         },
         "mobile-react-native": {
@@ -8025,6 +8293,10 @@
           "source": "crates/acme-ui/src/controls.rs",
           "symbol": "Slider"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/controls.rs",
+          "symbol": "Slider"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/Slider.tsx",
           "symbol": "Slider"
@@ -8045,7 +8317,8 @@
       "differences": [
         {
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "system",
           "note": "GPUI Base takes a press and a drag from the left edge of the slider, so in a right-to-left layout the slider still runs from left to right, and its arrow keys move the way they point; its label row follows the direction."
@@ -8102,7 +8375,8 @@
             "web-svelte",
             "mobile-react-native",
             "dart-flutter",
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "only",
           "note": "Enables two-thumb range selection (`Slider.range` in Flutter, `Slider::range` in GPUI). Compose and SwiftUI select range mode through the overload taking `values`."
@@ -8120,7 +8394,8 @@
         },
         {
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "system",
           "note": "GPUI sliders expose AccessKit Increment and Decrement actions (matching gpui-base Slider) and omit direct SetValue."
@@ -8177,7 +8452,8 @@
           "size": {
             "type": "enum",
             "names": {
-              "desktop-gpui": "spinner_size"
+              "desktop-gpui": "spinner_size",
+              "desktop-nsh": "spinner_size"
             }
           },
           "label": {
@@ -8213,6 +8489,10 @@
           "source": "crates/acme-ui/src/controls.rs",
           "symbol": "spinner"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/feedback.rs",
+          "symbol": "spinner"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/Spinner.tsx",
           "symbol": "Spinner"
@@ -8245,6 +8525,7 @@
           "clients": [
             "dart-flutter",
             "desktop-gpui",
+            "desktop-nsh",
             "ios-swiftui"
           ],
           "kind": "only",
@@ -8329,6 +8610,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/splitter.rs",
+          "symbol": "Splitter"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/data_nav.rs",
           "symbol": "Splitter"
         }
       },
@@ -8422,6 +8707,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/steps.rs",
+          "symbol": "Steps"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/data_nav.rs",
           "symbol": "Steps"
         },
         "mobile-react-native": {
@@ -8570,6 +8859,10 @@
           "source": "crates/acme-ui/src/controls.rs",
           "symbol": "switch"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/controls.rs",
+          "symbol": "switch"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/Switch.tsx",
           "symbol": "Switch"
@@ -8590,14 +8883,16 @@
       "differences": [
         {
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "system",
           "note": "GPUI Component draws a disabled switch by fading its enabled colors to half or less of their opacity, with the label in `color.text.secondary`, instead of with the disabled colors of the `switch` group."
         },
         {
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "system",
           "note": "GPUI Component draws the label to the right of the track in a right-to-left layout too."
@@ -8870,6 +9165,10 @@
           "source": "crates/acme-ui/src/table.rs",
           "symbol": "Table"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/data_nav.rs",
+          "symbol": "Table"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/Table.tsx",
           "symbol": "Table"
@@ -8923,7 +9222,8 @@
         {
           "option": "rows",
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "adapts",
           "note": "`rows` also takes a reference to a `TableData`, in which the app keeps its own records, sorted and filtered as they change one at a time: the table reads from it only the rows it draws, and `TableData::stale` says whether a change reached them. A table of 200 rows or more draws only the rows in view and keeps the room of the others; it still tells assistive technology how many rows there are and which each one is."
@@ -8952,7 +9252,8 @@
             "web-solid",
             "web-vue",
             "web-svelte",
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "only",
           "note": "Column header drag/keyboard resize handles apply only to pointer clients; touch tables size columns automatically."
@@ -8964,7 +9265,8 @@
             "web-solid",
             "web-vue",
             "web-svelte",
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "only",
           "note": "Accessible name for pointer column resize handles (`Labels.resizeColumn` unless set)."
@@ -9175,6 +9477,10 @@
           "source": "crates/acme-ui/src/controls.rs",
           "symbol": "Tabs"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/data_nav.rs",
+          "symbol": "Tabs"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/Tabs.tsx",
           "symbol": "Tabs"
@@ -9345,6 +9651,10 @@
           "source": "crates/acme-ui/src/tag_input.rs",
           "symbol": "TagInput"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/inputs.rs",
+          "symbol": "TagInput"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/TagInput.tsx",
           "symbol": "TagInput"
@@ -9430,6 +9740,7 @@
               "kotlin-compose": "text",
               "dart-flutter": "text",
               "desktop-gpui": "content",
+              "desktop-nsh": "content",
               "ios-swiftui": "text"
             }
           },
@@ -9495,6 +9806,10 @@
           "source": "crates/acme-ui/src/components.rs",
           "symbol": "text"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/typography.rs",
+          "symbol": "text"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/Text.tsx",
           "symbol": "Text"
@@ -9537,7 +9852,8 @@
           "clients": [
             "mobile-react-native",
             "kotlin-compose",
-            "dart-flutter"
+            "dart-flutter",
+            "desktop-nsh"
           ],
           "kind": "only",
           "note": "Marks the text as a heading for mobile screen readers."
@@ -9548,7 +9864,8 @@
             "mobile-react-native",
             "kotlin-compose",
             "dart-flutter",
-            "ios-swiftui"
+            "ios-swiftui",
+            "desktop-nsh"
           ],
           "kind": "only",
           "note": "Truncates text with an ellipsis after this many lines (`numberOfLines` in React Native)."
@@ -9730,6 +10047,10 @@
           "source": "crates/acme-ui/src/components.rs",
           "symbol": "TextField"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/inputs.rs",
+          "symbol": "TextField"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/TextField.tsx",
           "symbol": "TextField"
@@ -9750,7 +10071,8 @@
       "differences": [
         {
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "adapts",
           "note": "An invalid field keeps its border at `border.width-thin` and draws a second outline of that width around it, in `color.field.border-invalid`, where the other clients thicken the border itself: GPUI has no inset shadow."
@@ -9762,14 +10084,16 @@
             "web-solid",
             "web-vue",
             "web-svelte",
-            "ios-swiftui"
+            "ios-swiftui",
+            "desktop-nsh"
           ],
           "kind": "only",
           "note": "The native `readonly` attribute: the text can be selected and copied but not changed, takes the focus, and is submitted with a form."
         },
         {
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "system",
           "note": "GPUI Component aligns the text of a multiline field to the left in a right-to-left layout too; a one-line field aligns it to the right."
@@ -9784,7 +10108,8 @@
             "mobile-react-native",
             "kotlin-compose",
             "dart-flutter",
-            "ios-swiftui"
+            "ios-swiftui",
+            "desktop-nsh"
           ],
           "kind": "only",
           "note": "Current text value. GPUI binds the field to a GPUI Component `Entity<InputState>` or `Entity<TextareaState>` via `state` instead."
@@ -9799,7 +10124,8 @@
             "mobile-react-native",
             "kotlin-compose",
             "dart-flutter",
-            "ios-swiftui"
+            "ios-swiftui",
+            "desktop-nsh"
           ],
           "kind": "only",
           "note": "Called when the text changes. GPUI observes changes on the `Entity` passed to `state`."
@@ -9814,7 +10140,8 @@
             "mobile-react-native",
             "kotlin-compose",
             "dart-flutter",
-            "ios-swiftui"
+            "ios-swiftui",
+            "desktop-nsh"
           ],
           "kind": "only",
           "note": "Placeholder text shown while empty. GPUI configures placeholder text on its `InputState`."
@@ -9822,7 +10149,8 @@
         {
           "option": "state",
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "only",
           "note": "GPUI Component `Entity<InputState>` (or `Entity<TextareaState>` for `TextField::multiline`) holding the field's text, placeholder, selection, and IME state."
@@ -9960,7 +10288,8 @@
             "mobile-react-native",
             "kotlin-compose",
             "dart-flutter",
-            "ios-swiftui"
+            "ios-swiftui",
+            "desktop-nsh"
           ],
           "kind": "only",
           "note": "Called when the user triggers the keyboard's submit/done action on touch clients."
@@ -9975,7 +10304,8 @@
         },
         {
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "system",
           "note": "GPUI inputs built on gpui-base Input/Textarea omit disabled, read_only, invalid, and description flags on the AccessKit text-input node; validation errors are still announced via the sibling Role::Alert live-region node."
@@ -10087,6 +10417,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/components.rs",
+          "symbol": "Thumbnail"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/media.rs",
           "symbol": "Thumbnail"
         },
         "mobile-react-native": {
@@ -10227,6 +10561,10 @@
           "source": "crates/acme-ui/src/time_picker.rs",
           "symbol": "TimePicker"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/pickers.rs",
+          "symbol": "TimePicker"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/TimePicker.tsx",
           "symbol": "TimePicker"
@@ -10257,14 +10595,16 @@
             "web-vue",
             "web-svelte",
             "mobile-react-native",
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "adapts",
           "note": "These take `locale` beside the contract's options, a fixed locale to show the times in (on the web, so that a page drawn on a server shows what the browser will). Compose and Flutter show them in the locale in effect: the platform's, or Flutter's `Localizations`."
         },
         {
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "system",
           "note": "The times are on the clock of the system locale's glibc table, which chrono formats with: 12 hours where the table writes times with `%I` or `%r`, 24 elsewhere, so a locale whose table differs from the platforms' CLDR data (Korean, which glibc writes on 24 hours) shows the other clock. The other clients take the clock from the platform's own locale data."
@@ -10299,7 +10639,8 @@
             "web-vue",
             "web-svelte",
             "mobile-react-native",
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "only",
           "note": "Fixes the BCP 47 locale used to format times. Compose and Flutter read the active platform/widget locale instead."
@@ -10315,7 +10656,8 @@
         },
         {
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "adapts",
           "note": "The list is a Select's: with 500 times or more, as a step of a minute gives, it draws only the rows in view and keeps the room of the others, and the keys and a search by typing reach every time."
@@ -10425,6 +10767,10 @@
           "source": "crates/acme-ui/src/overlays.rs",
           "symbol": "Toast"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/feedback.rs",
+          "symbol": "Toast"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/Toast.tsx",
           "symbol": "Toast"
@@ -10507,6 +10853,10 @@
           "source": "crates/acme-ui/src/toast_queue.rs",
           "symbol": "ToastQueue"
         },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/feedback.rs",
+          "symbol": "ToastQueue"
+        },
         "mobile-react-native": {
           "source": "packages/ui-native/src/ToastQueue.tsx",
           "symbol": "ToastQueue"
@@ -10528,7 +10878,8 @@
         {
           "option": "toasts",
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "adapts",
           "note": "A toast's id is a `u64`, where the other clients take any value the app compares: a number the app counts up is what the other clients' previews give too, and it keeps `QueuedToast` cheap to clone on every frame."
@@ -10586,7 +10937,8 @@
           "size": {
             "type": "enum",
             "names": {
-              "desktop-gpui": "control_size"
+              "desktop-gpui": "control_size",
+              "desktop-nsh": "control_size"
             }
           },
           "disabled": {
@@ -10636,6 +10988,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/toggle_group.rs",
+          "symbol": "ToggleGroup"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/buttons.rs",
           "symbol": "ToggleGroup"
         },
         "mobile-react-native": {
@@ -10778,6 +11134,10 @@
         },
         "desktop-gpui": {
           "source": "crates/acme-ui/src/overlays.rs",
+          "symbol": "tooltip"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/overlays.rs",
           "symbol": "tooltip"
         }
       },
@@ -10976,6 +11336,10 @@
         "desktop-gpui": {
           "source": "crates/acme-ui/src/tree_view.rs",
           "symbol": "TreeView"
+        },
+        "desktop-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/data_nav.rs",
+          "symbol": "TreeView"
         }
       },
       "a2ui": {
@@ -11025,7 +11389,8 @@
         },
         {
           "clients": [
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "adapts",
           "note": "Typing skips disabled rows, which the web focuses, and `*` expands only the sibling branches that are not disabled."
@@ -11036,7 +11401,8 @@
             "web-solid",
             "web-vue",
             "web-svelte",
-            "desktop-gpui"
+            "desktop-gpui",
+            "desktop-nsh"
           ],
           "kind": "adapts",
           "note": "A tree of 500 rows or more draws only the rows in view and keeps the room of the others. The keys and a search by typing work on the rows, so they reach one that is not drawn, and the row with the focus stays drawn wherever the tree is scrolled."

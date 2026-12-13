@@ -41,9 +41,17 @@ Acme is built around a shared design system: a single set of design tokens and a
 <!-- @if desktop-tauri -->
 | `apps/desktop-tauri` | Tauri wrapper for the selected web app |
 <!-- @endif -->
-<!-- @if desktop-gpui -->
+<!-- @if rust-tokens -->
 | `crates/acme-tokens` | Generated Rust token crate. Do not edit |
+<!-- @endif -->
+<!-- @if desktop-gpui -->
 | `crates/acme-ui`, `apps/desktop` | GPUI component library and the desktop app |
+<!-- @endif -->
+<!-- @if desktop-nsh -->
+| `crates/acme-ui-nsh`, `apps/desktop-nsh` | Native Shell (NSH) Full Rust component library and desktop app |
+<!-- @endif -->
+<!-- @if desktop-nsh -->
+- In Native Shell (NSH), components map `acme-tokens` directly onto typed `nsh-core` `Styled` builders with zero `.class(...)` parsing, using `AdaptiveColor` for native OS light/dark switching, native `.hover`/`.active`/`.focus_visible` state modifiers, and `list(...)` virtualization for large datasets. Read tokens via `theme()`, `sizes()`, `token_color(...)`, `defaults()`, `labels()`, and `direction()`.
 <!-- @endif -->
 <!-- @if dart-flutter -->
 | `flutter/ui`, `flutter/app` | Flutter components, generated tokens, and sample app for Android and iOS |
@@ -95,6 +103,9 @@ Acme is built around a shared design system: a single set of design tokens and a
 - In GPUI, a component takes every token from the theme registered with the app, never from a constant: `theme(cx)` for the shared values and sizes (`t.space.s4`, `t.pointer.control_md`) and `palette(cx)` for the colors of the mode in effect, read where the component draws and handed to what it builds. A component with a variant, size, tone, shape, ratio or layout takes its default from `defaults(cx)` (`defaults.rs`) when the app gives none, and a component drawn inside another passes every such option explicitly. Every component implements `Styled` and puts the app's style on its root element, or on its surface for an overlay, after its own; an option that would share a name with a `Styled` method is named for the component (`control_size`, `icon_size`). GPUI draws no scrollbar of its own, so a part of a component that scrolls is laid in a frame that does not, and the frame draws the scrollbar over it (`vertical_scrollbar`, as the sidebar's places do).
 - In GPUI, a component that takes a list an app may make long draws its rows through `VirtualRows` (`virtual_rows.rs`) once the list has `VIRTUAL_ROWS_FROM` rows, or `VIRTUAL_PARTS_ROWS_FROM` for rows of several parts: under the limit it draws every row as before, and from it only the rows in view, with the room of the others kept. Such a row is built by a function of its index that owns what it reads, since it runs after the component's `render`, and says its place among all the rows to assistive technology (`aria_position_in_set`, `aria_row_index`). Where the keys move the focus between rows, a row's focus handle is kept with the list, not under the row's id (`focus_handles`, the tree's `Handles`): GPUI drops what an id kept once a frame passes without it, and the keys must reach a row that is not drawn. Scroll to a row with `VirtualList::reveal`, never `ScrollHandle::scroll_to_item`, which counts the children drawn. `cargo run --release --package acme-ui --example bench_large_data` measures a frame of each such component at 50, 1,000 and 10,000 rows: run it when you change one, and add a case when you add one.
 <!-- @endif -->
+<!-- @if desktop-nsh -->
+- In Native Shell (NSH), components map `acme-tokens` directly onto typed `nsh-core` `Styled` builders with zero `.class(...)` parsing, using `AdaptiveColor` for native OS light/dark switching, native `.hover`/`.active`/`.focus_visible` state modifiers, and `list(...)` virtualization for large datasets. Read tokens via `theme()`, `sizes()`, `token_color(...)`, `defaults()`, `labels()`, and `direction()`.
+<!-- @endif -->
 <!-- @if dart-flutter -->
 - In Flutter, a component takes every token from the theme in effect, never from a constant: `AcmeTheme.of(context)` gives the colors of the mode and the sizes of the input device in effect (`theme.colors`, `theme.sizes`) and the shared values (`theme.space.s4`, `theme.typography.body`), read where the component builds and handed to what it draws. A component with a variant, size, tone, shape, ratio or layout takes its default from `Defaults.of(context)` (`defaults.dart`) when the app gives none, and a component drawn inside another passes every such option explicitly. An overlay pushed as a route takes the theme and the defaults of the place it opened from. The test in `flutter/ui/test/theme_test.dart` holds the options to `design/components.json`.
 <!-- @endif -->
@@ -140,9 +151,17 @@ Acme is built around a shared design system: a single set of design tokens and a
 <!-- @if desktop-gpui -->
 | Start the desktop app | `mise run //desktop:dev` |
 <!-- @endif -->
+<!-- @if desktop-nsh -->
+| Start the NSH desktop app | `mise run //desktop-nsh:dev` |
+| Open the NSH design preview | `mise run //desktop-nsh:design` |
+| Verify the NSH desktop app and UI crate | `mise run check:desktop-nsh` |
+<!-- @endif -->
 <!-- @if mobile-react-native -->
 | Start the mobile app | `mise run //mobile:ios` or `mise run //mobile:android` |
 | Check the mobile app's native packages against its Expo SDK, and bundle it for iOS and Android (`mise run check:js` runs both) | `mise run //mobile:check`, `mise run //mobile:bundle` |
+<!-- @endif -->
+<!-- @if desktop-nsh -->
+- In Native Shell (NSH), components map `acme-tokens` directly onto typed `nsh-core` `Styled` builders with zero `.class(...)` parsing, using `AdaptiveColor` for native OS light/dark switching, native `.hover`/`.active`/`.focus_visible` state modifiers, and `list(...)` virtualization for large datasets. Read tokens via `theme()`, `sizes()`, `token_color(...)`, `defaults()`, `labels()`, and `direction()`.
 <!-- @endif -->
 <!-- @if dart-flutter -->
 | Start the Flutter app | `mise run //flutter:ios` or `mise run //flutter:android` |

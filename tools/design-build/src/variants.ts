@@ -68,6 +68,7 @@ export const KNOWN_CLIENTS = [
   "web-vue",
   "web-svelte",
   "desktop-gpui",
+  "desktop-nsh",
   "mobile-react-native",
   "kotlin-compose",
   "dart-flutter",
@@ -81,6 +82,7 @@ export const POINTER_CLIENTS = [
   "web-vue",
   "web-svelte",
   "desktop-gpui",
+  "desktop-nsh",
 ] as const;
 export type PointerClientId = (typeof POINTER_CLIENTS)[number];
 

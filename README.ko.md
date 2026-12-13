@@ -17,6 +17,7 @@
 | `desktop-electron` | macOS, Windows, Linux | Electron, Chromium | 선택한 웹 앱 | `apps/desktop-electron` |
 | `desktop-tauri` | macOS, Windows, Linux | Tauri 2, WebView | 선택한 웹 앱 | `apps/desktop-tauri` |
 | `desktop-gpui` | macOS | Rust, GPUI, GPUI Component | `crates/acme-ui` | `apps/desktop` |
+| `desktop-nsh` | macOS, Windows, Linux | Rust, Native Shell (NSH) | `crates/acme-ui-nsh` | `apps/desktop-nsh` |
 | `mobile-react-native` | iOS, Android | React Native, Expo | `packages/ui-native` | `apps/mobile` |
 | `kotlin-compose` | Android, iOS, 데스크톱 | Kotlin Multiplatform, Compose Multiplatform | `kotlin/ui` | `kotlin/androidApp`, `kotlin/iosApp`, `kotlin/desktopApp` |
 | `dart-flutter` | Android, iOS | Dart, Flutter widgets | `flutter/ui` | `flutter/app` |
@@ -238,6 +239,7 @@ packages/ui-svelte/     Svelte 웹 컴포넌트
 packages/ui-native/     React Native 컴포넌트
 crates/acme-tokens/     생성된 Rust
 crates/acme-ui/         GPUI 컴포넌트
+crates/acme-ui-nsh/     Native Shell (NSH) Full Rust 컴포넌트
 flutter/                Flutter 위젯과 Android·iOS 앱 (pub 워크스페이스)
 kotlin/                 Compose 컴포넌트와 앱 (별도의 Gradle 빌드)
 apps/web/               React 앱

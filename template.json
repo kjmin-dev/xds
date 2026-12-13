@@ -87,6 +87,9 @@
     },
     "rust-workspace": {
       "paths": ["Cargo.toml"]
+    },
+    "rust-tokens": {
+      "paths": ["crates/acme-tokens"]
     }
   },
   "targets": [
@@ -197,14 +200,31 @@
       "stack": "Rust, GPUI, GPUI Component",
       "platforms": ["macOS"],
       "input": "pointer",
-      "paths": ["apps/desktop", "crates/acme-ui", "crates/acme-tokens"],
-      "requires": ["rust-workspace"],
+      "paths": ["apps/desktop", "crates/acme-ui"],
+      "requires": ["rust-workspace", "rust-tokens"],
       "outputs": ["rust"],
       "format": "mise run fmt",
       "run": [
         {
           "command": "mise run //desktop:dev",
           "description": "Start the desktop app"
+        }
+      ]
+    },
+    {
+      "id": "desktop-nsh",
+      "title": "Desktop (NSH)",
+      "stack": "Rust, Native Shell (NSH)",
+      "platforms": ["macOS", "Windows", "Linux"],
+      "input": "pointer",
+      "paths": ["apps/desktop-nsh", "crates/acme-ui-nsh"],
+      "requires": ["rust-workspace", "rust-tokens"],
+      "outputs": ["rust"],
+      "format": "mise run fmt",
+      "run": [
+        {
+          "command": "mise run //desktop-nsh:dev",
+          "description": "Start the NSH desktop app"
         }
       ]
     },

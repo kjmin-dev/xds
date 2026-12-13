@@ -61,7 +61,7 @@ struct TokensRequest {
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 struct ComponentsRequest {
-    /// Only this client: web-react, web-solid, web-vue, web-svelte, desktop-gpui,
+    /// Only this client: web-react, web-solid, web-vue, web-svelte, desktop-gpui, desktop-nsh,
     /// mobile-react-native, dart-flutter, kotlin-compose or ios-swiftui.
     client: Option<String>,
     /// Return every component's full contract instead of the compact summary list.

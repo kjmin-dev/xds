@@ -1,0 +1,1653 @@
+//! Text, numeric, PIN, tag, file, and form container inputs:
+//! [`TextField`], [`SearchField`], [`NumberField`], [`PinInput`], [`TagInput`],
+//! [`FormField`], [`Fieldset`], [`FileUpload`].
+
+use std::rc::Rc;
+
+use acme_tokens as tokens;
+use nsh_core::prelude::*;
+
+use crate::a11y::{format_pin_digit_label, format_remove_label, styled_root};
+use crate::components::media::{IconSize, icon};
+use crate::defaults::defaults;
+use crate::labels::labels;
+use crate::theme::{TypographyExt as _, active_hsla, sizes, theme, token_color};
+
+/// Validation state for [`TextField`] and [`SearchField`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum FieldState {
+    #[default]
+    Default,
+    Error,
+}
+
+/// Native text input field (single-line or multiline) with label, description, error, and slots.
+pub struct TextField {
+    label: Option<SharedString>,
+    value: SharedString,
+    placeholder: Option<SharedString>,
+    description: Option<SharedString>,
+    error: Option<SharedString>,
+    leading: Option<AnyElement>,
+    trailing: Option<AnyElement>,
+    multiline: bool,
+    rows: u32,
+    max_length: Option<u32>,
+    disabled: bool,
+    read_only: bool,
+    state: FieldState,
+    secure: bool,
+    on_change: Option<Rc<dyn Fn(SharedString)>>,
+    on_submit: Option<Rc<dyn Fn(SharedString)>>,
+    root: View,
+}
+
+impl TextField {
+    pub fn new() -> Self {
+        Self {
+            label: None,
+            value: SharedString::from(""),
+            placeholder: None,
+            description: None,
+            error: None,
+            leading: None,
+            trailing: None,
+            multiline: false,
+            rows: 3,
+            max_length: None,
+            disabled: false,
+            read_only: false,
+            state: FieldState::Default,
+            secure: false,
+            on_change: None,
+            on_submit: None,
+            root: view(),
+        }
+    }
+
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
+    pub fn value(mut self, value: impl Into<SharedString>) -> Self {
+        self.value = value.into();
+        self
+    }
+
+    pub fn placeholder(mut self, placeholder: impl Into<SharedString>) -> Self {
+        self.placeholder = Some(placeholder.into());
+        self
+    }
+
+    pub fn description(mut self, description: impl Into<SharedString>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    pub fn error(mut self, error: impl Into<SharedString>) -> Self {
+        self.error = Some(error.into());
+        self
+    }
+
+    pub fn leading(mut self, leading: impl IntoElement) -> Self {
+        self.leading = Some(leading.into_element());
+        self
+    }
+
+    pub fn trailing(mut self, trailing: impl IntoElement) -> Self {
+        self.trailing = Some(trailing.into_element());
+        self
+    }
+
+    pub const fn multiline(mut self, multiline: bool) -> Self {
+        self.multiline = multiline;
+        self
+    }
+
+    pub const fn rows(mut self, rows: u32) -> Self {
+        self.rows = rows;
+        self
+    }
+
+    pub const fn max_length(mut self, max_length: u32) -> Self {
+        self.max_length = Some(max_length);
+        self
+    }
+
+    pub const fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    pub const fn read_only(mut self, read_only: bool) -> Self {
+        self.read_only = read_only;
+        self
+    }
+
+    pub const fn state(mut self, state: FieldState) -> Self {
+        self.state = state;
+        self
+    }
+
+    pub const fn secure(mut self, secure: bool) -> Self {
+        self.secure = secure;
+        self
+    }
+
+    pub fn on_change(mut self, handler: impl Fn(SharedString) + 'static) -> Self {
+        self.on_change = Some(Rc::new(handler));
+        self
+    }
+
+    pub fn on_submit(mut self, handler: impl Fn(SharedString) + 'static) -> Self {
+        self.on_submit = Some(Rc::new(handler));
+        self
+    }
+}
+
+impl Default for TextField {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+styled_root!(TextField);
+
+impl IntoElement for TextField {
+    fn into_element(self) -> AnyElement {
+        let t = theme();
+        let s = sizes();
+        let invalid = self.error.is_some() || self.state == FieldState::Error;
+        let border = if invalid {
+            token_color(|c| c.status_danger)
+        } else {
+            token_color(|c| c.field_border)
+        };
+        let bg = if self.disabled {
+            token_color(|c| c.background_disabled)
+        } else {
+            token_color(|c| c.field_background)
+        };
+
+        let mut field = nsh_base::input()
+            .default_value(self.value.to_string())
+            .multiline(self.multiline)
+            .masked(self.secure)
+            .readonly(self.read_only || self.disabled)
+            .flex_1()
+            .typography(t.typography.body)
+            .text_color(if self.disabled {
+                token_color(|c| c.text_disabled)
+            } else {
+                token_color(|c| c.text_primary)
+            })
+            .placeholder_color(move || active_hsla(|c| c.text_tertiary))
+            .caret_color(move || active_hsla(|c| c.text_primary));
+
+        if let Some(ph) = self.placeholder {
+            field = field.placeholder(ph.to_string());
+        }
+        if let Some(max) = self.max_length {
+            field = field.max_length(max);
+        }
+        if let Some(cb) = self.on_change {
+            field = field.on_change(move |val: &str| cb(SharedString::from(val.to_owned())));
+        }
+        if let Some(cb) = self.on_submit {
+            field = field.on_submit(move |val: &str| cb(SharedString::from(val.to_owned())));
+        }
+
+        let mut frame = view()
+            .flex_row()
+            .items_center()
+            .gap(px(t.space.s2))
+            .w_full()
+            .min_h(px(if self.multiline {
+                f32::from(self.rows.min(20) as u16) * 20.0 + t.space.s3
+            } else {
+                s.control_md
+            }))
+            .px(px(t.space.s3))
+            .py(px(if self.multiline { t.space.s2 } else { 0.0 }))
+            .rounded(px(t.radius.md))
+            .bg(bg)
+            .border_1()
+            .border_color(border);
+
+        if let Some(leading) = self.leading {
+            frame = frame.child(leading);
+        }
+        frame = frame.child(field);
+        if let Some(trailing) = self.trailing {
+            frame = frame.child(trailing);
+        }
+
+        let mut col = self.root.flex_col().w_full().gap(px(t.space.s1));
+        if let Some(lbl) = self.label {
+            col = col.child(
+                text(lbl)
+                    .typography(t.typography.label)
+                    .text_color(token_color(|c| c.text_primary)),
+            );
+        }
+        col = col.child(frame);
+        if let Some(err) = self.error {
+            col = col.child(
+                text(err)
+                    .typography(t.typography.detail)
+                    .text_color(token_color(|c| c.status_danger)),
+            );
+        } else if let Some(desc) = self.description {
+            col = col.child(
+                text(desc)
+                    .typography(t.typography.detail)
+                    .text_color(token_color(|c| c.text_secondary)),
+            );
+        }
+        col.into_element()
+    }
+}
+
+/// Search input with leading magnifying glass icon and trailing clear button.
+pub struct SearchField {
+    label: Option<SharedString>,
+    value: SharedString,
+    placeholder: Option<SharedString>,
+    clear_label: Option<SharedString>,
+    disabled: bool,
+    state: FieldState,
+    on_change: Option<Rc<dyn Fn(SharedString)>>,
+    on_submit: Option<Rc<dyn Fn(SharedString)>>,
+    root: View,
+}
+
+impl SearchField {
+    pub fn new() -> Self {
+        Self {
+            label: None,
+            value: SharedString::from(""),
+            placeholder: None,
+            clear_label: None,
+            disabled: false,
+            state: FieldState::Default,
+            on_change: None,
+            on_submit: None,
+            root: view(),
+        }
+    }
+
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
+    pub fn value(mut self, value: impl Into<SharedString>) -> Self {
+        self.value = value.into();
+        self
+    }
+
+    pub fn placeholder(mut self, placeholder: impl Into<SharedString>) -> Self {
+        self.placeholder = Some(placeholder.into());
+        self
+    }
+
+    pub fn clear_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.clear_label = Some(label.into());
+        self
+    }
+
+    pub const fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    pub const fn state(mut self, state: FieldState) -> Self {
+        self.state = state;
+        self
+    }
+
+    pub fn on_change(mut self, handler: impl Fn(SharedString) + 'static) -> Self {
+        self.on_change = Some(Rc::new(handler));
+        self
+    }
+
+    pub fn on_submit(mut self, handler: impl Fn(SharedString) + 'static) -> Self {
+        self.on_submit = Some(Rc::new(handler));
+        self
+    }
+}
+
+impl Default for SearchField {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+styled_root!(SearchField);
+
+impl IntoElement for SearchField {
+    fn into_element(self) -> AnyElement {
+        let t = theme();
+        let s = sizes();
+        let l = labels();
+        let query = signal(self.value);
+        let on_change = self.on_change;
+        let on_clear = on_change.clone();
+        let clear_lbl = self.clear_label.unwrap_or(l.clear);
+        let disabled = self.disabled;
+
+        let mut field = nsh_base::input()
+            .value(move || query.get().to_string())
+            .readonly(disabled)
+            .flex_1()
+            .typography(t.typography.body)
+            .text_color(token_color(|c| c.text_primary))
+            .placeholder_color(move || active_hsla(|c| c.text_tertiary))
+            .on_change(move |val: &str| {
+                let s = SharedString::from(val.to_owned());
+                query.set(s.clone());
+                if let Some(cb) = &on_change {
+                    cb(s);
+                }
+            });
+        if let Some(ph) = self.placeholder {
+            field = field.placeholder(ph.to_string());
+        }
+        if let Some(cb) = self.on_submit {
+            field = field.on_submit(move |val: &str| cb(SharedString::from(val.to_owned())));
+        }
+
+        let border = if self.state == FieldState::Error {
+            token_color(|c| c.status_danger)
+        } else {
+            token_color(|c| c.field_border)
+        };
+
+        let frame = view()
+            .flex_row()
+            .items_center()
+            .gap(px(t.space.s2))
+            .w_full()
+            .h(px(s.control_md))
+            .px(px(t.space.s3))
+            .rounded(px(t.radius.md))
+            .bg(if disabled {
+                token_color(|c| c.background_disabled)
+            } else {
+                token_color(|c| c.field_background)
+            })
+            .border_1()
+            .border_color(border)
+            .child(
+                icon(tokens::Icon::Search)
+                    .icon_size(IconSize::Sm)
+                    .text_color(token_color(|c| c.text_tertiary)),
+            )
+            .child(field)
+            .child(when(
+                move || !disabled && !query.get().is_empty(),
+                move || {
+                    let on_clear = on_clear.clone();
+                    nsh_base::button()
+                        .accessibility_label(Some(clear_lbl.clone()))
+                        .size(px(20.0))
+                        .items_center()
+                        .justify_center()
+                        .rounded(px(t.radius.full))
+                        .hover(|st| st.bg(token_color(|c| c.control_hover)))
+                        .on_press(move |(): &()| {
+                            query.set(SharedString::from(""));
+                            if let Some(cb) = &on_clear {
+                                cb(SharedString::from(""));
+                            }
+                        })
+                        .child(
+                            icon(tokens::Icon::X)
+                                .icon_size(IconSize::Sm)
+                                .text_color(token_color(|c| c.text_secondary)),
+                        )
+                        .into_element()
+                },
+            ));
+
+        let mut col = self.root.flex_col().w_full().gap(px(t.space.s1));
+        if let Some(lbl) = self.label {
+            col = col.child(
+                text(lbl)
+                    .typography(t.typography.label)
+                    .text_color(token_color(|c| c.text_primary)),
+            );
+        }
+        col.child(frame).into_element()
+    }
+}
+
+/// Numeric input with decrement/increment step buttons.
+pub struct NumberField {
+    label: Option<SharedString>,
+    value: f64,
+    min: Option<f64>,
+    max: Option<f64>,
+    step: f64,
+    locale: Option<SharedString>,
+    description: Option<SharedString>,
+    error: Option<SharedString>,
+    disabled: bool,
+    increment_label: Option<SharedString>,
+    decrement_label: Option<SharedString>,
+    on_change: Option<Rc<dyn Fn(f64)>>,
+    on_commit: Option<Rc<dyn Fn(f64)>>,
+    root: View,
+}
+
+impl NumberField {
+    pub fn new(value: f64) -> Self {
+        Self {
+            label: None,
+            value,
+            min: None,
+            max: None,
+            step: 1.0,
+            locale: None,
+            description: None,
+            error: None,
+            disabled: false,
+            increment_label: None,
+            decrement_label: None,
+            on_change: None,
+            on_commit: None,
+            root: view(),
+        }
+    }
+
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
+    pub const fn min(mut self, min: f64) -> Self {
+        self.min = Some(min);
+        self
+    }
+
+    pub const fn max(mut self, max: f64) -> Self {
+        self.max = Some(max);
+        self
+    }
+
+    pub const fn step(mut self, step: f64) -> Self {
+        self.step = step;
+        self
+    }
+
+    pub fn locale(mut self, locale: impl Into<SharedString>) -> Self {
+        self.locale = Some(locale.into());
+        self
+    }
+
+    pub fn description(mut self, description: impl Into<SharedString>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    pub fn error(mut self, error: impl Into<SharedString>) -> Self {
+        self.error = Some(error.into());
+        self
+    }
+
+    pub const fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    pub fn increment_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.increment_label = Some(label.into());
+        self
+    }
+
+    pub fn decrement_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.decrement_label = Some(label.into());
+        self
+    }
+
+    pub fn on_change(mut self, handler: impl Fn(f64) + 'static) -> Self {
+        self.on_change = Some(Rc::new(handler));
+        self
+    }
+
+    pub fn on_commit(mut self, handler: impl Fn(f64) + 'static) -> Self {
+        self.on_commit = Some(Rc::new(handler));
+        self
+    }
+}
+
+styled_root!(NumberField);
+
+impl IntoElement for NumberField {
+    fn into_element(self) -> AnyElement {
+        let t = theme();
+        let s = sizes();
+        let l = labels();
+        let val = signal(self.value);
+        let min = self.min;
+        let max = self.max;
+        let step = self.step;
+        let disabled = self.disabled;
+        let on_change = self.on_change;
+        let on_commit = self.on_commit;
+        let _locale = self.locale;
+
+        let clamp = move |v: f64| {
+            let v = min.map_or(v, |lo| v.max(lo));
+            max.map_or(v, |hi| v.min(hi))
+        };
+
+        let on_dec = on_change.clone();
+        let on_dec_commit = on_commit.clone();
+        let dec_btn = nsh_base::button()
+            .disabled(disabled)
+            .accessibility_label(Some(self.decrement_label.unwrap_or(l.decrement)))
+            .size(px(s.control_md))
+            .items_center()
+            .justify_center()
+            .hover(|st| st.bg(token_color(|c| c.control_hover)))
+            .on_press(move |(): &()| {
+                if !disabled {
+                    let next = clamp(val.get_untracked() - step);
+                    val.set(next);
+                    if let Some(cb) = &on_dec {
+                        cb(next);
+                    }
+                    if let Some(cb) = &on_dec_commit {
+                        cb(next);
+                    }
+                }
+            })
+            .child(icon(tokens::Icon::Minus).icon_size(IconSize::Sm));
+
+        let on_inc = on_change.clone();
+        let on_inc_commit = on_commit.clone();
+        let inc_btn = nsh_base::button()
+            .disabled(disabled)
+            .accessibility_label(Some(self.increment_label.unwrap_or(l.increment)))
+            .size(px(s.control_md))
+            .items_center()
+            .justify_center()
+            .hover(|st| st.bg(token_color(|c| c.control_hover)))
+            .on_press(move |(): &()| {
+                if !disabled {
+                    let next = clamp(val.get_untracked() + step);
+                    val.set(next);
+                    if let Some(cb) = &on_inc {
+                        cb(next);
+                    }
+                    if let Some(cb) = &on_inc_commit {
+                        cb(next);
+                    }
+                }
+            })
+            .child(icon(tokens::Icon::Plus).icon_size(IconSize::Sm));
+
+        let input_el = nsh_base::input()
+            .value(move || format!("{}", val.get()))
+            .readonly(disabled)
+            .flex_1()
+            .px(px(t.space.s2))
+            .typography(t.typography.body)
+            .text_color(token_color(|c| c.text_primary))
+            .on_change(move |raw: &str| {
+                if let Ok(parsed) = raw.trim().parse::<f64>() {
+                    let next = clamp(parsed);
+                    val.set(next);
+                    if let Some(cb) = &on_change {
+                        cb(next);
+                    }
+                }
+            })
+            .on_submit(move |raw: &str| {
+                if let Ok(parsed) = raw.trim().parse::<f64>() {
+                    let next = clamp(parsed);
+                    val.set(next);
+                    if let Some(cb) = &on_commit {
+                        cb(next);
+                    }
+                }
+            });
+
+        let frame = view()
+            .flex_row()
+            .items_center()
+            .w_full()
+            .h(px(s.control_md))
+            .rounded(px(t.radius.md))
+            .overflow_hidden()
+            .bg(if disabled {
+                token_color(|c| c.background_disabled)
+            } else {
+                token_color(|c| c.field_background)
+            })
+            .border_1()
+            .border_color(if self.error.is_some() {
+                token_color(|c| c.status_danger)
+            } else {
+                token_color(|c| c.field_border)
+            })
+            .child(dec_btn)
+            .child(input_el)
+            .child(inc_btn);
+
+        let mut col = self.root.flex_col().w_full().gap(px(t.space.s1));
+        if let Some(lbl) = self.label {
+            col = col.child(
+                text(lbl)
+                    .typography(t.typography.label)
+                    .text_color(token_color(|c| c.text_primary)),
+            );
+        }
+        col = col.child(frame);
+        if let Some(err) = self.error {
+            col = col.child(
+                text(err)
+                    .typography(t.typography.detail)
+                    .text_color(token_color(|c| c.status_danger)),
+            );
+        } else if let Some(desc) = self.description {
+            col = col.child(
+                text(desc)
+                    .typography(t.typography.detail)
+                    .text_color(token_color(|c| c.text_secondary)),
+            );
+        }
+        col.into_element()
+    }
+}
+
+/// Allowed character set for [`PinInput`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum PinInputType {
+    #[default]
+    Numeric,
+    Alphanumeric,
+}
+
+/// Fixed-length one-time-code / PIN input.
+pub struct PinInput {
+    label: Option<SharedString>,
+    value: SharedString,
+    length: usize,
+    input_type: PinInputType,
+    mask: bool,
+    description: Option<SharedString>,
+    error: Option<SharedString>,
+    disabled: bool,
+    on_change: Option<Rc<dyn Fn(SharedString)>>,
+    on_complete: Option<Rc<dyn Fn(SharedString)>>,
+    root: View,
+}
+
+impl PinInput {
+    pub fn new(length: usize) -> Self {
+        Self {
+            label: None,
+            value: SharedString::from(""),
+            length: length.max(1),
+            input_type: PinInputType::Numeric,
+            mask: false,
+            description: None,
+            error: None,
+            disabled: false,
+            on_change: None,
+            on_complete: None,
+            root: view(),
+        }
+    }
+
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
+    pub fn value(mut self, value: impl Into<SharedString>) -> Self {
+        self.value = value.into();
+        self
+    }
+
+    pub const fn input_type(mut self, input_type: PinInputType) -> Self {
+        self.input_type = input_type;
+        self
+    }
+
+    pub const fn mask(mut self, mask: bool) -> Self {
+        self.mask = mask;
+        self
+    }
+
+    pub fn description(mut self, description: impl Into<SharedString>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    pub fn error(mut self, error: impl Into<SharedString>) -> Self {
+        self.error = Some(error.into());
+        self
+    }
+
+    pub const fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    pub fn on_change(mut self, handler: impl Fn(SharedString) + 'static) -> Self {
+        self.on_change = Some(Rc::new(handler));
+        self
+    }
+
+    pub fn on_complete(mut self, handler: impl Fn(SharedString) + 'static) -> Self {
+        self.on_complete = Some(Rc::new(handler));
+        self
+    }
+}
+
+styled_root!(PinInput);
+
+impl IntoElement for PinInput {
+    fn into_element(self) -> AnyElement {
+        let t = theme();
+        let s = sizes();
+        let l = labels();
+        let len = self.length;
+        let code = signal(self.value);
+        let input_type = self.input_type;
+        let on_change = self.on_change;
+        let on_complete = self.on_complete;
+        let disabled = self.disabled;
+
+        let mut cells = view().flex_row().items_center().gap(px(t.space.s2));
+        for idx in 0..len {
+            let digit_label = format_pin_digit_label(l.pin_digit.as_str(), idx + 1, len);
+            let on_c = on_change.clone();
+            let on_done = on_complete.clone();
+            let cell = nsh_base::input()
+                .value(move || {
+                    code.with(|s| s.chars().nth(idx).map_or_default(|ch| ch.to_string()))
+                })
+                .max_length(1)
+                .masked(self.mask)
+                .readonly(disabled)
+                .label(SharedString::from(digit_label))
+                .size(px(s.control_md))
+                .rounded(px(t.radius.md))
+                .bg(if disabled {
+                    token_color(|c| c.background_disabled)
+                } else {
+                    token_color(|c| c.field_background)
+                })
+                .border_1()
+                .border_color(if self.error.is_some() {
+                    token_color(|c| c.status_danger)
+                } else {
+                    token_color(|c| c.field_border)
+                })
+                .typography(t.typography.heading)
+                .text_color(token_color(|c| c.text_primary))
+                .on_change(move |raw: &str| {
+                    let ch = raw.chars().next().filter(|c| match input_type {
+                        PinInputType::Numeric => c.is_ascii_digit(),
+                        PinInputType::Alphanumeric => c.is_ascii_alphanumeric(),
+                    });
+                    let next_str = code.with_untracked(|cur| {
+                        let mut chars: Vec<char> = cur.chars().collect();
+                        if chars.len() <= idx {
+                            chars.resize(idx + 1, ' ');
+                        }
+                        if let Some(c) = ch {
+                            chars[idx] = c;
+                        } else if idx < chars.len() {
+                            chars.remove(idx);
+                        }
+                        let trimmed: String = chars
+                            .into_iter()
+                            .filter(|c| !c.is_whitespace())
+                            .take(len)
+                            .collect();
+                        SharedString::from(trimmed)
+                    });
+                    code.set(next_str.clone());
+                    if let Some(cb) = &on_c {
+                        cb(next_str.clone());
+                    }
+                    if next_str.chars().count() == len
+                        && let Some(cb) = &on_done
+                    {
+                        cb(next_str);
+                    }
+                });
+            cells = cells.child(cell);
+        }
+
+        let mut col = self.root.flex_col().gap(px(t.space.s1));
+        if let Some(lbl) = self.label {
+            col = col.child(
+                text(lbl)
+                    .typography(t.typography.label)
+                    .text_color(token_color(|c| c.text_primary)),
+            );
+        }
+        col = col.child(cells);
+        if let Some(err) = self.error {
+            col = col.child(
+                text(err)
+                    .typography(t.typography.detail)
+                    .text_color(token_color(|c| c.status_danger)),
+            );
+        } else if let Some(desc) = self.description {
+            col = col.child(
+                text(desc)
+                    .typography(t.typography.detail)
+                    .text_color(token_color(|c| c.text_secondary)),
+            );
+        }
+        col.into_element()
+    }
+}
+
+/// Size token for [`TagInput`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum TagInputSize {
+    Sm,
+    #[default]
+    Md,
+}
+
+/// Multi-tag token input with removable chips and optional suggestions.
+pub struct TagInput {
+    label: Option<SharedString>,
+    values: Vec<SharedString>,
+    default_values: Vec<SharedString>,
+    suggestions: Vec<SharedString>,
+    placeholder: Option<SharedString>,
+    description: Option<SharedString>,
+    error: Option<SharedString>,
+    max_tags: Option<usize>,
+    allow_duplicates: bool,
+    disabled: bool,
+    size: Option<TagInputSize>,
+    remove_label: Option<SharedString>,
+    on_values_change: Option<Rc<dyn Fn(Vec<SharedString>)>>,
+    root: View,
+}
+
+impl TagInput {
+    pub fn new() -> Self {
+        Self {
+            label: None,
+            values: Vec::new(),
+            default_values: Vec::new(),
+            suggestions: Vec::new(),
+            placeholder: None,
+            description: None,
+            error: None,
+            max_tags: None,
+            allow_duplicates: false,
+            disabled: false,
+            size: None,
+            remove_label: None,
+            on_values_change: None,
+            root: view(),
+        }
+    }
+
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
+    pub fn values(mut self, values: impl IntoIterator<Item = impl Into<SharedString>>) -> Self {
+        self.values = values.into_iter().map(Into::into).collect();
+        self
+    }
+
+    pub fn default_values(
+        mut self,
+        values: impl IntoIterator<Item = impl Into<SharedString>>,
+    ) -> Self {
+        self.default_values = values.into_iter().map(Into::into).collect();
+        self
+    }
+
+    pub fn suggestions(
+        mut self,
+        suggestions: impl IntoIterator<Item = impl Into<SharedString>>,
+    ) -> Self {
+        self.suggestions = suggestions.into_iter().map(Into::into).collect();
+        self
+    }
+
+    pub fn placeholder(mut self, placeholder: impl Into<SharedString>) -> Self {
+        self.placeholder = Some(placeholder.into());
+        self
+    }
+
+    pub fn description(mut self, description: impl Into<SharedString>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    pub fn error(mut self, error: impl Into<SharedString>) -> Self {
+        self.error = Some(error.into());
+        self
+    }
+
+    pub const fn max_tags(mut self, max: usize) -> Self {
+        self.max_tags = Some(max);
+        self
+    }
+
+    pub const fn allow_duplicates(mut self, allow: bool) -> Self {
+        self.allow_duplicates = allow;
+        self
+    }
+
+    pub const fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    pub const fn size(mut self, size: TagInputSize) -> Self {
+        self.size = Some(size);
+        self
+    }
+
+    pub fn remove_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.remove_label = Some(label.into());
+        self
+    }
+
+    pub fn on_values_change(mut self, handler: impl Fn(Vec<SharedString>) + 'static) -> Self {
+        self.on_values_change = Some(Rc::new(handler));
+        self
+    }
+}
+
+impl Default for TagInput {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+styled_root!(TagInput);
+
+impl IntoElement for TagInput {
+    fn into_element(self) -> AnyElement {
+        let t = theme();
+        let s = sizes();
+        let l = labels();
+        let sz = self
+            .size
+            .or_else(|| defaults().tag_input.size)
+            .unwrap_or_default();
+        let initial = if self.values.is_empty() {
+            self.default_values
+        } else {
+            self.values
+        };
+        let tags = signal(initial);
+        let draft = signal(SharedString::from(""));
+        let on_change = self.on_values_change;
+        let remove_tpl = self.remove_label.unwrap_or(l.remove_item);
+        let disabled = self.disabled;
+        let max_tags = self.max_tags;
+        let allow_dups = self.allow_duplicates;
+        let _suggestions = self.suggestions;
+
+        let min_h = match sz {
+            TagInputSize::Sm => s.control_sm,
+            TagInputSize::Md => s.control_md,
+        };
+
+        let on_submit_cb = on_change.clone();
+        let mut input_el = nsh_base::input()
+            .value(move || draft.get().to_string())
+            .readonly(disabled)
+            .flex_1()
+            .min_w(px(80.0))
+            .typography(t.typography.body)
+            .text_color(token_color(|c| c.text_primary))
+            .placeholder_color(move || active_hsla(|c| c.text_tertiary))
+            .on_change(move |raw: &str| draft.set(SharedString::from(raw.to_owned())))
+            .on_submit(move |raw: &str| {
+                let trimmed = raw.trim();
+                if trimmed.is_empty() || disabled {
+                    return;
+                }
+                let next_val = SharedString::from(trimmed.to_owned());
+                let updated = tags.with_untracked(|cur| {
+                    if max_tags.is_some_and(|m| cur.len() >= m) {
+                        return None;
+                    }
+                    if !allow_dups && cur.contains(&next_val) {
+                        return None;
+                    }
+                    let mut v = cur.clone();
+                    v.push(next_val);
+                    Some(v)
+                });
+                if let Some(updated) = updated {
+                    tags.set(updated.clone());
+                    draft.set(SharedString::from(""));
+                    if let Some(cb) = &on_submit_cb {
+                        cb(updated);
+                    }
+                }
+            });
+        if let Some(ph) = self.placeholder {
+            input_el = input_el.placeholder(ph.to_string());
+        }
+
+        let pills = each(
+            move || tags.get(),
+            |item: &SharedString| item.clone(),
+            move |item, _| {
+                let text_val = item.get();
+                let rm_val = text_val.clone();
+                let on_rm = on_change.clone();
+                let rm_lbl = format_remove_label(remove_tpl.as_str(), text_val.as_str());
+                view()
+                    .flex_row()
+                    .items_center()
+                    .gap(px(t.space.s1))
+                    .px(px(t.space.s2))
+                    .py(px(2.0))
+                    .rounded(px(t.radius.full))
+                    .bg(token_color(|c| c.accent_subtle))
+                    .child(
+                        text(text_val)
+                            .typography(t.typography.detail)
+                            .text_color(token_color(|c| c.text_accent)),
+                    )
+                    .child(
+                        nsh_base::button()
+                            .disabled(disabled)
+                            .accessibility_label(Some(SharedString::from(rm_lbl)))
+                            .size(px(16.0))
+                            .items_center()
+                            .justify_center()
+                            .on_press(move |(): &()| {
+                                if !disabled {
+                                    let updated = tags.with_untracked(|cur| {
+                                        let mut v = cur.clone();
+                                        if let Some(pos) = v.iter().position(|x| x == &rm_val) {
+                                            v.remove(pos);
+                                        }
+                                        v
+                                    });
+                                    tags.set(updated.clone());
+                                    if let Some(cb) = &on_rm {
+                                        cb(updated);
+                                    }
+                                }
+                            })
+                            .child(
+                                icon(tokens::Icon::X)
+                                    .icon_size(IconSize::Sm)
+                                    .text_color(token_color(|c| c.text_accent)),
+                            ),
+                    )
+            },
+        );
+
+        let frame = view()
+            .flex_row()
+            .flex_wrap()
+            .items_center()
+            .gap(px(t.space.s1))
+            .w_full()
+            .min_h(px(min_h))
+            .px(px(t.space.s2))
+            .py(px(t.space.s1))
+            .rounded(px(t.radius.md))
+            .bg(if disabled {
+                token_color(|c| c.background_disabled)
+            } else {
+                token_color(|c| c.field_background)
+            })
+            .border_1()
+            .border_color(if self.error.is_some() {
+                token_color(|c| c.status_danger)
+            } else {
+                token_color(|c| c.field_border)
+            })
+            .child(pills)
+            .child(input_el);
+
+        let mut col = self.root.flex_col().w_full().gap(px(t.space.s1));
+        if let Some(lbl) = self.label {
+            col = col.child(
+                text(lbl)
+                    .typography(t.typography.label)
+                    .text_color(token_color(|c| c.text_primary)),
+            );
+        }
+        col = col.child(frame);
+        if let Some(err) = self.error {
+            col = col.child(
+                text(err)
+                    .typography(t.typography.detail)
+                    .text_color(token_color(|c| c.status_danger)),
+            );
+        } else if let Some(desc) = self.description {
+            col = col.child(
+                text(desc)
+                    .typography(t.typography.detail)
+                    .text_color(token_color(|c| c.text_secondary)),
+            );
+        }
+        col.into_element()
+    }
+}
+
+/// Labeled form field wrapper with optional required indicator, description, and error.
+pub struct FormField {
+    label: SharedString,
+    description: Option<SharedString>,
+    error: Option<SharedString>,
+    required: bool,
+    disabled: bool,
+    children: Vec<AnyElement>,
+    root: View,
+}
+
+impl FormField {
+    pub fn new(label: impl Into<SharedString>) -> Self {
+        Self {
+            label: label.into(),
+            description: None,
+            error: None,
+            required: false,
+            disabled: false,
+            children: Vec::new(),
+            root: view(),
+        }
+    }
+
+    pub fn description(mut self, description: impl Into<SharedString>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    pub fn error(mut self, error: impl Into<SharedString>) -> Self {
+        self.error = Some(error.into());
+        self
+    }
+
+    pub const fn required(mut self, required: bool) -> Self {
+        self.required = required;
+        self
+    }
+
+    pub const fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        self.children.push(child.into_element());
+        self
+    }
+}
+
+styled_root!(FormField);
+
+impl IntoElement for FormField {
+    fn into_element(self) -> AnyElement {
+        let t = theme();
+        let mut label_row = view().flex_row().items_center().gap(px(t.space.s1)).child(
+            text(self.label)
+                .typography(t.typography.label)
+                .text_color(if self.disabled {
+                    token_color(|c| c.text_disabled)
+                } else {
+                    token_color(|c| c.text_primary)
+                }),
+        );
+        if self.required {
+            label_row = label_row.child(
+                text(SharedString::from("*"))
+                    .typography(t.typography.label)
+                    .text_color(token_color(|c| c.status_danger)),
+            );
+        }
+
+        let mut col = self
+            .root
+            .flex_col()
+            .w_full()
+            .gap(px(t.space.s1))
+            .child(label_row)
+            .children(self.children);
+
+        if let Some(err) = self.error {
+            col = col.child(
+                text(err)
+                    .typography(t.typography.detail)
+                    .text_color(token_color(|c| c.status_danger)),
+            );
+        } else if let Some(desc) = self.description {
+            col = col.child(
+                text(desc)
+                    .typography(t.typography.detail)
+                    .text_color(token_color(|c| c.text_secondary)),
+            );
+        }
+        col.into_element()
+    }
+}
+
+/// Logical grouping of related form controls with a legend, description, and error.
+pub struct Fieldset {
+    legend: Option<SharedString>,
+    description: Option<SharedString>,
+    error: Option<SharedString>,
+    disabled: bool,
+    children: Vec<AnyElement>,
+    root: View,
+}
+
+impl Fieldset {
+    pub fn new() -> Self {
+        Self {
+            legend: None,
+            description: None,
+            error: None,
+            disabled: false,
+            children: Vec::new(),
+            root: view(),
+        }
+    }
+
+    pub fn legend(mut self, legend: impl Into<SharedString>) -> Self {
+        self.legend = Some(legend.into());
+        self
+    }
+
+    pub fn description(mut self, description: impl Into<SharedString>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    pub fn error(mut self, error: impl Into<SharedString>) -> Self {
+        self.error = Some(error.into());
+        self
+    }
+
+    pub const fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        self.children.push(child.into_element());
+        self
+    }
+}
+
+impl Default for Fieldset {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+styled_root!(Fieldset);
+
+impl IntoElement for Fieldset {
+    fn into_element(self) -> AnyElement {
+        let t = theme();
+        let mut col = self
+            .root
+            .flex_col()
+            .w_full()
+            .gap(px(t.space.s3))
+            .p(px(t.space.s4))
+            .rounded(px(t.radius.md))
+            .border_1()
+            .border_color(if self.error.is_some() {
+                token_color(|c| c.status_danger)
+            } else {
+                token_color(|c| c.border_default)
+            })
+            .role(AccessibilityRole::Group);
+
+        if let Some(legend) = self.legend {
+            col = col.label(legend.clone()).child(
+                text(legend)
+                    .typography(t.typography.heading)
+                    .text_color(if self.disabled {
+                        token_color(|c| c.text_disabled)
+                    } else {
+                        token_color(|c| c.text_primary)
+                    }),
+            );
+        }
+        if let Some(desc) = self.description {
+            col = col.child(
+                text(desc)
+                    .typography(t.typography.detail)
+                    .text_color(token_color(|c| c.text_secondary)),
+            );
+        }
+        col = col.children(self.children);
+        if let Some(err) = self.error {
+            col = col.child(
+                text(err)
+                    .typography(t.typography.detail)
+                    .text_color(token_color(|c| c.status_danger)),
+            );
+        }
+        col.into_element()
+    }
+}
+
+/// File metadata displayed in [`FileUpload`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UploadFile {
+    pub name: SharedString,
+    pub size: u64,
+}
+
+impl UploadFile {
+    pub fn new(name: impl Into<SharedString>, size: u64) -> Self {
+        Self {
+            name: name.into(),
+            size,
+        }
+    }
+}
+
+/// Formats a byte count into a human-readable string (`B`, `KB`, `MB`, `GB`).
+#[must_use]
+pub fn format_file_size(bytes: u64) -> String {
+    const KB: f64 = 1024.0;
+    const MB: f64 = KB * 1024.0;
+    const GB: f64 = MB * 1024.0;
+    let b = bytes as f64;
+    if b >= GB {
+        format!("{:.1} GB", b / GB)
+    } else if b >= MB {
+        format!("{:.1} MB", b / MB)
+    } else if b >= KB {
+        format!("{:.1} KB", b / KB)
+    } else {
+        format!("{bytes} B")
+    }
+}
+
+/// File drop zone and file list with browse trigger and per-file remove button.
+pub struct FileUpload {
+    label: Option<SharedString>,
+    files: Vec<UploadFile>,
+    accept: Option<SharedString>,
+    multiple: bool,
+    max_files: Option<usize>,
+    max_file_size: Option<u64>,
+    description: Option<SharedString>,
+    error: Option<SharedString>,
+    disabled: bool,
+    browse_label: Option<SharedString>,
+    drop_label: Option<SharedString>,
+    remove_label: Option<SharedString>,
+    on_files_change: Option<Rc<dyn Fn(Vec<UploadFile>)>>,
+    root: View,
+}
+
+impl FileUpload {
+    pub fn new() -> Self {
+        Self {
+            label: None,
+            files: Vec::new(),
+            accept: None,
+            multiple: false,
+            max_files: None,
+            max_file_size: None,
+            description: None,
+            error: None,
+            disabled: false,
+            browse_label: None,
+            drop_label: None,
+            remove_label: None,
+            on_files_change: None,
+            root: view(),
+        }
+    }
+
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
+    pub fn files(mut self, files: impl IntoIterator<Item = UploadFile>) -> Self {
+        self.files = files.into_iter().collect();
+        self
+    }
+
+    pub fn accept(mut self, accept: impl Into<SharedString>) -> Self {
+        self.accept = Some(accept.into());
+        self
+    }
+
+    pub const fn multiple(mut self, multiple: bool) -> Self {
+        self.multiple = multiple;
+        self
+    }
+
+    pub const fn max_files(mut self, max: usize) -> Self {
+        self.max_files = Some(max);
+        self
+    }
+
+    pub const fn max_file_size(mut self, bytes: u64) -> Self {
+        self.max_file_size = Some(bytes);
+        self
+    }
+
+    pub fn description(mut self, description: impl Into<SharedString>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    pub fn error(mut self, error: impl Into<SharedString>) -> Self {
+        self.error = Some(error.into());
+        self
+    }
+
+    pub const fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    pub fn browse_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.browse_label = Some(label.into());
+        self
+    }
+
+    pub fn drop_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.drop_label = Some(label.into());
+        self
+    }
+
+    pub fn remove_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.remove_label = Some(label.into());
+        self
+    }
+
+    pub fn on_files_change(mut self, handler: impl Fn(Vec<UploadFile>) + 'static) -> Self {
+        self.on_files_change = Some(Rc::new(handler));
+        self
+    }
+}
+
+impl Default for FileUpload {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+styled_root!(FileUpload);
+
+impl IntoElement for FileUpload {
+    fn into_element(self) -> AnyElement {
+        let t = theme();
+        let l = labels();
+        let list = signal(self.files);
+        let on_change = self.on_files_change;
+        let disabled = self.disabled;
+        let browse = self.browse_label.unwrap_or(l.browse_files);
+        let drop_txt = self.drop_label.unwrap_or(l.drop_files);
+        let remove_tpl = self.remove_label.unwrap_or(l.remove_item);
+        let _cfg = (
+            self.accept,
+            self.multiple,
+            self.max_files,
+            self.max_file_size,
+        );
+
+        let drop_zone = view()
+            .flex_col()
+            .items_center()
+            .justify_center()
+            .gap(px(t.space.s2))
+            .w_full()
+            .p(px(t.space.s5))
+            .rounded(px(t.radius.md))
+            .border_1()
+            .border_color(if self.error.is_some() {
+                token_color(|c| c.status_danger)
+            } else {
+                token_color(|c| c.border_strong)
+            })
+            .bg(if disabled {
+                token_color(|c| c.background_disabled)
+            } else {
+                token_color(|c| c.background_surface)
+            })
+            .child(
+                icon(tokens::Icon::CloudUpload)
+                    .icon_size(IconSize::Lg)
+                    .text_color(token_color(|c| c.text_secondary)),
+            )
+            .child(
+                text(drop_txt)
+                    .typography(t.typography.body)
+                    .text_color(token_color(|c| c.text_secondary)),
+            )
+            .child(
+                nsh_base::button()
+                    .disabled(disabled)
+                    .px(px(t.space.s3))
+                    .py(px(t.space.s1))
+                    .rounded(px(t.radius.md))
+                    .border_1()
+                    .border_color(token_color(|c| c.border_control))
+                    .bg(token_color(|c| c.button_secondary_background))
+                    .hover(|st| st.bg(token_color(|c| c.button_secondary_background_hover)))
+                    .child(
+                        text(browse)
+                            .typography(t.typography.label)
+                            .text_color(token_color(|c| c.button_secondary_text)),
+                    ),
+            );
+
+        let file_rows = each(
+            move || list.get(),
+            |f: &UploadFile| f.name.clone(),
+            move |file, _| {
+                let file_val = file.get();
+                let rm_name = file_val.name.clone();
+                let on_rm = on_change.clone();
+                let rm_lbl = format_remove_label(remove_tpl.as_str(), file_val.name.as_str());
+                view()
+                    .flex_row()
+                    .items_center()
+                    .justify_between()
+                    .px(px(t.space.s3))
+                    .py(px(t.space.s2))
+                    .rounded(px(t.radius.sm))
+                    .bg(token_color(|c| c.background_surface))
+                    .border_1()
+                    .border_color(token_color(|c| c.border_default))
+                    .child(
+                        view()
+                            .flex_row()
+                            .items_center()
+                            .gap(px(t.space.s2))
+                            .child(
+                                icon(tokens::Icon::FileText)
+                                    .icon_size(IconSize::Sm)
+                                    .text_color(token_color(|c| c.text_secondary)),
+                            )
+                            .child(
+                                text(file_val.name)
+                                    .typography(t.typography.body)
+                                    .text_color(token_color(|c| c.text_primary)),
+                            )
+                            .child(
+                                text(SharedString::from(format_file_size(file_val.size)))
+                                    .typography(t.typography.detail)
+                                    .text_color(token_color(|c| c.text_tertiary)),
+                            ),
+                    )
+                    .child(
+                        nsh_base::button()
+                            .disabled(disabled)
+                            .accessibility_label(Some(SharedString::from(rm_lbl)))
+                            .size(px(22.0))
+                            .items_center()
+                            .justify_center()
+                            .on_press(move |(): &()| {
+                                if !disabled {
+                                    let updated = list.with_untracked(|cur| {
+                                        cur.iter()
+                                            .filter(|f| f.name != rm_name)
+                                            .cloned()
+                                            .collect::<Vec<_>>()
+                                    });
+                                    list.set(updated.clone());
+                                    if let Some(cb) = &on_rm {
+                                        cb(updated);
+                                    }
+                                }
+                            })
+                            .child(
+                                icon(tokens::Icon::X)
+                                    .icon_size(IconSize::Sm)
+                                    .text_color(token_color(|c| c.text_secondary)),
+                            ),
+                    )
+            },
+        );
+
+        let mut col = self.root.flex_col().w_full().gap(px(t.space.s2));
+        if let Some(lbl) = self.label {
+            col = col.child(
+                text(lbl)
+                    .typography(t.typography.label)
+                    .text_color(token_color(|c| c.text_primary)),
+            );
+        }
+        col = col.child(drop_zone).child(file_rows);
+        if let Some(err) = self.error {
+            col = col.child(
+                text(err)
+                    .typography(t.typography.detail)
+                    .text_color(token_color(|c| c.status_danger)),
+            );
+        } else if let Some(desc) = self.description {
+            col = col.child(
+                text(desc)
+                    .typography(t.typography.detail)
+                    .text_color(token_color(|c| c.text_secondary)),
+            );
+        }
+        col.into_element()
+    }
+}

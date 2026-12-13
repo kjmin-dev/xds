@@ -45,6 +45,9 @@ lockfile = true
 # @if desktop-gpui
 desktop = "apps/desktop"
 # @endif
+# @if desktop-nsh
+desktop-nsh = "apps/desktop-nsh"
+# @endif
 # @if desktop-electron
 desktop-electron = "apps/desktop-electron"
 # @endif
@@ -229,15 +232,17 @@ run = "pnpm --filter './packages/ui*' --filter '!./packages/ui-core' --filter '!
 XDS_BROWSER = "webkit"
 
 # @endif
-# @if desktop-gpui
+# @if desktop-gpui desktop-nsh
 [tasks."check:rust"]
 description = "Format-check the Rust workspace, then lint and test the crates that build on any OS"
 run = [
   "cargo fmt --all --check",
-  "cargo clippy --workspace --exclude 'acme-desktop*' --exclude acme-ui --all-targets -- --deny warnings",
-  "cargo test --workspace --exclude 'acme-desktop*' --exclude acme-ui",
+  "cargo clippy --workspace --exclude 'acme-desktop*' --exclude 'acme-ui*' --all-targets -- --deny warnings",
+  "cargo test --workspace --exclude 'acme-desktop*' --exclude 'acme-ui*'",
 ]
 
+# @endif
+# @if desktop-gpui
 [tasks."check:desktop"]
 description = "Lint and test the desktop app and its UI crate (macOS)"
 run = [
@@ -245,6 +250,15 @@ run = [
   # The test builds link the app and the crate as the app's build does, and Clippy has checked
   # the app's own code, so a third build would add nothing.
   "cargo test --package acme-desktop --package acme-ui",
+]
+
+# @endif
+# @if desktop-nsh
+[tasks."check:desktop-nsh"]
+description = "Lint and test the NSH desktop app and its UI crate"
+run = [
+  "cargo clippy --package acme-desktop-nsh --package acme-ui-nsh --all-targets -- --deny warnings",
+  "cargo test --package acme-desktop-nsh --package acme-ui-nsh",
 ]
 
 # @endif
@@ -455,9 +469,14 @@ run = [
     # @if js-workspace
     "check:js",
     # @endif
-    # @if desktop-gpui
+    # @if desktop-gpui desktop-nsh
     "check:rust",
+    # @endif
+    # @if desktop-gpui
     "check:desktop",
+    # @endif
+    # @if desktop-nsh
+    "check:desktop-nsh",
     # @endif
     # @if desktop-electron
     "//desktop-electron:check",

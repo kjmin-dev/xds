@@ -1,6 +1,6 @@
 [package]
 name = "acme-ui-nsh"
-description = "Acme's Native Shell (NSH) components and the zero-overhead bridge from design tokens to NSH."
+description = "Acme's Native Shell (NSH) components for the desktop, iOS and Android, and the zero-overhead bridge from design tokens to NSH."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -17,6 +17,9 @@ unicode-normalization = { workspace = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2-app-kit = { workspace = true }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2-ui-kit = { workspace = true }
 
 [dev-dependencies]
 nsh-engine = { workspace = true }

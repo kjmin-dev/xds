@@ -467,10 +467,12 @@ async function components() {
         ? [
             "## Options",
             component.demo === "native"
-              ? "Props for the React Native component. Compose, Flutter, and SwiftUI expose the same options using their own naming conventions."
-              : platforms.clients.some((client) => has(client.id) && client.input === "touch")
+              ? "Props for the React Native component. NSH, Compose, Flutter, and SwiftUI expose the same options using their own naming conventions."
+              : platforms.clients.some(
+                    (client) => has(client.id) && !client.inputs.includes("pointer"),
+                  )
                 ? "Props for the web component. Other platforms expose the same options using their own naming conventions."
-                : "Props for the web component. GPUI exposes the same options using its own naming conventions.",
+                : "Props for the web component. GPUI and NSH expose the same options using their own naming conventions.",
             table(
               ["Prop", "Type", "Notes"],
               component.props.map((prop) => [

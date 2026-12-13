@@ -732,18 +732,24 @@ function rules(components: Component[]) {
 
 /** Which catalog a component belongs to: the one for every client, or for one input only. */
 async function partition(root: string, components: Component[]) {
+  type Input = "pointer" | "touch";
   const manifest = JSON.parse(await readFile(join(root, "template.json"), "utf8")) as {
-    targets: { id: string; input: "pointer" | "touch" }[];
+    targets: { id: string; input: Input | Input[] }[];
   };
-  const inputs = new Map(manifest.targets.map((target) => [target.id, target.input]));
+  // A client whose components take the form of the device (NSH) is designed for both inputs,
+  // and has the components of each.
+  const inputs = new Map(manifest.targets.map((target) => [target.id, [target.input].flat()]));
   const all = new Set(components.flatMap((component) => Object.keys(component.clients)));
   const byCatalog: Record<CatalogName, Component[]> = { core: [], pointer: [], touch: [] };
   for (const component of components) {
     const clients = Object.keys(component.clients);
-    const kinds = new Set(clients.map((client) => inputs.get(client)));
+    // The one input every client that has the component is designed for.
+    const shared = (["pointer", "touch"] as const).filter((input) =>
+      clients.every((client) => inputs.get(client)?.includes(input)),
+    );
+    const [input] = shared;
     if (clients.length === all.size) byCatalog.core.push(component);
-    else if (kinds.size === 1 && kinds.has("pointer")) byCatalog.pointer.push(component);
-    else if (kinds.size === 1 && kinds.has("touch")) byCatalog.touch.push(component);
+    else if (shared.length === 1 && input) byCatalog[input].push(component);
     else
       throw new CatalogError(
         `design/components.json: ${component.name} is on some clients of both inputs, which no catalog describes`,

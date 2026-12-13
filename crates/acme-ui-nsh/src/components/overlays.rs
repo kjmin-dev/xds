@@ -10,10 +10,11 @@ use nsh_core::prelude::*;
 use crate::a11y::styled_root;
 use crate::components::buttons::{ButtonVariant, ControlSize, button};
 use crate::components::media::{IconSize, icon};
+use crate::components::sheet::{LIST_SHARE, Row, SheetOptions, opener, row, sheet, trigger};
 use crate::components::typography::{Kbd, divider};
 use crate::defaults::defaults;
 use crate::labels::labels;
-use crate::theme::{TypographyExt as _, active_hsla, sizes, theme, token_color};
+use crate::theme::{Input, TypographyExt as _, active_hsla, input, sizes, theme, token_color};
 use crate::variants::{TooltipVariant, TooltipVariantStyle};
 
 /// Modal dialog with title, description, body, actions, and backdrop dismissal.
@@ -506,7 +507,9 @@ impl PopoverPlacement {
     }
 }
 
-/// Anchored popover surface built directly on `nsh_base::popover`.
+/// A surface beside its trigger, built directly on `nsh_base::popover`. Where a finger presses
+/// it, a [`BottomSheet`](crate::BottomSheet) titled with `title`, which `placement` does not
+/// move and `close_label` names the closing of.
 pub struct Popover {
     title: Option<SharedString>,
     trigger: AnyElement,
@@ -565,11 +568,48 @@ impl Popover {
 
 styled_root!(Popover);
 
+impl Popover {
+    /// The popover as a sheet, for a finger: its own state unless the app gave `open`, which
+    /// then only `on_open_change` changes.
+    fn into_sheet(self) -> AnyElement {
+        let t = theme();
+        let controlled = self.open;
+        let own = signal(false);
+        let shown = move || controlled.unwrap_or_else(|| own.get());
+        let on_open_change = self.on_open_change;
+        let change: Rc<dyn Fn(bool)> = Rc::new(move |open| {
+            own.set(open);
+            if let Some(on_open_change) = &on_open_change {
+                on_open_change(open);
+            }
+        });
+        let opened = change.clone();
+        let trigger = opener(self.trigger, false, shown, move || opened(true));
+        let panel = sheet(
+            shown,
+            Rc::new(move || change(false)),
+            SheetOptions {
+                title: self.title,
+                close_label: self.close_label,
+                ..SheetOptions::default()
+            },
+            view()
+                .flex_col()
+                .gap(px(t.space.s3))
+                .w_full()
+                .children(self.children),
+        );
+        self.root.child(trigger).child(panel).into_element()
+    }
+}
+
 impl IntoElement for Popover {
     fn into_element(self) -> AnyElement {
+        if input() == Input::Touch {
+            return self.into_sheet();
+        }
         let t = theme();
-        let _close_lbl = self.close_label.unwrap_or_else(|| labels().close);
-        let trigger = self.trigger;
+        let trigger = trigger(self.trigger);
         let mut pop = nsh_base::popover()
             .placement(self.placement.to_nsh())
             .offset(px(6.0))
@@ -773,7 +813,10 @@ enum MenuEntry {
     Separator,
 }
 
-/// Anchored action menu built over `nsh_base::popover`.
+/// A list of actions that opens from its trigger: a popup of compact rows lined up with it,
+/// built over `nsh_base::popover`, and where a finger presses it a
+/// [`BottomSheet`](crate::BottomSheet) titled with `label`, its items full list rows, which
+/// `align` does not move. A context menu there opens on a long press.
 pub struct Menu {
     trigger: AnyElement,
     entries: Vec<MenuEntry>,
@@ -830,8 +873,66 @@ impl Menu {
 
 styled_root!(Menu);
 
+impl Menu {
+    /// The menu as a sheet, for a finger. Shortcuts are a keyboard's, so its rows show none.
+    fn into_sheet(self) -> AnyElement {
+        let t = theme();
+        let open = signal(self.default_open);
+        let mut rows = view().flex_col().w_full().gap(px(t.space.s0_5));
+        if let Some(label) = self.label.clone() {
+            rows = rows.role(AccessibilityRole::Menu).label(label);
+        }
+        for entry in self.entries {
+            rows = match entry {
+                MenuEntry::Separator => rows.child(divider().my(px(t.space.s1))),
+                MenuEntry::Item(item) => {
+                    let on_select = item.on_select;
+                    rows.child(row(
+                        Row {
+                            label: item.label,
+                            icon: item.icon,
+                            danger: item.danger,
+                            disabled: item.disabled,
+                        },
+                        None,
+                        move || {
+                            open.set(false);
+                            if let Some(on_select) = &on_select {
+                                on_select();
+                            }
+                        },
+                    ))
+                }
+            };
+        }
+        let trigger = opener(
+            self.trigger,
+            self.trigger_mode == MenuTriggerMode::Context,
+            move || open.get(),
+            move || open.set(true),
+        );
+        let panel = sheet(
+            move || open.get(),
+            Rc::new(move || open.set(false)),
+            SheetOptions {
+                title: self.label,
+                ..SheetOptions::default()
+            },
+            // A long menu scrolls inside the sheet, which keeps the page showing above it.
+            scroll()
+                .w_full()
+                .max_h(px(window().height.0 * LIST_SHARE))
+                .child(rows),
+        );
+        self.root.child(trigger).child(panel).into_element()
+    }
+}
+
 impl IntoElement for Menu {
     fn into_element(self) -> AnyElement {
+        if input() == Input::Touch {
+            return self.into_sheet();
+        }
         let t = theme();
         let s = sizes();
         let open = signal(self.default_open);
@@ -898,7 +999,7 @@ impl IntoElement for Menu {
             }
         }
 
-        let trigger = self.trigger;
+        let trigger = trigger(self.trigger);
         let pop = nsh_base::popover()
             .open(move || Some(open.get()))
             .on_open_change(move |ev: &nsh_base::PopoverEvent| {

@@ -13,10 +13,12 @@ use nsh_core::prelude::*;
 use unicode_normalization::UnicodeNormalization as _;
 
 use crate::a11y::styled_root;
+use crate::components::buttons::{ButtonVariant, button};
 use crate::components::media::{IconSize, icon};
+use crate::components::sheet::{Row, SheetOptions, list_height, row, sheet};
 use crate::defaults::defaults;
 use crate::labels::labels;
-use crate::theme::{TypographyExt as _, active_hsla, sizes, theme, token_color};
+use crate::theme::{Input, TypographyExt as _, active_hsla, input, sizes, theme, token_color};
 
 /// Folds diacritics via Unicode NFD for accent-insensitive Combobox filtering.
 fn fold_search(input: &str) -> String {
@@ -50,7 +52,9 @@ impl SelectOption {
     }
 }
 
-/// Dropdown selector with native virtualized list rendering for large option sets.
+/// Dropdown selector with native virtualized list rendering for large option sets. Where a
+/// finger presses it, its options open as full list rows of a
+/// [`BottomSheet`](crate::BottomSheet) titled with `label`.
 pub struct Select {
     label: Option<SharedString>,
     options: Vec<SelectOption>,
@@ -223,96 +227,155 @@ impl IntoElement for Select {
                     .text_color(token_color(|c| c.text_secondary)),
             );
 
+        // What a press on an option does, and whether an option is chosen: the same for the
+        // rows of the popup and of the sheet.
+        let choose: Rc<dyn Fn(&SharedString)> = Rc::new(move |val| {
+            if multiple {
+                let next = selected_multi.with_untracked(|cur| {
+                    let mut v = cur.clone();
+                    if let Some(pos) = v.iter().position(|x| x == val) {
+                        v.remove(pos);
+                    } else {
+                        v.push(val.clone());
+                    }
+                    v
+                });
+                selected_multi.set(next.clone());
+                if let Some(cb) = &on_values {
+                    cb(next);
+                }
+            } else {
+                selected_single.set(Some(val.clone()));
+                // Several are chosen one after another, so only a single choice closes it.
+                open.set(false);
+                if let Some(cb) = &on_change {
+                    cb(val.clone());
+                }
+            }
+        });
+        let chosen = move |val: &SharedString| {
+            if multiple {
+                selected_multi.with(|v| v.contains(val))
+            } else {
+                selected_single.with(|v| v.as_ref() == Some(val))
+            }
+        };
+
         let opts_for_list = options;
-        let dropdown = when(
-            move || open.get(),
-            move || {
-                let opts = opts_for_list.clone();
-                let count = opts.len();
-                let on_c = on_change.clone();
-                let on_v = on_values.clone();
-                let list_h = ((count as f32) * s.control_sm).min(240.0).max(s.control_sm);
-                view()
-                    .w_full()
-                    .rounded(px(t.radius.md))
-                    .bg(token_color(|c| c.background_raised))
-                    .border_1()
-                    .border_color(token_color(|c| c.border_default))
-                    .overflow_hidden()
-                    .child(
-                        list(count, move |pos: Position| {
-                            let opt = &opts[pos.index()];
-                            let val = opt.value.clone();
-                            let val_check = opt.value.clone();
-                            let lbl = opt.label.clone();
-                            let opt_disabled = opt.disabled;
-                            let on_c = on_c.clone();
-                            let on_v = on_v.clone();
-                            nsh_base::button()
-                                .disabled(opt_disabled)
-                                .flex_row()
-                                .items_center()
-                                .justify_between()
-                                .w_full()
-                                .h(px(s.control_sm))
-                                .px(px(t.space.s3))
-                                .hover(|st| st.bg(token_color(|c| c.control_hover)))
-                                .on_press(move |(): &()| {
-                                    if opt_disabled {
-                                        return;
-                                    }
-                                    if multiple {
-                                        let next = selected_multi.with_untracked(|cur| {
-                                            let mut v = cur.clone();
-                                            if let Some(pos) = v.iter().position(|x| x == &val) {
-                                                v.remove(pos);
-                                            } else {
-                                                v.push(val.clone());
-                                            }
-                                            v
-                                        });
-                                        selected_multi.set(next.clone());
-                                        if let Some(cb) = &on_v {
-                                            cb(next);
-                                        }
-                                    } else {
-                                        selected_single.set(Some(val.clone()));
-                                        open.set(false);
-                                        if let Some(cb) = &on_c {
-                                            cb(val.clone());
-                                        }
-                                    }
-                                })
-                                .child(text(lbl).typography(t.typography.body).text_color(
-                                    if opt_disabled {
-                                        token_color(|c| c.text_disabled)
-                                    } else {
-                                        token_color(|c| c.text_primary)
-                                    },
-                                ))
-                                .child(when(
-                                    move || {
-                                        if multiple {
-                                            selected_multi.with(|v| v.contains(&val_check))
-                                        } else {
-                                            selected_single.with(|v| v.as_ref() == Some(&val_check))
-                                        }
-                                    },
-                                    move || {
-                                        icon(tokens::Icon::Check)
-                                            .icon_size(IconSize::Sm)
-                                            .text_color(token_color(|c| c.accent_default))
-                                            .into_element()
-                                    },
-                                ))
-                        })
-                        .estimated_item_size(px(s.control_sm))
-                        .w_full()
-                        .h(px(list_h)),
+        let dropdown = if input() == Input::Touch {
+            // Full list rows in a sheet titled with the label, instead of a popup as wide as
+            // the field.
+            let opts = opts_for_list;
+            let count = opts.len();
+            let listed = Rc::clone(&opts);
+            let rows = move |at: Option<usize>| {
+                let opts = listed.clone();
+                let choose = choose.clone();
+                let rows = list(count, move |pos: Position| {
+                    let opt = &opts[pos.index()];
+                    let val = opt.value.clone();
+                    let val_check = opt.value.clone();
+                    let choose = choose.clone();
+                    row(
+                        Row {
+                            disabled: opt.disabled,
+                            ..Row::new(opt.label.clone())
+                        },
+                        Some(Rc::new(move || chosen(&val_check))),
+                        move || choose(&val),
                     )
-                    .into_element()
-            },
-        );
+                })
+                .estimated_item_size(px(s.list_row))
+                .w_full()
+                .h(px(list_height(count)));
+                match at {
+                    Some(at) => rows.initial_scroll_index(at),
+                    None => rows,
+                }
+            };
+            let content = if multiple {
+                rows(None).into_element()
+            } else {
+                // A long list (a day's times) opens with the chosen option in view, so it
+                // is made again when the choice changes.
+                dynamic(move || {
+                    let at = selected_single
+                        .with(|val| opts.iter().position(|opt| Some(&opt.value) == val.as_ref()));
+                    rows(at)
+                })
+            };
+            sheet(
+                move || open.get(),
+                Rc::new(move || open.set(false)),
+                SheetOptions {
+                    title: self.label.clone(),
+                    ..SheetOptions::default()
+                },
+                content,
+            )
+        } else {
+            when(
+                move || open.get(),
+                move || {
+                    let opts = opts_for_list.clone();
+                    let count = opts.len();
+                    let choose = choose.clone();
+                    let list_h = ((count as f32) * s.control_sm).min(240.0).max(s.control_sm);
+                    view()
+                        .w_full()
+                        .rounded(px(t.radius.md))
+                        .bg(token_color(|c| c.background_raised))
+                        .border_1()
+                        .border_color(token_color(|c| c.border_default))
+                        .overflow_hidden()
+                        .child(
+                            list(count, move |pos: Position| {
+                                let opt = &opts[pos.index()];
+                                let val = opt.value.clone();
+                                let val_check = opt.value.clone();
+                                let lbl = opt.label.clone();
+                                let opt_disabled = opt.disabled;
+                                let choose = choose.clone();
+                                nsh_base::button()
+                                    .disabled(opt_disabled)
+                                    .flex_row()
+                                    .items_center()
+                                    .justify_between()
+                                    .w_full()
+                                    .h(px(s.control_sm))
+                                    .px(px(t.space.s3))
+                                    .hover(|st| st.bg(token_color(|c| c.control_hover)))
+                                    .on_press(move |(): &()| {
+                                        if !opt_disabled {
+                                            choose(&val);
+                                        }
+                                    })
+                                    .child(text(lbl).typography(t.typography.body).text_color(
+                                        if opt_disabled {
+                                            token_color(|c| c.text_disabled)
+                                        } else {
+                                            token_color(|c| c.text_primary)
+                                        },
+                                    ))
+                                    .child(when(
+                                        move || chosen(&val_check),
+                                        move || {
+                                            icon(tokens::Icon::Check)
+                                                .icon_size(IconSize::Sm)
+                                                .text_color(token_color(|c| c.accent_default))
+                                                .into_element()
+                                        },
+                                    ))
+                            })
+                            .estimated_item_size(px(s.control_sm))
+                            .w_full()
+                            .h(px(list_h)),
+                        )
+                        .into_element()
+                },
+            )
+            .into_element()
+        };
 
         let mut col = self.root.flex_col().w_full().gap(px(t.space.s1));
         if let Some(lbl) = self.label {
@@ -341,7 +404,9 @@ impl IntoElement for Select {
 }
 
 /// Filterable autocomplete dropdown with Unicode NFD accent-insensitive search and
-/// native `list()` virtualization.
+/// native `list()` virtualization. Where a finger presses it, it looks like a [`Select`] and
+/// opens a [`BottomSheet`](crate::BottomSheet) titled with `label`, a search field over its
+/// options as full list rows.
 pub struct Combobox {
     label: Option<SharedString>,
     options: Vec<SelectOption>,
@@ -441,6 +506,7 @@ impl IntoElement for Combobox {
         let t = theme();
         let s = sizes();
         let l = labels();
+        let touch = input() == Input::Touch;
         let folded_options: Rc<[(SelectOption, String)]> = Rc::from(
             self.options
                 .into_iter()
@@ -456,62 +522,10 @@ impl IntoElement for Combobox {
         let selected_multi = signal(self.values);
         let multiple = self.multiple;
         let disabled = self.disabled;
+        let invalid = self.error.is_some();
         let empty_lbl = self.empty_label.unwrap_or(l.no_matches);
         let on_change = self.on_change;
         let on_values = self.on_values_change;
-
-        let mut search_input = nsh_base::input()
-            .value(move || query.get().to_string())
-            .readonly(disabled)
-            .flex_1()
-            .typography(t.typography.body)
-            .text_color(token_color(|c| c.text_primary))
-            .placeholder_color(move || active_hsla(|c| c.text_tertiary))
-            .on_change(move |raw: &str| {
-                query.set(SharedString::from(raw.to_owned()));
-                open.set(true);
-            });
-        if let Some(ph) = self.placeholder {
-            search_input = search_input.placeholder(ph.to_string());
-        }
-
-        let input_frame = view()
-            .flex_row()
-            .items_center()
-            .gap(px(t.space.s2))
-            .w_full()
-            .h(px(s.control_md))
-            .px(px(t.space.s3))
-            .rounded(px(t.radius.md))
-            .bg(if disabled {
-                token_color(|c| c.background_disabled)
-            } else {
-                token_color(|c| c.field_background)
-            })
-            .border_1()
-            .border_color(if self.error.is_some() {
-                token_color(|c| c.status_danger)
-            } else {
-                token_color(|c| c.field_border)
-            })
-            .child(search_input)
-            .child(
-                nsh_base::button()
-                    .disabled(disabled)
-                    .size(px(20.0))
-                    .items_center()
-                    .justify_center()
-                    .on_press(move |(): &()| {
-                        if !disabled {
-                            open.set(!open.get_untracked());
-                        }
-                    })
-                    .child(
-                        icon(tokens::Icon::ChevronsUpDown)
-                            .icon_size(IconSize::Sm)
-                            .text_color(token_color(|c| c.text_secondary)),
-                    ),
-            );
 
         let folded_for_filter = Rc::clone(&folded_options);
         let filtered = computed(move || {
@@ -528,114 +542,317 @@ impl IntoElement for Combobox {
             Rc::new(indices)
         });
 
-        let opts_ref = folded_options;
-        let dropdown = when(
-            move || open.get(),
-            move || {
-                let idxs = filtered.get();
-                if idxs.is_empty() {
-                    return view()
+        // What choosing an option does, and whether an option is chosen: the same for the
+        // rows of the list under the field and of the sheet.
+        let choose: Rc<dyn Fn(&SelectOption)> = Rc::new(move |opt| {
+            if opt.disabled {
+                return;
+            }
+            if multiple {
+                let next = selected_multi.with_untracked(|cur| {
+                    let mut v = cur.clone();
+                    if let Some(pos) = v.iter().position(|x| *x == opt.value) {
+                        v.remove(pos);
+                    } else {
+                        v.push(opt.value.clone());
+                    }
+                    v
+                });
+                selected_multi.set(next.clone());
+                if let Some(cb) = &on_values {
+                    cb(next);
+                }
+            } else {
+                selected_single.set(Some(opt.value.clone()));
+                // The field under a pointer shows what was chosen; the sheet's search field
+                // starts empty the next time, with every option under it.
+                query.set(if touch {
+                    SharedString::from("")
+                } else {
+                    opt.label.clone()
+                });
+                open.set(false);
+                if let Some(cb) = &on_change {
+                    cb(opt.value.clone());
+                }
+            }
+        });
+        let chosen = move |val: &SharedString| {
+            if multiple {
+                selected_multi.with(|v| v.contains(val))
+            } else {
+                selected_single.with(|v| v.as_ref() == Some(val))
+            }
+        };
+
+        let field = |frame: View| {
+            frame
+                .flex_row()
+                .items_center()
+                .gap(px(t.space.s2))
+                .w_full()
+                .h(px(s.control_md))
+                .px(px(t.space.s3))
+                .rounded(px(t.radius.md))
+                .bg(if disabled {
+                    token_color(|c| c.background_disabled)
+                } else {
+                    token_color(|c| c.field_background)
+                })
+                .border_1()
+                .border_color(if invalid {
+                    token_color(|c| c.status_danger)
+                } else {
+                    token_color(|c| c.field_border)
+                })
+        };
+
+        let mut search_input = nsh_base::input()
+            .value(move || query.get().to_string())
+            .readonly(disabled)
+            .flex_1()
+            .typography(t.typography.body)
+            .text_color(token_color(|c| c.text_primary))
+            .placeholder_color(move || active_hsla(|c| c.text_tertiary))
+            .on_change(move |raw: &str| {
+                query.set(SharedString::from(raw.to_owned()));
+                open.set(true);
+            });
+        if let Some(ph) = self.placeholder.clone() {
+            search_input = search_input.placeholder(ph.to_string());
+        }
+
+        // The options that match what was typed, made again as it changes: `row` draws one,
+        // `height` is the list's for a number of rows, each `row_height` tall.
+        let matches = {
+            let opts = Rc::clone(&folded_options);
+            move |row_height: f32,
+                  height: Rc<dyn Fn(usize) -> f32>,
+                  row: Rc<dyn Fn(&SelectOption) -> AnyElement>| {
+                let opts = opts.clone();
+                let empty_lbl = empty_lbl.clone();
+                dynamic(move || {
+                    let idxs = filtered.get();
+                    if idxs.is_empty() {
+                        return view()
+                            .w_full()
+                            .p(px(t.space.s3))
+                            .child(
+                                text(empty_lbl.clone())
+                                    .typography(t.typography.detail)
+                                    .text_color(token_color(|c| c.text_secondary)),
+                            )
+                            .into_element();
+                    }
+                    let count = idxs.len();
+                    let opts = opts.clone();
+                    let row = row.clone();
+                    list(count, move |pos: Position| row(&opts[idxs[pos.index()]].0))
+                        .estimated_item_size(px(row_height))
                         .w_full()
-                        .p(px(t.space.s3))
+                        .h(px(height(count)))
+                        .into_element()
+                })
+            }
+        };
+
+        let (control, surface) = if touch {
+            // Closed, it looks like a Select: the options are in a sheet, under a search
+            // field at its top, since a list under the field on the page would be hidden by
+            // the keyboard the field brings up.
+            let placeholder = self.placeholder.unwrap_or_else(|| SharedString::from(""));
+            let opts_for_label = Rc::clone(&folded_options);
+            let summary = move || {
+                let label_of = |val: &SharedString| {
+                    opts_for_label
+                        .iter()
+                        .find(|(opt, _)| opt.value == *val)
+                        .map(|(opt, _)| opt.label.clone())
+                };
+                if multiple {
+                    let labels: Vec<SharedString> =
+                        selected_multi.with(|vals| vals.iter().filter_map(&label_of).collect());
+                    if labels.is_empty() {
+                        placeholder.clone()
+                    } else {
+                        SharedString::from(
+                            labels
+                                .iter()
+                                .map(SharedString::as_str)
+                                .collect::<Vec<_>>()
+                                .join(", "),
+                        )
+                    }
+                } else {
+                    selected_single
+                        .with(|val| val.as_ref().and_then(&label_of))
+                        .unwrap_or_else(|| placeholder.clone())
+                }
+            };
+            let control = nsh_base::button()
+                .disabled(disabled)
+                .expanded(move || Some(open.get()))
+                .has_popup(true)
+                .w_full()
+                .on_press(move |(): &()| {
+                    if !disabled {
+                        open.set(true);
+                    }
+                })
+                .child(
+                    field(view())
+                        .justify_between()
+                        .child(
+                            text(summary)
+                                .flex_1()
+                                .truncate()
+                                .typography(t.typography.body)
+                                .text_color(token_color(|c| c.text_primary)),
+                        )
+                        .child(
+                            icon(tokens::Icon::ChevronsUpDown)
+                                .icon_size(IconSize::Sm)
+                                .text_color(token_color(|c| c.text_secondary)),
+                        ),
+                )
+                .into_element();
+
+            let first = Rc::clone(&folded_options);
+            let submit = choose.clone();
+            let search = field(view()).child(
+                search_input
+                    // The sheet opens with the keyboard up, and its search key takes the
+                    // first option that matches.
+                    .auto_focus(true)
+                    .return_key_type(ReturnKeyType::Search)
+                    .on_submit(move |_: &str| {
+                        let idxs = filtered.get_untracked();
+                        if let Some((opt, _)) = idxs
+                            .iter()
+                            .map(|idx| &first[*idx])
+                            .find(|(opt, _)| !opt.disabled)
+                        {
+                            submit(opt);
+                        }
+                    }),
+            );
+            let pick = choose;
+            let rows = matches(
+                s.list_row,
+                Rc::new(list_height),
+                Rc::new(move |opt: &SelectOption| {
+                    let val = opt.value.clone();
+                    let picked = opt.clone();
+                    let pick = pick.clone();
+                    row(
+                        Row {
+                            disabled: opt.disabled,
+                            ..Row::new(opt.label.clone())
+                        },
+                        Some(Rc::new(move || chosen(&val))),
+                        move || pick(&picked),
+                    )
+                }),
+            );
+            let surface = sheet(
+                move || open.get(),
+                Rc::new(move || {
+                    open.set(false);
+                    query.set(SharedString::from(""));
+                }),
+                SheetOptions {
+                    title: self.label.clone(),
+                    ..SheetOptions::default()
+                },
+                view()
+                    .flex_col()
+                    .gap(px(t.space.s3))
+                    .w_full()
+                    .child(search)
+                    .child(rows),
+            );
+            (control, surface)
+        } else {
+            let control = field(view())
+                .child(search_input)
+                .child(
+                    nsh_base::button()
+                        .disabled(disabled)
+                        .size(px(s.icon_md))
+                        .items_center()
+                        .justify_center()
+                        .on_press(move |(): &()| {
+                            if !disabled {
+                                open.set(!open.get_untracked());
+                            }
+                        })
+                        .child(
+                            icon(tokens::Icon::ChevronsUpDown)
+                                .icon_size(IconSize::Sm)
+                                .text_color(token_color(|c| c.text_secondary)),
+                        ),
+                )
+                .into_element();
+            let pick = choose;
+            let row_height = s.control_sm;
+            let surface = when(
+                move || open.get(),
+                move || {
+                    let pick = pick.clone();
+                    view()
+                        .w_full()
                         .rounded(px(t.radius.md))
                         .bg(token_color(|c| c.background_raised))
                         .border_1()
                         .border_color(token_color(|c| c.border_default))
-                        .child(
-                            text(empty_lbl.clone())
-                                .typography(t.typography.detail)
-                                .text_color(token_color(|c| c.text_secondary)),
-                        )
-                        .into_element();
-                }
-                let count = idxs.len();
-                let list_h = ((count as f32) * s.control_sm).min(240.0).max(s.control_sm);
-                let opts = opts_ref.clone();
-                let on_c = on_change.clone();
-                let on_v = on_values.clone();
-                view()
-                    .w_full()
-                    .rounded(px(t.radius.md))
-                    .bg(token_color(|c| c.background_raised))
-                    .border_1()
-                    .border_color(token_color(|c| c.border_default))
-                    .overflow_hidden()
-                    .child(
-                        list(count, move |pos: Position| {
-                            let (opt, _) = &opts[idxs[pos.index()]];
-                            let val = opt.value.clone();
-                            let val_check = opt.value.clone();
-                            let lbl = opt.label.clone();
-                            let lbl_fill = opt.label.clone();
-                            let opt_disabled = opt.disabled;
-                            let on_c = on_c.clone();
-                            let on_v = on_v.clone();
-                            nsh_base::button()
-                                .disabled(opt_disabled)
-                                .flex_row()
-                                .items_center()
-                                .justify_between()
-                                .w_full()
-                                .h(px(s.control_sm))
-                                .px(px(t.space.s3))
-                                .hover(|st| st.bg(token_color(|c| c.control_hover)))
-                                .on_press(move |(): &()| {
-                                    if opt_disabled {
-                                        return;
-                                    }
-                                    if multiple {
-                                        let next = selected_multi.with_untracked(|cur| {
-                                            let mut v = cur.clone();
-                                            if let Some(pos) = v.iter().position(|x| x == &val) {
-                                                v.remove(pos);
+                        .overflow_hidden()
+                        .child(matches.clone()(
+                            row_height,
+                            Rc::new(move |count| {
+                                ((count as f32) * row_height).min(240.0).max(row_height)
+                            }),
+                            Rc::new(move |opt: &SelectOption| {
+                                let val = opt.value.clone();
+                                let picked = opt.clone();
+                                let pick = pick.clone();
+                                let opt_disabled = opt.disabled;
+                                nsh_base::button()
+                                    .disabled(opt_disabled)
+                                    .flex_row()
+                                    .items_center()
+                                    .justify_between()
+                                    .w_full()
+                                    .h(px(row_height))
+                                    .px(px(t.space.s3))
+                                    .hover(|st| st.bg(token_color(|c| c.control_hover)))
+                                    .on_press(move |(): &()| pick(&picked))
+                                    .child(
+                                        text(opt.label.clone())
+                                            .typography(t.typography.body)
+                                            .text_color(if opt_disabled {
+                                                token_color(|c| c.text_disabled)
                                             } else {
-                                                v.push(val.clone());
-                                            }
-                                            v
-                                        });
-                                        selected_multi.set(next.clone());
-                                        if let Some(cb) = &on_v {
-                                            cb(next);
-                                        }
-                                    } else {
-                                        selected_single.set(Some(val.clone()));
-                                        query.set(lbl_fill.clone());
-                                        open.set(false);
-                                        if let Some(cb) = &on_c {
-                                            cb(val.clone());
-                                        }
-                                    }
-                                })
-                                .child(text(lbl).typography(t.typography.body).text_color(
-                                    if opt_disabled {
-                                        token_color(|c| c.text_disabled)
-                                    } else {
-                                        token_color(|c| c.text_primary)
-                                    },
-                                ))
-                                .child(when(
-                                    move || {
-                                        if multiple {
-                                            selected_multi.with(|v| v.contains(&val_check))
-                                        } else {
-                                            selected_single.with(|v| v.as_ref() == Some(&val_check))
-                                        }
-                                    },
-                                    move || {
-                                        icon(tokens::Icon::Check)
-                                            .icon_size(IconSize::Sm)
-                                            .text_color(token_color(|c| c.accent_default))
-                                            .into_element()
-                                    },
-                                ))
-                        })
-                        .estimated_item_size(px(s.control_sm))
-                        .w_full()
-                        .h(px(list_h)),
-                    )
-                    .into_element()
-            },
-        );
+                                                token_color(|c| c.text_primary)
+                                            }),
+                                    )
+                                    .child(when(
+                                        move || chosen(&val),
+                                        move || {
+                                            icon(tokens::Icon::Check)
+                                                .icon_size(IconSize::Sm)
+                                                .text_color(token_color(|c| c.accent_default))
+                                                .into_element()
+                                        },
+                                    ))
+                                    .into_element()
+                            }),
+                        ))
+                        .into_element()
+                },
+            )
+            .into_element();
+            (control, surface)
+        };
 
         let mut col = self.root.flex_col().w_full().gap(px(t.space.s1));
         if let Some(lbl) = self.label {
@@ -645,7 +862,7 @@ impl IntoElement for Combobox {
                     .text_color(token_color(|c| c.text_primary)),
             );
         }
-        col = col.child(input_frame).child(dropdown);
+        col = col.child(control).child(surface);
         if let Some(err) = self.error {
             col = col.child(
                 text(err)
@@ -976,7 +1193,10 @@ pub struct DateRange {
     pub end: NaiveDate,
 }
 
-/// Date range selector.
+/// Date range selector: a field for each end, each with its own calendar. Where a finger
+/// presses it, one field that opens a [`BottomSheet`](crate::BottomSheet) titled with `label`,
+/// which takes the height of the screen: the months scroll down under the two ends, and a
+/// Done button closes it.
 pub struct DateRangePicker {
     label: Option<SharedString>,
     value: Option<DateRange>,
@@ -991,9 +1211,56 @@ pub struct DateRangePicker {
     end_label: Option<SharedString>,
     previous_label: Option<SharedString>,
     next_label: Option<SharedString>,
+    done_label: Option<SharedString>,
     disabled: bool,
     on_change: Option<Rc<dyn Fn(Option<DateRange>)>>,
     root: View,
+}
+
+/// The months of the touch sheet's list, each a year and a month: from the month of `min` to
+/// the month of `max`. Without `min` it starts a year before `opening`, and without `max` it
+/// ends two years after it, as the other touch clients' do.
+fn months_between(
+    min: Option<NaiveDate>,
+    max: Option<NaiveDate>,
+    opening: NaiveDate,
+) -> Vec<(i32, u32)> {
+    let index = |date: NaiveDate| date.year() * 12 + date.month0() as i32;
+    let first = min.map_or_else(|| index(opening) - 12, index);
+    let last = max.map_or_else(|| index(opening) + 24, index);
+    if first > last {
+        // An inverted `min..max` would otherwise give an empty list.
+        return vec![(opening.year(), opening.month())];
+    }
+    (first..=last)
+        .map(|month| (month.div_euclid(12), month.rem_euclid(12) as u32 + 1))
+        .collect()
+}
+
+/// The days of `year`-`month` in weeks that start on Monday (ISO 8601), `None` where a week
+/// reaches into another month.
+fn weeks_of(year: i32, month: u32) -> Vec<[Option<NaiveDate>; 7]> {
+    let Some(first) = NaiveDate::from_ymd_opt(year, month, 1) else {
+        return Vec::new();
+    };
+    let mut weeks = vec![[None; 7]];
+    let mut column = first.weekday().num_days_from_monday() as usize;
+    for date in first.iter_days().take_while(|date| date.month() == month) {
+        if column == 7 {
+            weeks.push([None; 7]);
+            column = 0;
+        }
+        if let Some(week) = weeks.last_mut() {
+            week[column] = Some(date);
+        }
+        column += 1;
+    }
+    weeks
+}
+
+/// How many days a range from `start` to `end` holds, both ends counted.
+fn days_in(start: NaiveDate, end: NaiveDate) -> i64 {
+    (end - start).num_days() + 1
 }
 
 impl DateRangePicker {
@@ -1012,6 +1279,7 @@ impl DateRangePicker {
             end_label: None,
             previous_label: None,
             next_label: None,
+            done_label: None,
             disabled: false,
             on_change: None,
             root: view(),
@@ -1073,6 +1341,13 @@ impl DateRangePicker {
         self
     }
 
+    /// Names the button at the bottom of the touch sheet that closes it: `done` of the labels
+    /// unless set. The calendars under a pointer have no such button.
+    pub fn done_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.done_label = Some(label.into());
+        self
+    }
+
     pub fn previous_label(mut self, label: impl Into<SharedString>) -> Self {
         self.previous_label = Some(label.into());
         self
@@ -1102,8 +1377,280 @@ impl Default for DateRangePicker {
 
 styled_root!(DateRangePicker);
 
+impl DateRangePicker {
+    /// The picker for a finger: one field, and the calendar in a sheet.
+    fn into_sheet(self) -> AnyElement {
+        let t = theme();
+        let s = sizes();
+        let l = labels();
+        let disabled = self.disabled;
+        let (min, max) = (self.min, self.max);
+        let (min_length, max_length) = (self.min_length, self.max_length);
+        let on_change = self.on_change;
+        // What the app has, and what the person is choosing: a start without an end is only
+        // the sheet's, and goes when the sheet closes.
+        let committed = signal(self.value);
+        let start = signal(self.value.map(|range| range.start));
+        let end = signal(self.value.map(|range| range.end));
+        let open = signal(false);
+        let opening = self
+            .value
+            .map_or_else(|| chrono::Local::now().date_naive(), |range| range.start);
+
+        // Whether `date` can be pressed: inside `min..max`, and while an end is being chosen,
+        // an end that makes the range as long as `min_length..max_length` asks.
+        let pressable = move |date: NaiveDate| {
+            if min.is_some_and(|lo| date < lo) || max.is_some_and(|hi| date > hi) {
+                return false;
+            }
+            match (start.get(), end.get()) {
+                (Some(from), None) if date >= from => {
+                    let days = days_in(from, date);
+                    min_length.is_none_or(|least| days >= i64::from(least))
+                        && max_length.is_none_or(|most| days <= i64::from(most))
+                }
+                _ => true,
+            }
+        };
+        let press = move |date: NaiveDate| match (start.get_untracked(), end.get_untracked()) {
+            // The second press is the end, unless it is before the start: then it starts
+            // the range again.
+            (Some(from), None) if date >= from => {
+                end.set(Some(date));
+                let range = DateRange {
+                    start: from,
+                    end: date,
+                };
+                committed.set(Some(range));
+                // The sheet stays, so the range can be seen and changed.
+                if let Some(on_change) = &on_change {
+                    on_change(Some(range));
+                }
+            }
+            _ => {
+                start.set(Some(date));
+                end.set(None);
+            }
+        };
+        let press: Rc<dyn Fn(NaiveDate)> = Rc::new(press);
+        let close = move || {
+            open.set(false);
+            // Drops a start without an end.
+            let kept = committed.get_untracked();
+            start.set(kept.map(|range| range.start));
+            end.set(kept.map(|range| range.end));
+        };
+
+        let day = move |date: NaiveDate| {
+            let press = press.clone();
+            let is_end = move || start.get() == Some(date) || end.get() == Some(date);
+            let between = move || matches!((start.get(), end.get()), (Some(from), Some(to)) if from < date && date < to);
+            nsh_base::button()
+                .disabled(move || !pressable(date))
+                .selected(is_end)
+                .size(px(s.calendar_day))
+                .items_center()
+                .justify_center()
+                .rounded_full()
+                .bg(move || {
+                    if is_end() {
+                        token_color(|c| c.date_picker_selected_background)
+                    } else if between() {
+                        token_color(|c| c.date_picker_range_background)
+                    } else {
+                        AdaptiveColor::TRANSPARENT
+                    }
+                })
+                .active(|st| st.bg(token_color(|c| c.date_picker_day_background_pressed)))
+                .on_press(move |(): &()| {
+                    if untracked(|| pressable(date)) {
+                        press(date);
+                    }
+                })
+                .child(
+                    text(SharedString::from(date.day().to_string()))
+                        .typography(t.typography.body)
+                        .text_color(move || {
+                            if !pressable(date) {
+                                token_color(|c| c.date_picker_disabled_text)
+                            } else if is_end() {
+                                token_color(|c| c.date_picker_selected_text)
+                            } else if between() {
+                                token_color(|c| c.date_picker_range_text)
+                            } else {
+                                token_color(|c| c.date_picker_day_text)
+                            }
+                        }),
+                )
+        };
+
+        let months = months_between(min, max, opening);
+        let opening_index = months
+            .iter()
+            .position(|month| *month == (opening.year(), opening.month()))
+            .unwrap_or(0);
+        let count = months.len();
+        let calendar = list(count, move |pos: Position| {
+            let (year, month) = months[pos.index()];
+            let mut grid = view().flex_col().w_full().gap(px(t.space.s1)).child(
+                text(SharedString::from(format!("{year}-{month:02}")))
+                    .role(AccessibilityRole::Header)
+                    .py(px(t.space.s2))
+                    .typography(t.typography.label)
+                    .text_color(token_color(|c| c.date_picker_heading)),
+            );
+            for week in weeks_of(year, month) {
+                let mut cells = view().flex_row().justify_between().w_full();
+                for cell in week {
+                    cells = match cell {
+                        Some(date) => cells.child(day(date)),
+                        None => cells.child(view().size(px(s.calendar_day))),
+                    };
+                }
+                grid = grid.child(cells);
+            }
+            grid.pb(px(t.space.s3))
+        })
+        // A heading and six weeks at most.
+        .estimated_item_size(px(s.calendar_day * 7.0))
+        .initial_scroll_index(opening_index)
+        .w_full()
+        .flex_1();
+
+        let end_named = |name: SharedString, value: Signal<Option<NaiveDate>>| {
+            view()
+                .flex_col()
+                .flex_1()
+                .gap(px(t.space.s0_5))
+                .child(
+                    text(name)
+                        .typography(t.typography.detail)
+                        .text_color(token_color(|c| c.text_secondary)),
+                )
+                .child(
+                    text(move || {
+                        value.get().map_or_else(
+                            || SharedString::from("—"),
+                            |date| SharedString::from(date.to_string()),
+                        )
+                    })
+                    .typography(t.typography.body_strong)
+                    .text_color(token_color(|c| c.text_primary)),
+                )
+        };
+        let done = close;
+        let content = view()
+            .flex_col()
+            .flex_1()
+            .gap(px(t.space.s3))
+            .w_full()
+            .child(
+                view()
+                    .flex_row()
+                    .gap(px(t.space.s3))
+                    .w_full()
+                    .child(end_named(self.start_label.unwrap_or(l.start), start))
+                    .child(end_named(self.end_label.unwrap_or(l.end), end)),
+            )
+            .child(calendar)
+            .child(
+                button(self.done_label.unwrap_or(l.done))
+                    .variant(ButtonVariant::Primary)
+                    .w_full()
+                    .on_press(done),
+            );
+
+        let placeholder = self
+            .placeholder
+            .unwrap_or_else(|| SharedString::from("YYYY-MM-DD – YYYY-MM-DD"));
+        let field = nsh_base::button()
+            .disabled(disabled)
+            .expanded(move || Some(open.get()))
+            .has_popup(true)
+            .flex_row()
+            .items_center()
+            .justify_between()
+            .gap(px(t.space.s2))
+            .w_full()
+            .h(px(s.control_md))
+            .px(px(t.space.s3))
+            .rounded(px(t.radius.md))
+            .bg(if disabled {
+                token_color(|c| c.background_disabled)
+            } else {
+                token_color(|c| c.field_background)
+            })
+            .border_1()
+            .border_color(if self.error.is_some() {
+                token_color(|c| c.status_danger)
+            } else {
+                token_color(|c| c.field_border)
+            })
+            .on_press(move |(): &()| {
+                if !disabled {
+                    open.set(true);
+                }
+            })
+            .child(
+                text(move || {
+                    committed.get().map_or_else(
+                        || placeholder.clone(),
+                        |range| SharedString::from(format!("{} – {}", range.start, range.end)),
+                    )
+                })
+                .flex_1()
+                .truncate()
+                .typography(t.typography.body)
+                .text_color(token_color(|c| c.text_primary)),
+            )
+            .child(
+                icon(tokens::Icon::Calendar)
+                    .icon_size(IconSize::Sm)
+                    .text_color(token_color(|c| c.text_secondary)),
+            );
+
+        let panel = sheet(
+            move || open.get(),
+            Rc::new(close),
+            SheetOptions {
+                title: self.label.clone(),
+                tall: true,
+                ..SheetOptions::default()
+            },
+            content,
+        );
+
+        let mut col = self.root.flex_col().w_full().gap(px(t.space.s1));
+        if let Some(lbl) = self.label {
+            col = col.child(
+                text(lbl)
+                    .typography(t.typography.label)
+                    .text_color(token_color(|c| c.text_primary)),
+            );
+        }
+        col = col.child(field).child(panel);
+        if let Some(err) = self.error {
+            col = col.child(
+                text(err)
+                    .typography(t.typography.detail)
+                    .text_color(token_color(|c| c.status_danger)),
+            );
+        } else if let Some(desc) = self.description {
+            col = col.child(
+                text(desc)
+                    .typography(t.typography.detail)
+                    .text_color(token_color(|c| c.text_secondary)),
+            );
+        }
+        col.into_element()
+    }
+}
+
 impl IntoElement for DateRangePicker {
     fn into_element(self) -> AnyElement {
+        if input() == Input::Touch {
+            return self.into_sheet();
+        }
         let t = theme();
         let l = labels();
         let start_val = signal(self.value.map(|r| r.start));
@@ -1451,6 +1998,10 @@ impl Default for DateTimePicker {
 
 styled_root!(DateTimePicker);
 
+/// The width of a date and time picker's time field, which holds a time of day and its
+/// chevron at the touch sizes too.
+const TIME_FIELD_WIDTH: f32 = 128.0;
+
 impl IntoElement for DateTimePicker {
     fn into_element(self) -> AnyElement {
         let t = theme();
@@ -1512,12 +2063,15 @@ impl IntoElement for DateTimePicker {
                     .text_color(token_color(|c| c.text_primary)),
             );
         }
+        // Each field in a frame of its share of the row: a picker is as wide as what holds it,
+        // whatever width it is given, so the widths are the frames'.
         col = col.child(
             view()
                 .flex_row()
+                .w_full()
                 .gap(px(t.space.s2))
-                .child(dp.flex_1())
-                .child(tp.w(px(120.0))),
+                .child(view().flex_1().min_w(px(0.0)).child(dp))
+                .child(view().w(px(TIME_FIELD_WIDTH)).child(tp)),
         );
         if let Some(err) = self.error {
             col = col.child(
@@ -1546,7 +2100,9 @@ fn parse_hex(hex: &str) -> Option<Hsla> {
     Some(rgb(val).to_hsla())
 }
 
-/// Hex color picker with swatch buttons and hex text input.
+/// Hex color picker with swatch buttons and hex text input. Where a finger presses it, a
+/// field that shows the color and opens those controls in a
+/// [`BottomSheet`](crate::BottomSheet) titled with `label`.
 pub struct ColorPicker {
     label: Option<SharedString>,
     value: SharedString,
@@ -1619,6 +2175,7 @@ impl IntoElement for ColorPicker {
         let l = labels();
         let current = signal(self.value);
         let disabled = self.disabled;
+        let touch = input() == Input::Touch;
         let on_change = self.on_change;
         let on_commit = self.on_commit;
 
@@ -1669,16 +2226,7 @@ impl IntoElement for ColorPicker {
                     }),
             );
 
-        let mut col = self.root.flex_col().w_full().gap(px(t.space.s2));
-        if let Some(lbl) = self.label {
-            col = col.child(
-                text(lbl)
-                    .typography(t.typography.label)
-                    .text_color(token_color(|c| c.text_primary)),
-            );
-        }
-        col = col.child(row);
-
+        let mut controls = view().flex_col().w_full().gap(px(t.space.s2)).child(row);
         if !self.swatches.is_empty() {
             let mut swatch_row = view().flex_row().flex_wrap().gap(px(t.space.s1));
             for sw in self.swatches {
@@ -1691,7 +2239,9 @@ impl IntoElement for ColorPicker {
                     nsh_base::button()
                         .disabled(disabled)
                         .accessibility_label(Some(sw))
-                        .size(px(22.0))
+                        // A swatch a finger presses is a touch target; under a pointer, a
+                        // small square.
+                        .size(px(if touch { s.target_min } else { s.icon_lg }))
                         .rounded(px(t.radius.sm))
                         .bg(swatch_bg)
                         .border_1()
@@ -1709,7 +2259,71 @@ impl IntoElement for ColorPicker {
                         }),
                 );
             }
-            col = col.child(swatch_row);
+            controls = controls.child(swatch_row);
+        }
+
+        let mut col = self.root.flex_col().w_full().gap(px(t.space.s2));
+        if let Some(lbl) = self.label.clone() {
+            col = col.child(
+                text(lbl)
+                    .typography(t.typography.label)
+                    .text_color(token_color(|c| c.text_primary)),
+            );
+        }
+        if touch {
+            // The field shows the color and its value; its controls are in a sheet, where
+            // the keyboard the hex field brings up does not cover them.
+            let open = signal(false);
+            col = col
+                .child(
+                    nsh_base::button()
+                        .disabled(disabled)
+                        .expanded(move || Some(open.get()))
+                        .has_popup(true)
+                        .flex_row()
+                        .items_center()
+                        .gap(px(t.space.s2))
+                        .w_full()
+                        .h(px(s.control_md))
+                        .px(px(t.space.s2))
+                        .rounded(px(t.radius.md))
+                        .bg(token_color(|c| c.field_background))
+                        .border_1()
+                        .border_color(token_color(|c| c.field_border))
+                        .on_press(move |(): &()| {
+                            if !disabled {
+                                open.set(true);
+                            }
+                        })
+                        .child(
+                            view()
+                                .size(px(s.icon_lg))
+                                .rounded(px(t.radius.sm))
+                                .border_1()
+                                .border_color(token_color(|c| c.border_strong))
+                                .bg(move || {
+                                    parse_hex(current.get().as_str())
+                                        .map_or(AdaptiveColor::TRANSPARENT, AdaptiveColor::from)
+                                }),
+                        )
+                        .child(
+                            text(move || current.get())
+                                .flex_1()
+                                .typography(t.typography.body)
+                                .text_color(token_color(|c| c.text_primary)),
+                        ),
+                )
+                .child(sheet(
+                    move || open.get(),
+                    Rc::new(move || open.set(false)),
+                    SheetOptions {
+                        title: self.label,
+                        ..SheetOptions::default()
+                    },
+                    controls,
+                ));
+        } else {
+            col = col.child(controls);
         }
 
         if let Some(err) = self.error {

@@ -1,21 +1,35 @@
 //! Headless integration tests for `acme-ui-nsh` using `nsh_testing::Headless` (zero JS runtime).
+//!
+//! Every test says which device it runs on: the engine's own default is a phone, so a test
+//! that left it would check the touch form of a component while reading as a desktop's.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use acme_tokens as tokens;
 use acme_ui_nsh::{
-    Accordion, AccordionItem, Collapsible, DesignPreview, Direction, Labels, TabItem, Table,
-    TableColumn, TableRow, Tabs, button, checkbox, direction, follow_system_mode, init, labels,
-    set_contrast, set_density, set_direction, set_labels, set_locale, set_mode, switch, text,
+    Accordion, AccordionItem, BottomSheet, Collapsible, ColorPicker, Combobox, DateRange,
+    DateRangePicker, DateTimePicker, DesignPreview, Direction, FileUpload, Input, Labels, Menu,
+    MenuItem, MenuTriggerMode, NaiveDate, NavigationRail, Popover, Select, SelectOption, Surface,
+    TabBar, TabBarItem, TabItem, Table, TableColumn, TableRow, Tabs, TimePicker, TopBar,
+    UploadFile, button, checkbox, direction, follow_system_mode, init, input, labels, set_contrast,
+    set_density, set_direction, set_input, set_labels, set_locale, set_mode, sizes, switch, text,
 };
-use nsh_core::element::{Props, Root};
-use nsh_core::platform::ColorScheme;
+use nsh_core::element::Props;
+use nsh_core::platform::{ColorScheme, Idiom, Os};
 use nsh_core::prelude::*;
 use nsh_engine::{App, EngineConfig};
 use nsh_testing::Headless;
 
 type BuilderFn = Arc<dyn Fn() -> AnyElement + Send + Sync>;
+
+/// One test at a time: they share the builder the harness mounts. A test that failed leaves
+/// the lock poisoned, which says nothing about the next one.
+fn serial() -> std::sync::MutexGuard<'static, ()> {
+    TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
 
 static TEST_LOCK: Mutex<()> = Mutex::new(());
 static CURRENT_BUILDER: Mutex<Option<BuilderFn>> = Mutex::new(None);
@@ -44,20 +58,77 @@ impl Component for Harness {
     }
 }
 
-fn mount(build: impl Fn() -> AnyElement + Send + Sync + 'static) -> Headless {
+/// What a test runs on: a desktop's window under a pointer, or a phone under a finger.
+#[derive(Debug, Clone, Copy)]
+enum Device {
+    Desktop,
+    Phone(Os),
+}
+
+const PHONES: [Device; 2] = [Device::Phone(Os::Ios), Device::Phone(Os::Android)];
+
+fn mount_on(device: Device, build: impl Fn() -> AnyElement + Send + Sync + 'static) -> Headless {
     *CURRENT_BUILDER.lock().expect("builder lock") = Some(Arc::new(build));
-    let root = Root::new::<Harness>(HarnessProps::default);
+    // Declared as an app declares its root: in a window on a desktop, where the root alone
+    // is the app's invisible host, and as the screen on a phone.
+    let root = nsh_testing::windowed_root_with::<Harness>(HarnessProps::default);
     let mut config = EngineConfig::new(App::Rust(root));
-    config.viewport = Size::new(Points(1280.0), Points(800.0));
+    match device {
+        Device::Desktop => {
+            config.viewport = Size::new(Points(1280.0), Points(800.0));
+            config.environment.os = Os::MacOs;
+            config.environment.idiom = Idiom::Desktop;
+        }
+        Device::Phone(os) => {
+            config.viewport = Size::new(Points(390.0), Points(844.0));
+            config.environment.os = os;
+            config.environment.idiom = Idiom::Phone;
+        }
+    }
     config.ui_sets = vec![nsh_base::registry()];
     let mut app = Headless::start(config).expect("headless engine starts");
     app.settle();
     app
 }
 
+/// On a desktop, where most of the contract's components are a pointer's.
+fn mount(build: impl Fn() -> AnyElement + Send + Sync + 'static) -> Headless {
+    mount_on(Device::Desktop, build)
+}
+
+fn fruits() -> Vec<SelectOption> {
+    vec![
+        SelectOption::new("apple", "Apple"),
+        SelectOption::new("banana", "Banana"),
+        SelectOption::new("cherry", "Cherry"),
+    ]
+}
+
+fn places() -> Vec<TabBarItem> {
+    vec![
+        TabBarItem::new("home", "Home", tokens::Icon::House),
+        TabBarItem::new("search", "Search", tokens::Icon::Search),
+        TabBarItem::new("profile", "Profile", tokens::Icon::User),
+    ]
+}
+
+/// What a callback was last given, read back from the test's thread.
+fn recorder<T: Clone + Send + 'static>() -> (Arc<Mutex<Option<T>>>, impl Fn(T) + Clone + Send + Sync)
+{
+    let last = Arc::new(Mutex::new(None));
+    let writer = Arc::clone(&last);
+    (last, move |value| {
+        *writer.lock().expect("recorder lock") = Some(value);
+    })
+}
+
+fn recorded<T: Clone>(last: &Arc<Mutex<Option<T>>>) -> Option<T> {
+    last.lock().expect("recorder lock").clone()
+}
+
 #[test]
 fn button_press_and_disabled() {
-    let _guard = TEST_LOCK.lock().expect("test lock");
+    let _guard = serial();
     let enabled_clicks = Arc::new(AtomicUsize::new(0));
     let disabled_clicks = Arc::new(AtomicUsize::new(0));
     let e_clicks = Arc::clone(&enabled_clicks);
@@ -91,7 +162,7 @@ fn button_press_and_disabled() {
 
 #[test]
 fn interactive_controls_toggle() {
-    let _guard = TEST_LOCK.lock().expect("test lock");
+    let _guard = serial();
     let switch_toggled = Arc::new(AtomicUsize::new(0));
     let check_toggled = Arc::new(AtomicUsize::new(0));
     let sw = Arc::clone(&switch_toggled);
@@ -136,7 +207,7 @@ fn interactive_controls_toggle() {
 
 #[test]
 fn reactive_theme_direction_and_labels() {
-    let _guard = TEST_LOCK.lock().expect("test lock");
+    let _guard = serial();
     let mut app = mount(|| {
         set_mode(tokens::Mode::Dark);
         set_contrast(tokens::Contrast::More);
@@ -167,7 +238,7 @@ fn reactive_theme_direction_and_labels() {
 
 #[test]
 fn virtualized_table_bounds_mounted_nodes() {
-    let _guard = TEST_LOCK.lock().expect("test lock");
+    let _guard = serial();
     let app = mount(|| {
         let rows: Vec<TableRow> = (0..1_000)
             .map(|i| {
@@ -199,11 +270,547 @@ fn virtualized_table_bounds_mounted_nodes() {
 
 #[test]
 fn design_preview_mounts_in_light_and_dark() {
-    let _guard = TEST_LOCK.lock().expect("test lock");
+    let _guard = serial();
     let mut app = mount(|| DesignPreview::new().into_element());
     assert!(app.screen().shows("Acme Design Preview (NSH)"));
 
     app.set_environment("dark", |env| env.color_scheme = ColorScheme::Dark)
         .expect("switch preview to dark");
     assert!(app.screen().shows("Acme Design Preview (NSH)"));
+}
+
+#[test]
+fn the_input_follows_the_platform_and_the_sizes_follow_the_input() {
+    let _guard = serial();
+    let probe = || {
+        let report = format!("{:?} control={}", input(), sizes().control_md);
+        view().child(text(report)).into_element()
+    };
+    let theme = &tokens::DEFAULT_THEME;
+
+    let app = mount_on(Device::Desktop, probe);
+    assert!(
+        app.screen()
+            .shows(&format!("Pointer control={}", theme.pointer.control_md)),
+        "{:?}",
+        app.screen().texts()
+    );
+    drop(app);
+
+    for phone in PHONES {
+        let app = mount_on(phone, probe);
+        assert!(
+            app.screen()
+                .shows(&format!("Touch control={}", theme.touch.control_md)),
+            "{phone:?}: {:?}",
+            app.screen().texts()
+        );
+    }
+
+    // An app pins the input whatever the platform: a kiosk's touch screen on a desktop OS.
+    let app = mount_on(Device::Desktop, || {
+        set_input(Input::Touch);
+        view().child(text(format!("{:?}", input()))).into_element()
+    });
+    assert!(app.screen().shows("Touch"));
+}
+
+#[test]
+fn design_preview_takes_the_form_of_the_device() {
+    let _guard = serial();
+    let mut app = mount(|| DesignPreview::new().into_element());
+    assert!(app.screen().shows("Pointer · 70 components"));
+    assert!(app.screen().shows("Open Drawer"));
+    assert!(!app.screen().shows("Touch navigation"));
+    // The switch makes the sections again in the other form, on the same machine.
+    app.press("text:Pointer / Touch").expect("switch the input");
+    assert!(app.screen().shows("Touch · 66 components"));
+    assert!(app.screen().shows("Touch navigation"));
+    assert!(!app.screen().shows("Open Drawer"));
+    drop(app);
+
+    for phone in PHONES {
+        let app = mount_on(phone, || DesignPreview::new().into_element());
+        assert!(app.screen().shows("Touch · 66 components"), "{phone:?}");
+        assert!(app.screen().shows("Touch navigation"), "{phone:?}");
+        assert!(!app.screen().shows("Open Drawer"), "{phone:?}");
+    }
+}
+
+#[test]
+fn top_bar_names_the_place_and_goes_back() {
+    let _guard = serial();
+    let backs = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&backs);
+    let mut app = mount_on(Device::Phone(Os::Ios), move || {
+        let counted = Arc::clone(&counted);
+        view()
+            .child(
+                TopBar::new("Inbox")
+                    .trailing(text("Edit"))
+                    .on_back(move || {
+                        counted.fetch_add(1, Ordering::SeqCst);
+                    }),
+            )
+            .child(TopBar::new("Glass").surface(Surface::Glass))
+            .into_element()
+    });
+    assert!(app.screen().shows("Inbox"));
+    assert!(app.screen().shows("Edit"));
+    // The back button has no text: the labels name it.
+    app.press("label:Back").expect("press back");
+    assert_eq!(backs.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn tab_bar_and_rail_switch_between_places() {
+    let _guard = serial();
+    let (bar_value, on_bar) = recorder::<String>();
+    let (rail_value, on_rail) = recorder::<String>();
+    let mut app = mount_on(Device::Phone(Os::Android), move || {
+        let on_bar = on_bar.clone();
+        let on_rail = on_rail.clone();
+        view()
+            .flex_col()
+            .child(
+                TabBar::new(places(), "home")
+                    .label("Main places")
+                    .on_change(move |value| on_bar(value.to_string())),
+            )
+            .child(
+                view().h(px(480.0)).child(
+                    NavigationRail::new(places(), "home")
+                        .label("Sections")
+                        .header(text("Brand"))
+                        .footer(text("Account"))
+                        .on_change(move |value| on_rail(value.to_string())),
+                ),
+            )
+            .into_element()
+    });
+    assert!(app.screen().shows("Brand"));
+    assert!(app.screen().shows("Account"));
+
+    app.press("role:tablist[Main places] >> text:Search")
+        .expect("press a tab");
+    assert_eq!(recorded(&bar_value).as_deref(), Some("search"));
+    // The place it is on already is not a change.
+    *bar_value.lock().expect("recorder lock") = None;
+    app.press("role:tablist[Main places] >> text:Search")
+        .expect("press the tab again");
+    assert_eq!(recorded(&bar_value), None);
+
+    app.press("role:tablist[Sections] >> text:Profile")
+        .expect("press a destination");
+    assert_eq!(recorded(&rail_value).as_deref(), Some("profile"));
+}
+
+#[test]
+fn bottom_sheet_opens_and_closes_with_its_signal() {
+    let _guard = serial();
+    let closes = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&closes);
+    let mut app = mount_on(Device::Phone(Os::Ios), move || {
+        let counted = Arc::clone(&counted);
+        let open = signal(false);
+        view()
+            .child(button("Share").on_press(move || open.set(true)))
+            .child(
+                BottomSheet::new()
+                    .open(move || open.get())
+                    .title("Share with")
+                    .close_label("Close sharing")
+                    .on_close(move || {
+                        counted.fetch_add(1, Ordering::SeqCst);
+                        open.set(false);
+                    })
+                    .child(text("Copy link")),
+            )
+            .into_element()
+    });
+    assert!(!app.screen().shows("Copy link"));
+
+    app.press("text:Share").expect("open the sheet");
+    app.wait_for("text:Copy link").expect("the sheet shows");
+    assert!(app.screen().shows("Share with"));
+
+    // The handle is the control a screen reader closes it with.
+    app.press("label:Close sharing").expect("press the handle");
+    app.wait_for_gone("text:Copy link", std::time::Duration::from_secs(2))
+        .expect("the sheet goes");
+    assert_eq!(closes.load(Ordering::SeqCst), 1);
+
+    // It opens again with what it held, and Back closes it as the handle does.
+    app.press("text:Share").expect("open it again");
+    app.wait_for("text:Copy link")
+        .expect("the sheet shows again");
+    app.back().expect("back closes the sheet");
+    app.wait_for_gone("text:Copy link", std::time::Duration::from_secs(2))
+        .expect("the sheet goes again");
+    assert_eq!(closes.load(Ordering::SeqCst), 2);
+}
+
+#[test]
+fn select_opens_under_its_field_for_a_pointer_and_in_a_sheet_for_a_finger() {
+    let _guard = serial();
+    for device in [
+        Device::Desktop,
+        Device::Phone(Os::Ios),
+        Device::Phone(Os::Android),
+    ] {
+        let (chosen, on_change) = recorder::<String>();
+        let mut app = mount_on(device, move || {
+            let on_change = on_change.clone();
+            Select::new(fruits())
+                .label("Fruit")
+                .placeholder("Pick one")
+                .on_change(move |value| on_change(value.to_string()))
+                .into_element()
+        });
+        assert!(app.screen().shows("Pick one"), "{device:?}");
+        assert!(!app.screen().shows("Banana"), "{device:?}");
+
+        app.press("text:Pick one").expect("open the options");
+        app.wait_for("text:Banana").expect("the options show");
+        // The sheet is titled with the label, which the field already shows above itself.
+        let titles = app
+            .screen()
+            .texts()
+            .iter()
+            .filter(|shown| **shown == "Fruit")
+            .count();
+        assert_eq!(
+            titles,
+            if matches!(device, Device::Desktop) {
+                1
+            } else {
+                2
+            },
+            "{device:?}"
+        );
+
+        app.press("text:Banana").expect("choose an option");
+        assert_eq!(recorded(&chosen).as_deref(), Some("banana"), "{device:?}");
+        app.wait_for_gone("text:Cherry", std::time::Duration::from_secs(2))
+            .expect("a single choice closes it");
+        assert!(
+            app.screen().shows("Banana"),
+            "{device:?}: the field shows the choice"
+        );
+    }
+}
+
+#[test]
+fn time_picker_lists_its_times_in_a_sheet_on_touch() {
+    let _guard = serial();
+    let (chosen, on_change) = recorder::<String>();
+    let mut app = mount_on(Device::Phone(Os::Ios), move || {
+        let on_change = on_change.clone();
+        TimePicker::new()
+            .label("Starts")
+            .min("09:00")
+            .max("10:00")
+            .step(30)
+            .on_change(move |value| on_change(value.to_string()))
+            .into_element()
+    });
+    app.press("text:HH:MM").expect("open the times");
+    app.wait_for("text:09:30").expect("the times show");
+    app.press("text:09:30").expect("choose a time");
+    assert_eq!(recorded(&chosen).as_deref(), Some("09:30"));
+}
+
+#[test]
+fn date_time_picker_keeps_room_for_its_date_beside_its_time() {
+    let _guard = serial();
+    for device in [Device::Desktop, Device::Phone(Os::Ios)] {
+        let app = mount_on(device, || {
+            DateTimePicker::new()
+                .label("Release slot")
+                .value("2026-06-15T14:00")
+                .into_element()
+        });
+        let screen = app.screen();
+        let left = |text: &str| {
+            let id = screen.id(&format!("text:{text}")).expect("the text");
+            let node = screen.layout_nodes().into_iter().find(|node| node.id == id);
+            node.expect("its place").bounds.origin.x.0
+        };
+        let date = screen
+            .texts()
+            .into_iter()
+            .find(|text| text.contains("2026"))
+            .expect("the date in its field")
+            .to_owned();
+        // The date's field takes the row the time's leaves: on a phone's width it was once
+        // squeezed to nothing, with the time's field over the whole row.
+        let room = left("14:00") - left(&date);
+        assert!(room > 150.0, "{device:?}: {room} points for the date");
+    }
+}
+
+#[test]
+fn combobox_narrows_its_options_as_text_is_typed() {
+    let _guard = serial();
+    for device in [Device::Desktop, Device::Phone(Os::Ios)] {
+        let (chosen, on_change) = recorder::<String>();
+        let touch = matches!(device, Device::Phone(_));
+        let mut app = mount_on(device, move || {
+            let on_change = on_change.clone();
+            Combobox::new(fruits())
+                .label("Fruit")
+                .placeholder("Search fruit")
+                .on_change(move |value| on_change(value.to_string()))
+                .into_element()
+        });
+        if touch {
+            // Closed, it looks like a Select: a press opens the sheet and its search field.
+            app.press("text:Search fruit").expect("open the sheet");
+            app.wait_for("text:Cherry").expect("the options show");
+        }
+        app.type_text("text:Search fruit", "an")
+            .expect("type in the search field");
+        app.wait_for_gone("text:Cherry", std::time::Duration::from_secs(2))
+            .expect("what does not match goes");
+        assert!(app.screen().shows("Banana"), "{device:?}");
+
+        app.press("text:Banana").expect("choose what is left");
+        assert_eq!(recorded(&chosen).as_deref(), Some("banana"), "{device:?}");
+    }
+}
+
+#[test]
+fn menu_is_a_sheet_of_full_rows_on_touch() {
+    let _guard = serial();
+    let renames = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&renames);
+    let mut app = mount_on(Device::Phone(Os::Android), move || {
+        let counted = Arc::clone(&counted);
+        view()
+            .flex_col()
+            .child(
+                Menu::new(button("Actions"))
+                    .label("File actions")
+                    .item(MenuItem::new("Rename").shortcut("F2").on_select(move || {
+                        counted.fetch_add(1, Ordering::SeqCst);
+                    }))
+                    .separator()
+                    .item(MenuItem::new("Delete").danger(true)),
+            )
+            .child(
+                Menu::new(text("Row"))
+                    .trigger_mode(MenuTriggerMode::Context)
+                    .item(MenuItem::new("Archive")),
+            )
+            .into_element()
+    });
+    assert!(!app.screen().shows("Rename"));
+
+    app.press("text:Actions").expect("open the menu");
+    app.wait_for("text:Rename").expect("the menu shows");
+    assert!(
+        app.screen().shows("File actions"),
+        "the sheet is titled with the label"
+    );
+    assert!(!app.screen().shows("F2"), "a shortcut is a keyboard's");
+    app.press("text:Rename").expect("choose an item");
+    assert_eq!(renames.load(Ordering::SeqCst), 1);
+    app.wait_for_gone("text:Delete", std::time::Duration::from_secs(2))
+        .expect("choosing closes the sheet");
+
+    // A context menu opens on a long press: a press finds nothing there that takes one.
+    assert!(app.press("text:Row").is_err());
+    assert!(!app.screen().shows("Archive"));
+    app.long_press("text:Row").expect("hold the row");
+    app.wait_for("text:Archive")
+        .expect("the context menu shows");
+}
+
+#[test]
+fn popover_is_a_sheet_on_touch_and_tells_the_app_as_it_opens() {
+    let _guard = serial();
+    let (state, on_open_change) = recorder::<bool>();
+    let mut app = mount_on(Device::Phone(Os::Ios), move || {
+        let on_open_change = on_open_change.clone();
+        Popover::new(button("Details"))
+            .title("About this file")
+            .on_open_change(on_open_change)
+            .child(text("Edited yesterday"))
+            .into_element()
+    });
+    assert!(!app.screen().shows("Edited yesterday"));
+    app.press("text:Details").expect("open the popover");
+    app.wait_for("text:Edited yesterday")
+        .expect("its content shows");
+    assert!(app.screen().shows("About this file"));
+    assert_eq!(recorded(&state), Some(true));
+
+    app.back().expect("back closes it");
+    app.wait_for_gone("text:Edited yesterday", std::time::Duration::from_secs(2))
+        .expect("the sheet goes");
+    assert_eq!(recorded(&state), Some(false));
+}
+
+#[test]
+fn date_range_sheet_keeps_a_range_and_drops_a_start_without_an_end() {
+    let _guard = serial();
+    let day = |day| NaiveDate::from_ymd_opt(2026, 3, day).expect("a day of March");
+    let (range, on_change) = recorder::<Option<(NaiveDate, NaiveDate)>>();
+    let mut app = mount_on(Device::Phone(Os::Ios), move || {
+        let on_change = on_change.clone();
+        DateRangePicker::new()
+            .label("Stay")
+            .value(Some(DateRange {
+                start: day(3),
+                end: day(5),
+            }))
+            .min(day(1))
+            .max(day(31))
+            .max_length(7)
+            .done_label("Apply")
+            .on_change(move |range| on_change(range.map(|range| (range.start, range.end))))
+            .into_element()
+    });
+    assert!(app.screen().shows("2026-03-03 – 2026-03-05"));
+
+    app.press("text:2026-03-03 – 2026-03-05")
+        .expect("open the sheet");
+    app.wait_for("text:Apply").expect("the sheet shows");
+    assert!(
+        app.screen().shows("2026-03"),
+        "the month of the range is in view"
+    );
+
+    // A press starts a range, and the second ends it: the sheet stays to show it.
+    app.press("text:10").expect("press the start");
+    assert_eq!(recorded(&range), None, "a start alone is not a range");
+    app.press("text:12").expect("press the end");
+    assert_eq!(recorded(&range), Some(Some((day(10), day(12)))));
+    assert!(app.screen().shows("Apply"));
+
+    // A start without an end goes with the sheet, and the field keeps the last range.
+    app.press("text:20").expect("start another range");
+    app.press("text:Apply").expect("close with Done");
+    app.wait_for_gone("text:Apply", std::time::Duration::from_secs(2))
+        .expect("the sheet goes");
+    assert!(app.screen().shows("2026-03-10 – 2026-03-12"));
+}
+
+#[test]
+fn color_picker_keeps_its_controls_in_a_sheet_on_touch() {
+    let _guard = serial();
+    let (color, on_change) = recorder::<String>();
+    let mut app = mount_on(Device::Phone(Os::Android), move || {
+        let on_change = on_change.clone();
+        ColorPicker::new("#4f46e5")
+            .label("Accent")
+            .swatches(["#0ea5e9", "#22c55e"])
+            .on_change(move |value| on_change(value.to_string()))
+            .into_element()
+    });
+    // The field shows the value; its swatches are in the sheet.
+    assert!(app.screen().shows("#4f46e5"));
+    assert!(
+        app.press("label:#22c55e").is_err(),
+        "no swatch before the sheet opens"
+    );
+
+    app.press("text:#4f46e5").expect("open the sheet");
+    app.wait_for("label:#22c55e").expect("the swatches show");
+    app.press("label:#22c55e").expect("press a swatch");
+    assert_eq!(recorded(&color).as_deref(), Some("#22c55e"));
+}
+
+#[test]
+fn file_upload_lists_what_its_picker_gives() {
+    let _guard = serial();
+    for device in [Device::Desktop, Device::Phone(Os::Ios)] {
+        let (files, on_files_change) = recorder::<Vec<String>>();
+        let mut app = mount_on(device, move || {
+            let on_files_change = on_files_change.clone();
+            FileUpload::new()
+                .label("Attachments")
+                .multiple(true)
+                .max_file_size(1_000)
+                .on_pick(|add| {
+                    add(vec![
+                        UploadFile::new("notes.txt", 120),
+                        UploadFile::new("video.mov", 5_000),
+                    ]);
+                })
+                .on_files_change(move |files| {
+                    on_files_change(files.iter().map(|file| file.name.to_string()).collect());
+                })
+                .into_element()
+        });
+        // A zone to drop files on is a pointer's; a finger gets the picker's button alone.
+        assert_eq!(
+            app.screen().shows("Drop files here"),
+            matches!(device, Device::Desktop),
+            "{device:?}"
+        );
+
+        app.press("text:Choose files")
+            .expect("press the picker's button");
+        app.wait_for("text:notes.txt")
+            .expect("the picked file is listed");
+        assert!(
+            !app.screen().shows("video.mov"),
+            "a file over the size limit is left out"
+        );
+        assert_eq!(
+            recorded(&files),
+            Some(vec!["notes.txt".to_owned()]),
+            "{device:?}"
+        );
+    }
+}
+
+#[test]
+fn file_upload_asks_the_system_picker_without_one_of_its_own() {
+    let _guard = serial();
+    let mut app = mount_on(Device::Phone(Os::Ios), || {
+        FileUpload::new().accept(".pdf").into_element()
+    });
+    app.answer_picks_myself();
+    app.press("text:Choose files")
+        .expect("press the picker's button");
+    let pick = app.pending_pick().expect("the system's picker was asked");
+    assert!(
+        matches!(pick, nsh_core::picker::Pick::Files(ref request) if request.limit == 1),
+        "{pick:?}"
+    );
+}
+
+#[test]
+fn menu_and_popover_open_from_a_button_under_a_pointer() {
+    let _guard = serial();
+    let renames = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&renames);
+    let mut app = mount(move || {
+        let counted = Arc::clone(&counted);
+        view()
+            .flex_col()
+            .child(Menu::new(button("Actions")).item(
+                MenuItem::new("Rename").shortcut("F2").on_select(move || {
+                    counted.fetch_add(1, Ordering::SeqCst);
+                }),
+            ))
+            .child(Popover::new(button("Details")).child(text("Edited yesterday")))
+            .into_element()
+    });
+    // A button hears its own presses and passes none on, so the trigger takes them itself.
+    app.press("text:Actions").expect("press the menu's button");
+    app.wait_for("text:Rename").expect("the menu shows");
+    assert!(
+        app.screen().shows("F2"),
+        "a popup's rows show their shortcuts"
+    );
+    app.press("text:Rename").expect("choose an item");
+    assert_eq!(renames.load(Ordering::SeqCst), 1);
+
+    app.press("text:Details")
+        .expect("press the popover's button");
+    app.wait_for("text:Edited yesterday")
+        .expect("the popover shows");
 }

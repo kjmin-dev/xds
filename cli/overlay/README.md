@@ -29,8 +29,8 @@ A single set of design tokens drives a component library for each client, paired
 <!-- @if desktop-gpui -->
 | Desktop (macOS) | Rust, GPUI, GPUI Component | `crates/acme-ui` | `apps/desktop` |
 <!-- @endif -->
-<!-- @if desktop-nsh -->
-| Desktop (macOS, Windows, Linux) | Rust, Native Shell (NSH) | `crates/acme-ui-nsh` | `apps/desktop-nsh` |
+<!-- @if rust-nsh -->
+| Desktop (macOS, Windows, Linux) and mobile (iOS, Android) | Rust, Native Shell (NSH) | `crates/acme-ui-nsh` | `apps/nsh` |
 <!-- @endif -->
 <!-- @if mobile-react-native -->
 | Mobile | React Native, Expo | `packages/ui-native` | `apps/mobile` |
@@ -87,9 +87,11 @@ The first run resolves dependencies and generates the lockfiles. Commit them to 
 | Start the desktop app | `mise run //desktop:dev` |
 | Open the desktop design preview | `mise run //desktop:design` |
 <!-- @endif -->
-<!-- @if desktop-nsh -->
-| Start the NSH desktop app | `mise run //desktop-nsh:dev` |
-| Open the NSH design preview | `mise run //desktop-nsh:design` |
+<!-- @if rust-nsh -->
+| Start the NSH app on this machine's desktop | `mise run //nsh:dev` |
+| Open the NSH design preview | `mise run //nsh:design` |
+| Install the `nsh` command line tool, which builds the iOS and Android apps | `mise run //nsh:setup` |
+| Run the NSH app in the iOS Simulator, or on Android | `mise run //nsh:ios`, `mise run //nsh:android` |
 <!-- @endif -->
 <!-- @if mobile-react-native -->
 | Start the mobile app | `mise run //mobile:ios` or `mise run //mobile:android` |
@@ -137,6 +139,9 @@ Package the Electron app for this OS with `mise run //desktop-electron:build`.
 <!-- @endif -->
 <!-- @if desktop-gpui -->
 The GPUI app requires macOS.
+<!-- @endif -->
+<!-- @if rust-nsh -->
+The NSH app is one Rust app for the desktop, iOS and Android: `cargo run` starts it on a desktop, and NSH's `nsh` command line tool builds the phones' apps from the same code. See `apps/nsh/README.md`.
 <!-- @endif -->
 <!-- @if mobile-react-native -->
 On mobile, use the button on the home screen to open the design preview.

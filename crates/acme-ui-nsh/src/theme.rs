@@ -1,13 +1,29 @@
 //! Zero-overhead design-token theme bridge for Native Shell (NSH).
 //!
 //! Colors are resolved into [`AdaptiveColor`] whenever the app follows the OS appearance,
-//! so switching macOS/Windows/Linux between light and dark mode runs natively inside the
-//! platform backend with zero Rust re-renders and zero mount-batch churn. Explicit mode,
-//! theme, contrast, density, or motion overrides update a single engine-scoped reactive
+//! so switching the system between light and dark mode runs natively inside the platform
+//! backend with zero Rust re-renders and zero mount-batch churn. Explicit mode, theme,
+//! contrast, density, motion, or input overrides update a single engine-scoped reactive
 //! signal so only subscribing leaf bindings re-evaluate.
+//!
+//! The same components run on the desktops, where a pointer presses them, and on iOS and
+//! Android, where a finger does: [`input`] says which, and the sizes and the presentation of
+//! what opens over the page follow it.
 
 use acme_tokens as tokens;
 use nsh_core::prelude::*;
+
+/// The input device the components are drawn for: `design/components.json` calls a difference
+/// between clients by it, and this client is both.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Input {
+    /// A mouse or trackpad: compact controls, and menus and pickers that open beside their
+    /// trigger.
+    Pointer,
+    /// A finger: controls at the touch sizes, and menus and pickers that open as a
+    /// [`BottomSheet`](crate::BottomSheet).
+    Touch,
+}
 
 /// Engine-scoped theme configuration.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -21,6 +37,8 @@ struct ThemeState {
     density: tokens::Density,
     motion: tokens::MotionPreference,
     follow_system_motion: bool,
+    /// `None` follows the platform the app runs on.
+    input: Option<Input>,
 }
 
 impl Default for ThemeState {
@@ -34,6 +52,7 @@ impl Default for ThemeState {
             density: tokens::Density::Comfortable,
             motion: tokens::MotionPreference::Standard,
             follow_system_motion: true,
+            input: None,
         }
     }
 }
@@ -201,11 +220,43 @@ pub fn motion_tokens() -> &'static tokens::MotionTokens {
     s.theme.motion_for(pref)
 }
 
-/// The pointer control sizes for the active theme and density.
+/// The input the platform has: a finger on iOS and Android, and on a phone's or tablet's
+/// browser; a pointer on the desktops, as NSH's own components tell them apart (`is_desktop`).
+/// Outside an engine (a unit test of a component's model) it is a pointer.
+fn system_input() -> Input {
+    if try_os().is_some() && !is_desktop() {
+        Input::Touch
+    } else {
+        Input::Pointer
+    }
+}
+
+/// The input the components are drawn for: the one [`set_input`] pinned, else the platform's.
+#[must_use]
+pub fn input() -> Input {
+    state().input.unwrap_or_else(system_input)
+}
+
+/// Pins the input, whatever the platform: a touch-screen kiosk on a desktop OS, or a design
+/// preview that shows both forms on one machine.
+pub fn set_input(input: Input) {
+    update_state(|s| s.input = Some(input));
+}
+
+/// Returns the input to the platform's.
+pub fn follow_system_input() {
+    update_state(|s| s.input = None);
+}
+
+/// The control sizes for the active theme, input and density.
 #[must_use]
 pub fn sizes() -> &'static tokens::Sizes {
     let s = state();
-    s.theme.sizes(s.density)
+    match (s.input.unwrap_or_else(system_input), s.density) {
+        (Input::Pointer, density) => s.theme.sizes(density),
+        (Input::Touch, tokens::Density::Comfortable) => &s.theme.touch,
+        (Input::Touch, tokens::Density::Compact) => &s.theme.touch_compact,
+    }
 }
 
 const fn colors_for(s: ThemeState, mode: tokens::Mode) -> &'static tokens::Colors {
@@ -300,7 +351,19 @@ fn system_contrast() -> tokens::Contrast {
     }
 }
 
-#[cfg(not(all(target_os = "macos", not(test))))]
+/// Whether iOS Increase Contrast is enabled, which UIKit calls darker system colors.
+#[cfg(all(target_os = "ios", not(test)))]
+fn system_contrast() -> tokens::Contrast {
+    if objc2_ui_kit::UIAccessibilityDarkerSystemColorsEnabled() {
+        tokens::Contrast::More
+    } else {
+        tokens::Contrast::Standard
+    }
+}
+
+// Windows, Linux and Android report no contrast setting NSH or a safe binding reads, so an
+// app asks for more contrast there with `set_contrast`.
+#[cfg(not(all(any(target_os = "macos", target_os = "ios"), not(test))))]
 const fn system_contrast() -> tokens::Contrast {
     tokens::Contrast::Standard
 }

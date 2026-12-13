@@ -10,6 +10,11 @@
 target/
 
 # @endif
+# @if rust-nsh
+# What the nsh command line tool writes beside the NSH app: the runners it builds for a platform
+.nsh/
+
+# @endif
 # @if js-workspace
 # Node
 node_modules/

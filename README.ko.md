@@ -17,7 +17,7 @@
 | `desktop-electron` | macOS, Windows, Linux | Electron, Chromium | 선택한 웹 앱 | `apps/desktop-electron` |
 | `desktop-tauri` | macOS, Windows, Linux | Tauri 2, WebView | 선택한 웹 앱 | `apps/desktop-tauri` |
 | `desktop-gpui` | macOS | Rust, GPUI, GPUI Component | `crates/acme-ui` | `apps/desktop` |
-| `desktop-nsh` | macOS, Windows, Linux | Rust, Native Shell (NSH) | `crates/acme-ui-nsh` | `apps/desktop-nsh` |
+| `rust-nsh` | macOS, Windows, Linux, iOS, Android | Rust, Native Shell (NSH) | `crates/acme-ui-nsh` | `apps/nsh` |
 | `mobile-react-native` | iOS, Android | React Native, Expo | `packages/ui-native` | `apps/mobile` |
 | `kotlin-compose` | Android, iOS, 데스크톱 | Kotlin Multiplatform, Compose Multiplatform | `kotlin/ui` | `kotlin/androidApp`, `kotlin/iosApp`, `kotlin/desktopApp` |
 | `dart-flutter` | Android, iOS | Dart, Flutter widgets | `flutter/ui` | `flutter/app` |
@@ -170,7 +170,7 @@ JSON 출력 형식과 종료 코드에 대한 자세한 내용은 [CLI 문서](d
   Toast,
   ToastQueue,
   ToggleGroup. <!-- /components -->
-  터치 기반의 네 클라이언트(React Native, Compose, Flutter, SwiftUI)에는 TopBar, TabBar, NavigationRail, BottomSheet가, 포인터 기반의 클라이언트(네 웹 클라이언트와 GPUI)에는 Drawer, HoverCard, Kbd, Sidebar, Splitter, Tooltip, TreeView가 추가로 포함됩니다.
+  터치 기반의 네 클라이언트(React Native, Compose, Flutter, SwiftUI)에는 TopBar, TabBar, NavigationRail, BottomSheet가, 포인터 기반의 클라이언트(네 웹 클라이언트와 GPUI)에는 Drawer, HoverCard, Kbd, Sidebar, Splitter, Tooltip, TreeView가 추가로 포함됩니다. NSH는 하나의 라이브러리로 두 종류의 기기에서 모두 실행되므로 두 묶음을 모두 제공하며, 컴포넌트는 실행되는 기기에 맞는 형태를 취합니다. 포인터에서는 조밀한 크기로 트리거 옆에 열리고, 터치에서는 터치 크기로 바텀 시트로 열립니다.
 - 각 앱에는 모든 토큰과 컴포넌트를 한 화면에서 확인할 수 있는 디자인 프리뷰 화면이 포함되어 있습니다. 웹 앱들은 하나의 프리뷰를 공유합니다. 프리뷰는 `packages/ui-core`에 타입이 있는 데이터로 한 번만 정의되어 있고, 각 웹 라이브러리의 작은 렌더러가 이를 그립니다.
 
 시스템 구조의 설계 배경과 최신 오픈소스 디자인 시스템에서 참고한 관례는 [디자인 시스템 문서](docs/design-system.md)(영문)에서 설명합니다.
@@ -198,6 +198,9 @@ mise run check          # CI가 돌리는 것 전부
 | Svelte 디자인 프리뷰 열기 | `http://localhost:5176/design` 접속 |
 | GPUI 데스크톱 앱 실행 | `mise run //desktop:dev` |
 | GPUI 디자인 프리뷰 열기 | `mise run //desktop:design` |
+| NSH 앱을 이 컴퓨터의 데스크톱에서 실행 | `mise run //nsh:dev` |
+| NSH 디자인 프리뷰 열기 | `mise run //nsh:design` |
+| NSH 앱을 iOS 시뮬레이터 또는 Android에서 실행 | `mise run //nsh:ios`, `mise run //nsh:android` (`mise run //nsh:setup` 이후) |
 | React Native 앱 실행 | `mise run //mobile:ios` 또는 `mise run //mobile:android` |
 | React Native 앱을 Expo SDK 기준으로 검사 | `mise run //mobile:check`, `mise run //mobile:bundle` |
 | Flutter 모바일 앱 실행 | `mise run //flutter:ios`, `mise run //flutter:android` |
@@ -239,7 +242,7 @@ packages/ui-svelte/     Svelte 웹 컴포넌트
 packages/ui-native/     React Native 컴포넌트
 crates/acme-tokens/     생성된 Rust
 crates/acme-ui/         GPUI 컴포넌트
-crates/acme-ui-nsh/     Native Shell (NSH) Full Rust 컴포넌트
+crates/acme-ui-nsh/     Native Shell (NSH) 컴포넌트 (데스크톱과 모바일 공용)
 flutter/                Flutter 위젯과 Android·iOS 앱 (pub 워크스페이스)
 kotlin/                 Compose 컴포넌트와 앱 (별도의 Gradle 빌드)
 apps/web/               React 앱
@@ -247,6 +250,7 @@ apps/web-solid/         Solid 앱
 apps/web-vue/           Vue 앱
 apps/web-svelte/        Svelte 앱
 apps/desktop/           GPUI 앱
+apps/nsh/               NSH 앱 (크레이트 하나로 데스크톱, iOS, Android)
 apps/mobile/            Expo 앱
 apps/docs/              문서 사이트 (프로젝트에는 복사되지 않음)
 cli/                    xds 명령줄 도구
@@ -261,6 +265,7 @@ template.json           어떤 경로가 어느 클라이언트에 속하는지
 | --- | --- |
 | 웹 | 헤드리스 Chrome에서 라이트·다크 모드로 React, Solid, Vue, Svelte 디자인 프리뷰를 확인하고, 모든 섹션과 열린 오버레이 각각의 스크린샷을 서로 비교. 네 라이브러리는 데이터로 한 번 정의된 같은 프리뷰를 같은 스타일시트로 그리고, 같은 Zag.js 상태 머신에서 동작을 가져옴 |
 | GPUI 데스크톱 | macOS에서 앱 실행 및 라이트·다크 모드 프리뷰 확인 |
+| NSH | 컴포넌트를 데스크톱과 iOS·Android 폰 환경에서 헤드리스로 테스트하고, Android와 iOS 시뮬레이터용으로 컴파일. 앱은 macOS, iOS 시뮬레이터, Android 에뮬레이터에서 실행하고 라이트·다크 모드 프리뷰 확인. Windows, Linux, 실제 기기에서는 아직 실행하지 않음. [apps/nsh/README.md](apps/nsh/README.md) 참고 |
 | React Native | iOS 시뮬레이터에서 라이트·다크 모드 및 바텀 시트 동작 확인. Android와 실제 기기는 아직 확인하지 않음 |
 | Flutter | Linux 위젯 골든 이미지 비교, Android APK 및 서명 없는 iOS 시뮬레이터 앱 빌드. [Flutter 작업 안내](flutter/README.md) |
 | Compose | 데스크톱, Android 에뮬레이터, iOS 시뮬레이터에서 확인. 자세한 내용은 [kotlin/README.md](kotlin/README.md) 참고 |

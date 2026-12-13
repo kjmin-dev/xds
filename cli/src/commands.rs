@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use crate::check_theme::{self, ThemeFile};
 use crate::error::{Context as _, Error, Result};
-use crate::manifest::{self as target_manifest, Manifest, Target, manifest};
+use crate::manifest::{self as target_manifest, Input, Manifest, Target, manifest};
 use crate::output::Out;
 use crate::preview::{Layout, Preview};
 use crate::prompt::{self, Choice};
@@ -179,6 +179,15 @@ pub fn list(out: Out) -> Result<Value> {
     }))
 }
 
+/// A target's input as `template.json` has it: a name, or the names of a client designed for
+/// several, so what read a name before this still reads one.
+fn input_json(inputs: &[Input]) -> Value {
+    match inputs {
+        [input] => json!(input.name()),
+        inputs => json!(inputs.iter().map(|input| input.name()).collect::<Vec<_>>()),
+    }
+}
+
 fn target_json(target: &Target) -> Value {
     json!({
         "id": target.id,
@@ -187,7 +196,7 @@ fn target_json(target: &Target) -> Value {
         "wraps": target.wraps,
         "package": target.package,
         "platforms": target.platforms,
-        "input": target.input.name(),
+        "input": input_json(&target.input),
         "default": target.default,
         "paths": target.paths,
         "run": target

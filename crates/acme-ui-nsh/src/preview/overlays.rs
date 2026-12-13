@@ -1,9 +1,11 @@
-//! Overlays preview section: Dialog, `AlertDialog`, Drawer, Popover, `HoverCard`, Menu, Tooltip, `CommandPalette`, Toast, `ToastQueue`.
+//! Overlays preview section: Dialog, `AlertDialog`, Popover, Menu, Toast, `ToastQueue`, and for a
+//! pointer Drawer, `HoverCard`, Tooltip and `CommandPalette`. Where a finger presses them,
+//! Popover and Menu open as a `BottomSheet`.
 
 use acme_tokens as tokens;
 use nsh_core::prelude::*;
 
-use super::section_card;
+use super::{for_pointer, section_card};
 use crate::components::buttons::{ButtonVariant, button};
 use crate::components::feedback::{QueuedToast, Toast, ToastQueue};
 use crate::components::overlays::{
@@ -20,7 +22,8 @@ pub(super) fn render() -> AnyElement {
     let show_drawer = signal(false);
     let show_palette = signal(false);
 
-    let triggers = view()
+    let pointer = for_pointer();
+    let mut triggers = view()
         .flex_row()
         .flex_wrap()
         .items_center()
@@ -34,40 +37,48 @@ pub(super) fn render() -> AnyElement {
             button("Alert Dialog")
                 .variant(ButtonVariant::Danger)
                 .on_press(move || show_alert.set(true)),
-        )
-        .child(
-            button("Open Drawer")
-                .variant(ButtonVariant::Secondary)
-                .on_press(move || show_drawer.set(true)),
-        )
-        .child(
-            button("Command Palette")
-                .variant(ButtonVariant::Secondary)
-                .on_press(move || show_palette.set(true)),
-        )
-        .child(
-            Popover::new(button("Popover").variant(ButtonVariant::Ghost))
-                .title("Details")
-                .child(acme_text("Anchored popover content.")),
-        )
-        .child(
+        );
+    if pointer {
+        triggers = triggers
+            .child(
+                button("Open Drawer")
+                    .variant(ButtonVariant::Secondary)
+                    .on_press(move || show_drawer.set(true)),
+            )
+            .child(
+                button("Command Palette")
+                    .variant(ButtonVariant::Secondary)
+                    .on_press(move || show_palette.set(true)),
+            );
+    }
+    triggers = triggers.child(
+        Popover::new(button("Popover").variant(ButtonVariant::Ghost))
+            .title("Details")
+            .child(acme_text("Anchored popover content.")),
+    );
+    if pointer {
+        triggers = triggers.child(
             HoverCard::new(button("HoverCard").variant(ButtonVariant::Ghost))
                 .child(acme_text("Hover preview details.")),
-        )
-        .child(
-            Menu::new(button("Menu").variant(ButtonVariant::Secondary))
-                .item(MenuItem::new("Rename").icon(tokens::Icon::Pencil))
-                .separator()
-                .item(
-                    MenuItem::new("Delete")
-                        .icon(tokens::Icon::Trash)
-                        .danger(true),
-                ),
-        )
-        .child(tooltip(
+        );
+    }
+    triggers = triggers.child(
+        Menu::new(button("Menu").variant(ButtonVariant::Secondary))
+            .label("Actions")
+            .item(MenuItem::new("Rename").icon(tokens::Icon::Pencil))
+            .separator()
+            .item(
+                MenuItem::new("Delete")
+                    .icon(tokens::Icon::Trash)
+                    .danger(true),
+            ),
+    );
+    if pointer {
+        triggers = triggers.child(tooltip(
             "Helpful tip",
             button("Tooltip").variant(ButtonVariant::Ghost),
         ));
+    }
 
     let toast_sample = Toast::new("Changes saved");
     let toast_queue = ToastQueue::new(vec![QueuedToast::new("t1", "Build finished")]);
@@ -122,7 +133,11 @@ pub(super) fn render() -> AnyElement {
 
     section_card(
         "Overlays & Feedback",
-        "Dialog, AlertDialog, Drawer, Popover, HoverCard, Menu, Tooltip, CommandPalette, and Toast.",
+        if pointer {
+            "Dialog, AlertDialog, Drawer, Popover, HoverCard, Menu, Tooltip, CommandPalette, and Toast."
+        } else {
+            "Dialog, AlertDialog, Popover and Menu as bottom sheets, and Toast."
+        },
         view()
             .flex_col()
             .gap(px(tok.space.s3))

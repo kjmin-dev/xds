@@ -1,12 +1,16 @@
-//! All 70 pointer-contract components for Native Shell (NSH).
+//! Every component of the contract for Native Shell (NSH): the ones a pointer and a finger
+//! share, the pointer's own and the finger's own.
 
 pub mod buttons;
 pub mod controls;
 pub mod data_nav;
 pub mod feedback;
+pub mod glass;
 pub mod inputs;
 pub mod media;
+pub mod navigation;
 pub mod overlays;
 pub mod pickers;
+pub mod sheet;
 pub mod surfaces;
 pub mod typography;

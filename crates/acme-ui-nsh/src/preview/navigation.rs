@@ -1,9 +1,10 @@
-//! Navigation & Data preview section: Tabs, Breadcrumb, Pagination, Steps, Sidebar, Splitter, Table, `TreeView`.
+//! Navigation & Data preview section: Tabs, Breadcrumb, Pagination, Steps, Table, and for a
+//! pointer Sidebar, Splitter and `TreeView`.
 
 use acme_tokens as tokens;
 use nsh_core::prelude::*;
 
-use super::section_card;
+use super::{for_pointer, section_card};
 use crate::components::data_nav::{
     Breadcrumb, BreadcrumbItem, Pagination, Sidebar, SidebarItem, SidebarSection, Splitter,
     SplitterPanel, StepItem, Steps, TabItem, Table, TableColumn, TableRow, Tabs, TreeNode,
@@ -24,7 +25,7 @@ pub(super) fn render() -> AnyElement {
     let breadcrumb = Breadcrumb::new(vec![
         BreadcrumbItem::new("Workspace"),
         BreadcrumbItem::new("Clients"),
-        BreadcrumbItem::new("desktop-nsh"),
+        BreadcrumbItem::new("rust-nsh"),
     ]);
 
     let pagination = Pagination::new(10).value(2);
@@ -75,19 +76,29 @@ pub(super) fn render() -> AnyElement {
     ])
     .expanded(vec![SharedString::from("root")]);
 
+    let pointer = for_pointer();
+    let mut body = view()
+        .flex_col()
+        .gap(px(tok.space.s3))
+        .child(tabs)
+        .child(breadcrumb)
+        .child(pagination)
+        .child(steps);
+    // The parts of a desktop's window, which the contract keeps for the pointer clients.
+    if pointer {
+        body = body.child(sidebar).child(splitter);
+    }
+    body = body.child(table);
+    if pointer {
+        body = body.child(tree);
+    }
     section_card(
         "Navigation & Data",
-        "Tabs, Breadcrumb, Pagination, Steps, Sidebar, Splitter, virtualized Table, and TreeView.",
-        view()
-            .flex_col()
-            .gap(px(tok.space.s3))
-            .child(tabs)
-            .child(breadcrumb)
-            .child(pagination)
-            .child(steps)
-            .child(sidebar)
-            .child(splitter)
-            .child(table)
-            .child(tree),
+        if pointer {
+            "Tabs, Breadcrumb, Pagination, Steps, Sidebar, Splitter, virtualized Table, and TreeView."
+        } else {
+            "Tabs, Breadcrumb, Pagination, Steps, and virtualized Table."
+        },
+        body,
     )
 }

@@ -191,7 +191,7 @@ jobs:
           retention-days: 1
 
   # @endif
-  # @if desktop-gpui desktop-nsh
+  # @if desktop-gpui rust-nsh
   # @if template
   # It runs for every change: the CLI's tests read every file of the template.
   # @endif
@@ -307,12 +307,15 @@ jobs:
       # @endif
 
   # @endif
-  # @if desktop-nsh
-  desktop-nsh:
-    name: Desktop (NSH)
+  # @if rust-nsh
+  # On Linux, where runners are many: the components and the app's root are the same code on
+  # every platform, checked here as a desktop and as a phone, and compiled for Android. What is
+  # the iOS backend's alone is compiled on a Mac, by `mise run //nsh:check:ios`.
+  nsh:
+    name: Native Shell (NSH)
     # @if template
     needs: plan
-    if: contains(fromJSON(needs.plan.outputs.jobs), 'desktop-nsh')
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'nsh')
     # @endif
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -326,11 +329,11 @@ jobs:
           cache_save: ${{ github.ref == 'refs/heads/main' }}
       - uses: Swatinem/rust-cache@v2
         with:
-          shared-key: desktop-nsh
+          shared-key: nsh
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install GTK4 development headers
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgtk-4-dev
-      - run: mise run check:desktop-nsh
+      - run: mise run check:nsh
 
   # @endif
   # @if desktop-electron
@@ -852,7 +855,7 @@ jobs:
       - build
       - rust
       - desktop
-      - desktop-nsh
+      - nsh
       - desktop-electron
       - desktop-tauri
       - kotlin

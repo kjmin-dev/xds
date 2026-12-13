@@ -1,0 +1,46 @@
+[tasks.dev]
+description = "Run the Native Shell (NSH) app on this machine's desktop"
+# Arguments after the task name go to the app: `mise run //nsh:dev --light`.
+run = "cargo run --package acme-nsh --"
+
+[tasks.build]
+description = "Build the Native Shell (NSH) desktop app for release"
+run = "cargo build --release --package acme-nsh"
+
+[tasks.design]
+description = "Open the design preview: every token and NSH component (add --light or --dark, --more-contrast, and --rtl)"
+run = "cargo run --package acme-nsh -- --design"
+
+[tasks.setup]
+description = "Install the nsh command line tool, which builds the iOS and Android apps, at the release of the NSH crates in Cargo.toml"
+# The tool builds the phones' apps around the NSH crates of its own release only, so this names
+# the release `Cargo.toml` pins them at; a test of the app holds the two together.
+run = "curl -fsSL https://nsh.dev/install.sh | NSH_VERSION=v0.9.0 sh"
+run_windows = "$env:NSH_VERSION = 'v0.9.0'; irm https://nsh.dev/install.ps1 | iex"
+
+[tasks.ios]
+description = "Run the NSH app in the iOS Simulator (macOS, with Xcode and `mise run //nsh:setup`)"
+# Arguments go to nsh: `mise run //nsh:ios --device "iPad Pro 11-inch (M5)"`.
+run = "nsh run --target ios"
+
+[tasks.android]
+description = "Run the NSH app on an Android device or emulator (with the Android SDK and `mise run //nsh:setup`)"
+run = "nsh run --target android"
+
+[tasks."check:android"]
+description = "Compile the NSH app's root and its UI crate for Android, which needs no Android SDK"
+run = [
+  "rustup target add aarch64-linux-android",
+  "cargo check --package acme-nsh --package acme-ui-nsh --lib --target aarch64-linux-android",
+]
+
+[tasks."check:ios"]
+description = "Compile the NSH app's root and its UI crate for the iOS Simulator (macOS)"
+run = [
+  "rustup target add aarch64-apple-ios-sim",
+  "cargo check --package acme-nsh --package acme-ui-nsh --lib --target aarch64-apple-ios-sim",
+]
+
+[tasks.bench]
+description = "Measure headless mount & theme-switch latency for large tables, lists, and trees"
+run = "cargo run --release --package acme-ui-nsh --example bench_large_data"

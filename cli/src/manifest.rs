@@ -55,9 +55,11 @@ pub struct Target {
     pub package: Option<String>,
     #[serde(default)]
     pub wraps: Vec<String>,
-    /// What its components are designed for. `differences` in the component contract may name
-    /// it instead of listing clients.
-    pub input: Input,
+    /// What its components are designed for: one input for most clients, both for a client
+    /// whose components take the form of the device they run on. `differences` in the component
+    /// contract may name an input instead of listing clients.
+    #[serde(deserialize_with = "one_or_several")]
+    pub input: Vec<Input>,
     pub paths: Vec<String>,
     /// Names of `shared` units.
     #[serde(default)]
@@ -96,6 +98,28 @@ impl Input {
     pub fn parse(name: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|input| input.name() == name)
     }
+}
+
+/// A target's `input`: a name, or a list of names for a client designed for more than one.
+fn one_or_several<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<Vec<Input>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum OneOrSeveral {
+        One(Input),
+        Several(Vec<Input>),
+    }
+    let inputs = match OneOrSeveral::deserialize(deserializer)? {
+        OneOrSeveral::One(input) => vec![input],
+        OneOrSeveral::Several(inputs) => inputs,
+    };
+    if inputs.is_empty() {
+        return Err(serde::de::Error::custom(
+            "a target needs at least one input",
+        ));
+    }
+    Ok(inputs)
 }
 
 #[derive(Debug, Deserialize)]

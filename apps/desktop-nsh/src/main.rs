@@ -37,6 +37,7 @@ fn main() -> ExitCode {
                 ..nsh_platform_linux::AppOptions::default()
             },
         )
+        .into()
     }
 
     #[cfg(target_os = "windows")]

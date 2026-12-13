@@ -24,7 +24,7 @@ description = "Type check the TSX app against the declarations nsh writes from t
 run = "nsh check"
 
 [tasks.test]
-description = "Test the TSX app headless, as a desktop and as a phone"
+description = "Test the TSX app headless, as a desktop and as a phone (the first run builds its runner, which takes several minutes)"
 run = "nsh test"
 
 [tasks.check]

@@ -86,7 +86,7 @@ Prefer the fast scoped checks (`check:affected`, `check:js:changed`) during inne
 | Pixel-compare web apps' design previews in headless Chrome | `mise run compare:previews` |
 | Build or check published libraries | `mise run build:packages`, `mise run check:library-web`, `mise run check:a2ui-react`, `mise run check:library-react-native` (`-- --skip-android`), `mise run check:library-compose` (`-- --platforms desktop`), `mise run check:library-gpui`, `mise run check:library-flutter` (`-- --platforms render`), `mise run check:library-swift` (macOS) |
 | Test A2UI catalogs & recorded cases, or score them as a model's answers (no model is called) | `pnpm --filter @acme/a2ui test`, `pnpm --filter @acme/a2ui-react test`, `mise run a2ui:eval` |
-| Rust lint and tests | `mise run check:rust`, `mise run check:desktop` (macOS), `mise run check:nsh` (and `mise run //nsh:check:ios` on macOS), `mise run check:nsh-ts` (after `mise run //nsh-ts:setup`), `mise run check:cli` |
+| Rust lint and tests | `mise run check:rust`, `mise run check:desktop` (macOS), `mise run check:nsh` (and `mise run //nsh:check:ios` on macOS), `mise run check:nsh-ts` and `mise run //nsh-ts:test` (after `mise run //nsh-ts:setup`), `mise run check:cli` |
 | Flutter checks and Linux reference goldens | `mise run //flutter:check`, `mise run //flutter:goldens` |
 | Kotlin tests and builds | `mise run //kotlin:check` |
 | SwiftUI tests, sample app build, and Simulator preview render (macOS) | `mise run check:swift` |
@@ -105,7 +105,7 @@ Inspect the design preview in both light and dark modes on every client you modi
 | Web (React / Solid / Vue / Svelte) | `mise run //web:dev` (`:5173`), `//web-solid:dev` (`:5174`), `//web-vue:dev` (`:5175`), `//web-svelte:dev` (`:5176`) → `/design#buttons` with `?theme=light\|dark`, `?contrast=more`, `?open=menu\|popover\|select\|datepicker\|daterange\|dialog\|drawer\|toast\|tooltip` |
 | GPUI desktop | `cargo run --package acme-desktop -- --design --dark --scroll 800` (`--more-contrast`, `--rtl`, `--open <overlay>`); `mise run //desktop:render` draws PNGs into `target/preview` |
 | NSH | `cargo run --package acme-nsh -- --design --dark` (`--more-contrast`, `--rtl`); the toolbar's Pointer / Touch switch draws the touch form on a desktop; `mise run //nsh:ios` and `//nsh:android` run it on a phone (after `mise run //nsh:setup`) |
-| NSH in TSX | `mise run //nsh-ts:dev`, then Open Design Preview: the toolbar switches the mode, the contrast, the density, the direction and the input; `mise run //nsh-ts:check` presses through it headless as a desktop and as a phone |
+| NSH in TSX | `mise run //nsh-ts:dev`, then Open Design Preview: the toolbar switches the mode, the contrast, the density, the direction and the input; `mise run //nsh-ts:test` presses through it headless as a desktop and as a phone |
 | React Native | `/design?section=<key>` (`?from=<n>`, `?contrast=more`, `?sheet=1`, `?menu=1`, `?popover=1`, `?select=1`, `?datepicker=1`, `?daterange=1`, `?dialog=1`, `?toast=1`); `/bench?case=rerender\|accordion\|select\|calendar` measures render cost |
 | Flutter | `mise run //flutter:render` renders phone screens; open `/design` to interact; Linux goldens run in CI |
 | Compose | `mise run //kotlin:render` writes preview & overlay PNGs to `kotlin/build/preview` |

@@ -270,12 +270,14 @@ run = [
 # @endif
 # @if ts-nsh
 [tasks."check:nsh-ts"]
-description = "Lint and test the NSH UI crate, then type check the TSX app and test it headless as a desktop and as a phone (with `mise run //nsh-ts:setup`)"
+description = "Lint and test the NSH UI crate, then type check the TSX app against it (with `mise run //nsh-ts:setup`); `mise run //nsh-ts:test` runs the app headless"
 run = [
   "cargo clippy --package acme-ui-nsh --all-targets -- --deny warnings",
   # These hold what TSX takes to the contract, and the app's design preview to its components.
   "cargo test --package acme-ui-nsh",
-  { task = "//nsh-ts:check" },
+  # The app's own tests are `mise run //nsh-ts:test`: they open it on a runner `nsh` builds
+  # first, which takes longer than a job of CI has on a clean machine.
+  { task = "//nsh-ts:typecheck" },
 ]
 
 # @endif

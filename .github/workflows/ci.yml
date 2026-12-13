@@ -337,8 +337,10 @@ jobs:
 
   # @endif
   # @if ts-nsh
-  # On Linux too: `nsh test` opens the TSX app headless, as a desktop and as a phone, on the UI
-  # crate the job builds, after the crate's own tests hold what TSX takes to the contract.
+  # On Linux too: the UI crate's own tests hold what TSX takes to the contract, and `nsh check`
+  # holds the app to the declarations `nsh` writes from the crate. The app's headless tests
+  # (`mise run //nsh-ts:test`) are run where the change is made: the runner they need takes
+  # longer to build on a clean machine than a job has.
   nsh-ts:
     name: Native Shell (NSH), TSX
     # @if template
@@ -346,7 +348,7 @@ jobs:
     if: contains(fromJSON(needs.plan.outputs.jobs), 'nsh-ts')
     # @endif
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
     steps:

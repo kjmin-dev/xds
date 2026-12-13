@@ -65,9 +65,9 @@ xds doctor                # with xds installed: says whether the nsh on PATH is 
 
 | Command | What it checks |
 | --- | --- |
-| `mise run //nsh-ts:check` | Type checks the app, then runs `App.test.tsx` headless: the app as a desktop and as a phone, pressed and typed in as a user would |
-| `mise run check:nsh-ts` | That, after the lints and the tests of the UI crate, which hold what TSX takes to the contract |
+| `mise run //nsh-ts:check` | Type checks the app, then runs `App.test.tsx` headless: the app as a desktop and as a phone, pressed and typed in as a user would. The first run builds the tests' runner, which takes several minutes |
+| `mise run check:nsh-ts` | What CI runs: the lints and the tests of the UI crate, which hold what TSX takes to the contract, then the type check of the app. It leaves the headless tests to `mise run //nsh-ts:test`, whose runner takes longer to build on a clean machine than a job of CI has |
 
 ## Moving to another NSH release
 
-NSH is pre-1.0 and keeps no compatibility between releases. Change the exact pins of the `nsh-*` crates in the workspace's `Cargo.toml` and the release in this directory's `mise.toml` (`tasks.setup`) together; a test of the UI crate fails while they differ. Then run `mise run //nsh-ts:setup`, `mise run check:nsh-ts`, and each of the run commands above.
+NSH is pre-1.0 and keeps no compatibility between releases. Change the exact pins of the `nsh-*` crates in the workspace's `Cargo.toml` and the release in this directory's `mise.toml` (`tasks.setup`) together; a test of the UI crate fails while they differ. Then run `mise run //nsh-ts:setup`, `mise run check:nsh-ts`, `mise run //nsh-ts:test`, and each of the run commands above.

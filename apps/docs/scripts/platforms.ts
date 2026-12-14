@@ -57,6 +57,7 @@ const NAMES: Record<string, string> = {
   "web-svelte": "Svelte",
   "desktop-gpui": "GPUI",
   "rust-nsh": "NSH",
+  "ts-nsh": "NSH (TSX)",
   "mobile-react-native": "React Native",
   "kotlin-compose": "Compose",
   "dart-flutter": "Flutter",

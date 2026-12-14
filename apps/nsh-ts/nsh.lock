@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "packages": [
+    {
+      "name": "acme-ui-nsh",
+      "version": "0.1.0",
+      "path": "../../crates/acme-ui-nsh",
+      "module": "@acme/ui-nsh"
+    }
+  ]
+}

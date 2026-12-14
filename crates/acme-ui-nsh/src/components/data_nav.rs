@@ -432,7 +432,7 @@ impl IntoElement for Pagination {
 }
 
 /// Layout orientation for [`Steps`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum StepsLayout {
     #[default]
     Horizontal,
@@ -440,7 +440,7 @@ pub enum StepsLayout {
 }
 
 /// One step item in [`Steps`].
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, JsObject)]
 pub struct StepItem {
     pub title: SharedString,
     pub description: Option<SharedString>,
@@ -817,7 +817,7 @@ impl IntoElement for Sidebar {
 }
 
 /// Orientation for [`Splitter`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum SplitterOrientation {
     #[default]
     Horizontal,
@@ -941,26 +941,29 @@ impl IntoElement for Splitter {
 }
 
 /// Sort direction for [`Table`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum SortDirection {
+    #[default]
     Ascending,
     Descending,
 }
 
 /// Active sort column and direction for [`Table`].
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, JsObject)]
 pub struct TableSort {
     pub column: SharedString,
     pub direction: SortDirection,
 }
 
 /// Column definition for [`Table`].
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default, JsObject)]
 pub struct TableColumn {
     pub id: SharedString,
     pub label: SharedString,
     pub width: Option<f32>,
+    #[prop(default)]
     pub sortable: bool,
+    #[prop(default)]
     pub numeric: bool,
 }
 
@@ -992,7 +995,7 @@ impl TableColumn {
 }
 
 /// Row payload for [`Table`].
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, JsObject)]
 pub struct TableRow {
     pub id: SharedString,
     pub cells: Vec<SharedString>,

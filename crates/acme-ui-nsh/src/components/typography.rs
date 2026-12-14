@@ -15,13 +15,14 @@ use crate::theme::{TypographyExt as _, sizes, theme, token_color};
 use crate::variants::TextVariantStyle;
 
 /// Typographic role for [`Text`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum TextVariant {
     Display,
     Title,
     Heading,
     #[default]
     Body,
+    #[prop(rename = "body-strong")]
     BodyStrong,
     Label,
     Detail,
@@ -45,7 +46,7 @@ impl TextVariant {
 }
 
 /// Semantic color tone for [`Text`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum TextTone {
     #[default]
     Primary,

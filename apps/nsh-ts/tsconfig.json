@@ -1,0 +1,9 @@
+{
+  "extends": "./.nsh/tsconfig.json",
+  "compilerOptions": {
+    // The design tokens are TypeScript sources of this repository, imported by their path.
+    "allowImportingTsExtensions": true
+  },
+  "include": ["**/*.ts", "**/*.tsx"],
+  "exclude": [".nsh", "target"]
+}

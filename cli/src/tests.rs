@@ -32,6 +32,7 @@ const VUE: &str = "web-vue";
 const SVELTE: &str = "web-svelte";
 const DESKTOP: &str = "desktop-gpui";
 const NSH: &str = "rust-nsh";
+const NSH_TS: &str = "ts-nsh";
 const MOBILE: &str = "mobile-react-native";
 const FLUTTER: &str = "dart-flutter";
 const KOTLIN: &str = "kotlin-compose";
@@ -524,7 +525,7 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
         if js {
             expected_checks.push("check:js");
         }
-        if has(DESKTOP) || has(NSH) {
+        if has(DESKTOP) || has(NSH) || has(NSH_TS) {
             expected_checks.push("check:rust");
         }
         if has(DESKTOP) {
@@ -532,6 +533,9 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
         }
         if has(NSH) {
             expected_checks.push("check:nsh");
+        }
+        if has(NSH_TS) {
+            expected_checks.push("check:nsh-ts");
         }
         if has("desktop-electron") {
             expected_checks.push("//desktop-electron:check");
@@ -614,7 +618,7 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
                 .map(|member| member.as_str().expect("a path"))
                 .collect();
             let mut expected = vec![];
-            if has(DESKTOP) || has(NSH) {
+            if has(DESKTOP) || has(NSH) || has(NSH_TS) {
                 expected.push("crates/*");
             }
             if has(DESKTOP) {
@@ -856,9 +860,10 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
             ("  desktop-electron:\n", has("desktop-electron")),
             ("  desktop-tauri:\n", has("desktop-tauri")),
             ("  js:\n", js),
-            ("  rust:\n", has(DESKTOP) || has(NSH)),
+            ("  rust:\n", has(DESKTOP) || has(NSH) || has(NSH_TS)),
             ("  desktop:\n", has(DESKTOP)),
             ("  nsh:\n", has(NSH)),
+            ("  nsh-ts:\n", has(NSH_TS)),
             ("  kotlin:\n", has(KOTLIN)),
             ("  flutter:\n", has(FLUTTER)),
             ("  swift:\n", has(SWIFT)),
@@ -906,7 +911,7 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
             ("`packages/ui-svelte`", has(SVELTE)),
             ("`packages/ui-core`", requires("ui-core")),
             ("`crates/orbit-ui`", has(DESKTOP)),
-            ("`crates/orbit-ui-nsh`", has(NSH)),
+            ("`crates/orbit-ui-nsh`", has(NSH) || has(NSH_TS)),
             ("`packages/ui-native`", has(MOBILE)),
             ("`kotlin/ui`", has(KOTLIN)),
             ("`flutter/ui`", has(FLUTTER)),
@@ -1677,6 +1682,92 @@ fn creates_an_nsh_project_for_the_desktop_and_the_phones() {
     assert_eq!(
         build_outputs(&tree)["rust"],
         "crates/orbit-tokens/src/generated.rs"
+    );
+}
+
+#[test]
+fn creates_an_nsh_project_in_tsx_on_the_same_ui_crate() {
+    let (_temp, directory) = project(&[NSH_TS]);
+    let tree = read_tree(&directory);
+    assert_clean(&tree, &[NSH_TS]);
+    assert_paths(
+        &tree,
+        &[
+            "apps/nsh-ts/App.tsx",
+            "apps/nsh-ts/App.test.tsx",
+            "apps/nsh-ts/mise.toml",
+            "apps/nsh-ts/nsh.json",
+            "apps/nsh-ts/nsh.lock",
+            "apps/nsh-ts/tsconfig.json",
+            "apps/nsh-ts/src/theme.ts",
+            "apps/nsh-ts/src/design/DesignPreview.tsx",
+            "apps/nsh-ts/src/design/sections/Touch.tsx",
+            "crates/orbit-ui-nsh/Cargo.toml",
+            "crates/orbit-ui-nsh/src/native/mod.rs",
+            "crates/orbit-ui-nsh/src/native/theme.rs",
+            "crates/orbit-tokens/src/generated.rs",
+            "packages/tokens/src/index.ts",
+            "packages/tokens/src/generated/tokens.ts",
+            "Cargo.toml",
+        ],
+        &[
+            // The Rust app is the other target's: this one has no crate of its own.
+            "apps/nsh",
+            "apps/desktop",
+            "crates/orbit-ui",
+            "apps/web",
+            "apps/mobile",
+            "packages/ui",
+            "packages/ui-core",
+            "kotlin",
+            "package.json",
+            "pnpm-workspace.yaml",
+        ],
+    );
+    // The workspace has the UI crate and no app crate; the app names the crate and imports its
+    // module, both under the project's name.
+    let workspace = text(&tree, "Cargo.toml");
+    assert!(
+        workspace.contains("orbit-ui-nsh = { path = \"crates/orbit-ui-nsh\" }"),
+        "{workspace}"
+    );
+    assert!(!workspace.contains("\"apps/nsh\""), "{workspace}");
+    let manifest = text(&tree, "apps/nsh-ts/nsh.json");
+    assert!(manifest.contains("\"id\": \"com.orbit.app\""), "{manifest}");
+    assert!(
+        manifest.contains("\"path\": \"../../crates/orbit-ui-nsh\""),
+        "{manifest}"
+    );
+    assert!(text(&tree, "apps/nsh-ts/nsh.lock").contains("\"module\": \"@orbit/ui-nsh\""));
+    assert!(text(&tree, "apps/nsh-ts/App.tsx").contains("from \"@orbit/ui-nsh\""));
+    assert!(
+        text(&tree, "crates/orbit-ui-nsh/src/lib.rs").contains("native_module(\"@orbit/ui-nsh\")")
+    );
+    // What `nsh` writes beside the app is never committed.
+    assert!(text(&tree, ".gitignore").contains(".nsh/"));
+    // The contract has the client, and not the Rust app's, whose builders it leaves out.
+    let contract: Value =
+        serde_json::from_str(&text(&tree, "design/components.json")).expect("the contract");
+    let button = contract["components"]
+        .as_array()
+        .expect("components")
+        .iter()
+        .find(|component| component["name"] == "Button")
+        .expect("Button");
+    assert_eq!(
+        button["clients"][NSH_TS]["source"],
+        "crates/orbit-ui-nsh/src/native/buttons.rs"
+    );
+    assert!(
+        button["clients"].get(NSH).is_none(),
+        "{}",
+        button["clients"]
+    );
+    let outputs = build_outputs(&tree);
+    assert_eq!(outputs["rust"], "crates/orbit-tokens/src/generated.rs");
+    assert_eq!(
+        outputs["typescript"],
+        "packages/tokens/src/generated/tokens.ts"
     );
 }
 
@@ -2612,9 +2703,20 @@ fn the_component_contract_matches_the_code() {
                 None => code.contains(symbol),
             };
             assert!(defines, "{name}: {path} has no {symbol}");
+            // The client's own paths, or those of a unit it shares with another client: NSH's
+            // one UI crate is the Rust app's library and the TSX app's module.
             let target = manifest().target(id).expect("a target");
+            let shared = target
+                .requires
+                .iter()
+                .filter_map(|unit| manifest().shared.get(unit))
+                .flat_map(|unit| &unit.paths);
             assert!(
-                target.paths.iter().any(|prefix| is_under(path, prefix)),
+                target
+                    .paths
+                    .iter()
+                    .chain(shared)
+                    .any(|prefix| is_under(path, prefix)),
                 "{name}: {path} is not a path of {id}"
             );
             listed.entry(id.as_str()).or_default().insert(name);

@@ -1741,8 +1741,8 @@ pub fn doctor(args: &DoctorArgs, out: Out) -> Result<Value> {
                 "nsh",
                 "warning",
                 format!(
-                    "nsh is not on PATH: the desktop app needs none, and iOS and Android need \
-                     NSH {pinned} ({NSH_INSTALLATION})"
+                    "nsh is not on PATH: a Rust app needs none on the desktop; iOS, Android and \
+                     an app in TSX need NSH {pinned} ({NSH_INSTALLATION})"
                 ),
             ),
         }

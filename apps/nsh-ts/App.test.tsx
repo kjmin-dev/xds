@@ -1,0 +1,162 @@
+// The app as a user meets it, on a desktop and on a phone: `nsh test` opens it headless, on an
+// engine of its own for each test, and presses and types as a user would.
+
+import { type AccessibilityNode, expect, open, test } from "nsh/test";
+
+const DESKTOP = { platform: "macos", width: 1100, height: 760 } as const;
+const PHONE = { platform: "ios", width: 390, height: 844 } as const;
+
+/** The controls a screen reader finds under `name`, as it tells their state. */
+function controls(
+  node: AccessibilityNode | null,
+  name: string,
+  found: AccessibilityNode[] = [],
+): AccessibilityNode[] {
+  if (!node) return found;
+  if ((node.name === name || node.label === name) && node.role && node.role !== "text") {
+    found.push(node);
+  }
+  for (const child of node.children) controls(child, name, found);
+  return found;
+}
+
+// The whole preview in view: an overlay opens beside its trigger, so the trigger is on screen,
+// as it is once a user has scrolled to it.
+const TALL = 9000;
+
+async function preview(options: typeof DESKTOP | typeof PHONE) {
+  const app = await open("./App.tsx", { ...options, height: TALL });
+  await app.press("Open Design Preview");
+  return app;
+}
+
+test("a desktop opens on the home screen, a window with no bar of its own", async () => {
+  const app = await open("./App.tsx", DESKTOP);
+  expect(app.texts()).toContain("Acme (Native Shell)");
+  expect(app.texts()).not.toContain("Acme");
+  await app.press("Open Design Preview");
+  expect(app.texts()).toContain("Pointer · 70 components");
+});
+
+test("a phone opens under a top bar, which goes back from the design preview", async () => {
+  const app = await open("./App.tsx", PHONE);
+  expect(app.texts()).toContain("Acme");
+  await app.press("Open Design Preview");
+  expect(app.texts()).toContain("Touch · 66 components");
+  expect(app.texts()).toContain("Design");
+  await app.press("label:Back >> nth=0");
+  expect(app.texts()).toContain("Acme (Native Shell)");
+});
+
+test("a component hears the app and the app hears it", async () => {
+  const app = await preview(DESKTOP);
+  // An event's value comes back as the prop, and the component shows it.
+  await app.press("Tokens >> nth=0");
+  expect(app.texts()).toContain("Tokens panel");
+  await app.press("Week");
+  await app.press("Typed props");
+  expect(app.texts()).toContain("A prop crosses to Rust as a typed value.");
+  // A menu's item reports its value.
+  await app.press("Menu");
+  await app.press("Rename");
+  expect(app.texts()).toContain("Chose rename");
+});
+
+test("a field keeps what is typed while the app hands each key back", async () => {
+  const app = await preview(DESKTOP);
+  // Three keys are said before the first comes back: none of them makes the field again.
+  await app.type("text:Filter components...", "button");
+  expect(app.value("text:button")).toBe("button");
+  await app.type("text:button", "s");
+  expect(app.value("text:buttons")).toBe("buttons");
+});
+
+test("what a dialog holds is the app's own JSX, and its actions close it", async () => {
+  const app = await preview(DESKTOP);
+  await app.press("Open Dialog");
+  expect(app.texts()).toContain("Nothing is published until you confirm.");
+  await app.press("Got it");
+  expect(app.texts()).not.toContain("Nothing is published until you confirm.");
+});
+
+test("the theme's switches reach the components and the app's own views", async () => {
+  const app = await preview(DESKTOP);
+  await app.setColorScheme("light");
+  const light = app.spanStyle("text:Acme Design Preview (NSH, TSX)").color;
+  await app.press("Light / Dark");
+  const dark = app.spanStyle("text:Acme Design Preview (NSH, TSX)").color;
+  expect(dark).not.toBe(light);
+  // The input: a finger's components on a desktop, with the bars only a touch screen has.
+  await app.press("Pointer / Touch");
+  expect(app.texts()).toContain("Touch · 66 components");
+  expect(app.texts()).toContain("Touch navigation");
+  await app.press("Reset Theme");
+  expect(app.texts()).toContain("Pointer · 70 components");
+});
+
+test("under a finger a menu and a sheet come up from the bottom edge", async () => {
+  const app = await preview(PHONE);
+  await app.press("Menu");
+  expect(app.texts()).toContain("Actions");
+  await app.press("Delete");
+  expect(app.texts()).toContain("Chose delete");
+  await app.press("Open Sheet");
+  expect(app.texts()).toContain("A drag down, a tap outside or Back closes the sheet.");
+  await app.press("Done");
+  expect(app.texts()).not.toContain("A drag down, a tap outside or Back closes the sheet.");
+});
+
+test("a control shows the value the app gives back", async () => {
+  const app = await preview(DESKTOP);
+  const control = (name: string) => controls(app.accessibility(), name)[0];
+  // What draws only what it is given is made again from the value that comes back.
+  expect(control("Accept terms")?.checked).toBe("true");
+  await app.press("Accept terms");
+  expect(control("Accept terms")?.checked).toBe("false");
+  await app.press("Accept terms");
+  expect(control("Accept terms")?.checked).toBe("true");
+  await app.press("Notifications");
+  expect(control("Notifications")?.checked).toBe("false");
+  await app.press("Fast");
+  expect(control("Fast")?.checked).toBe("true");
+  expect(control("Balanced")?.checked).toBe("false");
+  await app.press("Month");
+  expect(control("Month")?.selected).toBe(true);
+  await app.press("Italic");
+  expect(control("Italic")?.pressed).toBe("true");
+  expect(control("Bold")?.pressed).toBe("true");
+  await app.press("South Korea");
+  await app.press("Japan");
+  expect(app.texts()).toContain("Japan");
+  expect(app.texts()).not.toContain("South Korea");
+  await app.press("label:Next slide");
+  expect(app.texts()).toContain("Slide 2: native views from Rust");
+  // What the user moves holds its own value while the app hands each one back: a drag goes on.
+  expect(control("Volume")?.value).toBe("40");
+  await app.drag("label:Volume", { x: 120 });
+  expect(Number(control("Volume")?.value)).toBeGreaterThan(40);
+});
+
+test("what an overlay holds is made when it opens, in a popup as in a sheet", async () => {
+  const app = await preview(DESKTOP);
+  expect(app.texts()).not.toContain("Anchored popover content.");
+  await app.press("Popover");
+  expect(app.texts()).toContain("Details");
+  expect(app.texts()).toContain("Anchored popover content.");
+  await app.keyboard.press("Escape");
+  expect(app.texts()).not.toContain("Anchored popover content.");
+  await app.hover("HoverCard");
+  await app.waitFor("Hover preview details.");
+  await app.press("Advanced options");
+  expect(app.texts()).toContain("Fine-grained reactive bindings.");
+
+  const phone = await preview(PHONE);
+  for (const _ of [1, 2]) {
+    await phone.press("Open Sheet");
+    expect(phone.texts()).toContain("A drag down, a tap outside or Back closes the sheet.");
+    await phone.press("Done");
+    expect(phone.texts()).not.toContain("A drag down, a tap outside or Back closes the sheet.");
+  }
+  await phone.press("Popover");
+  expect(phone.texts()).toContain("Anchored popover content.");
+});

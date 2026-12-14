@@ -243,7 +243,7 @@ impl From<BannerTone> for BannerToneStyle {
     }
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PropEnum)]
 pub enum CardVariant {
     #[default]
     Standard,
@@ -288,7 +288,7 @@ impl From<CardVariant> for CardVariantStyle {
     }
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PropEnum)]
 pub enum ChipVariant {
     #[default]
     Standard,
@@ -425,7 +425,7 @@ impl From<TextVariant> for TextVariantStyle {
     }
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PropEnum)]
 pub enum TooltipVariant {
     #[default]
     Standard,

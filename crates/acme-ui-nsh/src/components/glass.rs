@@ -8,7 +8,7 @@ use nsh_core::prelude::*;
 use crate::theme::{contrast, theme, token_color};
 
 /// What a bar or a sheet is drawn on.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum Surface {
     /// The component's own opaque background.
     #[default]

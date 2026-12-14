@@ -18,6 +18,7 @@
 | `desktop-tauri` | macOS, Windows, Linux | Tauri 2, WebView | Selected web app | `apps/desktop-tauri` |
 | `desktop-gpui` | macOS | Rust, GPUI, GPUI Component | `crates/acme-ui` | `apps/desktop` |
 | `rust-nsh` | macOS, Windows, Linux, iOS, Android | Rust, Native Shell (NSH) | `crates/acme-ui-nsh` | `apps/nsh` |
+| `ts-nsh` | macOS, Windows, Linux, iOS, Android | TypeScript (TSX), Native Shell (NSH) | `crates/acme-ui-nsh` | `apps/nsh-ts` |
 | `mobile-react-native` | iOS, Android | React Native, Expo | `packages/ui-native` | `apps/mobile` |
 | `kotlin-compose` | Android, iOS, desktop | Kotlin Multiplatform, Compose Multiplatform | `kotlin/ui` | `kotlin/androidApp`, `kotlin/iosApp`, `kotlin/desktopApp` |
 | `dart-flutter` | Android, iOS | Dart, Flutter widgets | `flutter/ui` | `flutter/app` |
@@ -201,6 +202,8 @@ mise run check          # everything CI runs
 | Start the NSH app on this machine's desktop | `mise run //nsh:dev` |
 | Open the NSH design preview | `mise run //nsh:design` |
 | Run the NSH app in the iOS Simulator, or on Android | `mise run //nsh:ios`, `mise run //nsh:android` (after `mise run //nsh:setup`) |
+| Start the NSH app in TSX on this machine's desktop | `mise run //nsh-ts:dev` (after `mise run //nsh-ts:setup`) |
+| Run the NSH app in TSX in the iOS Simulator, or on Android | `mise run //nsh-ts:ios`, `mise run //nsh-ts:android` |
 | Start the React Native app | `mise run //mobile:ios` or `mise run //mobile:android` |
 | Check the React Native app against its Expo SDK | `mise run //mobile:check`, `mise run //mobile:bundle` |
 | Run the Flutter sample on a phone | `mise run //flutter:ios`, `mise run //flutter:android` |
@@ -251,6 +254,7 @@ apps/web-vue/           Vue app
 apps/web-svelte/        Svelte app
 apps/desktop/           GPUI app
 apps/nsh/               NSH app (desktop, iOS, and Android from one crate)
+apps/nsh-ts/            NSH app in TSX (desktop, iOS, and Android), on the same components
 apps/mobile/            Expo app
 apps/docs/              the documentation site (not copied into projects)
 cli/                    the xds command-line tool
@@ -266,6 +270,7 @@ template.json           which paths belong to which client
 | Web | The React, Solid, Vue, and Svelte design previews checked in headless Chrome in both light and dark modes, and compared with each other screenshot by screenshot, every section and each open overlay. The four libraries draw one preview, defined once as data, from one stylesheet, and take their behavior from the same Zag.js machines |
 | GPUI desktop | Run on macOS; design preview checked in both light and dark modes |
 | NSH | The components tested headless as a desktop and as iOS and Android phones, and compiled for Android and the iOS Simulator. The app run on macOS, in the iOS Simulator and on an Android emulator, with the design preview in light and dark modes. Windows, Linux and physical devices have not been run. See [apps/nsh/README.md](apps/nsh/README.md) |
+| NSH in TSX | Every prop and event TSX takes held to the contract. The app type checked and tested headless as a desktop and as a phone, pressed and typed in. The app run on macOS, in the iOS Simulator and on an Android emulator, with the design preview in light and dark modes. Windows, Linux and real devices have not been run. See [apps/nsh-ts/README.md](apps/nsh-ts/README.md) |
 | React Native | Run on the iOS simulator in light and dark modes, including the bottom sheet. Android and physical devices have not been checked |
 | Flutter | Linux widget goldens, Android APK and unsigned iOS simulator build. See [the Flutter tasks](flutter/README.md) |
 | Compose | Checked on desktop, an Android emulator, and the iOS simulator; see [kotlin/README.md](kotlin/README.md) for details |

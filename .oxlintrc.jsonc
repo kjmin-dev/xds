@@ -5,7 +5,14 @@
   // do not apply to Solid, Vue or Svelte; jsx-a11y's apply to any JSX.
   "plugins": ["eslint", "typescript", "unicorn", "oxc"],
   "categories": { "correctness": "error" },
-  "ignorePatterns": ["**/generated/**"],
+  "ignorePatterns": [
+    // @if ts-nsh
+    // The NSH app in TSX is checked by `nsh check`: its tsconfig.json extends one `nsh` writes,
+    // with the components' declarations, into a directory that is not committed.
+    "apps/nsh-ts/**",
+    // @endif
+    "**/generated/**",
+  ],
   // @if web-solid
   // Solid writes the DOM's attribute names: a label names its control with `for`, not `htmlFor`.
   "settings": { "jsx-a11y": { "attributes": { "for": ["htmlFor", "for"] } } },

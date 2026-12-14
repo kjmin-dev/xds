@@ -667,7 +667,7 @@ impl IntoElement for NumberField {
 }
 
 /// Allowed character set for [`PinInput`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum PinInputType {
     #[default]
     Numeric,
@@ -856,7 +856,7 @@ impl IntoElement for PinInput {
 }
 
 /// Size token for [`TagInput`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum TagInputSize {
     Sm,
     #[default]
@@ -1352,7 +1352,7 @@ impl IntoElement for Fieldset {
 }
 
 /// File metadata displayed in [`FileUpload`].
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, JsObject)]
 pub struct UploadFile {
     pub name: SharedString,
     pub size: u64,

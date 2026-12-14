@@ -17,7 +17,7 @@ use crate::labels::labels;
 use crate::theme::{TypographyExt as _, sizes, theme, token_color};
 
 /// Size token for [`Icon`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum IconSize {
     Sm,
     #[default]
@@ -167,7 +167,7 @@ pub fn initials(name: &str) -> String {
 }
 
 /// Size token for [`Avatar`] and [`AvatarStack`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum AvatarSize {
     Sm,
     #[default]
@@ -255,7 +255,7 @@ impl IntoElement for Avatar {
 }
 
 /// A person entry for [`AvatarStack`].
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, JsObject)]
 pub struct Person {
     pub name: SharedString,
     pub src: Option<SharedString>,
@@ -362,7 +362,7 @@ impl IntoElement for AvatarStack {
 }
 
 /// Aspect ratio for [`Thumbnail`] and [`MediaCard`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum ThumbnailRatio {
     #[default]
     Wide,
@@ -495,7 +495,7 @@ impl IntoElement for Thumbnail {
 }
 
 /// Layout orientation for [`MediaCard`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum MediaCardLayout {
     #[default]
     Vertical,
@@ -660,7 +660,7 @@ impl IntoElement for MediaCard {
 }
 
 /// Shape token for [`Skeleton`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum SkeletonShape {
     #[default]
     Rect,

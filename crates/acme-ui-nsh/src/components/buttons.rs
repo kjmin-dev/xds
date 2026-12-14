@@ -15,7 +15,7 @@ use crate::theme::{TypographyExt as _, sizes, theme, token_color};
 use crate::variants::ButtonVariantStyle;
 
 /// Visual variant for [`Button`] and [`IconButton`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum ButtonVariant {
     #[default]
     Primary,
@@ -25,7 +25,7 @@ pub enum ButtonVariant {
 }
 
 /// Control size for buttons, inputs, ratings, and toggle groups.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum ControlSize {
     Sm,
     #[default]
@@ -477,7 +477,7 @@ impl IntoElement for IconButton {
 }
 
 /// Visual variant for [`CopyButton`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum CopyButtonVariant {
     #[default]
     Ghost,
@@ -485,7 +485,7 @@ pub enum CopyButtonVariant {
 }
 
 /// Size for [`CopyButton`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum CopyButtonSize {
     #[default]
     Sm,

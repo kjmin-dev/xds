@@ -17,7 +17,7 @@ use crate::theme::{TypographyExt as _, active_hsla, reduced_motion, theme, token
 use crate::variants::{BadgeToneStyle, BannerToneStyle};
 
 /// Semantic tone for [`Badge`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum BadgeTone {
     #[default]
     Neutral,
@@ -206,7 +206,7 @@ impl IntoElement for CountBadge {
 }
 
 /// Semantic tone for [`Banner`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum BannerTone {
     #[default]
     Info,
@@ -364,7 +364,7 @@ impl IntoElement for Banner {
 }
 
 /// Size token for [`Spinner`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum SpinnerSize {
     Sm,
     #[default]
@@ -519,7 +519,7 @@ impl IntoElement for ProgressBar {
 }
 
 /// Size token for [`ProgressRing`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum ProgressRingSize {
     Sm,
     #[default]
@@ -742,7 +742,7 @@ impl IntoElement for Toast {
 }
 
 /// Entry stored inside a [`ToastQueue`].
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, JsObject)]
 pub struct QueuedToast {
     pub id: SharedString,
     pub message: SharedString,

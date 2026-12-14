@@ -80,6 +80,11 @@ export function localTasks(
       tasks.push({ task: "//nsh:check:ios", label: "//nsh:check:ios" });
     }
   }
+  if (jobs.has("nsh-ts")) {
+    tasks.push({ task: "check:nsh-ts", label: "check:nsh-ts" });
+    // The app opened headless, which CI leaves to where the change is made.
+    tasks.push({ task: "//nsh-ts:test", label: "//nsh-ts:test" });
+  }
   if (jobs.has("desktop-electron")) {
     tasks.push({ task: "//desktop-electron:check", label: "//desktop-electron:check" });
   }

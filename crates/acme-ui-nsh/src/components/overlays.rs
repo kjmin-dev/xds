@@ -172,7 +172,7 @@ impl IntoElement for Dialog {
 }
 
 /// Semantic tone for [`AlertDialog`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum AlertDialogTone {
     #[default]
     Default,
@@ -317,7 +317,7 @@ impl IntoElement for AlertDialog {
 }
 
 /// Edge that a [`Drawer`] slides in from.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum DrawerSide {
     Left,
     #[default]
@@ -487,7 +487,7 @@ impl IntoElement for Drawer {
 }
 
 /// Placement side for [`Popover`], [`HoverCard`], and [`Tooltip`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum PopoverPlacement {
     Top,
     #[default]
@@ -516,7 +516,7 @@ pub struct Popover {
     children: Vec<AnyElement>,
     placement: PopoverPlacement,
     close_label: Option<SharedString>,
-    open: Option<bool>,
+    open: Option<Reactive<bool>>,
     on_open_change: Option<Rc<dyn Fn(bool)>>,
     root: View,
 }
@@ -555,8 +555,10 @@ impl Popover {
         self
     }
 
-    pub const fn open(mut self, open: bool) -> Self {
-        self.open = Some(open);
+    /// Whether it shows, where the app keeps that: a signal or a closure opens and closes it in
+    /// place as it changes, where a plain value only decides once.
+    pub fn open(mut self, open: impl IntoReactive<bool>) -> Self {
+        self.open = Some(open.into_reactive());
         self
     }
 
@@ -575,7 +577,9 @@ impl Popover {
         let t = theme();
         let controlled = self.open;
         let own = signal(false);
-        let shown = move || controlled.unwrap_or_else(|| own.get());
+        // A memo, which the trigger and the panel both read.
+        let shown = computed(move || controlled.as_ref().map_or_else(|| own.get(), Reactive::get));
+        let shown = move || shown.get();
         let on_open_change = self.on_open_change;
         let change: Rc<dyn Fn(bool)> = Rc::new(move |open| {
             own.set(open);
@@ -623,7 +627,7 @@ impl IntoElement for Popover {
             .trigger(trigger);
 
         if let Some(open) = self.open {
-            pop = pop.open(Some(open));
+            pop = pop.open(move || Some(open.get()));
         }
         if let Some(cb) = self.on_open_change {
             pop = pop.on_open_change(move |ev: &nsh_base::PopoverEvent| {
@@ -650,7 +654,7 @@ pub struct HoverCard {
     trigger: AnyElement,
     children: Vec<AnyElement>,
     placement: PopoverPlacement,
-    open: Option<bool>,
+    open: Option<Reactive<bool>>,
     default_open: bool,
     open_delay: u64,
     close_delay: u64,
@@ -683,8 +687,10 @@ impl HoverCard {
         self
     }
 
-    pub const fn open(mut self, open: bool) -> Self {
-        self.open = Some(open);
+    /// Whether it shows, where the app keeps that: a signal or a closure opens and closes it in
+    /// place as it changes, where a plain value only decides once.
+    pub fn open(mut self, open: impl IntoReactive<bool>) -> Self {
+        self.open = Some(open.into_reactive());
         self
     }
 
@@ -731,7 +737,7 @@ impl IntoElement for HoverCard {
             .children(self.children);
 
         if let Some(open) = self.open {
-            hc = hc.open(Some(open));
+            hc = hc.open(move || Some(open.get()));
         }
         if let Some(cb) = self.on_open_change {
             hc = hc.on_open_change(move |ev: &nsh_base::HoverCardEvent| {
@@ -745,7 +751,7 @@ impl IntoElement for HoverCard {
 }
 
 /// Alignment for [`Menu`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum MenuAlign {
     #[default]
     Start,
@@ -753,7 +759,7 @@ pub enum MenuAlign {
 }
 
 /// Trigger interaction mode for [`Menu`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum MenuTriggerMode {
     #[default]
     Press,

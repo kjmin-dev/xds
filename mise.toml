@@ -45,8 +45,8 @@ lockfile = true
 # @if desktop-gpui
 desktop = "apps/desktop"
 # @endif
-# @if desktop-nsh
-desktop-nsh = "apps/desktop-nsh"
+# @if rust-nsh
+nsh = "apps/nsh"
 # @endif
 # @if desktop-electron
 desktop-electron = "apps/desktop-electron"
@@ -232,13 +232,13 @@ run = "pnpm --filter './packages/ui*' --filter '!./packages/ui-core' --filter '!
 XDS_BROWSER = "webkit"
 
 # @endif
-# @if desktop-gpui desktop-nsh
+# @if desktop-gpui rust-nsh
 [tasks."check:rust"]
 description = "Format-check the Rust workspace, then lint and test the crates that build on any OS"
 run = [
   "cargo fmt --all --check",
-  "cargo clippy --workspace --exclude 'acme-desktop*' --exclude 'acme-ui*' --all-targets -- --deny warnings",
-  "cargo test --workspace --exclude 'acme-desktop*' --exclude 'acme-ui*'",
+  "cargo clippy --workspace --exclude 'acme-desktop*' --exclude 'acme-nsh' --exclude 'acme-ui*' --all-targets -- --deny warnings",
+  "cargo test --workspace --exclude 'acme-desktop*' --exclude 'acme-nsh' --exclude 'acme-ui*'",
 ]
 
 # @endif
@@ -253,12 +253,15 @@ run = [
 ]
 
 # @endif
-# @if desktop-nsh
-[tasks."check:desktop-nsh"]
-description = "Lint and test the NSH desktop app and its UI crate"
+# @if rust-nsh
+[tasks."check:nsh"]
+description = "Lint and test the NSH app and its UI crate as a desktop and as a phone, and compile them for Android"
 run = [
-  "cargo clippy --package acme-desktop-nsh --package acme-ui-nsh --all-targets -- --deny warnings",
-  "cargo test --package acme-desktop-nsh --package acme-ui-nsh",
+  "cargo clippy --package acme-nsh --package acme-ui-nsh --all-targets -- --deny warnings",
+  # The headless tests mount the components on a desktop and on iOS and Android phones.
+  "cargo test --package acme-nsh --package acme-ui-nsh",
+  # What only the Android backend compiles; `mise run //nsh:check:ios` is its like on a Mac.
+  { task = "//nsh:check:android" },
 ]
 
 # @endif
@@ -469,14 +472,14 @@ run = [
     # @if js-workspace
     "check:js",
     # @endif
-    # @if desktop-gpui desktop-nsh
+    # @if desktop-gpui rust-nsh
     "check:rust",
     # @endif
     # @if desktop-gpui
     "check:desktop",
     # @endif
-    # @if desktop-nsh
-    "check:desktop-nsh",
+    # @if rust-nsh
+    "check:nsh",
     # @endif
     # @if desktop-electron
     "//desktop-electron:check",

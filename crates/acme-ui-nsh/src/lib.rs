@@ -1,5 +1,9 @@
 //! Acme's Native Shell (NSH) components and the zero-overhead bridge from design tokens to NSH.
 //!
+//! One crate for every platform NSH draws on: the desktops, where a pointer presses the
+//! components, and iOS and Android, where a finger does. [`input`] says which, and the sizes
+//! and what opens over the page follow it.
+//!
 //! `nsh-base` supplies headless, accessible behavior (roving focus, popovers, tooltips, inputs,
 //! virtualization); this crate supplies Acme's look by mapping `acme-tokens` directly onto typed
 //! `nsh-core` `Styled` builders with `AdaptiveColor` (zero Tailwind string parsing, zero
@@ -80,6 +84,7 @@ pub use components::feedback::SpinnerSize;
 pub use components::feedback::Toast;
 pub use components::feedback::ToastQueue;
 pub use components::feedback::spinner;
+pub use components::glass::Surface;
 pub use components::inputs::FieldState;
 pub use components::inputs::Fieldset;
 pub use components::inputs::FileUpload;
@@ -110,6 +115,11 @@ pub use components::media::ThumbnailRatio;
 pub use components::media::icon;
 pub use components::media::icon_filled;
 pub use components::media::initials;
+pub use components::navigation::NavigationRail;
+pub use components::navigation::NavigationRailItem;
+pub use components::navigation::TabBar;
+pub use components::navigation::TabBarItem;
+pub use components::navigation::TopBar;
 pub use components::overlays::AlertDialog;
 pub use components::overlays::AlertDialogTone;
 pub use components::overlays::CommandPalette;
@@ -137,6 +147,7 @@ pub use components::pickers::DateTimePickerSize;
 pub use components::pickers::Select;
 pub use components::pickers::SelectOption;
 pub use components::pickers::TimePicker;
+pub use components::sheet::BottomSheet;
 pub use components::surfaces::Accordion;
 pub use components::surfaces::AccordionItem;
 pub use components::surfaces::Card;
@@ -194,15 +205,18 @@ pub use labels::set_locale;
 pub use labels::set_locale_tag;
 pub use preview::DesignPreview;
 pub use preview::PreviewSection;
+pub use theme::Input;
 pub use theme::TypographyExt;
 pub use theme::adaptive;
 pub use theme::box_shadow;
 pub use theme::color;
 pub use theme::contrast;
 pub use theme::density;
+pub use theme::follow_system_input;
 pub use theme::follow_system_mode;
 pub use theme::font_weight;
 pub use theme::init;
+pub use theme::input;
 pub use theme::mode;
 pub use theme::motion;
 pub use theme::motion_tokens;
@@ -211,6 +225,7 @@ pub use theme::reduced_motion;
 pub use theme::resolve_color_token;
 pub use theme::set_contrast;
 pub use theme::set_density;
+pub use theme::set_input;
 pub use theme::set_mode;
 pub use theme::set_more_contrast;
 pub use theme::set_motion;

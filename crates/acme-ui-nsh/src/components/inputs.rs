@@ -5,13 +5,16 @@
 use std::rc::Rc;
 
 use acme_tokens as tokens;
+use nsh_core::file_dialog::FileFilter;
+use nsh_core::picker::FilePickRequest;
 use nsh_core::prelude::*;
 
 use crate::a11y::{format_pin_digit_label, format_remove_label, styled_root};
+use crate::components::buttons::{ButtonVariant, button};
 use crate::components::media::{IconSize, icon};
 use crate::defaults::defaults;
 use crate::labels::labels;
-use crate::theme::{TypographyExt as _, active_hsla, sizes, theme, token_color};
+use crate::theme::{Input, TypographyExt as _, active_hsla, input, sizes, theme, token_color};
 
 /// Validation state for [`TextField`] and [`SearchField`].
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -1397,7 +1400,50 @@ pub struct FileUpload {
     drop_label: Option<SharedString>,
     remove_label: Option<SharedString>,
     on_files_change: Option<Rc<dyn Fn(Vec<UploadFile>)>>,
+    on_pick: Option<PickFiles>,
     root: View,
+}
+
+/// What adds the files a picker gave to an upload's list.
+type AddFiles = Rc<dyn Fn(Vec<UploadFile>)>;
+/// An app's own picker: called with what adds the files it gives.
+type PickFiles = Rc<dyn Fn(AddFiles)>;
+
+/// The file types the system's picker offers for an `accept` list (`".pdf, .png"`): its
+/// extensions. A media type (`image/*`) names no extension, so it offers every file.
+fn accepted(accept: &str) -> Option<FileFilter> {
+    let extensions: Vec<&str> = accept
+        .split(',')
+        .map(str::trim)
+        .filter(|kind| kind.starts_with('.') && kind.len() > 1)
+        .collect();
+    (!extensions.is_empty()).then(|| FileFilter::new(accept, extensions))
+}
+
+/// `files` with `picked` added, as the upload's limits allow: a file larger than
+/// `max_file_size` or already listed is left out, one file replaces the other unless
+/// `multiple`, and no more than `max_files` are kept.
+fn with_picked(
+    mut files: Vec<UploadFile>,
+    picked: Vec<UploadFile>,
+    multiple: bool,
+    max_files: Option<usize>,
+    max_file_size: Option<u64>,
+) -> Vec<UploadFile> {
+    for file in picked {
+        if max_file_size.is_some_and(|most| file.size > most) {
+            continue;
+        }
+        if !multiple {
+            files = vec![file];
+        } else if !files.iter().any(|listed| listed.name == file.name) {
+            files.push(file);
+        }
+    }
+    if let Some(most) = max_files {
+        files.truncate(most);
+    }
+    files
 }
 
 impl FileUpload {
@@ -1416,6 +1462,7 @@ impl FileUpload {
             drop_label: None,
             remove_label: None,
             on_files_change: None,
+            on_pick: None,
             root: view(),
         }
     }
@@ -1484,6 +1531,14 @@ impl FileUpload {
         self.on_files_change = Some(Rc::new(handler));
         self
     }
+
+    /// The app's own picker, in place of the system's: called when the picker button is
+    /// pressed, with what adds the files it gives to the list, at once or once they are
+    /// chosen.
+    pub fn on_pick(mut self, handler: impl Fn(Rc<dyn Fn(Vec<UploadFile>)>) + 'static) -> Self {
+        self.on_pick = Some(Rc::new(handler));
+        self
+    }
 }
 
 impl Default for FileUpload {
@@ -1504,58 +1559,113 @@ impl IntoElement for FileUpload {
         let browse = self.browse_label.unwrap_or(l.browse_files);
         let drop_txt = self.drop_label.unwrap_or(l.drop_files);
         let remove_tpl = self.remove_label.unwrap_or(l.remove_item);
-        let _cfg = (
-            self.accept,
-            self.multiple,
-            self.max_files,
-            self.max_file_size,
-        );
+        let (multiple, max_files, max_file_size) =
+            (self.multiple, self.max_files, self.max_file_size);
 
-        let drop_zone = view()
-            .flex_col()
-            .items_center()
-            .justify_center()
-            .gap(px(t.space.s2))
-            .w_full()
-            .p(px(t.space.s5))
-            .rounded(px(t.radius.md))
-            .border_1()
-            .border_color(if self.error.is_some() {
-                token_color(|c| c.status_danger)
-            } else {
-                token_color(|c| c.border_strong)
-            })
-            .bg(if disabled {
-                token_color(|c| c.background_disabled)
-            } else {
-                token_color(|c| c.background_surface)
-            })
-            .child(
-                icon(tokens::Icon::CloudUpload)
-                    .icon_size(IconSize::Lg)
-                    .text_color(token_color(|c| c.text_secondary)),
-            )
-            .child(
-                text(drop_txt)
-                    .typography(t.typography.body)
-                    .text_color(token_color(|c| c.text_secondary)),
-            )
-            .child(
-                nsh_base::button()
-                    .disabled(disabled)
-                    .px(px(t.space.s3))
-                    .py(px(t.space.s1))
-                    .rounded(px(t.radius.md))
-                    .border_1()
-                    .border_color(token_color(|c| c.border_control))
-                    .bg(token_color(|c| c.button_secondary_background))
-                    .hover(|st| st.bg(token_color(|c| c.button_secondary_background_hover)))
-                    .child(
-                        text(browse)
-                            .typography(t.typography.label)
-                            .text_color(token_color(|c| c.button_secondary_text)),
-                    ),
-            );
+        // Adds what a picker gave to the list, within the upload's limits.
+        let on_added = on_change.clone();
+        let add: AddFiles = Rc::new(move |picked| {
+            if picked.is_empty() {
+                return;
+            }
+            let files = list.with_untracked(|files| {
+                with_picked(files.clone(), picked, multiple, max_files, max_file_size)
+            });
+            list.set(files.clone());
+            if let Some(on_change) = &on_added {
+                on_change(files);
+            }
+        });
+        // The app's picker when it gave one, else the system's: the open dialog of a
+        // desktop, the document picker of iOS and Android. The pick outlives the press, so
+        // the task is kept here.
+        let picking = stored(None::<Spawned<()>>);
+        let on_pick = self.on_pick;
+        let accept = self.accept;
+        let pick = move || {
+            if disabled {
+                return;
+            }
+            let add = add.clone();
+            if let Some(on_pick) = &on_pick {
+                on_pick(add);
+                return;
+            }
+            let room = max_files.map_or(0, |most| u32::try_from(most).unwrap_or(u32::MAX));
+            let mut request = FilePickRequest::new(multiple, room);
+            if let Some(filter) = accept.as_deref().and_then(accepted) {
+                request = request.filter(filter);
+            }
+            // Only the names and sizes are listed, so nothing is read into memory.
+            let answer = pick_files(request.max_size(0));
+            picking.replace(Some(spawn(async move {
+                let picked = answer.await;
+                add(picked
+                    .into_iter()
+                    .map(|file| UploadFile::new(file.name, file.len))
+                    .collect());
+            })));
+        };
+
+        // A zone to drop files on where a pointer drags them there, with the picker's button
+        // in it; a finger has nothing to drag, so it gets the button alone.
+        let picker = if input() == Input::Touch {
+            button(browse)
+                .variant(ButtonVariant::Secondary)
+                .icon_start(tokens::Icon::CloudUpload)
+                .disabled(disabled)
+                .w_full()
+                .on_press(pick)
+                .into_element()
+        } else {
+            view()
+                .flex_col()
+                .items_center()
+                .justify_center()
+                .gap(px(t.space.s2))
+                .w_full()
+                .p(px(t.space.s5))
+                .rounded(px(t.radius.md))
+                .border_1()
+                .border_color(if self.error.is_some() {
+                    token_color(|c| c.status_danger)
+                } else {
+                    token_color(|c| c.border_strong)
+                })
+                .bg(if disabled {
+                    token_color(|c| c.background_disabled)
+                } else {
+                    token_color(|c| c.background_surface)
+                })
+                .child(
+                    icon(tokens::Icon::CloudUpload)
+                        .icon_size(IconSize::Lg)
+                        .text_color(token_color(|c| c.text_secondary)),
+                )
+                .child(
+                    text(drop_txt)
+                        .typography(t.typography.body)
+                        .text_color(token_color(|c| c.text_secondary)),
+                )
+                .child(
+                    nsh_base::button()
+                        .disabled(disabled)
+                        .px(px(t.space.s3))
+                        .py(px(t.space.s1))
+                        .rounded(px(t.radius.md))
+                        .border_1()
+                        .border_color(token_color(|c| c.border_control))
+                        .bg(token_color(|c| c.button_secondary_background))
+                        .hover(|st| st.bg(token_color(|c| c.button_secondary_background_hover)))
+                        .on_press(move |(): &()| pick())
+                        .child(
+                            text(browse)
+                                .typography(t.typography.label)
+                                .text_color(token_color(|c| c.button_secondary_text)),
+                        ),
+                )
+                .into_element()
+        };
 
         let file_rows = each(
             move || list.get(),
@@ -1600,7 +1710,11 @@ impl IntoElement for FileUpload {
                         nsh_base::button()
                             .disabled(disabled)
                             .accessibility_label(Some(SharedString::from(rm_lbl)))
-                            .size(px(22.0))
+                            // The mark stays small; the area a finger reaches is the target.
+                            .hit_slop(EdgeInsets::all(px((sizes().target_min - sizes().icon_lg)
+                                .max(0.0)
+                                / 2.0)))
+                            .size(px(sizes().icon_lg))
                             .items_center()
                             .justify_center()
                             .on_press(move |(): &()| {
@@ -1634,7 +1748,7 @@ impl IntoElement for FileUpload {
                     .text_color(token_color(|c| c.text_primary)),
             );
         }
-        col = col.child(drop_zone).child(file_rows);
+        col = col.child(picker).child(file_rows);
         if let Some(err) = self.error {
             col = col.child(
                 text(err)

@@ -17,7 +17,7 @@
 | `desktop-electron` | macOS, Windows, Linux | Electron, Chromium | Selected web app | `apps/desktop-electron` |
 | `desktop-tauri` | macOS, Windows, Linux | Tauri 2, WebView | Selected web app | `apps/desktop-tauri` |
 | `desktop-gpui` | macOS | Rust, GPUI, GPUI Component | `crates/acme-ui` | `apps/desktop` |
-| `desktop-nsh` | macOS, Windows, Linux | Rust, Native Shell (NSH) | `crates/acme-ui-nsh` | `apps/desktop-nsh` |
+| `rust-nsh` | macOS, Windows, Linux, iOS, Android | Rust, Native Shell (NSH) | `crates/acme-ui-nsh` | `apps/nsh` |
 | `mobile-react-native` | iOS, Android | React Native, Expo | `packages/ui-native` | `apps/mobile` |
 | `kotlin-compose` | Android, iOS, desktop | Kotlin Multiplatform, Compose Multiplatform | `kotlin/ui` | `kotlin/androidApp`, `kotlin/iosApp`, `kotlin/desktopApp` |
 | `dart-flutter` | Android, iOS | Dart, Flutter widgets | `flutter/ui` | `flutter/app` |
@@ -170,7 +170,7 @@ See the [CLI documentation](docs/cli.md#for-scripts-and-agents) for details on t
   Toast,
   ToastQueue,
   and ToggleGroup. <!-- /components -->
-  The four touch clients (React Native, Compose, Flutter, and SwiftUI) also provide TopBar, TabBar, NavigationRail, and BottomSheet, and the pointer clients (the four web clients and GPUI) provide Drawer, HoverCard, Kbd, Sidebar, Splitter, Tooltip, and TreeView.
+  The four touch clients (React Native, Compose, Flutter, and SwiftUI) also provide TopBar, TabBar, NavigationRail, and BottomSheet, and the pointer clients (the four web clients and GPUI) provide Drawer, HoverCard, Kbd, Sidebar, Splitter, Tooltip, and TreeView. NSH runs on both kinds of device from one library, so it provides both sets, and its components take the form of the device they run on: compact and opening beside their trigger under a pointer, at touch sizes and opening as a bottom sheet under a finger.
 - Each app includes a design preview screen that renders every token and component in a single view. The web apps share one, defined once as typed data in `packages/ui-core` and drawn by a small renderer in each web library.
 
 See the [design system documentation](docs/design-system.md) for the rationale behind this structure and the conventions it adopts from current open-source design systems.
@@ -198,6 +198,9 @@ mise run check          # everything CI runs
 | Open the Svelte design preview | Visit `http://localhost:5176/design` |
 | Start the GPUI desktop app | `mise run //desktop:dev` |
 | Open the GPUI design preview | `mise run //desktop:design` |
+| Start the NSH app on this machine's desktop | `mise run //nsh:dev` |
+| Open the NSH design preview | `mise run //nsh:design` |
+| Run the NSH app in the iOS Simulator, or on Android | `mise run //nsh:ios`, `mise run //nsh:android` (after `mise run //nsh:setup`) |
 | Start the React Native app | `mise run //mobile:ios` or `mise run //mobile:android` |
 | Check the React Native app against its Expo SDK | `mise run //mobile:check`, `mise run //mobile:bundle` |
 | Run the Flutter sample on a phone | `mise run //flutter:ios`, `mise run //flutter:android` |
@@ -239,7 +242,7 @@ packages/ui-svelte/     Svelte web components
 packages/ui-native/     React Native components
 crates/acme-tokens/     generated Rust
 crates/acme-ui/         GPUI components
-crates/acme-ui-nsh/     Native Shell (NSH) Full Rust components
+crates/acme-ui-nsh/     Native Shell (NSH) components, for the desktop and the phone
 flutter/                Flutter widgets and the Android/iOS app (one pub workspace)
 kotlin/                 Compose components and apps (a Gradle build of its own)
 apps/web/               React app
@@ -247,6 +250,7 @@ apps/web-solid/         Solid app
 apps/web-vue/           Vue app
 apps/web-svelte/        Svelte app
 apps/desktop/           GPUI app
+apps/nsh/               NSH app (desktop, iOS, and Android from one crate)
 apps/mobile/            Expo app
 apps/docs/              the documentation site (not copied into projects)
 cli/                    the xds command-line tool
@@ -261,6 +265,7 @@ template.json           which paths belong to which client
 | --- | --- |
 | Web | The React, Solid, Vue, and Svelte design previews checked in headless Chrome in both light and dark modes, and compared with each other screenshot by screenshot, every section and each open overlay. The four libraries draw one preview, defined once as data, from one stylesheet, and take their behavior from the same Zag.js machines |
 | GPUI desktop | Run on macOS; design preview checked in both light and dark modes |
+| NSH | The components tested headless as a desktop and as iOS and Android phones, and compiled for Android and the iOS Simulator. The app run on macOS, in the iOS Simulator and on an Android emulator, with the design preview in light and dark modes. Windows, Linux and physical devices have not been run. See [apps/nsh/README.md](apps/nsh/README.md) |
 | React Native | Run on the iOS simulator in light and dark modes, including the bottom sheet. Android and physical devices have not been checked |
 | Flutter | Linux widget goldens, Android APK and unsigned iOS simulator build. See [the Flutter tasks](flutter/README.md) |
 | Compose | Checked on desktop, an Android emulator, and the iOS simulator; see [kotlin/README.md](kotlin/README.md) for details |

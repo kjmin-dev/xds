@@ -3,7 +3,7 @@
 use acme_tokens as tokens;
 use nsh_core::prelude::*;
 
-use super::section_card;
+use super::{for_pointer, section_card};
 use crate::components::buttons::{ButtonVariant, button};
 use crate::components::media::{IconSize, icon};
 use crate::components::typography::{
@@ -43,11 +43,12 @@ pub(super) fn render() -> AnyElement {
                 .tone(TextTone::Tertiary),
         );
 
-    let inline_row = view()
-        .flex_row()
-        .items_center()
-        .gap(px(tok.space.s3))
-        .child(Kbd::new("Cmd+K"))
+    let mut inline_row = view().flex_row().items_center().gap(px(tok.space.s3));
+    // A key is a keyboard's, which the contract keeps for the pointer clients.
+    if for_pointer() {
+        inline_row = inline_row.child(Kbd::new("Cmd+K"));
+    }
+    let inline_row = inline_row
         .child(Link::new("Documentation").href("https://example.com"))
         .child(icon(tokens::Icon::Sparkles).icon_size(IconSize::Md));
 
@@ -61,7 +62,11 @@ pub(super) fn render() -> AnyElement {
 
     section_card(
         "Foundations & Typography",
-        "Color tokens, typography scale, Kbd, Link, CodeBlock, Divider, and EmptyState.",
+        if for_pointer() {
+            "Color tokens, typography scale, Kbd, Link, CodeBlock, Divider, and EmptyState."
+        } else {
+            "Color tokens, typography scale, Link, CodeBlock, Divider, and EmptyState."
+        },
         view()
             .flex_col()
             .gap(px(tok.space.s3))

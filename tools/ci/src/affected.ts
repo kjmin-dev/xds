@@ -27,7 +27,7 @@ export const CORE_JOBS = [
   "web-previews",
   "rust",
   "desktop",
-  "desktop-nsh",
+  "nsh",
   "desktop-electron",
   "desktop-tauri",
   "kotlin",
@@ -69,7 +69,7 @@ const TARGETS: Record<string, Need[]> = {
   "desktop-electron": ["js", "desktop-electron"],
   "desktop-tauri": ["js", "desktop-tauri"],
   "desktop-gpui": ["desktop"],
-  "desktop-nsh": ["desktop-nsh"],
+  "rust-nsh": ["nsh"],
   "mobile-react-native": ["js", "docs"],
   "dart-flutter": ["flutter"],
   "kotlin-compose": ["kotlin"],
@@ -114,7 +114,7 @@ export const RULES: Record<string, Need[] | typeof ALL> = {
   // The CLI's tests run in the rust job; its commands (create, eject, export-theme) make what the
   // libraries' checks compare, and it runs on macOS and Windows as well.
   cli: ["cli", ...LIBRARIES],
-  "Cargo.lock": ["cli", "desktop", "desktop-nsh", "desktop-tauri"],
+  "Cargo.lock": ["cli", "desktop", "nsh", "desktop-tauri"],
   // The CLI job installs the binary it built with each installer.
   "install.sh": ["cli"],
   "install.ps1": ["cli"],

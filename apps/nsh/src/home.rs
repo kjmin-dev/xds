@@ -1,4 +1,4 @@
-//! Starter screen for the Native Shell (NSH) desktop app.
+//! Starter screen of the Native Shell (NSH) app, on a desktop and on a phone.
 
 use acme_tokens as tokens;
 use acme_ui_nsh::{
@@ -6,6 +6,9 @@ use acme_ui_nsh::{
     set_mode, text, theme, token_color,
 };
 use nsh_core::prelude::*;
+
+/// The widest the home screen's card grows, in points.
+const CARD_WIDTH: f32 = 520.0;
 
 /// Renders the starter home screen with a shortcut into [`acme_ui_nsh::DesignPreview`].
 pub fn home_screen(on_open_design: impl Fn() + 'static) -> AnyElement {
@@ -19,7 +22,9 @@ pub fn home_screen(on_open_design: impl Fn() + 'static) -> AnyElement {
         .p(px(tok.space.s6))
         .bg(token_color(|c| c.background_base))
         .child(
-            card().w(px(520.0)).child(
+            // As wide as a window's column of text, and as a phone's screen where that is
+            // narrower.
+            card().w_full().max_w(px(CARD_WIDTH)).child(
                 view()
                     .flex_col()
                     .gap(px(tok.space.s4))
@@ -32,12 +37,12 @@ pub fn home_screen(on_open_design: impl Fn() + 'static) -> AnyElement {
                             .child(Badge::new("Zero-JS NSH").tone(BadgeTone::Success)),
                     )
                     .child(
-                        text("Acme Desktop (Native Shell)")
+                        text("Acme (Native Shell)")
                             .variant(TextVariant::Title)
                             .tone(TextTone::Primary),
                     )
                     .child(
-                        text("Native OS widgets powered by acme-tokens and acme-ui-nsh with zero JS runtime and zero Tailwind parsing overhead.")
+                        text("One Rust app for the desktop, iOS and Android: native views drawn from acme-tokens by acme-ui-nsh, with no JS runtime.")
                             .variant(TextVariant::Body)
                             .tone(TextTone::Secondary),
                     )

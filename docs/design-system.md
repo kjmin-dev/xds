@@ -370,7 +370,7 @@ Every platform exposes the same component names, variants, sizes, and tones.
 | EmptyState | icon, title, description, action | Centered, with an illustrative icon at `size.icon.xl` and one action at most |
 | Accordion | items (value, title, description, content), expanded, multiple | Hairline-separated items whose bodies open under their titles. One at a time unless `multiple` |
 
-Four additional navigation and sheet components exist only on the touch-oriented platforms (React Native, Compose, Flutter, and SwiftUI):
+Four additional navigation and sheet components exist only on the touch-oriented platforms (React Native, Compose, Flutter, and SwiftUI) and on NSH, which runs on both kinds of device:
 
 | Component | Options | Rule |
 | --- | --- | --- |
@@ -387,13 +387,17 @@ In React Native, import `GlassScene` and `GlassBackdrop` from `@acme/ui-native/g
 Append `&autoscroll=1` for the ten-second scroll. `&glass=native`, `blur` or `solid` selects a preview tier when the device allows it. The `XDS_GLASS_FRAMES` result includes the actual tier and UI callback gaps. For a sheet, the sampler waits for its own resolved material, the native modal to appear, and its entrance to finish. The result records those milestones and the opening phase separately. The top-level window starts when the scene is ready, `firstUpdateMs` measures the wait until the first scroll command, and `motion` starts at that command and covers ten full seconds. For a separate comparison after a two-second pause, append `&settle=1`.
 <!-- @endif -->
 
+<!-- @if rust-nsh -->
+NSH is one library for the desktop and the phone, so its components decide by the input in effect, not by the platform they were built for: `acme_ui_nsh::input()` is `Input::Pointer` on a desktop and `Input::Touch` on iOS and Android, `sizes()` gives that input's sizes, and what opens beside its trigger under a pointer (Menu, Popover, Select, Combobox, TimePicker, ColorPicker, DateRangePicker) opens as a bottom sheet under a finger. `set_input` pins one, which the design preview's Pointer / Touch switch does to draw either form on any machine. A glass bar or sheet blurs and saturates what is behind it with NSH's backdrop filters.
+<!-- @endif -->
+
 <!-- @if dart-flutter -->
 Flutter exposes the components through `package:acme_ui/acme_ui.dart` with `AcmeTheme` above the screen. Its token values are Dart values including `Color`, `TextStyle` and `Duration`, held in a `ThemeTokens` that `AcmeTheme` provides, and the components read them with `AcmeTheme.of(context)`. The mobile sample takes the touch sizes. A `GlassScene` groups the backdrop filters of its bars. An open glass sheet samples the scrimmed page separately. The Flutter preview and reference tasks are listed in [the Flutter guide](../flutter/README.md).
 <!-- @endif -->
 
 The token build checks glass text on both black and white backdrops in each color mode and theme. The foreground needs 4.5:1 contrast and the sheet handle needs 3:1. The opaque fallback uses `color.glass.fallback`. `glass.blur` is the Gaussian standard deviation in logical pixels, and `glass.saturation` multiplies the blurred backdrop's saturation before tinting.
 
-Seven components exist only on the pointer-oriented platforms (the web clients and GPUI):
+Seven components exist only on the pointer-oriented platforms (the web clients and GPUI) and on NSH:
 
 | Component | Options | Rule |
 | --- | --- | --- |

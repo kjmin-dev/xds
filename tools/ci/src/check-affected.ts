@@ -73,8 +73,12 @@ export function localTasks(
   if (jobs.has("desktop") && platform === "darwin") {
     tasks.push({ task: "check:desktop", label: "check:desktop" });
   }
-  if (jobs.has("desktop-nsh")) {
-    tasks.push({ task: "check:desktop-nsh", label: "check:desktop-nsh" });
+  if (jobs.has("nsh")) {
+    tasks.push({ task: "check:nsh", label: "check:nsh" });
+    // What is the iOS backend's alone compiles only where Apple's SDK is.
+    if (platform === "darwin") {
+      tasks.push({ task: "//nsh:check:ios", label: "//nsh:check:ios" });
+    }
   }
   if (jobs.has("desktop-electron")) {
     tasks.push({ task: "//desktop-electron:check", label: "//desktop-electron:check" });

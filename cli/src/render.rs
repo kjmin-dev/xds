@@ -228,7 +228,7 @@ fn filter_components(
         let inputs: Vec<&str> = clients
             .keys()
             .filter_map(|id| manifest.target(id))
-            .map(|target| target.input.name())
+            .flat_map(|target| target.input.iter().map(|input| input.name()))
             .collect();
 
         // Find options whose option-level `kind == "only"` differences exclude every selected

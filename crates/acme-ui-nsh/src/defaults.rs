@@ -416,7 +416,7 @@ mod tests {
         let expected_keys = ["variant", "size", "tone", "shape", "ratio", "layout"];
         let mut from_contract: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for component in contract["components"].as_array().expect("components array") {
-            if component["clients"].get("desktop-nsh").is_none() {
+            if component["clients"].get("rust-nsh").is_none() {
                 continue;
             }
             let name = component["name"].as_str().expect("name").to_owned();

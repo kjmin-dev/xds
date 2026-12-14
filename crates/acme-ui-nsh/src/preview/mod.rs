@@ -1,4 +1,6 @@
-//! Interactive design preview showcasing every token and all 70 pointer components.
+//! Interactive design preview showcasing every token and every component, in the form the
+//! input in effect gives them: the pointer's on a desktop, the finger's on a phone, and either
+//! on any machine with the toolbar's switch.
 //!
 //! Split into one module per section to keep parallel PRs conflict-free.
 
@@ -10,6 +12,7 @@ mod inputs;
 mod navigation;
 mod overlays;
 mod pickers;
+mod touch;
 
 use acme_tokens as tokens;
 use nsh_core::prelude::*;
@@ -20,9 +23,15 @@ use crate::components::surfaces::card;
 use crate::components::typography::{SectionHeader, TextTone, TextVariant, text as acme_text};
 use crate::direction::{Direction, direction, set_direction};
 use crate::theme::{
-    TypographyExt as _, contrast, density, follow_system_mode, mode, set_contrast, set_density,
-    set_mode, set_theme, theme, token_color,
+    Input, TypographyExt as _, contrast, density, follow_system_input, follow_system_mode, input,
+    mode, set_contrast, set_density, set_input, set_mode, set_theme, theme, token_color,
 };
+
+/// Whether the components the contract keeps for a pointer show: [`Kbd`](crate::Kbd), the
+/// hover overlays, [`Sidebar`](crate::Sidebar) and the other parts of a desktop's window.
+pub(crate) fn for_pointer() -> bool {
+    input() == Input::Pointer
+}
 
 /// Section selector for [`DesignPreview`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -36,6 +45,8 @@ pub enum PreviewSection {
     Overlays,
     Display,
     Navigation,
+    /// The bars and the sheet of a touch screen, shown while the input is a finger.
+    Touch,
 }
 
 /// Interactive design preview screen for `acme-ui-nsh`.
@@ -88,152 +99,196 @@ pub(crate) fn section_card(
 
 fn toolbar() -> AnyElement {
     let tok = theme();
-    view()
-        .flex_row()
-        .flex_wrap()
-        .items_center()
-        .justify_between()
+    let touch = input() == Input::Touch;
+    let bar = view()
         .gap(px(tok.space.s2))
         .p(px(tok.space.s3))
         .rounded(px(tok.radius.md))
         .bg(token_color(|c| c.background_surface))
         .border_1()
-        .border_color(token_color(|c| c.border_default))
-        .child(
-            view()
-                .flex_row()
-                .items_center()
-                .gap(px(tok.space.s2))
-                .child(
-                    acme_text("Acme Design Preview (NSH)")
-                        .variant(TextVariant::Heading)
-                        .tone(TextTone::Primary),
-                )
-                .child(
-                    text("70 pointer components")
-                        .typography(tok.typography.detail)
-                        .text_color(token_color(|c| c.text_secondary)),
-                ),
-        )
-        .child(
-            view()
-                .flex_row()
-                .flex_wrap()
-                .items_center()
-                .gap(px(tok.space.s2))
-                .child(
-                    button("System")
-                        .variant(ButtonVariant::Ghost)
-                        .control_size(ControlSize::Sm)
-                        .on_press(follow_system_mode),
-                )
-                .child(
-                    button("Light / Dark")
-                        .variant(ButtonVariant::Secondary)
-                        .control_size(ControlSize::Sm)
-                        .on_press(|| {
-                            let next = match mode() {
-                                tokens::Mode::Dark => tokens::Mode::Light,
-                                tokens::Mode::Light => tokens::Mode::Dark,
-                            };
-                            set_mode(next);
-                        }),
-                )
-                .child(
-                    button("Contrast")
-                        .variant(ButtonVariant::Secondary)
-                        .control_size(ControlSize::Sm)
-                        .on_press(|| {
-                            let next = match contrast() {
-                                tokens::Contrast::Standard => tokens::Contrast::More,
-                                tokens::Contrast::More => tokens::Contrast::Standard,
-                            };
-                            set_contrast(next);
-                        }),
-                )
-                .child(
-                    button("Density")
-                        .variant(ButtonVariant::Secondary)
-                        .control_size(ControlSize::Sm)
-                        .on_press(|| {
-                            let next = match density() {
-                                tokens::Density::Comfortable => tokens::Density::Compact,
-                                tokens::Density::Compact => tokens::Density::Comfortable,
-                            };
-                            set_density(next);
-                        }),
-                )
-                .child(
-                    button("LTR / RTL")
-                        .variant(ButtonVariant::Secondary)
-                        .control_size(ControlSize::Sm)
-                        .on_press(|| {
-                            let next = match direction() {
-                                Direction::Ltr => Direction::Rtl,
-                                Direction::Rtl => Direction::Ltr,
-                            };
-                            set_direction(next);
-                        }),
-                )
-                .child(
-                    button("Reset Theme")
-                        .variant(ButtonVariant::Ghost)
-                        .control_size(ControlSize::Sm)
-                        .on_press(|| {
-                            set_theme(&tokens::DEFAULT_THEME);
-                            follow_system_mode();
-                            set_contrast(tokens::Contrast::Standard);
-                            set_density(tokens::Density::Comfortable);
-                            set_direction(Direction::Ltr);
-                        }),
-                ),
-        )
-        .into_element()
+        .border_color(token_color(|c| c.border_default));
+    // A window has the room for the title beside the switches; a phone stacks them, so the
+    // switches wrap inside its width.
+    let bar = if touch {
+        bar.flex_col()
+    } else {
+        bar.flex_row().flex_wrap().items_center().justify_between()
+    };
+    bar.child(
+        view()
+            .flex_row()
+            .flex_wrap()
+            .items_center()
+            .gap(px(tok.space.s2))
+            .child(
+                acme_text("Acme Design Preview (NSH)")
+                    .variant(TextVariant::Heading)
+                    .tone(TextTone::Primary),
+            )
+            .child(
+                // What the contract has for the input: all but the other input's own.
+                text(if touch {
+                    "Touch · 66 components"
+                } else {
+                    "Pointer · 70 components"
+                })
+                .typography(tok.typography.detail)
+                .text_color(token_color(|c| c.text_secondary)),
+            ),
+    )
+    .child(
+        view()
+            .flex_row()
+            .flex_wrap()
+            // No wider than the bar, so the switches wrap in a window as narrow as a phone.
+            .flex_shrink(1.0)
+            .min_w(px(0.0))
+            .items_center()
+            .gap(px(tok.space.s2))
+            .child(
+                button("System")
+                    .variant(ButtonVariant::Ghost)
+                    .control_size(ControlSize::Sm)
+                    .on_press(follow_system_mode),
+            )
+            .child(
+                button("Light / Dark")
+                    .variant(ButtonVariant::Secondary)
+                    .control_size(ControlSize::Sm)
+                    .on_press(|| {
+                        let next = match mode() {
+                            tokens::Mode::Dark => tokens::Mode::Light,
+                            tokens::Mode::Light => tokens::Mode::Dark,
+                        };
+                        set_mode(next);
+                    }),
+            )
+            .child(
+                button("Contrast")
+                    .variant(ButtonVariant::Secondary)
+                    .control_size(ControlSize::Sm)
+                    .on_press(|| {
+                        let next = match contrast() {
+                            tokens::Contrast::Standard => tokens::Contrast::More,
+                            tokens::Contrast::More => tokens::Contrast::Standard,
+                        };
+                        set_contrast(next);
+                    }),
+            )
+            .child(
+                button("Density")
+                    .variant(ButtonVariant::Secondary)
+                    .control_size(ControlSize::Sm)
+                    .on_press(|| {
+                        let next = match density() {
+                            tokens::Density::Comfortable => tokens::Density::Compact,
+                            tokens::Density::Compact => tokens::Density::Comfortable,
+                        };
+                        set_density(next);
+                    }),
+            )
+            .child(
+                button("LTR / RTL")
+                    .variant(ButtonVariant::Secondary)
+                    .control_size(ControlSize::Sm)
+                    .on_press(|| {
+                        let next = match direction() {
+                            Direction::Ltr => Direction::Rtl,
+                            Direction::Rtl => Direction::Ltr,
+                        };
+                        set_direction(next);
+                    }),
+            )
+            .child(
+                button("Pointer / Touch")
+                    .variant(ButtonVariant::Secondary)
+                    .control_size(ControlSize::Sm)
+                    .on_press(|| {
+                        set_input(match input() {
+                            Input::Pointer => Input::Touch,
+                            Input::Touch => Input::Pointer,
+                        });
+                    }),
+            )
+            .child(
+                button("Reset Theme")
+                    .variant(ButtonVariant::Ghost)
+                    .control_size(ControlSize::Sm)
+                    .on_press(|| {
+                        set_theme(&tokens::DEFAULT_THEME);
+                        follow_system_mode();
+                        follow_system_input();
+                        set_contrast(tokens::Contrast::Standard);
+                        set_density(tokens::Density::Comfortable);
+                        set_direction(Direction::Ltr);
+                    }),
+            ),
+    )
+    .into_element()
+}
+
+/// The sections `section` asks for, in the form the theme in effect gives them.
+fn sections(section: PreviewSection) -> AnyElement {
+    let tok = theme();
+    let mut content = view()
+        .flex_col()
+        .w_full()
+        .gap(px(tok.space.s4))
+        .px(px(tok.space.s4))
+        // The end of the page stays clear of a phone's home indicator; a window has none. The
+        // top is the screen's to clear, under the bar the app puts above the preview.
+        .pt(px(tok.space.s4))
+        .pb_safe_area_plus(px(tok.space.s4))
+        .child(toolbar());
+
+    let show = |target: PreviewSection| section == PreviewSection::All || section == target;
+
+    if show(PreviewSection::Foundations) {
+        content = content.child(foundations::render());
+    }
+    if show(PreviewSection::Actions) {
+        content = content.child(actions::render());
+    }
+    if show(PreviewSection::Controls) {
+        content = content.child(controls::render());
+    }
+    if show(PreviewSection::Inputs) {
+        content = content.child(inputs::render());
+    }
+    if show(PreviewSection::Pickers) {
+        content = content.child(pickers::render());
+    }
+    if show(PreviewSection::Overlays) {
+        content = content.child(overlays::render());
+    }
+    if show(PreviewSection::Display) {
+        content = content.child(display::render());
+    }
+    if show(PreviewSection::Navigation) {
+        content = content.child(navigation::render());
+    }
+    if show(PreviewSection::Touch) && input() == Input::Touch {
+        content = content.child(touch::render());
+    }
+    content.into_element()
 }
 
 impl IntoElement for DesignPreview {
     fn into_element(self) -> AnyElement {
-        let tok = theme();
-        let mut content = view()
-            .flex_col()
-            .w_full()
-            .gap(px(tok.space.s4))
-            .p(px(tok.space.s4))
-            .child(toolbar());
-
-        let show =
-            |target: PreviewSection| self.section == PreviewSection::All || self.section == target;
-
-        if show(PreviewSection::Foundations) {
-            content = content.child(foundations::render());
-        }
-        if show(PreviewSection::Actions) {
-            content = content.child(actions::render());
-        }
-        if show(PreviewSection::Controls) {
-            content = content.child(controls::render());
-        }
-        if show(PreviewSection::Inputs) {
-            content = content.child(inputs::render());
-        }
-        if show(PreviewSection::Pickers) {
-            content = content.child(pickers::render());
-        }
-        if show(PreviewSection::Overlays) {
-            content = content.child(overlays::render());
-        }
-        if show(PreviewSection::Display) {
-            content = content.child(display::render());
-        }
-        if show(PreviewSection::Navigation) {
-            content = content.child(navigation::render());
-        }
-
+        let section = self.section;
         self.root
             .flex_1()
             .w_full()
             .bg(token_color(|c| c.background_base))
-            .child(scroll().flex_1().w_full().child(content))
+            // A component reads the theme once, as it is made, so the sections are made again
+            // when one of the toolbar's switches changes it: the mode, the contrast, the
+            // density, the direction or the input. The scroll view stays, and its place.
+            .child(
+                scroll()
+                    .flex_1()
+                    .w_full()
+                    .child(dynamic(move || sections(section))),
+            )
             .into_element()
     }
 }

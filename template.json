@@ -212,19 +212,27 @@
       ]
     },
     {
-      "id": "desktop-nsh",
-      "title": "Desktop (NSH)",
+      "id": "rust-nsh",
+      "title": "Native Shell (NSH)",
       "stack": "Rust, Native Shell (NSH)",
-      "platforms": ["macOS", "Windows", "Linux"],
-      "input": "pointer",
-      "paths": ["apps/desktop-nsh", "crates/acme-ui-nsh"],
+      "platforms": ["macOS", "Windows", "Linux", "iOS", "Android"],
+      "input": ["pointer", "touch"],
+      "paths": ["apps/nsh", "crates/acme-ui-nsh"],
       "requires": ["rust-workspace", "rust-tokens"],
       "outputs": ["rust"],
       "format": "mise run fmt",
       "run": [
         {
-          "command": "mise run //desktop-nsh:dev",
-          "description": "Start the NSH desktop app"
+          "command": "mise run //nsh:dev",
+          "description": "Start the NSH app on this machine's desktop"
+        },
+        {
+          "command": "mise run //nsh:ios",
+          "description": "Run the NSH app in the iOS Simulator"
+        },
+        {
+          "command": "mise run //nsh:android",
+          "description": "Run the NSH app on Android"
         }
       ]
     },

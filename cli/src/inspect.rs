@@ -609,8 +609,11 @@ const DIFFERENCE_KEYS: [&str; 7] = [
 /// Option groups that hold names rather than values: each name in them is an option itself.
 const NAME_GROUPS: [&str; 2] = ["flags", "fields"];
 
-fn input_of(id: &str) -> Option<Input> {
-    manifest().target(id).map(|target| target.input)
+/// Whether the client `id` is designed for `input`; a client may be designed for both.
+fn takes(id: &str, input: Input) -> bool {
+    manifest()
+        .target(id)
+        .is_some_and(|target| target.input.contains(&input))
 }
 
 /// The values an option takes, or an empty list for a flag, field, or API prop/event; `None`
@@ -803,7 +806,7 @@ pub fn difference_problems(component: &Value) -> Vec<String> {
                 _ => problems.push(format!("{at}: clients is not a list of client ids")),
             },
             (None, Some(input)) => match input.as_str().and_then(Input::parse) {
-                Some(input) if !has.iter().any(|id| input_of(id) == Some(input)) => {
+                Some(input) if !has.iter().any(|id| takes(id, input)) => {
                     problems.push(format!(
                         "{at} is about {} clients, and none of them has {name}",
                         input.name()
@@ -861,7 +864,7 @@ fn applies_to(difference: &Value, id: &str) -> bool {
         difference["input"].as_str(),
     ) {
         (Some(ids), _) => ids.iter().any(|candidate| candidate.as_str() == Some(id)),
-        (None, Some(input)) => input_of(id).map(Input::name) == Some(input),
+        (None, Some(input)) => Input::parse(input).is_some_and(|input| takes(id, input)),
         (None, None) => false,
     }
 }
@@ -908,8 +911,8 @@ fn reach(component: &Value, scope: &BTreeSet<&str>) -> Option<String> {
         return None;
     }
     for input in Input::ALL {
-        let only_this = has.iter().all(|id| input_of(id) == Some(input));
-        let missing_others = missing.iter().all(|id| input_of(id) != Some(input));
+        let only_this = has.iter().all(|id| takes(id, input));
+        let missing_others = missing.iter().all(|id| !takes(id, input));
         if only_this && missing_others {
             return Some(format!("{} only", input.name()));
         }
@@ -1413,6 +1416,39 @@ pub fn contrast(args: &ContrastArgs, out: Out) -> Result<Value> {
 
 // ---------------------------------------------------------------- doctor
 
+/// Where NSH says how to install its command line tool, a release at a time.
+const NSH_INSTALLATION: &str = "https://nsh.dev/docs/installation";
+
+/// The release a workspace's `Cargo.toml` pins the NSH crates at (`nsh-core = { version =
+/// "=0.9.0", … }`), if it has them: every NSH crate is pinned to the same one.
+fn nsh_pin(manifest: &str) -> Option<String> {
+    let line = manifest
+        .lines()
+        .find(|line| line.trim_start().starts_with("nsh-core ="))?;
+    let (_, version) = line.split_once("version")?;
+    let version = version.split('"').nth(1)?;
+    Some(version.trim_start_matches('=').trim().to_owned())
+}
+
+/// The release `nsh --version` names (`nsh 0.9.0 (82eb033)`).
+fn nsh_release(version: &str) -> Option<String> {
+    let mut words = version.split_whitespace();
+    (words.next()? == "nsh").then(|| words.next().map(str::to_owned))?
+}
+
+/// The release of the `nsh` on `PATH`, if there is one.
+fn nsh_tool() -> Option<String> {
+    let output = Command::new("nsh")
+        .arg("--version")
+        .stdin(Stdio::null())
+        .output()
+        .ok()?;
+    output
+        .status
+        .success()
+        .then(|| nsh_release(&String::from_utf8_lossy(&output.stdout)))?
+}
+
 #[derive(Debug, Default, clap::Args)]
 pub struct DoctorArgs {
     /// The project to check [default: the current directory]
@@ -1680,6 +1716,38 @@ pub fn doctor(args: &DoctorArgs, out: Out) -> Result<Value> {
         );
     }
 
+    // The NSH command line tool, where the project has the NSH client: it builds the iOS and
+    // Android apps around the NSH crates, and only those of its own release.
+    if let Some(pinned) = fs::read_to_string(project.join("Cargo.toml"))
+        .ok()
+        .as_deref()
+        .and_then(nsh_pin)
+    {
+        match nsh_tool() {
+            Some(found) if found == pinned => check(
+                "nsh",
+                "ok",
+                format!("nsh {found}, the release Cargo.toml pins the NSH crates at"),
+            ),
+            Some(found) => check(
+                "nsh",
+                "failed",
+                format!(
+                    "nsh on PATH is {found}, but Cargo.toml pins the NSH crates at {pinned}: \
+                     install NSH {pinned} ({NSH_INSTALLATION}), or move the crates to {found}"
+                ),
+            ),
+            None => check(
+                "nsh",
+                "warning",
+                format!(
+                    "nsh is not on PATH: the desktop app needs none, and iOS and Android need \
+                     NSH {pinned} ({NSH_INSTALLATION})"
+                ),
+            ),
+        }
+    }
+
     let width = checks
         .iter()
         .map(|check| check.name.len())
@@ -1717,7 +1785,33 @@ mod tests {
 
     use serde_json::{Value, json};
 
-    use super::{Source, TOKEN_FILES, load_tokens};
+    use super::{Source, TOKEN_FILES, load_tokens, nsh_pin, nsh_release};
+
+    #[test]
+    fn the_nsh_release_is_read_from_the_workspace_and_from_the_tool() {
+        // The template's own workspace pins the crates `nsh` builds the phones' apps around.
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let manifest = fs::read_to_string(root.join("Cargo.toml")).expect("the workspace");
+        let pinned = nsh_pin(&manifest).expect("the template has the NSH client");
+        assert!(
+            pinned.split('.').count() == 3 && !pinned.starts_with('='),
+            "{pinned}"
+        );
+        assert_eq!(
+            nsh_pin("nsh-core = { version = \"=0.9.0\", default-features = false }").as_deref(),
+            Some("0.9.0")
+        );
+        // A project without the NSH client has no such line, and is not asked for the tool.
+        assert_eq!(nsh_pin("[workspace]\nmembers = [\"cli\"]\n"), None);
+
+        assert_eq!(
+            nsh_release("nsh 0.9.0 (82eb033)\n").as_deref(),
+            Some("0.9.0")
+        );
+        // Another program of the same name is not NSH's.
+        assert_eq!(nsh_release("nsh, version 0.4.2"), None);
+        assert_eq!(nsh_release(""), None);
+    }
 
     #[test]
     fn a_shared_color_that_one_mode_changes_has_a_value_in_each_mode() {

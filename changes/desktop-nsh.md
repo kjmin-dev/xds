@@ -1,1 +1,0 @@
-- **Native Shell (`desktop-nsh`)** — Added a Full Rust Native Shell (`nsh` 0.9.0) desktop client target (`crates/acme-ui-nsh`, `apps/desktop-nsh`) implementing all 70 pointer components with zero JS runtime, zero Tailwind string parsing, native `AdaptiveColor` appearance switching, native hover/active/focus modifiers, and virtualized `list()` rendering for large datasets.

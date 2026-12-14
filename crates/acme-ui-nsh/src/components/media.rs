@@ -1,6 +1,8 @@
 //! Icons, avatars, thumbnails, media cards, skeletons, and carousels:
 //! [`Icon`], [`Avatar`], [`AvatarStack`], [`Thumbnail`], [`MediaCard`], [`Skeleton`], [`Carousel`].
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use acme_tokens as tokens;
@@ -35,7 +37,24 @@ impl IconSize {
     }
 }
 
-/// Zero-copy inline SVG icon rendered via `nsh_core::prelude::svg` from `acme_tokens::Icon::svg()`.
+thread_local! {
+    /// The image source of each icon drawn so far, by its markup.
+    static SOURCES: RefCell<HashMap<&'static str, ImageSrc>> = RefCell::new(HashMap::new());
+}
+
+/// An icon's markup as what `svg` draws. NSH takes inline markup as a `data:` URI, which is
+/// the image's key in its caches: a string given as it is would be read as a path, and draw
+/// nothing. Encoded once for each icon, since a table draws the same few hundreds of times.
+fn source(markup: &'static str) -> ImageSrc {
+    SOURCES.with_borrow_mut(|sources| {
+        sources
+            .entry(markup)
+            .or_insert_with(|| ImageSrc::svg_markup(markup))
+            .clone()
+    })
+}
+
+/// Inline SVG icon rendered via `nsh_core::prelude::svg` from `acme_tokens::Icon::svg()`.
 pub struct Icon {
     name: tokens::Icon,
     size: Option<IconSize>,
@@ -113,7 +132,7 @@ impl IntoElement for Icon {
         } else {
             self.name.svg()
         };
-        let mut graphic = svg(ImageSrc::from(SharedString::from(markup))).size(px(dim));
+        let mut graphic = svg(source(markup)).size(px(dim));
         if self.rotate != 0.0 {
             graphic = graphic.rotate(deg(self.rotate));
         }
@@ -913,5 +932,22 @@ impl IntoElement for Carousel {
         }
 
         container.into_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_icon_is_handed_to_nsh_as_a_data_uri() {
+        // The markup as it is would be read as a path, and nothing would be drawn.
+        for icon in [tokens::Icon::Check, tokens::Icon::X] {
+            for markup in [icon.svg(), icon.filled_svg()] {
+                let shown = format!("{:?}", source(markup));
+                assert!(shown.contains("data:image/svg+xml,"), "{shown}");
+                assert!(!shown.contains("<svg"), "{shown}");
+            }
+        }
     }
 }

@@ -1,5 +1,5 @@
 // Which clients have each component, and where they differ, as the pages say it. It is read
-// from template.json (the clients, and the input each is designed for) and
+// from template.json (the clients, and the input or inputs each is designed for) and
 // design/components.json (the contract the CLI and the MCP server read), so a page cannot claim
 // a client the contract does not list, and a new target gets its column without an edit here.
 //
@@ -17,7 +17,11 @@ export type Client = {
   name: string;
   /** Where it runs, from template.json: Web; iOS, Android. */
   platforms: string[];
-  input: Input;
+  /**
+   * What its components are designed for: one input for most clients, both for a client whose
+   * components take the form of the device they run on (NSH).
+   */
+  inputs: Input[];
 };
 
 export type Difference = {
@@ -52,7 +56,7 @@ const NAMES: Record<string, string> = {
   "web-vue": "Vue",
   "web-svelte": "Svelte",
   "desktop-gpui": "GPUI",
-  "desktop-nsh": "NSH",
+  "rust-nsh": "NSH",
   "mobile-react-native": "React Native",
   "kotlin-compose": "Compose",
   "dart-flutter": "Flutter",
@@ -64,14 +68,14 @@ const KINDS = ["only", "system", "adapts"];
 /** Reads the clients and the contract. `slugs` gives each component's page. */
 export async function loadPlatforms(root: string, slugs: Map<string, string>): Promise<Platforms> {
   const manifest = JSON.parse(await readFile(join(root, "template.json"), "utf8")) as {
-    targets: { id: string; platforms: string[]; input: Input; wraps?: string[] }[];
+    targets: { id: string; platforms: string[]; input: Input | Input[]; wraps?: string[] }[];
   };
   const clients = manifest.targets
     .filter((target) => !target.wraps?.length)
     .map(({ id, platforms, input }) => {
       const name = NAMES[id];
       if (!name) throw new Error(`apps/docs/scripts/platforms.ts: give the target ${id} a name`);
-      return { id, name, platforms, input };
+      return { id, name, platforms, inputs: [input].flat() };
     });
   const contract = JSON.parse(await readFile(join(root, "design/components.json"), "utf8")) as {
     components: {
@@ -126,7 +130,9 @@ export const list = (names: string[]) =>
 
 /** Whether a difference is about this client. Planned ones change nothing yet. */
 export const appliesTo = (difference: Difference, client: Client) =>
-  difference.clients ? difference.clients.includes(client.id) : difference.input === client.input;
+  difference.clients
+    ? difference.clients.includes(client.id)
+    : difference.input !== undefined && client.inputs.includes(difference.input);
 
 /** How a client has a component: as everywhere, with a difference, or not at all. */
 export function state(
@@ -149,7 +155,11 @@ export function reach(
   const off = platforms.clients.filter((client) => !component.clients.includes(client.id));
   if (off.length === 0) return { label: "Every client" };
   for (const input of ["touch", "pointer"] as const) {
-    if (on.every((client) => client.input === input) && off.every((c) => c.input !== input)) {
+    // A client designed for both inputs has the components of each.
+    if (
+      on.every((client) => client.inputs.includes(input)) &&
+      off.every((client) => !client.inputs.includes(input))
+    ) {
       const word = input === "touch" ? "Touch" : "Pointer";
       return { label: `${word} clients only`, badge: word };
     }
@@ -174,10 +184,12 @@ function kind(platforms: Platforms, difference: Difference): string {
     case "system":
       return "Drawn by the system";
     case "adapts": {
+      // The input the entry names, or the one every client it names is designed for.
+      if (difference.input) return `Adapts to ${difference.input}`;
       const inputs = new Set(
         platforms.clients
           .filter((client) => appliesTo(difference, client))
-          .map((client) => client.input),
+          .flatMap((client) => client.inputs),
       );
       const [input] = inputs;
       return inputs.size === 1 ? `Adapts to ${input}` : "Adapts to the client";

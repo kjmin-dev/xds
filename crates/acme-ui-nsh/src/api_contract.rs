@@ -1,6 +1,6 @@
 //! Holds every NSH component's public constructor parameters and builder methods to the
 //! component contract (`design/components.json`), in both directions:
-//! - every prop and event the contract expects for `desktop-nsh` must exist on the builder;
+//! - every prop and event the contract expects for `rust-nsh` must exist on the builder;
 //! - every public option on the builder must be declared in the contract (or excluded for other
 //!   clients via a `differences` entry of kind `only`).
 
@@ -11,8 +11,10 @@ use std::path::Path;
 use serde_json::Value;
 use syn::{FnArg, Item, Pat, ReturnType, Type, Visibility};
 
-const CLIENT: &str = "desktop-nsh";
-const INPUT: &str = "pointer";
+const CLIENT: &str = "rust-nsh";
+/// The inputs this client is designed for (`template.json`): it takes the form of the device it
+/// runs on, so what the contract says of the pointer clients and of the touch clients both hold.
+const INPUTS: [&str; 2] = ["pointer", "touch"];
 
 /// Plumbing parameters shared across NSH constructors and builders rather than component options.
 const PLUMBING: [&str; 2] = ["self", "id"];
@@ -33,7 +35,7 @@ fn to_snake_case(name: &str) -> String {
     out
 }
 
-/// The name `desktop-nsh` uses for a contract prop or event, following the naming conventions
+/// The name `rust-nsh` uses for a contract prop or event, following the naming conventions
 /// in `design/components.json` unless the entry records a per-client name.
 fn client_name(canonical: &str, entry: &Value) -> String {
     if let Some(name) = entry["names"].get(CLIENT).and_then(Value::as_str) {
@@ -45,15 +47,17 @@ fn client_name(canonical: &str, entry: &Value) -> String {
     }
 }
 
-/// Whether a `differences` entry applies to `desktop-nsh`.
+/// Whether a `differences` entry applies to `rust-nsh`.
 fn applies_to_nsh(difference: &Value) -> bool {
     if let Some(clients) = difference["clients"].as_array() {
         return clients.iter().any(|id| id.as_str() == Some(CLIENT));
     }
-    difference["input"].as_str() == Some(INPUT)
+    difference["input"]
+        .as_str()
+        .is_some_and(|input| INPUTS.contains(&input))
 }
 
-/// Whether `option` is expected on `desktop-nsh`: always true unless one or more option-level
+/// Whether `option` is expected on `rust-nsh`: always true unless one or more option-level
 /// `differences` entries of kind `only` restrict it to other clients.
 fn expected_on_nsh(component: &Value, option: &str) -> bool {
     let restrictions: Vec<&Value> = component["differences"]

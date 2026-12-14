@@ -11,8 +11,8 @@ use acme_ui_nsh::{
     Combobox, Select, SelectOption, Table, TableColumn, TableRow, TreeNode, TreeView, button,
     follow_system_mode, init, set_mode,
 };
-use nsh_core::element::{Props, Root};
-use nsh_core::platform::ColorScheme;
+use nsh_core::element::Props;
+use nsh_core::platform::{ColorScheme, Idiom, Os};
 use nsh_core::prelude::*;
 use nsh_engine::{App, EngineConfig};
 use nsh_testing::Headless;
@@ -43,9 +43,14 @@ impl Component for BenchRoot {
 
 fn mount_once(build: impl Fn() -> AnyElement + Send + Sync + 'static) -> (Duration, Headless) {
     *BUILDER.lock().expect("lock") = Some(Arc::new(build));
-    let root = Root::new::<BenchRoot>(BenchProps::default);
+    // In a window, as a desktop app declares its root.
+    let root = nsh_testing::windowed_root_with::<BenchRoot>(BenchProps::default);
     let mut config = EngineConfig::new(App::Rust(root));
     config.viewport = Size::new(Points(1280.0), Points(800.0));
+    // A desktop's window: the engine's own default is a phone, where the pickers measured here
+    // open in a sheet instead.
+    config.environment.os = Os::MacOs;
+    config.environment.idiom = Idiom::Desktop;
     config.ui_sets = vec![nsh_base::registry()];
     let start = Instant::now();
     let mut app = Headless::start(config).expect("headless start");

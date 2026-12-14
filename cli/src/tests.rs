@@ -31,7 +31,7 @@ const SOLID: &str = "web-solid";
 const VUE: &str = "web-vue";
 const SVELTE: &str = "web-svelte";
 const DESKTOP: &str = "desktop-gpui";
-const DESKTOP_NSH: &str = "desktop-nsh";
+const NSH: &str = "rust-nsh";
 const MOBILE: &str = "mobile-react-native";
 const FLUTTER: &str = "dart-flutter";
 const KOTLIN: &str = "kotlin-compose";
@@ -524,14 +524,14 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
         if js {
             expected_checks.push("check:js");
         }
-        if has(DESKTOP) || has(DESKTOP_NSH) {
+        if has(DESKTOP) || has(NSH) {
             expected_checks.push("check:rust");
         }
         if has(DESKTOP) {
             expected_checks.push("check:desktop");
         }
-        if has(DESKTOP_NSH) {
-            expected_checks.push("check:desktop-nsh");
+        if has(NSH) {
+            expected_checks.push("check:nsh");
         }
         if has("desktop-electron") {
             expected_checks.push("//desktop-electron:check");
@@ -614,14 +614,14 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
                 .map(|member| member.as_str().expect("a path"))
                 .collect();
             let mut expected = vec![];
-            if has(DESKTOP) || has(DESKTOP_NSH) {
+            if has(DESKTOP) || has(NSH) {
                 expected.push("crates/*");
             }
             if has(DESKTOP) {
                 expected.push("apps/desktop");
             }
-            if has(DESKTOP_NSH) {
-                expected.push("apps/desktop-nsh");
+            if has(NSH) {
+                expected.push("apps/nsh");
             }
             if has("desktop-tauri") {
                 expected.push("apps/desktop-tauri/src-tauri");
@@ -856,9 +856,9 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
             ("  desktop-electron:\n", has("desktop-electron")),
             ("  desktop-tauri:\n", has("desktop-tauri")),
             ("  js:\n", js),
-            ("  rust:\n", has(DESKTOP) || has(DESKTOP_NSH)),
+            ("  rust:\n", has(DESKTOP) || has(NSH)),
             ("  desktop:\n", has(DESKTOP)),
-            ("  desktop-nsh:\n", has(DESKTOP_NSH)),
+            ("  nsh:\n", has(NSH)),
             ("  kotlin:\n", has(KOTLIN)),
             ("  flutter:\n", has(FLUTTER)),
             ("  swift:\n", has(SWIFT)),
@@ -906,7 +906,7 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
             ("`packages/ui-svelte`", has(SVELTE)),
             ("`packages/ui-core`", requires("ui-core")),
             ("`crates/orbit-ui`", has(DESKTOP)),
-            ("`crates/orbit-ui-nsh`", has(DESKTOP_NSH)),
+            ("`crates/orbit-ui-nsh`", has(NSH)),
             ("`packages/ui-native`", has(MOBILE)),
             ("`kotlin/ui`", has(KOTLIN)),
             ("`flutter/ui`", has(FLUTTER)),
@@ -981,7 +981,8 @@ fn shared_files_are_valid_for_every_combination_of_targets() {
                 .as_object()
                 .expect("clients")
                 .keys()
-                .map(|id| manifest().target(id).expect("a target").input.name())
+                .flat_map(|id| &manifest().target(id).expect("a target").input)
+                .map(|input| input.name())
                 .collect();
             let expected = original(&component["name"])["differences"]
                 .as_array()
@@ -1605,16 +1606,21 @@ fn creates_a_desktop_project() {
 }
 
 #[test]
-fn creates_an_nsh_desktop_project() {
-    let (_temp, directory) = project(&[DESKTOP_NSH]);
+fn creates_an_nsh_project_for_the_desktop_and_the_phones() {
+    let (_temp, directory) = project(&[NSH]);
     let tree = read_tree(&directory);
-    assert_clean(&tree, &[DESKTOP_NSH]);
+    assert_clean(&tree, &[NSH]);
     assert_paths(
         &tree,
         &[
-            "apps/desktop-nsh/Cargo.toml",
-            "apps/desktop-nsh/mise.toml",
+            "apps/nsh/Cargo.toml",
+            "apps/nsh/mise.toml",
+            "apps/nsh/nsh.json",
+            "apps/nsh/src/lib.rs",
+            "apps/nsh/src/main.rs",
             "crates/orbit-ui-nsh/Cargo.toml",
+            "crates/orbit-ui-nsh/src/components/navigation.rs",
+            "crates/orbit-ui-nsh/src/components/sheet.rs",
             "crates/orbit-tokens/src/generated.rs",
             "Cargo.toml",
         ],
@@ -1632,7 +1638,42 @@ fn creates_an_nsh_desktop_project() {
     assert!(
         text(&tree, "Cargo.toml").contains("orbit-ui-nsh = { path = \"crates/orbit-ui-nsh\" }")
     );
-    assert!(text(&tree, "apps/desktop-nsh/Cargo.toml").contains("name = \"orbit-desktop-nsh\""));
+    // One app for every platform: the desktop's binary, and the root `nsh` builds the iOS and
+    // Android apps around, under the project's own id.
+    let app = text(&tree, "apps/nsh/Cargo.toml");
+    assert!(app.contains("name = \"orbit-nsh\""), "{app}");
+    for platform in ["macos", "linux", "windows", "ios", "android"] {
+        assert!(
+            app.contains(&format!("nsh-platform-{platform} = {{ workspace = true }}")),
+            "{platform}: {app}"
+        );
+    }
+    let manifest = text(&tree, "apps/nsh/nsh.json");
+    assert!(manifest.contains("\"root\": \"App\""), "{manifest}");
+    assert!(manifest.contains("\"id\": \"com.orbit.app\""), "{manifest}");
+    assert!(text(&tree, "apps/nsh/src/lib.rs").contains("\"com.orbit.app\""));
+    // What `nsh` writes beside the app is never committed.
+    assert!(text(&tree, ".gitignore").contains(".nsh/"));
+    // The contract has the client for both inputs, with the touch clients' own components.
+    let contract: Value =
+        serde_json::from_str(&text(&tree, "design/components.json")).expect("the contract");
+    let has = |name: &str| {
+        contract["components"]
+            .as_array()
+            .expect("components")
+            .iter()
+            .any(|component| component["name"] == name)
+    };
+    for name in [
+        "Sidebar",
+        "Tooltip",
+        "TopBar",
+        "TabBar",
+        "NavigationRail",
+        "BottomSheet",
+    ] {
+        assert!(has(name), "{name}");
+    }
     assert_eq!(
         build_outputs(&tree)["rust"],
         "crates/orbit-tokens/src/generated.rs"

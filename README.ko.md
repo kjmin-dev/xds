@@ -2,6 +2,15 @@
 
 [English](README.md)
 
+[![npm](https://img.shields.io/npm/v/@xds/cli?label=npm)](https://www.npmjs.com/org/xds)
+[![@xds/tokens downloads](https://img.shields.io/npm/dm/@xds/tokens?label=%40xds%2Ftokens)](https://www.npmjs.com/package/@xds/tokens)
+[![pub.dev](https://img.shields.io/pub/v/xds_ui?label=pub.dev)](https://pub.dev/packages/xds_ui)
+[![pub.dev downloads](https://img.shields.io/pub/dm/xds_ui?label=pub.dev)](https://pub.dev/packages/xds_ui)
+[![pub points](https://img.shields.io/pub/points/xds_ui)](https://pub.dev/packages/xds_ui/score)
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.kjmin-dev/xds-ui?label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.kjmin-dev/xds-ui)
+[![crates.io](https://img.shields.io/crates/v/xds-ui?label=crates.io)](https://crates.io/crates/xds-ui)
+[![SwiftPM](https://img.shields.io/github/v/tag/kjmin-dev/xds-swift?label=SwiftPM)](https://github.com/kjmin-dev/xds-swift)
+
 **서로 다른 스택에, 하나의 디자인 시스템.** 웹은 React·Solid·Vue·Svelte, 모바일은 React Native·Compose·Flutter, 데스크톱은 Rust(GPUI)를 사용해도 같은 브랜드와 컴포넌트 규칙을 유지합니다. 기존 앱에 npm, Maven Central, crates.io, pub.dev에서 배포된 라이브러리를 설치하거나, `xds` CLI로 필요한 클라이언트만 골라 독립 저장소를 스캐폴딩할 수 있습니다. 공유 범위, 스택별 경계, 검증 기준은 [왜 xds인가](docs/why-xds.md)(영문)를 참고하세요.
 
 ![웹과 데스크톱 디자인 프리뷰](docs/images/overview.png)

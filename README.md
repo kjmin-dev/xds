@@ -2,6 +2,15 @@
 
 [한국어](README.ko.md)
 
+[![npm](https://img.shields.io/npm/v/@xds/cli?label=npm)](https://www.npmjs.com/org/xds)
+[![@xds/tokens downloads](https://img.shields.io/npm/dm/@xds/tokens?label=%40xds%2Ftokens)](https://www.npmjs.com/package/@xds/tokens)
+[![pub.dev](https://img.shields.io/pub/v/xds_ui?label=pub.dev)](https://pub.dev/packages/xds_ui)
+[![pub.dev downloads](https://img.shields.io/pub/dm/xds_ui?label=pub.dev)](https://pub.dev/packages/xds_ui)
+[![pub points](https://img.shields.io/pub/points/xds_ui)](https://pub.dev/packages/xds_ui/score)
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.kjmin-dev/xds-ui?label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.kjmin-dev/xds-ui)
+[![crates.io](https://img.shields.io/crates/v/xds-ui?label=crates.io)](https://crates.io/crates/xds-ui)
+[![SwiftPM](https://img.shields.io/github/v/tag/kjmin-dev/xds-swift?label=SwiftPM)](https://github.com/kjmin-dev/xds-swift)
+
 **One design system across different stacks.** Keep your frameworks and languages while sharing design tokens, component options, and brand decisions across React, Solid, Vue, Svelte, React Native, Compose Multiplatform, Flutter, and GPUI. Install the published libraries from npm, Maven Central, crates.io, and pub.dev into existing apps, or scaffold a standalone repository containing only the clients you choose with the `xds` CLI. See [Why xds](docs/why-xds.md) for what is shared, what each app keeps, and what the automated checks prove.
 
 ![The web and desktop design previews](docs/images/overview.png)

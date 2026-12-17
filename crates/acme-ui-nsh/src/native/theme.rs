@@ -53,6 +53,63 @@ pub enum ThemeInput {
     Touch,
 }
 
+/// What a desktop's command line or `ACME_LAUNCH_ARGS` asked for at startup.
+#[derive(Debug, Clone, Default, PartialEq, Eq, JsObject)]
+pub struct LaunchOptions {
+    /// Open directly on the design preview screen.
+    #[prop(default)]
+    pub design: bool,
+    /// Explicit color mode override (`--light` or `--dark`).
+    pub mode: Option<ThemeMode>,
+    /// Explicit contrast override (`--more-contrast` or `--standard-contrast`).
+    pub contrast: Option<ThemeContrast>,
+    /// Explicit density override (`--compact` or `--comfortable`).
+    pub density: Option<ThemeDensity>,
+    /// Explicit layout direction override (`--rtl` or `--ltr`).
+    pub direction: Option<ThemeDirection>,
+    /// Explicit input form override (`--pointer` or `--touch`).
+    pub input: Option<ThemeInput>,
+    /// BCP 47 locale tag (`--locale <tag>`).
+    pub locale: Option<SharedString>,
+}
+
+impl LaunchOptions {
+    /// Parses CLI flags (`--design`, `--light`, `--dark`, `--more-contrast`,
+    /// `--standard-contrast`, `--compact`, `--comfortable`, `--rtl`, `--ltr`,
+    /// `--pointer`, `--touch`, `--locale <tag>`).
+    #[must_use]
+    pub fn parse<I, S>(args: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<str>,
+    {
+        let mut cfg = Self::default();
+        let mut iter = args.into_iter();
+        while let Some(arg) = iter.next() {
+            match arg.as_ref() {
+                "--design" => cfg.design = true,
+                "--light" => cfg.mode = Some(ThemeMode::Light),
+                "--dark" => cfg.mode = Some(ThemeMode::Dark),
+                "--more-contrast" => cfg.contrast = Some(ThemeContrast::More),
+                "--standard-contrast" => cfg.contrast = Some(ThemeContrast::Standard),
+                "--compact" => cfg.density = Some(ThemeDensity::Compact),
+                "--comfortable" => cfg.density = Some(ThemeDensity::Comfortable),
+                "--rtl" => cfg.direction = Some(ThemeDirection::Rtl),
+                "--ltr" => cfg.direction = Some(ThemeDirection::Ltr),
+                "--pointer" => cfg.input = Some(ThemeInput::Pointer),
+                "--touch" => cfg.input = Some(ThemeInput::Touch),
+                "--locale" => {
+                    if let Some(tag) = iter.next() {
+                        cfg.locale = Some(SharedString::from(tag.as_ref().to_owned()));
+                    }
+                }
+                _ => {}
+            }
+        }
+        cfg
+    }
+}
+
 /// The theme of the components: what they follow the system in until the app sets it.
 #[module]
 pub struct Theme;
@@ -141,5 +198,46 @@ impl Theme {
             Input::Pointer => ThemeInput::Pointer,
             Input::Touch => ThemeInput::Touch,
         }
+    }
+
+    /// Reads launch flags from the process command line and `ACME_LAUNCH_ARGS`.
+    pub fn launch_options(_cx: &mut ModuleCx) -> LaunchOptions {
+        let mut args: Vec<String> = std::env::args().skip(1).collect();
+        if let Ok(extra) = std::env::var("ACME_LAUNCH_ARGS") {
+            args.extend(extra.split_whitespace().map(str::to_owned));
+        }
+        LaunchOptions::parse(args)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_launch_options() {
+        let opts = LaunchOptions::parse([
+            "--design",
+            "--dark",
+            "--more-contrast",
+            "--compact",
+            "--rtl",
+            "--touch",
+            "--locale",
+            "ko-KR",
+        ]);
+        assert!(opts.design);
+        assert_eq!(opts.mode, Some(ThemeMode::Dark));
+        assert_eq!(opts.contrast, Some(ThemeContrast::More));
+        assert_eq!(opts.density, Some(ThemeDensity::Compact));
+        assert_eq!(opts.direction, Some(ThemeDirection::Rtl));
+        assert_eq!(opts.input, Some(ThemeInput::Touch));
+        assert_eq!(opts.locale.as_deref(), Some("ko-KR"));
+    }
+
+    #[test]
+    fn launch_options_defaults_and_unknown_flags() {
+        let opts = LaunchOptions::parse(["--unknown", "--locale"]);
+        assert_eq!(opts, LaunchOptions::default());
     }
 }

@@ -5,7 +5,7 @@ use nsh_core::prelude::*;
 
 use super::{for_pointer, section_card};
 use crate::components::buttons::{ButtonVariant, button};
-use crate::components::media::{IconSize, icon};
+use crate::components::media::{IconSize, icon, icon_filled};
 use crate::components::typography::{
     CodeBlock, EmptyState, Kbd, Link, TextTone, TextVariant, divider, text as acme_text,
 };
@@ -50,7 +50,12 @@ pub(super) fn render() -> AnyElement {
     }
     let inline_row = inline_row
         .child(Link::new("Documentation").href("https://example.com"))
-        .child(icon(tokens::Icon::Sparkles).icon_size(IconSize::Md));
+        .child(icon(tokens::Icon::Sparkles).icon_size(IconSize::Md))
+        .child(
+            icon_filled(tokens::Icon::Heart)
+                .icon_size(IconSize::Md)
+                .color(token_color(|c| c.text_accent)),
+        );
 
     let code = CodeBlock::new("let btn = Button::new(\"Save\").variant(ButtonVariant::Primary);")
         .language("rust");

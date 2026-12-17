@@ -258,13 +258,14 @@ run = [
 # @endif
 # @if rust-nsh
 [tasks."check:nsh"]
-description = "Lint and test the NSH app and its UI crate as a desktop and as a phone, and compile them for Android"
+description = "Lint and test the NSH app and its UI crate as a desktop and as a phone, and compile them for Android and Windows"
 run = [
   "cargo clippy --package acme-nsh --package acme-ui-nsh --all-targets -- --deny warnings",
   # The headless tests mount the components on a desktop and on iOS and Android phones.
   "cargo test --package acme-nsh --package acme-ui-nsh",
-  # What only the Android backend compiles; `mise run //nsh:check:ios` is its like on a Mac.
+  # What only the Android and Windows backends compile; `mise run //nsh:check:ios` is their like on a Mac.
   { task = "//nsh:check:android" },
+  { task = "//nsh:check:windows" },
 ]
 
 # @endif

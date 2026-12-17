@@ -7,9 +7,10 @@ use std::rc::Rc;
 
 use acme_tokens as tokens;
 use nsh_core::canvas::LineCap;
+use nsh_core::element::StyleRefinement;
 use nsh_core::prelude::*;
 
-use crate::a11y::styled_root;
+use crate::a11y::{apply_style, styled_root};
 use crate::components::media::{IconSize, icon};
 use crate::defaults::defaults;
 use crate::labels::labels;
@@ -33,7 +34,7 @@ pub struct Badge {
     tone: Option<BadgeToneStyle>,
     dot: bool,
     icon: Option<tokens::Icon>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Badge {
@@ -43,7 +44,7 @@ impl Badge {
             tone: None,
             dot: false,
             icon: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -106,8 +107,7 @@ impl IntoElement for Badge {
             ),
         };
 
-        let mut pill = self
-            .root
+        let mut pill = view()
             .flex_row()
             .items_center()
             .gap(px(t.space.s1))
@@ -122,10 +122,13 @@ impl IntoElement for Badge {
         if let Some(ic) = self.icon {
             pill = pill.child(icon(ic).icon_size(IconSize::Sm).text_color(fg));
         }
-        pill.child(
-            text(self.label)
-                .typography(t.typography.footnote)
-                .text_color(fg),
+        apply_style(
+            pill.child(
+                text(self.label)
+                    .typography(t.typography.footnote)
+                    .text_color(fg),
+            ),
+            self.style,
         )
         .into_element()
     }
@@ -137,7 +140,7 @@ pub struct CountBadge {
     max: u32,
     label: Option<SharedString>,
     child: Option<AnyElement>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl CountBadge {
@@ -147,7 +150,7 @@ impl CountBadge {
             max: 99,
             label: None,
             child: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -194,13 +197,16 @@ impl IntoElement for CountBadge {
             badge = badge.label(lbl);
         }
         if let Some(child) = self.child {
-            self.root
-                .relative()
-                .child(child)
-                .child(badge.absolute().top(px(-6.0)).right(px(-6.0)))
-                .into_element()
+            apply_style(
+                view()
+                    .relative()
+                    .child(child)
+                    .child(badge.absolute().top(px(-6.0)).right(px(-6.0))),
+                self.style,
+            )
+            .into_element()
         } else {
-            self.root.child(badge).into_element()
+            apply_style(badge, self.style).into_element()
         }
     }
 }
@@ -223,7 +229,7 @@ pub struct Banner {
     action: Option<AnyElement>,
     dismiss_label: Option<SharedString>,
     on_dismiss: Option<Rc<dyn Fn()>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Banner {
@@ -235,7 +241,7 @@ impl Banner {
             action: None,
             dismiss_label: None,
             on_dismiss: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -323,8 +329,7 @@ impl IntoElement for Banner {
                 .text_color(token_color(|c| c.text_secondary)),
         );
 
-        let mut row = self
-            .root
+        let mut row = view()
             .flex_row()
             .items_start()
             .gap(px(t.space.s3))
@@ -359,7 +364,7 @@ impl IntoElement for Banner {
             );
         }
 
-        row.into_element()
+        apply_style(row, self.style).into_element()
     }
 }
 
@@ -388,7 +393,7 @@ pub struct Spinner {
     size: Option<SpinnerSize>,
     label: Option<SharedString>,
     color: Option<AdaptiveColor>,
-    root: View,
+    style: StyleRefinement,
 }
 
 /// Creates a [`Spinner`].
@@ -397,7 +402,7 @@ pub fn spinner() -> Spinner {
         size: None,
         label: None,
         color: None,
-        root: view(),
+        style: StyleRefinement::default(),
     }
 }
 
@@ -452,8 +457,7 @@ impl IntoElement for Spinner {
                 .stroke()
         };
 
-        let mut host = self
-            .root
+        let mut host = view()
             .size(px(dim))
             .items_center()
             .justify_center()
@@ -464,7 +468,7 @@ impl IntoElement for Spinner {
             host = host.label(lbl);
         }
         let _reduced = reduced_motion();
-        host.into_element()
+        apply_style(host, self.style).into_element()
     }
 }
 
@@ -472,7 +476,7 @@ impl IntoElement for Spinner {
 pub struct ProgressBar {
     value: Option<f32>,
     label: Option<SharedString>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl ProgressBar {
@@ -480,7 +484,7 @@ impl ProgressBar {
         Self {
             value,
             label: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -514,7 +518,7 @@ impl IntoElement for ProgressBar {
         if let Some(lbl) = self.label {
             bar = bar.accessibility_label(Some(lbl));
         }
-        self.root.w_full().child(bar).into_element()
+        apply_style(view().w_full().child(bar), self.style).into_element()
     }
 }
 
@@ -544,7 +548,7 @@ pub struct ProgressRing {
     label: Option<SharedString>,
     ring_size: Option<ProgressRingSize>,
     show_value: bool,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl ProgressRing {
@@ -554,7 +558,7 @@ impl ProgressRing {
             label: None,
             ring_size: None,
             show_value: false,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -616,8 +620,7 @@ impl IntoElement for ProgressRing {
             p
         };
 
-        let mut host = self
-            .root
+        let mut host = view()
             .relative()
             .size(px(dim))
             .items_center()
@@ -644,7 +647,7 @@ impl IntoElement for ProgressRing {
             );
         }
 
-        host.into_element()
+        apply_style(host, self.style).into_element()
     }
 }
 
@@ -655,7 +658,7 @@ pub struct Toast {
     action: Option<AnyElement>,
     duration: u64,
     on_close: Option<Rc<dyn Fn()>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Toast {
@@ -666,7 +669,7 @@ impl Toast {
             action: None,
             duration: 4000,
             on_close: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -701,8 +704,7 @@ impl IntoElement for Toast {
         let t = theme();
         let l = labels();
         let _dur = self.duration;
-        let mut row = self
-            .root
+        let mut row = view()
             .flex_row()
             .items_center()
             .gap(px(t.space.s3))
@@ -737,7 +739,7 @@ impl IntoElement for Toast {
                     ),
             );
         }
-        row.into_element()
+        apply_style(row, self.style).into_element()
     }
 }
 
@@ -761,7 +763,7 @@ impl QueuedToast {
 pub struct ToastQueue {
     toasts: Vec<QueuedToast>,
     on_close: Option<Rc<dyn Fn(SharedString)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl ToastQueue {
@@ -769,7 +771,7 @@ impl ToastQueue {
         Self {
             toasts: toasts.into_iter().collect(),
             on_close: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -785,7 +787,7 @@ impl IntoElement for ToastQueue {
     fn into_element(self) -> AnyElement {
         let t = theme();
         let on_close = self.on_close;
-        let mut stack = self.root.flex_col().gap(px(t.space.s2));
+        let mut stack = view().flex_col().gap(px(t.space.s2));
         for item in self.toasts {
             let mut toast = Toast::new(item.message);
             if let Some(cb) = &on_close {
@@ -795,6 +797,6 @@ impl IntoElement for ToastQueue {
             }
             stack = stack.child(toast);
         }
-        stack.into_element()
+        apply_style(stack, self.style).into_element()
     }
 }

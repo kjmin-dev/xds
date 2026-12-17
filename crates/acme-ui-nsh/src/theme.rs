@@ -368,6 +368,64 @@ const fn system_contrast() -> tokens::Contrast {
     tokens::Contrast::Standard
 }
 
+/// Parses a CSS hex (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`) or `rgb(...)`/`rgba(...)` color
+/// string into an NSH [`Hsla`]. Used by TSX props that accept token color strings.
+#[must_use]
+pub(crate) fn parse_css_color(input: &str) -> Option<Hsla> {
+    let trimmed = input.trim();
+    if let Some(hex) = trimmed.strip_prefix('#') {
+        let (r, g, b, a) = match hex.len() {
+            3 => {
+                let r = u8::from_str_radix(&hex[0..1], 16).ok()? * 17;
+                let g = u8::from_str_radix(&hex[1..2], 16).ok()? * 17;
+                let b = u8::from_str_radix(&hex[2..3], 16).ok()? * 17;
+                (r, g, b, 1.0)
+            }
+            4 => {
+                let r = u8::from_str_radix(&hex[0..1], 16).ok()? * 17;
+                let g = u8::from_str_radix(&hex[1..2], 16).ok()? * 17;
+                let b = u8::from_str_radix(&hex[2..3], 16).ok()? * 17;
+                let a = f32::from(u8::from_str_radix(&hex[3..4], 16).ok()? * 17) / 255.0;
+                (r, g, b, a)
+            }
+            6 => {
+                let r = u8::from_str_radix(&hex[0..2], 16).ok()?;
+                let g = u8::from_str_radix(&hex[2..4], 16).ok()?;
+                let b = u8::from_str_radix(&hex[4..6], 16).ok()?;
+                (r, g, b, 1.0)
+            }
+            8 => {
+                let r = u8::from_str_radix(&hex[0..2], 16).ok()?;
+                let g = u8::from_str_radix(&hex[2..4], 16).ok()?;
+                let b = u8::from_str_radix(&hex[4..6], 16).ok()?;
+                let a = f32::from(u8::from_str_radix(&hex[6..8], 16).ok()?) / 255.0;
+                (r, g, b, a)
+            }
+            _ => return None,
+        };
+        return Some(color(tokens::Color::rgba(r, g, b, a)));
+    }
+    if let Some(inner) = trimmed
+        .strip_prefix("rgba(")
+        .or_else(|| trimmed.strip_prefix("rgb("))
+        .and_then(|s| s.strip_suffix(')'))
+    {
+        let mut parts = inner.split(',').map(str::trim);
+        let r: u8 = parts.next()?.parse().ok()?;
+        let g: u8 = parts.next()?.parse().ok()?;
+        let b: u8 = parts.next()?.parse().ok()?;
+        let a: f32 = match parts.next() {
+            Some(raw) => raw.parse::<f32>().ok()?.clamp(0.0, 1.0),
+            None => 1.0,
+        };
+        if parts.next().is_some() {
+            return None;
+        }
+        return Some(color(tokens::Color::rgba(r, g, b, a)));
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -385,5 +443,29 @@ mod tests {
             tokens::DEFAULT_THEME.dark.background_base,
         );
         assert_ne!(a.light, a.dark);
+    }
+
+    #[test]
+    fn parses_css_color_formats() {
+        assert_eq!(
+            parse_css_color("#4f46e5"),
+            Some(color(tokens::Color::rgba(0x4f, 0x46, 0xe5, 1.0)))
+        );
+        assert_eq!(
+            parse_css_color("#f0a"),
+            Some(color(tokens::Color::rgba(0xff, 0x00, 0xaa, 1.0)))
+        );
+        let alpha_hex = parse_css_color("#4f46e580").expect("8-digit hex");
+        assert!((alpha_hex.a - (128.0 / 255.0)).abs() < 0.01);
+        let short_alpha = parse_css_color("#f0a8").expect("4-digit hex");
+        assert!((short_alpha.a - (0x88 as f32 / 255.0)).abs() < 0.01);
+        assert_eq!(
+            parse_css_color("rgb(79, 70, 229)"),
+            Some(color(tokens::Color::rgba(79, 70, 229, 1.0)))
+        );
+        let rgba = parse_css_color("rgba(79, 70, 229, 0.5)").expect("rgba");
+        assert!((rgba.a - 0.5).abs() < 0.01);
+        assert_eq!(parse_css_color("not-a-color"), None);
+        assert_eq!(parse_css_color("#12345"), None);
     }
 }

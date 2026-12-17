@@ -3,6 +3,11 @@ description = "Run the Native Shell (NSH) app in TSX on this machine's desktop, 
 # Arguments go to nsh: `mise run //nsh-ts:dev --verbose`.
 run = "nsh run"
 
+[tasks.design]
+description = "Open the design preview in TSX (pass --light, --dark, --more-contrast, --compact, --rtl, --touch, or --locale <tag> via ACME_LAUNCH_ARGS)"
+run = 'ACME_LAUNCH_ARGS="--design ${ACME_LAUNCH_ARGS:-}" nsh run'
+run_windows = '$env:ACME_LAUNCH_ARGS = "--design $env:ACME_LAUNCH_ARGS"; nsh run'
+
 [tasks.setup]
 description = "Install the nsh command line tool, which builds and runs the app, at the release of the NSH crates in Cargo.toml"
 # The tool builds the app around the NSH crates of its own release only, so this names the

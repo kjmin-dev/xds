@@ -4,9 +4,10 @@
 use std::rc::Rc;
 
 use acme_tokens as tokens;
+use nsh_core::element::StyleRefinement;
 use nsh_core::prelude::*;
 
-use crate::a11y::styled_root;
+use crate::a11y::{apply_style, styled_root};
 use crate::components::media::{IconSize, icon};
 use crate::defaults::defaults;
 use crate::theme::{TypographyExt as _, sizes, theme, token_color};
@@ -19,7 +20,7 @@ pub struct Card {
     children: Vec<AnyElement>,
     selected: bool,
     on_press: Option<Rc<dyn Fn()>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 /// Creates a [`Card`].
@@ -30,7 +31,7 @@ pub fn card() -> Card {
         children: Vec::new(),
         selected: false,
         on_press: None,
-        root: view(),
+        style: StyleRefinement::default(),
     }
 }
 
@@ -95,8 +96,7 @@ impl IntoElement for Card {
             }
         };
 
-        let mut box_el = self
-            .root
+        let mut box_el = view()
             .flex_col()
             .rounded(px(t.radius.lg))
             .bg(bg)
@@ -125,7 +125,7 @@ impl IntoElement for Card {
                 .on_press(move || cb());
         }
 
-        box_el.into_element()
+        apply_style(box_el, self.style).into_element()
     }
 }
 
@@ -137,7 +137,7 @@ pub struct Chip {
     selected: bool,
     disabled: bool,
     on_press: Option<Rc<dyn Fn()>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Chip {
@@ -149,7 +149,7 @@ impl Chip {
             selected: false,
             disabled: false,
             on_press: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -274,7 +274,7 @@ impl IntoElement for Chip {
                 }
             });
         }
-        self.root.child(btn).into_element()
+        apply_style(btn, self.style).into_element()
     }
 }
 
@@ -282,7 +282,7 @@ impl IntoElement for Chip {
 pub struct ChipBar {
     label: Option<SharedString>,
     children: Vec<AnyElement>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl ChipBar {
@@ -290,7 +290,7 @@ impl ChipBar {
         Self {
             label: None,
             children: Vec::new(),
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -316,8 +316,7 @@ styled_root!(ChipBar);
 impl IntoElement for ChipBar {
     fn into_element(self) -> AnyElement {
         let t = theme();
-        let mut row = self
-            .root
+        let mut row = view()
             .flex_row()
             .flex_wrap()
             .items_center()
@@ -327,7 +326,7 @@ impl IntoElement for ChipBar {
         if let Some(lbl) = self.label {
             row = row.label(lbl);
         }
-        row.into_element()
+        apply_style(row, self.style).into_element()
     }
 }
 
@@ -342,7 +341,7 @@ pub struct ListRow {
     selected: bool,
     compact: bool,
     on_press: Option<Rc<dyn Fn()>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl ListRow {
@@ -357,7 +356,7 @@ impl ListRow {
             selected: false,
             compact: false,
             on_press: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -437,8 +436,7 @@ impl IntoElement for ListRow {
             );
         }
 
-        let mut row = self
-            .root
+        let mut row = view()
             .flex_row()
             .items_center()
             .gap(px(t.space.s3))
@@ -473,7 +471,7 @@ impl IntoElement for ListRow {
                 .on_press(move || cb());
         }
 
-        row.into_element()
+        apply_style(row, self.style).into_element()
     }
 }
 
@@ -504,7 +502,7 @@ pub struct Accordion {
     expanded: Vec<SharedString>,
     multiple: bool,
     on_change: Option<Rc<dyn Fn(Vec<SharedString>)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Accordion {
@@ -514,7 +512,7 @@ impl Accordion {
             expanded: Vec::new(),
             multiple: false,
             on_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -544,8 +542,7 @@ impl IntoElement for Accordion {
         let multiple = self.multiple;
         let on_change = self.on_change;
 
-        let mut list_box = self
-            .root
+        let mut list_box = view()
             .flex_col()
             .w_full()
             .rounded(px(t.radius.md))
@@ -618,7 +615,7 @@ impl IntoElement for Accordion {
             list_box = list_box.child(section);
         }
 
-        list_box.into_element()
+        apply_style(list_box, self.style).into_element()
     }
 }
 
@@ -630,7 +627,7 @@ pub struct Collapsible {
     disabled: bool,
     children: Vec<AnyElement>,
     on_open_change: Option<Rc<dyn Fn(bool)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Collapsible {
@@ -642,7 +639,7 @@ impl Collapsible {
             disabled: false,
             children: Vec::new(),
             on_open_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -719,18 +716,17 @@ impl IntoElement for Collapsible {
             );
 
         let body_children = self.children;
-        self.root
-            .flex_col()
-            .w_full()
-            .child(trigger)
-            .child(
+        apply_style(
+            view().flex_col().w_full().child(trigger).child(
                 view()
                     .flex_col()
                     .px(px(t.space.s3))
                     .py(px(t.space.s2))
                     .style_when(move || !is_open.get(), |st| st.hidden())
                     .children(body_children),
-            )
-            .into_element()
+            ),
+            self.style,
+        )
+        .into_element()
     }
 }

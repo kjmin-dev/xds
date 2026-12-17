@@ -6,10 +6,10 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use acme_tokens as tokens;
-use nsh_core::element::ImageSrc;
+use nsh_core::element::{ImageSrc, StyleRefinement};
 use nsh_core::prelude::*;
 
-use crate::a11y::styled_root;
+use crate::a11y::{apply_style, styled_root};
 use crate::components::typography::{TextTone, TextVariant, text};
 use crate::defaults::defaults;
 use crate::direction::direction;
@@ -19,10 +19,12 @@ use crate::theme::{TypographyExt as _, sizes, theme, token_color};
 /// Size token for [`Icon`].
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
 pub enum IconSize {
+    Xs,
     Sm,
     #[default]
     Md,
     Lg,
+    Xl,
 }
 
 impl IconSize {
@@ -30,9 +32,11 @@ impl IconSize {
     pub fn pixels(self) -> f32 {
         let s = sizes();
         match self {
+            Self::Xs => s.icon_xs,
             Self::Sm => s.icon_sm,
             Self::Md => s.icon_md,
             Self::Lg => s.icon_lg,
+            Self::Xl => s.icon_xl,
         }
     }
 }
@@ -58,11 +62,12 @@ fn source(markup: &'static str) -> ImageSrc {
 pub struct Icon {
     name: tokens::Icon,
     size: Option<IconSize>,
+    color: Option<AdaptiveColor>,
     filled: bool,
     label: Option<SharedString>,
     directional: bool,
     rotate: f32,
-    root: View,
+    style: StyleRefinement,
 }
 
 /// Creates a stroked [`Icon`].
@@ -70,11 +75,12 @@ pub fn icon(name: tokens::Icon) -> Icon {
     Icon {
         name,
         size: None,
+        color: None,
         filled: false,
         label: None,
         directional: false,
         rotate: 0.0,
-        root: view(),
+        style: StyleRefinement::default(),
     }
 }
 
@@ -83,17 +89,23 @@ pub fn icon_filled(name: tokens::Icon) -> Icon {
     Icon {
         name,
         size: None,
+        color: None,
         filled: true,
         label: None,
         directional: false,
         rotate: 0.0,
-        root: view(),
+        style: StyleRefinement::default(),
     }
 }
 
 impl Icon {
     pub const fn icon_size(mut self, size: IconSize) -> Self {
         self.size = Some(size);
+        self
+    }
+
+    pub fn color(mut self, color: impl Into<AdaptiveColor>) -> Self {
+        self.color = Some(color.into());
         self
     }
 
@@ -139,16 +151,23 @@ impl IntoElement for Icon {
         if self.directional && direction().is_rtl() {
             graphic = graphic.scale_x(-1.0);
         }
-        let mut host = self
-            .root
+        let mut host = view()
             .size(px(dim))
             .items_center()
             .justify_center()
+            // SVG `currentColor` falls back to black in nsh-core when no ancestor sets a text
+            // color (including TSX pages, where ViewStyle has no `color`). Defaulting to the
+            // adaptive primary text token before `apply_style` keeps standalone icons visible
+            // in dark mode while letting `.color(...)` or `.text_color(...)` override it.
+            .text_color(
+                self.color
+                    .unwrap_or_else(|| token_color(|c| c.text_primary)),
+            )
             .child(graphic);
         if let Some(lbl) = self.label {
             host = host.role(AccessibilityRole::Image).label(lbl);
         }
-        host.into_element()
+        apply_style(host, self.style).into_element()
     }
 }
 
@@ -192,7 +211,7 @@ pub struct Avatar {
     name: SharedString,
     src: Option<SharedString>,
     size: Option<AvatarSize>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Avatar {
@@ -201,7 +220,7 @@ impl Avatar {
             name: name.into(),
             src: None,
             size: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -228,8 +247,7 @@ impl IntoElement for Avatar {
         let t = theme();
         let fallback_text = SharedString::from(initials(self.name.as_str()));
 
-        let mut circle = self
-            .root
+        let mut circle = view()
             .size(px(dim))
             .rounded(px(t.radius.full))
             .overflow_hidden()
@@ -250,7 +268,7 @@ impl IntoElement for Avatar {
                     .text_color(token_color(|c| c.avatar_text)),
             );
         }
-        circle.into_element()
+        apply_style(circle, self.style).into_element()
     }
 }
 
@@ -281,7 +299,7 @@ pub struct AvatarStack {
     max: usize,
     avatar_size: Option<AvatarSize>,
     label: Option<SharedString>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl AvatarStack {
@@ -291,7 +309,7 @@ impl AvatarStack {
             max: 4,
             avatar_size: None,
             label: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -325,7 +343,7 @@ impl IntoElement for AvatarStack {
         let shown = total.min(self.max);
         let overflow = total.saturating_sub(shown);
 
-        let mut row = self.root.flex_row().items_center();
+        let mut row = view().flex_row().items_center();
         if let Some(lbl) = self.label {
             row = row.role(AccessibilityRole::Group).label(lbl);
         }
@@ -357,7 +375,7 @@ impl IntoElement for AvatarStack {
                     ),
             );
         }
-        row.into_element()
+        apply_style(row, self.style).into_element()
     }
 }
 
@@ -388,7 +406,7 @@ pub struct Thumbnail {
     ratio: Option<ThumbnailRatio>,
     badge: Option<SharedString>,
     progress: Option<f32>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Thumbnail {
@@ -399,7 +417,7 @@ impl Thumbnail {
             ratio: None,
             badge: None,
             progress: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -433,8 +451,7 @@ impl IntoElement for Thumbnail {
             .or_else(|| defaults().thumbnail.ratio)
             .unwrap_or_default();
         let t = theme();
-        let mut frame = self
-            .root
+        let mut frame = view()
             .relative()
             .aspect_ratio(ratio.aspect())
             .rounded(px(t.radius.md))
@@ -490,7 +507,7 @@ impl IntoElement for Thumbnail {
             );
         }
 
-        frame.into_element()
+        apply_style(frame, self.style).into_element()
     }
 }
 
@@ -515,7 +532,7 @@ pub struct MediaCard {
     leading: Option<AnyElement>,
     action: Option<AnyElement>,
     on_press: Option<Rc<dyn Fn()>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl MediaCard {
@@ -532,7 +549,7 @@ impl MediaCard {
             leading: None,
             action: None,
             on_press: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -626,8 +643,7 @@ impl IntoElement for MediaCard {
             body_row = body_row.child(action);
         }
 
-        let mut container = self
-            .root
+        let mut container = view()
             .rounded(px(t.radius.md))
             .bg(token_color(|c| c.background_surface))
             .border_1()
@@ -655,7 +671,7 @@ impl IntoElement for MediaCard {
                 .on_press(move || cb());
         }
 
-        container.into_element()
+        apply_style(container, self.style).into_element()
     }
 }
 
@@ -673,7 +689,7 @@ pub struct Skeleton {
     shape: Option<SkeletonShape>,
     width: Option<f32>,
     height: Option<f32>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Skeleton {
@@ -682,7 +698,7 @@ impl Skeleton {
             shape: None,
             width: None,
             height: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -722,12 +738,15 @@ impl IntoElement for Skeleton {
             SkeletonShape::Circle => (40.0, 40.0, t.radius.full),
             SkeletonShape::Text => (160.0, 14.0, t.radius.sm),
         };
-        self.root
-            .w(px(self.width.unwrap_or(default_w)))
-            .h(px(self.height.unwrap_or(default_h)))
-            .rounded(px(radius))
-            .bg(token_color(|c| c.skeleton_background))
-            .into_element()
+        apply_style(
+            view()
+                .w(px(self.width.unwrap_or(default_w)))
+                .h(px(self.height.unwrap_or(default_h)))
+                .rounded(px(radius))
+                .bg(token_color(|c| c.skeleton_background)),
+            self.style,
+        )
+        .into_element()
     }
 }
 
@@ -755,7 +774,7 @@ pub struct Carousel {
     show_controls: bool,
     show_indicators: bool,
     on_index_change: Option<Rc<dyn Fn(usize)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Carousel {
@@ -771,7 +790,7 @@ impl Carousel {
             show_controls: true,
             show_indicators: true,
             on_index_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -830,8 +849,7 @@ impl IntoElement for Carousel {
             );
         }
 
-        let mut container = self
-            .root
+        let mut container = view()
             .flex_col()
             .gap(px(t.space.s2))
             .role(AccessibilityRole::Group)
@@ -931,7 +949,7 @@ impl IntoElement for Carousel {
             container = container.child(bar);
         }
 
-        container.into_element()
+        apply_style(container, self.style).into_element()
     }
 }
 

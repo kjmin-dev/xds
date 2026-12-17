@@ -19,7 +19,7 @@ The platform is not a choice made in the code. `cargo run` starts the root on th
 | Where | Command | Needs |
 | --- | --- | --- |
 | This machine's desktop | `mise run //nsh:dev` | On Linux, the GTK 4 development headers (`libgtk-4-dev`) |
-| The design preview | `mise run //nsh:design` | The same; add `--light`, `--dark`, `--more-contrast` or `--rtl` |
+| The design preview | `mise run //nsh:design` | The same; add `--light`, `--dark`, `--more-contrast`, `--compact`, `--rtl`, `--touch`, `--pointer`, or `--locale <tag>` |
 | The iOS Simulator | `mise run //nsh:ios` | macOS, Xcode, and the `nsh` tool |
 | An Android device or emulator | `mise run //nsh:android` | The Android SDK with the platform `nsh` names when one is missing, a JDK, and the `nsh` tool |
 
@@ -36,8 +36,9 @@ xds doctor             # with xds installed: says whether the nsh on PATH is tha
 
 | Command | What it checks |
 | --- | --- |
-| `mise run check:nsh` | Lints the app and the components, tests the components headless as a desktop and as iOS and Android phones, and compiles both for Android |
+| `mise run check:nsh` | Lints the app and the components, tests the components headless as a desktop and as iOS and Android phones, and compiles both for Android and Windows |
 | `mise run //nsh:check:ios` | Compiles both for the iOS Simulator (macOS) |
+| `mise run //nsh:check:windows` | Compiles both for Windows (`x86_64-pc-windows-gnu`, needs no Windows SDK) |
 
 ## Rules that keep the phones' apps small
 

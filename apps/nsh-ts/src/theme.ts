@@ -3,6 +3,7 @@
 // hands each to the components through `Theme`, so both always draw the same theme.
 
 import {
+  type LaunchOptions,
   Theme,
   type ThemeContrast,
   type ThemeDensity,
@@ -64,6 +65,23 @@ export function setDensity(next: ThemeDensity): void {
 export function setDirection(next: ThemeDirection): void {
   currentDirection.set(next);
   Theme.setDirection(next);
+}
+
+export function setLocale(tag: string): void {
+  Theme.setLocale(tag);
+  void Theme.direction().then((dir) => currentDirection.set(dir));
+}
+
+/** Reads CLI / `ACME_LAUNCH_ARGS` launch flags from Rust and applies any theme overrides. */
+export async function applyLaunchOptions(): Promise<LaunchOptions> {
+  const options = await Theme.launchOptions();
+  if (options.mode) setMode(options.mode);
+  if (options.contrast) setContrast(options.contrast);
+  if (options.density) setDensity(options.density);
+  if (options.locale) setLocale(options.locale);
+  if (options.direction) setDirection(options.direction);
+  if (options.input) setInput(options.input);
+  return options;
 }
 
 /** Back to what the system and the platform say. */

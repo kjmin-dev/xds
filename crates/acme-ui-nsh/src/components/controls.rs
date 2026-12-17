@@ -5,9 +5,10 @@
 use std::rc::Rc;
 
 use acme_tokens as tokens;
+use nsh_core::element::StyleRefinement;
 use nsh_core::prelude::*;
 
-use crate::a11y::styled_root;
+use crate::a11y::{apply_style, styled_root};
 use crate::components::buttons::ControlSize;
 use crate::components::media::{IconSize, icon, icon_filled};
 use crate::defaults::defaults;
@@ -20,7 +21,7 @@ pub struct Checkbox {
     label: Option<SharedString>,
     disabled: bool,
     on_change: Option<Rc<dyn Fn(bool)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 /// Creates a [`Checkbox`].
@@ -31,7 +32,7 @@ pub fn checkbox(checked: bool) -> Checkbox {
         label: None,
         disabled: false,
         on_change: None,
-        root: view(),
+        style: StyleRefinement::default(),
     }
 }
 
@@ -126,7 +127,7 @@ impl IntoElement for Checkbox {
             );
         }
 
-        self.root.child(cb).into_element()
+        apply_style(cb, self.style).into_element()
     }
 }
 
@@ -170,7 +171,7 @@ pub struct CheckboxGroup {
     error: Option<SharedString>,
     disabled: bool,
     on_values_change: Option<Rc<dyn Fn(Vec<SharedString>)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl CheckboxGroup {
@@ -183,7 +184,7 @@ impl CheckboxGroup {
             error: None,
             disabled: false,
             on_values_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -227,8 +228,7 @@ impl IntoElement for CheckboxGroup {
         let on_change = self.on_values_change;
         let group_disabled = self.disabled;
 
-        let mut col = self
-            .root
+        let mut col = view()
             .flex_col()
             .gap(px(t.space.s2))
             .role(AccessibilityRole::Group);
@@ -293,7 +293,7 @@ impl IntoElement for CheckboxGroup {
             );
         }
 
-        col.into_element()
+        apply_style(col, self.style).into_element()
     }
 }
 
@@ -303,7 +303,7 @@ pub struct Switch {
     label: Option<SharedString>,
     disabled: bool,
     on_change: Option<Rc<dyn Fn(bool)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 /// Creates a [`Switch`].
@@ -313,7 +313,7 @@ pub fn switch(checked: bool) -> Switch {
         label: None,
         disabled: false,
         on_change: None,
-        root: view(),
+        style: StyleRefinement::default(),
     }
 }
 
@@ -393,7 +393,7 @@ impl IntoElement for Switch {
             );
         }
 
-        self.root.child(sw).into_element()
+        apply_style(sw, self.style).into_element()
     }
 }
 
@@ -436,7 +436,7 @@ pub struct RadioGroup {
     error: Option<SharedString>,
     disabled: bool,
     on_change: Option<Rc<dyn Fn(SharedString)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl RadioGroup {
@@ -448,7 +448,7 @@ impl RadioGroup {
             error: None,
             disabled: false,
             on_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -551,7 +551,7 @@ impl IntoElement for RadioGroup {
             group = group.child(item);
         }
 
-        let mut wrapper = self.root.flex_col().gap(px(t.space.s2));
+        let mut wrapper = view().flex_col().gap(px(t.space.s2));
         if let Some(lbl) = self.label {
             wrapper = wrapper.child(
                 text(lbl)
@@ -567,7 +567,7 @@ impl IntoElement for RadioGroup {
                     .text_color(token_color(|c| c.status_danger)),
             );
         }
-        wrapper.into_element()
+        apply_style(wrapper, self.style).into_element()
     }
 }
 
@@ -578,7 +578,7 @@ pub struct SegmentedControl {
     full_width: bool,
     label: Option<SharedString>,
     on_change: Option<Rc<dyn Fn(usize)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl SegmentedControl {
@@ -589,7 +589,7 @@ impl SegmentedControl {
             full_width: false,
             label: None,
             on_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -624,8 +624,7 @@ impl IntoElement for SegmentedControl {
         let on_change = self.on_change;
         let full_width = self.full_width;
 
-        let mut track = self
-            .root
+        let mut track = view()
             .flex_row()
             .items_center()
             .p(px(2.0))
@@ -680,7 +679,7 @@ impl IntoElement for SegmentedControl {
             track = track.child(seg);
         }
 
-        track.into_element()
+        apply_style(track, self.style).into_element()
     }
 }
 
@@ -699,7 +698,7 @@ pub struct Slider {
     range: bool,
     on_change: Option<Rc<dyn Fn(f64)>>,
     on_values_change: Option<RangeChangeHandler>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Slider {
@@ -716,7 +715,7 @@ impl Slider {
             range: false,
             on_change: None,
             on_values_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -833,7 +832,7 @@ impl IntoElement for Slider {
             sl = sl.accessibility_label(Some(lbl.clone()));
         }
 
-        let mut col = self.root.flex_col().w_full().gap(px(t.space.s1));
+        let mut col = view().flex_col().w_full().gap(px(t.space.s1));
         if self.label.is_some() || self.show_value {
             let mut header = view().flex_row().items_center().justify_between();
             if let Some(lbl) = self.label {
@@ -859,7 +858,7 @@ impl IntoElement for Slider {
             }
             col = col.child(header);
         }
-        col.child(sl).into_element()
+        apply_style(col.child(sl), self.style).into_element()
     }
 }
 
@@ -873,7 +872,7 @@ pub struct Rating {
     read_only: bool,
     disabled: bool,
     on_change: Option<Rc<dyn Fn(f32)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Rating {
@@ -887,7 +886,7 @@ impl Rating {
             read_only: false,
             disabled: false,
             on_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -941,8 +940,7 @@ impl IntoElement for Rating {
         let interactive = !self.disabled && !self.read_only;
         let allow_half = self.allow_half;
 
-        let mut row = self
-            .root
+        let mut row = view()
             .flex_row()
             .items_center()
             .gap(px(t.space.s1))
@@ -993,6 +991,6 @@ impl IntoElement for Rating {
             row = row.child(star_btn);
         }
 
-        row.into_element()
+        apply_style(row, self.style).into_element()
     }
 }

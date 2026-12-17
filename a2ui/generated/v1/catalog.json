@@ -1295,7 +1295,7 @@
         },
         "href": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "The address the link opens. Leave it out for a link that only sends `onPress`. Only some clients use it: The link opens `href` itself: the browser follows it, and the other clients hand it to the system (`cx.open_url`, `Linking.openURL`, `LocalUriHandler`). Flutter has no way to open an address without a plugin, so a Flutter link only calls `onPress`, where the app opens it."
+          "description": "The address the link opens. Leave it out for a link that only sends `onPress`. Only some clients use it: The link opens `href` itself: the browser follows it, and the other clients hand it to the system (`cx.open_url`, `nsh_base::link().href`, `Linking.openURL`, `LocalUriHandler`). Flutter has no way to open an address without a plugin, so a Flutter link only calls `onPress`, where the app opens it."
         },
         "onPress": {
           "$ref": "common_types.json#/$defs/Action",

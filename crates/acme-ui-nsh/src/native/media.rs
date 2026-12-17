@@ -140,6 +140,8 @@ pub struct IconProps {
     pub name: Prop<IconName>,
     /// How large it is.
     pub size: Prop<Option<IconSize>>,
+    /// Stroke and fill color override (CSS hex or rgb/rgba string); defaults to the primary text color.
+    pub color: Prop<Option<SharedString>>,
     /// Drawn filled, not outlined.
     pub filled: Prop<Option<bool>>,
     /// Its name: the text with it, or what a screen reader calls it where none shows.
@@ -157,6 +159,11 @@ pub fn Icon(props: IconProps) -> impl IntoElement {
         let mut it = c::icon(props.name.get().0);
         if let Some(value) = props.size.get() {
             it = it.icon_size(value);
+        }
+        if let Some(raw) = props.color.get()
+            && let Some(parsed) = crate::theme::parse_css_color(raw.as_str())
+        {
+            it = it.color(parsed);
         }
         if let Some(value) = props.filled.get() {
             it = it.filled(value);

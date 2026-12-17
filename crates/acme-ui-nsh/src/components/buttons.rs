@@ -4,9 +4,10 @@
 use std::rc::Rc;
 
 use acme_tokens as tokens;
+use nsh_core::element::StyleRefinement;
 use nsh_core::prelude::*;
 
-use crate::a11y::styled_root;
+use crate::a11y::{apply_style, styled_root};
 use crate::components::feedback::{SpinnerSize, spinner};
 use crate::components::media::{IconSize, icon};
 use crate::defaults::defaults;
@@ -202,7 +203,7 @@ pub struct Button {
     icon_start: Option<tokens::Icon>,
     icon_end: Option<tokens::Icon>,
     on_press: Option<Rc<dyn Fn()>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 /// Creates a [`Button`].
@@ -217,7 +218,7 @@ pub fn button(label: impl Into<SharedString>) -> Button {
         icon_start: None,
         icon_end: None,
         on_press: None,
-        root: view(),
+        style: StyleRefinement::default(),
     }
 }
 
@@ -342,7 +343,7 @@ impl IntoElement for Button {
             });
         }
 
-        self.root.child(btn).into_element()
+        apply_style(btn, self.style).into_element()
     }
 }
 
@@ -356,7 +357,7 @@ pub struct IconButton {
     disabled: bool,
     loading: bool,
     on_press: Option<Rc<dyn Fn()>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 /// Creates an [`IconButton`].
@@ -370,7 +371,7 @@ pub fn icon_button(icon: tokens::Icon, label: impl Into<SharedString>) -> IconBu
         disabled: false,
         loading: false,
         on_press: None,
-        root: view(),
+        style: StyleRefinement::default(),
     }
 }
 
@@ -472,7 +473,7 @@ impl IntoElement for IconButton {
             });
         }
 
-        self.root.child(btn).into_element()
+        apply_style(btn, self.style).into_element()
     }
 }
 
@@ -502,7 +503,7 @@ pub struct CopyButton {
     disabled: bool,
     copied_duration: u64,
     on_copy: Option<Rc<dyn Fn()>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl CopyButton {
@@ -516,7 +517,7 @@ impl CopyButton {
             disabled: false,
             copied_duration: 2000,
             on_copy: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -637,7 +638,7 @@ impl IntoElement for CopyButton {
                 .text_color(fg),
             );
 
-        self.root.child(btn).into_element()
+        apply_style(btn, self.style).into_element()
     }
 }
 
@@ -680,7 +681,7 @@ pub struct ToggleGroup {
     control_size: Option<ControlSize>,
     disabled: bool,
     on_values_change: Option<Rc<dyn Fn(Vec<SharedString>)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl ToggleGroup {
@@ -693,7 +694,7 @@ impl ToggleGroup {
             control_size: None,
             disabled: false,
             on_values_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -797,21 +798,33 @@ impl IntoElement for ToggleGroup {
                     }
                 });
 
+            let val_icon = opt.value.clone();
+            let val_text = opt.value.clone();
             if let Some(ic) = opt.icon {
-                item = item.child(icon(ic).icon_size(size.icon_size()));
+                item = item.child(icon(ic).icon_size(size.icon_size()).text_color(move || {
+                    if selected.with(|v| v.contains(&val_icon)) {
+                        token_color(|c| c.text_accent)
+                    } else {
+                        token_color(|c| c.text_primary)
+                    }
+                }));
             }
-            item = item.child(
-                text(opt.label)
-                    .typography(t.typography.label)
-                    .text_color(token_color(|c| c.text_primary)),
-            );
+            item = item.child(text(opt.label).typography(t.typography.label).text_color(
+                move || {
+                    if selected.with(|v| v.contains(&val_text)) {
+                        token_color(|c| c.text_accent)
+                    } else {
+                        token_color(|c| c.text_primary)
+                    }
+                },
+            ));
             group = group.child(item);
         }
 
-        let mut host = self.root.child(group);
+        let mut host = view().child(group);
         if let Some(lbl) = label {
             host = host.label(lbl);
         }
-        host.into_element()
+        apply_style(host, self.style).into_element()
     }
 }

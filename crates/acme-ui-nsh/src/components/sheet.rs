@@ -13,9 +13,10 @@
 use std::rc::Rc;
 
 use acme_tokens as tokens;
+use nsh_core::element::StyleRefinement;
 use nsh_core::prelude::*;
 
-use crate::a11y::styled_root;
+use crate::a11y::{apply_style, styled_root};
 use crate::components::glass::{Surface, SurfaceExt as _};
 use crate::components::media::{IconSize, icon};
 use crate::labels::labels;
@@ -246,7 +247,7 @@ pub struct BottomSheet {
     surface: Surface,
     close_label: Option<SharedString>,
     on_close: Option<Rc<dyn Fn()>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl BottomSheet {
@@ -258,7 +259,7 @@ impl BottomSheet {
             surface: Surface::Solid,
             close_label: None,
             on_close: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -325,11 +326,14 @@ impl IntoElement for BottomSheet {
                 surface: self.surface,
                 tall: false,
             },
-            self.root
-                .flex_col()
-                .gap(px(t.space.s3))
-                .w_full()
-                .children(self.children),
+            apply_style(
+                view()
+                    .flex_col()
+                    .gap(px(t.space.s3))
+                    .w_full()
+                    .children(self.children),
+                self.style,
+            ),
         )
     }
 }

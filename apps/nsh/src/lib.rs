@@ -13,8 +13,8 @@ use std::sync::OnceLock;
 
 use acme_tokens as tokens;
 use acme_ui_nsh::{
-    DesignPreview, Direction, Input, TopBar, follow_system_mode, init, input, set_contrast,
-    set_direction, set_locale_tag, set_mode, token_color,
+    DesignPreview, Direction, Input, TopBar, follow_system_input, follow_system_mode, init, input,
+    set_contrast, set_density, set_direction, set_input, set_locale_tag, set_mode, token_color,
 };
 use nsh_core::element::Root;
 use nsh_core::element::desktop::window as app_window;
@@ -31,13 +31,16 @@ pub struct LaunchConfig {
     pub design: bool,
     pub mode: Option<tokens::Mode>,
     pub contrast: Option<tokens::Contrast>,
+    pub density: Option<tokens::Density>,
     pub direction: Option<Direction>,
+    pub input: Option<Input>,
     pub locale: Option<String>,
 }
 
 impl LaunchConfig {
     /// Parses CLI arguments (`--design`, `--light`, `--dark`, `--more-contrast`,
-    /// `--standard-contrast`, `--rtl`, `--ltr`, `--locale <tag>`).
+    /// `--standard-contrast`, `--compact`, `--comfortable`, `--rtl`, `--ltr`,
+    /// `--pointer`, `--touch`, `--locale <tag>`).
     #[must_use]
     pub fn parse<I, S>(args: I) -> Self
     where
@@ -53,8 +56,12 @@ impl LaunchConfig {
                 "--dark" => cfg.mode = Some(tokens::Mode::Dark),
                 "--more-contrast" => cfg.contrast = Some(tokens::Contrast::More),
                 "--standard-contrast" => cfg.contrast = Some(tokens::Contrast::Standard),
+                "--compact" => cfg.density = Some(tokens::Density::Compact),
+                "--comfortable" => cfg.density = Some(tokens::Density::Comfortable),
                 "--rtl" => cfg.direction = Some(Direction::Rtl),
                 "--ltr" => cfg.direction = Some(Direction::Ltr),
+                "--pointer" => cfg.input = Some(Input::Pointer),
+                "--touch" => cfg.input = Some(Input::Touch),
                 "--locale" => {
                     if let Some(tag) = iter.next() {
                         cfg.locale = Some(tag.as_ref().to_owned());
@@ -91,11 +98,18 @@ pub fn App() -> impl IntoElement {
     if let Some(contrast) = launch.contrast {
         set_contrast(contrast);
     }
+    if let Some(density) = launch.density {
+        set_density(density);
+    }
     if let Some(tag) = &launch.locale {
         set_locale_tag(tag, true);
     }
     if let Some(direction) = launch.direction {
         set_direction(direction);
+    }
+    match launch.input {
+        Some(kind) => set_input(kind),
+        None => follow_system_input(),
     }
 
     let show_design = signal(launch.design);
@@ -106,6 +120,7 @@ pub fn App() -> impl IntoElement {
             .flex_1()
             .w_full()
             .bg(token_color(|c| c.background_base))
+            .text_color(token_color(|c| c.text_primary))
             // The shell is made again when the input changes, as the design preview's switch
             // changes it on any machine.
             .child(dynamic(move || shell(show_design)))
@@ -170,14 +185,18 @@ mod tests {
             "--design",
             "--dark",
             "--more-contrast",
+            "--compact",
             "--rtl",
+            "--touch",
             "--locale",
             "ko-KR",
         ]);
         assert!(cfg.design);
         assert_eq!(cfg.mode, Some(tokens::Mode::Dark));
         assert_eq!(cfg.contrast, Some(tokens::Contrast::More));
+        assert_eq!(cfg.density, Some(tokens::Density::Compact));
         assert_eq!(cfg.direction, Some(Direction::Rtl));
+        assert_eq!(cfg.input, Some(Input::Touch));
         assert_eq!(cfg.locale.as_deref(), Some("ko-KR"));
     }
 
@@ -187,7 +206,9 @@ mod tests {
         assert!(!cfg.design);
         assert_eq!(cfg.mode, None);
         assert_eq!(cfg.contrast, None);
+        assert_eq!(cfg.density, None);
         assert_eq!(cfg.direction, None);
+        assert_eq!(cfg.input, None);
         assert_eq!(cfg.locale, None);
     }
 

@@ -41,6 +41,13 @@ run = [
   "cargo check --package acme-nsh --package acme-ui-nsh --lib --target aarch64-apple-ios-sim",
 ]
 
+[tasks."check:windows"]
+description = "Compile the NSH desktop app and its UI crate for Windows, which needs no Windows SDK"
+run = [
+  "rustup target add x86_64-pc-windows-gnu",
+  "cargo check --package acme-nsh --package acme-ui-nsh --target x86_64-pc-windows-gnu",
+]
+
 [tasks.bench]
 description = "Measure headless mount & theme-switch latency for large tables, lists, and trees"
 run = "cargo run --release --package acme-ui-nsh --example bench_large_data"

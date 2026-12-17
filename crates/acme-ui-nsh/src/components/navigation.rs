@@ -8,10 +8,11 @@
 use std::rc::Rc;
 
 use acme_tokens as tokens;
+use nsh_core::element::StyleRefinement;
 use nsh_core::geometry::Axis;
 use nsh_core::prelude::*;
 
-use crate::a11y::styled_root;
+use crate::a11y::{apply_style, styled_root};
 use crate::components::glass::{Surface, SurfaceExt as _};
 use crate::components::media::{IconSize, icon};
 use crate::labels::labels;
@@ -33,7 +34,7 @@ pub struct TopBar {
     trailing: Option<AnyElement>,
     surface: Surface,
     on_back: Option<Rc<dyn Fn()>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl TopBar {
@@ -44,7 +45,7 @@ impl TopBar {
             trailing: None,
             surface: Surface::Solid,
             on_back: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -79,8 +80,7 @@ impl IntoElement for TopBar {
         let t = theme();
         let s = sizes();
         let surface = self.surface;
-        let mut bar = self
-            .root
+        let mut bar = view()
             .flex_row()
             .items_center()
             .gap(px(t.space.s3))
@@ -129,7 +129,7 @@ impl IntoElement for TopBar {
         if let Some(trailing) = self.trailing {
             bar = bar.child(trailing);
         }
-        bar.into_element()
+        apply_style(bar, self.style).into_element()
     }
 }
 
@@ -257,7 +257,7 @@ pub struct TabBar {
     surface: Surface,
     label: Option<SharedString>,
     on_change: Option<Rc<dyn Fn(SharedString)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl TabBar {
@@ -271,7 +271,7 @@ impl TabBar {
             surface: Surface::Solid,
             label: None,
             on_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -326,7 +326,7 @@ impl IntoElement for TabBar {
             self.surface,
             Axis::Horizontal,
         ));
-        self.root.w_full().child(list).into_element()
+        apply_style(view().w_full().child(list), self.style).into_element()
     }
 }
 
@@ -340,7 +340,7 @@ pub struct NavigationRail {
     footer: Option<AnyElement>,
     surface: Surface,
     on_change: Option<Rc<dyn Fn(SharedString)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl NavigationRail {
@@ -356,7 +356,7 @@ impl NavigationRail {
             footer: None,
             surface: Surface::Solid,
             on_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -396,8 +396,7 @@ impl IntoElement for NavigationRail {
         let t = theme();
         let s = sizes();
         let active = signal(starting(&self.items, self.value));
-        let mut rail = self
-            .root
+        let mut rail = view()
             .flex_col()
             .items_center()
             .gap(px(t.space.s3))
@@ -437,6 +436,6 @@ impl IntoElement for NavigationRail {
         if let Some(footer) = self.footer {
             rail = rail.child(footer);
         }
-        rail.into_element()
+        apply_style(rail, self.style).into_element()
     }
 }

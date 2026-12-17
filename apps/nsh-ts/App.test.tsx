@@ -160,3 +160,11 @@ test("what an overlay holds is made when it opens, in a popup as in a sheet", as
   await phone.press("Popover");
   expect(phone.texts()).toContain("Anchored popover content.");
 });
+
+test("standalone icons and colored icons mount cleanly in the foundations preview", async () => {
+  const app = await preview(DESKTOP);
+  // Both default adaptive Icon and explicit color prop Icon mount in Foundations without warnings,
+  // and switching to dark mode keeps the preview live.
+  await app.setColorScheme("dark");
+  expect(app.texts()).toContain("Foundations & Typography");
+});

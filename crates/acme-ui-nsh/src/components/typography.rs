@@ -7,7 +7,7 @@ use acme_tokens as tokens;
 use nsh_core::element::StyleRefinement;
 use nsh_core::prelude::*;
 
-use crate::a11y::styled_root;
+use crate::a11y::{apply_style, styled_root};
 use crate::components::media::{IconSize, icon};
 use crate::defaults::defaults;
 use crate::labels::labels;
@@ -75,21 +75,23 @@ impl TextTone {
 
 /// Text styled by typographic role and semantic tone.
 pub struct Text {
+    content: SharedString,
     variant: Option<TextVariantStyle>,
     tone: Option<TextTone>,
     max_lines: Option<u32>,
     heading: bool,
-    root: nsh_core::element::Text,
+    style: StyleRefinement,
 }
 
 /// Creates a [`Text`] element.
 pub fn text(content: impl Into<SharedString>) -> Text {
     Text {
+        content: content.into(),
         variant: None,
         tone: None,
         max_lines: None,
         heading: false,
-        root: nsh_core::prelude::text(content.into()),
+        style: StyleRefinement::default(),
     }
 }
 
@@ -115,13 +117,7 @@ impl Text {
     }
 }
 
-impl Styled for Text {
-    fn style(&mut self) -> &mut StyleRefinement {
-        Styled::style(&mut self.root)
-    }
-}
-
-impl FluentBuilder for Text {}
+styled_root!(Text);
 
 impl IntoElement for Text {
     fn into_element(self) -> AnyElement {
@@ -145,28 +141,30 @@ impl IntoElement for Text {
             }
         };
 
-        let mut el = self.root.typography(typo).text_color(fg);
+        let mut el = nsh_core::prelude::text(self.content)
+            .typography(typo)
+            .text_color(fg);
         if let Some(lines) = self.max_lines {
             el = el.number_of_lines(lines);
         }
         if self.heading {
             el = el.role(AccessibilityRole::Header);
         }
-        el.into_element()
+        apply_style(el, self.style).into_element()
     }
 }
 
 /// A keyboard shortcut cap (`Kbd`).
 pub struct Kbd {
     label: SharedString,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Kbd {
     pub fn new(label: impl Into<SharedString>) -> Self {
         Self {
             label: label.into(),
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 }
@@ -176,23 +174,26 @@ styled_root!(Kbd);
 impl IntoElement for Kbd {
     fn into_element(self) -> AnyElement {
         let t = theme();
-        self.root
-            .flex_row()
-            .items_center()
-            .justify_center()
-            .min_w(px(20.0))
-            .h(px(20.0))
-            .px(px(t.space.s1 + 2.0))
-            .rounded(px(t.radius.sm))
-            .bg(token_color(|c| c.kbd_background))
-            .border_1()
-            .border_color(token_color(|c| c.kbd_border))
-            .child(
-                nsh_core::prelude::text(self.label)
-                    .typography(t.typography.footnote)
-                    .text_color(token_color(|c| c.kbd_text)),
-            )
-            .into_element()
+        apply_style(
+            view()
+                .flex_row()
+                .items_center()
+                .justify_center()
+                .min_w(px(20.0))
+                .h(px(20.0))
+                .px(px(t.space.s1 + 2.0))
+                .rounded(px(t.radius.sm))
+                .bg(token_color(|c| c.kbd_background))
+                .border_1()
+                .border_color(token_color(|c| c.kbd_border))
+                .child(
+                    nsh_core::prelude::text(self.label)
+                        .typography(t.typography.footnote)
+                        .text_color(token_color(|c| c.kbd_text)),
+                ),
+            self.style,
+        )
+        .into_element()
     }
 }
 
@@ -203,7 +204,7 @@ pub struct Link {
     external: bool,
     disabled: bool,
     on_press: Option<Rc<dyn Fn()>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Link {
@@ -214,7 +215,7 @@ impl Link {
             external: false,
             disabled: false,
             on_press: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -280,7 +281,7 @@ impl IntoElement for Link {
         if let Some(cb) = self.on_press {
             base = base.on_press(move |(): &()| cb());
         }
-        self.root.child(base).into_element()
+        apply_style(base, self.style).into_element()
     }
 }
 
@@ -294,7 +295,7 @@ pub struct CodeBlock {
     copy_label: Option<SharedString>,
     copied_label: Option<SharedString>,
     on_copy: Option<Rc<dyn Fn()>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl CodeBlock {
@@ -308,7 +309,7 @@ impl CodeBlock {
             copy_label: None,
             copied_label: None,
             on_copy: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -363,8 +364,7 @@ impl IntoElement for CodeBlock {
         let header_title = self.title.or(self.language);
         let has_header = header_title.is_some() || self.copyable;
 
-        let mut container = self
-            .root
+        let mut container = view()
             .flex_col()
             .rounded(px(t.radius.md))
             .border_1()
@@ -452,29 +452,34 @@ impl IntoElement for CodeBlock {
             );
         }
 
-        container.child(body).into_element()
+        apply_style(container.child(body), self.style).into_element()
     }
 }
 
 /// A 1px horizontal divider line.
 pub struct Divider {
-    root: View,
+    style: StyleRefinement,
 }
 
 /// Creates a [`Divider`].
 pub fn divider() -> Divider {
-    Divider { root: view() }
+    Divider {
+        style: StyleRefinement::default(),
+    }
 }
 
 styled_root!(Divider);
 
 impl IntoElement for Divider {
     fn into_element(self) -> AnyElement {
-        self.root
-            .w_full()
-            .h(px(theme().border.width_thin))
-            .bg(token_color(|c| c.border_default))
-            .into_element()
+        apply_style(
+            view()
+                .w_full()
+                .h(px(theme().border.width_thin))
+                .bg(token_color(|c| c.border_default)),
+            self.style,
+        )
+        .into_element()
     }
 }
 
@@ -485,7 +490,7 @@ pub struct SectionHeader {
     icon: Option<tokens::Icon>,
     action: Option<AnyElement>,
     level: u8,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl SectionHeader {
@@ -496,7 +501,7 @@ impl SectionHeader {
             icon: None,
             action: None,
             level: 2,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -554,8 +559,7 @@ impl IntoElement for SectionHeader {
                     .tone(TextTone::Secondary),
             );
         }
-        let mut row = self
-            .root
+        let mut row = view()
             .flex_row()
             .items_center()
             .justify_between()
@@ -564,7 +568,7 @@ impl IntoElement for SectionHeader {
         if let Some(action) = self.action {
             row = row.child(action);
         }
-        row.into_element()
+        apply_style(row, self.style).into_element()
     }
 }
 
@@ -574,7 +578,7 @@ pub struct EmptyState {
     title: SharedString,
     description: Option<SharedString>,
     action: Option<AnyElement>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl EmptyState {
@@ -584,7 +588,7 @@ impl EmptyState {
             title: title.into(),
             description: None,
             action: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -610,8 +614,7 @@ impl IntoElement for EmptyState {
     fn into_element(self) -> AnyElement {
         let t = theme();
         let s = sizes();
-        let mut col = self
-            .root
+        let mut col = view()
             .flex_col()
             .items_center()
             .justify_center()
@@ -647,6 +650,6 @@ impl IntoElement for EmptyState {
         if let Some(action) = self.action {
             col = col.child(action);
         }
-        col.into_element()
+        apply_style(col, self.style).into_element()
     }
 }

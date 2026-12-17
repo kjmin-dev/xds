@@ -39,7 +39,7 @@ function Greeting() {
 - **Values the app keeps.** A component shows the value it is given, so keep what `onChange` reports in a signal and give it back, as above. A field keeps its focus and a slider its drag while the app does.
 - **What a component holds.** A container's JSX children are what it holds (`<Card>…</Card>`), and so is a `Dialog`'s, a `Drawer`'s, a `Popover`'s and a `BottomSheet`'s, which are made when it opens. A part with a name is a prop that takes JSX: `trigger={<Button>Open</Button>}`, `actions={…}`. A `Button`, a `Badge`, a `Banner` and a `Text` hold a string.
 - **Lists of parts.** An item is data, so an `Accordion`, `Tabs` and a `Carousel` take what an item shows from `renderItem`, and a `Splitter` from `renderPanel`. A `Menu`'s item and a `Breadcrumb`'s place hold a `value`, which `onSelect` and `onPress` report.
-- **The theme.** `Theme.setMode("dark")`, `setContrast`, `setDensity`, `setDirection`, `setLocale` and `setInput` change what the components are drawn with, and they follow the system until then. `src/theme.ts` keeps the same in signals for the app's own views, with the colors of `packages/tokens`: `colors().backgroundBase`, `space[4]`.
+- **The theme.** `Theme.setMode("dark")`, `setContrast`, `setDensity`, `setDirection`, `setLocale` and `setInput` change what the components are drawn with, and they follow the system until then. `src/theme.ts` keeps the same in signals for the app's own views, with the colors of `packages/tokens`: `colors().backgroundBase`, `space[4]`. Standalone `<Icon>` components default to the adaptive primary text color and accept an explicit `color` prop (`<Icon name="heart" color={colors().textAccent} />`).
 - **The form of the device.** Under a pointer the components are compact and open their menus and pickers beside the trigger; under a finger they take the touch sizes and open them as a bottom sheet. `input()` of `src/theme.ts` says which, and `setInput` pins one, as the design preview's Pointer / Touch switch does on any machine.
 
 A Rust component of the app's own goes in a crate beside it, which `nsh.json` names as `"rust"`: see NSH's guide to native modules.
@@ -56,6 +56,7 @@ xds doctor                # with xds installed: says whether the nsh on PATH is 
 | Where | Command | Needs |
 | --- | --- | --- |
 | This machine's desktop | `mise run //nsh-ts:dev` | A Rust toolchain; on Linux, the GTK 4 development headers (`libgtk-4-dev`) |
+| The design preview | `mise run //nsh-ts:design` | The same; pass `--light`, `--dark`, `--more-contrast`, `--compact`, `--rtl`, `--touch`, `--pointer`, or `--locale <tag>` via `ACME_LAUNCH_ARGS` |
 | The iOS Simulator | `mise run //nsh-ts:ios` | macOS and Xcode |
 | An Android device or emulator | `mise run //nsh-ts:android` | The Android SDK with the platform `nsh` names when one is missing, and a JDK |
 

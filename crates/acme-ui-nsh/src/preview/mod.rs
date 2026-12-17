@@ -15,9 +15,10 @@ mod pickers;
 mod touch;
 
 use acme_tokens as tokens;
+use nsh_core::element::StyleRefinement;
 use nsh_core::prelude::*;
 
-use crate::a11y::styled_root;
+use crate::a11y::{apply_style, styled_root};
 use crate::components::buttons::{ButtonVariant, ControlSize, button};
 use crate::components::surfaces::card;
 use crate::components::typography::{SectionHeader, TextTone, TextVariant, text as acme_text};
@@ -52,7 +53,7 @@ pub enum PreviewSection {
 /// Interactive design preview screen for `acme-ui-nsh`.
 pub struct DesignPreview {
     section: PreviewSection,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl DesignPreview {
@@ -60,7 +61,7 @@ impl DesignPreview {
     pub fn new() -> Self {
         Self {
             section: PreviewSection::All,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -276,19 +277,22 @@ fn sections(section: PreviewSection) -> AnyElement {
 impl IntoElement for DesignPreview {
     fn into_element(self) -> AnyElement {
         let section = self.section;
-        self.root
-            .flex_1()
-            .w_full()
-            .bg(token_color(|c| c.background_base))
-            // A component reads the theme once, as it is made, so the sections are made again
-            // when one of the toolbar's switches changes it: the mode, the contrast, the
-            // density, the direction or the input. The scroll view stays, and its place.
-            .child(
-                scroll()
-                    .flex_1()
-                    .w_full()
-                    .child(dynamic(move || sections(section))),
-            )
-            .into_element()
+        apply_style(
+            view()
+                .flex_1()
+                .w_full()
+                .bg(token_color(|c| c.background_base))
+                // A component reads the theme once, as it is made, so the sections are made again
+                // when one of the toolbar's switches changes it: the mode, the contrast, the
+                // density, the direction or the input. The scroll view stays, and its place.
+                .child(
+                    scroll()
+                        .flex_1()
+                        .w_full()
+                        .child(dynamic(move || sections(section))),
+                ),
+            self.style,
+        )
+        .into_element()
     }
 }

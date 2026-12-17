@@ -5,9 +5,10 @@
 use std::rc::Rc;
 
 use acme_tokens as tokens;
+use nsh_core::element::StyleRefinement;
 use nsh_core::prelude::*;
 
-use crate::a11y::styled_root;
+use crate::a11y::{apply_style, styled_root};
 use crate::components::buttons::{ButtonVariant, ControlSize, button};
 use crate::components::media::{IconSize, icon};
 use crate::components::sheet::{LIST_SHARE, Row, SheetOptions, opener, row, sheet, trigger};
@@ -26,7 +27,7 @@ pub struct Dialog {
     actions: Vec<AnyElement>,
     dismissible: bool,
     on_close: Option<Rc<dyn Fn()>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Dialog {
@@ -39,7 +40,7 @@ impl Dialog {
             actions: Vec::new(),
             dismissible: true,
             on_close: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -109,12 +110,15 @@ impl IntoElement for Dialog {
                     .rounded(px(t.radius.sm))
                     .hover(|st| st.bg(token_color(|c| c.control_hover)))
                     .on_press(move |(): &()| cb())
-                    .child(icon(tokens::Icon::X).icon_size(IconSize::Sm)),
+                    .child(
+                        icon(tokens::Icon::X)
+                            .icon_size(IconSize::Sm)
+                            .text_color(token_color(|c| c.text_secondary)),
+                    ),
             );
         }
 
-        let mut panel = self
-            .root
+        let mut panel = view()
             .flex_col()
             .gap(px(t.space.s3))
             .w(px(440.0))
@@ -152,6 +156,7 @@ impl IntoElement for Dialog {
             );
         }
 
+        let panel = apply_style(panel, self.style);
         let mut dlg = nsh_core::element::modal()
             .close_on_escape(self.dismissible)
             .child(
@@ -191,7 +196,7 @@ pub struct AlertDialog {
     on_confirm: Option<Rc<dyn Fn()>>,
     on_cancel: Option<Rc<dyn Fn()>>,
     on_open_change: Option<Rc<dyn Fn(bool)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl AlertDialog {
@@ -207,7 +212,7 @@ impl AlertDialog {
             on_confirm: None,
             on_cancel: None,
             on_open_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -312,7 +317,7 @@ impl IntoElement for AlertDialog {
         if let Some(desc) = self.description {
             dlg = dlg.description(desc);
         }
-        self.root.child(dlg).into_element()
+        apply_style(dlg, self.style).into_element()
     }
 }
 
@@ -335,7 +340,7 @@ pub struct Drawer {
     dismissible: bool,
     close_label: Option<SharedString>,
     on_close: Option<Rc<dyn Fn()>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Drawer {
@@ -350,7 +355,7 @@ impl Drawer {
             dismissible: true,
             close_label: None,
             on_close: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -426,12 +431,15 @@ impl IntoElement for Drawer {
                     .rounded(px(t.radius.sm))
                     .hover(|st| st.bg(token_color(|c| c.control_hover)))
                     .on_press(move |(): &()| cb())
-                    .child(icon(tokens::Icon::X).icon_size(IconSize::Sm)),
+                    .child(
+                        icon(tokens::Icon::X)
+                            .icon_size(IconSize::Sm)
+                            .text_color(token_color(|c| c.text_secondary)),
+                    ),
             );
         }
 
-        let mut panel = self
-            .root
+        let mut panel = view()
             .flex_col()
             .w(px(360.0))
             .h_full()
@@ -468,6 +476,7 @@ impl IntoElement for Drawer {
             );
         }
 
+        let panel = apply_style(panel, self.style);
         let mut container = view().flex_1().flex_row().bg(token_color(|c| c.scrim));
         container = match self.side {
             DrawerSide::Left => container.justify_start().child(panel),
@@ -518,7 +527,7 @@ pub struct Popover {
     close_label: Option<SharedString>,
     open: Option<Reactive<bool>>,
     on_open_change: Option<Rc<dyn Fn(bool)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Popover {
@@ -531,7 +540,7 @@ impl Popover {
             close_label: None,
             open: None,
             on_open_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -603,7 +612,7 @@ impl Popover {
                 .w_full()
                 .children(self.children),
         );
-        self.root.child(trigger).child(panel).into_element()
+        apply_style(view().child(trigger).child(panel), self.style).into_element()
     }
 }
 
@@ -645,7 +654,7 @@ impl IntoElement for Popover {
             );
         }
         pop = pop.children(self.children);
-        self.root.child(pop).into_element()
+        apply_style(view().child(pop), self.style).into_element()
     }
 }
 
@@ -659,7 +668,7 @@ pub struct HoverCard {
     open_delay: u64,
     close_delay: u64,
     on_open_change: Option<Rc<dyn Fn(bool)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl HoverCard {
@@ -673,7 +682,7 @@ impl HoverCard {
             open_delay: 300,
             close_delay: 150,
             on_open_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -746,7 +755,7 @@ impl IntoElement for HoverCard {
                 }
             });
         }
-        self.root.child(hc).into_element()
+        apply_style(view().child(hc), self.style).into_element()
     }
 }
 
@@ -830,7 +839,7 @@ pub struct Menu {
     align: MenuAlign,
     default_open: bool,
     trigger_mode: MenuTriggerMode,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Menu {
@@ -842,7 +851,7 @@ impl Menu {
             align: MenuAlign::Start,
             default_open: false,
             trigger_mode: MenuTriggerMode::Press,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -930,7 +939,7 @@ impl Menu {
                 .max_h(px(window().height.0 * LIST_SHARE))
                 .child(rows),
         );
-        self.root.child(trigger).child(panel).into_element()
+        apply_style(view().child(trigger).child(panel), self.style).into_element()
     }
 }
 
@@ -1026,7 +1035,7 @@ impl IntoElement for Menu {
             .trigger(trigger)
             .child(list_col);
 
-        self.root.child(pop).into_element()
+        apply_style(view().child(pop), self.style).into_element()
     }
 }
 
@@ -1040,7 +1049,7 @@ pub struct Tooltip {
     shortcut: Option<SharedString>,
     placement: TooltipPlacement,
     child: AnyElement,
-    root: View,
+    style: StyleRefinement,
 }
 
 /// Creates a [`Tooltip`] wrapping `child`.
@@ -1051,7 +1060,7 @@ pub fn tooltip(label: impl Into<SharedString>, child: impl IntoElement) -> Toolt
         shortcut: None,
         placement: TooltipPlacement::Top,
         child: child.into_element(),
-        root: view(),
+        style: StyleRefinement::default(),
     }
 }
 
@@ -1108,7 +1117,7 @@ impl IntoElement for Tooltip {
                 el.child(text(sc).typography(t.typography.footnote).text_color(fg))
             });
 
-        self.root.tooltip(tip).child(self.child).into_element()
+        apply_style(view().tooltip(tip).child(self.child), self.style).into_element()
     }
 }
 
@@ -1166,7 +1175,7 @@ pub struct CommandPalette {
     shortcut: Option<SharedString>,
     on_open_change: Option<Rc<dyn Fn(bool)>>,
     on_select: Option<Rc<dyn Fn(SharedString)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl CommandPalette {
@@ -1180,7 +1189,7 @@ impl CommandPalette {
             shortcut: None,
             on_open_change: None,
             on_select: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -1336,8 +1345,7 @@ impl IntoElement for CommandPalette {
                     .text_color(token_color(|c| c.text_secondary)),
             );
 
-        let mut panel = self
-            .root
+        let mut panel = view()
             .flex_col()
             .w(px(520.0))
             .rounded(px(t.radius.lg))
@@ -1368,6 +1376,7 @@ impl IntoElement for CommandPalette {
             panel = panel.label(lbl);
         }
 
+        let panel = apply_style(panel, self.style);
         let mut dlg = nsh_core::element::modal().child(
             view()
                 .flex_1()

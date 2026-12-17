@@ -1245,9 +1245,7 @@
         },
         {
           "clients": [
-            "desktop-gpui",
-            "rust-nsh",
-            "ts-nsh"
+            "desktop-gpui"
           ],
           "kind": "system",
           "note": "GPUI Component draws a disabled button by fading its enabled colors to half or less of their opacity, with the label in `color.text.secondary`, instead of with the disabled colors of the `button` group."
@@ -1810,18 +1808,14 @@
       "differences": [
         {
           "clients": [
-            "desktop-gpui",
-            "rust-nsh",
-            "ts-nsh"
+            "desktop-gpui"
           ],
           "kind": "system",
           "note": "GPUI Component draws a disabled checkbox by fading its enabled colors to half or less of their opacity, with the label in `color.text.secondary`, instead of with the disabled colors of the `checkbox` group."
         },
         {
           "clients": [
-            "desktop-gpui",
-            "rust-nsh",
-            "ts-nsh"
+            "desktop-gpui"
           ],
           "kind": "system",
           "note": "GPUI Component draws the label to the right of the box in a right-to-left layout too."
@@ -2880,7 +2874,7 @@
             "ios-swiftui"
           ],
           "kind": "adapts",
-          "note": "Not a flag beside `value`: Compose and SwiftUI take several through the overload of `Combobox` that takes `values`, and Flutter through `Combobox.multiple`, so the types say which of the two the combobox reports."
+          "note": "Enables multi-selection with removable tags (`Combobox.multiple` in Flutter, `Combobox::multiple` in GPUI and Rust NSH). Compose and SwiftUI select multi-selection through the overload taking `values`."
         },
         {
           "option": "multiple",
@@ -2896,7 +2890,7 @@
             "ts-nsh"
           ],
           "kind": "only",
-          "note": "Enables multi-selection with removable tags (`Combobox.multiple` in Flutter, `Combobox::multiple` in GPUI). Compose and SwiftUI select multi-selection through the overload taking `values`."
+          "note": "Enables multi-selection with removable tags (`Combobox.multiple` in Flutter, `Combobox::multiple` in GPUI and Rust NSH). Compose and SwiftUI select multi-selection through the overload taking `values`."
         },
         {
           "option": "defaultValues",
@@ -2911,18 +2905,14 @@
         },
         {
           "clients": [
-            "desktop-gpui",
-            "rust-nsh",
-            "ts-nsh"
+            "desktop-gpui"
           ],
           "kind": "adapts",
           "note": "A list of 500 options or more draws only the rows in view and keeps the room of the others. The arrow keys move the highlight through the options, so it reaches a row that is not drawn, and each row tells assistive technology where it is among them all. The options' labels are compared as they were folded when the list was first searched, not folded again at each key."
         },
         {
           "clients": [
-            "desktop-gpui",
-            "rust-nsh",
-            "ts-nsh"
+            "desktop-gpui"
           ],
           "kind": "system",
           "note": "Deferred option overlays mount under the GPUI window root rather than the field node, so AccessKit omits an active_descendant relation from the input to the highlighted option; the listbox and option nodes remain individually accessible."
@@ -3785,7 +3775,7 @@
             "kotlin-compose"
           ],
           "kind": "adapts",
-          "note": "Where the platform has no formatter for a range of days (GPUI, Compose on the desktop JVM, Flutter's intl package, and React Native, whose JavaScript engine Hermes has none), the field shows both days in the medium form joined by an en dash, \"Mar 10, 2026 – Mar 14, 2026\", where the others shorten what the two share, \"Mar 10 – 14, 2026\"."
+          "note": "Where the platform has no formatter for a range of days (GPUI, NSH, Compose on the desktop JVM, Flutter's intl package, and React Native, whose JavaScript engine Hermes has none), the field shows both days in the medium form joined by an en dash, \"Mar 10, 2026 – Mar 14, 2026\", where the others shorten what the two share, \"Mar 10 – 14, 2026\"."
         },
         {
           "option": "startName",
@@ -4812,9 +4802,7 @@
         },
         {
           "clients": [
-            "desktop-gpui",
-            "rust-nsh",
-            "ts-nsh"
+            "desktop-gpui"
           ],
           "kind": "adapts",
           "note": "A list of 200 files or more draws only the files in view and keeps the room of the others."
@@ -5221,7 +5209,9 @@
             "mobile-react-native",
             "kotlin-compose",
             "dart-flutter",
-            "ios-swiftui"
+            "ios-swiftui",
+            "rust-nsh",
+            "ts-nsh"
           ],
           "kind": "only",
           "note": "Explicit stroke/fill color override on native clients. On the web and GPUI, `Icon` inherits the surrounding text color."
@@ -5248,7 +5238,7 @@
             "ts-nsh"
           ],
           "kind": "only",
-          "note": "Rotates the rendered icon element in GPUI (used for animated indicators)."
+          "note": "Rotates the rendered icon element in GPUI and NSH (used for animated indicators)."
         }
       ]
     },
@@ -5583,7 +5573,7 @@
             "ios-swiftui"
           ],
           "kind": "only",
-          "note": "The link opens `href` itself: the browser follows it, and the other clients hand it to the system (`cx.open_url`, `Linking.openURL`, `LocalUriHandler`). Flutter has no way to open an address without a plugin, so a Flutter link only calls `onPress`, where the app opens it."
+          "note": "The link opens `href` itself: the browser follows it, and the other clients hand it to the system (`cx.open_url`, `nsh_base::link().href`, `Linking.openURL`, `LocalUriHandler`). Flutter has no way to open an address without a plugin, so a Flutter link only calls `onPress`, where the app opens it."
         },
         {
           "clients": [
@@ -6040,7 +6030,7 @@
             "rust-nsh"
           ],
           "kind": "only",
-          "note": "Appends a divider between items on GPUI's builder (`Menu::item` / `Menu::separator`). Other clients pass separators inside `items`."
+          "note": "Appends a divider between items on GPUI's and Rust NSH's builders (`Menu::item` / `Menu::separator`). Other clients pass separators inside `items`."
         },
         {
           "option": "defaultOpen",
@@ -6074,9 +6064,7 @@
         },
         {
           "clients": [
-            "desktop-gpui",
-            "rust-nsh",
-            "ts-nsh"
+            "desktop-gpui"
           ],
           "kind": "system",
           "note": "GPUI sets expanded and has_popup on the menu trigger button in AccessKit, but accesskit_macos 0.26 does not map those attributes onto macOS AXButton properties; the menu and menu-item roles, selection state, and focus transitions remain exposed."
@@ -6451,9 +6439,7 @@
         },
         {
           "clients": [
-            "desktop-gpui",
-            "rust-nsh",
-            "ts-nsh"
+            "desktop-gpui"
           ],
           "kind": "system",
           "note": "GPUI inputs built on gpui-base Input omit disabled, read_only, invalid, and description flags on the AccessKit text-input node; validation errors are still announced via the sibling Role::Alert live-region node."
@@ -6830,9 +6816,7 @@
         },
         {
           "clients": [
-            "desktop-gpui",
-            "rust-nsh",
-            "ts-nsh"
+            "desktop-gpui"
           ],
           "kind": "system",
           "note": "GPUI inputs built on gpui-base Input omit disabled, read_only, invalid, and description flags on the AccessKit text-input node; validation errors are still announced via the sibling Role::Alert live-region node."
@@ -6981,9 +6965,7 @@
         },
         {
           "clients": [
-            "desktop-gpui",
-            "rust-nsh",
-            "ts-nsh"
+            "desktop-gpui"
           ],
           "kind": "system",
           "note": "GPUI sets expanded and has_popup on the popover trigger button in AccessKit, but accesskit_macos 0.26 does not map those attributes onto macOS AXButton properties; the popover exposes a single named AXDialog surface."
@@ -7749,11 +7731,18 @@
         {
           "option": "state",
           "clients": [
-            "desktop-gpui",
-            "rust-nsh"
+            "desktop-gpui"
           ],
           "kind": "only",
           "note": "GPUI Component `Entity<InputState>` holding the field's text, placeholder, selection, and IME state."
+        },
+        {
+          "option": "state",
+          "clients": [
+            "rust-nsh"
+          ],
+          "kind": "only",
+          "note": "Sets `FieldState::Error` without a message (for an invalid field whose error is shown elsewhere)."
         },
         {
           "option": "defaultValue",
@@ -7776,9 +7765,7 @@
         },
         {
           "clients": [
-            "desktop-gpui",
-            "rust-nsh",
-            "ts-nsh"
+            "desktop-gpui"
           ],
           "kind": "system",
           "note": "GPUI inputs built on gpui-base Input omit disabled, read_only, invalid, and description flags on the AccessKit text-input node; validation errors are still announced via the sibling Role::Alert live-region node."
@@ -8228,7 +8215,7 @@
             "dart-flutter"
           ],
           "kind": "adapts",
-          "note": "Not a flag beside `value`: Compose takes several through the overload of `Select` that takes `values` and `onValuesChange`, and Flutter through `Select.multiple`, so the types say which of the two the select reports."
+          "note": "Enables multi-selection (`Select.multiple` in Flutter, `Select::multiple` in GPUI and Rust NSH). Compose selects multi-selection through the overload taking `values` and `onValuesChange`."
         },
         {
           "option": "multiple",
@@ -8244,7 +8231,7 @@
             "ts-nsh"
           ],
           "kind": "only",
-          "note": "Enables multi-selection (`Select.multiple` in Flutter, `Select::multiple` in GPUI). Compose selects multi-selection through the overload taking `values` and `onValuesChange`."
+          "note": "Enables multi-selection (`Select.multiple` in Flutter, `Select::multiple` in GPUI and Rust NSH). Compose selects multi-selection through the overload taking `values` and `onValuesChange`."
         },
         {
           "option": "defaultValue",
@@ -8290,9 +8277,7 @@
         },
         {
           "clients": [
-            "desktop-gpui",
-            "rust-nsh",
-            "ts-nsh"
+            "desktop-gpui"
           ],
           "kind": "adapts",
           "note": "A list of 500 options or more draws only the rows in view and keeps the room of the others. The arrow keys, Home, End and a search by typing work on the options, so they reach a row that is not drawn, and each row tells assistive technology where it is among them all."
@@ -8457,9 +8442,7 @@
             "web-solid",
             "web-vue",
             "web-svelte",
-            "desktop-gpui",
-            "rust-nsh",
-            "ts-nsh"
+            "desktop-gpui"
           ],
           "kind": "adapts",
           "note": "A sidebar of 500 places or more draws only the places and the section titles in view and keeps the room of the others. The place with the focus stays drawn, and the one on each side of it, so the Tab key goes on from it."
@@ -8682,9 +8665,7 @@
       "differences": [
         {
           "clients": [
-            "desktop-gpui",
-            "rust-nsh",
-            "ts-nsh"
+            "desktop-gpui"
           ],
           "kind": "system",
           "note": "GPUI Base takes a press and a drag from the left edge of the slider, so in a right-to-left layout the slider still runs from left to right, and its arrow keys move the way they point; its label row follows the direction."
@@ -8730,7 +8711,7 @@
             "ios-swiftui"
           ],
           "kind": "adapts",
-          "note": "Not a flag beside `value`: Compose and SwiftUI take a range through the overload of `Slider` that takes `values`, and Flutter through `Slider.range`, so the types distinguish a single number from a pair of bounds."
+          "note": "Enables two-thumb range selection (`Slider.range` in Flutter, `Slider::range` in GPUI and Rust NSH). Compose and SwiftUI select range mode through the overload taking `values`."
         },
         {
           "option": "range",
@@ -8746,7 +8727,7 @@
             "ts-nsh"
           ],
           "kind": "only",
-          "note": "Enables two-thumb range selection (`Slider.range` in Flutter, `Slider::range` in GPUI). Compose and SwiftUI select range mode through the overload taking `values`."
+          "note": "Enables two-thumb range selection (`Slider.range` in Flutter, `Slider::range` in GPUI and Rust NSH). Compose and SwiftUI select range mode through the overload taking `values`."
         },
         {
           "option": "defaultValues",
@@ -8761,9 +8742,7 @@
         },
         {
           "clients": [
-            "desktop-gpui",
-            "rust-nsh",
-            "ts-nsh"
+            "desktop-gpui"
           ],
           "kind": "system",
           "note": "GPUI sliders expose AccessKit Increment and Decrement actions (matching gpui-base Slider) and omit direct SetValue."
@@ -9279,18 +9258,14 @@
       "differences": [
         {
           "clients": [
-            "desktop-gpui",
-            "rust-nsh",
-            "ts-nsh"
+            "desktop-gpui"
           ],
           "kind": "system",
           "note": "GPUI Component draws a disabled switch by fading its enabled colors to half or less of their opacity, with the label in `color.text.secondary`, instead of with the disabled colors of the `switch` group."
         },
         {
           "clients": [
-            "desktop-gpui",
-            "rust-nsh",
-            "ts-nsh"
+            "desktop-gpui"
           ],
           "kind": "system",
           "note": "GPUI Component draws the label to the right of the track in a right-to-left layout too."
@@ -9644,8 +9619,7 @@
         {
           "option": "rows",
           "clients": [
-            "desktop-gpui",
-            "rust-nsh"
+            "desktop-gpui"
           ],
           "kind": "adapts",
           "note": "`rows` also takes a reference to a `TableData`, in which the app keeps its own records, sorted and filtered as they change one at a time: the table reads from it only the rows it draws, and `TableData::stale` says whether a change reached them. A table of 200 rows or more draws only the rows in view and keeps the room of the others; it still tells assistive technology how many rows there are and which each one is."
@@ -10524,9 +10498,7 @@
       "differences": [
         {
           "clients": [
-            "desktop-gpui",
-            "rust-nsh",
-            "ts-nsh"
+            "desktop-gpui"
           ],
           "kind": "adapts",
           "note": "An invalid field keeps its border at `border.width-thin` and draws a second outline of that width around it, in `color.field.border-invalid`, where the other clients thicken the border itself: GPUI has no inset shadow."
@@ -10547,9 +10519,7 @@
         },
         {
           "clients": [
-            "desktop-gpui",
-            "rust-nsh",
-            "ts-nsh"
+            "desktop-gpui"
           ],
           "kind": "system",
           "note": "GPUI Component aligns the text of a multiline field to the left in a right-to-left layout too; a one-line field aligns it to the right."
@@ -10608,11 +10578,18 @@
         {
           "option": "state",
           "clients": [
-            "desktop-gpui",
-            "rust-nsh"
+            "desktop-gpui"
           ],
           "kind": "only",
           "note": "GPUI Component `Entity<InputState>` (or `Entity<TextareaState>` for `TextField::multiline`) holding the field's text, placeholder, selection, and IME state."
+        },
+        {
+          "option": "state",
+          "clients": [
+            "rust-nsh"
+          ],
+          "kind": "only",
+          "note": "Sets `FieldState::Error` without a message (for an invalid field whose error is shown elsewhere)."
         },
         {
           "option": "defaultValue",
@@ -10764,9 +10741,7 @@
         },
         {
           "clients": [
-            "desktop-gpui",
-            "rust-nsh",
-            "ts-nsh"
+            "desktop-gpui"
           ],
           "kind": "system",
           "note": "GPUI inputs built on gpui-base Input/Textarea omit disabled, read_only, invalid, and description flags on the AccessKit text-input node; validation errors are still announced via the sibling Role::Alert live-region node."
@@ -11128,9 +11103,7 @@
         },
         {
           "clients": [
-            "desktop-gpui",
-            "rust-nsh",
-            "ts-nsh"
+            "desktop-gpui"
           ],
           "kind": "adapts",
           "note": "The list is a Select's: with 500 times or more, as a step of a minute gives, it draws only the rows in view and keeps the room of the others, and the keys and a search by typing reach every time."
@@ -11359,8 +11332,7 @@
         {
           "option": "toasts",
           "clients": [
-            "desktop-gpui",
-            "rust-nsh"
+            "desktop-gpui"
           ],
           "kind": "adapts",
           "note": "A toast's id is a `u64`, where the other clients take any value the app compares: a number the app counts up is what the other clients' previews give too, and it keeps `QueuedToast` cheap to clone on every frame."
@@ -11900,9 +11872,7 @@
         },
         {
           "clients": [
-            "desktop-gpui",
-            "rust-nsh",
-            "ts-nsh"
+            "desktop-gpui"
           ],
           "kind": "adapts",
           "note": "Typing skips disabled rows, which the web focuses, and `*` expands only the sibling branches that are not disabled."
@@ -11913,9 +11883,7 @@
             "web-solid",
             "web-vue",
             "web-svelte",
-            "desktop-gpui",
-            "rust-nsh",
-            "ts-nsh"
+            "desktop-gpui"
           ],
           "kind": "adapts",
           "note": "A tree of 500 rows or more draws only the rows in view and keeps the room of the others. The keys and a search by typing work on the rows, so they reach one that is not drawn, and the row with the focus stays drawn wherever the tree is scrolled."

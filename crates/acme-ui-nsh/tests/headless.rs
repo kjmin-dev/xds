@@ -8,12 +8,13 @@ use std::sync::{Arc, Mutex};
 
 use acme_tokens as tokens;
 use acme_ui_nsh::{
-    Accordion, AccordionItem, BottomSheet, Collapsible, ColorPicker, Combobox, DateRange,
-    DateRangePicker, DateTimePicker, DesignPreview, Direction, FileUpload, Input, Labels, Menu,
-    MenuItem, MenuTriggerMode, NaiveDate, NavigationRail, Popover, Select, SelectOption, Surface,
-    TabBar, TabBarItem, TabItem, Table, TableColumn, TableRow, Tabs, TimePicker, TopBar,
-    UploadFile, button, checkbox, direction, follow_system_mode, init, input, labels, set_contrast,
-    set_density, set_direction, set_input, set_labels, set_locale, set_mode, sizes, switch, text,
+    Accordion, AccordionItem, BottomSheet, Collapsible, ColorPicker, Combobox, DatePicker,
+    DateRange, DateRangePicker, DateTimePicker, DesignPreview, Direction, FileUpload, IconSize,
+    Input, Labels, Menu, MenuItem, MenuTriggerMode, NaiveDate, NavigationRail, Popover, Select,
+    SelectOption, Surface, TabBar, TabBarItem, TabItem, Table, TableColumn, TableRow, Tabs,
+    TimePicker, TopBar, UploadFile, button, checkbox, direction, follow_system_mode, icon,
+    icon_filled, init, input, labels, set_contrast, set_density, set_direction, set_input,
+    set_labels, set_locale, set_mode, sizes, switch, text, token_color,
 };
 use nsh_core::element::Props;
 use nsh_core::platform::{ColorScheme, Idiom, Os};
@@ -823,4 +824,186 @@ fn menu_and_popover_open_from_a_button_under_a_pointer() {
         .expect("press the popover's button");
     app.wait_for("text:Edited yesterday")
         .expect("the popover shows");
+}
+
+#[test]
+fn app_style_overrides_component_defaults() {
+    let _guard = serial();
+    let app = mount(|| {
+        view()
+            .flex_col()
+            .items_start()
+            .gap(px(8.0))
+            .child(
+                view()
+                    .test_id("custom-select")
+                    .child(Select::new(fruits()).label("Fruit").w(px(220.0))),
+            )
+            .child(
+                view()
+                    .test_id("custom-date")
+                    .child(DatePicker::new().w(px(200.0))),
+            )
+            .child(
+                view()
+                    .test_id("custom-button")
+                    .child(button("Save").w(px(260.0))),
+            )
+            .child(text("Default tone"))
+            .child(text("Accent override").text_color(token_color(|c| c.text_accent)))
+            .into_element()
+    });
+
+    let select_w = app
+        .screen()
+        .layout("id:custom-select")
+        .expect("select layout")
+        .expect("select bounds")
+        .bounds
+        .size
+        .width
+        .0;
+    assert!(
+        (select_w - 220.0).abs() < 1.0,
+        "Select width should follow app style (220), got {select_w}"
+    );
+
+    let date_w = app
+        .screen()
+        .layout("id:custom-date")
+        .expect("date layout")
+        .expect("date bounds")
+        .bounds
+        .size
+        .width
+        .0;
+    assert!(
+        (date_w - 200.0).abs() < 1.0,
+        "DatePicker width should follow app style (200), got {date_w}"
+    );
+
+    let button_w = app
+        .screen()
+        .layout("id:custom-button")
+        .expect("button layout")
+        .expect("button bounds")
+        .bounds
+        .size
+        .width
+        .0;
+    assert!(
+        (button_w - 260.0).abs() < 1.0,
+        "Button width should follow app style (260), got {button_w}"
+    );
+
+    let default_color = app
+        .screen()
+        .span_style("text:Default tone")
+        .expect("default text style")
+        .color;
+    let accent_color = app
+        .screen()
+        .span_style("text:Accent override")
+        .expect("accent text style")
+        .color;
+    assert_ne!(
+        default_color, accent_color,
+        "Text::text_color must override the default tone color"
+    );
+}
+
+#[test]
+fn icon_uses_adaptive_primary_color_and_supports_override_and_all_sizes() {
+    let _guard = serial();
+    let mut app = mount(|| {
+        // Standalone icons with no ancestor text_color, plus explicit overrides and xs/xl sizes.
+        view()
+            .flex_row()
+            .gap(px(8.0))
+            .child(icon(tokens::Icon::Sparkles).label("Standalone"))
+            .child(
+                icon(tokens::Icon::Sparkles)
+                    .icon_size(IconSize::Xs)
+                    .label("Tiny"),
+            )
+            .child(
+                icon(tokens::Icon::Sparkles)
+                    .icon_size(IconSize::Xl)
+                    .label("Huge"),
+            )
+            .child(
+                icon_filled(tokens::Icon::Heart)
+                    .color(token_color(|c| c.text_accent))
+                    .label("Colored"),
+            )
+            .child(
+                icon(tokens::Icon::Check)
+                    .text_color(token_color(|c| c.status_success))
+                    .label("Styled"),
+            )
+            .into_element()
+    });
+
+    let xs_w = app
+        .screen()
+        .layout("label:Tiny")
+        .expect("xs icon layout")
+        .expect("xs icon bounds")
+        .bounds
+        .size
+        .width
+        .0;
+    let xl_w = app
+        .screen()
+        .layout("label:Huge")
+        .expect("xl icon layout")
+        .expect("xl icon bounds")
+        .bounds
+        .size
+        .width
+        .0;
+    assert!(
+        (xs_w - 12.0).abs() < 0.5,
+        "IconSize::Xs expected 12, got {xs_w}"
+    );
+    assert!(
+        (xl_w - 32.0).abs() < 0.5,
+        "IconSize::Xl expected 32, got {xl_w}"
+    );
+
+    let strokes: Arc<Mutex<Vec<nsh_core::Color>>> = Arc::new(Mutex::new(Vec::new()));
+    let captured = Arc::clone(&strokes);
+    app.observe(move |_, batch| {
+        for item in &batch.items {
+            if let nsh_core::MountItem::Canvas { drawing, .. } = item {
+                for op in &drawing.ops {
+                    if let nsh_core::canvas::CanvasOp::StrokeStyle(
+                        nsh_core::canvas::Paint::Color(c),
+                    ) = *op
+                    {
+                        captured.lock().expect("stroke lock").push(c);
+                    }
+                }
+            }
+        }
+    });
+
+    // Switching OS appearance to dark must repaint the standalone icon in dark text_primary
+    // (a light color, never Color::BLACK).
+    app.set_environment("dark", |env| env.color_scheme = ColorScheme::Dark)
+        .expect("switch to dark mode");
+
+    let dark_primary = tokens::DEFAULT_THEME.dark.text_primary;
+    let dark_primary_packed = Rgba {
+        r: f32::from(dark_primary.r) / 255.0,
+        g: f32::from(dark_primary.g) / 255.0,
+        b: f32::from(dark_primary.b) / 255.0,
+        a: dark_primary.a,
+    }
+    .to_packed();
+    let seen = strokes.lock().expect("stroke lock");
+    assert!(
+        seen.contains(&dark_primary_packed),
+        "standalone Icon must repaint in dark text_primary ({dark_primary_packed:?}), saw {seen:?}"
+    );
 }

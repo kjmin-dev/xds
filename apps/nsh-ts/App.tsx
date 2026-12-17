@@ -6,10 +6,13 @@ import { mount, signal, View } from "nsh";
 import { Window } from "nsh/desktop";
 import { DesignPreview } from "./src/design/DesignPreview.tsx";
 import { Home } from "./src/Home.tsx";
-import { colors, input } from "./src/theme.ts";
+import { applyLaunchOptions, colors, input } from "./src/theme.ts";
 
 function App() {
   const showDesign = signal(false);
+  void applyLaunchOptions().then((launch) => {
+    if (launch.design) showDesign.set(true);
+  });
   const page = () =>
     showDesign() ? <DesignPreview /> : <Home onOpenDesign={() => showDesign.set(true)} />;
   return (

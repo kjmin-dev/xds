@@ -63,6 +63,7 @@ export function Foundations() {
         {pointer() ? <Kbd label="Cmd+K" /> : null}
         <Link label="Documentation" href="https://example.com" />
         <Icon name="sparkles" size="md" />
+        <Icon name="heart" size="md" filled color={colors().textAccent} />
       </Row>
       <CodeBlock code={'<Button variant="primary">Save</Button>'} language="tsx" />
       <EmptyState

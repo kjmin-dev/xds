@@ -5,11 +5,12 @@
 use std::rc::Rc;
 
 use acme_tokens as tokens;
+use nsh_core::element::StyleRefinement;
 use nsh_core::file_dialog::FileFilter;
 use nsh_core::picker::FilePickRequest;
 use nsh_core::prelude::*;
 
-use crate::a11y::{format_pin_digit_label, format_remove_label, styled_root};
+use crate::a11y::{apply_style, format_pin_digit_label, format_remove_label, styled_root};
 use crate::components::buttons::{ButtonVariant, button};
 use crate::components::media::{IconSize, icon};
 use crate::defaults::defaults;
@@ -42,7 +43,7 @@ pub struct TextField {
     secure: bool,
     on_change: Option<Rc<dyn Fn(SharedString)>>,
     on_submit: Option<Rc<dyn Fn(SharedString)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl TextField {
@@ -64,7 +65,7 @@ impl TextField {
             secure: false,
             on_change: None,
             on_submit: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -163,7 +164,7 @@ impl IntoElement for TextField {
         let s = sizes();
         let invalid = self.error.is_some() || self.state == FieldState::Error;
         let border = if invalid {
-            token_color(|c| c.status_danger)
+            token_color(|c| c.field_border_invalid)
         } else {
             token_color(|c| c.field_border)
         };
@@ -226,7 +227,7 @@ impl IntoElement for TextField {
             frame = frame.child(trailing);
         }
 
-        let mut col = self.root.flex_col().w_full().gap(px(t.space.s1));
+        let mut col = view().flex_col().w_full().gap(px(t.space.s1));
         if let Some(lbl) = self.label {
             col = col.child(
                 text(lbl)
@@ -248,7 +249,7 @@ impl IntoElement for TextField {
                     .text_color(token_color(|c| c.text_secondary)),
             );
         }
-        col.into_element()
+        apply_style(col, self.style).into_element()
     }
 }
 
@@ -262,7 +263,7 @@ pub struct SearchField {
     state: FieldState,
     on_change: Option<Rc<dyn Fn(SharedString)>>,
     on_submit: Option<Rc<dyn Fn(SharedString)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl SearchField {
@@ -276,7 +277,7 @@ impl SearchField {
             state: FieldState::Default,
             on_change: None,
             on_submit: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -414,7 +415,7 @@ impl IntoElement for SearchField {
                 },
             ));
 
-        let mut col = self.root.flex_col().w_full().gap(px(t.space.s1));
+        let mut col = view().flex_col().w_full().gap(px(t.space.s1));
         if let Some(lbl) = self.label {
             col = col.child(
                 text(lbl)
@@ -422,7 +423,7 @@ impl IntoElement for SearchField {
                     .text_color(token_color(|c| c.text_primary)),
             );
         }
-        col.child(frame).into_element()
+        apply_style(col.child(frame), self.style).into_element()
     }
 }
 
@@ -441,7 +442,7 @@ pub struct NumberField {
     decrement_label: Option<SharedString>,
     on_change: Option<Rc<dyn Fn(f64)>>,
     on_commit: Option<Rc<dyn Fn(f64)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl NumberField {
@@ -460,7 +461,7 @@ impl NumberField {
             decrement_label: None,
             on_change: None,
             on_commit: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -640,7 +641,7 @@ impl IntoElement for NumberField {
             .child(input_el)
             .child(inc_btn);
 
-        let mut col = self.root.flex_col().w_full().gap(px(t.space.s1));
+        let mut col = view().flex_col().w_full().gap(px(t.space.s1));
         if let Some(lbl) = self.label {
             col = col.child(
                 text(lbl)
@@ -662,7 +663,7 @@ impl IntoElement for NumberField {
                     .text_color(token_color(|c| c.text_secondary)),
             );
         }
-        col.into_element()
+        apply_style(col, self.style).into_element()
     }
 }
 
@@ -686,7 +687,7 @@ pub struct PinInput {
     disabled: bool,
     on_change: Option<Rc<dyn Fn(SharedString)>>,
     on_complete: Option<Rc<dyn Fn(SharedString)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl PinInput {
@@ -702,7 +703,7 @@ impl PinInput {
             disabled: false,
             on_change: None,
             on_complete: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -829,7 +830,7 @@ impl IntoElement for PinInput {
             cells = cells.child(cell);
         }
 
-        let mut col = self.root.flex_col().gap(px(t.space.s1));
+        let mut col = view().flex_col().gap(px(t.space.s1));
         if let Some(lbl) = self.label {
             col = col.child(
                 text(lbl)
@@ -851,7 +852,7 @@ impl IntoElement for PinInput {
                     .text_color(token_color(|c| c.text_secondary)),
             );
         }
-        col.into_element()
+        apply_style(col, self.style).into_element()
     }
 }
 
@@ -878,7 +879,7 @@ pub struct TagInput {
     size: Option<TagInputSize>,
     remove_label: Option<SharedString>,
     on_values_change: Option<Rc<dyn Fn(Vec<SharedString>)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl TagInput {
@@ -897,7 +898,7 @@ impl TagInput {
             size: None,
             remove_label: None,
             on_values_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -1124,7 +1125,7 @@ impl IntoElement for TagInput {
             .child(pills)
             .child(input_el);
 
-        let mut col = self.root.flex_col().w_full().gap(px(t.space.s1));
+        let mut col = view().flex_col().w_full().gap(px(t.space.s1));
         if let Some(lbl) = self.label {
             col = col.child(
                 text(lbl)
@@ -1146,7 +1147,7 @@ impl IntoElement for TagInput {
                     .text_color(token_color(|c| c.text_secondary)),
             );
         }
-        col.into_element()
+        apply_style(col, self.style).into_element()
     }
 }
 
@@ -1158,7 +1159,7 @@ pub struct FormField {
     required: bool,
     disabled: bool,
     children: Vec<AnyElement>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl FormField {
@@ -1170,7 +1171,7 @@ impl FormField {
             required: false,
             disabled: false,
             children: Vec::new(),
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -1222,8 +1223,7 @@ impl IntoElement for FormField {
             );
         }
 
-        let mut col = self
-            .root
+        let mut col = view()
             .flex_col()
             .w_full()
             .gap(px(t.space.s1))
@@ -1243,7 +1243,7 @@ impl IntoElement for FormField {
                     .text_color(token_color(|c| c.text_secondary)),
             );
         }
-        col.into_element()
+        apply_style(col, self.style).into_element()
     }
 }
 
@@ -1254,7 +1254,7 @@ pub struct Fieldset {
     error: Option<SharedString>,
     disabled: bool,
     children: Vec<AnyElement>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Fieldset {
@@ -1265,7 +1265,7 @@ impl Fieldset {
             error: None,
             disabled: false,
             children: Vec::new(),
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -1306,8 +1306,7 @@ styled_root!(Fieldset);
 impl IntoElement for Fieldset {
     fn into_element(self) -> AnyElement {
         let t = theme();
-        let mut col = self
-            .root
+        let mut col = view()
             .flex_col()
             .w_full()
             .gap(px(t.space.s3))
@@ -1347,7 +1346,7 @@ impl IntoElement for Fieldset {
                     .text_color(token_color(|c| c.status_danger)),
             );
         }
-        col.into_element()
+        apply_style(col, self.style).into_element()
     }
 }
 
@@ -1401,7 +1400,7 @@ pub struct FileUpload {
     remove_label: Option<SharedString>,
     on_files_change: Option<Rc<dyn Fn(Vec<UploadFile>)>>,
     on_pick: Option<PickFiles>,
-    root: View,
+    style: StyleRefinement,
 }
 
 /// What adds the files a picker gave to an upload's list.
@@ -1463,7 +1462,7 @@ impl FileUpload {
             remove_label: None,
             on_files_change: None,
             on_pick: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -1740,7 +1739,7 @@ impl IntoElement for FileUpload {
             },
         );
 
-        let mut col = self.root.flex_col().w_full().gap(px(t.space.s2));
+        let mut col = view().flex_col().w_full().gap(px(t.space.s2));
         if let Some(lbl) = self.label {
             col = col.child(
                 text(lbl)
@@ -1762,6 +1761,6 @@ impl IntoElement for FileUpload {
                     .text_color(token_color(|c| c.text_secondary)),
             );
         }
-        col.into_element()
+        apply_style(col, self.style).into_element()
     }
 }

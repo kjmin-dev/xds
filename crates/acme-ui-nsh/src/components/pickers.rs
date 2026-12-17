@@ -9,10 +9,11 @@ use std::rc::Rc;
 
 use acme_tokens as tokens;
 use chrono::{Datelike as _, NaiveDate};
+use nsh_core::element::StyleRefinement;
 use nsh_core::prelude::*;
 use unicode_normalization::UnicodeNormalization as _;
 
-use crate::a11y::styled_root;
+use crate::a11y::{apply_style, styled_root};
 use crate::components::buttons::{ButtonVariant, button};
 use crate::components::media::{IconSize, icon};
 use crate::components::sheet::{Row, SheetOptions, list_height, row, sheet};
@@ -68,7 +69,7 @@ pub struct Select {
     multiple: bool,
     on_change: Option<Rc<dyn Fn(SharedString)>>,
     on_values_change: Option<Rc<dyn Fn(Vec<SharedString>)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Select {
@@ -85,7 +86,7 @@ impl Select {
             multiple: false,
             on_change: None,
             on_values_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -378,7 +379,7 @@ impl IntoElement for Select {
             .into_element()
         };
 
-        let mut col = self.root.flex_col().w_full().gap(px(t.space.s1));
+        let mut col = view().flex_col().w_full().gap(px(t.space.s1));
         if let Some(lbl) = self.label {
             col = col.child(
                 text(lbl)
@@ -400,7 +401,7 @@ impl IntoElement for Select {
                     .text_color(token_color(|c| c.text_secondary)),
             );
         }
-        col.into_element()
+        apply_style(col, self.style).into_element()
     }
 }
 
@@ -421,7 +422,7 @@ pub struct Combobox {
     multiple: bool,
     on_change: Option<Rc<dyn Fn(SharedString)>>,
     on_values_change: Option<Rc<dyn Fn(Vec<SharedString>)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Combobox {
@@ -439,7 +440,7 @@ impl Combobox {
             multiple: false,
             on_change: None,
             on_values_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -855,7 +856,7 @@ impl IntoElement for Combobox {
             (control, surface)
         };
 
-        let mut col = self.root.flex_col().w_full().gap(px(t.space.s1));
+        let mut col = view().flex_col().w_full().gap(px(t.space.s1));
         if let Some(lbl) = self.label {
             col = col.child(
                 text(lbl)
@@ -877,7 +878,7 @@ impl IntoElement for Combobox {
                     .text_color(token_color(|c| c.text_secondary)),
             );
         }
-        col.into_element()
+        apply_style(col, self.style).into_element()
     }
 }
 
@@ -894,7 +895,7 @@ pub struct DatePicker {
     next_label: Option<SharedString>,
     disabled: bool,
     on_change: Option<Rc<dyn Fn(Option<NaiveDate>)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl DatePicker {
@@ -911,7 +912,7 @@ impl DatePicker {
             next_label: None,
             disabled: false,
             on_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -1161,7 +1162,7 @@ impl IntoElement for DatePicker {
             },
         );
 
-        let mut col = self.root.flex_col().w_full().gap(px(t.space.s1));
+        let mut col = view().flex_col().w_full().gap(px(t.space.s1));
         if let Some(lbl) = self.label {
             col = col.child(
                 text(lbl)
@@ -1183,7 +1184,7 @@ impl IntoElement for DatePicker {
                     .text_color(token_color(|c| c.text_secondary)),
             );
         }
-        col.into_element()
+        apply_style(col, self.style).into_element()
     }
 }
 
@@ -1215,7 +1216,7 @@ pub struct DateRangePicker {
     done_label: Option<SharedString>,
     disabled: bool,
     on_change: Option<Rc<dyn Fn(Option<DateRange>)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 /// The months of the touch sheet's list, each a year and a month: from the month of `min` to
@@ -1283,7 +1284,7 @@ impl DateRangePicker {
             done_label: None,
             disabled: false,
             on_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -1621,7 +1622,7 @@ impl DateRangePicker {
             content,
         );
 
-        let mut col = self.root.flex_col().w_full().gap(px(t.space.s1));
+        let mut col = view().flex_col().w_full().gap(px(t.space.s1));
         if let Some(lbl) = self.label {
             col = col.child(
                 text(lbl)
@@ -1643,7 +1644,7 @@ impl DateRangePicker {
                     .text_color(token_color(|c| c.text_secondary)),
             );
         }
-        col.into_element()
+        apply_style(col, self.style).into_element()
     }
 }
 
@@ -1703,7 +1704,7 @@ impl IntoElement for DateRangePicker {
             end_picker = end_picker.next_label(n);
         }
 
-        let mut col = self.root.flex_col().w_full().gap(px(t.space.s1));
+        let mut col = view().flex_col().w_full().gap(px(t.space.s1));
         if let Some(lbl) = self.label {
             col = col.child(
                 text(lbl)
@@ -1731,7 +1732,7 @@ impl IntoElement for DateRangePicker {
                     .text_color(token_color(|c| c.text_secondary)),
             );
         }
-        col.into_element()
+        apply_style(col, self.style).into_element()
     }
 }
 
@@ -1748,7 +1749,7 @@ pub struct TimePicker {
     locale: Option<SharedString>,
     disabled: bool,
     on_change: Option<Rc<dyn Fn(SharedString)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl TimePicker {
@@ -1765,7 +1766,7 @@ impl TimePicker {
             locale: None,
             disabled: false,
             on_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -1875,7 +1876,7 @@ impl IntoElement for TimePicker {
         if let Some(cb) = self.on_change {
             sel = sel.on_change(move |v| cb(v));
         }
-        self.root.w_full().child(sel).into_element()
+        apply_style(view().w_full().child(sel), self.style).into_element()
     }
 }
 
@@ -1902,7 +1903,7 @@ pub struct DateTimePicker {
     disabled: bool,
     size: Option<DateTimePickerSize>,
     on_value_change: Option<Rc<dyn Fn(SharedString)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl DateTimePicker {
@@ -1921,7 +1922,7 @@ impl DateTimePicker {
             disabled: false,
             size: None,
             on_value_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -2056,7 +2057,7 @@ impl IntoElement for DateTimePicker {
             }
         });
 
-        let mut col = self.root.flex_col().w_full().gap(px(t.space.s1));
+        let mut col = view().flex_col().w_full().gap(px(t.space.s1));
         if let Some(lbl) = self.label {
             col = col.child(
                 text(lbl)
@@ -2064,8 +2065,8 @@ impl IntoElement for DateTimePicker {
                     .text_color(token_color(|c| c.text_primary)),
             );
         }
-        // Each field in a frame of its share of the row: a picker is as wide as what holds it,
-        // whatever width it is given, so the widths are the frames'.
+        // DatePicker takes the flexible remainder while TimePicker keeps a fixed width so both
+        // fit cleanly in one row at pointer and touch sizes.
         col = col.child(
             view()
                 .flex_row()
@@ -2087,7 +2088,7 @@ impl IntoElement for DateTimePicker {
                     .text_color(token_color(|c| c.text_secondary)),
             );
         }
-        col.into_element()
+        apply_style(col, self.style).into_element()
     }
 }
 
@@ -2113,7 +2114,7 @@ pub struct ColorPicker {
     disabled: bool,
     on_change: Option<Rc<dyn Fn(SharedString)>>,
     on_commit: Option<Rc<dyn Fn(SharedString)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl ColorPicker {
@@ -2127,7 +2128,7 @@ impl ColorPicker {
             disabled: false,
             on_change: None,
             on_commit: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -2263,7 +2264,7 @@ impl IntoElement for ColorPicker {
             controls = controls.child(swatch_row);
         }
 
-        let mut col = self.root.flex_col().w_full().gap(px(t.space.s2));
+        let mut col = view().flex_col().w_full().gap(px(t.space.s2));
         if let Some(lbl) = self.label.clone() {
             col = col.child(
                 text(lbl)
@@ -2340,6 +2341,6 @@ impl IntoElement for ColorPicker {
                     .text_color(token_color(|c| c.text_secondary)),
             );
         }
-        col.into_element()
+        apply_style(col, self.style).into_element()
     }
 }

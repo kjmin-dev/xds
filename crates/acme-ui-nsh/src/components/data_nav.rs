@@ -9,9 +9,10 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use acme_tokens as tokens;
+use nsh_core::element::StyleRefinement;
 use nsh_core::prelude::*;
 
-use crate::a11y::styled_root;
+use crate::a11y::{apply_style, styled_root};
 use crate::components::controls::checkbox;
 use crate::components::media::{IconSize, icon};
 use crate::defaults::defaults;
@@ -53,7 +54,7 @@ pub struct Tabs {
     label: Option<SharedString>,
     full_width: bool,
     on_change: Option<Rc<dyn Fn(SharedString)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Tabs {
@@ -64,7 +65,7 @@ impl Tabs {
             label: None,
             full_width: false,
             on_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -168,7 +169,7 @@ impl IntoElement for Tabs {
             panels.push((val_panel, item.content));
         }
 
-        let mut col = self.root.flex_col().w_full().gap(px(t.space.s3)).child(bar);
+        let mut col = view().flex_col().w_full().gap(px(t.space.s3)).child(bar);
         for (val_panel, content) in panels {
             col = col.child(
                 view()
@@ -177,7 +178,7 @@ impl IntoElement for Tabs {
                     .child(content),
             );
         }
-        col.into_element()
+        apply_style(col, self.style).into_element()
     }
 }
 
@@ -205,7 +206,7 @@ impl BreadcrumbItem {
 pub struct Breadcrumb {
     items: Vec<BreadcrumbItem>,
     label: Option<SharedString>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Breadcrumb {
@@ -213,7 +214,7 @@ impl Breadcrumb {
         Self {
             items: items.into_iter().collect(),
             label: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -230,8 +231,7 @@ impl IntoElement for Breadcrumb {
         let t = theme();
         let l = labels();
         let len = self.items.len();
-        let mut row = self
-            .root
+        let mut row = view()
             .flex_row()
             .items_center()
             .gap(px(t.space.s1))
@@ -272,7 +272,7 @@ impl IntoElement for Breadcrumb {
             }
         }
 
-        row.into_element()
+        apply_style(row, self.style).into_element()
     }
 }
 
@@ -284,7 +284,7 @@ pub struct Pagination {
     previous_label: Option<SharedString>,
     next_label: Option<SharedString>,
     on_change: Option<Rc<dyn Fn(usize)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Pagination {
@@ -296,7 +296,7 @@ impl Pagination {
             previous_label: None,
             next_label: None,
             on_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -339,8 +339,7 @@ impl IntoElement for Pagination {
         let on_prev = on_change.clone();
         let on_next = on_change.clone();
 
-        let mut row = self
-            .root
+        let mut row = view()
             .flex_row()
             .items_center()
             .gap(px(t.space.s1))
@@ -427,7 +426,7 @@ impl IntoElement for Pagination {
                 .child(icon(tokens::Icon::ChevronRight).icon_size(IconSize::Sm)),
         );
 
-        row.into_element()
+        apply_style(row, self.style).into_element()
     }
 }
 
@@ -468,7 +467,7 @@ pub struct Steps {
     layout: Option<StepsLayout>,
     completed_label: Option<SharedString>,
     on_change: Option<Rc<dyn Fn(usize)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Steps {
@@ -480,7 +479,7 @@ impl Steps {
             layout: None,
             completed_label: None,
             on_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -525,8 +524,8 @@ impl IntoElement for Steps {
         let _done_lbl = self.completed_label.unwrap_or(l.step_completed);
 
         let mut container = match layout {
-            StepsLayout::Horizontal => self.root.flex_row().items_start().gap(px(t.space.s4)),
-            StepsLayout::Vertical => self.root.flex_col().gap(px(t.space.s3)),
+            StepsLayout::Horizontal => view().flex_row().items_start().gap(px(t.space.s4)),
+            StepsLayout::Vertical => view().flex_col().gap(px(t.space.s3)),
         };
         if let Some(lbl) = self.label {
             container = container.role(AccessibilityRole::List).label(lbl);
@@ -599,7 +598,7 @@ impl IntoElement for Steps {
             container = container.child(step_btn);
         }
 
-        container.into_element()
+        apply_style(container, self.style).into_element()
     }
 }
 
@@ -663,7 +662,7 @@ pub struct Sidebar {
     footer: Option<AnyElement>,
     collapsed: bool,
     on_change: Option<Rc<dyn Fn(SharedString)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Sidebar {
@@ -676,7 +675,7 @@ impl Sidebar {
             footer: None,
             collapsed: false,
             on_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -762,8 +761,15 @@ impl IntoElement for Sidebar {
                         }
                     });
 
+                let val_icon = val_fg.clone();
                 if let Some(ic) = item.icon {
-                    btn = btn.child(icon(ic).icon_size(IconSize::Sm));
+                    btn = btn.child(icon(ic).icon_size(IconSize::Sm).text_color(move || {
+                        if active.get() == val_icon {
+                            token_color(|c| c.text_accent)
+                        } else {
+                            token_color(|c| c.text_primary)
+                        }
+                    }));
                 }
                 if !collapsed {
                     btn = btn.child(
@@ -791,8 +797,7 @@ impl IntoElement for Sidebar {
             body = body.child(sec_col);
         }
 
-        let mut rail = self
-            .root
+        let mut rail = view()
             .flex_col()
             .w(px(if collapsed { 56.0 } else { 220.0 }))
             .p(px(t.space.s2))
@@ -812,7 +817,7 @@ impl IntoElement for Sidebar {
         if let Some(footer) = self.footer {
             rail = rail.child(footer);
         }
-        rail.into_element()
+        apply_style(rail, self.style).into_element()
     }
 }
 
@@ -851,7 +856,7 @@ pub struct Splitter {
     sizes: Vec<f32>,
     orientation: SplitterOrientation,
     on_sizes_change: Option<Rc<dyn Fn(Vec<f32>)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Splitter {
@@ -862,7 +867,7 @@ impl Splitter {
             sizes: Vec::new(),
             orientation: SplitterOrientation::Horizontal,
             on_sizes_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -929,14 +934,17 @@ impl IntoElement for Splitter {
                     .child(panel.content),
             );
         }
-        self.root
-            .w_full()
-            .rounded(px(t.radius.md))
-            .border_1()
-            .border_color(token_color(|c| c.border_default))
-            .overflow_hidden()
-            .child(group)
-            .into_element()
+        apply_style(
+            view()
+                .w_full()
+                .rounded(px(t.radius.md))
+                .border_1()
+                .border_color(token_color(|c| c.border_default))
+                .overflow_hidden()
+                .child(group),
+            self.style,
+        )
+        .into_element()
     }
 }
 
@@ -1068,7 +1076,7 @@ pub struct Table {
     on_sort_change: Option<Rc<dyn Fn(Option<TableSort>)>>,
     on_selected_rows_change: Option<Rc<dyn Fn(Vec<SharedString>)>>,
     on_page_change: Option<Rc<dyn Fn(usize)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl Table {
@@ -1096,7 +1104,7 @@ impl Table {
             on_sort_change: None,
             on_selected_rows_change: None,
             on_page_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -1372,8 +1380,7 @@ impl IntoElement for Table {
             .into_element()
         };
 
-        let mut container = self
-            .root
+        let mut container = view()
             .flex_col()
             .w_full()
             .rounded(px(t.radius.md))
@@ -1405,7 +1412,7 @@ impl IntoElement for Table {
             );
         }
 
-        container.into_element()
+        apply_style(container, self.style).into_element()
     }
 }
 
@@ -1478,7 +1485,7 @@ pub struct TreeView {
     multiple: bool,
     on_expanded_change: Option<Rc<dyn Fn(Vec<SharedString>)>>,
     on_selected_change: Option<Rc<dyn Fn(Vec<SharedString>)>>,
-    root: View,
+    style: StyleRefinement,
 }
 
 impl TreeView {
@@ -1491,7 +1498,7 @@ impl TreeView {
             multiple: false,
             on_expanded_change: None,
             on_selected_change: None,
-            root: view(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -1648,14 +1655,13 @@ impl IntoElement for TreeView {
             px(((count as f32) * row_h).min(360.0).max(row_h))
         });
 
-        let mut host = self
-            .root
+        let mut host = view()
             .w_full()
             .role(AccessibilityRole::Tree)
             .child(tree_list);
         if let Some(lbl) = self.label {
             host = host.label(lbl);
         }
-        host.into_element()
+        apply_style(host, self.style).into_element()
     }
 }

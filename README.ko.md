@@ -278,7 +278,7 @@ template.json           어떤 경로가 어느 클라이언트에 속하는지
 | --- | --- |
 | 웹 | 헤드리스 Chrome에서 라이트·다크 모드로 React, Solid, Vue, Svelte 디자인 프리뷰를 확인하고, 모든 섹션과 열린 오버레이 각각의 스크린샷을 서로 비교. 네 라이브러리는 데이터로 한 번 정의된 같은 프리뷰를 같은 스타일시트로 그리고, 같은 Zag.js 상태 머신에서 동작을 가져옴 |
 | GPUI 데스크톱 | macOS에서 앱 실행 및 라이트·다크 모드 프리뷰 확인 |
-| NSH | 컴포넌트를 데스크톱과 iOS·Android 폰 환경에서 헤드리스로 테스트하고, Android와 iOS 시뮬레이터용으로 컴파일. 앱은 macOS, iOS 시뮬레이터, Android 에뮬레이터에서 실행하고 라이트·다크 모드 프리뷰 확인. Windows, Linux, 실제 기기에서는 아직 실행하지 않음. [apps/nsh/README.md](apps/nsh/README.md) 참고 |
+| NSH | 컴포넌트를 데스크톱과 iOS·Android 폰 환경에서 헤드리스로 테스트하고, Linux·Android·Windows·iOS 시뮬레이터용으로 컴파일. 앱은 macOS, iOS 시뮬레이터, Android 에뮬레이터에서 실행하고 라이트·다크 모드 프리뷰 확인. Windows, Linux, 실제 기기에서의 대화형 실행은 아직 진행하지 않음. [apps/nsh/README.md](apps/nsh/README.md) 참고 |
 | NSH (TSX) | TSX가 받는 모든 prop과 이벤트를 계약과 대조. 앱을 타입 체크하고 데스크톱과 폰 환경에서 헤드리스로 누르고 입력하며 테스트. 앱은 macOS, iOS 시뮬레이터, Android 에뮬레이터에서 실행하고 라이트·다크 모드 프리뷰 확인. Windows, Linux, 실제 기기에서는 아직 실행하지 않음. [apps/nsh-ts/README.md](apps/nsh-ts/README.md) 참고 |
 | React Native | iOS 시뮬레이터에서 라이트·다크 모드 및 바텀 시트 동작 확인. Android와 실제 기기는 아직 확인하지 않음 |
 | Flutter | Linux 위젯 골든 이미지 비교, Android APK 및 서명 없는 iOS 시뮬레이터 앱 빌드. [Flutter 작업 안내](flutter/README.md) |

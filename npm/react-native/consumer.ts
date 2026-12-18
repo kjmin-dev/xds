@@ -415,7 +415,7 @@ export function CustomVariantsSmoke() {
     // Re-export every ejected component beside the library's runtime providers and hooks.
     const componentExports = ejectManifest.groups
       .flatMap((group) => group.files.map((file) => file.path))
-      .filter((path) => path.endsWith(".tsx") && path !== "Calendar.tsx")
+      .filter((path) => path.endsWith(".tsx"))
       .sort()
       .map((path) => `export * from "./components/xds/${path.replace(/\.tsx$/, "")}";`);
     await writeFile(

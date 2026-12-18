@@ -293,28 +293,25 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
         ) : (
           <input type="hidden" name={name} value={value ?? ""} />
         ))}
-      {api.open && (
-        <Portal>
-          <div {...api.getPositionerProps()} className={PARTS.positioner}>
-            {/* Zag hides it while closed. It goes at once, with no animation out: it comes and
-                goes as the person types. */}
-            <div {...api.getContentProps()} ref={contentRef} className={PARTS.content}>
-              {/* Keep the live region mounted so screen readers announce "No matches" when the
-                  filter empties, and keep the listbox mounted so aria-controls never dangles. */}
-              <div
-                {...api.getEmptyProps()}
-                className={shown.length === 0 ? PARTS.empty : "sr-only"}
-              >
-                {shown.length === 0 ? (emptyLabel ?? labels.noMatches) : ""}
-              </div>
-              <div
-                {...api.getListProps()}
-                aria-multiselectable={multiple || undefined}
-                hidden={shown.length === 0}
-                style={rows.style}
-                className={PARTS.list}
-              >
-                {rows.items.map((option, offset) => {
+      <Portal>
+        <div {...api.getPositionerProps()} className={PARTS.positioner}>
+          {/* Zag hides it while closed. It goes at once, with no animation out: it comes and
+              goes as the person types. */}
+          <div {...api.getContentProps()} ref={contentRef} className={PARTS.content}>
+            {/* Keep the live region mounted so screen readers announce "No matches" when the
+                filter empties, and keep the listbox mounted so aria-controls never dangles. */}
+            <div {...api.getEmptyProps()} className={shown.length === 0 ? PARTS.empty : "sr-only"}>
+              {shown.length === 0 ? (emptyLabel ?? labels.noMatches) : ""}
+            </div>
+            <div
+              {...api.getListProps()}
+              aria-multiselectable={multiple || undefined}
+              hidden={shown.length === 0}
+              style={rows.style}
+              className={PARTS.list}
+            >
+              {api.open &&
+                rows.items.map((option, offset) => {
                   const index = rows.start + offset;
                   const ids = selectOptionIds(id, index);
                   return (
@@ -331,11 +328,10 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
                     />
                   );
                 })}
-              </div>
             </div>
           </div>
-        </Portal>
-      )}
+        </div>
+      </Portal>
     </div>
   );
 }

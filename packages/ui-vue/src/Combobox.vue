@@ -273,7 +273,7 @@ function removeTag(itemValue: Value) {
       </template>
       <input v-else type="hidden" :name="name" :value="value ?? ''" />
     </template>
-    <Portal v-if="api.open">
+    <Portal>
       <div v-bind="api.getPositionerProps()" :class="PARTS.positioner">
         <!-- Zag hides it while closed. It goes at once, with no animation out: it comes and goes
              as the person types. -->
@@ -292,36 +292,40 @@ function removeTag(itemValue: Value) {
           >
             <!-- `rowStart + offset` is where the option is among the ones that match, of which
                  the list may draw only some. -->
-            <div
-              v-for="(option, offset) in rowItems"
-              :key="option.value"
-              v-bind="api.getItemProps({ item: option })"
-              :aria-labelledby="selectOptionIds(id, rowStart + offset).label"
-              :aria-describedby="
-                option.description ? selectOptionIds(id, rowStart + offset).description : undefined
-              "
-              :aria-posinset="rowCount === undefined ? undefined : rowStart + offset + 1"
-              :aria-setsize="rowCount"
-              :class="PARTS.item"
-            >
-              <span :class="PARTS.itemWords">
-                <span
-                  v-bind="api.getItemTextProps({ item: option })"
-                  :id="selectOptionIds(id, rowStart + offset).label"
-                  :class="PARTS.itemLabel"
-                >
-                  {{ option.label }}
+            <template v-if="api.open">
+              <div
+                v-for="(option, offset) in rowItems"
+                :key="option.value"
+                v-bind="api.getItemProps({ item: option })"
+                :aria-labelledby="selectOptionIds(id, rowStart + offset).label"
+                :aria-describedby="
+                  option.description
+                    ? selectOptionIds(id, rowStart + offset).description
+                    : undefined
+                "
+                :aria-posinset="rowCount === undefined ? undefined : rowStart + offset + 1"
+                :aria-setsize="rowCount"
+                :class="PARTS.item"
+              >
+                <span :class="PARTS.itemWords">
+                  <span
+                    v-bind="api.getItemTextProps({ item: option })"
+                    :id="selectOptionIds(id, rowStart + offset).label"
+                    :class="PARTS.itemLabel"
+                  >
+                    {{ option.label }}
+                  </span>
+                  <span
+                    v-if="option.description"
+                    :id="selectOptionIds(id, rowStart + offset).description"
+                    :class="PARTS.itemDescription"
+                  >
+                    {{ option.description }}
+                  </span>
                 </span>
-                <span
-                  v-if="option.description"
-                  :id="selectOptionIds(id, rowStart + offset).description"
-                  :class="PARTS.itemDescription"
-                >
-                  {{ option.description }}
-                </span>
-              </span>
-              <Icon v-if="api.getItemState({ item: option }).selected" :icon="check" size="sm" />
-            </div>
+                <Icon v-if="api.getItemState({ item: option }).selected" :icon="check" size="sm" />
+              </div>
+            </template>
           </div>
         </div>
       </div>

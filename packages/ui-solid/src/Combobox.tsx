@@ -264,31 +264,28 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
           </For>
         </Show>
       </Show>
-      <Show when={api().open}>
-        <Portal>
-          <div {...api().getPositionerProps()} class={PARTS.positioner}>
-            {/* Zag hides it while closed. It goes at once, with no animation out: it comes and
+      <Portal>
+        <div {...api().getPositionerProps()} class={PARTS.positioner}>
+          {/* Zag hides it while closed. It goes at once, with no animation out: it comes and
               goes as the person types. */}
-            <div
-              {...api().getContentProps()}
-              ref={(element) => (content = element)}
-              class={PARTS.content}
-            >
-              {/* Keep the live region mounted so screen readers announce "No matches" when the
+          <div
+            {...api().getContentProps()}
+            ref={(element) => (content = element)}
+            class={PARTS.content}
+          >
+            {/* Keep the live region mounted so screen readers announce "No matches" when the
                 filter empties, and keep the listbox mounted so aria-controls never dangles. */}
-              <div
-                {...api().getEmptyProps()}
-                class={shown().length === 0 ? PARTS.empty : "sr-only"}
-              >
-                {shown().length === 0 ? (props.emptyLabel ?? labels().noMatches) : ""}
-              </div>
-              <div
-                {...api().getListProps()}
-                aria-multiselectable={multiple() ? "true" : undefined}
-                hidden={shown().length === 0}
-                style={rows.style()}
-                class={PARTS.list}
-              >
+            <div {...api().getEmptyProps()} class={shown().length === 0 ? PARTS.empty : "sr-only"}>
+              {shown().length === 0 ? (props.emptyLabel ?? labels().noMatches) : ""}
+            </div>
+            <div
+              {...api().getListProps()}
+              aria-multiselectable={multiple() ? "true" : undefined}
+              hidden={shown().length === 0}
+              style={rows.style()}
+              class={PARTS.list}
+            >
+              <Show when={api().open}>
                 <For each={rows.items()}>
                   {(option, offset) => {
                     // Where the option is among the ones that match, of which the list may draw
@@ -328,11 +325,11 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
                     );
                   }}
                 </For>
-              </div>
+              </Show>
             </div>
           </div>
-        </Portal>
-      </Show>
+        </div>
+      </Portal>
     </div>
   );
 }

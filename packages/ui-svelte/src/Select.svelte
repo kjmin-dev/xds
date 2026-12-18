@@ -35,6 +35,7 @@
     classes,
     createItemPropsCache,
     createRowScroller,
+    hiddenSelectOptions,
     isVirtual,
     keepListKeys,
     keepSubmittedAfterReset,
@@ -110,6 +111,14 @@
   );
   const scroller = createRowScroller();
   const virtual = $derived(isVirtual(options));
+  const hiddenOptions = $derived(
+    hiddenSelectOptions(
+      options,
+      virtual,
+      multiple ? values : value === undefined ? [] : [value],
+      multiple ? (defaultValues ?? []) : defaultValue === undefined ? [] : [defaultValue],
+    ),
+  );
   const service = useMachine(select.machine, () => ({
     id,
     collection,
@@ -253,63 +262,67 @@
     {#if !multiple}
       <option value=""></option>
     {/if}
-    {#each options as option (option.value)}
+    {#each hiddenOptions as option (option.value)}
       <option value={option.value}>{option.label}</option>
     {/each}
   </select>
-  <Portal>
-    {#if api.open}
-      <!-- Takes a press outside, which then only closes the list. The focus stays in the list
+  {#if present()}
+    <Portal>
+      {#if api.open}
+        <!-- Takes a press outside, which then only closes the list. The focus stays in the list
          until the list hands it back to the field. -->
-      <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <div
-        class="acme-select__underlay"
-        style:--layer-index={underlayLayerStyle(api.getPositionerProps().style)?.["--layer-index"]}
-        onmousedown={(event) => event.preventDefault()}
-      ></div>
-    {/if}
-    <div {...api.getPositionerProps()} bind:this={positioner} class="acme-select__positioner">
-      <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
-      <div {...content} bind:this={surface} hidden={!present()} class="acme-select__content">
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
-          {...api.getListProps()}
-          style:--acme-rows-before={rows.style?.["--acme-rows-before"]}
-          style:--acme-rows-after={rows.style?.["--acme-rows-after"]}
-          class="acme-select__list"
-        >
-          {#each rows.items as option, offset (option.value)}
-            <!-- Where the option is among them all, of which the list may draw only some. -->
-            {@const index = rows.start + offset}
-            {@const ids = selectOptionIds(id, index)}
-            <!-- Named by its label alone, as the field shows it; the help line describes it. -->
-            <div
-              {...keep(`item:${option.value}`, api.getItemProps({ item: option }))}
-              aria-labelledby={ids.label}
-              aria-describedby={option.description ? ids.description : undefined}
-              aria-posinset={rows.count === undefined ? undefined : index + 1}
-              aria-setsize={rows.count}
-              class="acme-select__item"
-            >
-              <span class="acme-select__item-words">
-                <span
-                  {...keep(`text:${option.value}`, api.getItemTextProps({ item: option }))}
-                  id={ids.label}
-                  class="acme-select__item-label">{option.label}</span
-                >
-                {#if option.description}
-                  <span id={ids.description} class="acme-select__item-description"
-                    >{option.description}</span
+          class="acme-select__underlay"
+          style:--layer-index={underlayLayerStyle(api.getPositionerProps().style)?.[
+            "--layer-index"
+          ]}
+          onmousedown={(event) => event.preventDefault()}
+        ></div>
+      {/if}
+      <div {...api.getPositionerProps()} bind:this={positioner} class="acme-select__positioner">
+        <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
+        <div {...content} bind:this={surface} hidden={false} class="acme-select__content">
+          <div
+            {...api.getListProps()}
+            style:--acme-rows-before={rows.style?.["--acme-rows-before"]}
+            style:--acme-rows-after={rows.style?.["--acme-rows-after"]}
+            class="acme-select__list"
+          >
+            {#each rows.items as option, offset (option.value)}
+              <!-- Where the option is among them all, of which the list may draw only some. -->
+              {@const index = rows.start + offset}
+              {@const ids = selectOptionIds(id, index)}
+              <!-- Named by its label alone, as the field shows it; the help line describes it. -->
+              <div
+                {...keep(`item:${option.value}`, api.getItemProps({ item: option }))}
+                aria-labelledby={ids.label}
+                aria-describedby={option.description ? ids.description : undefined}
+                aria-posinset={rows.count === undefined ? undefined : index + 1}
+                aria-setsize={rows.count}
+                class="acme-select__item"
+              >
+                <span class="acme-select__item-words">
+                  <span
+                    {...keep(`text:${option.value}`, api.getItemTextProps({ item: option }))}
+                    id={ids.label}
+                    class="acme-select__item-label">{option.label}</span
                   >
+                  {#if option.description}
+                    <span id={ids.description} class="acme-select__item-description"
+                      >{option.description}</span
+                    >
+                  {/if}
+                </span>
+                <!-- Unnamed, unlike a Menu's: the option itself reports that it is selected. -->
+                {#if api.getItemState({ item: option }).selected}
+                  <Icon icon={check} size="sm" />
                 {/if}
-              </span>
-              <!-- Unnamed, unlike a Menu's: the option itself reports that it is selected. -->
-              {#if api.getItemState({ item: option }).selected}
-                <Icon icon={check} size="sm" />
-              {/if}
-            </div>
-          {/each}
+              </div>
+            {/each}
+          </div>
         </div>
       </div>
-    </div>
-  </Portal>
+    </Portal>
+  {/if}
 </div>

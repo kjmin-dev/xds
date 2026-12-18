@@ -14,6 +14,7 @@ use crate::controls::{IconSize, icon};
 use crate::kbd::Kbd;
 use crate::labels::labels;
 use crate::theme::{TypographyExt as _, color, palette, theme};
+use crate::virtual_rows::{VIRTUAL_ROWS_FROM, VirtualRows, virtual_list};
 
 #[derive(Debug, Clone)]
 pub struct CommandPaletteItem {
@@ -152,7 +153,7 @@ impl Styled for CommandPalette {
 }
 
 impl RenderOnce for CommandPalette {
-    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         if !self.open {
             return div().id(self.id);
         }
@@ -174,6 +175,69 @@ impl RenderOnce for CommandPalette {
                     .text_color(color(c.text_secondary))
                     .typography(t.typography.body)
                     .child(empty_text),
+            );
+        } else if self.commands.len() >= VIRTUAL_ROWS_FROM {
+            let rows = virtual_list((self.id.clone(), "rows"), window, cx);
+            let commands = Rc::new(self.commands);
+            let count = commands.len();
+            let id = self.id.clone();
+            let on_select = self.on_select.clone();
+            let on_open_change = self.on_open_change.clone();
+            list = list.child(
+                VirtualRows::new(&rows, count, px(t.pointer.list_row), move |index, _, _| {
+                    let item = &commands[index];
+                    let item_id = item.id.clone();
+                    let on_select = on_select.clone();
+                    let on_open_change = on_open_change.clone();
+                    let disabled = item.disabled;
+                    div()
+                        .id((id.clone(), item.id.clone()))
+                        .role(Role::ListBoxOption)
+                        .aria_label(item.label.clone())
+                        .aria_position_in_set(index + 1)
+                        .aria_size_of_set(count)
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(t.space.s3))
+                        .px(px(t.space.s3))
+                        .py(px(t.space.s2))
+                        .rounded(px(t.radius.md))
+                        .text_color(color(c.menu_text))
+                        .when(!disabled, |el| {
+                            el.cursor_pointer()
+                                .hover(|s| s.bg(color(c.menu_item_background_hover)))
+                                .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+                                    if let Some(cb) = &on_select {
+                                        cb(&item_id, window, cx);
+                                    }
+                                    if let Some(cb) = &on_open_change {
+                                        cb(false, window, cx);
+                                    }
+                                })
+                        })
+                        .child(
+                            div()
+                                .flex()
+                                .flex_col()
+                                .child(
+                                    div()
+                                        .typography(t.typography.label)
+                                        .child(item.label.clone()),
+                                )
+                                .when_some(item.description.clone(), |el, desc| {
+                                    el.child(
+                                        div()
+                                            .typography(t.typography.detail)
+                                            .text_color(color(c.text_secondary))
+                                            .child(desc),
+                                    )
+                                }),
+                        )
+                        .when_some(item.shortcut.clone(), |el, sc| el.child(Kbd::new(sc)))
+                        .into_any_element()
+                })
+                .gap(px(t.space.s1)),
             );
         } else {
             for item in self.commands {

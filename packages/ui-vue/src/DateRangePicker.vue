@@ -209,7 +209,7 @@ watch(
       :value="value?.start ?? ''"
     />
     <input v-if="endName !== undefined" type="hidden" :name="endName" :value="value?.end ?? ''" />
-    <Portal>
+    <Portal v-if="present">
       <!-- Takes a press outside, which then only closes the calendar. The focus stays in the
            calendar until it hands it back to the field. -->
       <div
@@ -223,7 +223,7 @@ watch(
         <div
           v-bind="content"
           ref="surface"
-          :hidden="!present"
+          :hidden="false"
           class="acme-date-picker__content acme-date-range-picker__content"
         >
           <div class="acme-date-range-picker__summary" aria-live="polite">

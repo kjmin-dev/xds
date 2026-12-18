@@ -45,7 +45,7 @@ final class AcmeThemeData {
   /// The families text is drawn in, in order: [fontFamily], or the theme's.
   List<String> get families => fontFamily != null
       ? [fontFamily!]
-      : nativeFamilies(tokens.font.familySans);
+      : _cachedNativeFamilies(tokens.font.familySans);
 
   /// The colors of the mode and the contrast in effect.
   ColorTokens get colors =>
@@ -70,11 +70,14 @@ final class AcmeThemeData {
 
   /// A type role, in a color and in the theme's family.
   TextStyle text(TextStyle role, Color color) {
-    final drawn = families;
+    if (fontFamily case final family?) {
+      return role.copyWith(color: color, fontFamily: family);
+    }
+    final drawn = _cachedNativeFamilies(tokens.font.familySans);
     return role.copyWith(
       color: color,
       fontFamily: drawn.firstOrNull,
-      fontFamilyFallback: drawn.length > 1 ? drawn.sublist(1) : null,
+      fontFamilyFallback: drawn.length > 1 ? _cachedTail(drawn) : null,
     );
   }
 
@@ -99,6 +102,25 @@ final class AcmeThemeData {
     reducedMotion,
     fontFamily,
   );
+}
+
+final Expando<List<String>> _nativeFamiliesCache = Expando<List<String>>();
+final Expando<List<String>> _nativeFamiliesTailCache = Expando<List<String>>();
+
+List<String> _cachedNativeFamilies(List<String> families) {
+  final cached = _nativeFamiliesCache[families];
+  if (cached != null) return cached;
+  final resolved = List<String>.unmodifiable(nativeFamilies(families));
+  _nativeFamiliesCache[families] = resolved;
+  return resolved;
+}
+
+List<String> _cachedTail(List<String> families) {
+  final cached = _nativeFamiliesTailCache[families];
+  if (cached != null) return cached;
+  final tail = List<String>.unmodifiable(families.sublist(1));
+  _nativeFamiliesTailCache[families] = tail;
+  return tail;
 }
 
 /// The families of a CSS `font-family` list that the platform can find by name, as GPUI takes
@@ -195,25 +217,29 @@ class AcmeTheme extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final media = MediaQuery.maybeOf(context);
     final outer = context
         .dependOnInheritedWidgetOfExactType<_AcmeThemeScope>()
         ?.data;
     final resolvedReducedMotion = motion != null
         ? motion == MotionPreference.reduced
-        : (outer?.reducedMotion ?? (media?.disableAnimations ?? false));
+        : (outer?.reducedMotion ??
+              (MediaQuery.maybeDisableAnimationsOf(context) ?? false));
+    final resolvedBrightness =
+        brightness ??
+        outer?.brightness ??
+        MediaQuery.maybePlatformBrightnessOf(context) ??
+        Brightness.light;
+    final resolvedContrast =
+        contrast ??
+        outer?.contrast ??
+        ((MediaQuery.maybeHighContrastOf(context) ?? false)
+            ? Contrast.more
+            : Contrast.standard);
     final data = AcmeThemeData(
       tokens: theme ?? outer?.tokens ?? defaultTheme,
-      brightness:
-          brightness ??
-          outer?.brightness ??
-          media?.platformBrightness ??
-          Brightness.light,
+      brightness: resolvedBrightness,
       input: input ?? outer?.input ?? platformInput,
-      contrast:
-          contrast ??
-          outer?.contrast ??
-          (media?.highContrast ?? false ? Contrast.more : Contrast.standard),
+      contrast: resolvedContrast,
       density: density ?? outer?.density ?? Density.comfortable,
       reducedMotion: resolvedReducedMotion,
       fontFamily: fontFamily ?? outer?.fontFamily,

@@ -314,12 +314,14 @@ pub enum TableEvent {
 /// Rows of data under a row of column headers, to read and compare across. A column can be sortable: its header is then a button that asks the app to sort the rows by it, ascending first and then the other way, and shows which column the rows are sorted by and in which order. The table shows the rows in the order the app gives them.
 #[component]
 pub fn Table(props: TableProps, cx: Scope<TableEvent>) -> impl IntoElement {
+    let held_sort = controlled(props.sort);
+    let held_selected_rows = controlled(props.selected_rows);
     dynamic(move || {
         let mut it = c::Table::new(props.columns.get(), props.rows.get());
         if let Some(value) = props.label.get() {
             it = it.label(value);
         }
-        if let Some(value) = props.sort.get() {
+        if let Some(value) = held_sort.get() {
             it = it.sort(Some(value));
         }
         if let Some(value) = props.empty.get() {
@@ -340,7 +342,7 @@ pub fn Table(props: TableProps, cx: Scope<TableEvent>) -> impl IntoElement {
         if let Some(value) = props.selectable.get() {
             it = it.selectable(value);
         }
-        if let Some(value) = props.selected_rows.get() {
+        if let Some(value) = held_selected_rows.get() {
             it = it.selected_rows(value);
         }
         if let Some(value) = props.select_all_label.get() {
@@ -358,9 +360,14 @@ pub fn Table(props: TableProps, cx: Scope<TableEvent>) -> impl IntoElement {
         if let Some(value) = props.total_rows.get() {
             it = it.total_rows(value);
         }
-        it = it.on_sort_change(move |value| cx.emit(TableEvent::SortChange(value)));
-        it =
-            it.on_selected_rows_change(move |value| cx.emit(TableEvent::SelectedRowsChange(value)));
+        it = it.on_sort_change(move |value| {
+            held_sort.said(value.clone());
+            cx.emit(TableEvent::SortChange(value));
+        });
+        it = it.on_selected_rows_change(move |value| {
+            held_selected_rows.said(Some(value.clone()));
+            cx.emit(TableEvent::SelectedRowsChange(value));
+        });
         it = it.on_page_change(move |value| cx.emit(TableEvent::PageChange(value)));
         it.into_element()
     })
@@ -453,22 +460,30 @@ pub enum TreeViewEvent {
 /// A navigable hierarchy of selectable items.
 #[component]
 pub fn TreeView(props: TreeViewProps, cx: Scope<TreeViewEvent>) -> impl IntoElement {
+    let held_expanded = controlled(props.expanded);
+    let held_selected = controlled(props.selected);
     dynamic(move || {
         let mut it = c::TreeView::new(props.nodes.get().into_iter().map(Into::into));
         if let Some(value) = props.label.get() {
             it = it.label(value);
         }
-        if let Some(value) = props.expanded.get() {
+        if let Some(value) = held_expanded.get() {
             it = it.expanded(value);
         }
-        if let Some(value) = props.selected.get() {
+        if let Some(value) = held_selected.get() {
             it = it.selected(value);
         }
         if let Some(value) = props.multiple.get() {
             it = it.multiple(value);
         }
-        it = it.on_expanded_change(move |value| cx.emit(TreeViewEvent::ExpandedChange(value)));
-        it = it.on_selected_change(move |value| cx.emit(TreeViewEvent::SelectedChange(value)));
+        it = it.on_expanded_change(move |value| {
+            held_expanded.said(Some(value.clone()));
+            cx.emit(TreeViewEvent::ExpandedChange(value));
+        });
+        it = it.on_selected_change(move |value| {
+            held_selected.said(Some(value.clone()));
+            cx.emit(TreeViewEvent::SelectedChange(value));
+        });
         it.into_element()
     })
 }

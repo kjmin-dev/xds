@@ -127,10 +127,14 @@ const Entry = memo(<Value extends string>({ item, open, onToggle }: EntryProps<V
     // A body drawn for the first time has no height yet: it opens once it has been measured,
     // rather than toward a height of nothing.
     if (open && !measured) return;
+    if (reduced) {
+      reveal.setValue(open ? 1 : 0);
+      return;
+    }
     const [x1, y1, x2, y2] = motion.easing.standard;
     const animation = Animated.timing(reveal, {
       toValue: open ? 1 : 0,
-      duration: reduced ? 0 : motion.duration.normal,
+      duration: motion.duration.normal,
       easing: Easing.bezier(x1, y1, x2, y2),
       useNativeDriver: false,
     });
@@ -186,7 +190,10 @@ const Entry = memo(<Value extends string>({ item, open, onToggle }: EntryProps<V
       >
         {drawn && (
           <View
-            onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
+            onLayout={(event) => {
+              const next = event.nativeEvent.layout.height;
+              setHeight((prev) => (Math.abs(prev - next) < 0.5 ? prev : next));
+            }}
             style={styles.body}
           >
             <ContentColor value={colors.textSecondary}>

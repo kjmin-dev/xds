@@ -200,6 +200,7 @@ export {
   type CommandPaletteBaseProps,
   type CommandPaletteGroup,
   type CommandPaletteItem,
+  commandIndexMap,
   filterCommands,
   firstEnabledCommandIndex,
   groupCommands,
@@ -430,6 +431,7 @@ export {
   segmentedControlSegmentClass,
 } from "./segmented-control.ts";
 export {
+  hiddenSelectOptions,
   keepSubmittedAfterReset,
   orderedValues,
   type SelectBaseProps,

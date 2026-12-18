@@ -123,34 +123,45 @@ public struct AcmeMenuList: View {
 
     public var body: some View {
         let c = theme.colors
-        VStack(spacing: 0) {
-            ForEach(items) { item in
-                let isDanger = item.role == .danger
-                let textColor: Color = item.disabled
-                    ? c.menuTextDisabled
-                    : (isDanger ? c.menuDangerText : c.menuText)
-                let iconColor: Color = item.disabled
-                    ? c.menuTextDisabled
-                    : (isDanger ? c.menuDangerText : c.menuIcon)
-
-                SwiftUI.Button {
-                    onSelect()
-                    item.action()
-                } label: {
-                    HStack(spacing: theme.space.s3) {
-                        if let icon = item.icon {
-                            AcmeIcon(icon, size: .md, color: iconColor)
-                        }
-                        AcmeText(item.label, variant: .body, tone: .inherit, color: textColor)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.horizontal, theme.space.s4)
-                    .frame(minHeight: theme.sizes.listRow)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(MenuItemButtonStyle(theme: theme, disabled: item.disabled))
-                .disabled(item.disabled)
+        if items.count >= 50 {
+            LazyVStack(spacing: 0) {
+                menuRows(colors: c)
             }
+        } else {
+            VStack(spacing: 0) {
+                menuRows(colors: c)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func menuRows(colors c: ColorTokens) -> some View {
+        ForEach(items) { item in
+            let isDanger = item.role == .danger
+            let textColor: Color = item.disabled
+                ? c.menuTextDisabled
+                : (isDanger ? c.menuDangerText : c.menuText)
+            let iconColor: Color = item.disabled
+                ? c.menuTextDisabled
+                : (isDanger ? c.menuDangerText : c.menuIcon)
+
+            SwiftUI.Button {
+                onSelect()
+                item.action()
+            } label: {
+                HStack(spacing: theme.space.s3) {
+                    if let icon = item.icon {
+                        AcmeIcon(icon, size: .md, color: iconColor)
+                    }
+                    AcmeText(item.label, variant: .body, tone: .inherit, color: textColor)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, theme.space.s4)
+                .frame(minHeight: theme.sizes.listRow)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(MenuItemButtonStyle(theme: theme, disabled: item.disabled))
+            .disabled(item.disabled)
         }
     }
 }

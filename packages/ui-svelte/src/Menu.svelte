@@ -172,43 +172,45 @@
 {:else}
   {@render trigger()}
 {/if}
-<Portal>
-  {#if api.open}
-    <!-- Takes a press outside, which then only closes the menu. The focus stays in the menu until
+{#if present()}
+  <Portal>
+    {#if api.open}
+      <!-- Takes a press outside, which then only closes the menu. The focus stays in the menu until
        the menu hands it back to the trigger. -->
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div
-      class="acme-menu__underlay"
-      style:--layer-index={underlayLayerStyle(api.getPositionerProps().style)?.["--layer-index"]}
-      onmousedown={(event) => event.preventDefault()}
-    ></div>
-  {/if}
-  <div {...api.getPositionerProps()} bind:this={positioner} class="acme-menu__positioner">
-    <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
-    <div {...content} bind:this={surface} hidden={!present()}>
-      {#each items as item, index (index)}
-        {#if item === "separator"}
-          <div {...api.getSeparatorProps()} class="acme-menu__separator"></div>
-        {:else}
-          <div
-            {...keep(
-              `item:${index}`,
-              api.getItemProps({ value: String(index), disabled: item.disabled }),
-            )}
-            class={menuItemClass(item.danger)}
-          >
-            {#if item.icon}
-              <Icon icon={item.icon} size="sm" class="acme-menu__item-icon" />
-            {/if}
-            <span class="flex-1">{item.label}</span>
-            {#if item.shortcut}<kbd class="acme-menu__shortcut">{item.shortcut}</kbd>{/if}
-            <!-- Named, so a screen reader hears the state that the check shows. -->
-            {#if item.selected}
-              <Icon icon={check} size="sm" label="Selected" />
-            {/if}
-          </div>
-        {/if}
-      {/each}
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div
+        class="acme-menu__underlay"
+        style:--layer-index={underlayLayerStyle(api.getPositionerProps().style)?.["--layer-index"]}
+        onmousedown={(event) => event.preventDefault()}
+      ></div>
+    {/if}
+    <div {...api.getPositionerProps()} bind:this={positioner} class="acme-menu__positioner">
+      <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
+      <div {...content} bind:this={surface} hidden={false}>
+        {#each items as item, index (index)}
+          {#if item === "separator"}
+            <div {...api.getSeparatorProps()} class="acme-menu__separator"></div>
+          {:else}
+            <div
+              {...keep(
+                `item:${index}`,
+                api.getItemProps({ value: String(index), disabled: item.disabled }),
+              )}
+              class={menuItemClass(item.danger)}
+            >
+              {#if item.icon}
+                <Icon icon={item.icon} size="sm" class="acme-menu__item-icon" />
+              {/if}
+              <span class="flex-1">{item.label}</span>
+              {#if item.shortcut}<kbd class="acme-menu__shortcut">{item.shortcut}</kbd>{/if}
+              <!-- Named, so a screen reader hears the state that the check shows. -->
+              {#if item.selected}
+                <Icon icon={check} size="sm" label="Selected" />
+              {/if}
+            </div>
+          {/if}
+        {/each}
+      </div>
     </div>
-  </div>
-</Portal>
+  </Portal>
+{/if}

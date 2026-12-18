@@ -157,38 +157,47 @@ export function Menu(props: MenuProps) {
       ) : (
         <TriggerContext value={provided}>{trigger}</TriggerContext>
       )}
-      <Portal>
-        {/* Nothing inside opens an overlay from a control outside it. */}
-        <TriggerContext value={null}>
-          {api.open && (
-            // Takes a press outside, which then only closes the menu. The focus stays in the
-            // menu until the menu hands it back to the trigger.
-            // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is
-            <div
-              className="acme-menu__underlay"
-              style={underlayLayerStyle(positionerProps.style)}
-              onMouseDown={(event) => event.preventDefault()}
-            />
-          )}
-          <div {...positionerProps} ref={positioner} className="acme-menu__positioner">
-            {/* Shown until its exit animation ends; Zag would hide it as it closes. */}
-            <div {...content} ref={surface} hidden={!present}>
-              {items.map((item, index) =>
-                item === "separator" ? (
-                  // A separator has nothing but its position to tell it apart.
-                  <div key={index} {...api.getSeparatorProps()} className="acme-menu__separator" />
-                ) : (
-                  <MenuRow
-                    key={index}
-                    item={item}
-                    itemProps={api.getItemProps({ value: String(index), disabled: item.disabled })}
-                  />
-                ),
-              )}
+      {present && (
+        <Portal>
+          {/* Nothing inside opens an overlay from a control outside it. */}
+          <TriggerContext value={null}>
+            {api.open && (
+              // Takes a press outside, which then only closes the menu. The focus stays in the
+              // menu until the menu hands it back to the trigger.
+              // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is
+              <div
+                className="acme-menu__underlay"
+                style={underlayLayerStyle(positionerProps.style)}
+                onMouseDown={(event) => event.preventDefault()}
+              />
+            )}
+            <div {...positionerProps} ref={positioner} className="acme-menu__positioner">
+              {/* Shown until its exit animation ends; Zag would hide it as it closes. */}
+              <div {...content} ref={surface} hidden={false}>
+                {items.map((item, index) =>
+                  item === "separator" ? (
+                    // A separator has nothing but its position to tell it apart.
+                    <div
+                      key={index}
+                      {...api.getSeparatorProps()}
+                      className="acme-menu__separator"
+                    />
+                  ) : (
+                    <MenuRow
+                      key={index}
+                      item={item}
+                      itemProps={api.getItemProps({
+                        value: String(index),
+                        disabled: item.disabled,
+                      })}
+                    />
+                  ),
+                )}
+              </div>
             </div>
-          </div>
-        </TriggerContext>
-      </Portal>
+          </TriggerContext>
+        </Portal>
+      )}
     </>
   );
 }

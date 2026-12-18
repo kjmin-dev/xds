@@ -2,6 +2,7 @@ package acme.ui
 
 import acme.tokens.Motion
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +18,7 @@ import kotlinx.coroutines.delay
  * @param duration How long it stays once it shows, in milliseconds: `motion.duration.toast` of
  *   the theme in effect when none is given. 0 keeps it until the app takes it out.
  */
+@Immutable
 class QueuedToast(
     val id: Any,
     val message: String,

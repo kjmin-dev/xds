@@ -3,6 +3,7 @@ import { search } from "@acme/tokens/icons";
 import {
   COMMAND_PALETTE_PARTS,
   type CommandPaletteBaseProps,
+  commandIndexMap,
   filterCommands,
   firstEnabledCommandIndex,
   groupCommands,
@@ -45,8 +46,9 @@ const listId = useId();
 const inputEl = useTemplateRef<HTMLInputElement>("inputEl");
 
 const emptyText = computed(() => props.empty ?? labels.value.noMatches);
-const filtered = computed(() => filterCommands(props.commands, query.value));
-const groups = computed(() => groupCommands(filtered.value));
+const filtered = computed(() => (props.open ? filterCommands(props.commands, query.value) : []));
+const groups = computed(() => (props.open ? groupCommands(filtered.value) : []));
+const indexByItem = computed(() => commandIndexMap(filtered.value));
 const clampedActive = computed(() => {
   const items = filtered.value;
   if (
@@ -173,11 +175,11 @@ const onInputKeyDown = (event: KeyboardEvent) => {
                   :id="`${listId}-${item.id}`"
                   type="button"
                   role="option"
-                  :aria-selected="filtered.indexOf(item) === clampedActive"
+                  :aria-selected="indexByItem.get(item) === clampedActive"
                   :aria-disabled="item.disabled || undefined"
-                  :data-active="filtered.indexOf(item) === clampedActive ? 'true' : undefined"
+                  :data-active="indexByItem.get(item) === clampedActive ? 'true' : undefined"
                   :class="COMMAND_PALETTE_PARTS.item"
-                  @mouseenter="!item.disabled && (activeIndex = filtered.indexOf(item))"
+                  @mouseenter="!item.disabled && (activeIndex = indexByItem.get(item) ?? -1)"
                   @click="!item.disabled && choose(item.id)"
                 >
                   <span :class="COMMAND_PALETTE_PARTS.itemText">

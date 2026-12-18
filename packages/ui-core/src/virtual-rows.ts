@@ -288,6 +288,9 @@ export function createRowScroller(options?: RowScrollerOptions): RowScroller {
   let scrollTarget: HTMLElement | Window | undefined;
   let rowSelector = "";
   let measured = false;
+  let measuredPlain = false;
+  let measuredDescribed = false;
+  let lastWidth = 0;
   // A row to scroll to that could not be reached yet: the list was hidden, or its rows not yet
   // measured, so the place worked out for it was only close.
   let wanted: { index: number; center: boolean } | undefined;
@@ -366,6 +369,13 @@ export function createRowScroller(options?: RowScrollerOptions): RowScroller {
       if (followAncestor) window.addEventListener("resize", onScroll, { passive: true });
       // Shown, and given its room, after it is attached: a list is placed a frame after it opens.
       const observer = new ResizeObserver(() => {
+        const nextWidth = scroller.clientWidth;
+        if (nextWidth > 0 && Math.abs(nextWidth - lastWidth) > 0.5) {
+          lastWidth = nextWidth;
+          measured = false;
+          measuredPlain = false;
+          measuredDescribed = false;
+        }
         scrollToWanted();
         follow();
       });
@@ -383,12 +393,26 @@ export function createRowScroller(options?: RowScrollerOptions): RowScroller {
           scrollTarget = undefined;
         }
         wanted = undefined;
+        measured = false;
+        measuredPlain = false;
+        measuredDescribed = false;
+        lastWidth = 0;
       };
     },
     drawn(nextOffsets, nextShown) {
       offsets = nextOffsets;
       shown = nextShown;
       if (!element || (!followAncestor && element.clientHeight === 0)) return;
+      if (measured) {
+        const windowCount = nextShown.end - nextShown.start;
+        const windowHeight = at(nextOffsets, nextShown.end) - at(nextOffsets, nextShown.start);
+        const hasDescribedInWindow =
+          windowCount > 0 && Math.abs(windowHeight - windowCount * view.heights.plain) > 0.5;
+        if ((measuredPlain && measuredDescribed) || (measuredPlain && !hasDescribedInWindow)) {
+          scrollToWanted();
+          return;
+        }
+      }
       let { plain: plainHeight, described } = view.heights;
       let lead = view.lead;
       let first = true;
@@ -426,6 +450,9 @@ export function createRowScroller(options?: RowScrollerOptions): RowScroller {
       }
       if (first) return;
       measured = true;
+      if (foundPlain) measuredPlain = true;
+      if (foundDescribed) measuredDescribed = true;
+      if (element.clientWidth > 0) lastWidth = element.clientWidth;
       if (
         same(plainHeight, view.heights.plain) &&
         same(described, view.heights.described) &&

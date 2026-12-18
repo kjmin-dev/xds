@@ -203,57 +203,63 @@ export function TimePicker(props: TimePickerProps) {
       </div>
       {/* What a form submits: the time as HH:MM, where the field shows it on the locale's clock. */}
       <input type="hidden" name={props.name} value={value.value() ?? ""} />
-      <Portal>
-        <Show when={api().open}>
-          {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is */}
+      <Show when={present()}>
+        <Portal>
+          <Show when={api().open}>
+            {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is */}
+            <div
+              class="acme-time-picker__underlay"
+              style={underlayLayerStyle(api().getPositionerProps().style)}
+              onMouseDown={(event) => event.preventDefault()}
+            />
+          </Show>
           <div
-            class="acme-time-picker__underlay"
-            style={underlayLayerStyle(api().getPositionerProps().style)}
-            onMouseDown={(event) => event.preventDefault()}
-          />
-        </Show>
-        <div
-          ref={(element) => (positioner = element)}
-          {...api().getPositionerProps()}
-          class="acme-time-picker__positioner"
-        >
-          <div
-            {...content}
-            ref={(element) => (surface = element)}
-            hidden={!present()}
-            class="acme-time-picker__content"
+            ref={(element) => (positioner = element)}
+            {...api().getPositionerProps()}
+            class="acme-time-picker__positioner"
           >
-            <div {...api().getListProps()} style={rows.style()} class="acme-time-picker__list">
-              <For each={rows.items()}>
-                {(option, offset) => {
-                  const itemProps = createItemProps(() => api().getItemProps({ item: option }));
-                  const textProps = createItemProps(() => api().getItemTextProps({ item: option }));
-                  const selected = createMemo(() => api().getItemState({ item: option }).selected);
-                  return (
-                    <div
-                      {...itemProps()}
-                      aria-posinset={
-                        rows.count() === undefined ? undefined : rows.start() + offset() + 1
-                      }
-                      aria-setsize={rows.count()}
-                      class="acme-time-picker__item"
-                    >
-                      <span class="acme-time-picker__item-words">
-                        <span {...textProps()} class="acme-time-picker__item-label">
-                          {option.label}
+            <div
+              {...content}
+              ref={(element) => (surface = element)}
+              hidden={false}
+              class="acme-time-picker__content"
+            >
+              <div {...api().getListProps()} style={rows.style()} class="acme-time-picker__list">
+                <For each={rows.items()}>
+                  {(option, offset) => {
+                    const itemProps = createItemProps(() => api().getItemProps({ item: option }));
+                    const textProps = createItemProps(() =>
+                      api().getItemTextProps({ item: option }),
+                    );
+                    const selected = createMemo(
+                      () => api().getItemState({ item: option }).selected,
+                    );
+                    return (
+                      <div
+                        {...itemProps()}
+                        aria-posinset={
+                          rows.count() === undefined ? undefined : rows.start() + offset() + 1
+                        }
+                        aria-setsize={rows.count()}
+                        class="acme-time-picker__item"
+                      >
+                        <span class="acme-time-picker__item-words">
+                          <span {...textProps()} class="acme-time-picker__item-label">
+                            {option.label}
+                          </span>
                         </span>
-                      </span>
-                      <Show when={selected()}>
-                        <Icon icon={check} size="sm" />
-                      </Show>
-                    </div>
-                  );
-                }}
-              </For>
+                        <Show when={selected()}>
+                          <Icon icon={check} size="sm" />
+                        </Show>
+                      </div>
+                    );
+                  }}
+                </For>
+              </div>
             </div>
           </div>
-        </div>
-      </Portal>
+        </Portal>
+      </Show>
     </div>
   );
 }

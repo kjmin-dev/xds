@@ -5,6 +5,7 @@ package acme.tokens
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -15,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** Every color token, for one mode. */
+@Immutable
 interface Colors {
     /** Dims the screen behind a sheet. The same in both modes. */
     val scrim: Color
@@ -1192,6 +1194,7 @@ enum class ColorToken {
 }
 
 /** Control sizes, for one input device. */
+@Immutable
 class Sizes(
     val controlSm: Dp,
     val controlMd: Dp,
@@ -1259,6 +1262,7 @@ class Sizes(
 )
 
 /** The `space` tokens. */
+@Immutable
 class SpaceTokens(
     val s1: Dp,
     val s2: Dp,
@@ -1276,6 +1280,7 @@ class SpaceTokens(
 )
 
 /** The `radius` tokens. */
+@Immutable
 class RadiusTokens(
     /** Small parts inside a control: badges, checkboxes. */
     val sm: Dp,
@@ -1290,6 +1295,7 @@ class RadiusTokens(
 )
 
 /** The `border` tokens. */
+@Immutable
 class BorderTokens(
     val widthThin: Dp,
     /** Selected and invalid states that must not rely on color alone. */
@@ -1297,6 +1303,7 @@ class BorderTokens(
 )
 
 /** The `focus` tokens. */
+@Immutable
 class FocusTokens(
     /** Focus ring thickness. WCAG 2.2 asks for an indicator at least 2px thick. */
     val width: Dp,
@@ -1305,6 +1312,7 @@ class FocusTokens(
 )
 
 /** The `font` tokens. */
+@Immutable
 class FontTokens(
     /** Pretendard covers Hangul, Latin and Kana with matching metrics. Where it is not loaded, Latin text falls to the system's own font and Hangul to the system's Korean font, in that order. */
     val familySans: List<String>,
@@ -1331,6 +1339,7 @@ class FontTokens(
 )
 
 /** The `typography` tokens. */
+@Immutable
 class TypographyTokens(
     /** One per screen at most: the name of the place. */
     val display: TextStyle,
@@ -1351,6 +1360,7 @@ class TypographyTokens(
 )
 
 /** The `motion` tokens. */
+@Immutable
 class MotionTokens(
     /** Feedback to a press or hover: must feel instant. */
     val durationFast: Int,
@@ -1379,6 +1389,7 @@ class MotionTokens(
 )
 
 /** The `shadow` tokens. */
+@Immutable
 class ShadowTokens(
     /** Cards and outlined controls: just enough to lift them off the page. Drawn together with a hairline border. */
     val subtle: ShadowToken,
@@ -1389,6 +1400,7 @@ class ShadowTokens(
 )
 
 /** The `glass` tokens. */
+@Immutable
 class GlassTokens(
     /** Gaussian standard deviation for a blurred navigation surface. */
     val blur: Dp,
@@ -1401,6 +1413,7 @@ class GlassTokens(
  * shared values. `lightMore` and `darkMore` are the colors at more contrast, which the
  * components draw when the person asks for it; a theme without them keeps its colors there.
  */
+@Immutable
 class Theme(
     val light: Colors,
     val dark: Colors,
@@ -2607,6 +2620,7 @@ enum class LocaleDirection {
 }
 
 /** Built-in component label strings for one locale, generated from design/locales.json. */
+@Immutable
 class LabelPreset(
     val back: String,
     val breadcrumb: String,

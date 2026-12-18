@@ -292,36 +292,38 @@
           style:--acme-rows-after={rows.style?.["--acme-rows-after"]}
           class={PARTS.list}
         >
-          {#each rows.items as option, offset (option.value)}
-            <!-- Where the option is among the ones that match, of which the list may draw only
-                 some. -->
-            {@const index = rows.start + offset}
-            {@const ids = selectOptionIds(id, index)}
-            <div
-              {...keep(`item:${option.value}`, api.getItemProps({ item: option }))}
-              aria-labelledby={ids.label}
-              aria-describedby={option.description ? ids.description : undefined}
-              aria-posinset={rows.count === undefined ? undefined : index + 1}
-              aria-setsize={rows.count}
-              class={PARTS.item}
-            >
-              <span class={PARTS.itemWords}>
-                <span
-                  {...keep(`text:${option.value}`, api.getItemTextProps({ item: option }))}
-                  id={ids.label}
-                  class={PARTS.itemLabel}>{option.label}</span
-                >
-                {#if option.description}
-                  <span id={ids.description} class={PARTS.itemDescription}
-                    >{option.description}</span
+          {#if api.open}
+            {#each rows.items as option, offset (option.value)}
+              <!-- Where the option is among the ones that match, of which the list may draw only
+                   some. -->
+              {@const index = rows.start + offset}
+              {@const ids = selectOptionIds(id, index)}
+              <div
+                {...keep(`item:${option.value}`, api.getItemProps({ item: option }))}
+                aria-labelledby={ids.label}
+                aria-describedby={option.description ? ids.description : undefined}
+                aria-posinset={rows.count === undefined ? undefined : index + 1}
+                aria-setsize={rows.count}
+                class={PARTS.item}
+              >
+                <span class={PARTS.itemWords}>
+                  <span
+                    {...keep(`text:${option.value}`, api.getItemTextProps({ item: option }))}
+                    id={ids.label}
+                    class={PARTS.itemLabel}>{option.label}</span
                   >
+                  {#if option.description}
+                    <span id={ids.description} class={PARTS.itemDescription}
+                      >{option.description}</span
+                    >
+                  {/if}
+                </span>
+                {#if api.getItemState({ item: option }).selected}
+                  <Icon icon={check} size="sm" />
                 {/if}
-              </span>
-              {#if api.getItemState({ item: option }).selected}
-                <Icon icon={check} size="sm" />
-              {/if}
-            </div>
-          {/each}
+              </div>
+            {/each}
+          {/if}
         </div>
       </div>
     </div>

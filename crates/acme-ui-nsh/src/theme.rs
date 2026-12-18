@@ -25,45 +25,103 @@ pub enum Input {
     Touch,
 }
 
-/// Engine-scoped theme configuration.
-#[derive(Debug, Clone, Copy, PartialEq)]
-struct ThemeState {
+/// Engine-scoped theme token set.
+#[derive(Debug, Clone, Copy)]
+struct ThemeTokensState {
     theme: &'static tokens::Theme,
     more: Option<&'static tokens::MoreContrast>,
-    /// `None` follows the OS appearance natively via [`AdaptiveColor`].
-    mode: Option<tokens::Mode>,
-    contrast: tokens::Contrast,
-    follow_system_contrast: bool,
-    density: tokens::Density,
-    motion: tokens::MotionPreference,
-    follow_system_motion: bool,
-    /// `None` follows the platform the app runs on.
-    input: Option<Input>,
 }
 
-impl Default for ThemeState {
+impl PartialEq for ThemeTokensState {
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::eq(self.theme, other.theme)
+            && match (self.more, other.more) {
+                (Some(a), Some(b)) => std::ptr::eq(a, b),
+                (None, None) => true,
+                _ => false,
+            }
+    }
+}
+
+impl Default for ThemeTokensState {
     fn default() -> Self {
         Self {
             theme: &tokens::DEFAULT_THEME,
             more: Some(&tokens::DEFAULT_MORE_CONTRAST),
-            mode: None,
-            contrast: system_contrast(),
-            follow_system_contrast: true,
-            density: tokens::Density::Comfortable,
-            motion: tokens::MotionPreference::Standard,
-            follow_system_motion: true,
-            input: None,
         }
     }
 }
 
-fn state() -> ThemeState {
-    try_global::<ThemeState>().map_or_else(ThemeState::default, |s| s.get())
+/// Explicit color mode override; `None` follows the OS appearance natively via [`AdaptiveColor`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct ModeState(Option<tokens::Mode>);
+
+/// Engine-scoped contrast configuration.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct ContrastState {
+    contrast: tokens::Contrast,
+    follow_system_contrast: bool,
 }
 
-fn update_state(f: impl FnOnce(&mut ThemeState)) {
-    if let Some(sig) = try_global::<ThemeState>() {
-        sig.update(f);
+impl Default for ContrastState {
+    fn default() -> Self {
+        Self {
+            contrast: system_contrast(),
+            follow_system_contrast: true,
+        }
+    }
+}
+
+/// Engine-scoped layout density.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct DensityState(tokens::Density);
+
+impl Default for DensityState {
+    fn default() -> Self {
+        Self(tokens::Density::Comfortable)
+    }
+}
+
+/// Engine-scoped motion preference.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct MotionState {
+    motion: tokens::MotionPreference,
+    follow_system_motion: bool,
+}
+
+impl Default for MotionState {
+    fn default() -> Self {
+        Self {
+            motion: tokens::MotionPreference::Standard,
+            follow_system_motion: true,
+        }
+    }
+}
+
+/// Explicit input override; `None` follows the platform the app runs on.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct InputState(Option<Input>);
+
+fn get_global<T: Default + Clone + 'static>() -> T {
+    try_global::<T>().map_or_else(T::default, |s| s.get())
+}
+
+fn set_global_if_changed<T: Default + Clone + PartialEq + 'static>(next: T) {
+    if let Some(sig) = try_global::<T>()
+        && sig.get_untracked() != next
+    {
+        sig.set(next);
+    }
+}
+
+fn update_global_if_changed<T: Default + Clone + PartialEq + 'static>(f: impl FnOnce(&mut T)) {
+    if let Some(sig) = try_global::<T>() {
+        let mut next = sig.get_untracked();
+        let prev = next.clone();
+        f(&mut next);
+        if next != prev {
+            sig.set(next);
+        }
     }
 }
 
@@ -109,35 +167,38 @@ pub const fn box_shadow(s: tokens::Shadow) -> BoxShadow {
 
 /// Initializes the default Acme theme state on the current NSH engine.
 pub fn init() {
-    if let Some(sig) = try_global::<ThemeState>() {
-        sig.set(ThemeState::default());
-    }
+    set_global_if_changed(ThemeTokensState::default());
+    set_global_if_changed(ModeState::default());
+    set_global_if_changed(ContrastState::default());
+    set_global_if_changed(DensityState::default());
+    set_global_if_changed(MotionState::default());
+    set_global_if_changed(InputState::default());
     crate::direction::init();
 }
 
 /// Registers a custom [`tokens::Theme`] (e.g., from `xds export-theme`).
 pub fn set_theme(theme: &'static tokens::Theme) {
-    update_state(|s| s.theme = theme);
+    update_global_if_changed::<ThemeTokensState>(|s| s.theme = theme);
 }
 
 /// Registers or clears the high-contrast palette for the active theme.
 pub fn set_more_contrast(more: Option<&'static tokens::MoreContrast>) {
-    update_state(|s| s.more = more);
+    update_global_if_changed::<ThemeTokensState>(|s| s.more = more);
 }
 
 /// The active [`tokens::Theme`].
 #[must_use]
 pub fn theme() -> &'static tokens::Theme {
-    state().theme
+    get_global::<ThemeTokensState>().theme
 }
 
 /// The active color mode (explicit override or live OS appearance).
 #[must_use]
 pub fn mode() -> tokens::Mode {
-    if let Some(explicit) = state().mode {
+    if let Some(explicit) = get_global::<ModeState>().0 {
         return explicit;
     }
-    if try_global::<ThemeState>().is_some() && dark() {
+    if try_global::<ModeState>().is_some() && dark() {
         tokens::Mode::Dark
     } else {
         tokens::Mode::Light
@@ -146,47 +207,47 @@ pub fn mode() -> tokens::Mode {
 
 /// Pins the color mode to light or dark, stopping OS appearance tracking.
 pub fn set_mode(mode: tokens::Mode) {
-    update_state(|s| s.mode = Some(mode));
+    set_global_if_changed(ModeState(Some(mode)));
 }
 
 /// Returns color mode to following the OS appearance natively via [`AdaptiveColor`].
 pub fn follow_system_mode() {
-    update_state(|s| s.mode = None);
+    set_global_if_changed(ModeState(None));
 }
 
 /// The active contrast setting.
 #[must_use]
 pub fn contrast() -> tokens::Contrast {
-    state().contrast
+    get_global::<ContrastState>().contrast
 }
 
 /// Pins the contrast level to standard or more contrast.
 pub fn set_contrast(contrast: tokens::Contrast) {
-    update_state(|s| {
-        s.contrast = contrast;
-        s.follow_system_contrast = false;
+    set_global_if_changed(ContrastState {
+        contrast,
+        follow_system_contrast: false,
     });
 }
 
 /// The active layout density.
 #[must_use]
 pub fn density() -> tokens::Density {
-    state().density
+    get_global::<DensityState>().0
 }
 
 /// Switches layout density across all subscribing components.
 pub fn set_density(density: tokens::Density) {
-    update_state(|s| s.density = density);
+    set_global_if_changed(DensityState(density));
 }
 
 /// The active motion preference (explicit override or live OS Reduce Motion setting).
 #[must_use]
 pub fn motion() -> tokens::MotionPreference {
-    let s = state();
+    let s = get_global::<MotionState>();
     if !s.follow_system_motion {
         return s.motion;
     }
-    if try_global::<ThemeState>().is_some() && reduce_motion() {
+    if try_global::<MotionState>().is_some() && reduce_motion() {
         tokens::MotionPreference::Reduced
     } else {
         tokens::MotionPreference::Standard
@@ -195,9 +256,9 @@ pub fn motion() -> tokens::MotionPreference {
 
 /// Pins the motion preference to standard or reduced.
 pub fn set_motion(motion: tokens::MotionPreference) {
-    update_state(|s| {
-        s.motion = motion;
-        s.follow_system_motion = false;
+    set_global_if_changed(MotionState {
+        motion,
+        follow_system_motion: false,
     });
 }
 
@@ -210,14 +271,8 @@ pub fn reduced_motion() -> bool {
 /// The motion tokens for the active theme and motion preference.
 #[must_use]
 pub fn motion_tokens() -> &'static tokens::MotionTokens {
-    let s = state();
-    let pref = if s.follow_system_motion && try_global::<ThemeState>().is_some() && reduce_motion()
-    {
-        tokens::MotionPreference::Reduced
-    } else {
-        s.motion
-    };
-    s.theme.motion_for(pref)
+    let pref = motion();
+    theme().motion_for(pref)
 }
 
 /// The input the platform has: a finger on iOS and Android, and on a phone's or tablet's
@@ -234,35 +289,40 @@ fn system_input() -> Input {
 /// The input the components are drawn for: the one [`set_input`] pinned, else the platform's.
 #[must_use]
 pub fn input() -> Input {
-    state().input.unwrap_or_else(system_input)
+    get_global::<InputState>().0.unwrap_or_else(system_input)
 }
 
 /// Pins the input, whatever the platform: a touch-screen kiosk on a desktop OS, or a design
 /// preview that shows both forms on one machine.
 pub fn set_input(input: Input) {
-    update_state(|s| s.input = Some(input));
+    set_global_if_changed(InputState(Some(input)));
 }
 
 /// Returns the input to the platform's.
 pub fn follow_system_input() {
-    update_state(|s| s.input = None);
+    set_global_if_changed(InputState(None));
 }
 
 /// The control sizes for the active theme, input and density.
 #[must_use]
 pub fn sizes() -> &'static tokens::Sizes {
-    let s = state();
-    match (s.input.unwrap_or_else(system_input), s.density) {
-        (Input::Pointer, density) => s.theme.sizes(density),
-        (Input::Touch, tokens::Density::Comfortable) => &s.theme.touch,
-        (Input::Touch, tokens::Density::Compact) => &s.theme.touch_compact,
+    let t = theme();
+    let d = density();
+    match (input(), d) {
+        (Input::Pointer, density) => t.sizes(density),
+        (Input::Touch, tokens::Density::Comfortable) => &t.touch,
+        (Input::Touch, tokens::Density::Compact) => &t.touch_compact,
     }
 }
 
-const fn colors_for(s: ThemeState, mode: tokens::Mode) -> &'static tokens::Colors {
-    match (s.contrast, s.more) {
+const fn colors_for(
+    tokens_state: ThemeTokensState,
+    contrast_level: tokens::Contrast,
+    mode: tokens::Mode,
+) -> &'static tokens::Colors {
+    match (contrast_level, tokens_state.more) {
         (tokens::Contrast::More, Some(more)) => more.colors(mode),
-        _ => s.theme.colors(mode),
+        _ => tokens_state.theme.colors(mode),
     }
 }
 
@@ -270,15 +330,10 @@ const fn colors_for(s: ThemeState, mode: tokens::Mode) -> &'static tokens::Color
 /// `Canvas` or `Input::placeholder_color`).
 #[must_use]
 pub fn palette() -> &'static tokens::Colors {
-    let s = state();
-    let active_mode = s.mode.unwrap_or_else(|| {
-        if try_global::<ThemeState>().is_some() && dark() {
-            tokens::Mode::Dark
-        } else {
-            tokens::Mode::Light
-        }
-    });
-    colors_for(s, active_mode)
+    let tokens_state = get_global::<ThemeTokensState>();
+    let contrast_level = contrast();
+    let active_mode = mode();
+    colors_for(tokens_state, contrast_level, active_mode)
 }
 
 /// Resolves a semantic color token into an [`AdaptiveColor`].
@@ -288,12 +343,21 @@ pub fn palette() -> &'static tokens::Colors {
 /// re-evaluating Rust closures.
 #[must_use]
 pub fn token_color(pick: fn(&tokens::Colors) -> tokens::Color) -> AdaptiveColor {
-    let s = state();
-    match s.mode {
-        Some(explicit) => AdaptiveColor::from(color(pick(colors_for(s, explicit)))),
+    let tokens_state = get_global::<ThemeTokensState>();
+    let contrast_level = contrast();
+    match get_global::<ModeState>().0 {
+        Some(explicit) => AdaptiveColor::from(color(pick(colors_for(
+            tokens_state,
+            contrast_level,
+            explicit,
+        )))),
         None => adaptive(
-            pick(colors_for(s, tokens::Mode::Light)),
-            pick(colors_for(s, tokens::Mode::Dark)),
+            pick(colors_for(
+                tokens_state,
+                contrast_level,
+                tokens::Mode::Light,
+            )),
+            pick(colors_for(tokens_state, contrast_level, tokens::Mode::Dark)),
         ),
     }
 }
@@ -301,12 +365,15 @@ pub fn token_color(pick: fn(&tokens::Colors) -> tokens::Color) -> AdaptiveColor 
 /// Resolves a [`tokens::ColorToken`] enum into an [`AdaptiveColor`].
 #[must_use]
 pub fn resolve_color_token(tok: tokens::ColorToken) -> AdaptiveColor {
-    let s = state();
-    match s.mode {
-        Some(explicit) => AdaptiveColor::from(color(colors_for(s, explicit).color(tok))),
+    let tokens_state = get_global::<ThemeTokensState>();
+    let contrast_level = contrast();
+    match get_global::<ModeState>().0 {
+        Some(explicit) => AdaptiveColor::from(color(
+            colors_for(tokens_state, contrast_level, explicit).color(tok),
+        )),
         None => adaptive(
-            colors_for(s, tokens::Mode::Light).color(tok),
-            colors_for(s, tokens::Mode::Dark).color(tok),
+            colors_for(tokens_state, contrast_level, tokens::Mode::Light).color(tok),
+            colors_for(tokens_state, contrast_level, tokens::Mode::Dark).color(tok),
         ),
     }
 }

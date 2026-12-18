@@ -100,10 +100,11 @@ pub fn CommandPalette(
     cx: Scope<CommandPaletteEvent>,
 ) -> impl IntoElement {
     dynamic(move || {
-        let mut it = c::CommandPalette::new(props.commands.get().into_iter().map(Into::into));
-        if let Some(value) = props.open.get() {
-            it = it.open(value);
+        if props.open.get() != Some(true) {
+            return view().into_element();
         }
+        let mut it = c::CommandPalette::new(props.commands.get().into_iter().map(Into::into));
+        it = it.open(true);
         if let Some(value) = props.label.get() {
             it = it.label(value);
         }
@@ -152,10 +153,10 @@ pub enum DialogEvent {
 pub fn Dialog(props: DialogProps, cx: Scope<DialogEvent>) -> impl IntoElement {
     let children = held(props.children);
     dynamic(move || {
-        let mut it = c::Dialog::new(props.title.get());
-        if let Some(value) = props.open.get() {
-            it = it.open(value);
+        if props.open.get() != Some(true) {
+            return view().into_element();
         }
+        let mut it = c::Dialog::new(props.title.get()).open(true);
         if let Some(value) = props.description.get() {
             it = it.description(value);
         }
@@ -205,10 +206,10 @@ pub enum DrawerEvent {
 pub fn Drawer(props: DrawerProps, cx: Scope<DrawerEvent>) -> impl IntoElement {
     let children = held(props.children);
     dynamic(move || {
-        let mut it = c::Drawer::new(props.title.get());
-        if let Some(value) = props.open.get() {
-            it = it.open(value);
+        if props.open.get() != Some(true) {
+            return view().into_element();
         }
+        let mut it = c::Drawer::new(props.title.get()).open(true);
         if let Some(value) = props.description.get() {
             it = it.description(value);
         }
@@ -262,12 +263,15 @@ pub enum HoverCardEvent {
 pub fn HoverCard(props: HoverCardProps, cx: Scope<HoverCardEvent>) -> impl IntoElement {
     let children = held(props.children);
     dynamic(move || {
+        let open = props.open.get();
         let mut it = c::HoverCard::new(slot(props.trigger));
-        it = it.child(place(&children));
+        if open != Some(false) {
+            it = it.child(place(&children));
+        }
         if let Some(value) = props.placement.get() {
             it = it.placement(value);
         }
-        if let Some(value) = props.open.get() {
+        if let Some(value) = open {
             it = it.open(value);
         }
         if let Some(value) = props.default_open.get() {
@@ -402,7 +406,11 @@ pub enum PopoverEvent {
 pub fn Popover(props: PopoverProps, cx: Scope<PopoverEvent>) -> impl IntoElement {
     let children = held(props.children);
     dynamic(move || {
-        let mut it = c::Popover::new(slot(props.trigger)).child(place(&children));
+        let open = props.open.get();
+        let mut it = c::Popover::new(slot(props.trigger));
+        if open != Some(false) {
+            it = it.child(place(&children));
+        }
         if let Some(value) = props.title.get() {
             it = it.title(value);
         }
@@ -412,7 +420,7 @@ pub fn Popover(props: PopoverProps, cx: Scope<PopoverEvent>) -> impl IntoElement
         if let Some(value) = props.close_label.get() {
             it = it.close_label(value);
         }
-        if let Some(value) = props.open.get() {
+        if let Some(value) = open {
             it = it.open(value);
         }
         it = it.on_open_change(move |value| cx.emit(PopoverEvent::OpenChange(value)));

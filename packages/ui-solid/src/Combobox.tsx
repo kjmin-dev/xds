@@ -285,41 +285,47 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
               style={rows.style()}
               class={PARTS.list}
             >
-              <For each={rows.items()}>
-                {(option, offset) => {
-                  // Where the option is among the ones that match, of which the list may draw
-                  // only some.
-                  const index = () => rows.start() + offset();
-                  const ids = () => selectOptionIds(id, index());
-                  const itemProps = createItemProps(() => api().getItemProps({ item: option }));
-                  const textProps = createItemProps(() => api().getItemTextProps({ item: option }));
-                  const selected = createMemo(() => api().getItemState({ item: option }).selected);
-                  return (
-                    <div
-                      {...itemProps()}
-                      aria-labelledby={ids().label}
-                      aria-describedby={option.description ? ids().description : undefined}
-                      aria-posinset={rows.count() === undefined ? undefined : index() + 1}
-                      aria-setsize={rows.count()}
-                      class={PARTS.item}
-                    >
-                      <span class={PARTS.itemWords}>
-                        <span {...textProps()} id={ids().label} class={PARTS.itemLabel}>
-                          {option.label}
-                        </span>
-                        <Show when={option.description}>
-                          <span id={ids().description} class={PARTS.itemDescription}>
-                            {option.description}
+              <Show when={api().open}>
+                <For each={rows.items()}>
+                  {(option, offset) => {
+                    // Where the option is among the ones that match, of which the list may draw
+                    // only some.
+                    const index = () => rows.start() + offset();
+                    const ids = () => selectOptionIds(id, index());
+                    const itemProps = createItemProps(() => api().getItemProps({ item: option }));
+                    const textProps = createItemProps(() =>
+                      api().getItemTextProps({ item: option }),
+                    );
+                    const selected = createMemo(
+                      () => api().getItemState({ item: option }).selected,
+                    );
+                    return (
+                      <div
+                        {...itemProps()}
+                        aria-labelledby={ids().label}
+                        aria-describedby={option.description ? ids().description : undefined}
+                        aria-posinset={rows.count() === undefined ? undefined : index() + 1}
+                        aria-setsize={rows.count()}
+                        class={PARTS.item}
+                      >
+                        <span class={PARTS.itemWords}>
+                          <span {...textProps()} id={ids().label} class={PARTS.itemLabel}>
+                            {option.label}
                           </span>
+                          <Show when={option.description}>
+                            <span id={ids().description} class={PARTS.itemDescription}>
+                              {option.description}
+                            </span>
+                          </Show>
+                        </span>
+                        <Show when={selected()}>
+                          <Icon icon={check} size="sm" />
                         </Show>
-                      </span>
-                      <Show when={selected()}>
-                        <Icon icon={check} size="sm" />
-                      </Show>
-                    </div>
-                  );
-                }}
-              </For>
+                      </div>
+                    );
+                  }}
+                </For>
+              </Show>
             </div>
           </div>
         </div>

@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -336,6 +337,91 @@ internal fun MenuList(
                     .then(listModifier),
             ) {
                 rows(false) { Modifier }
+            }
+        }
+    }
+}
+
+/**
+ * Virtualized counterpart of [MenuList] for large option lists (`>= 50` items), avoiding eager
+ * composition of hundreds or thousands of rows in both popup and bottom-sheet presentations.
+ */
+@Composable
+internal fun LazyMenuList(
+    label: String,
+    open: Boolean,
+    onClose: () -> Unit,
+    count: Int,
+    align: MenuAlign = MenuAlign.Start,
+    width: Dp? = null,
+    listModifier: Modifier = Modifier,
+    row: @Composable (index: Int, compact: Boolean) -> Unit,
+) {
+    if (LocalInput.current == Input.Pointer) {
+        if (!open) return
+        val colors = LocalColors.current
+        val closeLabel = LocalLabels.current.close
+        val gap = with(LocalDensity.current) { Space.s1.roundToPx() }
+        val position = remember(align, gap) { MenuPosition(align, gap) }
+        val shape = RoundedCornerShape(Radius.md)
+        val popupFocus = remember { FocusRequester() }
+        LaunchedEffect(Unit) {
+            withFrameNanos {}
+            popupFocus.requestFocus()
+        }
+        Popup(
+            popupPositionProvider = position,
+            onDismissRequest = onClose,
+            properties = PopupProperties(focusable = true),
+        ) {
+            LazyColumn(
+                Modifier
+                    .then(
+                        if (width != null) {
+                            Modifier.width(width)
+                        } else {
+                            Modifier.widthIn(min = Space.s12 * 4)
+                        },
+                    )
+                    .heightIn(max = 320.dp)
+                    .shadow(Shadow.raised, shape)
+                    .background(colors.menuBackground, shape)
+                    .border(Border.widthThin, colors.menuBorder, shape)
+                    .semantics {
+                        paneTitle = label
+                        dismiss(label = closeLabel) { onClose(); true }
+                    }
+                    .focusRequester(popupFocus)
+                    .focusable()
+                    .onPreviewKeyEvent { event ->
+                        if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
+                            onClose()
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    .padding(Space.s1)
+                    .then(listModifier),
+            ) {
+                items(count) { index ->
+                    row(index, true)
+                }
+            }
+        }
+    } else {
+        BottomSheet(open = open, onDismiss = onClose, title = label) {
+            LazyColumn(
+                Modifier
+                    .weight(1f, fill = false)
+                    .reach(Space.s3)
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp)
+                    .then(listModifier),
+            ) {
+                items(count) { index ->
+                    row(index, false)
+                }
             }
         }
     }

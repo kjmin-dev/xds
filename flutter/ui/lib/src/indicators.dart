@@ -105,12 +105,14 @@ class _SpinnerState extends State<Spinner> with SingleTickerProviderStateMixin {
       painter: _Arc(widget.color ?? theme.colors.textSecondary),
     );
     // The stationary arc pulses gently when rotation would be distracting.
-    final drawing = theme.reducedMotion
-        ? FadeTransition(
-            opacity: Tween<double>(begin: 1, end: .4).animate(controller),
-            child: arc,
-          )
-        : RotationTransition(turns: controller, child: arc);
+    final drawing = RepaintBoundary(
+      child: theme.reducedMotion
+          ? FadeTransition(
+              opacity: Tween<double>(begin: 1, end: .4).animate(controller),
+              child: arc,
+            )
+          : RotationTransition(turns: controller, child: arc),
+    );
     return widget.label == null
         ? ExcludeSemantics(child: drawing)
         : Semantics(
@@ -201,23 +203,25 @@ class _SkeletonState extends State<Skeleton>
             ? theme.space.s4
             : theme.space.s16);
     return ExcludeSemantics(
-      child: AnimatedBuilder(
-        animation: controller,
-        builder: (_, _) => Container(
-          height: h,
-          width: circle ? h : widget.width ?? double.infinity,
-          decoration: BoxDecoration(
-            color: Color.lerp(
-              c.skeletonBackground,
-              c.skeletonHighlight,
-              controller.value,
-            ),
-            borderRadius: BorderRadius.circular(
-              circle
-                  ? theme.radius.full
-                  : shape == SkeletonShape.rect
-                  ? theme.radius.md
-                  : theme.radius.sm,
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: controller,
+          builder: (_, _) => Container(
+            height: h,
+            width: circle ? h : widget.width ?? double.infinity,
+            decoration: BoxDecoration(
+              color: Color.lerp(
+                c.skeletonBackground,
+                c.skeletonHighlight,
+                controller.value,
+              ),
+              borderRadius: BorderRadius.circular(
+                circle
+                    ? theme.radius.full
+                    : shape == SkeletonShape.rect
+                    ? theme.radius.md
+                    : theme.radius.sm,
+              ),
             ),
           ),
         ),

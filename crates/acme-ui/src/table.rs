@@ -408,6 +408,9 @@ impl Body {
     }
 }
 
+static TABULAR_NUMS: std::sync::LazyLock<FontFeatures> =
+    std::sync::LazyLock::new(|| FontFeatures(Arc::new(vec![("tnum".into(), 1)])));
+
 /// A cell's room: its column's share of the width, whatever its text. Laid out from the start of
 /// `dir`, so a cell aligned to the end puts its text on the left right to left.
 fn cell(t: &tokens::Theme, dir: Direction, end: bool, weight: f32) -> Div {
@@ -416,8 +419,7 @@ fn cell(t: &tokens::Theme, dir: Direction, end: bool, weight: f32) -> Div {
         .flex_row_in(dir)
         .items_center()
         .when(end, |cell| {
-            cell.justify_end()
-                .font_features(FontFeatures(Arc::new(vec![("tnum".into(), 1)])))
+            cell.justify_end().font_features(TABULAR_NUMS.clone())
         })
         .flex_grow(weight)
         .flex_shrink(1.0)
@@ -427,13 +429,63 @@ fn cell(t: &tokens::Theme, dir: Direction, end: bool, weight: f32) -> Div {
         .py(px(t.space.s2))
 }
 
+#[derive(Default)]
+struct CachedWeights {
+    fingerprint: u64,
+    weights: Vec<f32>,
+}
+
+fn given_weights_fingerprint(columns: &[TableColumn], rows: &[TableRow]) -> u64 {
+    use std::hash::{Hash as _, Hasher as _};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    columns.len().hash(&mut hasher);
+    for col in columns {
+        col.key.hash(&mut hasher);
+        col.label.len().hash(&mut hasher);
+        col.sortable.hash(&mut hasher);
+    }
+    rows.len().hash(&mut hasher);
+    if let Some(first) = rows.first() {
+        first.cells.len().hash(&mut hasher);
+        for cell in &first.cells {
+            cell.as_str().hash(&mut hasher);
+        }
+    }
+    if let Some(last) = rows.last() {
+        last.cells.len().hash(&mut hasher);
+        for cell in &last.cells {
+            cell.as_str().hash(&mut hasher);
+        }
+    }
+    hasher.finish()
+}
+
 impl RenderOnce for Table {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = theme(cx);
         let dir = direction(cx);
         let c = palette(cx);
         let sort = self.sort.as_ref();
-        let weights = column_weights(&self.columns, &self.rows);
+        let weights = match &self.rows {
+            Rows::Given(rows) => {
+                let fp = given_weights_fingerprint(&self.columns, rows);
+                let cache = window.use_keyed_state((self.id.clone(), "weights"), cx, |_, _| {
+                    CachedWeights::default()
+                });
+                let cached = cache.read(cx);
+                if cached.fingerprint == fp && cached.weights.len() == self.columns.len() {
+                    cached.weights.clone()
+                } else {
+                    let computed = column_weights(&self.columns, &self.rows);
+                    cache.update(cx, |entry, _| {
+                        entry.fingerprint = fp;
+                        entry.weights.clone_from(&computed);
+                    });
+                    computed
+                }
+            }
+            Rows::Kept(_) => column_weights(&self.columns, &self.rows),
+        };
         let headers = self
             .columns
             .iter()

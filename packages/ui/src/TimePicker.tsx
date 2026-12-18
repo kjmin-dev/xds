@@ -209,33 +209,35 @@ export function TimePicker(props: TimePickerProps) {
       </div>
       {/* What a form submits: the time as HH:MM, where the field shows it on the locale's clock. */}
       {name !== undefined && <input type="hidden" name={name} value={value ?? ""} />}
-      <Portal>
-        {api.open && (
-          // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is
-          <div
-            className="acme-time-picker__underlay"
-            style={underlayLayerStyle(positionerProps.style)}
-            onMouseDown={(event) => event.preventDefault()}
-          />
-        )}
-        <div {...positionerProps} ref={positioner} className="acme-time-picker__positioner">
-          <div {...content} ref={surface} hidden={!present} className="acme-time-picker__content">
-            <div {...api.getListProps()} style={rows.style} className="acme-time-picker__list">
-              {rows.items.map((option, offset) => (
-                <TimePickerRow
-                  key={option.value}
-                  label={option.label}
-                  itemProps={api.getItemProps({ item: option })}
-                  textProps={api.getItemTextProps({ item: option })}
-                  selected={api.getItemState({ item: option }).selected}
-                  position={rows.count === undefined ? undefined : rows.start + offset + 1}
-                  count={rows.count}
-                />
-              ))}
+      {present && (
+        <Portal>
+          {api.open && (
+            // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is
+            <div
+              className="acme-time-picker__underlay"
+              style={underlayLayerStyle(positionerProps.style)}
+              onMouseDown={(event) => event.preventDefault()}
+            />
+          )}
+          <div {...positionerProps} ref={positioner} className="acme-time-picker__positioner">
+            <div {...content} ref={surface} hidden={false} className="acme-time-picker__content">
+              <div {...api.getListProps()} style={rows.style} className="acme-time-picker__list">
+                {rows.items.map((option, offset) => (
+                  <TimePickerRow
+                    key={option.value}
+                    label={option.label}
+                    itemProps={api.getItemProps({ item: option })}
+                    textProps={api.getItemTextProps({ item: option })}
+                    selected={api.getItemState({ item: option }).selected}
+                    position={rows.count === undefined ? undefined : rows.start + offset + 1}
+                    count={rows.count}
+                  />
+                ))}
+              </div>
             </div>
           </div>
-        </div>
-      </Portal>
+        </Portal>
+      )}
     </div>
   );
 }

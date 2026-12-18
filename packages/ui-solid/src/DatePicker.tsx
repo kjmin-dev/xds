@@ -132,98 +132,104 @@ export function DatePicker(props: DatePickerProps) {
       <Show when={props.name !== undefined}>
         <input type="hidden" name={props.name} value={props.value ?? ""} />
       </Show>
-      <Portal>
-        <Show when={api().open}>
-          {/* Takes a press outside, which then only closes the calendar. The focus stays in
+      <Show when={present()}>
+        <Portal>
+          <Show when={api().open}>
+            {/* Takes a press outside, which then only closes the calendar. The focus stays in
               the calendar until it hands it back to the field. */}
-          {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is */}
+            {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is */}
+            <div
+              class="acme-date-picker__underlay"
+              style={underlayLayerStyle(api().getPositionerProps().style)}
+              onMouseDown={(event) => event.preventDefault()}
+            />
+          </Show>
           <div
-            class="acme-date-picker__underlay"
-            style={underlayLayerStyle(api().getPositionerProps().style)}
-            onMouseDown={(event) => event.preventDefault()}
-          />
-        </Show>
-        <div
-          ref={(element) => (positioner = element)}
-          {...api().getPositionerProps()}
-          class="acme-date-picker__positioner"
-        >
-          {/* Shown until its exit animation ends; Zag would hide it as it closes. */}
-          {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- a dialog: datePickerContentAttrs gives it the role */}
-          <div
-            {...api().getContentProps()}
-            {...datePickerContentAttrs(ids)}
-            ref={(element) => (surface = element)}
-            hidden={!present()}
-            onKeyDown={(event) => keepCalendarFocus(event, surface)}
-            class="acme-date-picker__content"
+            ref={(element) => (positioner = element)}
+            {...api().getPositionerProps()}
+            class="acme-date-picker__positioner"
           >
-            <div class="acme-date-picker__header">
-              <button
-                {...api().getPreviousTriggerProps()}
-                type="button"
-                class={DATE_PICKER_NAV_CLASS}
-              >
-                <Icon icon={chevronLeft} size="sm" />
-              </button>
-              <span
-                {...api().getRangeTextProps()}
-                aria-live="polite"
-                class="acme-date-picker__heading"
-              >
-                {api().visibleRangeText.start}
-              </span>
-              <button {...api().getNextTriggerProps()} type="button" class={DATE_PICKER_NAV_CLASS}>
-                <Icon icon={chevronRight} size="sm" />
-              </button>
-            </div>
-            <table {...api().getTableProps({ view: "day" })} class="acme-date-picker__grid">
-              <thead {...api().getTableHeadProps({ view: "day" })}>
-                <tr {...api().getTableRowProps({ view: "day" })}>
-                  <For each={api().weekDays} keyed={false}>
-                    {(weekDay) => (
-                      <th
-                        scope="col"
-                        abbr={weekDay().long}
-                        aria-label={weekDay().long}
-                        class="acme-date-picker__weekday"
-                      >
-                        {weekDay().narrow}
-                      </th>
-                    )}
-                  </For>
-                </tr>
-              </thead>
-              <tbody {...api().getTableBodyProps({ view: "day" })}>
-                {/* Kept by position, not by the object: Zag hands out new dates on every
+            {/* Shown until its exit animation ends; Zag would hide it as it closes. */}
+            {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- a dialog: datePickerContentAttrs gives it the role */}
+            <div
+              {...api().getContentProps()}
+              {...datePickerContentAttrs(ids)}
+              ref={(element) => (surface = element)}
+              hidden={false}
+              onKeyDown={(event) => keepCalendarFocus(event, surface)}
+              class="acme-date-picker__content"
+            >
+              <div class="acme-date-picker__header">
+                <button
+                  {...api().getPreviousTriggerProps()}
+                  type="button"
+                  class={DATE_PICKER_NAV_CLASS}
+                >
+                  <Icon icon={chevronLeft} size="sm" />
+                </button>
+                <span
+                  {...api().getRangeTextProps()}
+                  aria-live="polite"
+                  class="acme-date-picker__heading"
+                >
+                  {api().visibleRangeText.start}
+                </span>
+                <button
+                  {...api().getNextTriggerProps()}
+                  type="button"
+                  class={DATE_PICKER_NAV_CLASS}
+                >
+                  <Icon icon={chevronRight} size="sm" />
+                </button>
+              </div>
+              <table {...api().getTableProps({ view: "day" })} class="acme-date-picker__grid">
+                <thead {...api().getTableHeadProps({ view: "day" })}>
+                  <tr {...api().getTableRowProps({ view: "day" })}>
+                    <For each={api().weekDays} keyed={false}>
+                      {(weekDay) => (
+                        <th
+                          scope="col"
+                          abbr={weekDay().long}
+                          aria-label={weekDay().long}
+                          class="acme-date-picker__weekday"
+                        >
+                          {weekDay().narrow}
+                        </th>
+                      )}
+                    </For>
+                  </tr>
+                </thead>
+                <tbody {...api().getTableBodyProps({ view: "day" })}>
+                  {/* Kept by position, not by the object: Zag hands out new dates on every
                     change, and a cell made anew would drop the focus it holds when a move is
                     held at `min` or `max`. */}
-                <For each={api().weeks} keyed={false}>
-                  {(week) => (
-                    <tr {...api().getTableRowProps({ view: "day" })}>
-                      <For each={week()} keyed={false}>
-                        {(date) => (
-                          <td
-                            {...api().getDayTableCellProps({ value: date() })}
-                            class="acme-date-picker__cell"
-                          >
-                            <div
-                              {...api().getDayTableCellTriggerProps({ value: date() })}
-                              class="acme-date-picker__day"
+                  <For each={api().weeks} keyed={false}>
+                    {(week) => (
+                      <tr {...api().getTableRowProps({ view: "day" })}>
+                        <For each={week()} keyed={false}>
+                          {(date) => (
+                            <td
+                              {...api().getDayTableCellProps({ value: date() })}
+                              class="acme-date-picker__cell"
                             >
-                              {date().day}
-                            </div>
-                          </td>
-                        )}
-                      </For>
-                    </tr>
-                  )}
-                </For>
-              </tbody>
-            </table>
+                              <div
+                                {...api().getDayTableCellTriggerProps({ value: date() })}
+                                class="acme-date-picker__day"
+                              >
+                                {date().day}
+                              </div>
+                            </td>
+                          )}
+                        </For>
+                      </tr>
+                    )}
+                  </For>
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
-      </Portal>
+        </Portal>
+      </Show>
     </div>
   );
 }

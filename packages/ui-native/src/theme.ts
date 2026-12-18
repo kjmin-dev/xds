@@ -220,9 +220,24 @@ function colorsAtMore(theme: Theme, scheme: "light" | "dark"): Colors {
 
 /** The color tokens of the theme in effect, for the color scheme and the contrast in effect. */
 export function useColors(): Colors {
+  return useThemeAppearance().colors;
+}
+
+/**
+ * Reads `theme`, `scheme`, `contrast` and resolved `colors` once for components that need more
+ * than one of them, avoiding duplicate context and external-store subscriptions.
+ */
+export function useThemeAppearance(): {
+  theme: Theme;
+  scheme: "light" | "dark";
+  contrast: Contrast;
+  colors: Colors;
+} {
   const theme = useTheme();
   const scheme = useScheme();
-  return useContrast() === "more" ? colorsAtMore(theme, scheme) : theme.colors[scheme];
+  const contrast = useContrast();
+  const colors = contrast === "more" ? colorsAtMore(theme, scheme) : theme.colors[scheme];
+  return { theme, scheme, contrast, colors };
 }
 
 export type Colors = Theme["colors"]["light"];

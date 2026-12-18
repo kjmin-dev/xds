@@ -214,52 +214,54 @@ public struct AcmeTable: View {
                         .padding(theme.space.s6)
                         .frame(maxWidth: .infinity)
                     } else {
-                        ForEach(Array(visibleRows.enumerated()), id: \.element.id) { index, row in
-                            HStack(spacing: 0) {
-                                if selectable {
-                                    AcmeCheckbox(
-                                        "",
-                                        checked: Binding(
-                                            get: { selectedSet.contains(row.id) },
-                                            set: { checked in
-                                                guard let onSelectedRowsChange else { return }
-                                                if checked {
-                                                    if !selectedSet.contains(row.id) {
-                                                        onSelectedRowsChange(selectedRows + [row.id])
+                        LazyVStack(spacing: 0) {
+                            ForEach(Array(visibleRows.enumerated()), id: \.element.id) { index, row in
+                                HStack(spacing: 0) {
+                                    if selectable {
+                                        AcmeCheckbox(
+                                            "",
+                                            checked: Binding(
+                                                get: { selectedSet.contains(row.id) },
+                                                set: { checked in
+                                                    guard let onSelectedRowsChange else { return }
+                                                    if checked {
+                                                        if !selectedSet.contains(row.id) {
+                                                            onSelectedRowsChange(selectedRows + [row.id])
+                                                        }
+                                                    } else {
+                                                        onSelectedRowsChange(selectedRows.filter { $0 != row.id })
                                                     }
-                                                } else {
-                                                    onSelectedRowsChange(selectedRows.filter { $0 != row.id })
                                                 }
-                                            }
+                                            )
                                         )
-                                    )
-                                    .accessibilityLabel(
-                                        (selectRowLabel ?? labels.selectRow)
-                                            .replacingOccurrences(of: "{row}", with: row.id)
-                                    )
-                                    .padding(.leading, theme.space.s3)
+                                        .accessibilityLabel(
+                                            (selectRowLabel ?? labels.selectRow)
+                                                .replacingOccurrences(of: "{row}", with: row.id)
+                                        )
+                                        .padding(.leading, theme.space.s3)
+                                    }
+                                    ForEach(columns) { column in
+                                        AcmeText(
+                                            row.cells[column.key] ?? "",
+                                            variant: .body,
+                                            tone: .inherit,
+                                            color: c.tableText,
+                                            alignment: column.numeric ? .trailing : .leading,
+                                            lineLimit: 1
+                                        )
+                                        .padding(.horizontal, theme.space.s3)
+                                        .padding(.vertical, theme.space.s3)
+                                        .frame(
+                                            minWidth: column.minWidth,
+                                            alignment: column.numeric ? .trailing : .leading
+                                        )
+                                    }
                                 }
-                                ForEach(columns) { column in
-                                    AcmeText(
-                                        row.cells[column.key] ?? "",
-                                        variant: .body,
-                                        tone: .inherit,
-                                        color: c.tableText,
-                                        alignment: column.numeric ? .trailing : .leading,
-                                        lineLimit: 1
-                                    )
-                                    .padding(.horizontal, theme.space.s3)
-                                    .padding(.vertical, theme.space.s3)
-                                    .frame(
-                                        minWidth: column.minWidth,
-                                        alignment: column.numeric ? .trailing : .leading
-                                    )
+                                if index < visibleRows.count - 1 {
+                                    Rectangle()
+                                        .fill(c.tableBorder)
+                                        .frame(height: theme.border.widthThin)
                                 }
-                            }
-                            if index < visibleRows.count - 1 {
-                                Rectangle()
-                                    .fill(c.tableBorder)
-                                    .frame(height: theme.border.widthThin)
                             }
                         }
                     }

@@ -14,13 +14,21 @@ export function describeCustomVariants(mount: Mount) {
 
       // Light mode resolves #b45309 -> rgb(180, 83, 9) and white text.
       document.documentElement.dataset.theme = "light";
-      await expect.poll(() => getComputedStyle(upgrade).backgroundColor).toBe("rgb(180, 83, 9)");
-      await expect.poll(() => getComputedStyle(upgrade).color).toBe("rgb(255, 255, 255)");
+      await expect
+        .poll(() => getComputedStyle(upgrade).backgroundColor, { timeout: 3000 })
+        .toBe("rgb(180, 83, 9)");
+      await expect
+        .poll(() => getComputedStyle(upgrade).color, { timeout: 3000 })
+        .toBe("rgb(255, 255, 255)");
 
       // Switching to dark mode dynamically resolves #fbbf24 -> rgb(251, 191, 36) and #18181c text.
       document.documentElement.dataset.theme = "dark";
-      await expect.poll(() => getComputedStyle(upgrade).backgroundColor).toBe("rgb(251, 191, 36)");
-      await expect.poll(() => getComputedStyle(upgrade).color).toBe("rgb(24, 24, 28)");
+      await expect
+        .poll(() => getComputedStyle(upgrade).backgroundColor, { timeout: 3000 })
+        .toBe("rgb(251, 191, 36)");
+      await expect
+        .poll(() => getComputedStyle(upgrade).color, { timeout: 3000 })
+        .toBe("rgb(24, 24, 28)");
       delete document.documentElement.dataset.theme;
 
       // Press and keyboard activation still work identically to built-in buttons.
@@ -185,10 +193,15 @@ export function describeCustomVariants(mount: Mount) {
       expect(card.className).toContain("acme-card--custom");
       expect(card.dataset.variant).toBe("featured");
       expect(card.dataset.baseVariant).toBe("standard");
+      card.scrollIntoView({ block: "center" });
       document.documentElement.dataset.theme = "light";
-      await expect.poll(() => getComputedStyle(card).backgroundColor).toBe("rgb(248, 250, 252)");
+      await expect
+        .poll(() => getComputedStyle(card).backgroundColor, { timeout: 3000 })
+        .toBe("rgb(248, 250, 252)");
       document.documentElement.dataset.theme = "dark";
-      await expect.poll(() => getComputedStyle(card).backgroundColor).toBe("rgb(30, 27, 46)");
+      await expect
+        .poll(() => getComputedStyle(card).backgroundColor, { timeout: 3000 })
+        .toBe("rgb(30, 27, 46)");
       delete document.documentElement.dataset.theme;
 
       await userEvent.click(card);

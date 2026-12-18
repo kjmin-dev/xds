@@ -110,6 +110,7 @@ function Sheet({
   const [releases, setReleases] = useState(0);
 
   useEffect(() => {
+    if (!mounted) return;
     // Android can queue stopAnimation's getValue until the next Animated write. Waiting for
     // it before moving the sheet leaves both sides waiting. Subscribe ahead of the drag so
     // it can take over immediately, including halfway through an entrance or a return.
@@ -117,7 +118,7 @@ function Sheet({
       position.current = value;
     });
     return () => progress.removeListener(listener);
-  }, [progress]);
+  }, [mounted, progress]);
 
   useEffect(() => {
     if (open) setMounted(true);
@@ -280,8 +281,8 @@ function Sheet({
             accessibilityViewIsModal
             onAccessibilityEscape={onClose}
             onLayout={(event) => {
-              const next = event.nativeEvent.layout.height;
-              if (next > 0) setMeasuredHeight(next);
+              const next = Math.round(event.nativeEvent.layout.height);
+              if (next > 0) setMeasuredHeight((prev) => (prev === next ? prev : next));
             }}
             style={[
               styles.sheet,

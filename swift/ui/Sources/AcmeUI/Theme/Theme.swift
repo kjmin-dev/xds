@@ -120,11 +120,7 @@ public struct AcmeThemeData: Sendable, Equatable {
         dynamicTypeSize: DynamicTypeSize
     ) -> CGFloat {
         guard dynamicTypeSize != .large else { return role.fontSize }
-        let traits = UITraitCollection(
-            preferredContentSizeCategory: contentSizeCategory(for: dynamicTypeSize)
-        )
-        return UIFontMetrics(forTextStyle: role.uiTextStyle)
-            .scaledValue(for: role.fontSize, compatibleWith: traits)
+        return FontLookupCache.shared.scaledFontSize(role: role, dynamicTypeSize: dynamicTypeSize)
     }
 
     /// Line spacing beyond the font's natural line height to hit the token's line height.
@@ -132,25 +128,99 @@ public struct AcmeThemeData: Sendable, Equatable {
         for role: TypographyToken,
         dynamicTypeSize: DynamicTypeSize = .large
     ) -> CGFloat {
-        let scale = scaledFontSize(role, dynamicTypeSize: dynamicTypeSize) / role.fontSize
+        FontLookupCache.shared.lineSpacing(role: role, dynamicTypeSize: dynamicTypeSize)
+    }
+
+    private func firstInstalledFamily() -> String? {
+        FontLookupCache.shared.firstInstalledFamily(for: families)
+    }
+}
+
+private final class FontLookupCache: @unchecked Sendable {
+    static let shared = FontLookupCache()
+
+    private struct MetricKey: Hashable {
+        let role: TypographyToken
+        let dynamicTypeSize: DynamicTypeSize
+    }
+
+    private let lock = NSLock()
+    private var installedFamilies: [[String]: String?] = [:]
+    private var scaledSizes: [MetricKey: CGFloat] = [:]
+    private var lineSpacings: [MetricKey: CGFloat] = [:]
+
+    func firstInstalledFamily(for families: [String]) -> String? {
+        guard !families.isEmpty else { return nil }
+        lock.lock()
+        if let cached = installedFamilies[families] {
+            lock.unlock()
+            return cached
+        }
+        lock.unlock()
+
+        var resolved: String?
+        for family in families {
+            if !UIFont.fontNames(forFamilyName: family).isEmpty {
+                resolved = family
+                break
+            }
+            if UIFont(name: family, size: 12) != nil {
+                resolved = family
+                break
+            }
+        }
+
+        lock.lock()
+        installedFamilies[families] = resolved
+        lock.unlock()
+        return resolved
+    }
+
+    func scaledFontSize(role: TypographyToken, dynamicTypeSize: DynamicTypeSize) -> CGFloat {
+        let key = MetricKey(role: role, dynamicTypeSize: dynamicTypeSize)
+        lock.lock()
+        if let cached = scaledSizes[key] {
+            lock.unlock()
+            return cached
+        }
+        lock.unlock()
+
+        let traits = UITraitCollection(
+            preferredContentSizeCategory: contentSizeCategory(for: dynamicTypeSize)
+        )
+        let scaled = UIFontMetrics(forTextStyle: role.uiTextStyle)
+            .scaledValue(for: role.fontSize, compatibleWith: traits)
+
+        lock.lock()
+        scaledSizes[key] = scaled
+        lock.unlock()
+        return scaled
+    }
+
+    func lineSpacing(role: TypographyToken, dynamicTypeSize: DynamicTypeSize) -> CGFloat {
+        let key = MetricKey(role: role, dynamicTypeSize: dynamicTypeSize)
+        lock.lock()
+        if let cached = lineSpacings[key] {
+            lock.unlock()
+            return cached
+        }
+        lock.unlock()
+
+        let scaled = dynamicTypeSize == .large
+            ? role.fontSize
+            : scaledFontSize(role: role, dynamicTypeSize: dynamicTypeSize)
+        let scale = scaled / role.fontSize
         let targetLineHeight = role.lineHeight * scale
         let natural = UIFont.systemFont(
             ofSize: role.fontSize * scale,
             weight: uiFontWeight(role.weight)
         ).lineHeight
-        return max(0, targetLineHeight - natural)
-    }
+        let spacing = max(0, targetLineHeight - natural)
 
-    private func firstInstalledFamily() -> String? {
-        for family in families {
-            if !UIFont.fontNames(forFamilyName: family).isEmpty {
-                return family
-            }
-            if UIFont(name: family, size: 12) != nil {
-                return family
-            }
-        }
-        return nil
+        lock.lock()
+        lineSpacings[key] = spacing
+        lock.unlock()
+        return spacing
     }
 }
 

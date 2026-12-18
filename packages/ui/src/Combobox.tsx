@@ -310,23 +310,24 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
               style={rows.style}
               className={PARTS.list}
             >
-              {rows.items.map((option, offset) => {
-                const index = rows.start + offset;
-                const ids = selectOptionIds(id, index);
-                return (
-                  <ComboboxRow
-                    key={option.value}
-                    option={option}
-                    labelId={ids.label}
-                    descriptionId={ids.description}
-                    itemProps={api.getItemProps({ item: option })}
-                    textProps={api.getItemTextProps({ item: option })}
-                    selected={api.getItemState({ item: option }).selected}
-                    position={rows.count === undefined ? undefined : index + 1}
-                    count={rows.count}
-                  />
-                );
-              })}
+              {api.open &&
+                rows.items.map((option, offset) => {
+                  const index = rows.start + offset;
+                  const ids = selectOptionIds(id, index);
+                  return (
+                    <ComboboxRow
+                      key={option.value}
+                      option={option}
+                      labelId={ids.label}
+                      descriptionId={ids.description}
+                      itemProps={api.getItemProps({ item: option })}
+                      textProps={api.getItemTextProps({ item: option })}
+                      selected={api.getItemState({ item: option }).selected}
+                      position={rows.count === undefined ? undefined : index + 1}
+                      count={rows.count}
+                    />
+                  );
+                })}
             </div>
           </div>
         </div>

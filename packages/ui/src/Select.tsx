@@ -3,6 +3,7 @@ import { check, chevronsUpDown } from "@acme/tokens/icons";
 import {
   classes,
   createRowScroller,
+  hiddenSelectOptions,
   isControlled,
   isVirtual,
   keepListKeys,
@@ -202,6 +203,12 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
     ".acme-select__item",
   );
   const positionerProps = api.getPositionerProps();
+  const hiddenOptions = hiddenSelectOptions(
+    options,
+    virtual,
+    multiple ? values : value === undefined ? [] : [value],
+    multiple ? (defaultValues ?? []) : defaultValue === undefined ? [] : [defaultValue],
+  );
   return (
     <div
       {...mergeProps(api.getRootProps(), {
@@ -253,48 +260,50 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
       <select {...api.getHiddenSelectProps()} ref={hidden} hidden={virtual || undefined}>
         {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- Zag's props hide the select from assistive technology, which uses the trigger */}
         {!multiple && <option value="" />}
-        {options.map((option) => (
+        {hiddenOptions.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
           </option>
         ))}
       </select>
-      <Portal>
-        {api.open && (
-          // Takes a press outside, which then only closes the list. The focus stays in the
-          // list until the list hands it back to the field.
-          // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is
-          <div
-            className="acme-select__underlay"
-            style={underlayLayerStyle(positionerProps.style)}
-            onMouseDown={(event) => event.preventDefault()}
-          />
-        )}
-        <div {...positionerProps} ref={positioner} className="acme-select__positioner">
-          {/* Shown until its exit animation ends; Zag would hide it as it closes. */}
-          <div {...content} ref={surface} hidden={!present} className="acme-select__content">
-            <div {...api.getListProps()} style={rows.style} className="acme-select__list">
-              {rows.items.map((option, offset) => {
-                const index = rows.start + offset;
-                const ids = selectOptionIds(id, index);
-                return (
-                  <SelectRow
-                    key={option.value}
-                    option={option}
-                    labelId={ids.label}
-                    descriptionId={ids.description}
-                    itemProps={api.getItemProps({ item: option })}
-                    textProps={api.getItemTextProps({ item: option })}
-                    selected={api.getItemState({ item: option }).selected}
-                    position={rows.count === undefined ? undefined : index + 1}
-                    count={rows.count}
-                  />
-                );
-              })}
+      {present && (
+        <Portal>
+          {api.open && (
+            // Takes a press outside, which then only closes the list. The focus stays in the
+            // list until the list hands it back to the field.
+            // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is
+            <div
+              className="acme-select__underlay"
+              style={underlayLayerStyle(positionerProps.style)}
+              onMouseDown={(event) => event.preventDefault()}
+            />
+          )}
+          <div {...positionerProps} ref={positioner} className="acme-select__positioner">
+            {/* Shown until its exit animation ends; Zag would hide it as it closes. */}
+            <div {...content} ref={surface} hidden={false} className="acme-select__content">
+              <div {...api.getListProps()} style={rows.style} className="acme-select__list">
+                {rows.items.map((option, offset) => {
+                  const index = rows.start + offset;
+                  const ids = selectOptionIds(id, index);
+                  return (
+                    <SelectRow
+                      key={option.value}
+                      option={option}
+                      labelId={ids.label}
+                      descriptionId={ids.description}
+                      itemProps={api.getItemProps({ item: option })}
+                      textProps={api.getItemTextProps({ item: option })}
+                      selected={api.getItemState({ item: option }).selected}
+                      position={rows.count === undefined ? undefined : index + 1}
+                      count={rows.count}
+                    />
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </div>
-      </Portal>
+        </Portal>
+      )}
     </div>
   );
 }

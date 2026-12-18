@@ -42,23 +42,38 @@ function foldQuery(value: string): string {
     .trim();
 }
 
+const foldedHaystacks = new WeakMap<CommandPaletteItem, string>();
+
+function commandHaystack(item: CommandPaletteItem): string {
+  let cached = foldedHaystacks.get(item);
+  if (cached === undefined) {
+    cached = [item.label, item.description ?? "", item.group ?? "", ...(item.keywords ?? [])]
+      .map(foldQuery)
+      .join(" ");
+    foldedHaystacks.set(item, cached);
+  }
+  return cached;
+}
+
 export function filterCommands(
   commands: readonly CommandPaletteItem[],
   query: string,
 ): CommandPaletteItem[] {
   const needle = foldQuery(query);
   if (!needle) return [...commands];
-  return commands.filter((item) => {
-    const haystack = [
-      item.label,
-      item.description ?? "",
-      item.group ?? "",
-      ...(item.keywords ?? []),
-    ]
-      .map(foldQuery)
-      .join(" ");
-    return haystack.includes(needle);
-  });
+  return commands.filter((item) => commandHaystack(item).includes(needle));
+}
+
+/** Maps each command object to its flat index in O(N) so grouped rendering avoids O(N²) `indexOf`. */
+export function commandIndexMap(
+  commands: readonly CommandPaletteItem[],
+): Map<CommandPaletteItem, number> {
+  const indices = new Map<CommandPaletteItem, number>();
+  for (let i = 0; i < commands.length; i++) {
+    const item = commands[i];
+    if (item !== undefined) indices.set(item, i);
+  }
+  return indices;
 }
 
 export type CommandPaletteGroup = {

@@ -152,59 +152,61 @@ export function Menu(props: MenuProps) {
           {props.trigger}
         </div>
       </Show>
-      <Portal>
-        {/* Nothing inside opens an overlay from a control outside it. */}
-        <TriggerContext value={null}>
-          <Show when={api().open}>
-            {/* Takes a press outside, which then only closes the menu. The focus stays in the
+      <Show when={present()}>
+        <Portal>
+          {/* Nothing inside opens an overlay from a control outside it. */}
+          <TriggerContext value={null}>
+            <Show when={api().open}>
+              {/* Takes a press outside, which then only closes the menu. The focus stays in the
                 menu until the menu hands it back to the trigger. */}
-            {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is */}
+              {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is */}
+              <div
+                class="acme-menu__underlay"
+                style={underlayLayerStyle(api().getPositionerProps().style)}
+                onMouseDown={(event) => event.preventDefault()}
+              />
+            </Show>
             <div
-              class="acme-menu__underlay"
-              style={underlayLayerStyle(api().getPositionerProps().style)}
-              onMouseDown={(event) => event.preventDefault()}
-            />
-          </Show>
-          <div
-            ref={(element) => (positioner = element)}
-            {...api().getPositionerProps()}
-            class="acme-menu__positioner"
-          >
-            {/* Shown until its exit animation ends; Zag would hide it as it closes. */}
-            <div
-              {...content}
-              ref={(element) => (surface = element)}
-              hidden={!present()}
-              class={classes("acme-menu", props.class)}
+              ref={(element) => (positioner = element)}
+              {...api().getPositionerProps()}
+              class="acme-menu__positioner"
             >
-              <For each={props.items}>
-                {(item, index) => {
-                  if (item === "separator")
-                    return <div {...api().getSeparatorProps()} class="acme-menu__separator" />;
-                  const itemProps = createItemProps(() =>
-                    api().getItemProps({ value: String(index()), disabled: item.disabled }),
-                  );
-                  return (
-                    <div {...itemProps()} class={menuItemClass(item.danger)}>
-                      <Show when={item.icon}>
-                        {(name) => <Icon icon={name()} size="sm" class="acme-menu__item-icon" />}
-                      </Show>
-                      <span class="flex-1">{item.label}</span>
-                      <Show when={item.shortcut}>
-                        <kbd class="acme-menu__shortcut">{item.shortcut}</kbd>
-                      </Show>
-                      {/* Named, so a screen reader hears the state that the check shows. */}
-                      <Show when={item.selected}>
-                        <Icon icon={check} size="sm" label="Selected" />
-                      </Show>
-                    </div>
-                  );
-                }}
-              </For>
+              {/* Shown until its exit animation ends; Zag would hide it as it closes. */}
+              <div
+                {...content}
+                ref={(element) => (surface = element)}
+                hidden={false}
+                class={classes("acme-menu", props.class)}
+              >
+                <For each={props.items}>
+                  {(item, index) => {
+                    if (item === "separator")
+                      return <div {...api().getSeparatorProps()} class="acme-menu__separator" />;
+                    const itemProps = createItemProps(() =>
+                      api().getItemProps({ value: String(index()), disabled: item.disabled }),
+                    );
+                    return (
+                      <div {...itemProps()} class={menuItemClass(item.danger)}>
+                        <Show when={item.icon}>
+                          {(name) => <Icon icon={name()} size="sm" class="acme-menu__item-icon" />}
+                        </Show>
+                        <span class="flex-1">{item.label}</span>
+                        <Show when={item.shortcut}>
+                          <kbd class="acme-menu__shortcut">{item.shortcut}</kbd>
+                        </Show>
+                        {/* Named, so a screen reader hears the state that the check shows. */}
+                        <Show when={item.selected}>
+                          <Icon icon={check} size="sm" label="Selected" />
+                        </Show>
+                      </div>
+                    );
+                  }}
+                </For>
+              </div>
             </div>
-          </div>
-        </TriggerContext>
-      </Portal>
+          </TriggerContext>
+        </Portal>
+      </Show>
     </>
   );
 }

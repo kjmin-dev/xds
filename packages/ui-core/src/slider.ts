@@ -56,12 +56,27 @@ export function sliderThumbLabel(
   return `${label}, ${index === 0 ? labels.start : labels.end}`;
 }
 
+const NUMBER_FORMATTERS = new Map<string, Intl.NumberFormat>();
+
+function numberFormatter(tag: string): Intl.NumberFormat {
+  let formatter = NUMBER_FORMATTERS.get(tag);
+  if (!formatter) {
+    if (NUMBER_FORMATTERS.size >= 32) {
+      const oldest = NUMBER_FORMATTERS.keys().next().value;
+      if (oldest !== undefined) NUMBER_FORMATTERS.delete(oldest);
+    }
+    formatter = new Intl.NumberFormat(tag);
+    NUMBER_FORMATTERS.set(tag, formatter);
+  }
+  return formatter;
+}
+
 /** The value as it is shown beside the label and read out: a number in the chosen or reader's locale. */
 export function sliderValueText(value: number, locale?: string): string {
   // Outside the browser (SSR), fall back to en-US unless an explicit locale is given so server and
   // client can align deterministically.
   const tag = locale ?? (typeof navigator === "undefined" ? "en-US" : navigator.language);
-  return new Intl.NumberFormat(tag).format(value);
+  return numberFormatter(tag).format(value);
 }
 
 /**

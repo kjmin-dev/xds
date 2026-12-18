@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 
 // The gap between the thumb and the edge of the track.
@@ -51,7 +52,7 @@ fun Switch(
     }
     val thumb = sizes.switchHeight - Inset * 2
     val travel = sizes.switchWidth - sizes.switchHeight
-    val position by animateDpAsState(
+    val position = animateDpAsState(
         targetValue = if (checked) travel else 0.dp,
         // The thumb settles on a spring, or jumps when the person asked for less motion.
         animationSpec = motionSpec(Motion.springFastDamping, Motion.springFastStiffness),
@@ -77,7 +78,7 @@ fun Switch(
             // The position says on or off as well as the track's color does.
             Box(
                 Modifier
-                    .offset(x = position)
+                    .offset { IntOffset(position.value.roundToPx(), 0) }
                     .size(thumb)
                     .background(if (enabled) colors.switchThumb else colors.switchDisabledThumb, CircleShape),
             )

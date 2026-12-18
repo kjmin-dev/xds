@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -49,6 +50,7 @@ import kotlin.math.roundToInt
  * @param content The body, under the title while the item is open. [Text] in it is body text
  *   in the secondary color unless it is given a style or a tone; it may hold controls as well.
  */
+@Immutable
 class AccordionItem<T>(
     val value: T,
     val title: String,

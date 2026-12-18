@@ -41,7 +41,7 @@ The path of each ID carries the version, `v1`, which changes only when a compone
 npm install @xds/a2ui-react @xds/react @a2ui/react @a2ui/web_core zod
 ```
 
-`@xds/react`, `@a2ui/react`, `@a2ui/web_core`, `zod` and React are peers: the app has its own, and the package asks for no other. It was checked with `@a2ui/react` and `@a2ui/web_core` 0.17, which draw A2UI 1.0.
+`@xds/react`, `@a2ui/react`, `@a2ui/web_core`, `zod` and React are peers: the app has its own, and the package asks for no other. It was checked with `@a2ui/react` 0.17.1 and `@a2ui/web_core` 0.18.0, which draw A2UI 1.0.
 
 ## Draw an agent's surfaces
 

@@ -7,6 +7,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { readCases } from "../cases.ts";
+import { ClaudeCliError, matchesRequestedModel, parseClaudeCliOutput } from "./claude-cli.ts";
 import {
   compare,
   cost,
@@ -276,5 +277,93 @@ describe("a run's numbers", () => {
     assert.match(text, /b: 0\/1 → 1\/1/);
     assert.match(text, /c: 1\/1 → 0\/1/);
     assert.doesNotMatch(text, /\n {2}a:/);
+  });
+});
+
+describe("claude-cli output", () => {
+  test("extracts text, resolved model, stop reason, and token usage", () => {
+    const stdout = JSON.stringify({
+      type: "result",
+      subtype: "success",
+      is_error: false,
+      result: '[{"version":"1.0"}]',
+      stop_reason: "end_turn",
+      usage: {
+        input_tokens: 12,
+        output_tokens: 34,
+        cache_read_input_tokens: 560,
+        cache_creation_input_tokens: 78,
+      },
+      modelUsage: {
+        "claude-sonnet-5-5": {
+          canonicalModel: "claude-sonnet-5-5",
+          inputTokens: 12,
+          outputTokens: 34,
+          cacheReadInputTokens: 560,
+          cacheCreationInputTokens: 78,
+        },
+      },
+    });
+    assert.deepEqual(parseClaudeCliOutput(stdout, "sonnet"), {
+      text: '[{"version":"1.0"}]',
+      stopReason: "end_turn",
+      model: "claude-sonnet-5-5",
+      usage: { input: 12, output: 34, cacheRead: 560, cacheWrite: 78 },
+    });
+    assert.equal(matchesRequestedModel("sonnet", "claude-sonnet-5-5"), true);
+    assert.equal(matchesRequestedModel("claude-sonnet-5-5", "claude-sonnet-5-5-20261101"), true);
+    assert.equal(matchesRequestedModel("opus", "claude-sonnet-5-5"), false);
+  });
+
+  test("refuses silent model fallback, CLI errors, and malformed output", () => {
+    const wrongModel = JSON.stringify({
+      is_error: false,
+      result: "[]",
+      stop_reason: "end_turn",
+      modelUsage: { "claude-haiku-4-5": { canonicalModel: "claude-haiku-4-5" } },
+    });
+    assert.throws(
+      () => parseClaudeCliOutput(wrongModel, "sonnet"),
+      (error: unknown) => error instanceof ClaudeCliError && error.kind === "harness",
+    );
+    const authError = JSON.stringify({
+      is_error: true,
+      result: "Not logged in: authentication required",
+      api_error_status: 401,
+    });
+    assert.throws(
+      () => parseClaudeCliOutput(authError, "sonnet"),
+      (error: unknown) => error instanceof ClaudeCliError && error.kind === "credentials",
+    );
+    const rateLimited = JSON.stringify({
+      is_error: true,
+      result: "Rate limit exceeded (429)",
+      api_error_status: 429,
+    });
+    assert.throws(
+      () => parseClaudeCliOutput(rateLimited, "sonnet"),
+      (error: unknown) => error instanceof ClaudeCliError && error.kind === "rate-limit",
+    );
+    assert.throws(
+      () => parseClaudeCliOutput("not json", "sonnet"),
+      (error: unknown) => error instanceof ClaudeCliError && error.kind === "cli-error",
+    );
+  });
+
+  test("preserves truncation and refusal stop reasons", () => {
+    const truncated = JSON.stringify({
+      is_error: false,
+      result: "[{",
+      stop_reason: "max_tokens",
+      modelUsage: { "claude-sonnet-5-5": {} },
+    });
+    assert.equal(parseClaudeCliOutput(truncated, "sonnet").stopReason, "max_tokens");
+    const refused = JSON.stringify({
+      is_error: false,
+      result: "",
+      stop_reason: "refusal",
+      modelUsage: { "claude-sonnet-5-5": {} },
+    });
+    assert.equal(parseClaudeCliOutput(refused, "sonnet").stopReason, "refusal");
   });
 });

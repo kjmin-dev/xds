@@ -138,7 +138,7 @@ The extension has a page on the documentation site, [A2UI for React](a2ui-react.
 
 | A5. Documents that follow the contract | The counts, the names and the table of cases in the two pages written from the contract. The site's `llms.txt` pointed at the catalogs' real addresses | `check:generated` fails on a stale page | Done |
 | A6. MCP Apps | The app's handshake, its messages and its actions as the specification of 2026-01-26 has them. The app as one page in the package, which `xds a2ui mcp-app` writes with the app's options | The package's tests pass against a host that holds the app to the specification, and the consumer check against the specification's own host | Done |
-| A7. Validate and evaluate | `xds a2ui validate` and `xds a2ui examples`, with their MCP tools. The rules in the contract. An evaluation that asks a model for surfaces and scores them | Every case validates clean, and the evaluation's two baselines hold | Done. No model has been asked yet: see [the evaluation](#the-evaluation) |
+| A7. Validate and evaluate | `xds a2ui validate` and `xds a2ui examples`, with their MCP tools. The rules in the contract. An evaluation that asks a model for surfaces and scores them | Every case validates clean, and the evaluation's two baselines hold | Done: first model runs recorded in [the evaluation](#the-evaluation) |
 | A8. Data | Lists and a Table's sort, selection and page bound to the data model. The capabilities an app sends its agent. Sub-catalogs that keep only the definitions they use | The `orders` case passes | Done |
 | A9. A file each | The cases as data in `a2ui/cases`. The views in `src/views`. The variant extensions as a table | The same cases pass before and after | Done |
 
@@ -164,21 +164,29 @@ Left alone: A2UI's `getRendererCapabilities` keys its result `v1.0` where its ow
 
 A catalog's descriptions and instructions are a prompt, and whether a change to them helps is a measurement, not an opinion. `a2ui/eval` asks a model for a surface for each of 24 tasks, with the catalogs in its prompt, and scores each answer four ways: `valid` (`xds a2ui validate` finds no error), `clean` (and no warning), `fits` (it draws the components the task needs, and a task that needs none of the heavier ones does not reach for them), and `pass`, all three. It reports each with a Wilson interval, the tokens the catalogs cost, and two runs side by side.
 
-`mise run a2ui:eval` calls no model. It scores each task's recorded case in a model's place, which must all pass, and then an empty answer, which must never pass: 21 of 21 and 0 of 24 on 2026-12-11. Those two runs are what show the tasks and the check to be sound before an answer is paid for. A run that asks a model needs `--model` and the maintainer's own credentials, writes under `a2ui/eval/runs`, which is not committed, and is no part of any check. It asks for no fallback model: an answer another model wrote would be scored as this one's.
+`mise run a2ui:eval` calls no model. It scores each task's recorded case in a model's place, which must all pass, and then an empty answer, which must never pass: 21 of 21 and 0 of 24 on 2026-12-11. Those two runs are what show the tasks and the check to be sound before an answer is paid for. A run that asks a model needs `--model` and the maintainer's own credentials (`--provider anthropic` with `ANTHROPIC_API_KEY`, or `--provider claude-cli` through a signed-in local `claude` CLI in `--safe-mode`), writes under `a2ui/eval/runs`, which is not committed, and is no part of any check. It asks for no fallback model: an answer another model wrote would be scored as this one's.
 
-No such run has been made. The first use for one is the open question it was built for: whether an agent given a narrowed catalog and two examples writes valid surfaces as often as one given everything.
+First runs against `claude-sonnet-5-5` (`--provider claude-cli --model sonnet --effort medium`, 1 rep per task, 0 rig errors, on 2026-12-18) measured the full core catalog (57 components) with 0 and 2 examples against a 24-component narrowed core catalog (`--only`) with 2 examples:
+
+| Run | Tasks | Prompt tokens | Valid | Clean | Fits | Pass (95% CI) | Median latency |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `full-0ex` (57 core, 0 examples) | 24 | 45,177 | 100% (24/24) | 100% (24/24) | 100% (24/24) | 100% (24/24, 86–100%) | 7,296 ms |
+| `full-2ex` (57 core, 2 examples) | 24 | 45,890 | 96% (23/24) | 96% (23/24) | 100% (24/24) | 96% (23/24, 80–99%) | 6,520 ms |
+| `narrow-2ex` (24 core, 2 examples) | 16 | 30,589 | 88% (14/16) | 88% (14/16) | 88% (14/16) | 81% (13/16, 57–93%) | 5,233 ms |
+
+On the 16 tasks shared with `narrow-2ex`, `full-0ex` passed 16/16 (100%, 81–100%) and `full-2ex` passed 15/16 (94%, 72–99%). Every pairwise difference lies within the overlapping 95% Wilson intervals at 1 rep, so these runs do not show a quality drop from narrowing; narrowing cut prompt tokens by 32% (−14,588 tokens/request) and median latency by 28%. Across all 64 answers, the only recurring schema mistake was placing a dynamic `{"@path": ...}` or `{"@call": ...}` inside `MediaCard.meta` (which takes a string array or a path to one, 2 failures in `library`), alongside one stray JSON brace in `orders-table` and one alternative component choice in `settings`.
 
 ## The listing
 
 A2UI's ecosystem page lists catalogs in a table of its own, which takes a row by a pull request against `a2ui-project/a2ui` from someone who has signed Google's contributor agreement. The listing asks for a published package, the protocol versions it supports and a guide to install it, so the row is proposed once a release has published `@xds/a2ui-react`, by the maintainer, from their own account. This is the row, for the table under "Catalogs and component libraries" in `docs/site/src/content/docs/ecosystem/renderers.mdx`:
 
 ```md
-| **[kjmin-dev/xds](https://github.com/kjmin-dev/xds)**<br />(`@xds/a2ui-react`) · [npm](https://www.npmjs.com/package/@xds/a2ui-react) · [Docs](https://xds.studiocyf.app/libraries/a2ui-react/) | React (Web) | `v1.0` | Experimental | Catalogs generated from the xds component contract cover shared controls, pointer interactions and touch sheets. `@xds/a2ui-react` draws them, and the basic catalog's components, with the xds React components in the app's theme. |
+| **[kjmin-dev/xds](https://github.com/kjmin-dev/xds)**<br />(`@xds/a2ui-react`) · [npm](https://www.npmjs.com/package/@xds/a2ui-react) · [Docs](https://xds.studiocyf.app/libraries/a2ui-react/) · [Catalog](https://xds.studiocyf.app/a2ui/v1/catalog.json) | Web (React) | `v1.0` | Experimental | Catalogs generated from the xds component contract cover shared controls, pointer interactions, and touch sheets. `@xds/a2ui-react` draws them, and the basic catalog's components, with the xds React components in the app's theme. |
 ```
 
 And the pull request's description:
 
-> Adds xds to "Catalogs and component libraries". xds is a design system whose component contract is generated into three A2UI v1.0 catalogs, served at their IDs under `https://xds.studiocyf.app/a2ui/v1/`. `@xds/a2ui-react` registers the xds React components under those catalogs' names with `@a2ui/react` 0.17, and offers the basic catalog with its components drawn by xds under the basic catalog's ID. Its recorded streams are replayed in Google Chrome on every change, and drawn live without a model on [its page](https://xds.studiocyf.app/libraries/a2ui-react/). The catalogs pass `@a2ui/web_core`'s validation. xds is under the MIT license.
+> Adds xds to "Catalogs and component libraries". xds is a design system whose component contract is generated into three A2UI v1.0 catalogs, served at their IDs under `https://xds.studiocyf.app/a2ui/v1/`. `@xds/a2ui-react` registers the xds React components under those catalogs' names with `@a2ui/react` 0.17.1 and `@a2ui/web_core` 0.18.0, and offers the basic catalog with its components drawn by xds under the basic catalog's ID. Its recorded streams are replayed in Google Chrome on every change, and drawn live without a model on [its page](https://xds.studiocyf.app/libraries/a2ui-react/). The catalogs pass `@a2ui/web_core`'s validation. xds is under the MIT license.
 
 ## When to stop
 
@@ -201,9 +209,9 @@ Three months after the release that first published the package, 0.2.0, that is 
 2. Which contract components stay out of the catalog. Each excluded component records its reason in `a2ui.omit` in `design/components.json`.
 3. How much of the catalog an agent needs in its prompt. Addressed by sub-catalog filtering (`xds a2ui catalog --only ...` and `subsetXdsCatalog` in `@xds/a2ui-react`).
 4. How the scaffold offers an extension: a target of its own in `template.json`, or a unit that a client's target may include. Until it is answered, the extension stays in the template, and a project has none of it.
-5. The contribution rules of the A2UI repository for work written with coding agents. Listing needs Google's contributor agreement.
+5. The contribution rules of the A2UI repository for work written with coding agents. Checked on 2026-12-18 (`CONTRIBUTING.md` and `pr_lint.yml`): requires Google's CLA, a conventional PR title (`<= 120` chars), Prettier formatting, and no `CHANGELOG.md` edits; no restriction on coding agents.
 6. Whether the app in an MCP host should leave the pointer catalog out where the host says the device has no hover (`deviceCapabilities.hover`). It does not: the agent chose its catalog before the app was drawn, and a surface that names a catalog the app dropped is refused whole.
-7. What a model does with the catalogs. [The evaluation](#the-evaluation) can say, and has not been run against one.
+7. What a model does with the catalogs. Answered by the first `claude-sonnet-5-5` runs in [the evaluation](#the-evaluation): 24/24 valid and fitting with the full catalog at 0 examples, and 32% fewer prompt tokens with a 24-component narrowed catalog within overlapping 95% confidence intervals.
 
 ## Not in this design
 

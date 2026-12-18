@@ -16,7 +16,8 @@
 //                      a run that is not 100% valid is a fault of the tasks or of the check.
 //   --null             Score an empty answer for each task. No model is called: nothing passes.
 //   --replay <name>    Score the answers of an earlier run again, after a change to the check.
-//   --model <id>       The model asked, such as claude-opus-5-5
+//   --model <id>       The model asked, such as claude-opus-5-5 (or an alias like sonnet with claude-cli)
+//   --provider <name>  How the model is reached: anthropic (default, ANTHROPIC_API_KEY) or claude-cli
 //   --effort <level>   Its effort [medium]
 //   --reps <n>         Answers to each task [1]. One is a point with no interval around it.
 //   --examples <n>     Example streams in the prompt [0], never the task's own
@@ -39,6 +40,7 @@ import { existsSync } from "node:fs";
 import { appendFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { ClaudeCliError, invokeClaudeCli } from "./claude-cli.ts";
 import {
   compare,
   cost,
@@ -145,6 +147,7 @@ async function modelSource(
 
 /** Why an attempt gave no answer, for `errors.jsonl`: the rig's failure, by kind. */
 async function failureOf(error: unknown): Promise<{ kind: string; message: string }> {
+  if (error instanceof ClaudeCliError) return { kind: error.kind, message: error.message };
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
   const message = error instanceof Error ? error.message : String(error);
   if (error instanceof Anthropic.APIUserAbortError) return { kind: "timeout", message };
@@ -181,6 +184,7 @@ const OPTIONS = {
   null: { type: "boolean", default: false },
   replay: { type: "string" },
   model: { type: "string" },
+  provider: { type: "string", default: "anthropic" },
   effort: { type: "string", default: "medium" },
   reps: { type: "string", default: "1" },
   examples: { type: "string", default: "0" },
@@ -197,6 +201,9 @@ async function run(values: Options): Promise<Summary> {
   const efforts = ["low", "medium", "high", "xhigh", "max"] as const;
   const effort = efforts.find((level) => level === values.effort);
   if (!effort) throw new Error(`--effort is one of ${efforts.join(", ")}`);
+  const providers = ["anthropic", "claude-cli"] as const;
+  const provider = providers.find((name) => name === values.provider);
+  if (!provider) throw new Error(`--provider is one of ${providers.join(", ")}`);
   const mode = values.oracle ? "oracle" : values.null ? "null" : values.replay ? "replay" : "model";
   const model = values.model ?? "";
   if (mode === "model" && !model) throw new Error("A run that asks a model names it: --model <id>");
@@ -273,6 +280,18 @@ async function run(values: Options): Promise<Summary> {
         model: row.model,
         usage: row.usage,
       };
+    };
+  } else if (provider === "claude-cli") {
+    source = async (task) => {
+      const shown = examplesText(pickExamples(examples, Number(values.examples), task.reference));
+      return invokeClaudeCli({
+        model,
+        effort,
+        system,
+        ...(shown ? { appendSystem: shown } : {}),
+        prompt: task.request,
+        ceilingMs: CEILING_MS,
+      });
     };
   } else {
     source = await modelSource(model, effort, system, examples, Number(values.examples));
@@ -351,14 +370,23 @@ async function run(values: Options): Promise<Summary> {
   const rows = await readLines<Row>(results);
   const failed = (await readLines(join(out, "errors.jsonl"))).length;
   const summary = summarize(rows, failed);
-  const dollars = mode === "model" ? cost(model, summary.usage) : undefined;
+  const resolvedModel = rows[0]?.model ?? model;
+  const dollars = mode === "model" ? cost(resolvedModel, summary.usage) : undefined;
   await writeFile(
     join(out, "summary.json"),
     `${JSON.stringify(
       {
         label,
         mode,
-        ...(mode === "model" ? { model, effort, examples: Number(values.examples) } : {}),
+        ...(mode === "model"
+          ? {
+              provider,
+              model: resolvedModel,
+              requestedModel: model,
+              effort,
+              examples: Number(values.examples),
+            }
+          : {}),
         catalog: core.catalogId,
         components: Object.keys(core.components).length,
         tasks: asked.length,

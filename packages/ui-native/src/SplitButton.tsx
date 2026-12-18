@@ -75,14 +75,13 @@ export function SplitButton({
   return (
     <View style={[styles.root, style]}>
       <Button
+        label={label}
         variant={resolvedVariant}
         size={resolvedSize}
         disabled={disabled}
         onPress={onPress}
         style={styles.action}
-      >
-        {label}
-      </Button>
+      />
       <Menu
         label={triggerLabel}
         items={menuItems}

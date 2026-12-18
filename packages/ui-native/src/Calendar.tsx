@@ -532,8 +532,10 @@ export function Calendar({
   const labels = useLabels();
   const names = useCalendarNames();
   const daySize = useControl().calendarDay;
-  const today = useMemo(() => localDay(), []);
-  const [month, setMonth] = useState<IsoMonth>(() => monthOf(openingDay(value, today, min, max)));
+  const [today] = useState(() => localDay(new Date()));
+  const [month, setMonth] = useState<IsoMonth>(() =>
+    monthOf(openingDay({ value, min, max }, today)),
+  );
   const [width, setWidth] = useState(daySize * 7);
   const cell = cellSize(width, daySize);
   const canPrev = !disabled && hasMonthBefore(month, min);
@@ -575,7 +577,7 @@ export function Calendar({
           onPress={() => setMonth((current) => addMonths(current, -1))}
         />
         <View style={styles.inlineTitle}>
-          <MonthHeading title={names.monthTitle(month)} live />
+          <MonthHeading title={names.month(month)} live />
         </View>
         <IconButton
           icon={nextIcon}
@@ -586,7 +588,7 @@ export function Calendar({
           onPress={() => setMonth((current) => addMonths(current, 1))}
         />
       </View>
-      <WeekdayRow initials={names.weekdayInitials} cell={cell} />
+      <WeekdayRow initials={names.initials} cell={cell} />
       <MonthGrid
         month={month}
         cell={cell}

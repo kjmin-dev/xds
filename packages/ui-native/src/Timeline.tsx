@@ -92,7 +92,7 @@ export function Timeline({ items, style }: TimelineProps) {
                   {item.title}
                 </Text>
                 {item.timestamp ? (
-                  <Text variant="detail" tone="tertiary">
+                  <Text variant="detail" tone="secondary">
                     {item.timestamp}
                   </Text>
                 ) : null}

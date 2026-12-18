@@ -13,8 +13,8 @@ import {
   Timeline,
 } from "@acme/ui-nsh";
 import { signal, View } from "nsh";
+import { space } from "../../theme.ts";
 import { Row, SectionCard } from "../SectionCard.tsx";
-import { space } from "../theme.ts";
 
 export function Tier1() {
   const date = signal("2026-03-10");

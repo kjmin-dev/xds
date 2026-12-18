@@ -59,37 +59,67 @@ public struct CalendarDate: Sendable, Equatable, Hashable, Comparable, Identifia
     }
 
     public static func daysInMonth(year: Int, month: Int) -> Int {
-        guard
-            let date = gregorian.date(from: DateComponents(year: year, month: month, day: 1)),
-            let range = gregorian.range(of: .day, in: .month, for: date)
-        else { return 30 }
-        return range.count
+        switch month {
+        case 1, 3, 5, 7, 8, 10, 12: return 31
+        case 4, 6, 9, 11: return 30
+        case 2:
+            let isLeap = (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)
+            return isLeap ? 29 : 28
+        default:
+            return 30
+        }
     }
 
     /// Zero-based weekday index (0 = Sunday ... 6 = Saturday) for the first day of the month.
     public static func firstWeekdayOffset(year: Int, month: Int) -> Int {
-        guard
-            let date = gregorian.date(from: DateComponents(year: year, month: month, day: 1))
-        else { return 0 }
-        return gregorian.component(.weekday, from: date) - 1
+        // Sakamoto's algorithm for Gregorian calendar day-of-week (0 = Sunday ... 6 = Saturday).
+        let offsets = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4]
+        let clampedMonth = max(1, min(12, month))
+        let y = clampedMonth < 3 ? year - 1 : year
+        let raw = (y + y / 4 - y / 100 + y / 400 + offsets[clampedMonth - 1] + 1) % 7
+        return raw < 0 ? raw + 7 : raw
     }
 
     public static func monthTitle(year: Int, month: Int) -> String {
-        guard let date = gregorian.date(from: DateComponents(year: year, month: month, day: 1)) else {
-            return "\(year)-\(month)"
-        }
-        return date.formatted(.dateTime.year().month(.wide))
+        CalendarTitleCache.shared.monthTitle(year: year, month: month, calendar: gregorian)
     }
 
-    public static var weekdaySymbols: [String] {
-        gregorian.veryShortWeekdaySymbols
-    }
+    public static let weekdaySymbols: [String] = gregorian.veryShortWeekdaySymbols
 
-    private static var gregorian: Calendar {
+    private static let gregorian: Calendar = {
         var cal = Calendar(identifier: .gregorian)
         cal.locale = Locale(identifier: "en_US_POSIX")
         cal.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
         return cal
+    }()
+}
+
+private final class CalendarTitleCache: @unchecked Sendable {
+    static let shared = CalendarTitleCache()
+
+    private let lock = NSLock()
+    private var titles: [Int: String] = [:]
+
+    func monthTitle(year: Int, month: Int, calendar: Calendar) -> String {
+        let key = year * 16 + month
+        lock.lock()
+        if let cached = titles[key] {
+            lock.unlock()
+            return cached
+        }
+        lock.unlock()
+
+        let title: String
+        if let date = calendar.date(from: DateComponents(year: year, month: month, day: 1)) {
+            title = date.formatted(.dateTime.year().month(.wide))
+        } else {
+            title = "\(year)-\(month)"
+        }
+
+        lock.lock()
+        titles[key] = title
+        lock.unlock()
+        return title
     }
 }
 

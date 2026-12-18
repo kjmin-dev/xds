@@ -232,6 +232,29 @@ struct State {
     handles: Handles,
     /// Where the rows of a long tree are, which draws only those in view (`virtual_rows`).
     rows: VirtualList,
+    /// Cached sets and flattened rows so unchanged frames skip O(N) rebuilds.
+    cached_expanded_keys: Vec<SharedString>,
+    cached_expanded_set: Rc<HashSet<SharedString>>,
+    cached_selected_keys: Vec<SharedString>,
+    cached_selected_set: Rc<HashSet<SharedString>>,
+    cached_nodes_fp: u64,
+    cached_flat_rows: Rc<[Row]>,
+}
+
+fn nodes_fingerprint(nodes: &[TreeNode]) -> u64 {
+    use std::hash::{Hash as _, Hasher as _};
+    fn hash_slice(nodes: &[TreeNode], hasher: &mut std::collections::hash_map::DefaultHasher) {
+        nodes.len().hash(hasher);
+        for node in nodes {
+            node.id.as_str().hash(hasher);
+            node.label.as_str().hash(hasher);
+            node.disabled.hash(hasher);
+            hash_slice(&node.children, hasher);
+        }
+    }
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    hash_slice(nodes, &mut hasher);
+    hasher.finish()
 }
 #[derive(Clone)]
 struct Row {
@@ -415,29 +438,47 @@ impl RenderOnce for TreeView {
             select: self.on_selected_change,
         });
         let state = window.use_keyed_state(self.id.clone(), cx, |_, _| State::default());
-        state.update(cx, |state, _| {
+        let nodes_fp = nodes_fingerprint(&self.nodes);
+        let (expanded, selected, rows, handles, list, scroll) = state.update(cx, |state, _| {
             if let Some(values) = self.expanded {
                 state.expanded = values;
             }
             if let Some(values) = self.selected {
                 state.selected = values;
             }
-        });
-        // Looked up for every node and every row: a set, not the list the app gives.
-        let (expanded, selected, handles, list, scroll) = {
-            let state = state.read(cx);
+            let expanded_changed = state.cached_expanded_keys != state.expanded
+                || (state.cached_expanded_set.is_empty() && !state.expanded.is_empty());
+            if expanded_changed {
+                state.cached_expanded_keys.clone_from(&state.expanded);
+                state.cached_expanded_set =
+                    Rc::new(state.expanded.iter().cloned().collect::<HashSet<_>>());
+            }
+            if state.cached_selected_keys != state.selected
+                || (state.cached_selected_set.is_empty() && !state.selected.is_empty())
+            {
+                state.cached_selected_keys.clone_from(&state.selected);
+                state.cached_selected_set =
+                    Rc::new(state.selected.iter().cloned().collect::<HashSet<_>>());
+            }
+            if expanded_changed
+                || state.cached_nodes_fp != nodes_fp
+                || (state.cached_flat_rows.is_empty() && !self.nodes.is_empty())
+            {
+                let mut flat = Vec::new();
+                flatten(&self.nodes, &state.cached_expanded_set, None, &mut flat);
+                state.cached_nodes_fp = nodes_fp;
+                state.cached_flat_rows = Rc::from(flat);
+            }
             (
-                Rc::new(state.expanded.iter().cloned().collect::<HashSet<_>>()),
-                Rc::new(state.selected.iter().cloned().collect::<HashSet<_>>()),
+                state.cached_expanded_set.clone(),
+                state.cached_selected_set.clone(),
+                state.cached_flat_rows.clone(),
                 state.handles.clone(),
                 state.rows.clone(),
                 state.scroll.clone(),
             )
-        };
+        });
         handles.next_frame(window);
-        let mut rows = Vec::new();
-        flatten(&self.nodes, &expanded, None, &mut rows);
-        let rows = Rc::new(rows);
         // A click moves the focus to its row, for the arrow keys; the ring is for the keyboard.
         let keyboard = window.last_input_was_keyboard();
         // A scrolling area clips what it holds, and the focus ring of a row lies outside the
@@ -453,7 +494,6 @@ impl RenderOnce for TreeView {
         let draw = {
             let (id, rows, state) = (self.id.clone(), rows.clone(), state.clone());
             let (actions, handles) = (actions.clone(), handles.clone());
-            let expanded = expanded.clone();
             move |i: usize, window: &mut Window, cx: &mut App| -> AnyElement {
                 let row = &rows[i];
                 let focus = handles.of(&row.id, cx);

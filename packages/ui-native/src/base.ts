@@ -118,6 +118,7 @@ export { type ComponentLabels, useLabels } from "./labels.ts";
 export { MenuList, MenuRow } from "./Menu.tsx";
 export {
   settledSpring,
+  spring,
   useAnimated,
   useKeyboardHeight,
   useLatest,
@@ -145,5 +146,6 @@ export {
   useMenuLongPress,
   useScheme,
   useTheme,
+  useThemeAppearance,
 } from "./theme.ts";
 export { type QueuedToast, type ToastQueueBaseProps, toastQueueStep } from "./toast-queue.ts";

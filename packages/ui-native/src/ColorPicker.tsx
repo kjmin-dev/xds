@@ -1,5 +1,5 @@
 import { blackHex, colorFraction, hexHsv, hsvHex, normalizeHex, type Hsv } from "@acme/tokens";
-import { useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import {
   I18nManager,
   Pressable,
@@ -28,6 +28,51 @@ export type ColorPickerProps = {
   onCommit?: (value: string) => void;
   style?: StyleProp<ViewStyle>;
 };
+
+const ColorTrackGradient = memo(
+  ({
+    hue,
+    hueAngle,
+    rtl,
+    trackHeight,
+    borderRadius,
+  }: {
+    hue: boolean;
+    hueAngle: number;
+    rtl: boolean;
+    trackHeight: number;
+    borderRadius: number;
+  }) => {
+    return (
+      <Svg width="100%" height={trackHeight} pointerEvents="none">
+        <Defs>
+          <LinearGradient
+            id="tone"
+            x1={rtl ? "100%" : "0%"}
+            x2={rtl ? "0%" : "100%"}
+            y1="0%"
+            y2="0%"
+          >
+            {hue
+              ? Array.from({ length: 7 }, (_, i) => (
+                  <Stop key={i} offset={i / 6} stopColor={hsvHex({ h: i * 60, s: 1, v: 1 })} />
+                ))
+              : [
+                  <Stop key="white" offset="0" stopColor="white" />,
+                  <Stop key="hue" offset="1" stopColor={hsvHex({ h: hueAngle, s: 1, v: 1 })} />,
+                ]}
+          </LinearGradient>
+          <LinearGradient id="shade" x1="0%" x2="0%" y1="0%" y2="100%">
+            <Stop offset="0" stopColor="black" stopOpacity={0} />
+            <Stop offset="1" stopColor="black" />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" rx={borderRadius} fill="url(#tone)" />
+        {!hue && <Rect width="100%" height="100%" rx={borderRadius} fill="url(#shade)" />}
+      </Svg>
+    );
+  },
+);
 
 function ColorArea({
   hsv,
@@ -96,32 +141,13 @@ function ColorArea({
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
         style={[styles.area, { height }]}
       >
-        <Svg width="100%" height={trackHeight} pointerEvents="none">
-          <Defs>
-            <LinearGradient
-              id="tone"
-              x1={rtl ? "100%" : "0%"}
-              x2={rtl ? "0%" : "100%"}
-              y1="0%"
-              y2="0%"
-            >
-              {hue
-                ? Array.from({ length: 7 }, (_, i) => (
-                    <Stop key={i} offset={i / 6} stopColor={hsvHex({ h: i * 60, s: 1, v: 1 })} />
-                  ))
-                : [
-                    <Stop key="white" offset="0" stopColor="white" />,
-                    <Stop key="hue" offset="1" stopColor={hsvHex({ ...hsv, s: 1, v: 1 })} />,
-                  ]}
-            </LinearGradient>
-            <LinearGradient id="shade" x1="0%" x2="0%" y1="0%" y2="100%">
-              <Stop offset="0" stopColor="black" stopOpacity={0} />
-              <Stop offset="1" stopColor="black" />
-            </LinearGradient>
-          </Defs>
-          <Rect width="100%" height="100%" rx={radius.sm} fill="url(#tone)" />
-          {!hue && <Rect width="100%" height="100%" rx={radius.sm} fill="url(#shade)" />}
-        </Svg>
+        <ColorTrackGradient
+          hue={hue}
+          hueAngle={hsv.h}
+          rtl={rtl}
+          trackHeight={trackHeight}
+          borderRadius={radius.sm}
+        />
         {/* A light line inside a dark one: one of the two stands out from any color under it. */}
         <View
           pointerEvents="none"

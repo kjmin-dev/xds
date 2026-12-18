@@ -717,60 +717,79 @@ class _ChoicesState extends State<_Choices> {
     if (_sheet) setState(() => _sheet = false);
   }
 
-  Widget _items(BuildContext context, [List<FocusNode>? nodes]) {
+  Widget _buildEntry(AcmeThemeData theme, int i, [List<FocusNode>? nodes]) {
+    final entry = widget.entries[i];
+    if (entry.separator) {
+      return ColoredBox(
+        color: theme.colors.menuBorder,
+        child: SizedBox(height: theme.border.widthThin),
+      );
+    }
+    return _ChoiceRow(
+      label: entry.label,
+      description: entry.description,
+      shortcut: _pointer ? entry.shortcut : null,
+      icon: entry.icon,
+      selected: entry.selected,
+      danger: entry.danger,
+      radio: entry.radio,
+      checkbox: entry.checkbox,
+      focusNode: nodes?[i],
+      onPressed: entry.disabled
+          ? null
+          : () {
+              // Several are chosen one after another, so the list stays open.
+              if (!entry.checkbox) _close();
+              entry.onSelected?.call();
+            },
+    );
+  }
+
+  Widget _items(
+    BuildContext context, [
+    List<FocusNode>? nodes,
+    bool virtual = false,
+  ]) {
     final theme = AcmeTheme.of(context);
     return Semantics(
       container: true,
       role: SemanticsRole.menu,
       label: widget.label,
       explicitChildNodes: true,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < widget.entries.length; i++)
-            if (widget.entries[i].separator)
-              ColoredBox(
-                color: theme.colors.menuBorder,
-                child: SizedBox(height: theme.border.widthThin),
-              )
-            else
-              _ChoiceRow(
-                label: widget.entries[i].label,
-                description: widget.entries[i].description,
-                shortcut: _pointer ? widget.entries[i].shortcut : null,
-                icon: widget.entries[i].icon,
-                selected: widget.entries[i].selected,
-                danger: widget.entries[i].danger,
-                radio: widget.entries[i].radio,
-                checkbox: widget.entries[i].checkbox,
-                focusNode: nodes?[i],
-                onPressed: widget.entries[i].disabled
-                    ? null
-                    : () {
-                        // Several are chosen one after another, so the list stays open.
-                        if (!widget.entries[i].checkbox) _close();
-                        widget.entries[i].onSelected?.call();
-                      },
-              ),
-        ],
-      ),
+      child: virtual
+          ? ListView.builder(
+              itemCount: widget.entries.length,
+              itemBuilder: (_, i) => _buildEntry(theme, i, nodes),
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < widget.entries.length; i++)
+                  _buildEntry(theme, i, nodes),
+              ],
+            ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     if (!_pointer) {
+      final isOpen = _sheet && !widget.disabled;
+      final isLarge = widget.entries.length >= 50;
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           widget.trigger(_sheet, _pressed),
           BottomSheet(
-            open: _sheet && !widget.disabled,
+            open: isOpen,
             title: widget.label,
+            tall: isLarge,
             onClose: _close,
-            child: _items(context),
+            child: isOpen
+                ? _items(context, null, isLarge)
+                : const SizedBox.shrink(),
           ),
         ],
       );
@@ -822,7 +841,8 @@ class _ChoicesState extends State<_Choices> {
               entries: widget.entries,
               maxHeight: math.max(0, up ? above : below),
               onClose: _close,
-              builder: (context, nodes) => _items(context, nodes),
+              builder: (context, nodes) =>
+                  _items(context, nodes, widget.entries.length >= 50),
             ),
           ),
         );
@@ -949,7 +969,12 @@ class _PointerMenuPopupState extends State<_PointerMenuPopup> {
             boxShadow: [theme.shadow.overlay.toBoxShadow()],
           ),
           padding: EdgeInsets.all(theme.space.s1),
-          child: SingleChildScrollView(child: widget.builder(context, _nodes)),
+          child: widget.entries.length >= 50
+              ? SizedBox(
+                  height: widget.maxHeight,
+                  child: widget.builder(context, _nodes),
+                )
+              : SingleChildScrollView(child: widget.builder(context, _nodes)),
         ),
       ),
     );
@@ -1248,6 +1273,7 @@ class _ComboboxState<T> extends State<Combobox<T>> {
     BuildContext context, {
     required bool compact,
     int? highlighted,
+    bool virtual = false,
   }) {
     final theme = AcmeTheme.of(context);
     final shown = _shown;
@@ -1269,27 +1295,30 @@ class _ComboboxState<T> extends State<Combobox<T>> {
         ),
       );
     }
+    Widget buildOption(int i) => _ChoiceRow(
+      label: shown[i].label,
+      description: shown[i].description,
+      radio: !_multiple,
+      checkbox: _multiple,
+      selected: _isChosen(shown[i].value),
+      highlighted: i == highlighted,
+      onPressed: shown[i].disabled ? null : () => _choose(shown[i]),
+    );
     return Semantics(
       container: true,
       role: SemanticsRole.menu,
       label: widget.label,
       explicitChildNodes: true,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < shown.length; i++)
-            _ChoiceRow(
-              label: shown[i].label,
-              description: shown[i].description,
-              radio: !_multiple,
-              checkbox: _multiple,
-              selected: _isChosen(shown[i].value),
-              highlighted: i == highlighted,
-              onPressed: shown[i].disabled ? null : () => _choose(shown[i]),
+      child: virtual
+          ? ListView.builder(
+              itemCount: shown.length,
+              itemBuilder: (_, i) => buildOption(i),
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [for (var i = 0; i < shown.length; i++) buildOption(i)],
             ),
-        ],
-      ),
     );
   }
 
@@ -1385,31 +1414,43 @@ class _ComboboxState<T> extends State<Combobox<T>> {
           BottomSheet(
             open: _sheet && !widget.disabled,
             title: widget.label,
+            tall: _shown.length >= 50,
             onClose: _close,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: theme.space.s3,
-              children: [
-                FieldInput(
-                  label: widget.label,
-                  value: _query,
-                  onChanged: (text) => setState(() => _query = text),
-                  onSubmit: (_) {
-                    final first = _shown.where((option) => !option.disabled);
-                    if (first.isNotEmpty) _choose(first.first);
-                  },
-                  placeholder: widget.placeholder,
-                  search: true,
-                  rows: 1,
-                  disabled: false,
-                  // Not for an image of it: there is no keyboard to bring up.
-                  autofocus: !widget.defaultOpen,
-                  leading: const Icon(IconName.search, size: IconSize.sm),
-                ),
-                _list(context, compact: false),
-              ],
-            ),
+            child: _sheet && !widget.disabled
+                ? Column(
+                    mainAxisSize: _shown.length >= 50
+                        ? MainAxisSize.max
+                        : MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: theme.space.s3,
+                    children: [
+                      FieldInput(
+                        label: widget.label,
+                        value: _query,
+                        onChanged: (text) => setState(() => _query = text),
+                        onSubmit: (_) {
+                          final first = _shown.where(
+                            (option) => !option.disabled,
+                          );
+                          if (first.isNotEmpty) _choose(first.first);
+                        },
+                        placeholder: widget.placeholder,
+                        search: true,
+                        rows: 1,
+                        disabled: false,
+                        // Not for an image of it: there is no keyboard to bring up.
+                        autofocus: !widget.defaultOpen,
+                        leading: const Icon(IconName.search, size: IconSize.sm),
+                      ),
+                      if (_shown.length >= 50)
+                        Expanded(
+                          child: _list(context, compact: false, virtual: true),
+                        )
+                      else
+                        _list(context, compact: false),
+                    ],
+                  )
+                : const SizedBox.shrink(),
           ),
         ],
       );

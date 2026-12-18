@@ -25,6 +25,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
@@ -65,6 +66,7 @@ private val Inset: Dp
  * @param icon Drawn in a 24dp square above the label. It is told whether its tab is selected,
  *   and should draw in [LocalContentColor].
  */
+@Immutable
 class TabItem<T>(
     val key: T,
     val label: String,

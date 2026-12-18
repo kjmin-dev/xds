@@ -295,17 +295,26 @@ impl IntoElement for Select {
                     None => rows,
                 }
             };
-            let content = if multiple {
-                rows(None).into_element()
-            } else {
-                // A long list (a day's times) opens with the chosen option in view, so it
-                // is made again when the choice changes.
-                dynamic(move || {
-                    let at = selected_single
-                        .with(|val| opts.iter().position(|opt| Some(&opt.value) == val.as_ref()));
-                    rows(at)
-                })
-            };
+            let content = when(
+                move || open.get(),
+                move || {
+                    if multiple {
+                        rows(None).into_element()
+                    } else {
+                        // A long list (a day's times) opens with the chosen option in view, so it
+                        // is made again when the choice changes.
+                        let opts = Rc::clone(&opts);
+                        let rows = rows.clone();
+                        dynamic(move || {
+                            let at = selected_single.with(|val| {
+                                opts.iter().position(|opt| Some(&opt.value) == val.as_ref())
+                            });
+                            rows(at)
+                        })
+                        .into_element()
+                    }
+                },
+            );
             sheet(
                 move || open.get(),
                 Rc::new(move || open.set(false)),
@@ -633,28 +642,37 @@ impl IntoElement for Combobox {
                   row: Rc<dyn Fn(&SelectOption) -> AnyElement>| {
                 let opts = opts.clone();
                 let empty_lbl = empty_lbl.clone();
-                dynamic(move || {
-                    let idxs = filtered.get();
-                    if idxs.is_empty() {
-                        return view()
-                            .w_full()
-                            .p(px(t.space.s3))
-                            .child(
-                                text(empty_lbl.clone())
-                                    .typography(t.typography.detail)
-                                    .text_color(token_color(|c| c.text_secondary)),
-                            )
-                            .into_element();
-                    }
-                    let count = idxs.len();
-                    let opts = opts.clone();
-                    let row = row.clone();
-                    list(count, move |pos: Position| row(&opts[idxs[pos.index()]].0))
-                        .estimated_item_size(px(row_height))
-                        .w_full()
-                        .h(px(height(count)))
-                        .into_element()
-                })
+                when(
+                    move || open.get(),
+                    move || {
+                        let opts = opts.clone();
+                        let empty_lbl = empty_lbl.clone();
+                        let height = height.clone();
+                        let row = row.clone();
+                        dynamic(move || {
+                            let idxs = filtered.get();
+                            if idxs.is_empty() {
+                                return view()
+                                    .w_full()
+                                    .p(px(t.space.s3))
+                                    .child(
+                                        text(empty_lbl.clone())
+                                            .typography(t.typography.detail)
+                                            .text_color(token_color(|c| c.text_secondary)),
+                                    )
+                                    .into_element();
+                            }
+                            let count = idxs.len();
+                            let opts = opts.clone();
+                            let row = row.clone();
+                            list(count, move |pos: Position| row(&opts[idxs[pos.index()]].0))
+                                .estimated_item_size(px(row_height))
+                                .w_full()
+                                .h(px(height(count)))
+                                .into_element()
+                        })
+                    },
+                )
             }
         };
 

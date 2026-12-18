@@ -67,6 +67,25 @@ export function orderedValues<Value extends string>(
 }
 
 /**
+ * The options placed inside Select's hidden native `<select>` element.
+ *
+ * When a list is small (`!virtual`), every option stays mounted so browser autofill still works.
+ * When virtualized (`>= VIRTUAL_ROWS_FROM`), mounting 10,000 hidden `<option>` DOM nodes defeats
+ * virtualization; keeping only the active and default values preserves form submission and reset.
+ */
+export function hiddenSelectOptions<Value extends string>(
+  options: readonly SelectOption<Value>[],
+  virtual: boolean,
+  selected: readonly Value[],
+  defaults: readonly Value[],
+): readonly SelectOption<Value>[] {
+  if (!virtual) return options;
+  const keep = new Set<Value>([...selected, ...defaults]);
+  if (keep.size === 0) return [];
+  return options.filter((option) => keep.has(option.value));
+}
+
+/**
  * The ids of the label and the help line of the option at `index`, under the Select's own id.
  * The option is named by its label alone, as the field shows it, and described by the help.
  */

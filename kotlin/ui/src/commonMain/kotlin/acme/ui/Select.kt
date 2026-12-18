@@ -18,6 +18,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.dp
  * @param description A second line under the label, in the list.
  * @param enabled False shows the option, and pressing it does nothing.
  */
+@Immutable
 class SelectOption<T>(
     val value: T,
     val label: String,
@@ -265,29 +267,27 @@ private fun <T> SelectField(
             val initialFocus = remember(options, selected) {
                 initialFocusedIndex(enabled = enabledItems, selected = selected)
             }
-            MenuList(
-                label = label,
-                open = open,
-                onClose = close,
-                width = width,
-                // A list of options, each selected or not, rather than a menu of buttons. One of
-                // several check boxes is not one of a group of which a single one is selected.
-                listModifier = Modifier
-                    .then(if (multiple) Modifier else Modifier.selectableGroup())
-                    .semantics { collectionInfo = CollectionInfo(rowCount = options.size, columnCount = 1) },
-                enabledItems = enabledItems,
-                initialFocus = initialFocus,
-            ) { compact, rowModifier ->
-                options.forEachIndexed { index, option ->
+            val listModifier = Modifier
+                .then(if (multiple) Modifier else Modifier.selectableGroup())
+                .semantics { collectionInfo = CollectionInfo(rowCount = options.size, columnCount = 1) }
+            if (options.size >= 50) {
+                LazyMenuList(
+                    label = label,
+                    open = open,
+                    onClose = close,
+                    count = options.size,
+                    width = width,
+                    listModifier = listModifier,
+                ) { index, compact ->
+                    val option = options[index]
                     MenuRow(
                         label = option.label,
                         onClick = {
                             onChoose(option.value)
-                            // Several are chosen one after another, so the list stays open.
                             if (!multiple) close()
                         },
                         compact = compact,
-                        modifier = rowModifier(index).semantics {
+                        modifier = Modifier.semantics {
                             collectionItemInfo = CollectionItemInfo(rowIndex = index, rowSpan = 1, columnIndex = 0, columnSpan = 1)
                         },
                         description = option.description,
@@ -296,6 +296,38 @@ private fun <T> SelectField(
                         option = true,
                         checkbox = multiple,
                     )
+                }
+            } else {
+                MenuList(
+                    label = label,
+                    open = open,
+                    onClose = close,
+                    width = width,
+                    // A list of options, each selected or not, rather than a menu of buttons. One of
+                    // several check boxes is not one of a group of which a single one is selected.
+                    listModifier = listModifier,
+                    enabledItems = enabledItems,
+                    initialFocus = initialFocus,
+                ) { compact, rowModifier ->
+                    options.forEachIndexed { index, option ->
+                        MenuRow(
+                            label = option.label,
+                            onClick = {
+                                onChoose(option.value)
+                                // Several are chosen one after another, so the list stays open.
+                                if (!multiple) close()
+                            },
+                            compact = compact,
+                            modifier = rowModifier(index).semantics {
+                                collectionItemInfo = CollectionItemInfo(rowIndex = index, rowSpan = 1, columnIndex = 0, columnSpan = 1)
+                            },
+                            description = option.description,
+                            enabled = option.enabled,
+                            selected = selected[index],
+                            option = true,
+                            checkbox = multiple,
+                        )
+                    }
                 }
             }
         }

@@ -15,16 +15,7 @@ import {
   type TextVariantStyle,
 } from "./button-variants.ts";
 import { useDefaults } from "./defaults.ts";
-import {
-  type Colors,
-  ContentColor,
-  InText,
-  type Theme,
-  useColors,
-  useContrast,
-  useScheme,
-  useTheme,
-} from "./theme.ts";
+import { type Colors, ContentColor, InText, type Theme, useThemeAppearance } from "./theme.ts";
 
 export {
   type CustomTextVariant,
@@ -133,10 +124,7 @@ export function PartText({
   style,
   children,
 }: TextProps & { allowFontScaling?: boolean }) {
-  const colors = useColors();
-  const theme = useTheme();
-  const mode = useScheme();
-  const contrast = useContrast();
+  const { colors, theme, scheme: mode, contrast } = useThemeAppearance();
   const inherited = useContext(ContentColor);
   const monoFamily = Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" });
   const custom = isCustomTextVariant(variant)

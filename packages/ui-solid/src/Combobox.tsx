@@ -264,66 +264,75 @@ export function Combobox<Value extends string = string>(props: ComboboxProps<Val
           </For>
         </Show>
       </Show>
-      <Portal>
-        <div {...api().getPositionerProps()} class={PARTS.positioner}>
-          {/* Zag hides it while closed. It goes at once, with no animation out: it comes and
+      <Show when={api().open}>
+        <Portal>
+          <div {...api().getPositionerProps()} class={PARTS.positioner}>
+            {/* Zag hides it while closed. It goes at once, with no animation out: it comes and
               goes as the person types. */}
-          <div
-            {...api().getContentProps()}
-            ref={(element) => (content = element)}
-            class={PARTS.content}
-          >
-            {/* Keep the live region mounted so screen readers announce "No matches" when the
-                filter empties, and keep the listbox mounted so aria-controls never dangles. */}
-            <div {...api().getEmptyProps()} class={shown().length === 0 ? PARTS.empty : "sr-only"}>
-              {shown().length === 0 ? (props.emptyLabel ?? labels().noMatches) : ""}
-            </div>
             <div
-              {...api().getListProps()}
-              aria-multiselectable={multiple() ? "true" : undefined}
-              hidden={shown().length === 0}
-              style={rows.style()}
-              class={PARTS.list}
+              {...api().getContentProps()}
+              ref={(element) => (content = element)}
+              class={PARTS.content}
             >
-              <For each={rows.items()}>
-                {(option, offset) => {
-                  // Where the option is among the ones that match, of which the list may draw
-                  // only some.
-                  const index = () => rows.start() + offset();
-                  const ids = () => selectOptionIds(id, index());
-                  const itemProps = createItemProps(() => api().getItemProps({ item: option }));
-                  const textProps = createItemProps(() => api().getItemTextProps({ item: option }));
-                  const selected = createMemo(() => api().getItemState({ item: option }).selected);
-                  return (
-                    <div
-                      {...itemProps()}
-                      aria-labelledby={ids().label}
-                      aria-describedby={option.description ? ids().description : undefined}
-                      aria-posinset={rows.count() === undefined ? undefined : index() + 1}
-                      aria-setsize={rows.count()}
-                      class={PARTS.item}
-                    >
-                      <span class={PARTS.itemWords}>
-                        <span {...textProps()} id={ids().label} class={PARTS.itemLabel}>
-                          {option.label}
-                        </span>
-                        <Show when={option.description}>
-                          <span id={ids().description} class={PARTS.itemDescription}>
-                            {option.description}
+              {/* Keep the live region mounted so screen readers announce "No matches" when the
+                filter empties, and keep the listbox mounted so aria-controls never dangles. */}
+              <div
+                {...api().getEmptyProps()}
+                class={shown().length === 0 ? PARTS.empty : "sr-only"}
+              >
+                {shown().length === 0 ? (props.emptyLabel ?? labels().noMatches) : ""}
+              </div>
+              <div
+                {...api().getListProps()}
+                aria-multiselectable={multiple() ? "true" : undefined}
+                hidden={shown().length === 0}
+                style={rows.style()}
+                class={PARTS.list}
+              >
+                <For each={rows.items()}>
+                  {(option, offset) => {
+                    // Where the option is among the ones that match, of which the list may draw
+                    // only some.
+                    const index = () => rows.start() + offset();
+                    const ids = () => selectOptionIds(id, index());
+                    const itemProps = createItemProps(() => api().getItemProps({ item: option }));
+                    const textProps = createItemProps(() =>
+                      api().getItemTextProps({ item: option }),
+                    );
+                    const selected = createMemo(
+                      () => api().getItemState({ item: option }).selected,
+                    );
+                    return (
+                      <div
+                        {...itemProps()}
+                        aria-labelledby={ids().label}
+                        aria-describedby={option.description ? ids().description : undefined}
+                        aria-posinset={rows.count() === undefined ? undefined : index() + 1}
+                        aria-setsize={rows.count()}
+                        class={PARTS.item}
+                      >
+                        <span class={PARTS.itemWords}>
+                          <span {...textProps()} id={ids().label} class={PARTS.itemLabel}>
+                            {option.label}
                           </span>
+                          <Show when={option.description}>
+                            <span id={ids().description} class={PARTS.itemDescription}>
+                              {option.description}
+                            </span>
+                          </Show>
+                        </span>
+                        <Show when={selected()}>
+                          <Icon icon={check} size="sm" />
                         </Show>
-                      </span>
-                      <Show when={selected()}>
-                        <Icon icon={check} size="sm" />
-                      </Show>
-                    </div>
-                  );
-                }}
-              </For>
+                      </div>
+                    );
+                  }}
+                </For>
+              </div>
             </div>
           </div>
-        </div>
-      </Portal>
+        </Portal>
+      </Show>
     </div>
   );
 }

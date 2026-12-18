@@ -166,118 +166,126 @@
   {#if props.endName !== undefined}
     <input type="hidden" name={props.endName} value={props.value?.end ?? ""} />
   {/if}
-  <Portal>
-    {#if api.open}
-      <!-- Takes a press outside, which then only closes the calendar. The focus stays in the
+  {#if present()}
+    <Portal>
+      {#if api.open}
+        <!-- Takes a press outside, which then only closes the calendar. The focus stays in the
          calendar until it hands it back to the field. -->
-      <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div
+          class="acme-date-picker__underlay"
+          style:--layer-index={underlayLayerStyle(api.getPositionerProps().style)?.[
+            "--layer-index"
+          ]}
+          onmousedown={(event) => event.preventDefault()}
+        ></div>
+      {/if}
       <div
-        class="acme-date-picker__underlay"
-        style:--layer-index={underlayLayerStyle(api.getPositionerProps().style)?.["--layer-index"]}
-        onmousedown={(event) => event.preventDefault()}
-      ></div>
-    {/if}
-    <div {...api.getPositionerProps()} bind:this={positioner} class="acme-date-picker__positioner">
-      <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
-      <div
-        {...api.getContentProps()}
-        {...datePickerContentAttrs(ids)}
-        bind:this={surface}
-        hidden={!present()}
-        onkeydown={(event) => keepCalendarFocus(event, surface)}
-        class="acme-date-picker__content acme-date-range-picker__content"
+        {...api.getPositionerProps()}
+        bind:this={positioner}
+        class="acme-date-picker__positioner"
       >
-        <div class="acme-date-range-picker__summary" aria-live="polite">
-          <span>{summary.start}</span>
-          <span>{summary.end}</span>
-        </div>
-        <div class="acme-date-range-picker__months">
-          {#each views as view (view.index)}
-            {@const table = api.getTableProps({ view: "day", id: view.table.id })}
-            <div class="acme-date-range-picker__month">
-              <div class="acme-date-picker__header">
-                {#if view.index === 0}
-                  <button
-                    {...api.getPreviousTriggerProps()}
-                    type="button"
-                    class={DATE_PICKER_NAV_CLASS}
+        <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
+        <div
+          {...api.getContentProps()}
+          {...datePickerContentAttrs(ids)}
+          bind:this={surface}
+          hidden={false}
+          onkeydown={(event) => keepCalendarFocus(event, surface)}
+          class="acme-date-picker__content acme-date-range-picker__content"
+        >
+          <div class="acme-date-range-picker__summary" aria-live="polite">
+            <span>{summary.start}</span>
+            <span>{summary.end}</span>
+          </div>
+          <div class="acme-date-range-picker__months">
+            {#each views as view (view.index)}
+              {@const table = api.getTableProps({ view: "day", id: view.table.id })}
+              <div class="acme-date-range-picker__month">
+                <div class="acme-date-picker__header">
+                  {#if view.index === 0}
+                    <button
+                      {...api.getPreviousTriggerProps()}
+                      type="button"
+                      class={DATE_PICKER_NAV_CLASS}
+                    >
+                      <Icon icon={chevronLeft} size="sm" />
+                    </button>
+                  {:else}
+                    <span class="acme-date-range-picker__nav-space"></span>
+                  {/if}
+                  <span
+                    {...api.getRangeTextProps()}
+                    aria-live="polite"
+                    class="acme-date-picker__heading">{view.name}</span
                   >
-                    <Icon icon={chevronLeft} size="sm" />
-                  </button>
-                {:else}
-                  <span class="acme-date-range-picker__nav-space"></span>
-                {/if}
-                <span
-                  {...api.getRangeTextProps()}
-                  aria-live="polite"
-                  class="acme-date-picker__heading">{view.name}</span
+                  {#if view.index === months - 1}
+                    <button
+                      {...api.getNextTriggerProps()}
+                      type="button"
+                      class={DATE_PICKER_NAV_CLASS}
+                    >
+                      <Icon icon={chevronRight} size="sm" />
+                    </button>
+                  {:else}
+                    <span class="acme-date-range-picker__nav-space"></span>
+                  {/if}
+                </div>
+                <table
+                  {...table}
+                  {...view.table}
+                  onkeydown={(event) => rangeGridKeyDown(event, api, shown, props, table.onkeydown)}
+                  class="acme-date-picker__grid"
                 >
-                {#if view.index === months - 1}
-                  <button
-                    {...api.getNextTriggerProps()}
-                    type="button"
-                    class={DATE_PICKER_NAV_CLASS}
-                  >
-                    <Icon icon={chevronRight} size="sm" />
-                  </button>
-                {:else}
-                  <span class="acme-date-range-picker__nav-space"></span>
-                {/if}
-              </div>
-              <table
-                {...table}
-                {...view.table}
-                onkeydown={(event) => rangeGridKeyDown(event, api, shown, props, table.onkeydown)}
-                class="acme-date-picker__grid"
-              >
-                <thead {...api.getTableHeadProps({ view: "day" })}>
-                  <tr {...api.getTableRowProps({ view: "day" })}>
-                    {#each api.weekDays as weekDay (weekDay.long)}
-                      <th
-                        scope="col"
-                        abbr={weekDay.long}
-                        aria-label={weekDay.long}
-                        class="acme-date-picker__weekday">{weekDay.narrow}</th
-                      >
-                    {/each}
-                  </tr>
-                </thead>
-                <tbody {...api.getTableBodyProps({ view: "day" })}>
-                  <!-- Keyed by the day, as in DatePicker: a cell made anew would drop the focus it
-                       holds when a move is held at `min` or `max`. -->
-                  {#each view.weeks as week (week[0]?.toString())}
+                  <thead {...api.getTableHeadProps({ view: "day" })}>
                     <tr {...api.getTableRowProps({ view: "day" })}>
-                      {#each week as value (value.toString())}
-                        {@const cell = { value, visibleRange: view.visibleRange }}
-                        {@const day = api.getDayTableCellTriggerProps(cell)}
-                        <td {...api.getDayTableCellProps(cell)} class="acme-date-picker__cell">
-                          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-                          <div
-                            {...day}
-                            onclick={(event) =>
-                              rangeDayClick(
-                                event,
-                                api,
-                                shown,
-                                props,
-                                value,
-                                view.visibleRange,
-                                day.onclick,
-                              )}
-                            class="acme-date-picker__day"
-                          >
-                            {value.day}
-                          </div>
-                        </td>
+                      {#each api.weekDays as weekDay (weekDay.long)}
+                        <th
+                          scope="col"
+                          abbr={weekDay.long}
+                          aria-label={weekDay.long}
+                          class="acme-date-picker__weekday">{weekDay.narrow}</th
+                        >
                       {/each}
                     </tr>
-                  {/each}
-                </tbody>
-              </table>
-            </div>
-          {/each}
+                  </thead>
+                  <tbody {...api.getTableBodyProps({ view: "day" })}>
+                    <!-- Keyed by the day, as in DatePicker: a cell made anew would drop the focus it
+                       holds when a move is held at `min` or `max`. -->
+                    {#each view.weeks as week (week[0]?.toString())}
+                      <tr {...api.getTableRowProps({ view: "day" })}>
+                        {#each week as value (value.toString())}
+                          {@const cell = { value, visibleRange: view.visibleRange }}
+                          {@const day = api.getDayTableCellTriggerProps(cell)}
+                          <td {...api.getDayTableCellProps(cell)} class="acme-date-picker__cell">
+                            <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+                            <div
+                              {...day}
+                              onclick={(event) =>
+                                rangeDayClick(
+                                  event,
+                                  api,
+                                  shown,
+                                  props,
+                                  value,
+                                  view.visibleRange,
+                                  day.onclick,
+                                )}
+                              class="acme-date-picker__day"
+                            >
+                              {value.day}
+                            </div>
+                          </td>
+                        {/each}
+                      </tr>
+                    {/each}
+                  </tbody>
+                </table>
+              </div>
+            {/each}
+          </div>
         </div>
       </div>
-    </div>
-  </Portal>
+    </Portal>
+  {/if}
 </div>

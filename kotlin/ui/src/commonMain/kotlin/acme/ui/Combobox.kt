@@ -198,12 +198,14 @@ internal fun <T> toggleComboboxValues(
     return options.map { it.value }.distinct().filter { it in next }
 }
 
+private val WHITESPACE = Regex("\\s+")
+
 /** Text as a combobox compares it: in lower case, without accents, with runs of space as one. */
 internal fun foldText(text: String): String =
     decomposeText(text)
         .filterNot { it.category in MARKS }
         .lowercase()
-        .replace(Regex("\\s+"), " ")
+        .replace(WHITESPACE, " ")
         .trim()
 
 private val MARKS = setOf(
@@ -253,7 +255,7 @@ private fun <T> TypedCombobox(
     LaunchedEffect(enabled) {
         if (!enabled) open = false
     }
-    val shown = if (typing) matchOptions(options, text) else options
+    val shown = remember(options, text, typing) { if (typing) matchOptions(options, text) else options }
     // As the person types, the first match is the one Enter chooses.
     val active = highlighted?.takeIf { it in shown.indices && shown[it].enabled }
         ?: if (typing) shown.indexOfFirst { it.enabled }.takeIf { it >= 0 } else null
@@ -472,7 +474,7 @@ private fun <T> SheetCombobox(
         query = ""
     }
     val chosenLabel = options.firstOrNull { it.value == value }?.label
-    val shown = matchOptions(options, query)
+    val shown = remember(options, query) { matchOptions(options, query) }
     val search = remember { FocusRequester() }
     LaunchedEffect(open) {
         // Not for an image of it: there is no keyboard to bring up.
@@ -579,7 +581,7 @@ private fun <T> TypedMultiCombobox(
     LaunchedEffect(enabled) {
         if (!enabled) open = false
     }
-    val shown = matchOptions(options, query)
+    val shown = remember(options, query) { matchOptions(options, query) }
     val active = highlighted?.takeIf { it in shown.indices && shown[it].enabled }
         ?: if (query.isNotEmpty()) shown.indexOfFirst { it.enabled }.takeIf { it >= 0 } else null
     val toggleOption = { option: SelectOption<T> ->
@@ -734,7 +736,7 @@ private fun <T> SheetMultiCombobox(
     }
     val chosenOptions = options.filter { it.value in values }
     val chosenLabels = chosenOptions.takeIf { it.isNotEmpty() }?.joinToString(", ") { it.label }
-    val shown = matchOptions(options, query)
+    val shown = remember(options, query) { matchOptions(options, query) }
     val search = remember { FocusRequester() }
     val toggleOption = { option: SelectOption<T> ->
         onValuesChange(toggleComboboxValues(options, values, option.value))

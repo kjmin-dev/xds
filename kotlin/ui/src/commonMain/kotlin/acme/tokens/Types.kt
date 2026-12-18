@@ -2,6 +2,7 @@
 
 package acme.tokens
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -43,6 +44,7 @@ fun Theme.motion(reduced: Boolean): MotionTokens = if (reduced) motionReduced el
 val LocalTheme = staticCompositionLocalOf { DefaultTheme }
 
 /** A drop shadow, as the token files describe it. */
+@Immutable
 data class ShadowToken(
     val color: Color,
     val offsetX: Dp,

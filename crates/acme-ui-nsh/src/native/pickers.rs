@@ -97,15 +97,17 @@ pub enum ComboboxEvent {
 /// A field for choosing one option, or with `multiple` any number of them shown as removable tags, from a long list by typing part of its name: the options whose label holds what was typed open under it, those that start with it first. Only an option can be chosen; text that names none goes back to the chosen option's label (or clears the search query with `multiple`) when the field is left.
 #[component]
 pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElement {
+    let held_value = controlled(props.value);
+    let held_values = controlled(props.values);
     dynamic(move || {
         let mut it = c::Combobox::new(props.options.get());
         if let Some(value) = props.label.get() {
             it = it.label(value);
         }
-        if let Some(value) = props.value.get() {
+        if let Some(value) = held_value.get() {
             it = it.value(value);
         }
-        if let Some(value) = props.values.get() {
+        if let Some(value) = held_values.get() {
             it = it.values(value);
         }
         if let Some(value) = props.placeholder.get() {
@@ -126,8 +128,14 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
         if let Some(value) = props.multiple.get() {
             it = it.multiple(value);
         }
-        it = it.on_change(move |value| cx.emit(ComboboxEvent::Change(value)));
-        it = it.on_values_change(move |value| cx.emit(ComboboxEvent::ValuesChange(value)));
+        it = it.on_change(move |value| {
+            held_value.said(Some(value.clone()));
+            cx.emit(ComboboxEvent::Change(value));
+        });
+        it = it.on_values_change(move |value| {
+            held_values.said(Some(value.clone()));
+            cx.emit(ComboboxEvent::ValuesChange(value));
+        });
         it.into_element()
     })
 }
@@ -431,15 +439,17 @@ pub enum SelectEvent {
 /// A field for choosing one option, or with `multiple` any number of them, from a list too long to show at once. The list opens as a popup where a pointer is used and as a bottom sheet where fingers are.
 #[component]
 pub fn Select(props: SelectProps, cx: Scope<SelectEvent>) -> impl IntoElement {
+    let held_value = controlled(props.value);
+    let held_values = controlled(props.values);
     dynamic(move || {
         let mut it = c::Select::new(props.options.get());
         if let Some(value) = props.label.get() {
             it = it.label(value);
         }
-        if let Some(value) = props.value.get() {
+        if let Some(value) = held_value.get() {
             it = it.value(value);
         }
-        if let Some(value) = props.values.get() {
+        if let Some(value) = held_values.get() {
             it = it.values(value);
         }
         if let Some(value) = props.placeholder.get() {
@@ -457,8 +467,14 @@ pub fn Select(props: SelectProps, cx: Scope<SelectEvent>) -> impl IntoElement {
         if let Some(value) = props.multiple.get() {
             it = it.multiple(value);
         }
-        it = it.on_change(move |value| cx.emit(SelectEvent::Change(value)));
-        it = it.on_values_change(move |value| cx.emit(SelectEvent::ValuesChange(value)));
+        it = it.on_change(move |value| {
+            held_value.said(Some(value.clone()));
+            cx.emit(SelectEvent::Change(value));
+        });
+        it = it.on_values_change(move |value| {
+            held_values.said(Some(value.clone()));
+            cx.emit(SelectEvent::ValuesChange(value));
+        });
         it.into_element()
     })
 }

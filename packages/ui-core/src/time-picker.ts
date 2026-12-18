@@ -53,6 +53,25 @@ export function isoTime(minutes: number): IsoTime {
   return `${String(hours).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
+const TIME_FORMATTERS = new Map<string, Intl.DateTimeFormat>();
+
+function timeFormatter(locale: string): Intl.DateTimeFormat {
+  let formatter = TIME_FORMATTERS.get(locale);
+  if (!formatter) {
+    if (TIME_FORMATTERS.size >= 32) {
+      const oldest = TIME_FORMATTERS.keys().next().value;
+      if (oldest !== undefined) TIME_FORMATTERS.delete(oldest);
+    }
+    formatter = new Intl.DateTimeFormat(locale, {
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: "UTC",
+    });
+    TIME_FORMATTERS.set(locale, formatter);
+  }
+  return formatter;
+}
+
 /**
  * The time as the field and the list show it: the locale's hours and minutes, on its own clock
  * ("9:30 AM", "09:30", "오전 9:30"). Formatted in UTC, so no time zone moves it.
@@ -60,11 +79,9 @@ export function isoTime(minutes: number): IsoTime {
 export function formatTime(value: IsoTime, locale: string): string {
   const minutes = parseIsoTime(value);
   if (minutes === undefined) return "";
-  return new Intl.DateTimeFormat(locale, {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(2000, 0, 1, Math.floor(minutes / 60), minutes % 60)));
+  return timeFormatter(locale).format(
+    new Date(Date.UTC(2000, 0, 1, Math.floor(minutes / 60), minutes % 60)),
+  );
 }
 
 /**

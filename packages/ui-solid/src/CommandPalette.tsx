@@ -3,6 +3,7 @@ import {
   COMMAND_PALETTE_PARTS,
   type CommandPaletteBaseProps,
   classes,
+  commandIndexMap,
   filterCommands,
   firstEnabledCommandIndex,
   groupCommands,
@@ -43,8 +44,9 @@ export function CommandPalette(props: CommandPaletteProps) {
   let inputEl: HTMLInputElement | undefined;
 
   const emptyText = () => props.empty ?? labels().noMatches;
-  const filtered = createMemo(() => filterCommands(props.commands, query()));
-  const groups = createMemo(() => groupCommands(filtered()));
+  const filtered = createMemo(() => (props.open ? filterCommands(props.commands, query()) : []));
+  const groups = createMemo(() => (props.open ? groupCommands(filtered()) : []));
+  const indexByItem = createMemo(() => commandIndexMap(filtered()));
   const clampedActive = createMemo(() => {
     const items = filtered();
     const idx = activeIndex();
@@ -174,7 +176,7 @@ export function CommandPalette(props: CommandPaletteProps) {
                         <For each={group.items}>
                           {(item) => {
                             const isActive = () => {
-                              const idx = filtered().indexOf(item);
+                              const idx = indexByItem().get(item) ?? -1;
                               return idx === clampedActive();
                             };
                             return (
@@ -187,7 +189,7 @@ export function CommandPalette(props: CommandPaletteProps) {
                                 data-active={isActive() ? "true" : undefined}
                                 class={COMMAND_PALETTE_PARTS.item}
                                 onMouseEnter={() => {
-                                  if (!item.disabled) setActiveIndex(filtered().indexOf(item));
+                                  if (!item.disabled) setActiveIndex(indexByItem().get(item) ?? -1);
                                 }}
                                 onClick={() => {
                                   if (!item.disabled) choose(item.id);

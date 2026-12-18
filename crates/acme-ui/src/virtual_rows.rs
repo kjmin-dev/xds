@@ -107,6 +107,12 @@ struct Measured {
     offsets: Rc<[f32]>,
     /// The row that held the focus when the rows were last drawn.
     focused: Option<usize>,
+    /// Parameters of the last cached `offsets` for O(1) reuse across frames.
+    cached_count: usize,
+    cached_gap: f32,
+    cached_estimate: f32,
+    cached_uniform: bool,
+    offsets_dirty: bool,
 }
 
 impl Measured {
@@ -159,6 +165,9 @@ impl Measured {
                 changed = true;
             }
         }
+        if changed {
+            self.offsets_dirty = true;
+        }
         changed
     }
 }
@@ -209,6 +218,8 @@ type OnDrawn = Box<dyn Fn(Range<usize>)>;
 pub(crate) struct VirtualRows {
     list: VirtualList,
     count: usize,
+    estimate: f32,
+    uniform: bool,
     kind: RowKind,
     row: DrawRow,
     gap: f32,
@@ -229,6 +240,8 @@ impl VirtualRows {
         Self {
             list: list.clone(),
             count,
+            estimate,
+            uniform: true,
             kind: Box::new(move |_| (0, estimate)),
             row: Box::new(row),
             gap: 0.0,
@@ -240,6 +253,7 @@ impl VirtualRows {
     /// What decides a row's height, where the rows are not all alike: the kind of the row at
     /// an index, and what a row of that kind is taken to be high before one has been drawn.
     pub(crate) fn kinds(mut self, kind: impl Fn(usize) -> (u32, f32) + 'static) -> Self {
+        self.uniform = false;
         self.kind = Box::new(kind);
         self
     }
@@ -293,17 +307,34 @@ impl Element for VirtualRows {
         cx: &mut App,
     ) -> (LayoutId, ()) {
         let mut measured = self.list.0.borrow_mut();
-        // The rows with a height of their own, in the order the rows are asked for.
-        let mut own = measured.own.iter().peekable();
-        let offsets = row_offsets(self.count, self.gap, |index| {
-            let (kind, estimate) = (self.kind)(index);
-            own.next_if(|(row, _)| **row == index)
-                .map(|(_, height)| *height)
-                .or_else(|| measured.kind(kind))
-                .unwrap_or(estimate)
-        });
-        let total = offsets.last().copied().unwrap_or_default();
-        measured.offsets = offsets.into();
+        let can_reuse = self.uniform
+            && !measured.offsets_dirty
+            && measured.cached_uniform
+            && measured.cached_count == self.count
+            && (measured.cached_gap - self.gap).abs() <= f32::EPSILON
+            && (measured.cached_estimate - self.estimate).abs() <= f32::EPSILON
+            && measured.offsets.len() == self.count + 1;
+        let total = if can_reuse {
+            measured.offsets.last().copied().unwrap_or_default()
+        } else {
+            // The rows with a height of their own, in the order the rows are asked for.
+            let mut own = measured.own.iter().peekable();
+            let offsets = row_offsets(self.count, self.gap, |index| {
+                let (kind, estimate) = (self.kind)(index);
+                own.next_if(|(row, _)| **row == index)
+                    .map(|(_, height)| *height)
+                    .or_else(|| measured.kind(kind))
+                    .unwrap_or(estimate)
+            });
+            let total = offsets.last().copied().unwrap_or_default();
+            measured.offsets = offsets.into();
+            measured.cached_count = self.count;
+            measured.cached_gap = self.gap;
+            measured.cached_estimate = self.estimate;
+            measured.cached_uniform = self.uniform;
+            measured.offsets_dirty = false;
+            total
+        };
         let mut style = Style::default();
         style.size.width = relative(1.0).into();
         style.size.height = px(total).into();
@@ -332,6 +363,7 @@ impl Element for VirtualRows {
             let forgot = resized && !measured.own.is_empty();
             if forgot {
                 measured.own.clear();
+                measured.offsets_dirty = true;
             }
             (measured.offsets.clone(), forgot, measured.focused)
         };

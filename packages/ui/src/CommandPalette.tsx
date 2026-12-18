@@ -3,6 +3,7 @@ import {
   COMMAND_PALETTE_PARTS,
   type CommandPaletteBaseProps,
   classes,
+  commandIndexMap,
   filterCommands,
   firstEnabledCommandIndex,
   groupCommands,
@@ -45,13 +46,8 @@ export function CommandPalette(props: CommandPaletteProps) {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const wasOpenRef = useRef(false);
   const listId = useId();
-  const filtered = filterCommands(commands, query);
-  const groups = groupCommands(filtered);
-  const clampedActive =
-    activeIndex >= 0 && activeIndex < filtered.length && !filtered[activeIndex]?.disabled
-      ? activeIndex
-      : firstEnabledCommandIndex(filtered);
 
   useEffect(() => {
     if (!shortcut) return;
@@ -66,13 +62,23 @@ export function CommandPalette(props: CommandPaletteProps) {
   }, [shortcut, open, onOpenChange]);
 
   useEffect(() => {
-    if (!open) return;
+    const opening = open && !wasOpenRef.current;
+    wasOpenRef.current = open;
+    if (!opening) return;
     setQuery("");
     setActiveIndex(firstEnabledCommandIndex(commands));
     inputRef.current?.focus();
   }, [open, commands]);
 
   if (!open) return null;
+
+  const filtered = filterCommands(commands, query);
+  const groups = groupCommands(filtered);
+  const indexByItem = commandIndexMap(filtered);
+  const clampedActive =
+    activeIndex >= 0 && activeIndex < filtered.length && !filtered[activeIndex]?.disabled
+      ? activeIndex
+      : firstEnabledCommandIndex(filtered);
 
   const choose = (id: string) => {
     onSelect?.(id);
@@ -165,7 +171,7 @@ export function CommandPalette(props: CommandPaletteProps) {
                       <div className={COMMAND_PALETTE_PARTS.groupLabel}>{group.label}</div>
                     )}
                     {group.items.map((item) => {
-                      const flatIndex = filtered.indexOf(item);
+                      const flatIndex = indexByItem.get(item) ?? -1;
                       const isActive = flatIndex === clampedActive;
                       return (
                         <button

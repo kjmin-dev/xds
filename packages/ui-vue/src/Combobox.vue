@@ -273,7 +273,7 @@ function removeTag(itemValue: Value) {
       </template>
       <input v-else type="hidden" :name="name" :value="value ?? ''" />
     </template>
-    <Portal>
+    <Portal v-if="api.open">
       <div v-bind="api.getPositionerProps()" :class="PARTS.positioner">
         <!-- Zag hides it while closed. It goes at once, with no animation out: it comes and goes
              as the person types. -->

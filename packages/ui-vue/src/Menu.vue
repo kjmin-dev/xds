@@ -158,7 +158,7 @@ const content = computed(() =>
     <slot name="trigger" />
   </div>
   <TriggerScope v-else :trigger="trigger" :merge="mergeProps"><slot name="trigger" /></TriggerScope>
-  <Portal>
+  <Portal v-if="present">
     <!-- Nothing inside opens an overlay from a control outside it. -->
     <TriggerScope :trigger="null">
       <!-- Takes a press outside, which then only closes the menu. The focus stays in the menu
@@ -171,12 +171,7 @@ const content = computed(() =>
       />
       <div ref="positioner" v-bind="api.getPositionerProps()" class="acme-menu__positioner">
         <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
-        <div
-          v-bind="mergeProps(content, $attrs)"
-          ref="surface"
-          :hidden="!present"
-          class="acme-menu"
-        >
+        <div v-bind="mergeProps(content, $attrs)" ref="surface" :hidden="false" class="acme-menu">
           <template v-for="(item, index) in items" :key="index">
             <div
               v-if="item === 'separator'"

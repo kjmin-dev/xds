@@ -3,6 +3,7 @@ import { check, chevronsUpDown } from "@acme/tokens/icons";
 import {
   classes,
   createRowScroller,
+  hiddenSelectOptions,
   isControlled,
   isVirtual,
   keepListKeys,
@@ -88,6 +89,18 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
   );
   const scroller = createRowScroller();
   const virtual = createMemo(() => isVirtual(props.options));
+  const hiddenOptions = createMemo(() =>
+    hiddenSelectOptions(
+      props.options,
+      virtual(),
+      multiple() ? values.value() : value.value() === undefined ? [] : [value.value() as Value],
+      multiple()
+        ? (props.defaultValues ?? [])
+        : props.defaultValue === undefined
+          ? []
+          : [props.defaultValue],
+    ),
+  );
   const service = useMachine(select.machine, () => ({
     id,
     // The app's id goes on the root, where Zag looks for it by this one.
@@ -249,74 +262,80 @@ export function Select<Value extends string = string>(props: SelectProps<Value>)
           {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- Zag's props hide the select from assistive technology, which uses the trigger */}
           <option value="" />
         </Show>
-        <For each={props.options}>
+        <For each={hiddenOptions()}>
           {(option) => <option value={option.value}>{option.label}</option>}
         </For>
       </select>
-      <Portal>
-        <Show when={api().open}>
-          {/* Takes a press outside, which then only closes the list. The focus stays in the
+      <Show when={present()}>
+        <Portal>
+          <Show when={api().open}>
+            {/* Takes a press outside, which then only closes the list. The focus stays in the
               list until the list hands it back to the field. */}
-          {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is */}
+            {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is */}
+            <div
+              class="acme-select__underlay"
+              style={underlayLayerStyle(api().getPositionerProps().style)}
+              onMouseDown={(event) => event.preventDefault()}
+            />
+          </Show>
           <div
-            class="acme-select__underlay"
-            style={underlayLayerStyle(api().getPositionerProps().style)}
-            onMouseDown={(event) => event.preventDefault()}
-          />
-        </Show>
-        <div
-          ref={(element) => (positioner = element)}
-          {...api().getPositionerProps()}
-          class="acme-select__positioner"
-        >
-          {/* Shown until its exit animation ends; Zag would hide it as it closes. */}
-          <div
-            {...content}
-            ref={(element) => (surface = element)}
-            hidden={!present()}
-            class="acme-select__content"
+            ref={(element) => (positioner = element)}
+            {...api().getPositionerProps()}
+            class="acme-select__positioner"
           >
-            <div {...api().getListProps()} style={rows.style()} class="acme-select__list">
-              <For each={rows.items()}>
-                {(option, offset) => {
-                  // Where the option is among them all, of which the list may draw only some.
-                  const index = () => rows.start() + offset();
-                  const ids = () => selectOptionIds(id, index());
-                  const itemProps = createItemProps(() => api().getItemProps({ item: option }));
-                  const textProps = createItemProps(() => api().getItemTextProps({ item: option }));
-                  const selected = createMemo(() => api().getItemState({ item: option }).selected);
-                  return (
-                    // Named by its label alone, as the field shows it; the help line describes it.
-                    <div
-                      {...itemProps()}
-                      aria-labelledby={ids().label}
-                      aria-describedby={option.description ? ids().description : undefined}
-                      aria-posinset={rows.count() === undefined ? undefined : index() + 1}
-                      aria-setsize={rows.count()}
-                      class="acme-select__item"
-                    >
-                      <span class="acme-select__item-words">
-                        <span {...textProps()} id={ids().label} class="acme-select__item-label">
-                          {option.label}
-                        </span>
-                        <Show when={option.description}>
-                          <span id={ids().description} class="acme-select__item-description">
-                            {option.description}
+            {/* Shown until its exit animation ends; Zag would hide it as it closes. */}
+            <div
+              {...content}
+              ref={(element) => (surface = element)}
+              hidden={false}
+              class="acme-select__content"
+            >
+              <div {...api().getListProps()} style={rows.style()} class="acme-select__list">
+                <For each={rows.items()}>
+                  {(option, offset) => {
+                    // Where the option is among them all, of which the list may draw only some.
+                    const index = () => rows.start() + offset();
+                    const ids = () => selectOptionIds(id, index());
+                    const itemProps = createItemProps(() => api().getItemProps({ item: option }));
+                    const textProps = createItemProps(() =>
+                      api().getItemTextProps({ item: option }),
+                    );
+                    const selected = createMemo(
+                      () => api().getItemState({ item: option }).selected,
+                    );
+                    return (
+                      // Named by its label alone, as the field shows it; the help line describes it.
+                      <div
+                        {...itemProps()}
+                        aria-labelledby={ids().label}
+                        aria-describedby={option.description ? ids().description : undefined}
+                        aria-posinset={rows.count() === undefined ? undefined : index() + 1}
+                        aria-setsize={rows.count()}
+                        class="acme-select__item"
+                      >
+                        <span class="acme-select__item-words">
+                          <span {...textProps()} id={ids().label} class="acme-select__item-label">
+                            {option.label}
                           </span>
+                          <Show when={option.description}>
+                            <span id={ids().description} class="acme-select__item-description">
+                              {option.description}
+                            </span>
+                          </Show>
+                        </span>
+                        {/* Unnamed, unlike a Menu's: the option itself reports that it is selected. */}
+                        <Show when={selected()}>
+                          <Icon icon={check} size="sm" />
                         </Show>
-                      </span>
-                      {/* Unnamed, unlike a Menu's: the option itself reports that it is selected. */}
-                      <Show when={selected()}>
-                        <Icon icon={check} size="sm" />
-                      </Show>
-                    </div>
-                  );
-                }}
-              </For>
+                      </div>
+                    );
+                  }}
+                </For>
+              </div>
             </div>
           </div>
-        </div>
-      </Portal>
+        </Portal>
+      </Show>
     </div>
   );
 }

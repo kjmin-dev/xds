@@ -272,6 +272,36 @@ class Table extends StatelessWidget {
               cellStyle(theme.text(theme.typography.label, color), column.end),
         ),
     ];
+    final baseCellStyle = theme.text(theme.typography.body, c.tableText);
+    final endCellStyle = cellStyle(baseCellStyle, true);
+    Widget buildDataRow(TableRow item) => row(
+      [
+        for (final (index, column) in columns.indexed)
+          Semantics(
+            role: SemanticsRole.cell,
+            container: true,
+            child: Padding(
+              padding: padding,
+              child: Text(
+                index < item.cells.length ? item.cells[index] : '',
+                textAlign: column.end ? TextAlign.end : TextAlign.start,
+                style: column.end ? endCellStyle : baseCellStyle,
+              ),
+            ),
+          ),
+      ],
+      leading: selectable
+          ? Padding(
+              padding: EdgeInsets.only(left: theme.space.s3),
+              child: Checkbox(
+                checked: selectedSet.contains(item.id),
+                accessibilityLabel: (selectRowLabel ?? labels.selectRow)
+                    .replaceAll('{row}', item.id),
+                onChanged: (checked) => toggleRow(item.id, checked),
+              ),
+            )
+          : null,
+    );
     // A card's corners: a table is a card of rows.
     final corner = BorderRadius.circular(theme.radius.lg);
     final tableBox = Container(
@@ -282,81 +312,64 @@ class Table extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: corner,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            row(
-              headers,
-              leading: selectable
-                  ? Padding(
-                      padding: EdgeInsets.only(left: theme.space.s3),
-                      child: Checkbox(
-                        checked: allSelected,
-                        indeterminate: someSelected,
-                        accessibilityLabel: selectAllLabel ?? labels.selectAll,
-                        onChanged: toggleAll,
-                      ),
-                    )
-                  : null,
-              color: c.tableHeaderBackground,
-              divided: false,
-            ),
-            if (visibleRows.isEmpty && empty != null)
-              Semantics(
-                role: SemanticsRole.row,
-                container: true,
-                child: Container(
-                  decoration: BoxDecoration(border: Border(top: divider)),
-                  padding: padding,
-                  child: Semantics(
-                    role: SemanticsRole.cell,
-                    child: Text(
-                      empty!,
-                      textAlign: TextAlign.center,
-                      style: theme.text(theme.typography.body, c.textSecondary),
-                    ),
-                  ),
-                ),
-              )
-            else
-              for (final item in visibleRows)
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final useLazy =
+                visibleRows.length >= 100 && constraints.hasBoundedHeight;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: useLazy ? MainAxisSize.max : MainAxisSize.min,
+              children: [
                 row(
-                  [
-                    for (final (index, column) in columns.indexed)
-                      Semantics(
-                        role: SemanticsRole.cell,
-                        container: true,
-                        child: Padding(
-                          padding: padding,
-                          child: Text(
-                            index < item.cells.length ? item.cells[index] : '',
-                            textAlign: column.end
-                                ? TextAlign.end
-                                : TextAlign.start,
-                            style: cellStyle(
-                              theme.text(theme.typography.body, c.tableText),
-                              column.end,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
+                  headers,
                   leading: selectable
                       ? Padding(
                           padding: EdgeInsets.only(left: theme.space.s3),
                           child: Checkbox(
-                            checked: selectedSet.contains(item.id),
+                            checked: allSelected,
+                            indeterminate: someSelected,
                             accessibilityLabel:
-                                (selectRowLabel ?? labels.selectRow).replaceAll(
-                                  '{row}',
-                                  item.id,
-                                ),
-                            onChanged: (checked) => toggleRow(item.id, checked),
+                                selectAllLabel ?? labels.selectAll,
+                            onChanged: toggleAll,
                           ),
                         )
                       : null,
+                  color: c.tableHeaderBackground,
+                  divided: false,
                 ),
-          ],
+                if (visibleRows.isEmpty && empty != null)
+                  Semantics(
+                    role: SemanticsRole.row,
+                    container: true,
+                    child: Container(
+                      decoration: BoxDecoration(border: Border(top: divider)),
+                      padding: padding,
+                      child: Semantics(
+                        role: SemanticsRole.cell,
+                        child: Text(
+                          empty!,
+                          textAlign: TextAlign.center,
+                          style: theme.text(
+                            theme.typography.body,
+                            c.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                else if (useLazy)
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: visibleRows.length,
+                      itemBuilder: (_, index) =>
+                          buildDataRow(visibleRows[index]),
+                    ),
+                  )
+                else
+                  for (final item in visibleRows) buildDataRow(item),
+              ],
+            );
+          },
         ),
       ),
     );

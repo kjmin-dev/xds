@@ -15,6 +15,7 @@ import { space } from "@acme/tokens";
 import { check, chevronsUpDown } from "@acme/tokens/icons";
 import {
   createRowScroller,
+  hiddenSelectOptions,
   isVirtual,
   keepListKeys,
   keepSubmittedAfterReset,
@@ -98,6 +99,14 @@ const collection = computed(() =>
 );
 const scroller = createRowScroller();
 const virtual = computed(() => isVirtual(options));
+const hiddenOptions = computed(() =>
+  hiddenSelectOptions(
+    options,
+    virtual.value,
+    multiple ? values.value : value.value === undefined ? [] : [value.value],
+    multiple ? (defaultValues ?? []) : defaultValue === undefined ? [] : [defaultValue],
+  ),
+);
 const service = useMachine(
   select.machine,
   computed(() => ({
@@ -243,11 +252,11 @@ const content = computed(() => {
          browser's autofill passes it by. -->
     <select v-bind="api.getHiddenSelectProps()" ref="hidden" :hidden="virtual || undefined">
       <option v-if="!multiple" value="" />
-      <option v-for="option in options" :key="option.value" :value="option.value">
+      <option v-for="option in hiddenOptions" :key="option.value" :value="option.value">
         {{ option.label }}
       </option>
     </select>
-    <Portal>
+    <Portal v-if="present">
       <!-- Takes a press outside, which then only closes the list. The focus stays in the list
            until the list hands it back to the field. -->
       <div
@@ -258,7 +267,7 @@ const content = computed(() => {
       />
       <div ref="positioner" v-bind="api.getPositionerProps()" class="acme-select__positioner">
         <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
-        <div v-bind="content" ref="surface" :hidden="!present" class="acme-select__content">
+        <div v-bind="content" ref="surface" :hidden="false" class="acme-select__content">
           <div v-bind="api.getListProps()" :style="rowStyle" class="acme-select__list">
             <!-- Named by its label alone, as the field shows it; the help line describes it.
                  `rowStart + offset` is where the option is among them all, of which the list

@@ -16,6 +16,7 @@
   import {
     COMMAND_PALETTE_PARTS,
     classes,
+    commandIndexMap,
     filterCommands,
     firstEnabledCommandIndex,
     groupCommands,
@@ -52,8 +53,9 @@
   let inputEl = $state<HTMLInputElement | null>(null);
 
   const emptyText = $derived(empty ?? labels().noMatches);
-  const filtered = $derived(filterCommands(commands, query));
-  const groups = $derived(groupCommands(filtered));
+  const filtered = $derived(open ? filterCommands(commands, query) : []);
+  const groups = $derived(open ? groupCommands(filtered) : []);
+  const indexByItem = $derived(commandIndexMap(filtered));
   const clampedActive = $derived(
     activeIndex >= 0 && activeIndex < filtered.length && !filtered[activeIndex]?.disabled
       ? activeIndex
@@ -161,7 +163,7 @@
                     <div class={COMMAND_PALETTE_PARTS.groupLabel}>{group.label}</div>
                   {/if}
                   {#each group.items as item (item.id)}
-                    {@const flatIndex = filtered.indexOf(item)}
+                    {@const flatIndex = indexByItem.get(item) ?? -1}
                     {@const isActive = flatIndex === clampedActive}
                     <button
                       id={`${listId}-${item.id}`}

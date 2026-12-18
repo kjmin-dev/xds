@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { useContext } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -14,18 +14,15 @@ import {
 } from "./button-variants.ts";
 import { useDefaults } from "./defaults.ts";
 import { Icon, type IconGlyph } from "./Icon.tsx";
-import { useSpring } from "./motion.ts";
+import { spring, useAnimated, useReducedMotion } from "./motion.ts";
 import {
   controlHeight,
   type ControlSize,
   MenuOpen,
   themed,
-  useColors,
-  useContrast,
   useControl,
   useMenuLongPress,
-  useScheme,
-  useTheme,
+  useThemeAppearance,
 } from "./theme.ts";
 
 export type IconButtonProps = {
@@ -68,17 +65,21 @@ export function IconButton({
   const size = givenSize ?? defaults.size ?? "md";
 
   const styles = useStyles();
-  const theme = useTheme();
+  const { theme, scheme, contrast, colors } = useThemeAppearance();
   const { border, motion } = theme;
   const control = useControl();
-  const colors = useColors();
-  const scheme = useScheme();
-  const contrast = useContrast();
+  const reduced = useReducedMotion();
   const menuLongPress = useMenuLongPress();
   const menuOpen = useContext(MenuOpen);
   // A press shrinks the button a little, on a spring: feedback that does not depend on color.
-  const [held, setHeld] = useState(false);
-  const scale = useSpring(held ? motion.pressScale : 1, motion.spring.fast);
+  const scale = useAnimated(1);
+  const animateScale = (toValue: number) => {
+    if (reduced) {
+      scale.setValue(toValue);
+      return;
+    }
+    Animated.spring(scale, { toValue, ...spring(motion.spring.fast) }).start();
+  };
   const side = controlHeight(control, size);
   // A small button still reacts to a press anywhere in the minimum target around it.
   const slop = Math.max(0, (control.targetMin - side) / 2);
@@ -133,8 +134,8 @@ export function IconButton({
         disabled={disabled || loading}
         hitSlop={slop}
         {...menuLongPress}
-        onPressIn={() => setHeld(true)}
-        onPressOut={() => setHeld(false)}
+        onPressIn={() => animateScale(motion.pressScale)}
+        onPressOut={() => animateScale(1)}
         {...(onPress ? { onPress } : {})}
         style={(state) => [
           styles.button,

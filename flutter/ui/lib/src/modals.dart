@@ -358,31 +358,48 @@ class _SheetBody extends StatefulWidget {
   State<_SheetBody> createState() => _SheetBodyState();
 }
 
-class _SheetBodyState extends State<_SheetBody> {
+class _SheetBodyState extends State<_SheetBody>
+    with SingleTickerProviderStateMixin {
   final _panel = GlobalKey();
-  double _drag = 0;
-  bool _tracking = false;
+  final _drag = ValueNotifier<double>(0);
+  late final _settleController = AnimationController(vsync: this)
+    ..addListener(_onSettleTick);
+  double _settleStart = 0;
+
+  @override
+  void dispose() {
+    _settleController.dispose();
+    _drag.dispose();
+    super.dispose();
+  }
+
+  void _onSettleTick() {
+    _drag.value = _settleStart * (1 - _settleController.value);
+  }
+
   double get _height => _panel.currentContext?.size?.height ?? 1;
   void _move(double delta) {
-    final next = (_drag + delta).clamp(0.0, _height);
-    if (next != _drag) {
-      setState(() {
-        _tracking = true;
-        _drag = next;
-      });
+    if (_settleController.isAnimating) _settleController.stop();
+    final next = (_drag.value + delta).clamp(0.0, _height);
+    if (next != _drag.value) {
+      _drag.value = next;
     }
   }
 
   void _settle([double velocity = 0]) {
-    if (_drag == 0) return;
-    if (_drag > _height / 4 || velocity > 1000) {
+    if (_drag.value == 0) return;
+    if (_drag.value > _height / 4 || velocity > 1000) {
       Navigator.of(context).pop();
       return;
     }
-    setState(() {
-      _tracking = false;
-      _drag = 0;
-    });
+    final theme = AcmeTheme.of(context);
+    if (theme.reducedMotion) {
+      _drag.value = 0;
+      return;
+    }
+    _settleStart = _drag.value;
+    _settleController.duration = theme.motion.durationFast;
+    _settleController.forward(from: 0);
   }
 
   @override
@@ -444,16 +461,18 @@ class _SheetBodyState extends State<_SheetBody> {
         ),
       ],
     );
-    final panel = widget.surface == Surface.glass
-        ? GlassPanel(radius: radius, sheet: true, child: body)
-        : DecoratedBox(
-            decoration: BoxDecoration(
-              color: c.sheetBackground,
-              borderRadius: radius,
-              boxShadow: [theme.shadow.overlay.toBoxShadow()],
+    final panel = RepaintBoundary(
+      child: widget.surface == Surface.glass
+          ? GlassPanel(radius: radius, sheet: true, child: body)
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                color: c.sheetBackground,
+                borderRadius: radius,
+                boxShadow: [theme.shadow.overlay.toBoxShadow()],
+              ),
+              child: body,
             ),
-            child: body,
-          );
+    );
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(
@@ -467,11 +486,8 @@ class _SheetBodyState extends State<_SheetBody> {
           child: FractionallySizedBox(
             widthFactor: 1,
             heightFactor: widget.tall ? 0.9 : null,
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: _drag),
-              duration: _tracking || theme.reducedMotion
-                  ? Duration.zero
-                  : theme.motion.durationFast,
+            child: ValueListenableBuilder<double>(
+              valueListenable: _drag,
               builder: (_, dy, child) =>
                   Transform.translate(offset: Offset(0, dy), child: child),
               child: Semantics(
@@ -485,16 +501,16 @@ class _SheetBodyState extends State<_SheetBody> {
                         notice.metrics.axis == Axis.vertical) {
                       if (notice.overscroll < 0) {
                         _move(-notice.overscroll);
-                      } else if (notice.overscroll > 0 && _drag > 0) {
-                        _move(-math.min(_drag, notice.overscroll));
+                      } else if (notice.overscroll > 0 && _drag.value > 0) {
+                        _move(-math.min(_drag.value, notice.overscroll));
                       }
                     } else if (notice is ScrollUpdateNotification &&
                         notice.dragDetails != null &&
                         notice.metrics.axis == Axis.vertical &&
-                        _drag > 0) {
+                        _drag.value > 0) {
                       final delta = notice.scrollDelta ?? 0;
                       if (delta > 0) {
-                        final consumed = math.min(_drag, delta);
+                        final consumed = math.min(_drag.value, delta);
                         _move(-consumed);
                         if (notice.context case final ctx?) {
                           Scrollable.maybeOf(ctx)?.position

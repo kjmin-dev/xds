@@ -408,34 +408,18 @@ impl Menu {
         let dir = direction(cx);
         let id = self.id.clone();
         let label = self.label.clone();
-        // Pre-create focus handles for enabled items so Popover can focus the first item on open,
-        // allowing arrow keys and typeahead to work immediately without an extra Tab press.
-        let handles: Vec<Option<(ElementId, FocusHandle)>> = self
-            .entries
-            .iter()
-            .enumerate()
-            .map(|(index, entry)| match entry {
-                MenuEntry::Item(_) => {
-                    let row_id: ElementId = (id.clone(), index.to_string()).into();
-                    let focus = focus_handle(&row_id, window, cx);
-                    Some((row_id, focus))
-                }
-                MenuEntry::Separator => None,
-            })
-            .collect();
-        let opening =
-            self.entries
-                .iter()
-                .zip(&handles)
-                .find_map(|(entry, slot)| match (entry, slot) {
-                    (MenuEntry::Item(item), Some((_, focus))) if !item.disabled => {
-                        Some(focus.clone())
-                    }
-                    _ => None,
-                });
+        // Only allocate the single opening FocusHandle while closed so large menus don't create
+        // N focus handles on every closed frame.
+        let first_enabled = self.entries.iter().enumerate().find_map(|(index, entry)| {
+            matches!(entry, MenuEntry::Item(item) if !item.disabled).then_some(index)
+        });
+        let opening = first_enabled.map(|index| {
+            let row_id: ElementId = (id.clone(), index.to_string()).into();
+            (index, focus_handle(&row_id, window, cx))
+        });
+        let opening_row = opening.clone();
         // The popover builds its content whenever it draws, so the entries are shared with it.
         let entries = Rc::new(self.entries);
-        let handles = Rc::new(handles);
         AnchoredPopover::new(self.id)
             .mouse_button(match self.trigger_mode {
                 MenuTriggerMode::Press => MouseButton::Left,
@@ -453,7 +437,7 @@ impl Menu {
             })
             .offset(px(t.space.s1))
             .default_open(self.default_open)
-            .when_some(opening, |popover, focus| popover.track_focus(&focus))
+            .when_some(opening, |popover, (_, focus)| popover.track_focus(&focus))
             .trigger(MenuTrigger {
                 id: (id.clone(), "trigger").into(),
                 label: self.label,
@@ -463,27 +447,90 @@ impl Menu {
             .content(move |_, window, cx| {
                 let c = palette(cx);
                 let popover = cx.entity();
+                let count = entries.len();
+                let trap = focus_handle(&(id.clone(), "trap").into(), window, cx);
+                let row_focus =
+                    |index: usize, row_id: &ElementId, window: &mut Window, cx: &mut App| {
+                        if let Some((first_idx, focus)) = &opening_row
+                            && *first_idx == index
+                        {
+                            focus.clone()
+                        } else {
+                            focus_handle(row_id, window, cx)
+                        }
+                    };
+                if count >= VIRTUAL_ROWS_FROM {
+                    let rows = virtual_list((id.clone(), "rows"), window, cx);
+                    let id_row = id.clone();
+                    let entries_row = entries.clone();
+                    let popover_row = popover;
+                    let opening_virtual = opening_row.clone();
+                    let virtual_rows = VirtualRows::new(
+                        &rows,
+                        count,
+                        px(t.pointer.list_row_compact),
+                        move |index, window, cx| match &entries_row[index] {
+                            MenuEntry::Item(item) => {
+                                let row_id: ElementId = (id_row.clone(), index.to_string()).into();
+                                let focus = if let Some((first_idx, focus)) = &opening_virtual
+                                    && *first_idx == index
+                                {
+                                    focus.clone()
+                                } else {
+                                    focus_handle(&row_id, window, cx)
+                                };
+                                menu_row(
+                                    row_id,
+                                    item,
+                                    Role::MenuItem,
+                                    focus,
+                                    Some(popover_row.clone()),
+                                    window,
+                                    cx,
+                                )
+                            }
+                            MenuEntry::Separator => div()
+                                .flex_none()
+                                .my(px(t.space.s1))
+                                .h(px(t.border.width_thin))
+                                .bg(color(c.menu_border))
+                                .into_any_element(),
+                        },
+                    );
+                    return menu_surface(
+                        (id.clone(), "surface").into(),
+                        Role::Menu,
+                        label.clone(),
+                        vec![virtual_rows.into_any_element()],
+                        Stops::Drawn(Vec::new()),
+                        None,
+                        window,
+                        cx,
+                    )
+                    .focus_trap((id, "trap"), &trap);
+                }
                 let mut stops = Vec::new();
                 let rows = entries
                     .iter()
-                    .zip(handles.iter())
                     .enumerate()
-                    .map(|(index, (entry, slot))| match (entry, slot) {
-                        (MenuEntry::Item(item), Some((row_id, focus))) => {
+                    .map(|(index, entry)| match entry {
+                        MenuEntry::Item(item) => {
+                            let row_id: ElementId = (id.clone(), index.to_string()).into();
+                            let focus = row_focus(index, &row_id, window, cx);
                             if !item.disabled {
                                 stops.push((index, focus.clone(), item.label.clone()));
                             }
                             menu_row(
-                                row_id.clone(),
+                                row_id,
                                 item,
                                 Role::MenuItem,
-                                focus.clone(),
+                                focus,
                                 Some(popover.clone()),
                                 window,
                                 cx,
                             )
                         }
-                        _ => div()
+                        MenuEntry::Separator => div()
                             .flex_none()
                             .my(px(t.space.s1))
                             .h(px(t.border.width_thin))
@@ -491,7 +538,6 @@ impl Menu {
                             .into_any_element(),
                     })
                     .collect::<Vec<_>>();
-                let trap = focus_handle(&(id.clone(), "trap").into(), window, cx);
                 menu_surface(
                     (id.clone(), "surface").into(),
                     Role::Menu,
@@ -2131,6 +2177,7 @@ impl Tooltip {
                 move |hovered, window, cx| {
                     let hovered = *hovered;
                     state.update(cx, |state, cx| {
+                        let was_visible = !state.dismissed && state.rested;
                         state.hovered = hovered;
                         state.rested = false;
                         state.delay = hovered.then(|| {
@@ -2144,7 +2191,9 @@ impl Tooltip {
                                 });
                             })
                         });
-                        cx.notify();
+                        if was_visible {
+                            cx.notify();
+                        }
                     });
                 }
             })
@@ -2153,9 +2202,12 @@ impl Tooltip {
                 let state = state.clone();
                 move |_, _, cx| {
                     state.update(cx, |state, cx| {
+                        let was_visible = !state.dismissed && state.rested;
                         state.dismissed = true;
                         state.delay = None;
-                        cx.notify();
+                        if was_visible {
+                            cx.notify();
+                        }
                     });
                 }
             })

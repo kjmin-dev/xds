@@ -283,25 +283,30 @@ internal fun TextStyle.mono(): TextStyle =
  */
 @Composable
 internal fun Modifier.focusRing(shape: Shape, includeChildren: Boolean = false): Modifier {
-    val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
+    val inputModeManager = LocalInputModeManager.current
+    val isPointer = LocalInput.current == Input.Pointer
     val color = LocalColors.current.borderFocus
     val focus = Focus
     var visible by remember { mutableStateOf(false) }
     // Where there is a mouse, pressing a control focuses it as well. Whether a press is under
     // way is noted on the way down to the control, so it is known by the time focus arrives.
     val press = remember { Press() }
-    return this
-        .pointerInput(Unit) {
+    val tracked = if (isPointer) {
+        this.pointerInput(Unit) {
             awaitPointerEventScope {
                 while (true) {
                     press.underWay = awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed }
                 }
             }
         }
+    } else {
+        this
+    }
+    return tracked
         .onFocusChanged { visible = (if (includeChildren) it.hasFocus else it.isFocused) && !press.underWay }
         .drawWithContent {
             drawContent()
-            if (!visible || !keyboard) return@drawWithContent
+            if (!visible || inputModeManager.inputMode != InputMode.Keyboard) return@drawWithContent
             val width = focus.width.toPx()
             // The gap keeps the ring from blending into the control's own fill.
             val outset = focus.offset.toPx() + width / 2

@@ -274,56 +274,58 @@
       <input type="hidden" {name} value={value ?? ""} />
     {/if}
   {/if}
-  <Portal>
-    <div {...api.getPositionerProps()} class={PARTS.positioner}>
-      <!-- Zag hides it while closed. It goes at once, with no animation out: it comes and goes as
+  {#if api.open}
+    <Portal>
+      <div {...api.getPositionerProps()} class={PARTS.positioner}>
+        <!-- Zag hides it while closed. It goes at once, with no animation out: it comes and goes as
            the person types. -->
-      <div {...api.getContentProps()} bind:this={content} class={PARTS.content}>
-        <!-- Keep the live region mounted so screen readers announce "No matches" when the filter
+        <div {...api.getContentProps()} bind:this={content} class={PARTS.content}>
+          <!-- Keep the live region mounted so screen readers announce "No matches" when the filter
              empties, and keep the listbox mounted so aria-controls never dangles. -->
-        <div {...api.getEmptyProps()} class={shown.length === 0 ? PARTS.empty : "sr-only"}>
-          {shown.length === 0 ? (emptyLabel ?? labels().noMatches) : ""}
-        </div>
-        <div
-          {...api.getListProps()}
-          aria-multiselectable={multiple || undefined}
-          hidden={shown.length === 0}
-          style:--acme-rows-before={rows.style?.["--acme-rows-before"]}
-          style:--acme-rows-after={rows.style?.["--acme-rows-after"]}
-          class={PARTS.list}
-        >
-          {#each rows.items as option, offset (option.value)}
-            <!-- Where the option is among the ones that match, of which the list may draw only
+          <div {...api.getEmptyProps()} class={shown.length === 0 ? PARTS.empty : "sr-only"}>
+            {shown.length === 0 ? (emptyLabel ?? labels().noMatches) : ""}
+          </div>
+          <div
+            {...api.getListProps()}
+            aria-multiselectable={multiple || undefined}
+            hidden={shown.length === 0}
+            style:--acme-rows-before={rows.style?.["--acme-rows-before"]}
+            style:--acme-rows-after={rows.style?.["--acme-rows-after"]}
+            class={PARTS.list}
+          >
+            {#each rows.items as option, offset (option.value)}
+              <!-- Where the option is among the ones that match, of which the list may draw only
                  some. -->
-            {@const index = rows.start + offset}
-            {@const ids = selectOptionIds(id, index)}
-            <div
-              {...keep(`item:${option.value}`, api.getItemProps({ item: option }))}
-              aria-labelledby={ids.label}
-              aria-describedby={option.description ? ids.description : undefined}
-              aria-posinset={rows.count === undefined ? undefined : index + 1}
-              aria-setsize={rows.count}
-              class={PARTS.item}
-            >
-              <span class={PARTS.itemWords}>
-                <span
-                  {...keep(`text:${option.value}`, api.getItemTextProps({ item: option }))}
-                  id={ids.label}
-                  class={PARTS.itemLabel}>{option.label}</span
-                >
-                {#if option.description}
-                  <span id={ids.description} class={PARTS.itemDescription}
-                    >{option.description}</span
+              {@const index = rows.start + offset}
+              {@const ids = selectOptionIds(id, index)}
+              <div
+                {...keep(`item:${option.value}`, api.getItemProps({ item: option }))}
+                aria-labelledby={ids.label}
+                aria-describedby={option.description ? ids.description : undefined}
+                aria-posinset={rows.count === undefined ? undefined : index + 1}
+                aria-setsize={rows.count}
+                class={PARTS.item}
+              >
+                <span class={PARTS.itemWords}>
+                  <span
+                    {...keep(`text:${option.value}`, api.getItemTextProps({ item: option }))}
+                    id={ids.label}
+                    class={PARTS.itemLabel}>{option.label}</span
                   >
+                  {#if option.description}
+                    <span id={ids.description} class={PARTS.itemDescription}
+                      >{option.description}</span
+                    >
+                  {/if}
+                </span>
+                {#if api.getItemState({ item: option }).selected}
+                  <Icon icon={check} size="sm" />
                 {/if}
-              </span>
-              {#if api.getItemState({ item: option }).selected}
-                <Icon icon={check} size="sm" />
-              {/if}
-            </div>
-          {/each}
+              </div>
+            {/each}
+          </div>
         </div>
       </div>
-    </div>
-  </Portal>
+    </Portal>
+  {/if}
 </div>

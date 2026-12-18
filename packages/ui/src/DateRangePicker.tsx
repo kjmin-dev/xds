@@ -147,138 +147,143 @@ export function DateRangePicker({ onChange, className, style, ...props }: DateRa
         <input type="hidden" name={startName} value={value?.start ?? ""} />
       )}
       {endName !== undefined && <input type="hidden" name={endName} value={value?.end ?? ""} />}
-      <Portal>
-        {api.open && (
-          // Takes a press outside, which then only closes the calendar. The focus stays in the
-          // calendar until it hands it back to the field.
-          // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is
-          <div
-            className="acme-date-picker__underlay"
-            style={underlayLayerStyle(positionerProps.style)}
-            onMouseDown={(event) => event.preventDefault()}
-          />
-        )}
-        <div {...positionerProps} ref={positioner} className="acme-date-picker__positioner">
-          {/* Shown until its exit animation ends; Zag would hide it as it closes. */}
-          {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- a dialog: datePickerContentAttrs gives it the role */}
-          <div
-            {...api.getContentProps()}
-            {...datePickerContentAttrs(ids)}
-            ref={surface}
-            hidden={!present}
-            onKeyDown={(event) => keepCalendarFocus(event, surface.current)}
-            className="acme-date-picker__content acme-date-range-picker__content"
-          >
-            <div className="acme-date-range-picker__summary" aria-live="polite">
-              <span>{summary.start}</span>
-              <span>{summary.end}</span>
-            </div>
-            <div className="acme-date-range-picker__months">
-              {rangeMonthViews(api, months, id).map((view) => {
-                const table = api.getTableProps({ view: "day", id: view.table.id });
-                return (
-                  <div key={view.index} className="acme-date-range-picker__month">
-                    <div className="acme-date-picker__header">
-                      {view.index === 0 ? (
-                        <button
-                          {...api.getPreviousTriggerProps()}
-                          type="button"
-                          className={DATE_PICKER_NAV_CLASS}
+      {present && (
+        <Portal>
+          {api.open && (
+            // Takes a press outside, which then only closes the calendar. The focus stays in the
+            // calendar until it hands it back to the field.
+            // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is
+            <div
+              className="acme-date-picker__underlay"
+              style={underlayLayerStyle(positionerProps.style)}
+              onMouseDown={(event) => event.preventDefault()}
+            />
+          )}
+          <div {...positionerProps} ref={positioner} className="acme-date-picker__positioner">
+            {/* Shown until its exit animation ends; Zag would hide it as it closes. */}
+            {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- a dialog: datePickerContentAttrs gives it the role */}
+            <div
+              {...api.getContentProps()}
+              {...datePickerContentAttrs(ids)}
+              ref={surface}
+              hidden={false}
+              onKeyDown={(event) => keepCalendarFocus(event, surface.current)}
+              className="acme-date-picker__content acme-date-range-picker__content"
+            >
+              <div className="acme-date-range-picker__summary" aria-live="polite">
+                <span>{summary.start}</span>
+                <span>{summary.end}</span>
+              </div>
+              <div className="acme-date-range-picker__months">
+                {rangeMonthViews(api, months, id).map((view) => {
+                  const table = api.getTableProps({ view: "day", id: view.table.id });
+                  return (
+                    <div key={view.index} className="acme-date-range-picker__month">
+                      <div className="acme-date-picker__header">
+                        {view.index === 0 ? (
+                          <button
+                            {...api.getPreviousTriggerProps()}
+                            type="button"
+                            className={DATE_PICKER_NAV_CLASS}
+                          >
+                            <Icon icon={chevronLeft} size="sm" />
+                          </button>
+                        ) : (
+                          <span className="acme-date-range-picker__nav-space" />
+                        )}
+                        <span
+                          {...api.getRangeTextProps()}
+                          aria-live="polite"
+                          className="acme-date-picker__heading"
                         >
-                          <Icon icon={chevronLeft} size="sm" />
-                        </button>
-                      ) : (
-                        <span className="acme-date-range-picker__nav-space" />
-                      )}
-                      <span
-                        {...api.getRangeTextProps()}
-                        aria-live="polite"
-                        className="acme-date-picker__heading"
+                          {view.name}
+                        </span>
+                        {view.index === months - 1 ? (
+                          <button
+                            {...api.getNextTriggerProps()}
+                            type="button"
+                            className={DATE_PICKER_NAV_CLASS}
+                          >
+                            <Icon icon={chevronRight} size="sm" />
+                          </button>
+                        ) : (
+                          <span className="acme-date-range-picker__nav-space" />
+                        )}
+                      </div>
+                      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a grid: Zag's props give it the role, and Enter on a day before the start is handled first */}
+                      <table
+                        {...table}
+                        {...view.table}
+                        onKeyDown={(event) =>
+                          rangeGridKeyDown(event, api, shown, props, table.onKeyDown)
+                        }
+                        className="acme-date-picker__grid"
                       >
-                        {view.name}
-                      </span>
-                      {view.index === months - 1 ? (
-                        <button
-                          {...api.getNextTriggerProps()}
-                          type="button"
-                          className={DATE_PICKER_NAV_CLASS}
-                        >
-                          <Icon icon={chevronRight} size="sm" />
-                        </button>
-                      ) : (
-                        <span className="acme-date-range-picker__nav-space" />
-                      )}
-                    </div>
-                    {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a grid: Zag's props give it the role, and Enter on a day before the start is handled first */}
-                    <table
-                      {...table}
-                      {...view.table}
-                      onKeyDown={(event) =>
-                        rangeGridKeyDown(event, api, shown, props, table.onKeyDown)
-                      }
-                      className="acme-date-picker__grid"
-                    >
-                      <thead {...api.getTableHeadProps({ view: "day" })}>
-                        <tr {...api.getTableRowProps({ view: "day" })}>
-                          {api.weekDays.map((weekDay) => (
-                            <th
-                              key={weekDay.long}
-                              scope="col"
-                              abbr={weekDay.long}
-                              aria-label={weekDay.long}
-                              className="acme-date-picker__weekday"
-                            >
-                              {weekDay.narrow}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody {...api.getTableBodyProps({ view: "day" })}>
-                        {/* Keyed by the day, as in DatePicker: a cell made anew would drop the
-                            focus it holds when a move is held at `min` or `max`. */}
-                        {view.weeks.map((week) => (
-                          <tr key={week[0]?.toString()} {...api.getTableRowProps({ view: "day" })}>
-                            {week.map((date) => {
-                              const cell = { value: date, visibleRange: view.visibleRange };
-                              const day = api.getDayTableCellTriggerProps(cell);
-                              return (
-                                <td
-                                  key={date.toString()}
-                                  {...api.getDayTableCellProps(cell)}
-                                  className="acme-date-picker__cell"
-                                >
-                                  {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a button: Zag's props give it the role, and its grid takes the keys */}
-                                  <div
-                                    {...day}
-                                    onClick={(event) =>
-                                      rangeDayClick(
-                                        event,
-                                        api,
-                                        shown,
-                                        props,
-                                        date,
-                                        view.visibleRange,
-                                        day.onClick,
-                                      )
-                                    }
-                                    className="acme-date-picker__day"
-                                  >
-                                    {date.day}
-                                  </div>
-                                </td>
-                              );
-                            })}
+                        <thead {...api.getTableHeadProps({ view: "day" })}>
+                          <tr {...api.getTableRowProps({ view: "day" })}>
+                            {api.weekDays.map((weekDay) => (
+                              <th
+                                key={weekDay.long}
+                                scope="col"
+                                abbr={weekDay.long}
+                                aria-label={weekDay.long}
+                                className="acme-date-picker__weekday"
+                              >
+                                {weekDay.narrow}
+                              </th>
+                            ))}
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                );
-              })}
+                        </thead>
+                        <tbody {...api.getTableBodyProps({ view: "day" })}>
+                          {/* Keyed by the day, as in DatePicker: a cell made anew would drop the
+                            focus it holds when a move is held at `min` or `max`. */}
+                          {view.weeks.map((week) => (
+                            <tr
+                              key={week[0]?.toString()}
+                              {...api.getTableRowProps({ view: "day" })}
+                            >
+                              {week.map((date) => {
+                                const cell = { value: date, visibleRange: view.visibleRange };
+                                const day = api.getDayTableCellTriggerProps(cell);
+                                return (
+                                  <td
+                                    key={date.toString()}
+                                    {...api.getDayTableCellProps(cell)}
+                                    className="acme-date-picker__cell"
+                                  >
+                                    {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a button: Zag's props give it the role, and its grid takes the keys */}
+                                    <div
+                                      {...day}
+                                      onClick={(event) =>
+                                        rangeDayClick(
+                                          event,
+                                          api,
+                                          shown,
+                                          props,
+                                          date,
+                                          view.visibleRange,
+                                          day.onClick,
+                                        )
+                                      }
+                                      className="acme-date-picker__day"
+                                    >
+                                      {date.day}
+                                    </div>
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </div>
-      </Portal>
+        </Portal>
+      )}
     </div>
   );
 }

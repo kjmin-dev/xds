@@ -1,9 +1,10 @@
 import { arrowDown, arrowUp, arrowUpDown } from "@acme/tokens/icons";
-import { memo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { Checkbox } from "./Checkbox.tsx";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./labels.ts";
+import { useLatest } from "./motion.ts";
 import { Pagination } from "./Pagination.tsx";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
@@ -88,17 +89,35 @@ export function nextSort(sort: TableSort | undefined, column: string): TableSort
  * never narrower than its longest word, as the browser lays out a table, so no word breaks;
  * what does not fit on the line wraps between words.
  */
+function longestWordLength(text: string): number {
+  let max = 0;
+  let current = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (text.charCodeAt(i) === 32) {
+      if (current > max) max = current;
+      current = 0;
+    } else {
+      current += 1;
+    }
+  }
+  return current > max ? current : max;
+}
+
 export function columnWeights(
   columns: readonly TableColumn[],
   rows: readonly TableRow[],
 ): number[] {
-  return columns.map(
-    (column, index) =>
-      Math.max(
-        column.label.length + (column.sortable ? 2 : 0),
-        ...rows.flatMap((row) => (row.cells[index] ?? "").split(" ").map((word) => word.length)),
-      ) + 4,
-  );
+  return columns.map((column, index) => {
+    let max = column.label.length + (column.sortable ? 2 : 0);
+    for (let r = 0; r < rows.length; r++) {
+      const cell = rows[r]?.cells[index];
+      if (cell) {
+        const len = longestWordLength(cell);
+        if (len > max) max = len;
+      }
+    }
+    return max + 4;
+  });
 }
 
 /**
@@ -142,12 +161,13 @@ export function Table({
     pageSize && pageSize > 0 && totalRows === undefined
       ? rows.slice((activePage - 1) * pageSize, activePage * pageSize)
       : rows;
-  const selectedSet = new Set(selectedRows ?? []);
+  const selectedSet = useMemo(() => new Set(selectedRows ?? []), [selectedRows]);
   const selectedVisibleCount = visibleRows.filter((row) => selectedSet.has(row.id)).length;
   const allChecked = visibleRows.length > 0 && selectedVisibleCount === visibleRows.length;
   const someChecked = selectedVisibleCount > 0 && selectedVisibleCount < visibleRows.length;
   const resolvedSelectAll = selectAllLabel ?? labels.selectAll;
   const resolvedSelectRow = selectRowLabel ?? labels.selectRow;
+  const selectionRef = useLatest({ selectedRows, onSelectedRowsChange });
 
   const toggleAll = () => {
     const next = new Set(selectedRows ?? []);
@@ -160,9 +180,10 @@ export function Table({
   };
 
   const toggleRow = (id: string) => {
-    const current = selectedRows ?? [];
+    const { selectedRows: cur, onSelectedRowsChange: emit } = selectionRef.current;
+    const current = cur ?? [];
     const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
-    onSelectedRowsChange?.(next);
+    emit?.(next);
   };
 
   const handlePageChange = (nextPage: number) => {
@@ -170,7 +191,7 @@ export function Table({
     onPageChange?.(nextPage);
   };
 
-  const weights = columnWeights(columns, visibleRows);
+  const weights = useMemo(() => columnWeights(columns, visibleRows), [columns, visibleRows]);
   return (
     <View
       role="table"

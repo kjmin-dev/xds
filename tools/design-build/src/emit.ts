@@ -1029,6 +1029,7 @@ export function emitKotlin(model: Model, packageName: string): string {
       ...KOTLIN_VALUE_IMPORTS,
       "androidx.compose.animation.core.Easing",
       "androidx.compose.runtime.Composable",
+      "androidx.compose.runtime.Immutable",
       "androidx.compose.runtime.ReadOnlyComposable",
       "androidx.compose.ui.unit.Dp",
       "androidx.compose.ui.unit.TextUnit",
@@ -1037,6 +1038,7 @@ export function emitKotlin(model: Model, packageName: string): string {
       .map((name) => `import ${name}`),
     "",
     "/** Every color token, for one mode. */",
+    "@Immutable",
     "interface Colors {",
   ];
   for (const token of model.colors) {
@@ -1073,7 +1075,7 @@ export function emitKotlin(model: Model, packageName: string): string {
   lines.push("}");
 
   if (model.sizes.length > 0) {
-    lines.push("", "/** Control sizes, for one input device. */", "class Sizes(");
+    lines.push("", "/** Control sizes, for one input device. */", "@Immutable", "class Sizes(");
     for (const token of model.sizes) {
       if (token.description) lines.push(`    /** ${token.description} */`);
       lines.push(...kotlinDeprecated(token, "    "), `    val ${property(token.path)}: Dp,`);
@@ -1082,7 +1084,12 @@ export function emitKotlin(model: Model, packageName: string): string {
   }
 
   for (const [group, tokens] of groups) {
-    lines.push("", `/** The \`${group}\` tokens. */`, `class ${kotlinGroupClass(group)}(`);
+    lines.push(
+      "",
+      `/** The \`${group}\` tokens. */`,
+      "@Immutable",
+      `class ${kotlinGroupClass(group)}(`,
+    );
     for (const token of tokens) {
       if (token.description) lines.push(`    /** ${token.description} */`);
       lines.push(
@@ -1100,6 +1107,7 @@ export function emitKotlin(model: Model, packageName: string): string {
     " * shared values. `lightMore` and `darkMore` are the colors at more contrast, which the",
     " * components draw when the person asks for it; a theme without them keeps its colors there.",
     " */",
+    "@Immutable",
     "class Theme(",
     "    val light: Colors,",
     "    val dark: Colors,",
@@ -1158,6 +1166,7 @@ export function emitKotlin(model: Model, packageName: string): string {
       "}",
       "",
       "/** Built-in component label strings for one locale, generated from design/locales.json. */",
+      "@Immutable",
       "class LabelPreset(",
       ...keys.map((key) => `    val ${key}: String,`),
       ")",

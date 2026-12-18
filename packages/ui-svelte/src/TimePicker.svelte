@@ -213,43 +213,51 @@
   {#if name !== undefined}
     <input type="hidden" {name} value={value ?? ""} />
   {/if}
-  <Portal>
-    {#if api.open}
-      <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <div
-        class="acme-time-picker__underlay"
-        style:--layer-index={underlayLayerStyle(api.getPositionerProps().style)?.["--layer-index"]}
-        onmousedown={(event) => event.preventDefault()}
-      ></div>
-    {/if}
-    <div {...api.getPositionerProps()} bind:this={positioner} class="acme-time-picker__positioner">
-      <div {...content} bind:this={surface} hidden={!present()} class="acme-time-picker__content">
+  {#if present()}
+    <Portal>
+      {#if api.open}
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
-          {...api.getListProps()}
-          style:--acme-rows-before={rows.style?.["--acme-rows-before"]}
-          style:--acme-rows-after={rows.style?.["--acme-rows-after"]}
-          class="acme-time-picker__list"
-        >
-          {#each rows.items as option, offset (option.value)}
-            <div
-              {...keep(`item:${option.value}`, api.getItemProps({ item: option }))}
-              aria-posinset={rows.count === undefined ? undefined : rows.start + offset + 1}
-              aria-setsize={rows.count}
-              class="acme-time-picker__item"
-            >
-              <span class="acme-time-picker__item-words">
-                <span
-                  {...keep(`text:${option.value}`, api.getItemTextProps({ item: option }))}
-                  class="acme-time-picker__item-label">{option.label}</span
-                >
-              </span>
-              {#if api.getItemState({ item: option }).selected}
-                <Icon icon={check} size="sm" />
-              {/if}
-            </div>
-          {/each}
+          class="acme-time-picker__underlay"
+          style:--layer-index={underlayLayerStyle(api.getPositionerProps().style)?.[
+            "--layer-index"
+          ]}
+          onmousedown={(event) => event.preventDefault()}
+        ></div>
+      {/if}
+      <div
+        {...api.getPositionerProps()}
+        bind:this={positioner}
+        class="acme-time-picker__positioner"
+      >
+        <div {...content} bind:this={surface} hidden={false} class="acme-time-picker__content">
+          <div
+            {...api.getListProps()}
+            style:--acme-rows-before={rows.style?.["--acme-rows-before"]}
+            style:--acme-rows-after={rows.style?.["--acme-rows-after"]}
+            class="acme-time-picker__list"
+          >
+            {#each rows.items as option, offset (option.value)}
+              <div
+                {...keep(`item:${option.value}`, api.getItemProps({ item: option }))}
+                aria-posinset={rows.count === undefined ? undefined : rows.start + offset + 1}
+                aria-setsize={rows.count}
+                class="acme-time-picker__item"
+              >
+                <span class="acme-time-picker__item-words">
+                  <span
+                    {...keep(`text:${option.value}`, api.getItemTextProps({ item: option }))}
+                    class="acme-time-picker__item-label">{option.label}</span
+                  >
+                </span>
+                {#if api.getItemState({ item: option }).selected}
+                  <Icon icon={check} size="sm" />
+                {/if}
+              </div>
+            {/each}
+          </div>
         </div>
       </div>
-    </div>
-  </Portal>
+    </Portal>
+  {/if}
 </div>

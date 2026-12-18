@@ -12,14 +12,18 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
  * @param end Aligns the column to the end, for numbers, so that their digits line up.
  * @param sortable Makes its header a button that asks for the rows sorted by it.
  */
+@Immutable
 class TableColumn(
     val key: String,
     val label: String,
@@ -56,11 +61,13 @@ class TableColumn(
 )
 
 /** A row of a [Table]: its values, one for each column, in the columns' order. */
+@Immutable
 class TableRow(val id: String, val cells: List<String>)
 
 enum class SortDirection { Ascending, Descending }
 
 /** The column the rows are sorted by, by its key, and in which order. */
+@Immutable
 data class TableSort(val column: String, val direction: SortDirection)
 
 /**
@@ -132,14 +139,16 @@ fun Table(
     } else {
         rows
     }
-    val selectedSet = selectedRows.toSet()
+    val selectedSet = remember(selectedRows) { selectedRows.toSet() }
     val selectedVisible = visibleRows.count { it.id in selectedSet }
     val allChecked = visibleRows.isNotEmpty() && selectedVisible == visibleRows.size
     val someChecked = selectedVisible > 0 && selectedVisible < visibleRows.size
-    val weights = columnWeights(columns, visibleRows)
+    val weights = remember(columns, visibleRows) { columnWeights(columns, visibleRows) }
+    val baseCellStyle = Typography.body.resolved(colors.tableText)
+    val endCellStyle = cellStyle(baseCellStyle, true)
     // A card's corners: a table is a card of rows.
     val shape = RoundedCornerShape(Radius.lg)
-    Column(
+    BoxWithConstraints(
         modifier
             .fillMaxWidth()
             .clip(shape)
@@ -150,97 +159,137 @@ fun Table(
                 collectionInfo = CollectionInfo(rowCount = visibleRows.size + 1, columnCount = columns.size)
             },
     ) {
-        Row(
-            Modifier.fillMaxWidth().background(colors.tableHeaderBackground),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (selectable) {
-                Box(Modifier.padding(horizontal = Space.s2, vertical = Space.s1)) {
-                    Checkbox(
-                        checked = allChecked,
-                        indeterminate = someChecked,
-                        label = selectAllLabel,
-                        onCheckedChange = {
-                            val next = selectedRows.toMutableSet()
-                            if (allChecked) visibleRows.forEach { next.remove(it.id) }
-                            else visibleRows.forEach { next.add(it.id) }
-                            onSelectedRowsChange?.invoke(next.toList())
-                        },
-                    )
-                }
-            }
-            columns.forEachIndexed { index, column ->
-                val direction = sort?.takeIf { it.column == column.key }?.direction
-                TableHeader(
-                    column = column,
-                    direction = direction,
-                    order = when (direction) {
-                        SortDirection.Ascending -> ascendingLabel
-                        SortDirection.Descending -> descendingLabel
-                        null -> null
-                    },
-                    onPress = { onSortChange(nextSort(sort, column.key)) },
-                    modifier = Modifier.weight(weights[index]).semantics {
-                        collectionItemInfo = CollectionItemInfo(0, 1, index, 1)
-                    },
-                )
-            }
-        }
-        if (visibleRows.isEmpty() && empty != null) {
-            TableDivider()
-            BasicText(
-                text = empty,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = Space.s3, vertical = Space.s2),
-                style = Typography.body.resolved(colors.textSecondary).copy(textAlign = TextAlign.Center),
-            )
-        }
-        visibleRows.forEachIndexed { rowIndex, row ->
-            val isSelected = selectable && row.id in selectedSet
-            TableDivider()
+        val useLazy = visibleRows.size >= 100 && constraints.hasBoundedHeight
+        Column(Modifier.fillMaxWidth()) {
             Row(
-                Modifier
-                    .fillMaxWidth()
-                    .background(if (isSelected) colors.tableHeaderBackground else colors.tableBackground),
+                Modifier.fillMaxWidth().background(colors.tableHeaderBackground),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (selectable) {
                     Box(Modifier.padding(horizontal = Space.s2, vertical = Space.s1)) {
                         Checkbox(
-                            checked = isSelected,
-                            label = "$selectRowLabel ${row.cells.firstOrNull() ?: row.id}",
+                            checked = allChecked,
+                            indeterminate = someChecked,
+                            label = selectAllLabel,
                             onCheckedChange = {
-                                val next = if (isSelected) selectedRows.filterNot { it == row.id } else selectedRows + row.id
-                                onSelectedRowsChange?.invoke(next)
+                                val next = selectedRows.toMutableSet()
+                                if (allChecked) visibleRows.forEach { next.remove(it.id) }
+                                else visibleRows.forEach { next.add(it.id) }
+                                onSelectedRowsChange?.invoke(next.toList())
                             },
                         )
                     }
                 }
                 columns.forEachIndexed { index, column ->
-                    BasicText(
-                        text = row.cells.getOrElse(index) { "" },
-                        modifier = Modifier
-                            .weight(weights[index])
-                            .padding(horizontal = Space.s3, vertical = Space.s2)
-                            .semantics { collectionItemInfo = CollectionItemInfo(rowIndex + 1, 1, index, 1) },
-                        style = cellStyle(Typography.body.resolved(colors.tableText), column.end),
+                    val direction = sort?.takeIf { it.column == column.key }?.direction
+                    TableHeader(
+                        column = column,
+                        direction = direction,
+                        order = when (direction) {
+                            SortDirection.Ascending -> ascendingLabel
+                            SortDirection.Descending -> descendingLabel
+                            null -> null
+                        },
+                        onPress = { onSortChange(nextSort(sort, column.key)) },
+                        modifier = Modifier.weight(weights[index]).semantics {
+                            collectionItemInfo = CollectionItemInfo(0, 1, index, 1)
+                        },
                     )
                 }
             }
-        }
-        if (pageSize != null && pageSize > 0 && pageCount > 1) {
-            TableDivider()
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = Space.s3, vertical = Space.s2),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                Pagination(
-                    count = pageCount,
-                    value = activePage,
-                    onValueChange = { next ->
-                        if (page == null) internalPage = next
-                        onPageChange?.invoke(next)
-                    },
+            if (visibleRows.isEmpty() && empty != null) {
+                TableDivider()
+                BasicText(
+                    text = empty,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = Space.s3, vertical = Space.s2),
+                    style = Typography.body.resolved(colors.textSecondary).copy(textAlign = TextAlign.Center),
                 )
+            } else if (useLazy) {
+                LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+                    itemsIndexed(visibleRows, key = { _, row -> row.id }) { rowIndex, row ->
+                        val isSelected = selectable && row.id in selectedSet
+                        TableDivider()
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .background(if (isSelected) colors.tableHeaderBackground else colors.tableBackground),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (selectable) {
+                                Box(Modifier.padding(horizontal = Space.s2, vertical = Space.s1)) {
+                                    Checkbox(
+                                        checked = isSelected,
+                                        label = "$selectRowLabel ${row.cells.firstOrNull() ?: row.id}",
+                                        onCheckedChange = {
+                                            val next = if (isSelected) selectedRows.filterNot { it == row.id } else selectedRows + row.id
+                                            onSelectedRowsChange?.invoke(next)
+                                        },
+                                    )
+                                }
+                            }
+                            columns.forEachIndexed { index, column ->
+                                BasicText(
+                                    text = row.cells.getOrElse(index) { "" },
+                                    modifier = Modifier
+                                        .weight(weights[index])
+                                        .padding(horizontal = Space.s3, vertical = Space.s2)
+                                        .semantics { collectionItemInfo = CollectionItemInfo(rowIndex + 1, 1, index, 1) },
+                                    style = if (column.end) endCellStyle else baseCellStyle,
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                visibleRows.forEachIndexed { rowIndex, row ->
+                    val isSelected = selectable && row.id in selectedSet
+                    TableDivider()
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(if (isSelected) colors.tableHeaderBackground else colors.tableBackground),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (selectable) {
+                            Box(Modifier.padding(horizontal = Space.s2, vertical = Space.s1)) {
+                                Checkbox(
+                                    checked = isSelected,
+                                    label = "$selectRowLabel ${row.cells.firstOrNull() ?: row.id}",
+                                    onCheckedChange = {
+                                        val next = if (isSelected) selectedRows.filterNot { it == row.id } else selectedRows + row.id
+                                        onSelectedRowsChange?.invoke(next)
+                                    },
+                                )
+                            }
+                        }
+                        columns.forEachIndexed { index, column ->
+                            BasicText(
+                                text = row.cells.getOrElse(index) { "" },
+                                modifier = Modifier
+                                    .weight(weights[index])
+                                    .padding(horizontal = Space.s3, vertical = Space.s2)
+                                    .semantics { collectionItemInfo = CollectionItemInfo(rowIndex + 1, 1, index, 1) },
+                                style = if (column.end) endCellStyle else baseCellStyle,
+                            )
+                        }
+                    }
+                }
+            }
+            if (pageSize != null && pageSize > 0 && pageCount > 1) {
+                TableDivider()
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = Space.s3, vertical = Space.s2),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    Pagination(
+                        count = pageCount,
+                        value = activePage,
+                        onValueChange = { next ->
+                            if (page == null) internalPage = next
+                            onPageChange?.invoke(next)
+                        },
+                    )
+                }
             }
         }
     }

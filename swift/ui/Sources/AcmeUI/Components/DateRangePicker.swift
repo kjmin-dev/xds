@@ -212,7 +212,7 @@ public struct AcmeDateRangeCalendarContent: View {
             .padding(.horizontal, theme.space.s4)
 
             ScrollView(.vertical) {
-                VStack(spacing: theme.space.s5) {
+                LazyVStack(spacing: theme.space.s5) {
                     ForEach(months) { month in
                         AcmeCalendarMonthGrid(
                             year: month.year,

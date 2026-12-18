@@ -135,7 +135,7 @@ watch(
     </div>
     <!-- What a form submits. Zag gives the name to its text input, which is not drawn. -->
     <input v-if="name !== undefined" type="hidden" :name="name" :value="value ?? ''" />
-    <Portal>
+    <Portal v-if="present">
       <!-- Takes a press outside, which then only closes the calendar. The focus stays in the
            calendar until it hands it back to the field. -->
       <div
@@ -146,7 +146,7 @@ watch(
       />
       <div ref="positioner" v-bind="api.getPositionerProps()" class="acme-date-picker__positioner">
         <!-- Shown until its exit animation ends; Zag would hide it as it closes. -->
-        <div v-bind="content" ref="surface" :hidden="!present" class="acme-date-picker__content">
+        <div v-bind="content" ref="surface" :hidden="false" class="acme-date-picker__content">
           <div class="acme-date-picker__header">
             <button
               v-bind="api.getPreviousTriggerProps()"

@@ -119,94 +119,96 @@ export function DatePicker({ onChange, className, style, ...props }: DatePickerP
       </div>
       {/* What a form submits. Zag gives the name to its text input, which is not drawn. */}
       {name !== undefined && <input type="hidden" name={name} value={value ?? ""} />}
-      <Portal>
-        {api.open && (
-          // Takes a press outside, which then only closes the calendar. The focus stays in the
-          // calendar until it hands it back to the field.
-          // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is
-          <div
-            className="acme-date-picker__underlay"
-            style={underlayLayerStyle(positionerProps.style)}
-            onMouseDown={(event) => event.preventDefault()}
-          />
-        )}
-        <div {...positionerProps} ref={positioner} className="acme-date-picker__positioner">
-          {/* Shown until its exit animation ends; Zag would hide it as it closes. */}
-          {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- a dialog: datePickerContentAttrs gives it the role */}
-          <div
-            {...api.getContentProps()}
-            {...datePickerContentAttrs(ids)}
-            ref={surface}
-            hidden={!present}
-            onKeyDown={(event) => keepCalendarFocus(event, surface.current)}
-            className="acme-date-picker__content"
-          >
-            <div className="acme-date-picker__header">
-              <button
-                {...api.getPreviousTriggerProps()}
-                type="button"
-                className={DATE_PICKER_NAV_CLASS}
-              >
-                <Icon icon={chevronLeft} size="sm" />
-              </button>
-              <span
-                {...api.getRangeTextProps()}
-                aria-live="polite"
-                className="acme-date-picker__heading"
-              >
-                {api.visibleRangeText.start}
-              </span>
-              <button
-                {...api.getNextTriggerProps()}
-                type="button"
-                className={DATE_PICKER_NAV_CLASS}
-              >
-                <Icon icon={chevronRight} size="sm" />
-              </button>
-            </div>
-            <table {...api.getTableProps({ view: "day" })} className="acme-date-picker__grid">
-              <thead {...api.getTableHeadProps({ view: "day" })}>
-                <tr {...api.getTableRowProps({ view: "day" })}>
-                  {api.weekDays.map((weekDay) => (
-                    <th
-                      key={weekDay.long}
-                      scope="col"
-                      abbr={weekDay.long}
-                      aria-label={weekDay.long}
-                      className="acme-date-picker__weekday"
-                    >
-                      {weekDay.narrow}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody {...api.getTableBodyProps({ view: "day" })}>
-                {/* Keyed by the day, not by the object: Zag hands out new dates on every
-                    change, and a cell made anew would drop the focus it holds when a move is
-                    held at `min` or `max`. */}
-                {api.weeks.map((week) => (
-                  <tr key={week[0]?.toString()} {...api.getTableRowProps({ view: "day" })}>
-                    {week.map((date) => (
-                      <td
-                        key={date.toString()}
-                        {...api.getDayTableCellProps({ value: date })}
-                        className="acme-date-picker__cell"
+      {present && (
+        <Portal>
+          {api.open && (
+            // Takes a press outside, which then only closes the calendar. The focus stays in the
+            // calendar until it hands it back to the field.
+            // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control: the handler only keeps the focus where it is
+            <div
+              className="acme-date-picker__underlay"
+              style={underlayLayerStyle(positionerProps.style)}
+              onMouseDown={(event) => event.preventDefault()}
+            />
+          )}
+          <div {...positionerProps} ref={positioner} className="acme-date-picker__positioner">
+            {/* Shown until its exit animation ends; Zag would hide it as it closes. */}
+            {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- a dialog: datePickerContentAttrs gives it the role */}
+            <div
+              {...api.getContentProps()}
+              {...datePickerContentAttrs(ids)}
+              ref={surface}
+              hidden={false}
+              onKeyDown={(event) => keepCalendarFocus(event, surface.current)}
+              className="acme-date-picker__content"
+            >
+              <div className="acme-date-picker__header">
+                <button
+                  {...api.getPreviousTriggerProps()}
+                  type="button"
+                  className={DATE_PICKER_NAV_CLASS}
+                >
+                  <Icon icon={chevronLeft} size="sm" />
+                </button>
+                <span
+                  {...api.getRangeTextProps()}
+                  aria-live="polite"
+                  className="acme-date-picker__heading"
+                >
+                  {api.visibleRangeText.start}
+                </span>
+                <button
+                  {...api.getNextTriggerProps()}
+                  type="button"
+                  className={DATE_PICKER_NAV_CLASS}
+                >
+                  <Icon icon={chevronRight} size="sm" />
+                </button>
+              </div>
+              <table {...api.getTableProps({ view: "day" })} className="acme-date-picker__grid">
+                <thead {...api.getTableHeadProps({ view: "day" })}>
+                  <tr {...api.getTableRowProps({ view: "day" })}>
+                    {api.weekDays.map((weekDay) => (
+                      <th
+                        key={weekDay.long}
+                        scope="col"
+                        abbr={weekDay.long}
+                        aria-label={weekDay.long}
+                        className="acme-date-picker__weekday"
                       >
-                        <div
-                          {...api.getDayTableCellTriggerProps({ value: date })}
-                          className="acme-date-picker__day"
-                        >
-                          {date.day}
-                        </div>
-                      </td>
+                        {weekDay.narrow}
+                      </th>
                     ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody {...api.getTableBodyProps({ view: "day" })}>
+                  {/* Keyed by the day, not by the object: Zag hands out new dates on every
+                      change, and a cell made anew would drop the focus it holds when a move is
+                      held at `min` or `max`. */}
+                  {api.weeks.map((week) => (
+                    <tr key={week[0]?.toString()} {...api.getTableRowProps({ view: "day" })}>
+                      {week.map((date) => (
+                        <td
+                          key={date.toString()}
+                          {...api.getDayTableCellProps({ value: date })}
+                          className="acme-date-picker__cell"
+                        >
+                          <div
+                            {...api.getDayTableCellTriggerProps({ value: date })}
+                            className="acme-date-picker__day"
+                          >
+                            {date.day}
+                          </div>
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
-      </Portal>
+        </Portal>
+      )}
     </div>
   );
 }

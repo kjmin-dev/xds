@@ -199,7 +199,7 @@ const content = computed(() => {
     </div>
     <!-- What a form submits: the time as HH:MM, where the field shows it on the locale's clock. -->
     <input v-if="name !== undefined" type="hidden" :name="name" :value="value ?? ''" />
-    <Portal>
+    <Portal v-if="present">
       <div
         v-if="api.open"
         class="acme-time-picker__underlay"
@@ -207,7 +207,7 @@ const content = computed(() => {
         @mousedown.prevent
       />
       <div ref="positioner" v-bind="api.getPositionerProps()" class="acme-time-picker__positioner">
-        <div v-bind="content" ref="surface" :hidden="!present" class="acme-time-picker__content">
+        <div v-bind="content" ref="surface" :hidden="false" class="acme-time-picker__content">
           <div v-bind="api.getListProps()" :style="rowStyle" class="acme-time-picker__list">
             <div
               v-for="(option, offset) in rowItems"

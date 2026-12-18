@@ -1,6 +1,6 @@
 use nsh_core::prelude::*;
 
-use super::{CardVariant, ChipVariant, IconName, rendered};
+use super::{CardVariant, ChipVariant, IconName, StatCardDeltaTone, rendered};
 use crate::components::surfaces as c;
 
 /// An item of an [`Accordion`]: its header. `renderItem` draws what it holds.
@@ -263,6 +263,44 @@ pub fn ListRow(props: ListRowProps, cx: Scope<ListRowEvent>) -> impl IntoElement
             it = it.compact(value);
         }
         it = it.on_press(move || cx.emit(ListRowEvent::Press));
+        it.into_element()
+    })
+}
+
+/// The props of [`StatCard`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct StatCardProps {
+    /// Metric title or label.
+    pub label: Prop<SharedString>,
+    /// Formatted primary metric value.
+    pub value: Prop<SharedString>,
+    /// Optional change indicator text (e.g. `"+12.4%"`).
+    pub delta: Prop<Option<SharedString>>,
+    /// Semantic tone for the delta badge and sparkline.
+    pub delta_tone: Prop<Option<StatCardDeltaTone>>,
+    /// Optional supporting context below the value.
+    pub description: Prop<Option<SharedString>>,
+    /// Optional inline sparkline series.
+    pub sparkline: Prop<Option<Vec<f32>>>,
+}
+
+/// Displays a key metric with label, formatted value, optional delta badge, description, and sparkline.
+#[component]
+pub fn StatCard(props: StatCardProps) -> impl IntoElement {
+    dynamic(move || {
+        let mut it = c::StatCard::new(props.label.get(), props.value.get());
+        if let Some(value) = props.delta.get() {
+            it = it.delta(value);
+        }
+        if let Some(value) = props.delta_tone.get() {
+            it = it.delta_tone(value);
+        }
+        if let Some(value) = props.description.get() {
+            it = it.description(value);
+        }
+        if let Some(value) = props.sparkline.get() {
+            it = it.sparkline(value);
+        }
         it.into_element()
     })
 }

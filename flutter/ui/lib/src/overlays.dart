@@ -1,5 +1,5 @@
 // keep-sorted start
-export 'calendars.dart' show DatePicker, DateRange, DateRangePicker;
+export 'calendars.dart' show Calendar, DatePicker, DateRange, DateRangePicker;
 export 'glass.dart' show GlassScene, Surface;
 export 'menus.dart'
     show

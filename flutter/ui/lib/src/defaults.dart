@@ -12,9 +12,14 @@ import 'cards.dart' show CardVariantStyle, MediaLayout, ThumbnailRatio;
 import 'choices.dart' show ChipVariantStyle;
 import 'copy_button.dart' show CopyButtonSize, CopyButtonVariant;
 import 'date_time_picker.dart' show DateTimePickerSize;
+import 'description_list.dart' show DescriptionListLayout;
 import 'icon.dart' show IconSize;
 import 'indicators.dart' show SkeletonShape;
+import 'meter.dart' show MeterTone;
 import 'progress_ring.dart' show ProgressRingSize;
+import 'sparkline.dart' show SparklineTone, SparklineVariant;
+import 'split_button.dart' show SplitButtonVariant;
+import 'status_dot.dart' show StatusDotSize, StatusDotTone;
 import 'steps.dart' show StepsLayout;
 import 'tag_input.dart' show TagInputSize;
 import 'text.dart' show TextTone, TextVariantStyle;
@@ -39,6 +44,44 @@ final class CopyButtonDefaults {
 final class DateTimePickerDefaults {
   const DateTimePickerDefaults({this.size});
   final DateTimePickerSize? size;
+}
+
+/// The defaults of a `DescriptionList`.
+@immutable
+final class DescriptionListDefaults {
+  const DescriptionListDefaults({this.layout});
+  final DescriptionListLayout? layout;
+}
+
+/// The defaults of a `Meter`.
+@immutable
+final class MeterDefaults {
+  const MeterDefaults({this.tone});
+  final MeterTone? tone;
+}
+
+/// The defaults of a `Sparkline`.
+@immutable
+final class SparklineDefaults {
+  const SparklineDefaults({this.variant, this.tone});
+  final SparklineVariant? variant;
+  final SparklineTone? tone;
+}
+
+/// The defaults of a `SplitButton`.
+@immutable
+final class SplitButtonDefaults {
+  const SplitButtonDefaults({this.variant, this.size});
+  final SplitButtonVariant? variant;
+  final ControlSize? size;
+}
+
+/// The defaults of a `StatusDot`.
+@immutable
+final class StatusDotDefaults {
+  const StatusDotDefaults({this.size, this.tone});
+  final StatusDotSize? size;
+  final StatusDotTone? tone;
 }
 
 /// The defaults of a `TagInput`.
@@ -192,14 +235,19 @@ final class ComponentDefaults {
     this.chip = const ChipDefaults(),
     this.copyButton = const CopyButtonDefaults(),
     this.dateTimePicker = const DateTimePickerDefaults(),
+    this.descriptionList = const DescriptionListDefaults(),
     this.icon = const IconDefaults(),
     this.iconButton = const IconButtonDefaults(),
     this.mediaCard = const MediaCardDefaults(),
+    this.meter = const MeterDefaults(),
     this.progressRing = const ProgressRingDefaults(),
     this.rating = const RatingDefaults(),
     this.steps = const StepsDefaults(),
     this.skeleton = const SkeletonDefaults(),
+    this.sparkline = const SparklineDefaults(),
     this.spinner = const SpinnerDefaults(),
+    this.splitButton = const SplitButtonDefaults(),
+    this.statusDot = const StatusDotDefaults(),
     this.tagInput = const TagInputDefaults(),
     this.text = const TextDefaults(),
     this.thumbnail = const ThumbnailDefaults(),
@@ -216,14 +264,19 @@ final class ComponentDefaults {
   final ChipDefaults chip;
   final CopyButtonDefaults copyButton;
   final DateTimePickerDefaults dateTimePicker;
+  final DescriptionListDefaults descriptionList;
   final IconDefaults icon;
   final IconButtonDefaults iconButton;
   final MediaCardDefaults mediaCard;
+  final MeterDefaults meter;
   final ProgressRingDefaults progressRing;
   final RatingDefaults rating;
   final StepsDefaults steps;
   final SkeletonDefaults skeleton;
+  final SparklineDefaults sparkline;
   final SpinnerDefaults spinner;
+  final SplitButtonDefaults splitButton;
+  final StatusDotDefaults statusDot;
   final TagInputDefaults tagInput;
   final TextDefaults text;
   final ThumbnailDefaults thumbnail;
@@ -253,6 +306,9 @@ final class ComponentDefaults {
     dateTimePicker: DateTimePickerDefaults(
       size: inner.dateTimePicker.size ?? dateTimePicker.size,
     ),
+    descriptionList: DescriptionListDefaults(
+      layout: inner.descriptionList.layout ?? descriptionList.layout,
+    ),
     icon: IconDefaults(size: inner.icon.size ?? icon.size),
     iconButton: IconButtonDefaults(
       variant: inner.iconButton.variant ?? iconButton.variant,
@@ -262,12 +318,25 @@ final class ComponentDefaults {
     mediaCard: MediaCardDefaults(
       layout: inner.mediaCard.layout ?? mediaCard.layout,
     ),
+    meter: MeterDefaults(tone: inner.meter.tone ?? meter.tone),
     progressRing: ProgressRingDefaults(
       size: inner.progressRing.size ?? progressRing.size,
     ),
     rating: RatingDefaults(size: inner.rating.size ?? rating.size),
     skeleton: SkeletonDefaults(shape: inner.skeleton.shape ?? skeleton.shape),
+    sparkline: SparklineDefaults(
+      variant: inner.sparkline.variant ?? sparkline.variant,
+      tone: inner.sparkline.tone ?? sparkline.tone,
+    ),
     spinner: SpinnerDefaults(size: inner.spinner.size ?? spinner.size),
+    splitButton: SplitButtonDefaults(
+      variant: inner.splitButton.variant ?? splitButton.variant,
+      size: inner.splitButton.size ?? splitButton.size,
+    ),
+    statusDot: StatusDotDefaults(
+      size: inner.statusDot.size ?? statusDot.size,
+      tone: inner.statusDot.tone ?? statusDot.tone,
+    ),
     tagInput: TagInputDefaults(size: inner.tagInput.size ?? tagInput.size),
     text: TextDefaults(
       variant: inner.text.variant ?? text.variant,
@@ -325,15 +394,23 @@ bool _same(ComponentDefaults a, ComponentDefaults b) =>
     a.copyButton.variant == b.copyButton.variant &&
     a.copyButton.size == b.copyButton.size &&
     a.dateTimePicker.size == b.dateTimePicker.size &&
+    a.descriptionList.layout == b.descriptionList.layout &&
     a.icon.size == b.icon.size &&
     a.iconButton.variant == b.iconButton.variant &&
     a.iconButton.size == b.iconButton.size &&
     a.mediaCard.layout == b.mediaCard.layout &&
+    a.meter.tone == b.meter.tone &&
     a.progressRing.size == b.progressRing.size &&
     a.rating.size == b.rating.size &&
     a.steps.layout == b.steps.layout &&
     a.skeleton.shape == b.skeleton.shape &&
+    a.sparkline.variant == b.sparkline.variant &&
+    a.sparkline.tone == b.sparkline.tone &&
     a.spinner.size == b.spinner.size &&
+    a.splitButton.variant == b.splitButton.variant &&
+    a.splitButton.size == b.splitButton.size &&
+    a.statusDot.size == b.statusDot.size &&
+    a.statusDot.tone == b.statusDot.tone &&
     a.tagInput.size == b.tagInput.size &&
     a.text.variant == b.text.variant &&
     a.text.tone == b.text.tone &&

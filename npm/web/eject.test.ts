@@ -51,7 +51,7 @@ for (const [key, source] of Object.entries(LIBRARIES)) {
       .map(({ components }) => components.join(" + "));
     assert.deepEqual(shared, [
       "Button + IconButton",
-      "DatePicker + DateRangePicker",
+      "Calendar + DatePicker + DateRangePicker",
       "SearchField + TextField",
     ]);
   });

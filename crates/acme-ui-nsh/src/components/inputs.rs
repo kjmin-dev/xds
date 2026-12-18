@@ -1764,3 +1764,134 @@ impl IntoElement for FileUpload {
         apply_style(col, self.style).into_element()
     }
 }
+
+/// Wraps an input control with attached leading and/or trailing text addons inside a shared border.
+pub struct InputGroup {
+    start_addon: Option<SharedString>,
+    end_addon: Option<SharedString>,
+    disabled: bool,
+    invalid: bool,
+    children: Vec<AnyElement>,
+    style: StyleRefinement,
+}
+
+impl Default for InputGroup {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl InputGroup {
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            start_addon: None,
+            end_addon: None,
+            disabled: false,
+            invalid: false,
+            children: Vec::new(),
+            style: StyleRefinement::default(),
+        }
+    }
+
+    pub fn start_addon(mut self, addon: impl Into<SharedString>) -> Self {
+        self.start_addon = Some(addon.into());
+        self
+    }
+
+    pub fn end_addon(mut self, addon: impl Into<SharedString>) -> Self {
+        self.end_addon = Some(addon.into());
+        self
+    }
+
+    pub const fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    pub const fn invalid(mut self, invalid: bool) -> Self {
+        self.invalid = invalid;
+        self
+    }
+
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        self.children.push(child.into_element());
+        self
+    }
+}
+
+styled_root!(InputGroup);
+
+impl IntoElement for InputGroup {
+    fn into_element(self) -> AnyElement {
+        let t = theme();
+        let border_c = if self.invalid {
+            token_color(|c| c.field_border_invalid)
+        } else {
+            token_color(|c| c.field_border)
+        };
+        let bg = if self.disabled {
+            token_color(|c| c.background_disabled)
+        } else {
+            token_color(|c| c.field_background)
+        };
+        let addon_fg = if self.disabled {
+            token_color(|c| c.text_disabled)
+        } else {
+            token_color(|c| c.text_secondary)
+        };
+
+        let mut host = view()
+            .flex_row()
+            .items_stretch()
+            .rounded(px(t.radius.md))
+            .border_1()
+            .border_color(border_c)
+            .bg(bg)
+            .overflow_hidden();
+
+        if let Some(addon) = self.start_addon {
+            host = host.child(
+                view()
+                    .items_center()
+                    .justify_center()
+                    .px(px(t.space.s3))
+                    .bg(token_color(|c| c.background_surface))
+                    .border_r_1()
+                    .border_color(token_color(|c| c.border_default))
+                    .child(
+                        text(addon)
+                            .typography(t.typography.detail)
+                            .text_color(addon_fg),
+                    ),
+            );
+        }
+
+        host = host.child(
+            view()
+                .flex_1()
+                .flex_row()
+                .items_center()
+                .children(self.children),
+        );
+
+        if let Some(addon) = self.end_addon {
+            host = host.child(
+                view()
+                    .items_center()
+                    .justify_center()
+                    .px(px(t.space.s3))
+                    .bg(token_color(|c| c.background_surface))
+                    .border_l_1()
+                    .border_color(token_color(|c| c.border_default))
+                    .child(
+                        text(addon)
+                            .typography(t.typography.detail)
+                            .text_color(addon_fg),
+                    ),
+            );
+        }
+
+        apply_style(host, self.style).into_element()
+    }
+}

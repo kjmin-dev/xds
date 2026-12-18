@@ -1,7 +1,8 @@
 use nsh_core::prelude::*;
 
 use super::{
-    ButtonVariant, ControlSize, CopyButtonSize, CopyButtonVariant, IconName, ToggleGroupOption,
+    ButtonGroupOrientation, ButtonVariant, ControlSize, CopyButtonSize, CopyButtonVariant,
+    IconName, SplitButtonItem, SplitButtonVariant, ToggleGroupOption,
 };
 use crate::components::buttons as c;
 
@@ -215,6 +216,89 @@ pub fn ToggleGroup(props: ToggleGroupProps, cx: Scope<ToggleGroupEvent>) -> impl
             it = it.disabled(value);
         }
         it = it.on_values_change(move |value| cx.emit(ToggleGroupEvent::ValuesChange(value)));
+        it.into_element()
+    })
+}
+
+/// The props of [`ButtonGroup`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct ButtonGroupProps {
+    /// Accessible label naming the group.
+    pub label: Prop<Option<SharedString>>,
+    /// Layout axis of the grouped buttons.
+    pub orientation: Prop<Option<ButtonGroupOrientation>>,
+    /// Whether the buttons are visually joined together.
+    pub attached: Prop<Option<bool>>,
+    /// Grouped buttons.
+    pub children: Prop<Option<Slot>>,
+}
+
+/// Groups related buttons in a row or column with shared spacing or joined borders.
+#[component]
+pub fn ButtonGroup(props: ButtonGroupProps) -> impl IntoElement {
+    dynamic(move || {
+        let mut it = c::ButtonGroup::new();
+        if let Some(value) = props.label.get() {
+            it = it.label(value);
+        }
+        if let Some(value) = props.orientation.get() {
+            it = it.orientation(value);
+        }
+        if let Some(value) = props.attached.get() {
+            it = it.attached(value);
+        }
+        if let Some(value) = props.children.get() {
+            it = it.child(value.element());
+        }
+        it.into_element()
+    })
+}
+
+/// The props of [`SplitButton`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct SplitButtonProps {
+    /// Label of the primary action button.
+    pub label: Prop<SharedString>,
+    /// Secondary actions shown in the attached dropdown menu.
+    pub items: Prop<Vec<SplitButtonItem>>,
+    /// Visual variant shared by both halves.
+    pub variant: Prop<Option<SplitButtonVariant>>,
+    /// Control size shared by both halves.
+    pub size: Prop<Option<ControlSize>>,
+    /// Disables both the primary button and menu trigger.
+    pub disabled: Prop<Option<bool>>,
+    /// Accessible label for the menu trigger half.
+    pub menu_label: Prop<Option<SharedString>>,
+}
+
+/// The events of [`SplitButton`].
+#[derive(Debug, Clone, PartialEq, Event)]
+pub enum SplitButtonEvent {
+    /// The primary action button was pressed.
+    Press,
+    /// A secondary menu item was selected: its id.
+    Select(SharedString),
+}
+
+/// Primary action button paired with an attached menu trigger for related secondary actions.
+#[component]
+pub fn SplitButton(props: SplitButtonProps, cx: Scope<SplitButtonEvent>) -> impl IntoElement {
+    dynamic(move || {
+        let mut it = c::SplitButton::new(props.label.get(), props.items.get());
+        if let Some(value) = props.variant.get() {
+            it = it.variant(value);
+        }
+        if let Some(value) = props.size.get() {
+            it = it.size(value);
+        }
+        if let Some(value) = props.disabled.get() {
+            it = it.disabled(value);
+        }
+        if let Some(value) = props.menu_label.get() {
+            it = it.menu_label(value);
+        }
+        it = it.on_press(move || cx.emit(SplitButtonEvent::Press));
+        it = it.on_select(move |id| cx.emit(SplitButtonEvent::Select(id)));
         it.into_element()
     })
 }

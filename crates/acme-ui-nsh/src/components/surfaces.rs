@@ -730,3 +730,155 @@ impl IntoElement for Collapsible {
         .into_element()
     }
 }
+
+/// Semantic tone of a [`StatCard`] delta indicator.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
+pub enum StatCardDeltaTone {
+    /// Neutral change indicator.
+    #[default]
+    Neutral,
+    /// Positive change indicator.
+    Success,
+    /// Negative change indicator.
+    Danger,
+}
+
+/// Displays a key metric with label, formatted value, optional delta badge, description, and sparkline.
+pub struct StatCard {
+    label: SharedString,
+    value: SharedString,
+    delta: Option<SharedString>,
+    delta_tone: StatCardDeltaTone,
+    description: Option<SharedString>,
+    sparkline: Option<Vec<f32>>,
+    style: StyleRefinement,
+}
+
+impl StatCard {
+    pub fn new(label: impl Into<SharedString>, value: impl Into<SharedString>) -> Self {
+        Self {
+            label: label.into(),
+            value: value.into(),
+            delta: None,
+            delta_tone: StatCardDeltaTone::Neutral,
+            description: None,
+            sparkline: None,
+            style: StyleRefinement::default(),
+        }
+    }
+
+    pub fn delta(mut self, delta: impl Into<SharedString>) -> Self {
+        self.delta = Some(delta.into());
+        self
+    }
+
+    pub const fn delta_tone(mut self, tone: StatCardDeltaTone) -> Self {
+        self.delta_tone = tone;
+        self
+    }
+
+    pub fn description(mut self, description: impl Into<SharedString>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    pub fn sparkline(mut self, data: impl IntoIterator<Item = f32>) -> Self {
+        self.sparkline = Some(data.into_iter().collect());
+        self
+    }
+}
+
+styled_root!(StatCard);
+
+impl IntoElement for StatCard {
+    fn into_element(self) -> AnyElement {
+        use crate::components::feedback::{Sparkline, SparklineTone, SparklineVariant};
+
+        let t = theme();
+        let (delta_bg, delta_fg, spark_tone) = match self.delta_tone {
+            StatCardDeltaTone::Neutral => (
+                token_color(|c| c.badge_neutral_background),
+                token_color(|c| c.badge_neutral_text),
+                SparklineTone::Accent,
+            ),
+            StatCardDeltaTone::Success => (
+                token_color(|c| c.badge_success_background),
+                token_color(|c| c.badge_success_text),
+                SparklineTone::Success,
+            ),
+            StatCardDeltaTone::Danger => (
+                token_color(|c| c.badge_danger_background),
+                token_color(|c| c.badge_danger_text),
+                SparklineTone::Danger,
+            ),
+        };
+
+        let spark_label = self.label.clone();
+
+        let mut header = view()
+            .w_full()
+            .flex_row()
+            .items_center()
+            .justify_between()
+            .gap(px(t.space.s2))
+            .child(
+                text(self.label)
+                    .typography(t.typography.detail)
+                    .text_color(token_color(|c| c.text_secondary)),
+            );
+        if let Some(delta) = self.delta {
+            header = header.child(
+                view()
+                    .px(px(t.space.s2))
+                    .py(px(2.0))
+                    .rounded(px(t.radius.full))
+                    .bg(delta_bg)
+                    .child(
+                        text(delta)
+                            .typography(t.typography.detail)
+                            .text_color(delta_fg),
+                    ),
+            );
+        }
+
+        let mut body = view()
+            .w_full()
+            .flex_row()
+            .items_end()
+            .justify_between()
+            .gap(px(t.space.s3))
+            .child(
+                text(self.value)
+                    .typography(t.typography.title)
+                    .text_color(token_color(|c| c.text_primary)),
+            );
+        if let Some(data) = self.sparkline {
+            body = body.child(
+                Sparkline::new(data, spark_label)
+                    .variant(SparklineVariant::Line)
+                    .tone(spark_tone),
+            );
+        }
+
+        let mut host = view()
+            .flex_col()
+            .gap(px(t.space.s2))
+            .p(px(t.space.s4))
+            .rounded(px(t.radius.lg))
+            .bg(token_color(|c| c.background_surface))
+            .border_1()
+            .border_color(token_color(|c| c.border_default))
+            .child(header)
+            .child(body);
+
+        if let Some(desc) = self.description {
+            host = host.child(
+                text(desc)
+                    .typography(t.typography.detail)
+                    .text_color(token_color(|c| c.text_secondary)),
+            );
+        }
+
+        apply_style(host, self.style).into_element()
+    }
+}

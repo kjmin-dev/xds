@@ -1,8 +1,8 @@
 use nsh_core::prelude::*;
 
 use super::{
-    SidebarSection, SplitterOrientation, StepItem, StepsLayout, TableColumn, TableRow, TableSort,
-    TreeNode, controlled, rendered,
+    DescriptionItem, DescriptionListLayout, SidebarSection, SplitterOrientation, StepItem,
+    StepsLayout, TableColumn, TableRow, TableSort, TimelineItem, TreeNode, controlled, rendered,
 };
 use crate::components::data_nav as c;
 
@@ -486,4 +486,43 @@ pub fn TreeView(props: TreeViewProps, cx: Scope<TreeViewEvent>) -> impl IntoElem
         });
         it.into_element()
     })
+}
+
+/// The props of [`DescriptionList`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct DescriptionListProps {
+    /// Term/description pairs to display.
+    pub items: Prop<Vec<DescriptionItem>>,
+    /// Layout of each term/description pair.
+    pub layout: Prop<Option<DescriptionListLayout>>,
+    /// Number of columns when `layout` is `"grid"` (1..3).
+    pub columns: Prop<Option<u16>>,
+}
+
+/// Structured list of term/description pairs for metadata, settings summaries, and detail panels.
+#[component]
+pub fn DescriptionList(props: DescriptionListProps) -> impl IntoElement {
+    dynamic(move || {
+        let mut it = c::DescriptionList::new(props.items.get());
+        if let Some(value) = props.layout.get() {
+            it = it.layout(value);
+        }
+        if let Some(value) = props.columns.get() {
+            it = it.columns(value);
+        }
+        it.into_element()
+    })
+}
+
+/// The props of [`Timeline`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct TimelineProps {
+    /// Chronological events to display.
+    pub items: Prop<Vec<TimelineItem>>,
+}
+
+/// Displays a chronological vertical list of events with status markers, connecting rails, timestamps, and descriptions.
+#[component]
+pub fn Timeline(props: TimelineProps) -> impl IntoElement {
+    dynamic(move || c::Timeline::new(props.items.get()).into_element())
 }

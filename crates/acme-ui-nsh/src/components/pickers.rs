@@ -2362,3 +2362,242 @@ impl IntoElement for ColorPicker {
         apply_style(col, self.style).into_element()
     }
 }
+
+/// Inline calendar grid for choosing a single day without opening a popup or sheet.
+pub struct Calendar {
+    label: SharedString,
+    value: Option<NaiveDate>,
+    min: Option<NaiveDate>,
+    max: Option<NaiveDate>,
+    disabled: bool,
+    previous_label: Option<SharedString>,
+    next_label: Option<SharedString>,
+    on_change: Option<Rc<dyn Fn(NaiveDate)>>,
+    style: StyleRefinement,
+}
+
+impl Calendar {
+    pub fn new(label: impl Into<SharedString>) -> Self {
+        Self {
+            label: label.into(),
+            value: None,
+            min: None,
+            max: None,
+            disabled: false,
+            previous_label: None,
+            next_label: None,
+            on_change: None,
+            style: StyleRefinement::default(),
+        }
+    }
+
+    pub const fn value(mut self, value: Option<NaiveDate>) -> Self {
+        self.value = value;
+        self
+    }
+
+    pub const fn min(mut self, min: NaiveDate) -> Self {
+        self.min = Some(min);
+        self
+    }
+
+    pub const fn max(mut self, max: NaiveDate) -> Self {
+        self.max = Some(max);
+        self
+    }
+
+    pub const fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    pub fn previous_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.previous_label = Some(label.into());
+        self
+    }
+
+    pub fn next_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.next_label = Some(label.into());
+        self
+    }
+
+    pub fn on_change(mut self, handler: impl Fn(NaiveDate) + 'static) -> Self {
+        self.on_change = Some(Rc::new(handler));
+        self
+    }
+}
+
+styled_root!(Calendar);
+
+impl IntoElement for Calendar {
+    fn into_element(self) -> AnyElement {
+        let t = theme();
+        let sz = sizes();
+        let l = labels();
+        let today = chrono::Local::now().date_naive();
+        let initial = self.value.unwrap_or(today);
+        let selected = signal(self.value);
+        let cursor = signal((initial.year(), initial.month()));
+        let disabled = self.disabled;
+        let min = self.min;
+        let max = self.max;
+        let on_change = self.on_change;
+        let prev_lbl = self.previous_label.unwrap_or(l.previous_month);
+        let next_lbl = self.next_label.unwrap_or(l.next_month);
+        let cell = sz.calendar_day;
+
+        let header = view()
+            .flex_row()
+            .items_center()
+            .justify_between()
+            .gap(px(t.space.s2))
+            .child(
+                nsh_base::button()
+                    .disabled(disabled)
+                    .accessibility_label(Some(prev_lbl))
+                    .size(px(sz.control_sm))
+                    .items_center()
+                    .justify_center()
+                    .rounded(px(t.radius.md))
+                    .hover(|s| s.bg(token_color(|c| c.control_hover)))
+                    .on_press(move |(): &()| {
+                        if !disabled {
+                            let (yr, mo) = cursor.get_untracked();
+                            let prev = if mo == 1 { (yr - 1, 12) } else { (yr, mo - 1) };
+                            cursor.set(prev);
+                        }
+                    })
+                    .child(
+                        icon(tokens::Icon::ChevronLeft)
+                            .icon_size(IconSize::Sm)
+                            .text_color(token_color(|c| c.text_primary)),
+                    ),
+            )
+            .child(
+                text(move || {
+                    let (yr, mo) = cursor.get();
+                    SharedString::from(format!("{yr}-{mo:02}"))
+                })
+                .typography(t.typography.body_strong)
+                .text_color(token_color(|c| c.date_picker_heading)),
+            )
+            .child(
+                nsh_base::button()
+                    .disabled(disabled)
+                    .accessibility_label(Some(next_lbl))
+                    .size(px(sz.control_sm))
+                    .items_center()
+                    .justify_center()
+                    .rounded(px(t.radius.md))
+                    .hover(|s| s.bg(token_color(|c| c.control_hover)))
+                    .on_press(move |(): &()| {
+                        if !disabled {
+                            let (yr, mo) = cursor.get_untracked();
+                            let next = if mo == 12 { (yr + 1, 1) } else { (yr, mo + 1) };
+                            cursor.set(next);
+                        }
+                    })
+                    .child(
+                        icon(tokens::Icon::ChevronRight)
+                            .icon_size(IconSize::Sm)
+                            .text_color(token_color(|c| c.text_primary)),
+                    ),
+            );
+
+        let grid = dynamic(move || {
+            let (yr, mo) = cursor.get();
+            let weeks = weeks_of(yr, mo);
+            let mut col = view().flex_col().gap(px(t.space.s1));
+
+            let mut weekday_row = view().flex_row().gap(px(t.space.s1));
+            for wd in ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"] {
+                weekday_row = weekday_row.child(
+                    view().size(px(cell)).items_center().justify_center().child(
+                        text(wd)
+                            .typography(t.typography.detail)
+                            .text_color(token_color(|c| c.date_picker_weekday)),
+                    ),
+                );
+            }
+            col = col.child(weekday_row);
+
+            for week in weeks {
+                let mut row = view().flex_row().gap(px(t.space.s1));
+                for slot in week {
+                    let Some(day) = slot else {
+                        row = row.child(view().size(px(cell)));
+                        continue;
+                    };
+                    let out_of_range =
+                        min.is_some_and(|lo| day < lo) || max.is_some_and(|hi| day > hi);
+                    let day_disabled = disabled || out_of_range;
+                    let is_selected = selected.get() == Some(day);
+                    let is_today = day == today;
+                    let on_change = on_change.clone();
+
+                    let mut btn = nsh_base::button()
+                        .disabled(day_disabled)
+                        .accessibility_label(Some(SharedString::from(day.to_string())))
+                        .size(px(cell))
+                        .items_center()
+                        .justify_center()
+                        .rounded(px(t.radius.md))
+                        .on_press(move |(): &()| {
+                            if !day_disabled {
+                                selected.set(Some(day));
+                                if let Some(cb) = &on_change {
+                                    cb(day);
+                                }
+                            }
+                        });
+
+                    if is_selected {
+                        btn = btn.bg(token_color(|c| c.date_picker_selected_background));
+                    } else if is_today {
+                        btn = btn
+                            .border_1()
+                            .border_color(token_color(|c| c.date_picker_today_border));
+                    }
+                    if !day_disabled && !is_selected {
+                        btn = btn
+                            .hover(|s| s.bg(token_color(|c| c.date_picker_day_background_hover)));
+                    }
+
+                    let fg = if is_selected {
+                        token_color(|c| c.date_picker_selected_text)
+                    } else if day_disabled {
+                        token_color(|c| c.date_picker_disabled_text)
+                    } else if is_today {
+                        token_color(|c| c.date_picker_today_text)
+                    } else {
+                        token_color(|c| c.date_picker_day_text)
+                    };
+
+                    row = row.child(
+                        btn.child(
+                            text(SharedString::from(day.day().to_string()))
+                                .typography(t.typography.detail)
+                                .text_color(fg),
+                        ),
+                    );
+                }
+                col = col.child(row);
+            }
+            col.into_element()
+        });
+
+        let host = view()
+            .label(self.label)
+            .flex_col()
+            .gap(px(t.space.s3))
+            .p(px(t.space.s3))
+            .rounded(px(t.radius.lg))
+            .bg(token_color(|c| c.date_picker_background))
+            .border_1()
+            .border_color(token_color(|c| c.border_default))
+            .child(header)
+            .child(grid);
+
+        apply_style(host, self.style).into_element()
+    }
+}

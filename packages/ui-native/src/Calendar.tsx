@@ -1,21 +1,36 @@
-import { calendar } from "@acme/tokens/icons";
+import { calendar, chevronLeft, chevronRight } from "@acme/tokens/icons";
 // What DatePicker and DateRangePicker share: the field that opens the calendar, and the parts of
 // the calendar drawn from the `date-picker` tokens (a month's heading, the weekday initials, the
 // days of a month with their circles and a range's band).
 import { memo, useCallback, useMemo, useState } from "react";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import {
+  I18nManager,
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type ViewStyle,
+} from "react-native";
+import {
+  addMonths,
   type CalendarNames,
   calendarNames,
   fieldName,
+  hasMonthAfter,
+  hasMonthBefore,
   inRange,
   type IsoDate,
   type IsoMonth,
   localDay,
+  monthOf,
   monthWeeks,
+  openingDay,
 } from "./calendarDays.ts";
-import { type DayMarks, isSelected } from "./dateRange.ts";
+import { CHOSEN, type DayMarks, isSelected, UNMARKED } from "./dateRange.ts";
 import { Icon } from "./Icon.tsx";
+import { IconButton } from "./IconButton.tsx";
+import { useLabels } from "./labels.ts";
 import { useLatest } from "./motion.ts";
 // The text of the component's own parts takes nothing from an app's `Defaults`.
 import { PartText as Text } from "./Text.tsx";
@@ -470,5 +485,118 @@ const useStyles = themed(({ radius, size, space }) =>
       // The day's Pressable is what is touched, whatever its circle is.
       pointerEvents: "none",
     },
+    inlineRoot: {
+      borderWidth: 1,
+      borderRadius: radius.lg,
+      padding: space[3],
+      gap: space[2],
+    },
+    inlineHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: space[2],
+    },
+    inlineTitle: {
+      flex: 1,
+    },
   }),
 );
+
+export type CalendarProps = {
+  label: string;
+  value?: IsoDate | undefined;
+  min?: IsoDate | undefined;
+  max?: IsoDate | undefined;
+  disabled?: boolean;
+  previousLabel?: string;
+  nextLabel?: string;
+  onChange?: (value: IsoDate) => void;
+  style?: StyleProp<ViewStyle>;
+};
+
+/** Inline calendar grid for choosing a single day without opening a sheet. */
+export function Calendar({
+  label,
+  value,
+  min,
+  max,
+  disabled = false,
+  previousLabel,
+  nextLabel,
+  onChange,
+  style,
+}: CalendarProps) {
+  const styles = useStyles();
+  const colors = useColors();
+  const labels = useLabels();
+  const names = useCalendarNames();
+  const daySize = useControl().calendarDay;
+  const today = useMemo(() => localDay(), []);
+  const [month, setMonth] = useState<IsoMonth>(() => monthOf(openingDay(value, today, min, max)));
+  const [width, setWidth] = useState(daySize * 7);
+  const cell = cellSize(width, daySize);
+  const canPrev = !disabled && hasMonthBefore(month, min);
+  const canNext = !disabled && hasMonthAfter(month, max);
+  const marks = useCallback((day: IsoDate) => (day === value ? CHOSEN : UNMARKED), [value]);
+  const handlePress = useCallback(
+    (day: IsoDate) => {
+      if (!disabled) onChange?.(day);
+    },
+    [disabled, onChange],
+  );
+  const prevIcon = I18nManager.isRTL ? chevronRight : chevronLeft;
+  const nextIcon = I18nManager.isRTL ? chevronLeft : chevronRight;
+
+  return (
+    <View
+      accessibilityLabel={label}
+      onLayout={(event) => {
+        const nextWidth = event.nativeEvent.layout.width - 24;
+        if (nextWidth > 0) setWidth(nextWidth);
+      }}
+      style={[
+        styles.inlineRoot,
+        {
+          borderColor: colors.borderDefault,
+          backgroundColor: colors.backgroundSurface,
+          opacity: disabled ? 0.6 : 1,
+        },
+        style,
+      ]}
+    >
+      <View style={styles.inlineHeader}>
+        <IconButton
+          icon={prevIcon}
+          label={previousLabel ?? labels.previousMonth}
+          variant="ghost"
+          size="sm"
+          disabled={!canPrev}
+          onPress={() => setMonth((current) => addMonths(current, -1))}
+        />
+        <View style={styles.inlineTitle}>
+          <MonthHeading title={names.monthTitle(month)} live />
+        </View>
+        <IconButton
+          icon={nextIcon}
+          label={nextLabel ?? labels.nextMonth}
+          variant="ghost"
+          size="sm"
+          disabled={!canNext}
+          onPress={() => setMonth((current) => addMonths(current, 1))}
+        />
+      </View>
+      <WeekdayRow initials={names.weekdayInitials} cell={cell} />
+      <MonthGrid
+        month={month}
+        cell={cell}
+        names={names}
+        today={today}
+        min={min}
+        max={max}
+        marks={marks}
+        onPress={handlePress}
+      />
+    </View>
+  );
+}

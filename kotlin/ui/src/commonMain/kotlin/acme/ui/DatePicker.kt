@@ -360,6 +360,8 @@ internal fun Calendar(
     dayName: (day: LocalDate, marks: DayMarks, name: String) -> String = { _, _, name -> name },
     onPoint: (LocalDate) -> Unit = {},
     onHover: ((day: LocalDate, hovered: Boolean) -> Unit)? = null,
+    enabled: Boolean = true,
+    autoFocus: Boolean = true,
 ) {
     val colors = LocalColors.current
     val sizes = LocalSizes.current
@@ -370,8 +372,15 @@ internal fun Calendar(
     var first by remember { mutableStateOf(focused.yearMonth) }
     var showFocus by remember { mutableStateOf(byKeyboard) }
     // Each increase puts the input focus on `focused`, once its cell is there. The first does so
-    // as the calendar opens.
-    var focusRequests by remember { mutableIntStateOf(1) }
+    // as the calendar opens when `autoFocus` is true.
+    var focusRequests by remember { mutableIntStateOf(if (autoFocus) 1 else 0) }
+    LaunchedEffect(chosen) {
+        if (chosen != null) {
+            val target = clamp(chosen, min, max)
+            focused = target
+            first = keepInView(first, target, count)
+        }
+    }
     // The month whose grid holds the focus, if one does.
     var focusedGrid by remember { mutableStateOf<YearMonth?>(null) }
     val months = visibleMonths(first, count)
@@ -404,6 +413,7 @@ internal fun Calendar(
         // In here rather than outside: what this box holds is composed only once its width is
         // known, and the days have to be there before the focus can go to one of them.
         LaunchedEffect(focusRequests) {
+            if (focusRequests == 0) return@LaunchedEffect
             // A frame later as well: a popup takes the focus for itself as it appears, which
             // would undo a request made before.
             withFrameNanos {}
@@ -424,7 +434,7 @@ internal fun Calendar(
                                 onClick = { page(-1) },
                                 variant = ButtonVariant.Ghost,
                                 size = ControlSize.Sm,
-                                enabled = hasMonthBefore(month, min),
+                                enabled = enabled && hasMonthBefore(month, min),
                             )
                         } else {
                             Spacer(Modifier.size(sizes.controlSm))
@@ -437,7 +447,7 @@ internal fun Calendar(
                                 onClick = { page(1) },
                                 variant = ButtonVariant.Ghost,
                                 size = ControlSize.Sm,
-                                enabled = hasMonthAfter(month, max),
+                                enabled = enabled && hasMonthAfter(month, max),
                             )
                         } else {
                             Spacer(Modifier.size(sizes.controlSm))
@@ -453,18 +463,19 @@ internal fun Calendar(
                             min = min,
                             max = max,
                             marks = marks,
-                            choosable = choosable,
+                            choosable = { enabled && choosable(it) },
                             dayName = dayName,
                             tabStop = { it == focused },
                             showFocus = showFocus,
                             requesters = requesters[month],
-                            onPress = { choose(it, byKey = false) },
+                            onPress = { if (enabled) choose(it, byKey = false) },
                             onHover = onHover,
                             modifier = Modifier
                                 .onFocusChanged {
                                     if (it.hasFocus) focusedGrid = month else if (focusedGrid == month) focusedGrid = null
                                 }
                                 .onPreviewKeyEvent { event ->
+                                    if (!enabled) return@onPreviewKeyEvent false
                                     if (event.isChoice()) {
                                         // Both halves of the press, so that the key coming up does not
                                         // press what has the focus once the calendar is gone.

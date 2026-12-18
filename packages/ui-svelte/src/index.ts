@@ -64,6 +64,12 @@ export {
   isCustomButtonVariant,
 } from "./Button.svelte";
 export {
+  default as ButtonGroup,
+  type ButtonGroupOrientation,
+  type ButtonGroupProps,
+} from "./ButtonGroup.svelte";
+export { default as Calendar, type CalendarProps } from "./Calendar.svelte";
+export {
   type CardAppearanceSpec,
   type CardBorderWidthRef,
   type CardColorRef,
@@ -130,6 +136,12 @@ export {
   type DateTimePickerSize,
 } from "./DateTimePicker.svelte";
 export { type ComponentDefaults, default as Defaults, type DefaultsProps } from "./Defaults.svelte";
+export {
+  type DescriptionItem,
+  default as DescriptionList,
+  type DescriptionListLayout,
+  type DescriptionListProps,
+} from "./DescriptionList.svelte";
 export { default as Dialog, type DialogProps } from "./Dialog.svelte";
 export { default as Divider, type DividerProps } from "./Divider.svelte";
 export { default as Drawer, type DrawerProps } from "./Drawer.svelte";
@@ -140,6 +152,7 @@ export { default as FormField, type FormFieldProps } from "./FormField.svelte";
 export { default as HoverCard, type HoverCardProps } from "./HoverCard.svelte";
 export { default as Icon, type IconProps } from "./Icon.svelte";
 export { default as IconButton, type IconButtonProps } from "./IconButton.svelte";
+export { default as InputGroup, type InputGroupProps } from "./InputGroup.svelte";
 export { default as Kbd, type KbdProps } from "./Kbd.svelte";
 export {
   type ComponentLabels,
@@ -158,6 +171,7 @@ export { default as Link, type LinkProps } from "./Link.svelte";
 export { default as ListRow, type ListRowProps } from "./ListRow.svelte";
 export { default as MediaCard, type MediaCardProps } from "./MediaCard.svelte";
 export { default as Menu, type MenuItem, type MenuProps } from "./Menu.svelte";
+export { default as Meter, type MeterProps, type MeterTone } from "./Meter.svelte";
 export { default as NumberField, type NumberFieldProps } from "./NumberField.svelte";
 export { default as Pagination, type PaginationProps } from "./Pagination.svelte";
 export { default as PinInput, type PinInputProps } from "./PinInput.svelte";
@@ -182,8 +196,28 @@ export {
 } from "./Sidebar.svelte";
 export { default as Skeleton, type SkeletonProps } from "./Skeleton.svelte";
 export { default as Slider, type SliderProps } from "./Slider.svelte";
+export {
+  default as Sparkline,
+  type SparklineProps,
+  type SparklineTone,
+  type SparklineVariant,
+} from "./Sparkline.svelte";
 export { default as Spinner, type SpinnerProps } from "./Spinner.svelte";
+export {
+  default as SplitButton,
+  type SplitButtonItem,
+  type SplitButtonProps,
+  type SplitButtonSize,
+  type SplitButtonVariant,
+} from "./SplitButton.svelte";
 export { default as Splitter, type SplitterPanel, type SplitterProps } from "./Splitter.svelte";
+export { default as StatCard, type StatCardProps, type StatDeltaTone } from "./StatCard.svelte";
+export {
+  default as StatusDot,
+  type StatusDotProps,
+  type StatusDotSize,
+  type StatusDotTone,
+} from "./StatusDot.svelte";
 export { default as Steps, type StepsProps, type StepItem, type StepsLayout } from "./Steps.svelte";
 export { default as Switch, type SwitchProps } from "./Switch.svelte";
 export {
@@ -215,6 +249,12 @@ export {
 export { default as TextField, type TextFieldProps } from "./TextField.svelte";
 export { default as Thumbnail, type ThumbnailProps, type ThumbnailRatio } from "./Thumbnail.svelte";
 export { type IsoTime, default as TimePicker, type TimePickerProps } from "./TimePicker.svelte";
+export {
+  default as Timeline,
+  type TimelineItem,
+  type TimelineProps,
+  type TimelineTone,
+} from "./Timeline.svelte";
 export { default as Toast, type ToastProps } from "./Toast.svelte";
 export { default as ToastQueue, type ToastQueueProps } from "./ToastQueue.svelte";
 export {

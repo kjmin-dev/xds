@@ -11,6 +11,8 @@ import { BadgeDemo } from "./BadgeDemo.tsx";
 import { BannerDemo } from "./BannerDemo.tsx";
 import { BreadcrumbDemo } from "./BreadcrumbDemo.tsx";
 import { ButtonDemo } from "./ButtonDemo.tsx";
+import { ButtonGroupDemo } from "./ButtonGroupDemo.tsx";
+import { CalendarDemo } from "./CalendarDemo.tsx";
 import { CardDemo } from "./CardDemo.tsx";
 import { CarouselDemo } from "./CarouselDemo.tsx";
 import { CheckboxDemo } from "./CheckboxDemo.tsx";
@@ -27,6 +29,7 @@ import { CountBadgeDemo } from "./CountBadgeDemo.tsx";
 import { DatePickerDemo } from "./DatePickerDemo.tsx";
 import { DateRangePickerDemo } from "./DateRangePickerDemo.tsx";
 import { DateTimePickerDemo } from "./DateTimePickerDemo.tsx";
+import { DescriptionListDemo } from "./DescriptionListDemo.tsx";
 import { DialogDemo } from "./DialogDemo.tsx";
 import { DividerDemo } from "./DividerDemo.tsx";
 import { DrawerDemo } from "./DrawerDemo.tsx";
@@ -37,11 +40,13 @@ import { FormFieldDemo } from "./FormFieldDemo.tsx";
 import { HoverCardDemo } from "./HoverCardDemo.tsx";
 import { IconButtonDemo } from "./IconButtonDemo.tsx";
 import { IconDemo } from "./IconDemo.tsx";
+import { InputGroupDemo } from "./InputGroupDemo.tsx";
 import { KbdDemo } from "./KbdDemo.tsx";
 import { LinkDemo } from "./LinkDemo.tsx";
 import { ListRowDemo } from "./ListRowDemo.tsx";
 import { MediaCardDemo } from "./MediaCardDemo.tsx";
 import { MenuDemo } from "./MenuDemo.tsx";
+import { MeterDemo } from "./MeterDemo.tsx";
 import { NumberFieldDemo } from "./NumberFieldDemo.tsx";
 import { PaginationDemo } from "./PaginationDemo.tsx";
 import { PinInputDemo } from "./PinInputDemo.tsx";
@@ -57,8 +62,12 @@ import { SelectDemo } from "./SelectDemo.tsx";
 import { SidebarDemo } from "./SidebarDemo.tsx";
 import { SkeletonDemo } from "./SkeletonDemo.tsx";
 import { SliderDemo } from "./SliderDemo.tsx";
+import { SparklineDemo } from "./SparklineDemo.tsx";
 import { SpinnerDemo } from "./SpinnerDemo.tsx";
+import { SplitButtonDemo } from "./SplitButtonDemo.tsx";
 import { SplitterDemo } from "./SplitterDemo.tsx";
+import { StatCardDemo } from "./StatCardDemo.tsx";
+import { StatusDotDemo } from "./StatusDotDemo.tsx";
 import { StepsDemo } from "./StepsDemo.tsx";
 import { SwitchDemo } from "./SwitchDemo.tsx";
 import { TableDemo } from "./TableDemo.tsx";
@@ -67,6 +76,7 @@ import { TagInputDemo } from "./TagInputDemo.tsx";
 import { TextDemo } from "./TextDemo.tsx";
 import { TextFieldDemo } from "./TextFieldDemo.tsx";
 import { ThumbnailDemo } from "./ThumbnailDemo.tsx";
+import { TimelineDemo } from "./TimelineDemo.tsx";
 import { TimePickerDemo } from "./TimePickerDemo.tsx";
 import { ToastDemo } from "./ToastDemo.tsx";
 import { ToastQueueDemo } from "./ToastQueueDemo.tsx";
@@ -86,6 +96,8 @@ const DEMOS = {
   banner: BannerDemo,
   breadcrumb: BreadcrumbDemo,
   button: ButtonDemo,
+  "button-group": ButtonGroupDemo,
+  calendar: CalendarDemo,
   card: CardDemo,
   carousel: CarouselDemo,
   checkbox: CheckboxDemo,
@@ -102,6 +114,7 @@ const DEMOS = {
   "date-picker": DatePickerDemo,
   "date-range-picker": DateRangePickerDemo,
   "date-time-picker": DateTimePickerDemo,
+  "description-list": DescriptionListDemo,
   dialog: DialogDemo,
   divider: DividerDemo,
   drawer: DrawerDemo,
@@ -112,11 +125,13 @@ const DEMOS = {
   "hover-card": HoverCardDemo,
   icon: IconDemo,
   "icon-button": IconButtonDemo,
+  "input-group": InputGroupDemo,
   kbd: KbdDemo,
   link: LinkDemo,
   "list-row": ListRowDemo,
   "media-card": MediaCardDemo,
   menu: MenuDemo,
+  meter: MeterDemo,
   "number-field": NumberFieldDemo,
   pagination: PaginationDemo,
   "pin-input": PinInputDemo,
@@ -132,8 +147,12 @@ const DEMOS = {
   sidebar: SidebarDemo,
   skeleton: SkeletonDemo,
   slider: SliderDemo,
+  sparkline: SparklineDemo,
   spinner: SpinnerDemo,
+  "split-button": SplitButtonDemo,
   splitter: SplitterDemo,
+  "stat-card": StatCardDemo,
+  "status-dot": StatusDotDemo,
   steps: StepsDemo,
   switch: SwitchDemo,
   table: TableDemo,
@@ -143,6 +162,7 @@ const DEMOS = {
   "text-field": TextFieldDemo,
   thumbnail: ThumbnailDemo,
   "time-picker": TimePickerDemo,
+  timeline: TimelineDemo,
   toast: ToastDemo,
   "toast-queue": ToastQueueDemo,
   "toggle-group": ToggleGroupDemo,

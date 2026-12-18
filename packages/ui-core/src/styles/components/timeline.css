@@ -1,0 +1,104 @@
+@layer components {
+  .acme-timeline {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .acme-timeline__item {
+    display: flex;
+    gap: var(--acme-space-3);
+    min-width: 0;
+  }
+
+  .acme-timeline__rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+    padding-block-start: 6px;
+  }
+
+  .acme-timeline__dot {
+    width: 10px;
+    height: 10px;
+    border-radius: var(--acme-radius-full);
+    background-color: var(--acme-color-text-secondary);
+    flex-shrink: 0;
+  }
+
+  .acme-timeline__dot--neutral {
+    background-color: var(--acme-color-text-secondary);
+  }
+
+  .acme-timeline__dot--accent {
+    background-color: var(--acme-color-text-accent);
+  }
+
+  .acme-timeline__dot--success {
+    background-color: var(--acme-color-status-success);
+  }
+
+  .acme-timeline__dot--warning {
+    background-color: var(--acme-color-status-warning);
+  }
+
+  .acme-timeline__dot--danger {
+    background-color: var(--acme-color-status-danger);
+  }
+
+  .acme-timeline__line {
+    width: var(--acme-border-width-thin);
+    flex: 1 1 auto;
+    min-height: var(--acme-space-4);
+    margin-block-start: var(--acme-space-1);
+    background-color: var(--acme-color-border-default);
+  }
+
+  .acme-timeline__item:last-child .acme-timeline__line {
+    display: none;
+  }
+
+  .acme-timeline__content {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-1);
+    padding-block-end: var(--acme-space-4);
+  }
+
+  .acme-timeline__item:last-child .acme-timeline__content {
+    padding-block-end: 0;
+  }
+
+  .acme-timeline__header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--acme-space-2);
+  }
+
+  .acme-timeline__title {
+    font-size: var(--acme-typography-body-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-body-line-height);
+    color: var(--acme-color-text-primary);
+  }
+
+  .acme-timeline__timestamp {
+    font-size: var(--acme-typography-detail-size);
+    line-height: var(--acme-typography-detail-line-height);
+    color: var(--acme-color-text-tertiary);
+    white-space: nowrap;
+  }
+
+  .acme-timeline__description {
+    margin: 0;
+    font-size: var(--acme-typography-detail-size);
+    line-height: var(--acme-typography-detail-line-height);
+    color: var(--acme-color-text-secondary);
+  }
+}

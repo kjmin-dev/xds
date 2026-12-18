@@ -30,8 +30,10 @@ fn native_module(registry: &mut nsh_core::prelude::Registry) {
     registry
         // keep-sorted start
         .register::<native::buttons::Button>()
+        .register::<native::buttons::ButtonGroup>()
         .register::<native::buttons::CopyButton>()
         .register::<native::buttons::IconButton>()
+        .register::<native::buttons::SplitButton>()
         .register::<native::buttons::ToggleGroup>()
         .register::<native::controls::Checkbox>()
         .register::<native::controls::CheckboxGroup>()
@@ -41,24 +43,30 @@ fn native_module(registry: &mut nsh_core::prelude::Registry) {
         .register::<native::controls::Slider>()
         .register::<native::controls::Switch>()
         .register::<native::data_nav::Breadcrumb>()
+        .register::<native::data_nav::DescriptionList>()
         .register::<native::data_nav::Pagination>()
         .register::<native::data_nav::Sidebar>()
         .register::<native::data_nav::Splitter>()
         .register::<native::data_nav::Steps>()
         .register::<native::data_nav::Table>()
         .register::<native::data_nav::Tabs>()
+        .register::<native::data_nav::Timeline>()
         .register::<native::data_nav::TreeView>()
         .register::<native::feedback::Badge>()
         .register::<native::feedback::Banner>()
         .register::<native::feedback::CountBadge>()
+        .register::<native::feedback::Meter>()
         .register::<native::feedback::ProgressBar>()
         .register::<native::feedback::ProgressRing>()
+        .register::<native::feedback::Sparkline>()
         .register::<native::feedback::Spinner>()
+        .register::<native::feedback::StatusDot>()
         .register::<native::feedback::Toast>()
         .register::<native::feedback::ToastQueue>()
         .register::<native::inputs::Fieldset>()
         .register::<native::inputs::FileUpload>()
         .register::<native::inputs::FormField>()
+        .register::<native::inputs::InputGroup>()
         .register::<native::inputs::NumberField>()
         .register::<native::inputs::PinInput>()
         .register::<native::inputs::SearchField>()
@@ -82,6 +90,7 @@ fn native_module(registry: &mut nsh_core::prelude::Registry) {
         .register::<native::overlays::Menu>()
         .register::<native::overlays::Popover>()
         .register::<native::overlays::Tooltip>()
+        .register::<native::pickers::Calendar>()
         .register::<native::pickers::ColorPicker>()
         .register::<native::pickers::Combobox>()
         .register::<native::pickers::DatePicker>()
@@ -96,6 +105,7 @@ fn native_module(registry: &mut nsh_core::prelude::Registry) {
         .register::<native::surfaces::ChipBar>()
         .register::<native::surfaces::Collapsible>()
         .register::<native::surfaces::ListRow>()
+        .register::<native::surfaces::StatCard>()
         .register::<native::typography::CodeBlock>()
         .register::<native::typography::Divider>()
         .register::<native::typography::EmptyState>()
@@ -112,12 +122,17 @@ pub use acme_tokens::LabelLocale;
 pub use acme_tokens::LocaleDirection;
 pub use chrono::NaiveDate;
 pub use components::buttons::Button;
+pub use components::buttons::ButtonGroup;
+pub use components::buttons::ButtonGroupOrientation;
 pub use components::buttons::ButtonVariant;
 pub use components::buttons::ControlSize;
 pub use components::buttons::CopyButton;
 pub use components::buttons::CopyButtonSize;
 pub use components::buttons::CopyButtonVariant;
 pub use components::buttons::IconButton;
+pub use components::buttons::SplitButton;
+pub use components::buttons::SplitButtonItem;
+pub use components::buttons::SplitButtonVariant;
 pub use components::buttons::ToggleGroup;
 pub use components::buttons::ToggleGroupOption;
 pub use components::buttons::button;
@@ -135,6 +150,9 @@ pub use components::controls::checkbox;
 pub use components::controls::switch;
 pub use components::data_nav::Breadcrumb;
 pub use components::data_nav::BreadcrumbItem;
+pub use components::data_nav::DescriptionItem;
+pub use components::data_nav::DescriptionList;
+pub use components::data_nav::DescriptionListLayout;
 pub use components::data_nav::Pagination;
 pub use components::data_nav::Sidebar;
 pub use components::data_nav::SidebarItem;
@@ -153,6 +171,9 @@ pub use components::data_nav::TableData;
 pub use components::data_nav::TableRow;
 pub use components::data_nav::TableSort;
 pub use components::data_nav::Tabs;
+pub use components::data_nav::Timeline;
+pub use components::data_nav::TimelineItem;
+pub use components::data_nav::TimelineTone;
 pub use components::data_nav::TreeNode;
 pub use components::data_nav::TreeView;
 pub use components::feedback::Badge;
@@ -160,12 +181,20 @@ pub use components::feedback::BadgeTone;
 pub use components::feedback::Banner;
 pub use components::feedback::BannerTone;
 pub use components::feedback::CountBadge;
+pub use components::feedback::Meter;
+pub use components::feedback::MeterTone;
 pub use components::feedback::ProgressBar;
 pub use components::feedback::ProgressRing;
 pub use components::feedback::ProgressRingSize;
 pub use components::feedback::QueuedToast;
+pub use components::feedback::Sparkline;
+pub use components::feedback::SparklineTone;
+pub use components::feedback::SparklineVariant;
 pub use components::feedback::Spinner;
 pub use components::feedback::SpinnerSize;
+pub use components::feedback::StatusDot;
+pub use components::feedback::StatusDotSize;
+pub use components::feedback::StatusDotTone;
 pub use components::feedback::Toast;
 pub use components::feedback::ToastQueue;
 pub use components::feedback::spinner;
@@ -174,6 +203,7 @@ pub use components::inputs::FieldState;
 pub use components::inputs::Fieldset;
 pub use components::inputs::FileUpload;
 pub use components::inputs::FormField;
+pub use components::inputs::InputGroup;
 pub use components::inputs::NumberField;
 pub use components::inputs::PinInput;
 pub use components::inputs::PinInputType;
@@ -222,6 +252,7 @@ pub use components::overlays::PopoverPlacement;
 pub use components::overlays::Tooltip;
 pub use components::overlays::TooltipPlacement;
 pub use components::overlays::tooltip;
+pub use components::pickers::Calendar;
 pub use components::pickers::ColorPicker;
 pub use components::pickers::Combobox;
 pub use components::pickers::DatePicker;
@@ -240,6 +271,8 @@ pub use components::surfaces::Chip;
 pub use components::surfaces::ChipBar;
 pub use components::surfaces::Collapsible;
 pub use components::surfaces::ListRow;
+pub use components::surfaces::StatCard;
+pub use components::surfaces::StatCardDeltaTone;
 pub use components::surfaces::card;
 pub use components::typography::CodeBlock;
 pub use components::typography::Divider;
@@ -263,13 +296,18 @@ pub use defaults::ChipDefaults;
 pub use defaults::CopyButtonDefaults;
 pub use defaults::DateTimePickerDefaults;
 pub use defaults::Defaults;
+pub use defaults::DescriptionListDefaults;
 pub use defaults::IconButtonDefaults;
 pub use defaults::IconDefaults;
 pub use defaults::MediaCardDefaults;
+pub use defaults::MeterDefaults;
 pub use defaults::ProgressRingDefaults;
 pub use defaults::RatingDefaults;
 pub use defaults::SkeletonDefaults;
+pub use defaults::SparklineDefaults;
 pub use defaults::SpinnerDefaults;
+pub use defaults::SplitButtonDefaults;
+pub use defaults::StatusDotDefaults;
 pub use defaults::StepsDefaults;
 pub use defaults::TagInputDefaults;
 pub use defaults::TextDefaults;

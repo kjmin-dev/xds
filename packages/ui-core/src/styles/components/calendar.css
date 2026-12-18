@@ -1,0 +1,16 @@
+@layer components {
+  .acme-calendar {
+    display: inline-flex;
+    flex-direction: column;
+    gap: var(--acme-space-3);
+    padding: var(--acme-space-3);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
+    border-radius: var(--acme-radius-lg);
+    background-color: var(--acme-color-background-surface);
+    color: var(--acme-color-text-primary);
+  }
+
+  .acme-calendar[data-disabled] {
+    opacity: 0.6;
+  }
+}

@@ -11,7 +11,9 @@ mod alert_dialog;
 #[cfg(test)]
 mod api_contract;
 mod breadcrumb;
+mod button_group;
 mod button_variants;
+mod calendar;
 mod carousel;
 mod checkbox_group;
 mod code_block;
@@ -26,15 +28,18 @@ mod date_picker;
 mod date_range_picker;
 mod date_time_picker;
 mod defaults;
+mod description_list;
 mod direction;
 mod drawer;
 mod fieldset;
 mod file_upload;
 mod form_field;
 mod hover_card;
+mod input_group;
 mod kbd;
 mod labels;
 mod link;
+mod meter;
 mod navigation;
 mod number_field;
 mod overlays;
@@ -44,14 +49,19 @@ mod popover;
 mod preview;
 mod progress_ring;
 mod rating;
+mod sparkline;
+mod split_button;
 mod splitter;
 mod srgb;
+mod stat_card;
+mod status_dot;
 mod steps;
 mod table;
 mod table_data;
 mod tag_input;
 mod theme;
 mod time_picker;
+mod timeline;
 mod toast_queue;
 mod toggle_group;
 mod tree_view;
@@ -60,6 +70,7 @@ mod virtual_rows;
 pub use acme_tokens::{LabelLocale, LocaleDirection};
 pub use alert_dialog::{AlertDialog, AlertDialogTone};
 pub use breadcrumb::{Breadcrumb, BreadcrumbItem};
+pub use button_group::{ButtonGroup, ButtonGroupOrientation};
 pub use button_variants::{
     BadgeAppearanceSpec, BadgeToneStyle, BannerAppearanceSpec, BannerToneStyle,
     ButtonAppearanceSpec, ButtonBorderWidthRef, ButtonColorRef, ButtonDisabledStateSpec,
@@ -71,6 +82,7 @@ pub use button_variants::{
     TextFontSizeRef, TextFontWeightRef, TextLineHeightRef, TextVariantStyle, TooltipAppearanceSpec,
     TooltipVariant, TooltipVariantStyle,
 };
+pub use calendar::Calendar;
 pub use carousel::{Carousel, CarouselItem};
 pub use checkbox_group::CheckboxGroup;
 pub use checkbox_group::CheckboxOption;
@@ -98,10 +110,12 @@ pub use defaults::RatingDefaults;
 pub use defaults::{
     AlertDialogDefaults, AvatarDefaults, AvatarStackDefaults, BadgeDefaults, BannerDefaults,
     ButtonDefaults, CardDefaults, ChipDefaults, CopyButtonDefaults, DateTimePickerDefaults,
-    Defaults, IconButtonDefaults, IconDefaults, MediaCardDefaults, ProgressRingDefaults,
-    SkeletonDefaults, SpinnerDefaults, StepsDefaults, TagInputDefaults, TextDefaults,
+    Defaults, DescriptionListDefaults, IconButtonDefaults, IconDefaults, MediaCardDefaults,
+    MeterDefaults, ProgressRingDefaults, SkeletonDefaults, SparklineDefaults, SpinnerDefaults,
+    SplitButtonDefaults, StatusDotDefaults, StepsDefaults, TagInputDefaults, TextDefaults,
     ThumbnailDefaults, ToggleGroupDefaults, TooltipDefaults, defaults, set_defaults,
 };
+pub use description_list::{DescriptionItem, DescriptionList, DescriptionListLayout};
 pub use direction::{Direction, DirectionalExt, direction, set_direction};
 pub use drawer::Drawer;
 pub use drawer::DrawerSide;
@@ -111,9 +125,11 @@ pub use file_upload::UploadFile;
 pub use file_upload::format_file_size;
 pub use form_field::FormField;
 pub use hover_card::HoverCard;
+pub use input_group::InputGroup;
 pub use kbd::Kbd;
 pub use labels::{Labels, direction_for_locale, labels, set_labels, set_locale, set_locale_tag};
 pub use link::Link;
+pub use meter::{Meter, MeterTone};
 pub use navigation::{Sidebar, SidebarItem, SidebarSection};
 pub use number_field::NumberField;
 pub use overlays::{
@@ -128,8 +144,12 @@ pub use preview::{DesignPreview, PreviewOverlay};
 pub use progress_ring::ProgressRing;
 pub use progress_ring::ProgressRingSize;
 pub use rating::Rating;
+pub use sparkline::{Sparkline, SparklineTone, SparklineVariant};
+pub use split_button::{SplitButton, SplitButtonItem, SplitButtonVariant};
 pub use splitter::Splitter;
 pub use splitter::SplitterPanel;
+pub use stat_card::{StatCard, StatCardDeltaTone};
+pub use status_dot::{StatusDot, StatusDotSize, StatusDotTone};
 pub use steps::StepItem;
 pub use steps::Steps;
 pub use steps::StepsLayout;
@@ -142,6 +162,7 @@ pub use theme::{
     sizes, theme,
 };
 pub use time_picker::TimePicker;
+pub use timeline::{Timeline, TimelineItem, TimelineTone};
 pub use toast_queue::{QueuedToast, TOAST_QUEUE_WAITING, ToastQueue, queue_toast};
 pub use toggle_group::ToggleGroup;
 pub use toggle_group::ToggleGroupOption;

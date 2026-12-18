@@ -1,0 +1,67 @@
+@layer components {
+  .acme-meter {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-2);
+    width: 100%;
+  }
+
+  .acme-meter__header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--acme-space-2);
+  }
+
+  .acme-meter__label {
+    font-size: var(--acme-typography-label-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-label-line-height);
+    color: var(--acme-color-text-primary);
+  }
+
+  .acme-meter__value {
+    font-size: var(--acme-typography-detail-size);
+    line-height: var(--acme-typography-detail-line-height);
+    color: var(--acme-color-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .acme-meter__track {
+    position: relative;
+    width: 100%;
+    height: var(--acme-space-2);
+    border-radius: var(--acme-radius-full);
+    background-color: var(--acme-color-progress-track);
+    overflow: hidden;
+  }
+
+  .acme-meter__fill {
+    height: 100%;
+    border-radius: var(--acme-radius-full);
+    background-color: var(--acme-color-progress-fill);
+    transition: width var(--acme-motion-duration-base) var(--acme-motion-easing-standard);
+  }
+
+  .acme-meter__fill--accent {
+    background-color: var(--acme-color-progress-fill);
+  }
+
+  .acme-meter__fill--success {
+    background-color: var(--acme-color-status-success);
+  }
+
+  .acme-meter__fill--warning {
+    background-color: var(--acme-color-status-warning);
+  }
+
+  .acme-meter__fill--danger {
+    background-color: var(--acme-color-status-danger);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .acme-meter__fill {
+      transition: none;
+    }
+  }
+}

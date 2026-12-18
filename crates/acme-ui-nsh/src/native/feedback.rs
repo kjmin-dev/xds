@@ -1,6 +1,9 @@
 use nsh_core::prelude::*;
 
-use super::{BadgeTone, BannerTone, IconName, ProgressRingSize, QueuedToast, SpinnerSize};
+use super::{
+    BadgeTone, BannerTone, IconName, MeterTone, ProgressRingSize, QueuedToast, SparklineTone,
+    SparklineVariant, SpinnerSize, StatusDotSize, StatusDotTone,
+};
 use crate::components::feedback as c;
 
 /// The props of [`Badge`].
@@ -252,6 +255,131 @@ pub fn ToastQueue(props: ToastQueueProps, cx: Scope<ToastQueueEvent>) -> impl In
     dynamic(move || {
         let mut it = c::ToastQueue::new(props.toasts.get());
         it = it.on_close(move |value| cx.emit(ToastQueueEvent::Close(value)));
+        it.into_element()
+    })
+}
+
+/// The props of [`Meter`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct MeterProps {
+    /// Current scalar value.
+    pub value: Prop<f32>,
+    /// Visible and accessible label naming what is measured.
+    pub label: Prop<SharedString>,
+    /// Lower bound of the range.
+    pub min: Prop<Option<f32>>,
+    /// Upper bound of the range.
+    pub max: Prop<Option<f32>>,
+    /// Lower threshold below which values are considered low.
+    pub low: Prop<Option<f32>>,
+    /// Upper threshold above which values are considered high.
+    pub high: Prop<Option<f32>>,
+    /// Optimal value inside `[min, max]` used when `tone` is `"auto"`.
+    pub optimum: Prop<Option<f32>>,
+    /// Formatted value readout shown beside the label.
+    pub value_label: Prop<Option<SharedString>>,
+    /// Fill color tone.
+    pub tone: Prop<Option<MeterTone>>,
+}
+
+/// Displays a scalar measurement within a known range with optional threshold coloring.
+#[component]
+pub fn Meter(props: MeterProps) -> impl IntoElement {
+    dynamic(move || {
+        let mut it = c::Meter::new(props.value.get(), props.label.get());
+        if let Some(value) = props.min.get() {
+            it = it.min(value);
+        }
+        if let Some(value) = props.max.get() {
+            it = it.max(value);
+        }
+        if let Some(value) = props.low.get() {
+            it = it.low(value);
+        }
+        if let Some(value) = props.high.get() {
+            it = it.high(value);
+        }
+        if let Some(value) = props.optimum.get() {
+            it = it.optimum(value);
+        }
+        if let Some(value) = props.value_label.get() {
+            it = it.value_label(value);
+        }
+        if let Some(value) = props.tone.get() {
+            it = it.tone(value);
+        }
+        it.into_element()
+    })
+}
+
+/// The props of [`Sparkline`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct SparklineProps {
+    /// Numeric data series to visualize.
+    pub data: Prop<Vec<f32>>,
+    /// Accessible label describing the trend.
+    pub label: Prop<SharedString>,
+    /// Visual style (`"line"` or `"bar"`).
+    pub variant: Prop<Option<SparklineVariant>>,
+    /// Stroke or bar color tone.
+    pub tone: Prop<Option<SparklineTone>>,
+    /// Width in pixels.
+    pub width: Prop<Option<f32>>,
+    /// Height in pixels.
+    pub height: Prop<Option<f32>>,
+}
+
+/// Compact inline trend visualization (line or bar) without axes.
+#[component]
+pub fn Sparkline(props: SparklineProps) -> impl IntoElement {
+    dynamic(move || {
+        let mut it = c::Sparkline::new(props.data.get(), props.label.get());
+        if let Some(value) = props.variant.get() {
+            it = it.variant(value);
+        }
+        if let Some(value) = props.tone.get() {
+            it = it.tone(value);
+        }
+        if let Some(value) = props.width.get() {
+            it = it.width(value);
+        }
+        if let Some(value) = props.height.get() {
+            it = it.height(value);
+        }
+        it.into_element()
+    })
+}
+
+/// The props of [`StatusDot`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct StatusDotProps {
+    /// Semantic color tone of the dot.
+    pub tone: Prop<Option<StatusDotTone>>,
+    /// Diameter of the dot.
+    pub size: Prop<Option<StatusDotSize>>,
+    /// Adds subtle pulse emphasis around the dot.
+    pub pulse: Prop<Option<bool>>,
+    /// Optional visible status label beside the dot.
+    pub label: Prop<Option<SharedString>>,
+}
+
+/// Compact semantic status indicator dot with optional pulse emphasis and accessible label.
+#[component]
+pub fn StatusDot(props: StatusDotProps) -> impl IntoElement {
+    dynamic(move || {
+        let mut it = c::StatusDot::new();
+        if let Some(value) = props.tone.get() {
+            it = it.tone(value);
+        }
+        if let Some(value) = props.size.get() {
+            it = it.size(value);
+        }
+        if let Some(value) = props.pulse.get() {
+            it = it.pulse(value);
+        }
+        if let Some(value) = props.label.get() {
+            it = it.label(value);
+        }
         it.into_element()
     })
 }

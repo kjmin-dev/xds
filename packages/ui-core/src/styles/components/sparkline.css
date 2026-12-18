@@ -1,0 +1,36 @@
+@layer components {
+  .acme-sparkline {
+    display: inline-block;
+    vertical-align: middle;
+    overflow: visible;
+    color: var(--acme-color-text-accent);
+  }
+
+  .acme-sparkline--accent {
+    color: var(--acme-color-text-accent);
+  }
+
+  .acme-sparkline--success {
+    color: var(--acme-color-status-success);
+  }
+
+  .acme-sparkline--danger {
+    color: var(--acme-color-status-danger);
+  }
+
+  .acme-sparkline--neutral {
+    color: var(--acme-color-text-secondary);
+  }
+
+  .acme-sparkline__line {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .acme-sparkline__bar {
+    fill: currentColor;
+  }
+}

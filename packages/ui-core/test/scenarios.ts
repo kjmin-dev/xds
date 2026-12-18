@@ -3,6 +3,8 @@ import { accessibility } from "./scenarios/accessibility.ts";
 import { accordion } from "./scenarios/accordion.ts";
 import { alertDialog } from "./scenarios/alert-dialog.ts";
 import { breadcrumb } from "./scenarios/breadcrumb.ts";
+import { buttonGroup } from "./scenarios/button-group.ts";
+import { calendar } from "./scenarios/calendar.ts";
 import { carousel } from "./scenarios/carousel.ts";
 import { checkboxGroup } from "./scenarios/checkbox-group.ts";
 import { collapsible } from "./scenarios/collapsible.ts";
@@ -19,15 +21,18 @@ import { customVariants } from "./scenarios/custom-variants.ts";
 import { datePicker } from "./scenarios/date-picker.ts";
 import { dateRangePicker } from "./scenarios/date-range-picker.ts";
 import { defaults } from "./scenarios/defaults.ts";
+import { descriptionList } from "./scenarios/description-list.ts";
 import { dialog } from "./scenarios/dialog.ts";
 import { drawer } from "./scenarios/drawer.ts";
 import { fileUpload } from "./scenarios/file-upload.ts";
 import { focus } from "./scenarios/focus.ts";
 import { hoverCard } from "./scenarios/hover-card.ts";
 import { indeterminate } from "./scenarios/indeterminate.ts";
+import { inputGroup } from "./scenarios/input-group.ts";
 import { labels } from "./scenarios/labels.ts";
 import { link } from "./scenarios/link.ts";
 import { menu } from "./scenarios/menu.ts";
+import { meter } from "./scenarios/meter.ts";
 import { numberField } from "./scenarios/number-field.ts";
 import { pagination } from "./scenarios/pagination.ts";
 import { parts } from "./scenarios/parts.ts";
@@ -39,12 +44,17 @@ import { rating } from "./scenarios/rating.ts";
 import { select } from "./scenarios/select.ts";
 import { selection } from "./scenarios/selection.ts";
 import { slider } from "./scenarios/slider.ts";
+import { sparkline } from "./scenarios/sparkline.ts";
+import { splitButton } from "./scenarios/split-button.ts";
 import { splitter } from "./scenarios/splitter.ts";
+import { statCard } from "./scenarios/stat-card.ts";
+import { statusDot } from "./scenarios/status-dot.ts";
 import { steps } from "./scenarios/steps.ts";
 import { table } from "./scenarios/table.ts";
 import { tabs } from "./scenarios/tabs.ts";
 import { tagInput } from "./scenarios/tag-input.ts";
 import { timePicker } from "./scenarios/time-picker.ts";
+import { timeline } from "./scenarios/timeline.ts";
 import { toastQueue } from "./scenarios/toast-queue.ts";
 import { toast } from "./scenarios/toast.ts";
 import { toggleGroup } from "./scenarios/toggle-group.ts";
@@ -63,6 +73,8 @@ export const SCREENS = {
   accordion: accordion(),
   "alert-dialog": alertDialog(),
   breadcrumb: breadcrumb(),
+  "button-group": buttonGroup(),
+  calendar: calendar(),
   carousel: carousel(),
   "checkbox-group": checkboxGroup(),
   collapsible: collapsible(),
@@ -75,15 +87,18 @@ export const SCREENS = {
   "date-picker": datePicker(),
   "date-range-picker": dateRangePicker(),
   defaults: defaults(),
+  "description-list": descriptionList(),
   dialog: dialog(),
   drawer: drawer(),
   "file-upload": fileUpload(),
   focus: focus(),
   "hover-card": hoverCard(),
   indeterminate: indeterminate(),
+  "input-group": inputGroup(),
   labels: labels(),
   link: link(),
   menu: menu(),
+  meter: meter(),
   "number-field": numberField(),
   pagination: pagination(),
   parts: parts(),
@@ -95,12 +110,17 @@ export const SCREENS = {
   select: select(),
   selection: selection(),
   slider: slider(),
+  sparkline: sparkline(),
+  "split-button": splitButton(),
   splitter: splitter(),
+  "stat-card": statCard(),
+  "status-dot": statusDot(),
   steps: steps(),
   table: table(),
   tabs: tabs(),
   "tag-input": tagInput(),
   "time-picker": timePicker(),
+  timeline: timeline(),
   toast: toast(),
   "toast-queue": toastQueue(),
   "toggle-group": toggleGroup(),

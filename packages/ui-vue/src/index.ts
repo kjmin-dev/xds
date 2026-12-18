@@ -39,6 +39,12 @@ export {
 } from "./Banner.vue";
 export { type BreadcrumbItem, type BreadcrumbProps, default as Breadcrumb } from "./Breadcrumb.vue";
 export { default as Button, type ButtonProps } from "./Button.vue";
+export {
+  default as ButtonGroup,
+  type ButtonGroupOrientation,
+  type ButtonGroupProps,
+} from "./ButtonGroup.vue";
+export { default as Calendar, type CalendarProps } from "./Calendar.vue";
 export { default as Card, type CardProps } from "./Card.vue";
 export { default as Carousel, type CarouselProps } from "./Carousel.vue";
 export { default as Checkbox, type CheckboxProps } from "./Checkbox.vue";
@@ -77,6 +83,12 @@ export {
   type DateTimePickerSize,
 } from "./DateTimePicker.vue";
 export { default as Defaults, type DefaultsProps } from "./Defaults.vue";
+export {
+  type DescriptionItem,
+  default as DescriptionList,
+  type DescriptionListLayout,
+  type DescriptionListProps,
+} from "./DescriptionList.vue";
 export { default as Dialog, type DialogProps } from "./Dialog.vue";
 export { default as Divider, type DividerProps } from "./Divider.vue";
 export { default as Drawer, type DrawerProps } from "./Drawer.vue";
@@ -87,12 +99,14 @@ export { default as FormField, type FormFieldProps } from "./FormField.vue";
 export { default as HoverCard, type HoverCardProps } from "./HoverCard.vue";
 export { default as Icon, type IconProps } from "./Icon.vue";
 export { default as IconButton, type IconButtonProps } from "./IconButton.vue";
+export { default as InputGroup, type InputGroupProps } from "./InputGroup.vue";
 export { default as Kbd, type KbdProps } from "./Kbd.vue";
 export { default as Labels, type LabelsProps } from "./Labels.vue";
 export { default as Link, type LinkProps } from "./Link.vue";
 export { default as ListRow, type ListRowProps } from "./ListRow.vue";
 export { default as MediaCard, type MediaCardProps } from "./MediaCard.vue";
 export { default as Menu, type MenuItem, type MenuProps } from "./Menu.vue";
+export { default as Meter, type MeterProps, type MeterTone } from "./Meter.vue";
 export { default as NumberField, type NumberFieldProps } from "./NumberField.vue";
 export { default as Pagination, type PaginationProps } from "./Pagination.vue";
 export { default as PinInput, type PinInputProps } from "./PinInput.vue";
@@ -117,8 +131,28 @@ export {
 } from "./Sidebar.vue";
 export { default as Skeleton, type SkeletonProps } from "./Skeleton.vue";
 export { default as Slider, type SliderProps } from "./Slider.vue";
+export {
+  default as Sparkline,
+  type SparklineProps,
+  type SparklineTone,
+  type SparklineVariant,
+} from "./Sparkline.vue";
 export { default as Spinner, type SpinnerProps } from "./Spinner.vue";
+export {
+  default as SplitButton,
+  type SplitButtonItem,
+  type SplitButtonProps,
+  type SplitButtonSize,
+  type SplitButtonVariant,
+} from "./SplitButton.vue";
 export { default as Splitter, type SplitterPanel, type SplitterProps } from "./Splitter.vue";
+export { default as StatCard, type StatCardProps, type StatDeltaTone } from "./StatCard.vue";
+export {
+  default as StatusDot,
+  type StatusDotProps,
+  type StatusDotSize,
+  type StatusDotTone,
+} from "./StatusDot.vue";
 export { default as Steps, type StepsProps, type StepItem, type StepsLayout } from "./Steps.vue";
 export { default as Switch, type SwitchProps } from "./Switch.vue";
 export {
@@ -135,6 +169,12 @@ export { default as Text, type TextProps } from "./Text.vue";
 export { default as TextField, type TextFieldProps } from "./TextField.vue";
 export { default as Thumbnail, type ThumbnailProps, type ThumbnailRatio } from "./Thumbnail.vue";
 export { type IsoTime, default as TimePicker, type TimePickerProps } from "./TimePicker.vue";
+export {
+  default as Timeline,
+  type TimelineItem,
+  type TimelineProps,
+  type TimelineTone,
+} from "./Timeline.vue";
 export { default as Toast, type ToastProps } from "./Toast.vue";
 export { default as ToastQueue, type ToastQueueProps } from "./ToastQueue.vue";
 export {

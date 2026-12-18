@@ -10,6 +10,8 @@ import { view as AvatarStack } from "./AvatarStack.tsx";
 import { view as Badge } from "./Badge.tsx";
 import { view as Banner } from "./Banner.tsx";
 import { view as Button } from "./Button.tsx";
+import { view as ButtonGroup } from "./ButtonGroup.tsx";
+import { view as Calendar } from "./Calendar.tsx";
 import { view as Card } from "./Card.tsx";
 import { view as Carousel } from "./Carousel.tsx";
 import { view as Checkbox } from "./Checkbox.tsx";
@@ -26,6 +28,7 @@ import { view as CountBadge } from "./CountBadge.tsx";
 import { view as DatePicker } from "./DatePicker.tsx";
 import { view as DateRangePicker } from "./DateRangePicker.tsx";
 import { view as DateTimePicker } from "./DateTimePicker.tsx";
+import { view as DescriptionList } from "./DescriptionList.tsx";
 import { view as Dialog } from "./Dialog.tsx";
 import { view as Divider } from "./Divider.tsx";
 import { view as Drawer } from "./Drawer.tsx";
@@ -36,11 +39,13 @@ import type { Views } from "./helpers.tsx";
 import { view as HoverCard } from "./HoverCard.tsx";
 import { view as Icon } from "./Icon.tsx";
 import { view as IconButton } from "./IconButton.tsx";
+import { view as InputGroup } from "./InputGroup.tsx";
 import { view as Kbd } from "./Kbd.tsx";
 import { view as Link } from "./Link.tsx";
 import { view as ListRow } from "./ListRow.tsx";
 import { view as MediaCard } from "./MediaCard.tsx";
 import { view as Menu } from "./Menu.tsx";
+import { view as Meter } from "./Meter.tsx";
 import { view as NumberField } from "./NumberField.tsx";
 import { view as Pagination } from "./Pagination.tsx";
 import { view as PinInput } from "./PinInput.tsx";
@@ -54,7 +59,11 @@ import { view as SectionHeader } from "./SectionHeader.tsx";
 import { view as SegmentedControl } from "./SegmentedControl.tsx";
 import { view as Select } from "./Select.tsx";
 import { view as Slider } from "./Slider.tsx";
+import { view as Sparkline } from "./Sparkline.tsx";
 import { view as Spinner } from "./Spinner.tsx";
+import { view as SplitButton } from "./SplitButton.tsx";
+import { view as StatCard } from "./StatCard.tsx";
+import { view as StatusDot } from "./StatusDot.tsx";
 import { view as Steps } from "./Steps.tsx";
 import { view as Switch } from "./Switch.tsx";
 import { view as Table } from "./Table.tsx";
@@ -63,6 +72,7 @@ import { view as TagInput } from "./TagInput.tsx";
 import { view as Text } from "./Text.tsx";
 import { view as TextField } from "./TextField.tsx";
 import { view as Thumbnail } from "./Thumbnail.tsx";
+import { view as Timeline } from "./Timeline.tsx";
 import { view as TimePicker } from "./TimePicker.tsx";
 import { view as ToggleGroup } from "./ToggleGroup.tsx";
 import { view as Tooltip } from "./Tooltip.tsx";
@@ -78,6 +88,8 @@ export const CORE_VIEWS: Views<CoreComponent> = {
   Badge,
   Banner,
   Button,
+  ButtonGroup,
+  Calendar,
   Card,
   Carousel,
   Checkbox,
@@ -93,6 +105,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
   DatePicker,
   DateRangePicker,
   DateTimePicker,
+  DescriptionList,
   Dialog,
   Divider,
   EmptyState,
@@ -100,10 +113,12 @@ export const CORE_VIEWS: Views<CoreComponent> = {
   FormField,
   Icon,
   IconButton,
+  InputGroup,
   Link,
   ListRow,
   MediaCard,
   Menu,
+  Meter,
   NumberField,
   Pagination,
   PinInput,
@@ -117,7 +132,11 @@ export const CORE_VIEWS: Views<CoreComponent> = {
   SegmentedControl,
   Select,
   Slider,
+  Sparkline,
   Spinner,
+  SplitButton,
+  StatCard,
+  StatusDot,
   Steps,
   Switch,
   Table,
@@ -127,6 +146,7 @@ export const CORE_VIEWS: Views<CoreComponent> = {
   TextField,
   Thumbnail,
   TimePicker,
+  Timeline,
   ToggleGroup,
   // keep-sorted end
 };

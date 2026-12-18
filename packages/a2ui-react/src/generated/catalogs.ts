@@ -24,7 +24,7 @@ export const CORE_CATALOG: CatalogDocument = {
   "title": "xds",
   "description": "The components of the xds design system that every client has, drawn in the app's own theme.",
   "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
-  "instructions": "These are the components of the xds design system that every client has. The app draws them in its own theme, in light and dark mode, so a component takes no colors, fonts or sizes: choose among its variants, sizes and tones instead.\n\nLay them out with Row, Column and List from A2UI's basic catalog, which has no xds counterpart. A surface mixes catalogs: create it with this catalog as its default, give Row, Column and List `\"@catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`, and give a function call, such as `required` in a check or `formatString`, `\"catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`. Leave out a component's options to take the app's defaults.\n\nA component that a person changes (a field, a switch, a select) reads its value from a path in the data model and writes it back there: bind `value`, or `checked`, `selected`, `open` or `expanded`, with `{\"@path\": ...}`. An action, such as a Button's `onPress`, sends an event to the agent; put the paths it needs in the event's `context`. A field shows the message of a failing check in `@checks` as its error, and a Button with checks is disabled while one fails.\n\n## Accessibility\n\n- Accordion: Each title row is a button that says whether its body is expanded.\n- AlertDialog: A modal alert dialog (`role=\"alertdialog\"`) named by `title` and described by `description`. Clicking the scrim does not dismiss it; Escape cancels unless `loading` is on. Initial focus moves to the safe cancel button.\n- Avatar: Assistive technology gets the full name, with or without a picture.\n- AvatarStack: One image whose name is every person's name, or `label`. The avatars inside are hidden from assistive technology.\n- Badge: Never relies on color alone: it always has a text label.\n- Banner: Each tone has its own mark. `warning` and `danger` interrupt a screen reader; `info` and `success` wait their turn. The dismiss control has a name of its own.\n- Button: The label is the accessible name. A loading button keeps its label and ignores presses. A button given `selected` reports whether it is pressed.\n- Card: The title is a heading. A pressable card is one button: put no other control inside it. A selected card is outlined, not only tinted.\n- Carousel: Each slide has an accessible name. The navigation controls and indicators expose the current slide and support keyboard navigation.\n- Checkbox: Without a visible label it needs an accessible label. An indeterminate checkbox is reported as mixed.\n- CheckboxGroup: A fieldset and legend with native checkboxes on the web. Each choice is independently focusable and names its description and the group error.\n- Chip: A toggle button that reports whether it is selected.\n- ChipBar: A group named by `label`. It holds no state: the app decides which chips are selected.\n- CodeBlock: Renders semantic `<pre><code>` on the web with horizontal scrolling and keyboard access; optional copy button announces completion to assistive technology.\n- Collapsible: A disclosure button with `aria-expanded` and `aria-controls` linked to its content region. Space and Enter toggle it unless `disabled` is on.\n- ColorPicker: A named color field with an editable hex alternative to the two-dimensional color area. Arrow keys adjust the area, and Shift increases the step.\n- Combobox: The field is a combo box that says it controls a list box, whether the list is open and which option is highlighted. The focus stays in the field while the arrow keys move the highlight, and Enter chooses the highlighted option, the first match as the person types. The chosen option is selected and checked. With `multiple`, the list box says that several can be chosen, choosing one toggles it and leaves the list open, and each chosen tag carries a labelled remove button (`removeItem` from the labels). When nothing matches, the list says so (`noMatches` from the labels, or `emptyLabel`) as a polite status.\n- CopyButton: A button named by `label` (switching to `copiedLabel` while copied) with a polite live announcement so screen readers confirm the copy without moving focus.\n- CountBadge: `label` says what is counted, such as \"3 unread notifications\". Without it assistive technology reads the number.\n- DatePicker: The field is a button named by the chosen day and the label; it says that it opens a dialog and whether it is open, and the error describes it. The calendar is a grid of days, each named in full; the chosen day is selected and today is the current date. The arrow keys move a day or a week, Page Up and Page Down a month (with Shift a year), Home and End to the first and last day of the month, never past min or max. Enter or Space chooses and closes; Escape or Back closes without choosing. Focus returns to the field.\n- DateRangePicker: The field is a button named by the chosen range and the label; it says that it opens a dialog and whether it is open, and the error describes it. The calendar is a grid of days for each month shown, named by its month and allowing more than one selected day; each day is named in full, the two ends after startLabel and endLabel, and every day of the range is selected. The keys are DatePicker's. Enter or Space on a day sets the start and moves to the next day, and the moves after it preview the range; Enter or Space again sets the end. A day before the start starts again from there. Days the length does not allow as the end cannot be chosen. Escape or Back closes and drops an unfinished range. Focus returns to the field.\n- DateTimePicker: A labeled group combining date and time controls with shared description and error messaging and full keyboard navigation.\n- Dialog: A modal dialog named by its title. Focus moves into it, stays inside it, and returns on close. Escape, Back and the scrim close it unless `dismissible` is off.\n- Divider: Decorative.\n- EmptyState: The icon is decoration; the title says what is missing.\n- Fieldset: Uses semantic `<fieldset>` and `<legend>` on the web with `aria-describedby` linking description and error text, and a labeled group container on native clients.\n- FormField: Associates the label with the control (`for` on the web via `htmlFor`), marks required fields visibly and semantically, and announces errors with alert semantics.\n- Icon: Decoration unless it has a label, which names it for assistive technology. An arrow or a chevron can mirror in a right-to-left layout.\n- IconButton: `label` is required: it is the accessible name, since there is no visible text. The pressable area is at least the minimum target even when the square is smaller.\n- Link: A link, named by its text. An external one opens outside the app (a new tab on the web, the browser elsewhere) and shows the external-link icon after its text.\n- ListRow: With an action the whole row is a button, so do not put another control in `trailing`.\n- MediaCard: A pressable card is one button named by its title and details. Its action is a control of its own.\n- Menu: A menu with menu items. The trigger says that it opens a menu and whether it is open; Escape or Back closes it and focus returns to the trigger.\n- NumberField: An editable spinbutton on the web and a native text editor with labelled increment/decrement buttons on native clients. Arrow keys step on the web and GPUI. Typed values are clamped on blur or Enter; clearing keeps the field empty.\n- Pagination: A navigation landmark named by `label` (`pagination` from Labels). Every page is a button named by its number, and the page shown is the current page (`aria-current=\"page\"` on the web, selected elsewhere). The steps are buttons named by `previousLabel` and `nextLabel` (`previousPage` and `nextPage` from Labels); a step with no page to go to is unavailable but stays focusable, so the focus is not lost at either end. The ellipsis and the chevrons are decoration, and the chevrons mirror in a right-to-left layout.\n- PinInput: The group has a visible label. Web cells have localized position labels and share the help or error. Native clients use one real text input to preserve selection and autofill. Completion fires on user changes that fill every position, not on mounting or rerendering.\n- Popover: A dialog named by its title, and not modal: the page behind it stays as it was. The trigger says that it opens a dialog and whether it is open. As it opens the focus moves to it, so its title is read first; Escape, a press outside or its close button (named by `closeLabel`, `close` from Labels) closes it, and the focus goes back to the trigger, unless the press outside gave it to another control.\n- ProgressBar: The label says what is progressing; it is read with the percentage.\n- ProgressRing: A progress bar named by `label` and read with its clamped whole percentage. When `showValue` is true, the percentage is drawn centered inside `md` and `lg` rings and beside `sm` rings without being announced twice.\n- RadioGroup: A radio group named by its visible legend. The whole row of an option is pressable, and the chosen one has a dot, not only a color.\n- Rating: Announces the current rating and maximum. Keyboard and assistive actions adjust the value by one star or half a star.\n- SearchField: `label` is required and not shown: it names the field. The clear control has a name of its own.\n- SectionHeader: The title is a heading, at the level given for the document outline.\n- SegmentedControl: A radio group: it needs a label that says what is being chosen. The selected segment is outlined as well as filled.\n- Select: The field says that it opens a list and whether it is open. The list is a listbox, and the chosen option is marked with a check. With `multiple`, the list box says that several can be chosen, each chosen option is selected and checked, and choosing one leaves the list open.\n- Slider: A slider named by its label, with its value, minimum and maximum. Each key press moves it one step. With `range`, two independently adjustable thumbs are named with the label and `start`/`end` from the labels, and neither thumb crosses the other.\n- Spinner: Announced only when it has a label. With reduced motion on the web it pulses instead of spinning.\n- Steps: An ordered list named by its label. The active item reports its current or selected state. Completed and invalid steps have text as well as a distinct indicator. Without a change handler the list has no buttons.\n- Switch: Has the switch role. Without a visible label it needs an accessible label.\n- Table: A table named by `label`, with a header cell for each column and a cell for each value. The header of a sortable column holds a button named by the column's label; the header the rows are sorted by says the order: `aria-sort` on the web, AccessKit's sort direction in GPUI, and `ascendingLabel` or `descendingLabel` after the column's name where the platform has no such property. A column aligned to the end, for numbers, is aligned so to assistive technology too. With no rows, the table says `empty` in a single cell across the columns.\n- Tabs: A tab list with a selected tab. The component is only the row: the app shows the matching view.\n- TagInput: A labeled input inside a tag group. Pressing Enter or comma commits a tag; Backspace on an empty input removes the last tag. Each tag chip's remove button is named with `removeLabel` or `Labels.removeItem`.\n- Text: Pick the element or heading flag for the document outline, and the variant for the look.\n- TextField: The label is always visible and tied to the input. An error replaces the description and is announced; clear it when the value changes.\n- Thumbnail: `alt` describes the picture; an empty `alt` makes it decoration.\n- TimePicker: The field is a button named by the chosen time and the label; it says that it opens a list box and whether it is open, and the error describes it. The times are options, the chosen one selected and checked and in view when the list opens. The arrow keys move, typing the hour jumps to the first time that starts with it, Enter or Space chooses and closes, and Escape or Back closes without choosing. Focus returns to the field.\n- ToggleGroup: A group named by `label` with roving keyboard focus (arrow keys, Home and End). Each item is a toggle button exposing its pressed state, outlined as well as tinted when active; icon-only items keep `label` as their accessible name.",
+  "instructions": "These are the components of the xds design system that every client has. The app draws them in its own theme, in light and dark mode, so a component takes no colors, fonts or sizes: choose among its variants, sizes and tones instead.\n\nLay them out with Row, Column and List from A2UI's basic catalog, which has no xds counterpart. A surface mixes catalogs: create it with this catalog as its default, give Row, Column and List `\"@catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`, and give a function call, such as `required` in a check or `formatString`, `\"catalogId\": \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"`. Leave out a component's options to take the app's defaults.\n\nA component that a person changes (a field, a switch, a select) reads its value from a path in the data model and writes it back there: bind `value`, or `checked`, `selected`, `open` or `expanded`, with `{\"@path\": ...}`. An action, such as a Button's `onPress`, sends an event to the agent; put the paths it needs in the event's `context`. A field shows the message of a failing check in `@checks` as its error, and a Button with checks is disabled while one fails.\n\n## Accessibility\n\n- Accordion: Each title row is a button that says whether its body is expanded.\n- AlertDialog: A modal alert dialog (`role=\"alertdialog\"`) named by `title` and described by `description`. Clicking the scrim does not dismiss it; Escape cancels unless `loading` is on. Initial focus moves to the safe cancel button.\n- Avatar: Assistive technology gets the full name, with or without a picture.\n- AvatarStack: One image whose name is every person's name, or `label`. The avatars inside are hidden from assistive technology.\n- Badge: Never relies on color alone: it always has a text label.\n- Banner: Each tone has its own mark. `warning` and `danger` interrupt a screen reader; `info` and `success` wait their turn. The dismiss control has a name of its own.\n- Button: The label is the accessible name. A loading button keeps its label and ignores presses. A button given `selected` reports whether it is pressed.\n- ButtonGroup: Renders as a semantic group (`role=\"group\"`) with optional `aria-label`; inner buttons keep their own keyboard and press semantics.\n- Calendar: The calendar is an inline grid of days named by `label`, with previous/next month buttons, roving keyboard navigation (arrows, PageUp/PageDown, Home/End), selected state, and current-day indication.\n- Card: The title is a heading. A pressable card is one button: put no other control inside it. A selected card is outlined, not only tinted.\n- Carousel: Each slide has an accessible name. The navigation controls and indicators expose the current slide and support keyboard navigation.\n- Checkbox: Without a visible label it needs an accessible label. An indeterminate checkbox is reported as mixed.\n- CheckboxGroup: A fieldset and legend with native checkboxes on the web. Each choice is independently focusable and names its description and the group error.\n- Chip: A toggle button that reports whether it is selected.\n- ChipBar: A group named by `label`. It holds no state: the app decides which chips are selected.\n- CodeBlock: Renders semantic `<pre><code>` on the web with horizontal scrolling and keyboard access; optional copy button announces completion to assistive technology.\n- Collapsible: A disclosure button with `aria-expanded` and `aria-controls` linked to its content region. Space and Enter toggle it unless `disabled` is on.\n- ColorPicker: A named color field with an editable hex alternative to the two-dimensional color area. Arrow keys adjust the area, and Shift increases the step.\n- Combobox: The field is a combo box that says it controls a list box, whether the list is open and which option is highlighted. The focus stays in the field while the arrow keys move the highlight, and Enter chooses the highlighted option, the first match as the person types. The chosen option is selected and checked. With `multiple`, the list box says that several can be chosen, choosing one toggles it and leaves the list open, and each chosen tag carries a labelled remove button (`removeItem` from the labels). When nothing matches, the list says so (`noMatches` from the labels, or `emptyLabel`) as a polite status.\n- CopyButton: A button named by `label` (switching to `copiedLabel` while copied) with a polite live announcement so screen readers confirm the copy without moving focus.\n- CountBadge: `label` says what is counted, such as \"3 unread notifications\". Without it assistive technology reads the number.\n- DatePicker: The field is a button named by the chosen day and the label; it says that it opens a dialog and whether it is open, and the error describes it. The calendar is a grid of days, each named in full; the chosen day is selected and today is the current date. The arrow keys move a day or a week, Page Up and Page Down a month (with Shift a year), Home and End to the first and last day of the month, never past min or max. Enter or Space chooses and closes; Escape or Back closes without choosing. Focus returns to the field.\n- DateRangePicker: The field is a button named by the chosen range and the label; it says that it opens a dialog and whether it is open, and the error describes it. The calendar is a grid of days for each month shown, named by its month and allowing more than one selected day; each day is named in full, the two ends after startLabel and endLabel, and every day of the range is selected. The keys are DatePicker's. Enter or Space on a day sets the start and moves to the next day, and the moves after it preview the range; Enter or Space again sets the end. A day before the start starts again from there. Days the length does not allow as the end cannot be chosen. Escape or Back closes and drops an unfinished range. Focus returns to the field.\n- DateTimePicker: A labeled group combining date and time controls with shared description and error messaging and full keyboard navigation.\n- DescriptionList: Renders semantic `<dl>`, `<dt>`, and `<dd>` on the web and paired label/value semantics on native platforms.\n- Dialog: A modal dialog named by its title. Focus moves into it, stays inside it, and returns on close. Escape, Back and the scrim close it unless `dismissible` is off.\n- Divider: Decorative.\n- EmptyState: The icon is decoration; the title says what is missing.\n- Fieldset: Uses semantic `<fieldset>` and `<legend>` on the web with `aria-describedby` linking description and error text, and a labeled group container on native clients.\n- FormField: Associates the label with the control (`for` on the web via `htmlFor`), marks required fields visibly and semantically, and announces errors with alert semantics.\n- Icon: Decoration unless it has a label, which names it for assistive technology. An arrow or a chevron can mirror in a right-to-left layout.\n- IconButton: `label` is required: it is the accessible name, since there is no visible text. The pressable area is at least the minimum target even when the square is smaller.\n- InputGroup: Presents a unified focus ring when the inner input is focused; addons remain readable and do not steal focus from the control.\n- Link: A link, named by its text. An external one opens outside the app (a new tab on the web, the browser elsewhere) and shows the external-link icon after its text.\n- ListRow: With an action the whole row is a button, so do not put another control in `trailing`.\n- MediaCard: A pressable card is one button named by its title and details. Its action is a control of its own.\n- Menu: A menu with menu items. The trigger says that it opens a menu and whether it is open; Escape or Back closes it and focus returns to the trigger.\n- Meter: Exposes `role=\"meter\"` with `aria-valuenow`, `aria-valuemin`, `aria-valuemax`, `aria-valuetext`, and accessible label on the web, and equivalent range semantics on native clients.\n- NumberField: An editable spinbutton on the web and a native text editor with labelled increment/decrement buttons on native clients. Arrow keys step on the web and GPUI. Typed values are clamped on blur or Enter; clearing keeps the field empty.\n- Pagination: A navigation landmark named by `label` (`pagination` from Labels). Every page is a button named by its number, and the page shown is the current page (`aria-current=\"page\"` on the web, selected elsewhere). The steps are buttons named by `previousLabel` and `nextLabel` (`previousPage` and `nextPage` from Labels); a step with no page to go to is unavailable but stays focusable, so the focus is not lost at either end. The ellipsis and the chevrons are decoration, and the chevrons mirror in a right-to-left layout.\n- PinInput: The group has a visible label. Web cells have localized position labels and share the help or error. Native clients use one real text input to preserve selection and autofill. Completion fires on user changes that fill every position, not on mounting or rerendering.\n- Popover: A dialog named by its title, and not modal: the page behind it stays as it was. The trigger says that it opens a dialog and whether it is open. As it opens the focus moves to it, so its title is read first; Escape, a press outside or its close button (named by `closeLabel`, `close` from Labels) closes it, and the focus goes back to the trigger, unless the press outside gave it to another control.\n- ProgressBar: The label says what is progressing; it is read with the percentage.\n- ProgressRing: A progress bar named by `label` and read with its clamped whole percentage. When `showValue` is true, the percentage is drawn centered inside `md` and `lg` rings and beside `sm` rings without being announced twice.\n- RadioGroup: A radio group named by its visible legend. The whole row of an option is pressable, and the chosen one has a dot, not only a color.\n- Rating: Announces the current rating and maximum. Keyboard and assistive actions adjust the value by one star or half a star.\n- SearchField: `label` is required and not shown: it names the field. The clear control has a name of its own.\n- SectionHeader: The title is a heading, at the level given for the document outline.\n- SegmentedControl: A radio group: it needs a label that says what is being chosen. The selected segment is outlined as well as filled.\n- Select: The field says that it opens a list and whether it is open. The list is a listbox, and the chosen option is marked with a check. With `multiple`, the list box says that several can be chosen, each chosen option is selected and checked, and choosing one leaves the list open.\n- Slider: A slider named by its label, with its value, minimum and maximum. Each key press moves it one step. With `range`, two independently adjustable thumbs are named with the label and `start`/`end` from the labels, and neither thumb crosses the other.\n- Sparkline: Exposes `role=\"img\"` with `aria-label` describing the trend on the web and equivalent image accessibility labels on native clients.\n- Spinner: Announced only when it has a label. With reduced motion on the web it pulses instead of spinning.\n- SplitButton: Exposes two separate buttons inside a group: the main action button and a menu trigger button named by `menuLabel` (defaulting to `labels.moreActions`) that opens the secondary actions menu.\n- StatCard: Groups metric label, primary value (`tabular-nums`), delta text, and optional description so assistive technology reads them in order.\n- StatusDot: When `label` is provided, the dot is decorative (`aria-hidden`) alongside visible status text; pulse animation disables automatically under `prefers-reduced-motion: reduce`.\n- Steps: An ordered list named by its label. The active item reports its current or selected state. Completed and invalid steps have text as well as a distinct indicator. Without a change handler the list has no buttons.\n- Switch: Has the switch role. Without a visible label it needs an accessible label.\n- Table: A table named by `label`, with a header cell for each column and a cell for each value. The header of a sortable column holds a button named by the column's label; the header the rows are sorted by says the order: `aria-sort` on the web, AccessKit's sort direction in GPUI, and `ascendingLabel` or `descendingLabel` after the column's name where the platform has no such property. A column aligned to the end, for numbers, is aligned so to assistive technology too. With no rows, the table says `empty` in a single cell across the columns.\n- Tabs: A tab list with a selected tab. The component is only the row: the app shows the matching view.\n- TagInput: A labeled input inside a tag group. Pressing Enter or comma commits a tag; Backspace on an empty input removes the last tag. Each tag chip's remove button is named with `removeLabel` or `Labels.removeItem`.\n- Text: Pick the element or heading flag for the document outline, and the variant for the look.\n- TextField: The label is always visible and tied to the input. An error replaces the description and is announced; clear it when the value changes.\n- Thumbnail: `alt` describes the picture; an empty `alt` makes it decoration.\n- Timeline: Renders an ordered list (`<ol>` / `<li>`) on the web so screen readers announce item count and chronological order.\n- TimePicker: The field is a button named by the chosen time and the label; it says that it opens a list box and whether it is open, and the error describes it. The times are options, the chosen one selected and checked and in view when the list opens. The arrow keys move, typing the hour jumps to the first time that starts with it, Enter or Space chooses and closes, and Escape or Back closes without choosing. Focus returns to the field.\n- ToggleGroup: A group named by `label` with roving keyboard focus (arrow keys, Home and End). Each item is a toggle button exposing its pressed state, outlined as well as tinted when active; icon-only items keep `label` as their accessible name.",
   "components": {
     "Accordion": {
       "type": "object",
@@ -354,6 +354,76 @@ export const CORE_CATALOG: CatalogDocument = {
           ]
         }
       ]
+    },
+    "ButtonGroup": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "ButtonGroup"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "Buttons grouped together."
+        },
+        "orientation": {
+          "type": "string",
+          "enum": [
+            "horizontal",
+            "vertical"
+          ]
+        },
+        "attached": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ],
+      "description": "Groups related buttons in a row or column with shared spacing or joined borders."
+    },
+    "Calendar": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Calendar"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "A day, written YYYY-MM-DD. The chosen day. Bind it to a path, which the calendar writes."
+        },
+        "min": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "A day, written YYYY-MM-DD. The first day that can be chosen."
+        },
+        "max": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "A day, written YYYY-MM-DD. The last day that can be chosen."
+        },
+        "previousLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Names the button that shows the previous month."
+        },
+        "nextLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Names the button that shows the next month."
+        },
+        "disabled": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "value"
+      ],
+      "description": "Inline calendar grid for choosing a single day without opening a popup or sheet."
     },
     "Card": {
       "type": "object",
@@ -1072,6 +1142,49 @@ export const CORE_CATALOG: CatalogDocument = {
         }
       ]
     },
+    "DescriptionList": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "DescriptionList"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "term": {
+                "$ref": "common_types.json#/$defs/DynamicString"
+              },
+              "description": {
+                "$ref": "common_types.json#/$defs/DynamicString"
+              }
+            },
+            "required": [
+              "term",
+              "description"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "columns": {
+          "$ref": "common_types.json#/$defs/DynamicNumber"
+        },
+        "layout": {
+          "type": "string",
+          "enum": [
+            "stacked",
+            "horizontal",
+            "grid"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "items"
+      ],
+      "description": "Displays structured term-and-description metadata pairs in stacked, horizontal, or grid layout."
+    },
     "Dialog": {
       "type": "object",
       "properties": {
@@ -1303,6 +1416,35 @@ export const CORE_CATALOG: CatalogDocument = {
         }
       ]
     },
+    "InputGroup": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "InputGroup"
+        },
+        "startAddon": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "endAddon": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "The input control inside the group."
+        },
+        "disabled": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        },
+        "invalid": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ],
+      "description": "Combines a text input with leading or trailing text addons inside one bordered frame and focus ring."
+    },
     "Link": {
       "type": "object",
       "properties": {
@@ -1518,6 +1660,54 @@ export const CORE_CATALOG: CatalogDocument = {
         "label"
       ],
       "description": "A list of actions that opens from a control: a popup where a pointer is used, a bottom sheet where fingers are."
+    },
+    "Meter": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Meter"
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicNumber"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "min": {
+          "$ref": "common_types.json#/$defs/DynamicNumber"
+        },
+        "max": {
+          "$ref": "common_types.json#/$defs/DynamicNumber"
+        },
+        "low": {
+          "$ref": "common_types.json#/$defs/DynamicNumber"
+        },
+        "high": {
+          "$ref": "common_types.json#/$defs/DynamicNumber"
+        },
+        "optimum": {
+          "$ref": "common_types.json#/$defs/DynamicNumber"
+        },
+        "valueLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "accent",
+            "success",
+            "warning",
+            "danger"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "value",
+        "label"
+      ],
+      "description": "Displays a scalar measurement within a known range with optional low, high, and optimum thresholds."
     },
     "NumberField": {
       "type": "object",
@@ -2131,6 +2321,51 @@ export const CORE_CATALOG: CatalogDocument = {
       ],
       "description": "Picks a number, or with `range` a lower and upper bound with two thumbs, by dragging or with the arrow keys."
     },
+    "Sparkline": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Sparkline"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "width": {
+          "$ref": "common_types.json#/$defs/DynamicNumber"
+        },
+        "height": {
+          "$ref": "common_types.json#/$defs/DynamicNumber"
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "line",
+            "bar"
+          ]
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "accent",
+            "success",
+            "danger",
+            "neutral"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "data",
+        "label"
+      ],
+      "description": "Renders an inline compact trend line or mini bar chart without axes or legends."
+    },
     "Spinner": {
       "type": "object",
       "properties": {
@@ -2154,6 +2389,153 @@ export const CORE_CATALOG: CatalogDocument = {
         "component"
       ],
       "description": "Says that something is in progress and how long is unknown."
+    },
+    "SplitButton": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "SplitButton"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "$ref": "common_types.json#/$defs/DynamicString"
+              },
+              "disabled": {
+                "$ref": "common_types.json#/$defs/DynamicBoolean"
+              },
+              "danger": {
+                "$ref": "common_types.json#/$defs/DynamicBoolean"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "menuLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "onPress": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent when the primary button is pressed."
+        },
+        "onSelect": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent when a secondary menu item is chosen."
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "primary",
+            "secondary"
+          ]
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "sm",
+            "md",
+            "lg"
+          ]
+        },
+        "disabled": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "items"
+      ],
+      "description": "Pairs a primary action button with an attached dropdown menu of secondary actions."
+    },
+    "StatCard": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "StatCard"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "delta": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "description": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "sparkline": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "deltaTone": {
+          "type": "string",
+          "enum": [
+            "neutral",
+            "success",
+            "danger"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "value"
+      ],
+      "description": "Displays a KPI metric with a label, tabular-numeral value, optional trend delta, description, and inline sparkline."
+    },
+    "StatusDot": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "StatusDot"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "neutral",
+            "accent",
+            "success",
+            "warning",
+            "danger"
+          ]
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "sm",
+            "md",
+            "lg"
+          ]
+        },
+        "pulse": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "description": "Compact semantic status indicator dot with optional reduced-motion-aware pulse and text label."
     },
     "Steps": {
       "type": "object",
@@ -2670,6 +3052,54 @@ export const CORE_CATALOG: CatalogDocument = {
       ],
       "description": "A picture in a fixed shape, for a video, an article or a product, with an optional badge and a bar for how much was watched."
     },
+    "Timeline": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Timeline"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "$ref": "common_types.json#/$defs/DynamicString"
+              },
+              "description": {
+                "$ref": "common_types.json#/$defs/DynamicString"
+              },
+              "timestamp": {
+                "$ref": "common_types.json#/$defs/DynamicString"
+              },
+              "tone": {
+                "type": "string",
+                "enum": [
+                  "neutral",
+                  "accent",
+                  "success",
+                  "warning",
+                  "danger"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "items"
+      ],
+      "description": "Displays a chronological vertical list of events with status markers, connecting rails, timestamps, and descriptions."
+    },
     "TimePicker": {
       "type": "object",
       "description": "A field for choosing a time of day. Closed, it looks like a Select with a clock, the chosen time on the locale's own clock. Pressed, it opens the times from `min` to `max`, `step` minutes apart: a list under the field where a pointer is used, a bottom sheet where fingers are.",
@@ -2815,6 +3245,12 @@ export const CORE_CATALOG: CatalogDocument = {
           "$ref": "#/components/Button"
         },
         {
+          "$ref": "#/components/ButtonGroup"
+        },
+        {
+          "$ref": "#/components/Calendar"
+        },
+        {
           "$ref": "#/components/Card"
         },
         {
@@ -2860,6 +3296,9 @@ export const CORE_CATALOG: CatalogDocument = {
           "$ref": "#/components/DateTimePicker"
         },
         {
+          "$ref": "#/components/DescriptionList"
+        },
+        {
           "$ref": "#/components/Dialog"
         },
         {
@@ -2881,6 +3320,9 @@ export const CORE_CATALOG: CatalogDocument = {
           "$ref": "#/components/IconButton"
         },
         {
+          "$ref": "#/components/InputGroup"
+        },
+        {
           "$ref": "#/components/Link"
         },
         {
@@ -2891,6 +3333,9 @@ export const CORE_CATALOG: CatalogDocument = {
         },
         {
           "$ref": "#/components/Menu"
+        },
+        {
+          "$ref": "#/components/Meter"
         },
         {
           "$ref": "#/components/NumberField"
@@ -2932,7 +3377,19 @@ export const CORE_CATALOG: CatalogDocument = {
           "$ref": "#/components/Slider"
         },
         {
+          "$ref": "#/components/Sparkline"
+        },
+        {
           "$ref": "#/components/Spinner"
+        },
+        {
+          "$ref": "#/components/SplitButton"
+        },
+        {
+          "$ref": "#/components/StatCard"
+        },
+        {
+          "$ref": "#/components/StatusDot"
         },
         {
           "$ref": "#/components/Steps"
@@ -2957,6 +3414,9 @@ export const CORE_CATALOG: CatalogDocument = {
         },
         {
           "$ref": "#/components/Thumbnail"
+        },
+        {
+          "$ref": "#/components/Timeline"
         },
         {
           "$ref": "#/components/TimePicker"
@@ -3748,6 +4208,22 @@ export type ResolvedProps = {
     isValid?: boolean;
     validationErrors?: readonly string[];
   };
+  ButtonGroup: {
+    label?: string;
+    children?: ChildList;
+    orientation?: "horizontal" | "vertical";
+    attached?: boolean;
+  };
+  Calendar: {
+    label?: string;
+    value?: string;
+    min?: string;
+    max?: string;
+    previousLabel?: string;
+    nextLabel?: string;
+    disabled?: boolean;
+    setValue: (value: string) => void;
+  };
   Card: {
     title?: string;
     description?: string;
@@ -3923,6 +4399,14 @@ export type ResolvedProps = {
     isValid?: boolean;
     validationErrors?: readonly string[];
   };
+  DescriptionList: {
+    items?: readonly {
+    term?: string;
+    description?: string;
+  }[];
+    columns?: number;
+    layout?: "stacked" | "horizontal" | "grid";
+  };
   Dialog: {
     title?: string;
     description?: string;
@@ -3976,6 +4460,13 @@ export type ResolvedProps = {
     isValid?: boolean;
     validationErrors?: readonly string[];
   };
+  InputGroup: {
+    startAddon?: string;
+    endAddon?: string;
+    children?: ChildList;
+    disabled?: boolean;
+    invalid?: boolean;
+  };
   Link: {
     label?: string;
     href?: string;
@@ -4022,6 +4513,17 @@ export type ResolvedProps = {
     label?: string;
     align?: "start" | "end";
     triggerMode?: "press" | "context";
+  };
+  Meter: {
+    value?: number;
+    label?: string;
+    min?: number;
+    max?: number;
+    low?: number;
+    high?: number;
+    optimum?: number;
+    valueLabel?: string;
+    tone?: "auto" | "accent" | "success" | "warning" | "danger";
   };
   NumberField: {
     label?: string;
@@ -4164,9 +4666,46 @@ export type ResolvedProps = {
     setValue: (value: number) => void;
     setValues: (value: { start: number; end: number }) => void;
   };
+  Sparkline: {
+    data?: number[];
+    label?: string;
+    width?: number;
+    height?: number;
+    variant?: "line" | "bar";
+    tone?: "accent" | "success" | "danger" | "neutral";
+  };
   Spinner: {
     label?: string;
     size?: "sm" | "md" | "lg";
+  };
+  SplitButton: {
+    label?: string;
+    items?: readonly {
+    id?: string;
+    label?: string;
+    disabled?: boolean;
+    danger?: boolean;
+  }[];
+    menuLabel?: string;
+    onPress?: () => Promise<void>;
+    onSelect?: () => Promise<void>;
+    variant?: "primary" | "secondary";
+    size?: "sm" | "md" | "lg";
+    disabled?: boolean;
+  };
+  StatCard: {
+    label?: string;
+    value?: string;
+    delta?: string;
+    description?: string;
+    sparkline?: number[];
+    deltaTone?: "neutral" | "success" | "danger";
+  };
+  StatusDot: {
+    label?: string;
+    tone?: "neutral" | "accent" | "success" | "warning" | "danger";
+    size?: "sm" | "md" | "lg";
+    pulse?: boolean;
   };
   Steps: {
     label?: string;
@@ -4286,6 +4825,15 @@ export type ResolvedProps = {
     progress?: number;
     ratio?: "16:9" | "1:1" | "4:3" | "9:16";
   };
+  Timeline: {
+    items?: readonly {
+    id?: string;
+    title?: string;
+    description?: string;
+    timestamp?: string;
+    tone?: "neutral" | "accent" | "success" | "warning" | "danger";
+  }[];
+  };
   TimePicker: {
     label?: string;
     value?: string;
@@ -4389,18 +4937,25 @@ export const CONTRACT_OPTIONS = {
   Badge: { tone: ["neutral","accent","success","warning","danger","overlay"] },
   Banner: { tone: ["info","success","warning","danger"] },
   Button: { variant: ["primary","secondary","ghost","danger"], size: ["sm","md","lg"] },
+  ButtonGroup: { orientation: ["horizontal","vertical"] },
   Card: { variant: ["standard"] },
   Chip: { variant: ["standard"] },
   CopyButton: { variant: ["secondary","ghost"], size: ["sm","md"] },
   DateTimePicker: { size: ["sm","md"] },
+  DescriptionList: { layout: ["stacked","horizontal","grid"] },
   Icon: { size: ["xs","sm","md","lg","xl"] },
   IconButton: { variant: ["primary","secondary","ghost","danger"], size: ["sm","md","lg"] },
   MediaCard: { layout: ["vertical","horizontal"] },
   Menu: { triggerMode: ["press","context"] },
+  Meter: { tone: ["auto","accent","success","warning","danger"] },
   PinInput: { type: ["numeric","alphanumeric"] },
   ProgressRing: { size: ["sm","md","lg"] },
   Rating: { size: ["sm","md","lg"] },
+  Sparkline: { variant: ["line","bar"], tone: ["accent","success","danger","neutral"] },
   Spinner: { size: ["sm","md","lg"] },
+  SplitButton: { variant: ["primary","secondary"], size: ["sm","md","lg"] },
+  StatCard: { deltaTone: ["neutral","success","danger"] },
+  StatusDot: { tone: ["neutral","accent","success","warning","danger"], size: ["sm","md","lg"] },
   Steps: { layout: ["horizontal","vertical"] },
   TagInput: { size: ["sm","md"] },
   Text: { variant: ["display","title","heading","body","body-strong","label","detail","footnote"], tone: ["primary","secondary","accent","danger","success","warning","inherit"] },
@@ -4410,6 +4965,6 @@ export const CONTRACT_OPTIONS = {
   BottomSheet: { surface: ["solid","glass"] },
 } as const;
 
-export type CoreComponent = "Accordion" | "AlertDialog" | "Avatar" | "AvatarStack" | "Badge" | "Banner" | "Button" | "Card" | "Carousel" | "Checkbox" | "CheckboxGroup" | "Chip" | "ChipBar" | "CodeBlock" | "Collapsible" | "ColorPicker" | "Combobox" | "CopyButton" | "CountBadge" | "DatePicker" | "DateRangePicker" | "DateTimePicker" | "Dialog" | "Divider" | "EmptyState" | "Fieldset" | "FormField" | "Icon" | "IconButton" | "Link" | "ListRow" | "MediaCard" | "Menu" | "NumberField" | "Pagination" | "PinInput" | "Popover" | "ProgressBar" | "ProgressRing" | "RadioGroup" | "Rating" | "SearchField" | "SectionHeader" | "SegmentedControl" | "Select" | "Slider" | "Spinner" | "Steps" | "Switch" | "Table" | "Tabs" | "TagInput" | "Text" | "TextField" | "Thumbnail" | "TimePicker" | "ToggleGroup";
+export type CoreComponent = "Accordion" | "AlertDialog" | "Avatar" | "AvatarStack" | "Badge" | "Banner" | "Button" | "ButtonGroup" | "Calendar" | "Card" | "Carousel" | "Checkbox" | "CheckboxGroup" | "Chip" | "ChipBar" | "CodeBlock" | "Collapsible" | "ColorPicker" | "Combobox" | "CopyButton" | "CountBadge" | "DatePicker" | "DateRangePicker" | "DateTimePicker" | "DescriptionList" | "Dialog" | "Divider" | "EmptyState" | "Fieldset" | "FormField" | "Icon" | "IconButton" | "InputGroup" | "Link" | "ListRow" | "MediaCard" | "Menu" | "Meter" | "NumberField" | "Pagination" | "PinInput" | "Popover" | "ProgressBar" | "ProgressRing" | "RadioGroup" | "Rating" | "SearchField" | "SectionHeader" | "SegmentedControl" | "Select" | "Slider" | "Sparkline" | "Spinner" | "SplitButton" | "StatCard" | "StatusDot" | "Steps" | "Switch" | "Table" | "Tabs" | "TagInput" | "Text" | "TextField" | "Thumbnail" | "Timeline" | "TimePicker" | "ToggleGroup";
 export type PointerComponent = "CommandPalette" | "Drawer" | "HoverCard" | "Kbd" | "Tooltip" | "TreeView";
 export type TouchComponent = "BottomSheet";

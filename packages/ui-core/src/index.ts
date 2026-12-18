@@ -82,6 +82,11 @@ export {
   type BreadcrumbItem,
 } from "./breadcrumb.ts";
 export {
+  type ButtonGroupBaseProps,
+  type ButtonGroupOrientation,
+  buttonGroupClass,
+} from "./button-group.ts";
+export {
   BUTTON_ICON,
   type ButtonAppearanceSpec,
   type ButtonBaseProps,
@@ -107,6 +112,7 @@ export {
   isCustomButtonVariant,
   isHeld,
 } from "./button.ts";
+export { CALENDAR_PARTS, type CalendarBaseProps } from "./calendar.ts";
 export {
   CARD_PARTS,
   type CardAppearanceSpec,
@@ -274,6 +280,14 @@ export {
   type DefaultedComponent,
   mergeDefaults,
 } from "./defaults.ts";
+export {
+  clampDescriptionColumns,
+  DESCRIPTION_LIST_PARTS,
+  type DescriptionItem,
+  type DescriptionListBaseProps,
+  type DescriptionListLayout,
+  descriptionListClass,
+} from "./description-list.ts";
 export type { DialogBaseProps } from "./dialog.ts";
 export { dividerClass } from "./divider.ts";
 export type { DrawerBaseProps } from "./drawer.ts";
@@ -316,6 +330,7 @@ export {
   iconClass,
 } from "./icon.ts";
 export { initials } from "./initials.ts";
+export { INPUT_GROUP_PARTS, type InputGroupBaseProps, inputGroupClass } from "./input-group.ts";
 export type { KbdBaseProps } from "./kbd.ts";
 export {
   type ComponentLabels,
@@ -364,6 +379,14 @@ export {
   menuItemClass,
   opensOnPress,
 } from "./menu.ts";
+export {
+  METER_PARTS,
+  type MeterBaseProps,
+  type MeterTone,
+  meterPercent,
+  type ResolvedMeterTone,
+  resolveMeterTone,
+} from "./meter.ts";
 export {
   type NumberFieldBaseProps,
   numberFieldAria,
@@ -473,8 +496,32 @@ export {
   sliderValueText,
   syncSliderInputs,
 } from "./slider.ts";
+export {
+  SPARKLINE_PARTS,
+  type SparklineBarRect,
+  type SparklineBaseProps,
+  type SparklineTone,
+  type SparklineVariant,
+  sparklineBars,
+  sparklinePoints,
+} from "./sparkline.ts";
 export { type SpinnerBaseProps, type SpinnerSize, spinnerClass } from "./spinner.ts";
+export {
+  SPLIT_BUTTON_PARTS,
+  type SplitButtonBaseProps,
+  type SplitButtonItem,
+  type SplitButtonSize,
+  type SplitButtonVariant,
+} from "./split-button.ts";
 export { splitterOptions, type SplitterBaseProps, type SplitterPanel } from "./splitter.ts";
+export { STAT_CARD_PARTS, type StatCardBaseProps, type StatDeltaTone } from "./stat-card.ts";
+export {
+  STATUS_DOT_PARTS,
+  type StatusDotBaseProps,
+  type StatusDotSize,
+  type StatusDotTone,
+  statusDotClass,
+} from "./status-dot.ts";
 export {
   type StepItem,
   stepDescribedBy,
@@ -580,6 +627,12 @@ export {
   timePickerIds,
   timePickerLocale,
 } from "./time-picker.ts";
+export {
+  TIMELINE_PARTS,
+  type TimelineBaseProps,
+  type TimelineItem,
+  type TimelineTone,
+} from "./timeline.ts";
 export {
   type QueuedToast,
   queueToast,

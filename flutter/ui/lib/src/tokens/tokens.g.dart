@@ -3399,6 +3399,7 @@ final class LabelPreset {
     required this.hexColor,
     required this.hue,
     required this.increment,
+    required this.moreActions,
     required this.nextMonth,
     required this.nextPage,
     required this.nextSlide,
@@ -3439,6 +3440,7 @@ final class LabelPreset {
   final String hexColor;
   final String hue;
   final String increment;
+  final String moreActions;
   final String nextMonth;
   final String nextPage;
   final String nextSlide;
@@ -3485,6 +3487,7 @@ enum LabelLocale {
       hexColor: "لون سداسي عشري",
       hue: "درجة اللون",
       increment: "زيادة",
+      moreActions: "مزيد من الإجراءات",
       nextMonth: "الشهر التالي",
       nextPage: "الصفحة التالية",
       nextSlide: "الشريحة التالية",
@@ -3529,6 +3532,7 @@ enum LabelLocale {
       hexColor: "Hex-Farbe",
       hue: "Farbton",
       increment: "Erhöhen",
+      moreActions: "Weitere Aktionen",
       nextMonth: "Nächster Monat",
       nextPage: "Nächste Seite",
       nextSlide: "Nächste Folie",
@@ -3573,6 +3577,7 @@ enum LabelLocale {
       hexColor: "Hex color",
       hue: "Hue",
       increment: "Increase",
+      moreActions: "More actions",
       nextMonth: "Next month",
       nextPage: "Next page",
       nextSlide: "Next slide",
@@ -3617,6 +3622,7 @@ enum LabelLocale {
       hexColor: "Color hexadecimal",
       hue: "Matiz",
       increment: "Aumentar",
+      moreActions: "Más acciones",
       nextMonth: "Mes siguiente",
       nextPage: "Página siguiente",
       nextSlide: "Diapositiva siguiente",
@@ -3661,6 +3667,7 @@ enum LabelLocale {
       hexColor: "Couleur hexadécimale",
       hue: "Teinte",
       increment: "Augmenter",
+      moreActions: "Plus d'actions",
       nextMonth: "Mois suivant",
       nextPage: "Page suivante",
       nextSlide: "Diapositive suivante",
@@ -3705,6 +3712,7 @@ enum LabelLocale {
       hexColor: "16進カラー",
       hue: "色相",
       increment: "増やす",
+      moreActions: "その他の操作",
       nextMonth: "次の月",
       nextPage: "次のページ",
       nextSlide: "次のスライド",
@@ -3749,6 +3757,7 @@ enum LabelLocale {
       hexColor: "16진수 색상",
       hue: "색조",
       increment: "증가",
+      moreActions: "추가 작업",
       nextMonth: "다음 달",
       nextPage: "다음 페이지",
       nextSlide: "다음 슬라이드",
@@ -3793,6 +3802,7 @@ enum LabelLocale {
       hexColor: "十六进制颜色",
       hue: "色相",
       increment: "增加",
+      moreActions: "更多操作",
       nextMonth: "下个月",
       nextPage: "下一页",
       nextSlide: "下一张幻灯片",

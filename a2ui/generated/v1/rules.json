@@ -13,6 +13,9 @@
     "Button": [
       "selected"
     ],
+    "Calendar": [
+      "value"
+    ],
     "Carousel": [
       "index"
     ],

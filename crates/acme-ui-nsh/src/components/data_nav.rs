@@ -1665,3 +1665,317 @@ impl IntoElement for TreeView {
         apply_style(host, self.style).into_element()
     }
 }
+
+/// Visual arrangement of a [`DescriptionList`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
+pub enum DescriptionListLayout {
+    /// Term above description in a single column.
+    #[default]
+    Stacked,
+    /// Term and description side by side per row.
+    Horizontal,
+    /// Multi-column grid of term/description pairs.
+    Grid,
+}
+
+/// One term/description pair in a [`DescriptionList`].
+#[derive(Debug, Clone, PartialEq, Eq, JsObject)]
+pub struct DescriptionItem {
+    /// Optional stable key when terms repeat.
+    pub id: Option<SharedString>,
+    /// The label or key of the pair.
+    pub term: SharedString,
+    /// The value or explanation of the pair.
+    pub description: SharedString,
+}
+
+impl DescriptionItem {
+    pub fn new(term: impl Into<SharedString>, description: impl Into<SharedString>) -> Self {
+        Self {
+            id: None,
+            term: term.into(),
+            description: description.into(),
+        }
+    }
+
+    pub fn id(mut self, id: impl Into<SharedString>) -> Self {
+        self.id = Some(id.into());
+        self
+    }
+}
+
+/// Structured list of term/description pairs for metadata, settings summaries, and detail panels.
+pub struct DescriptionList {
+    items: Vec<DescriptionItem>,
+    layout: Option<DescriptionListLayout>,
+    columns: Option<u16>,
+    style: StyleRefinement,
+}
+
+impl DescriptionList {
+    pub fn new(items: impl IntoIterator<Item = DescriptionItem>) -> Self {
+        Self {
+            items: items.into_iter().collect(),
+            layout: None,
+            columns: None,
+            style: StyleRefinement::default(),
+        }
+    }
+
+    pub const fn layout(mut self, layout: DescriptionListLayout) -> Self {
+        self.layout = Some(layout);
+        self
+    }
+
+    pub const fn columns(mut self, columns: u16) -> Self {
+        self.columns = Some(columns);
+        self
+    }
+}
+
+styled_root!(DescriptionList);
+
+impl IntoElement for DescriptionList {
+    fn into_element(self) -> AnyElement {
+        let t = theme();
+        let layout = self
+            .layout
+            .or_else(|| defaults().description_list.layout)
+            .unwrap_or_default();
+        let cols = self.columns.unwrap_or(2).clamp(1, 3) as usize;
+
+        let host = match layout {
+            DescriptionListLayout::Stacked => {
+                let mut col = view().w_full().flex_col().gap(px(t.space.s3));
+                for item in self.items {
+                    col = col.child(
+                        view()
+                            .flex_col()
+                            .gap(px(t.space.s1))
+                            .child(
+                                text(item.term)
+                                    .typography(t.typography.detail)
+                                    .text_color(token_color(|c| c.text_secondary)),
+                            )
+                            .child(
+                                text(item.description)
+                                    .typography(t.typography.body)
+                                    .text_color(token_color(|c| c.text_primary)),
+                            ),
+                    );
+                }
+                col
+            }
+            DescriptionListLayout::Horizontal => {
+                let mut col = view().w_full().flex_col().gap(px(t.space.s2));
+                for item in self.items {
+                    col = col.child(
+                        view()
+                            .w_full()
+                            .flex_row()
+                            .items_baseline()
+                            .justify_between()
+                            .gap(px(t.space.s4))
+                            .pb(px(t.space.s2))
+                            .border_b_1()
+                            .border_color(token_color(|c| c.border_default))
+                            .child(
+                                text(item.term)
+                                    .typography(t.typography.detail)
+                                    .text_color(token_color(|c| c.text_secondary)),
+                            )
+                            .child(
+                                text(item.description)
+                                    .typography(t.typography.body)
+                                    .text_color(token_color(|c| c.text_primary)),
+                            ),
+                    );
+                }
+                col
+            }
+            DescriptionListLayout::Grid => {
+                let mut col = view().w_full().flex_col().gap(px(t.space.s4));
+                for chunk in self.items.chunks(cols) {
+                    let mut row = view().w_full().flex_row().gap(px(t.space.s4));
+                    for item in chunk {
+                        row = row.child(
+                            view()
+                                .flex_1()
+                                .flex_col()
+                                .gap(px(t.space.s1))
+                                .child(
+                                    text(item.term.clone())
+                                        .typography(t.typography.detail)
+                                        .text_color(token_color(|c| c.text_secondary)),
+                                )
+                                .child(
+                                    text(item.description.clone())
+                                        .typography(t.typography.body)
+                                        .text_color(token_color(|c| c.text_primary)),
+                                ),
+                        );
+                    }
+                    col = col.child(row);
+                }
+                col
+            }
+        };
+
+        apply_style(host, self.style).into_element()
+    }
+}
+
+/// Semantic tone of a [`TimelineItem`] marker dot.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
+pub enum TimelineTone {
+    /// Neutral default marker.
+    #[default]
+    Neutral,
+    /// Accent highlight marker.
+    Accent,
+    /// Positive / completed status marker.
+    Success,
+    /// Cautionary status marker.
+    Warning,
+    /// Error or critical status marker.
+    Danger,
+}
+
+/// One chronological entry in a [`Timeline`].
+#[derive(Debug, Clone, PartialEq, Eq, JsObject)]
+pub struct TimelineItem {
+    /// Stable unique identifier.
+    pub id: SharedString,
+    /// Primary event title.
+    pub title: SharedString,
+    /// Optional supporting details.
+    pub description: Option<SharedString>,
+    /// Optional formatted timestamp.
+    pub timestamp: Option<SharedString>,
+    /// Optional semantic tone for the marker dot.
+    pub tone: Option<TimelineTone>,
+}
+
+impl TimelineItem {
+    pub fn new(id: impl Into<SharedString>, title: impl Into<SharedString>) -> Self {
+        Self {
+            id: id.into(),
+            title: title.into(),
+            description: None,
+            timestamp: None,
+            tone: None,
+        }
+    }
+
+    pub fn description(mut self, description: impl Into<SharedString>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    pub fn timestamp(mut self, timestamp: impl Into<SharedString>) -> Self {
+        self.timestamp = Some(timestamp.into());
+        self
+    }
+
+    pub const fn tone(mut self, tone: TimelineTone) -> Self {
+        self.tone = Some(tone);
+        self
+    }
+}
+
+/// Displays a chronological vertical list of events with status markers, connecting rails,
+/// timestamps, and descriptions.
+pub struct Timeline {
+    items: Vec<TimelineItem>,
+    style: StyleRefinement,
+}
+
+impl Timeline {
+    pub fn new(items: impl IntoIterator<Item = TimelineItem>) -> Self {
+        Self {
+            items: items.into_iter().collect(),
+            style: StyleRefinement::default(),
+        }
+    }
+}
+
+styled_root!(Timeline);
+
+impl IntoElement for Timeline {
+    fn into_element(self) -> AnyElement {
+        let t = theme();
+        let len = self.items.len();
+        let mut host = view().w_full().flex_col();
+
+        for (index, item) in self.items.into_iter().enumerate() {
+            let is_last = index + 1 == len;
+            let dot_color = match item.tone.unwrap_or_default() {
+                TimelineTone::Neutral => token_color(|c| c.text_tertiary),
+                TimelineTone::Accent => token_color(|c| c.accent_default),
+                TimelineTone::Success => token_color(|c| c.status_success),
+                TimelineTone::Warning => token_color(|c| c.status_warning),
+                TimelineTone::Danger => token_color(|c| c.status_danger),
+            };
+
+            let mut rail = view().w(px(16.0)).flex_col().items_center().child(
+                view()
+                    .mt(px(5.0))
+                    .size(px(8.0))
+                    .rounded(px(t.radius.full))
+                    .bg(dot_color),
+            );
+            if !is_last {
+                rail = rail.child(
+                    view()
+                        .flex_1()
+                        .w(px(1.5))
+                        .mt(px(t.space.s1))
+                        .bg(token_color(|c| c.border_default)),
+                );
+            }
+
+            let mut header = view()
+                .w_full()
+                .flex_row()
+                .items_baseline()
+                .justify_between()
+                .gap(px(t.space.s2))
+                .child(
+                    text(item.title)
+                        .typography(t.typography.body_strong)
+                        .text_color(token_color(|c| c.text_primary)),
+                );
+            if let Some(ts) = item.timestamp {
+                header = header.child(
+                    text(ts)
+                        .typography(t.typography.detail)
+                        .text_color(token_color(|c| c.text_tertiary)),
+                );
+            }
+
+            let mut content = view().flex_1().flex_col().gap(px(t.space.s1)).child(header);
+            if !is_last {
+                content = content.pb(px(t.space.s4));
+            }
+            if let Some(desc) = item.description {
+                content = content.child(
+                    text(desc)
+                        .typography(t.typography.detail)
+                        .text_color(token_color(|c| c.text_secondary)),
+                );
+            }
+
+            host = host.child(
+                view()
+                    .w_full()
+                    .flex_row()
+                    .items_stretch()
+                    .gap(px(t.space.s3))
+                    .child(rail)
+                    .child(content),
+            );
+        }
+
+        apply_style(host, self.style).into_element()
+    }
+}

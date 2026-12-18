@@ -946,3 +946,167 @@ class _MonthGridState extends State<_MonthGrid> {
     );
   }
 }
+
+/// Inline calendar grid for choosing a single day without opening a sheet.
+class Calendar extends StatefulWidget {
+  const Calendar({
+    super.key,
+    required this.label,
+    this.value,
+    this.min,
+    this.max,
+    this.disabled = false,
+    this.previousLabel,
+    this.nextLabel,
+    this.onChanged,
+  });
+
+  final String label;
+  final DateTime? value;
+  final DateTime? min;
+  final DateTime? max;
+  final bool disabled;
+
+  /// Names the month buttons for a screen reader: the `previousMonth` and `nextMonth` of the
+  /// closest [Labels] unless set.
+  final String? previousLabel;
+  final String? nextLabel;
+  final ValueChanged<DateTime>? onChanged;
+
+  @override
+  State<Calendar> createState() => _CalendarState();
+}
+
+class _CalendarState extends State<Calendar> {
+  int _opening() => _clampMonth(
+    _month(widget.value ?? DateTime.now()),
+    widget.min == null ? 0 : _month(widget.min!),
+    widget.max == null ? 119999 : _month(widget.max!),
+  );
+
+  late int _shown = _opening();
+  DateTime? _focusedDay;
+  int _focusSeq = 0;
+
+  @override
+  void didUpdateWidget(Calendar old) {
+    super.didUpdateWidget(old);
+    if (widget.value != old.value && widget.value != null) {
+      final min = widget.min == null ? 0 : _month(widget.min!);
+      final max = widget.max == null ? 119999 : _month(widget.max!);
+      _shown = _clampMonth(_month(widget.value!), min, max);
+    }
+  }
+
+  void _navigate(DateTime from, DateTime target) {
+    if (widget.disabled) return;
+    final lo = widget.min == null ? null : _day(widget.min!);
+    final hi = widget.max == null ? null : _day(widget.max!);
+    if (lo != null && hi != null && lo.isAfter(hi)) return;
+    final clamped = _clampDay(target, lo, hi);
+    setState(() {
+      _shown = _month(clamped);
+      _focusedDay = clamped;
+      _focusSeq++;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = Labels.of(context);
+    final names = _DateNames.of(context);
+    final theme = AcmeTheme.of(context);
+    final c = theme.colors;
+    final min = widget.min == null ? 0 : _month(widget.min!);
+    final max = widget.max == null ? 119999 : _month(widget.max!);
+    final validBounds = min <= max;
+    final shown = _clampMonth(_shown, min, max);
+    final prevLabel = widget.previousLabel ?? labels.previousMonth;
+    final nextLabel = widget.nextLabel ?? labels.nextMonth;
+
+    return Semantics(
+      container: true,
+      label: widget.label,
+      enabled: !widget.disabled,
+      child: Opacity(
+        opacity: widget.disabled ? 0.6 : 1,
+        child: Container(
+          padding: EdgeInsets.all(theme.space.s3),
+          decoration: BoxDecoration(
+            color: c.backgroundSurface,
+            borderRadius: BorderRadius.circular(theme.radius.lg),
+            border: Border.all(
+              color: c.borderDefault,
+              width: theme.border.widthThin,
+            ),
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: theme.sizes.calendarDay * 7,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: theme.space.s2,
+                children: [
+                  Row(
+                    children: [
+                      _MonthButton(
+                        label: prevLabel,
+                        earlier: true,
+                        onPressed:
+                            !widget.disabled && validBounds && shown > min
+                            ? () => setState(() => _shown = shown - 1)
+                            : null,
+                      ),
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          liveRegion: true,
+                          child: Text(
+                            names.month.format(_first(shown)),
+                            textAlign: TextAlign.center,
+                            style: theme.text(
+                              theme.typography.bodyStrong,
+                              c.datePickerHeading,
+                            ),
+                          ),
+                        ),
+                      ),
+                      _MonthButton(
+                        label: nextLabel,
+                        earlier: false,
+                        onPressed:
+                            !widget.disabled && validBounds && shown < max
+                            ? () => setState(() => _shown = shown + 1)
+                            : null,
+                      ),
+                    ],
+                  ),
+                  _Weekdays(names: names),
+                  _MonthGrid(
+                    month: shown,
+                    names: names,
+                    min: widget.min,
+                    max: widget.max,
+                    start: widget.value,
+                    end: widget.value,
+                    allowed: widget.disabled ? (_) => false : null,
+                    focusedDay: _focusedDay,
+                    focusSeq: _focusSeq,
+                    onNavigate: _navigate,
+                    choose: (date) {
+                      if (!widget.disabled) {
+                        widget.onChanged?.call(date);
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

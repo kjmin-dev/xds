@@ -1,0 +1,79 @@
+@layer components {
+  .acme-stat-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--acme-space-2);
+    padding: var(--acme-space-4);
+    border: var(--acme-border-width-thin) solid var(--acme-color-border-default);
+    border-radius: var(--acme-radius-lg);
+    background-color: var(--acme-color-background-surface);
+    box-shadow: var(--acme-shadow-subtle);
+  }
+
+  .acme-stat-card__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--acme-space-2);
+  }
+
+  .acme-stat-card__label {
+    font-size: var(--acme-typography-detail-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-detail-line-height);
+    color: var(--acme-color-text-secondary);
+  }
+
+  .acme-stat-card__body {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--acme-space-3);
+  }
+
+  .acme-stat-card__value-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--acme-space-2);
+  }
+
+  .acme-stat-card__value {
+    font-size: var(--acme-typography-title-size);
+    font-weight: var(--acme-typography-title-weight);
+    line-height: var(--acme-typography-title-line-height);
+    letter-spacing: var(--acme-typography-title-tracking);
+    color: var(--acme-color-text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .acme-stat-card__delta {
+    font-size: var(--acme-typography-detail-size);
+    font-weight: var(--acme-typography-label-weight);
+    line-height: var(--acme-typography-detail-line-height);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .acme-stat-card__delta--neutral {
+    color: var(--acme-color-text-secondary);
+  }
+
+  .acme-stat-card__delta--success {
+    color: var(--acme-color-status-success);
+  }
+
+  .acme-stat-card__delta--danger {
+    color: var(--acme-color-status-danger);
+  }
+
+  .acme-stat-card__description {
+    margin: 0;
+    font-size: var(--acme-typography-detail-size);
+    line-height: var(--acme-typography-detail-line-height);
+    color: var(--acme-color-text-secondary);
+  }
+
+  .acme-stat-card__sparkline {
+    flex-shrink: 0;
+  }
+}

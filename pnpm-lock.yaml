@@ -326,8 +326,8 @@ importers:
   a2ui:
     devDependencies:
       '@a2ui/web_core':
-        specifier: 0.17.0
-        version: 0.17.0
+        specifier: 0.18.0
+        version: 0.18.0
       '@anthropic-ai/sdk':
         specifier: 1.18.0
         version: 1.18.0(zod@3.25.76)
@@ -383,11 +383,11 @@ importers:
   apps/docs:
     dependencies:
       '@a2ui/react':
-        specifier: 0.17.0
-        version: 0.17.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(zod@3.25.76)
+        specifier: 0.17.1
+        version: 0.17.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(zod@3.25.76)
       '@a2ui/web_core':
-        specifier: 0.17.0
-        version: 0.17.0
+        specifier: 0.18.0
+        version: 0.18.0
       '@acme/a2ui-react':
         specifier: workspace:*
         version: link:../../packages/a2ui-react
@@ -762,11 +762,11 @@ importers:
         version: link:../tokens
     devDependencies:
       '@a2ui/react':
-        specifier: 0.17.0
-        version: 0.17.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(zod@3.25.76)
+        specifier: 0.17.1
+        version: 0.17.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(zod@3.25.76)
       '@a2ui/web_core':
-        specifier: 0.17.0
-        version: 0.17.0
+        specifier: 0.18.0
+        version: 0.18.0
       '@acme/ui':
         specifier: workspace:*
         version: link:../ui
@@ -1430,21 +1430,21 @@ packages:
       typescript:
         optional: true
 
-  '@a2ui/markdown-it@0.2.5':
-    resolution: {integrity: sha512-BXB9JRgRBj+EGXdKF+2R+DpTUMBdoV8PfXHpu+ET6aYe7nrq02ds7ynXmVCLLgFsy1BQwDm+LMU1A2zuPHv4sw==}
+  '@a2ui/markdown-it@0.2.6':
+    resolution: {integrity: sha512-kcvzmIcYJPpJ2srNEpvzR7IpNQomY0MbJfgFBCr4q+la+am9dtZ+HaSjqypsASihpzQ9P7TuoNCeOMI2TZY9AA==}
     peerDependencies:
-      '@a2ui/web_core': ^0.17.0
+      '@a2ui/web_core': ^0.18.0
 
-  '@a2ui/react@0.17.0':
-    resolution: {integrity: sha512-mDBFRJ8/qIoIQvPCwLCzZs76vYIPl3qyyFZvBLqDUzTaN7w2FraMWmQ1cbhRz3ZrjC7ez604YuyzlEf2MVXfcg==}
+  '@a2ui/react@0.17.1':
+    resolution: {integrity: sha512-5jCfSbI9sYo9vzNDnV7pP7giC+/jyZTLd4uXo1qttl7i7Vo950s4qrl1nkTybD/dL9JBPfoRlmM3Y08Ng4QWmA==}
     engines: {node: '>=18.0.0'}
     peerDependencies:
       react: ^17.0.0 || ^18.0.0 || ^19.0.0
       react-dom: ^17.0.0 || ^18.0.0 || ^19.0.0
       zod: ^3.25.76
 
-  '@a2ui/web_core@0.17.0':
-    resolution: {integrity: sha512-L6csYlyQk5G3JKaYzA1nppDkEk98t0JItB+cHZ6JcQP6+TXpY4nArxXN9i7DMxS1EGeOUx8cgbdjMbWePbCehw==}
+  '@a2ui/web_core@0.18.0':
+    resolution: {integrity: sha512-XI8RDE73v3y2PrIlJBbpwWEoi2tlqgrlsJpK0vt/OkK3YTnymerp42N/N47sXLU9S1nDWO/m02UK8npnr91ibQ==}
 
   '@alcalzone/ansi-tokenize@0.3.2':
     resolution: {integrity: sha512-GZdcaU9RV2Gn9SAg1hcsSoQ4nIWZfutPqIvxayUYsOzfBPJioJ+aQIXnMJiGDz+35Gg2pskkPxioYnSblPELEw==}
@@ -7820,23 +7820,23 @@ snapshots:
     optionalDependencies:
       typescript: 7.1.0-beta
 
-  '@a2ui/markdown-it@0.2.5(@a2ui/web_core@0.17.0)':
+  '@a2ui/markdown-it@0.2.6(@a2ui/web_core@0.18.0)':
     dependencies:
-      '@a2ui/web_core': 0.17.0
+      '@a2ui/web_core': 0.18.0
       dompurify: 3.5.0
       markdown-it: 14.3.3
 
-  '@a2ui/react@0.17.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(zod@3.25.76)':
+  '@a2ui/react@0.17.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(zod@3.25.76)':
     dependencies:
-      '@a2ui/markdown-it': 0.2.5(@a2ui/web_core@0.17.0)
-      '@a2ui/web_core': 0.17.0
+      '@a2ui/markdown-it': 0.2.6(@a2ui/web_core@0.18.0)
+      '@a2ui/web_core': 0.18.0
       clsx: 2.1.1
       markdown-it: 14.3.3
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
       zod: 3.25.76
 
-  '@a2ui/web_core@0.17.0':
+  '@a2ui/web_core@0.18.0':
     dependencies:
       '@lit/context': 1.1.6
       '@preact/signals-core': 1.14.5

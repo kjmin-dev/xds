@@ -17,16 +17,16 @@
     "@acme/tokens": "workspace:*"
   },
   "peerDependencies": {
-    "@a2ui/react": "^0.17.0",
-    "@a2ui/web_core": "^0.17.0",
+    "@a2ui/react": "^0.17.1",
+    "@a2ui/web_core": "^0.18.0",
     "@acme/ui": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:",
     "zod": "^3.25.76"
   },
   "devDependencies": {
-    "@a2ui/react": "0.17.0",
-    "@a2ui/web_core": "0.17.0",
+    "@a2ui/react": "0.17.1",
+    "@a2ui/web_core": "0.18.0",
     "@acme/tokens": "workspace:*",
     "@acme/ui": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",

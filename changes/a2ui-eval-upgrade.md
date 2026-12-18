@@ -1,1 +1,0 @@
-- **A2UI extension** — Upgraded `@a2ui/react` to `0.17.1` and `@a2ui/web_core` to `0.18.0`, added a `--provider claude-cli` backend to `a2ui/eval` with unit tests, and recorded the first live model evaluation results (`full-0ex`, `full-2ex`, and `narrow-2ex`) in `docs/a2ui.md`.

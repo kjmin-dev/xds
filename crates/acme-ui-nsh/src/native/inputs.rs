@@ -557,3 +557,42 @@ pub fn TextField(props: TextFieldProps, cx: Scope<TextFieldEvent>) -> impl IntoE
         it.into_element()
     })
 }
+
+/// The props of [`InputGroup`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct InputGroupProps {
+    /// Leading addon text attached to the start edge.
+    pub start_addon: Prop<Option<SharedString>>,
+    /// Trailing addon text attached to the end edge.
+    pub end_addon: Prop<Option<SharedString>>,
+    /// Visually dims the group and addons.
+    pub disabled: Prop<Option<bool>>,
+    /// Highlights the group border with the invalid state color.
+    pub invalid: Prop<Option<bool>>,
+    /// The wrapped input control.
+    pub children: Prop<Option<Slot>>,
+}
+
+/// Wraps an input control with attached leading and/or trailing text addons inside a shared border.
+#[component]
+pub fn InputGroup(props: InputGroupProps) -> impl IntoElement {
+    dynamic(move || {
+        let mut it = c::InputGroup::new();
+        if let Some(value) = props.start_addon.get() {
+            it = it.start_addon(value);
+        }
+        if let Some(value) = props.end_addon.get() {
+            it = it.end_addon(value);
+        }
+        if let Some(value) = props.disabled.get() {
+            it = it.disabled(value);
+        }
+        if let Some(value) = props.invalid.get() {
+            it = it.invalid(value);
+        }
+        if let Some(value) = props.children.get() {
+            it = it.child(value.element());
+        }
+        it.into_element()
+    })
+}

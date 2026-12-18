@@ -59,6 +59,8 @@ export {
   defineButtonVariant,
   isCustomButtonVariant,
 } from "./Button.tsx";
+export { ButtonGroup, type ButtonGroupOrientation, type ButtonGroupProps } from "./ButtonGroup.tsx";
+export { Calendar, type CalendarProps } from "./Calendar.tsx";
 export {
   Card,
   type CardAppearanceSpec,
@@ -118,6 +120,12 @@ export {
   type DateTimePickerSize,
 } from "./DateTimePicker.tsx";
 export { type ComponentDefaults, Defaults, type DefaultsProps } from "./Defaults.tsx";
+export {
+  type DescriptionItem,
+  DescriptionList,
+  type DescriptionListLayout,
+  type DescriptionListProps,
+} from "./DescriptionList.tsx";
 export { Dialog, type DialogProps } from "./Dialog.tsx";
 export { Divider, type DividerProps } from "./Divider.tsx";
 export { Drawer, type DrawerProps } from "./Drawer.tsx";
@@ -128,6 +136,7 @@ export { FormField, type FormFieldProps } from "./FormField.tsx";
 export { HoverCard, type HoverCardProps } from "./HoverCard.tsx";
 export { Icon, type IconProps } from "./Icon.tsx";
 export { IconButton, type IconButtonProps } from "./IconButton.tsx";
+export { InputGroup, type InputGroupProps } from "./InputGroup.tsx";
 export { Kbd, type KbdProps } from "./Kbd.tsx";
 export {
   type ComponentLabels,
@@ -146,6 +155,7 @@ export { Link, type LinkProps } from "./Link.tsx";
 export { ListRow, type ListRowProps } from "./ListRow.tsx";
 export { MediaCard, type MediaCardProps } from "./MediaCard.tsx";
 export { Menu, type MenuItem, type MenuProps } from "./Menu.tsx";
+export { Meter, type MeterProps, type MeterTone } from "./Meter.tsx";
 export { NumberField, type NumberFieldProps } from "./NumberField.tsx";
 export { Pagination, type PaginationProps } from "./Pagination.tsx";
 export { PinInput, type PinInputProps } from "./PinInput.tsx";
@@ -161,8 +171,28 @@ export { Select, type SelectOption, type SelectProps } from "./Select.tsx";
 export { Sidebar, type SidebarItem, type SidebarProps, type SidebarSection } from "./Sidebar.tsx";
 export { Skeleton, type SkeletonProps } from "./Skeleton.tsx";
 export { Slider, type SliderProps } from "./Slider.tsx";
+export {
+  Sparkline,
+  type SparklineProps,
+  type SparklineTone,
+  type SparklineVariant,
+} from "./Sparkline.tsx";
 export { Spinner, type SpinnerProps } from "./Spinner.tsx";
+export {
+  SplitButton,
+  type SplitButtonItem,
+  type SplitButtonProps,
+  type SplitButtonSize,
+  type SplitButtonVariant,
+} from "./SplitButton.tsx";
 export { Splitter, type SplitterPanel, type SplitterProps } from "./Splitter.tsx";
+export { StatCard, type StatCardProps, type StatDeltaTone } from "./StatCard.tsx";
+export {
+  StatusDot,
+  type StatusDotProps,
+  type StatusDotSize,
+  type StatusDotTone,
+} from "./StatusDot.tsx";
 export { Steps, type StepsProps, type StepItem, type StepsLayout } from "./Steps.tsx";
 export { Switch, type SwitchProps } from "./Switch.tsx";
 export {
@@ -194,6 +224,7 @@ export {
 export { TextField, type TextFieldProps } from "./TextField.tsx";
 export { Thumbnail, type ThumbnailProps, type ThumbnailRatio } from "./Thumbnail.tsx";
 export { type IsoTime, TimePicker, type TimePickerProps } from "./TimePicker.tsx";
+export { Timeline, type TimelineItem, type TimelineProps, type TimelineTone } from "./Timeline.tsx";
 export { Toast, type ToastProps } from "./Toast.tsx";
 export { type QueuedToast, queueToast, ToastQueue, type ToastQueueProps } from "./ToastQueue.tsx";
 export { ToggleGroup, type ToggleGroupOption, type ToggleGroupProps } from "./ToggleGroup.tsx";

@@ -3806,6 +3806,237 @@ export const CASES: readonly Case[] = [
     }
   },
   {
+    "name": "tier1-components",
+    "title": "Tier 1 core universal components",
+    "description": "ButtonGroup, Calendar, DescriptionList, InputGroup, Meter, Sparkline, SplitButton, StatCard, StatusDot, and Timeline.",
+    "messages": [
+      {
+        "version": "1.0",
+        "createSurface": {
+          "surfaceId": "tier1",
+          "catalogId": "https://xds.studiocyf.app/a2ui/v1/catalog.json",
+          "dataModel": {
+            "date": "2026-03-15",
+            "host": "design"
+          }
+        }
+      },
+      {
+        "version": "1.0",
+        "updateComponents": {
+          "surfaceId": "tier1",
+          "components": [
+            {
+              "id": "root",
+              "component": "Column",
+              "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+              "children": [
+                "stat",
+                "spark",
+                "meter",
+                "status",
+                "desc",
+                "timeline",
+                "group",
+                "split",
+                "input_group",
+                "cal"
+              ]
+            },
+            {
+              "id": "stat",
+              "component": "StatCard",
+              "label": "Active users",
+              "value": "48,290",
+              "delta": "+12.4%",
+              "deltaTone": "success",
+              "description": "Last 30 days",
+              "sparkline": [
+                32,
+                36,
+                40,
+                44,
+                48
+              ]
+            },
+            {
+              "id": "spark",
+              "component": "Sparkline",
+              "label": "Weekly signups",
+              "data": [
+                12,
+                18,
+                15,
+                24,
+                31
+              ],
+              "variant": "bar",
+              "tone": "accent"
+            },
+            {
+              "id": "meter",
+              "component": "Meter",
+              "label": "Storage used",
+              "value": 72,
+              "min": 0,
+              "max": 100,
+              "low": 30,
+              "high": 80,
+              "optimum": 20,
+              "valueLabel": "72%"
+            },
+            {
+              "id": "status",
+              "component": "StatusDot",
+              "tone": "success",
+              "size": "md",
+              "pulse": true,
+              "label": "Online"
+            },
+            {
+              "id": "desc",
+              "component": "DescriptionList",
+              "layout": "horizontal",
+              "items": [
+                {
+                  "term": "Owner",
+                  "description": "Grace Hopper"
+                },
+                {
+                  "term": "Region",
+                  "description": "us-west-2"
+                }
+              ]
+            },
+            {
+              "id": "timeline",
+              "component": "Timeline",
+              "items": [
+                {
+                  "id": "deploy",
+                  "title": "Production deploy",
+                  "description": "Completed cleanly.",
+                  "timestamp": "2m ago",
+                  "tone": "success"
+                },
+                {
+                  "id": "checks",
+                  "title": "Checks passed",
+                  "timestamp": "10m ago",
+                  "tone": "accent"
+                }
+              ]
+            },
+            {
+              "id": "group",
+              "component": "ButtonGroup",
+              "label": "View range",
+              "attached": true,
+              "children": [
+                "btn_day",
+                "btn_week"
+              ]
+            },
+            {
+              "id": "btn_day",
+              "component": "Button",
+              "label": "Day",
+              "onPress": {
+                "event": {
+                  "name": "range_day"
+                }
+              }
+            },
+            {
+              "id": "btn_week",
+              "component": "Button",
+              "label": "Week",
+              "onPress": {
+                "event": {
+                  "name": "range_week"
+                }
+              }
+            },
+            {
+              "id": "split",
+              "component": "SplitButton",
+              "label": "Publish",
+              "variant": "primary",
+              "items": [
+                {
+                  "id": "draft",
+                  "label": "Save as draft"
+                },
+                {
+                  "id": "schedule",
+                  "label": "Schedule publish"
+                }
+              ],
+              "onPress": {
+                "event": {
+                  "name": "publish"
+                }
+              },
+              "onSelect": {
+                "event": {
+                  "name": "publish_alt"
+                }
+              }
+            },
+            {
+              "id": "input_group",
+              "component": "InputGroup",
+              "startAddon": "https://",
+              "endAddon": ".acme.dev",
+              "children": [
+                "host_field"
+              ]
+            },
+            {
+              "id": "host_field",
+              "component": "TextField",
+              "label": "Subdomain",
+              "value": {
+                "@path": "/host"
+              }
+            },
+            {
+              "id": "cal",
+              "component": "Calendar",
+              "label": "Schedule date",
+              "value": {
+                "@path": "/date"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "screen": [
+      {
+        "role": "meter",
+        "name": "Storage used"
+      },
+      {
+        "role": "button",
+        "name": "Publish"
+      }
+    ],
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Publish"
+        }
+      }
+    ],
+    "actions": [
+      {
+        "name": "publish"
+      }
+    ]
+  },
+  {
     "name": "toolbar",
     "title": "A menu and a tooltip",
     "description": "An icon button with a count, a toggle, a menu that opens from a button and sends the item chosen, and a tooltip and a tree from the pointer catalog, the tree writing what is open and chosen to the data model.",

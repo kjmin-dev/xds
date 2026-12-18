@@ -67,6 +67,7 @@ type PropType =
   | "number"
   | "nullableNumber"
   | "boolean"
+  | "numbers"
   | "strings"
   | "date"
   | "time"
@@ -166,6 +167,7 @@ const TYPES = new Set<PropType>([
   "number",
   "nullableNumber",
   "boolean",
+  "numbers",
   "strings",
   "date",
   "time",
@@ -188,6 +190,7 @@ const BINDABLE = new Set<PropType>([
   "number",
   "nullableNumber",
   "boolean",
+  "numbers",
   "strings",
   "date",
   "time",
@@ -333,6 +336,12 @@ function propSchema(prop: Prop, defs: Set<string>): Schema {
       };
     case "boolean":
       return ref("DynamicBoolean", description);
+    case "numbers":
+      return {
+        type: "array",
+        items: { type: "number" },
+        ...(description ? { description } : {}),
+      };
     case "strings":
       return ref("DynamicStringList", description);
     case "date":
@@ -576,6 +585,8 @@ function resolved(prop: Prop, icon: string): string {
       return "number | null";
     case "boolean":
       return "boolean";
+    case "numbers":
+      return "number[]";
     case "strings":
       return "string[]";
     case "dateRange":

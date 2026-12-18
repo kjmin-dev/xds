@@ -550,3 +550,57 @@ pub fn TimePicker(props: TimePickerProps, cx: Scope<TimePickerEvent>) -> impl In
         it.into_element()
     })
 }
+
+/// The props of [`Calendar`].
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct CalendarProps {
+    /// Accessible label naming the calendar grid.
+    pub label: Prop<SharedString>,
+    /// Currently selected day (`YYYY-MM-DD`).
+    pub value: Prop<Option<Day>>,
+    /// Earliest selectable day (`YYYY-MM-DD`).
+    pub min: Prop<Option<Day>>,
+    /// Latest selectable day (`YYYY-MM-DD`).
+    pub max: Prop<Option<Day>>,
+    /// Disables all interaction on the calendar.
+    pub disabled: Prop<Option<bool>>,
+    /// Accessible label for the previous month button.
+    pub previous_label: Prop<Option<SharedString>>,
+    /// Accessible label for the next month button.
+    pub next_label: Prop<Option<SharedString>>,
+}
+
+/// The events of [`Calendar`].
+#[derive(Debug, Clone, PartialEq, Event)]
+pub enum CalendarEvent {
+    /// A day was chosen (`YYYY-MM-DD`).
+    Change(Day),
+}
+
+/// Inline calendar grid for choosing a single day without opening a popup or sheet.
+#[component]
+pub fn Calendar(props: CalendarProps, cx: Scope<CalendarEvent>) -> impl IntoElement {
+    dynamic(move || {
+        let mut it = c::Calendar::new(props.label.get());
+        if let Some(value) = props.value.get() {
+            it = it.value(Some(value.0));
+        }
+        if let Some(value) = props.min.get() {
+            it = it.min(value.0);
+        }
+        if let Some(value) = props.max.get() {
+            it = it.max(value.0);
+        }
+        if let Some(value) = props.disabled.get() {
+            it = it.disabled(value);
+        }
+        if let Some(value) = props.previous_label.get() {
+            it = it.previous_label(value);
+        }
+        if let Some(value) = props.next_label.get() {
+            it = it.next_label(value);
+        }
+        it = it.on_change(move |day| cx.emit(CalendarEvent::Change(Day(day))));
+        it.into_element()
+    })
+}

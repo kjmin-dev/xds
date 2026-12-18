@@ -1,4 +1,6 @@
 import { AlertDialogPage } from "./component-pages/AlertDialog.ts";
+import { ButtonGroupPage } from "./component-pages/ButtonGroup.ts";
+import { CalendarPage } from "./component-pages/Calendar.ts";
 import { CarouselPage } from "./component-pages/Carousel.ts";
 import { CheckboxGroupPage } from "./component-pages/CheckboxGroup.ts";
 import { CodeBlockPage } from "./component-pages/CodeBlock.ts";
@@ -7,20 +9,28 @@ import { ColorPickerPage } from "./component-pages/ColorPicker.ts";
 import { CommandPalettePage } from "./component-pages/CommandPalette.ts";
 import { CopyButtonPage } from "./component-pages/CopyButton.ts";
 import { DateTimePickerPage } from "./component-pages/DateTimePicker.ts";
+import { DescriptionListPage } from "./component-pages/DescriptionList.ts";
 import { DrawerPage } from "./component-pages/Drawer.ts";
 import { FieldsetPage } from "./component-pages/Fieldset.ts";
 import { FileUploadPage } from "./component-pages/FileUpload.ts";
 import { FormFieldPage } from "./component-pages/FormField.ts";
 import { HoverCardPage } from "./component-pages/HoverCard.ts";
+import { InputGroupPage } from "./component-pages/InputGroup.ts";
 import { KbdPage } from "./component-pages/Kbd.ts";
+import { MeterPage } from "./component-pages/Meter.ts";
 import { NavigationRailPage } from "./component-pages/NavigationRail.ts";
 import { NumberFieldPage } from "./component-pages/NumberField.ts";
 import { PinInputPage } from "./component-pages/PinInput.ts";
 import { ProgressRingPage } from "./component-pages/ProgressRing.ts";
 import { RatingPage } from "./component-pages/Rating.ts";
+import { SparklinePage } from "./component-pages/Sparkline.ts";
+import { SplitButtonPage } from "./component-pages/SplitButton.ts";
 import { SplitterPage } from "./component-pages/Splitter.ts";
+import { StatCardPage } from "./component-pages/StatCard.ts";
+import { StatusDotPage } from "./component-pages/StatusDot.ts";
 import { StepsPage } from "./component-pages/Steps.ts";
 import { TagInputPage } from "./component-pages/TagInput.ts";
+import { TimelinePage } from "./component-pages/Timeline.ts";
 import { ToggleGroupPage } from "./component-pages/ToggleGroup.ts";
 import { TreeViewPage } from "./component-pages/TreeView.ts";
 // What the component pages say. The prop tables describe the web components in packages/ui;
@@ -58,6 +68,8 @@ export type Component = {
 export const COMPONENTS: Component[] = [
   // keep-sorted start
   AlertDialogPage,
+  ButtonGroupPage,
+  CalendarPage,
   CarouselPage,
   CheckboxGroupPage,
   CodeBlockPage,
@@ -66,20 +78,28 @@ export const COMPONENTS: Component[] = [
   CommandPalettePage,
   CopyButtonPage,
   DateTimePickerPage,
+  DescriptionListPage,
   DrawerPage,
   FieldsetPage,
   FileUploadPage,
   FormFieldPage,
   HoverCardPage,
+  InputGroupPage,
   KbdPage,
+  MeterPage,
   NavigationRailPage,
   NumberFieldPage,
   PinInputPage,
   ProgressRingPage,
   RatingPage,
+  SparklinePage,
+  SplitButtonPage,
   SplitterPage,
+  StatCardPage,
+  StatusDotPage,
   StepsPage,
   TagInputPage,
+  TimelinePage,
   ToggleGroupPage,
   TreeViewPage,
   // keep-sorted end

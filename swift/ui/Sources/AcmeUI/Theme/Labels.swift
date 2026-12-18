@@ -27,6 +27,7 @@ public struct ComponentLabels: Sendable, Equatable {
     public var hexColor: String?
     public var hue: String?
     public var increment: String?
+    public var moreActions: String?
     public var nextMonth: String?
     public var nextPage: String?
     public var nextSlide: String?
@@ -69,6 +70,7 @@ public struct ComponentLabels: Sendable, Equatable {
         hexColor: String? = nil,
         hue: String? = nil,
         increment: String? = nil,
+        moreActions: String? = nil,
         nextMonth: String? = nil,
         nextPage: String? = nil,
         nextSlide: String? = nil,
@@ -104,6 +106,7 @@ public struct ComponentLabels: Sendable, Equatable {
         self.dropFiles = dropFiles
         self.end = end
         self.increment = increment
+        self.moreActions = moreActions
         self.nextMonth = nextMonth
         self.expand = expand
         self.collapse = collapse
@@ -153,6 +156,7 @@ public struct ComponentLabels: Sendable, Equatable {
             hexColor: preset.hexColor,
             hue: preset.hue,
             increment: preset.increment,
+            moreActions: preset.moreActions,
             nextMonth: preset.nextMonth,
             nextPage: preset.nextPage,
             nextSlide: preset.nextSlide,
@@ -214,6 +218,7 @@ public struct BuiltInLabels: Sendable, Equatable {
     public let hexColor: String
     public let hue: String
     public let increment: String
+    public let moreActions: String
     public let nextMonth: String
     public let nextPage: String
     public let nextSlide: String
@@ -256,6 +261,7 @@ public struct BuiltInLabels: Sendable, Equatable {
         hexColor: String,
         hue: String,
         increment: String,
+        moreActions: String,
         nextMonth: String,
         nextPage: String,
         nextSlide: String,
@@ -291,6 +297,7 @@ public struct BuiltInLabels: Sendable, Equatable {
         self.dropFiles = dropFiles
         self.end = end
         self.increment = increment
+        self.moreActions = moreActions
         self.nextMonth = nextMonth
         self.expand = expand
         self.collapse = collapse
@@ -338,6 +345,7 @@ public struct BuiltInLabels: Sendable, Equatable {
         hexColor: "Hex color",
         hue: "Hue",
         increment: "Increase",
+        moreActions: "More actions",
         nextMonth: "Next month",
         nextPage: "Next page",
         nextSlide: "Next slide",
@@ -383,6 +391,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             hexColor: preset.hexColor,
             hue: preset.hue,
             increment: preset.increment,
+            moreActions: preset.moreActions,
             nextMonth: preset.nextMonth,
             nextPage: preset.nextPage,
             nextSlide: preset.nextSlide,
@@ -449,6 +458,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             "hexColor": hexColor,
             "hue": hue,
             "increment": increment,
+            "moreActions": moreActions,
             "nextMonth": nextMonth,
             "nextPage": nextPage,
             "nextSlide": nextSlide,
@@ -494,6 +504,7 @@ public struct BuiltInLabels: Sendable, Equatable {
             hexColor: inner.hexColor ?? hexColor,
             hue: inner.hue ?? hue,
             increment: inner.increment ?? increment,
+            moreActions: inner.moreActions ?? moreActions,
             nextMonth: inner.nextMonth ?? nextMonth,
             nextPage: inner.nextPage ?? nextPage,
             nextSlide: inner.nextSlide ?? nextSlide,

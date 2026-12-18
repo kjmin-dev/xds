@@ -11,7 +11,9 @@ import type { BannerBaseProps } from "../banner.ts";
 // appears only as a prop of the component itself, never inside a list item or an object: see
 // model.ts.
 import type { BreadcrumbBaseProps } from "../breadcrumb.ts";
+import type { ButtonGroupBaseProps } from "../button-group.ts";
 import type { ButtonBaseProps, IconButtonBaseProps } from "../button.ts";
+import type { CalendarBaseProps } from "../calendar.ts";
 import type { CardBaseProps } from "../card.ts";
 import type { CarouselBaseProps } from "../carousel.ts";
 import type { CheckboxGroupBaseProps } from "../checkbox-group.ts";
@@ -29,6 +31,7 @@ import type { DatePickerBaseProps, IsoDate } from "../date-picker.ts";
 import type { DateRange, DateRangePickerBaseProps } from "../date-range-picker.ts";
 import type { DateTimePickerBaseProps } from "../date-time-picker.ts";
 import type { ComponentDefaults } from "../defaults.ts";
+import type { DescriptionListBaseProps } from "../description-list.ts";
 import type { DialogBaseProps } from "../dialog.ts";
 import type { DrawerBaseProps } from "../drawer.ts";
 import type { EmptyStateBaseProps } from "../empty-state.ts";
@@ -37,12 +40,14 @@ import type { FileUploadBaseProps, UploadFile } from "../file-upload.ts";
 import type { FormFieldBaseProps } from "../form-field.ts";
 import type { HoverCardBaseProps } from "../hover-card.ts";
 import type { IconBaseProps } from "../icon.ts";
+import type { InputGroupBaseProps } from "../input-group.ts";
 import type { KbdBaseProps } from "../kbd.ts";
 import type { ComponentLabels } from "../labels.ts";
 import type { LinkBaseProps } from "../link.ts";
 import type { ListRowBaseProps } from "../list-row.ts";
 import type { MediaCardBaseProps } from "../media-card.ts";
 import type { MenuBaseProps } from "../menu.ts";
+import type { MeterBaseProps } from "../meter.ts";
 import type { NumberFieldBaseProps } from "../number-field.ts";
 import type { PaginationBaseProps } from "../pagination.ts";
 import type { PinInputBaseProps } from "../pin-input.ts";
@@ -58,8 +63,12 @@ import type { SelectBaseProps } from "../select.ts";
 import type { SidebarBaseProps } from "../sidebar.ts";
 import type { SkeletonBaseProps } from "../skeleton.ts";
 import type { SliderBaseProps } from "../slider.ts";
+import type { SparklineBaseProps } from "../sparkline.ts";
 import type { SpinnerBaseProps } from "../spinner.ts";
+import type { SplitButtonBaseProps } from "../split-button.ts";
 import type { SplitterBaseProps } from "../splitter.ts";
+import type { StatCardBaseProps } from "../stat-card.ts";
+import type { StatusDotBaseProps } from "../status-dot.ts";
 import type { StepsBaseProps } from "../steps.ts";
 import type { SwitchBaseProps } from "../switch.ts";
 import type { TableBaseProps, TableSort } from "../table.ts";
@@ -69,6 +78,7 @@ import type { SearchFieldBaseProps, TextFieldBaseProps } from "../text-field.ts"
 import type { TextBaseProps } from "../text.ts";
 import type { ThumbnailBaseProps } from "../thumbnail.ts";
 import type { IsoTime, TimePickerBaseProps } from "../time-picker.ts";
+import type { TimelineBaseProps } from "../timeline.ts";
 import type { QueuedToast, ToastQueueBaseProps } from "../toast-queue.ts";
 import type { ToastBaseProps } from "../toast.ts";
 import type { ToggleGroupBaseProps } from "../toggle-group.ts";
@@ -102,6 +112,8 @@ interface Own<N> {
   Banner: BannerBaseProps & { action?: Action; onDismiss?: () => void; children: N };
   Breadcrumb: BreadcrumbBaseProps;
   Button: ButtonBaseProps & Focus & { onPress?: () => void; children?: N };
+  ButtonGroup: ButtonGroupBaseProps & { children?: N };
+  Calendar: CalendarBaseProps & { onChange?: (value: IsoDate) => void };
   Card: CardBaseProps & {
     actions?: N;
     media?: N;
@@ -133,6 +145,7 @@ interface Own<N> {
   DatePicker: DatePickerBaseProps & { onChange: (value: IsoDate) => void };
   DateRangePicker: DateRangePickerBaseProps & { onChange: (value: DateRange) => void };
   DateTimePicker: DateTimePickerBaseProps & { onValueChange?: (value: string) => void };
+  DescriptionList: DescriptionListBaseProps;
   Dialog: DialogBaseProps & { onClose: () => void; actions?: N; children?: N };
   Divider: Record<never, never>;
   Drawer: DrawerBaseProps & { onClose: () => void; actions?: N; children?: N };
@@ -147,11 +160,13 @@ interface Own<N> {
   };
   Icon: IconBaseProps & { class?: string };
   IconButton: IconButtonBaseProps & Focus & { onPress?: () => void };
+  InputGroup: InputGroupBaseProps & { children?: N };
   Kbd: KbdBaseProps;
   Link: LinkBaseProps & Focus & { onPress?: () => void; children: N };
   ListRow: ListRowBaseProps & { leading?: N; trailing?: N; onPress?: () => void };
   MediaCard: MediaCardBaseProps & { leading?: N; action?: N; onPress?: () => void };
   Menu: MenuBaseProps & { trigger: N };
+  Meter: MeterBaseProps;
   NumberField: NumberFieldBaseProps & {
     onChange?: (value: number | null) => void;
     onCommit?: (value: number | null) => void;
@@ -183,8 +198,15 @@ interface Own<N> {
     onChange?: (value: number) => void;
     onValuesChange?: (values: [number, number]) => void;
   };
+  Sparkline: SparklineBaseProps;
   Spinner: SpinnerBaseProps;
+  SplitButton: SplitButtonBaseProps & {
+    onPress?: () => void;
+    onSelect?: (id: string) => void;
+  };
   Splitter: SplitterBaseProps<string> & { onSizesChange?: (sizes: number[]) => void };
+  StatCard: StatCardBaseProps;
+  StatusDot: StatusDotBaseProps;
   Steps: StepsBaseProps & { onChange?: (value: string) => void };
   Switch: SwitchBaseProps & Focus & { onChange?: (checked: boolean) => void };
   Table: TableBaseProps & {
@@ -203,6 +225,7 @@ interface Own<N> {
     };
   Thumbnail: ThumbnailBaseProps;
   TimePicker: TimePickerBaseProps & { onChange?: (value: IsoTime) => void };
+  Timeline: TimelineBaseProps;
   Toast: ToastBaseProps & { onClose: () => void };
   // The data's toasts have no action: an action's handler would be a function in the state.
   ToastQueue: Omit<ToastQueueBaseProps, "toasts"> & {

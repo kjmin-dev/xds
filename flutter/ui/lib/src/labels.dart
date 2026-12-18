@@ -32,6 +32,7 @@ final class ComponentLabels {
     this.hexColor,
     this.hue,
     this.increment,
+    this.moreActions,
     this.nextMonth,
     this.nextPage,
     this.nextSlide,
@@ -76,6 +77,7 @@ final class ComponentLabels {
     hexColor: preset.hexColor,
     hue: preset.hue,
     increment: preset.increment,
+    moreActions: preset.moreActions,
     nextMonth: preset.nextMonth,
     nextPage: preset.nextPage,
     nextSlide: preset.nextSlide,
@@ -130,6 +132,7 @@ final class ComponentLabels {
   final String? hexColor;
   final String? hue;
   final String? increment;
+  final String? moreActions;
   final String? nextMonth;
   final String? nextPage;
   final String? nextSlide;
@@ -172,6 +175,7 @@ final class ComponentLabels {
     hexColor,
     hue,
     increment,
+    moreActions,
     nextMonth,
     nextPage,
     nextSlide,
@@ -215,6 +219,7 @@ final class ComponentLabels {
     String? hexColor,
     String? hue,
     String? increment,
+    String? moreActions,
     String? nextMonth,
     String? nextPage,
     String? nextSlide,
@@ -256,6 +261,7 @@ final class ComponentLabels {
     hexColor: hexColor ?? this.hexColor,
     hue: hue ?? this.hue,
     increment: increment ?? this.increment,
+    moreActions: moreActions ?? this.moreActions,
     nextMonth: nextMonth ?? this.nextMonth,
     nextPage: nextPage ?? this.nextPage,
     nextSlide: nextSlide ?? this.nextSlide,
@@ -319,6 +325,7 @@ final class BuiltInLabels {
     required this.hexColor,
     required this.hue,
     required this.increment,
+    required this.moreActions,
     required this.nextMonth,
     required this.nextPage,
     required this.nextSlide,
@@ -362,6 +369,7 @@ final class BuiltInLabels {
     hexColor: 'Hex color',
     hue: 'Hue',
     increment: 'Increase',
+    moreActions: 'More actions',
     nextMonth: 'Next month',
     nextPage: 'Next page',
     nextSlide: 'Next slide',
@@ -404,6 +412,7 @@ final class BuiltInLabels {
   final String hexColor;
   final String hue;
   final String increment;
+  final String moreActions;
   final String nextMonth;
   final String nextPage;
   final String nextSlide;
@@ -450,6 +459,7 @@ final class BuiltInLabels {
     'hexColor': hexColor,
     'hue': hue,
     'increment': increment,
+    'moreActions': moreActions,
     'nextMonth': nextMonth,
     'nextPage': nextPage,
     'nextSlide': nextSlide,
@@ -493,6 +503,7 @@ final class BuiltInLabels {
     String? hexColor,
     String? hue,
     String? increment,
+    String? moreActions,
     String? nextMonth,
     String? nextPage,
     String? nextSlide,
@@ -535,6 +546,7 @@ final class BuiltInLabels {
       hexColor: hexColor,
       hue: hue,
       increment: increment,
+      moreActions: moreActions,
       nextMonth: nextMonth,
       nextPage: nextPage,
       nextSlide: nextSlide,
@@ -580,6 +592,7 @@ final class BuiltInLabels {
     hexColor: inner.hexColor ?? hexColor,
     hue: inner.hue ?? hue,
     increment: inner.increment ?? increment,
+    moreActions: inner.moreActions ?? moreActions,
     nextMonth: inner.nextMonth ?? nextMonth,
     nextPage: inner.nextPage ?? nextPage,
     nextSlide: inner.nextSlide ?? nextSlide,
@@ -624,6 +637,7 @@ final class BuiltInLabels {
     hexColor: preset.hexColor,
     hue: preset.hue,
     increment: preset.increment,
+    moreActions: preset.moreActions,
     nextMonth: preset.nextMonth,
     nextPage: preset.nextPage,
     nextSlide: preset.nextSlide,

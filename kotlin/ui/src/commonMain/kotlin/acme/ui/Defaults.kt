@@ -23,6 +23,26 @@ class CopyButtonDefaults(val variant: CopyButtonVariant? = null, val size: CopyB
 @Immutable
 class DateTimePickerDefaults(val size: DateTimePickerSize? = null)
 
+/** The defaults of a [DescriptionList]. */
+@Immutable
+class DescriptionListDefaults(val layout: DescriptionListLayout? = null)
+
+/** The defaults of a [Meter]. */
+@Immutable
+class MeterDefaults(val tone: MeterTone? = null)
+
+/** The defaults of a [Sparkline]. */
+@Immutable
+class SparklineDefaults(val variant: SparklineVariant? = null, val tone: SparklineTone? = null)
+
+/** The defaults of a [SplitButton]. */
+@Immutable
+class SplitButtonDefaults(val variant: SplitButtonVariant? = null, val size: ControlSize? = null)
+
+/** The defaults of a [StatusDot]. */
+@Immutable
+class StatusDotDefaults(val size: StatusDotSize? = null, val tone: StatusDotTone? = null)
+
 /** The defaults of a [TagInput]. */
 @Immutable
 class TagInputDefaults(val size: TagInputSize? = null)
@@ -139,14 +159,19 @@ class ComponentDefaults(
     val chip: ChipDefaults = ChipDefaults(),
     val copyButton: CopyButtonDefaults = CopyButtonDefaults(),
     val dateTimePicker: DateTimePickerDefaults = DateTimePickerDefaults(),
+    val descriptionList: DescriptionListDefaults = DescriptionListDefaults(),
     val icon: IconDefaults = IconDefaults(),
     val iconButton: IconButtonDefaults = IconButtonDefaults(),
     val mediaCard: MediaCardDefaults = MediaCardDefaults(),
+    val meter: MeterDefaults = MeterDefaults(),
     val progressRing: ProgressRingDefaults = ProgressRingDefaults(),
     val rating: RatingDefaults = RatingDefaults(),
     val steps: StepsDefaults = StepsDefaults(),
     val skeleton: SkeletonDefaults = SkeletonDefaults(),
+    val sparkline: SparklineDefaults = SparklineDefaults(),
     val spinner: SpinnerDefaults = SpinnerDefaults(),
+    val splitButton: SplitButtonDefaults = SplitButtonDefaults(),
+    val statusDot: StatusDotDefaults = StatusDotDefaults(),
     val tagInput: TagInputDefaults = TagInputDefaults(),
     val text: TextDefaults = TextDefaults(),
     val thumbnail: ThumbnailDefaults = ThumbnailDefaults(),
@@ -164,14 +189,19 @@ class ComponentDefaults(
         chip = ChipDefaults(inner.chip.variant ?: chip.variant),
         copyButton = CopyButtonDefaults(inner.copyButton.variant ?: copyButton.variant, inner.copyButton.size ?: copyButton.size),
         dateTimePicker = DateTimePickerDefaults(inner.dateTimePicker.size ?: dateTimePicker.size),
+        descriptionList = DescriptionListDefaults(inner.descriptionList.layout ?: descriptionList.layout),
         icon = IconDefaults(inner.icon.size ?: icon.size),
         iconButton = IconButtonDefaults(inner.iconButton.variant ?: iconButton.variant, inner.iconButton.size ?: iconButton.size),
         mediaCard = MediaCardDefaults(inner.mediaCard.layout ?: mediaCard.layout),
+        meter = MeterDefaults(inner.meter.tone ?: meter.tone),
         progressRing = ProgressRingDefaults(inner.progressRing.size ?: progressRing.size),
         rating = RatingDefaults(inner.rating.size ?: rating.size),
         steps = StepsDefaults(inner.steps.layout ?: steps.layout),
         skeleton = SkeletonDefaults(inner.skeleton.shape ?: skeleton.shape),
+        sparkline = SparklineDefaults(inner.sparkline.variant ?: sparkline.variant, inner.sparkline.tone ?: sparkline.tone),
         spinner = SpinnerDefaults(inner.spinner.size ?: spinner.size),
+        splitButton = SplitButtonDefaults(inner.splitButton.variant ?: splitButton.variant, inner.splitButton.size ?: splitButton.size),
+        statusDot = StatusDotDefaults(inner.statusDot.size ?: statusDot.size, inner.statusDot.tone ?: statusDot.tone),
         tagInput = TagInputDefaults(inner.tagInput.size ?: tagInput.size),
         text = text.with(inner.text),
         thumbnail = ThumbnailDefaults(inner.thumbnail.ratio ?: thumbnail.ratio),

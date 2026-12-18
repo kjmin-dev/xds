@@ -41,7 +41,7 @@ test("only the components that share a source or helper are ejected together", (
   const shared = plan.groups
     .filter(({ components }) => components.length > 1)
     .map(({ components }) => components.join(" + "));
-  assert.deepEqual(shared, ["Card + Divider", "DatePicker + DateRangePicker"]);
+  assert.deepEqual(shared, ["Calendar + DatePicker + DateRangePicker", "Card + Divider"]);
 });
 
 test("packages/ui-native/src/base.ts exports exactly what the copies take from it", async () => {

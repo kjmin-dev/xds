@@ -12,12 +12,17 @@ import type { CardVariantStyle } from "./Card.tsx";
 import type { ChipVariantStyle } from "./Chip.tsx";
 import type { CopyButtonSize, CopyButtonVariant } from "./CopyButton.tsx";
 import type { DateTimePickerSize } from "./DateTimePicker.tsx";
+import type { DescriptionListLayout } from "./DescriptionList.tsx";
 import type { IconSize } from "./Icon.tsx";
 import type { MediaCardProps } from "./MediaCard.tsx";
+import type { MeterTone } from "./Meter.tsx";
 import type { ProgressRingSize } from "./ProgressRing.tsx";
 import type { RatingSize } from "./Rating.tsx";
 import type { SkeletonProps } from "./Skeleton.tsx";
+import type { SparklineTone, SparklineVariant } from "./Sparkline.tsx";
 import type { SpinnerSize } from "./Spinner.tsx";
+import type { SplitButtonSize, SplitButtonVariant } from "./SplitButton.tsx";
+import type { StatusDotSize, StatusDotTone } from "./StatusDot.tsx";
 import type { TagInputSize } from "./TagInput.tsx";
 import type { TextTone, TextVariantStyle } from "./Text.tsx";
 import type { ControlSize } from "./theme.ts";
@@ -38,13 +43,18 @@ export const DEFAULT_OPTIONS = {
   Chip: ["variant"],
   CopyButton: ["variant", "size"],
   DateTimePicker: ["size"],
+  DescriptionList: ["layout"],
   Icon: ["size"],
   IconButton: ["variant", "size"],
   MediaCard: ["layout"],
+  Meter: ["tone"],
   ProgressRing: ["size"],
   Rating: ["size"],
   Skeleton: ["shape"],
+  Sparkline: ["variant", "tone"],
   Spinner: ["size"],
+  SplitButton: ["variant", "size"],
+  StatusDot: ["size", "tone"],
   Steps: ["layout"],
   TagInput: ["size"],
   Text: ["variant", "tone"],
@@ -64,13 +74,18 @@ export type ComponentDefaults = {
   Chip?: { variant?: ChipVariantStyle };
   CopyButton?: { variant?: CopyButtonVariant; size?: CopyButtonSize };
   DateTimePicker?: { size?: DateTimePickerSize };
+  DescriptionList?: { layout?: DescriptionListLayout };
   Icon?: { size?: IconSize };
   IconButton?: { variant?: ButtonVariantStyle; size?: ControlSize };
   MediaCard?: { layout?: NonNullable<MediaCardProps["layout"]> };
+  Meter?: { tone?: MeterTone };
   ProgressRing?: { size?: ProgressRingSize };
   Rating?: { size?: RatingSize };
   Skeleton?: { shape?: NonNullable<SkeletonProps["shape"]> };
+  Sparkline?: { variant?: SparklineVariant; tone?: SparklineTone };
   Spinner?: { size?: SpinnerSize };
+  SplitButton?: { variant?: SplitButtonVariant; size?: SplitButtonSize };
+  StatusDot?: { tone?: StatusDotTone; size?: StatusDotSize };
   Steps?: { layout?: "horizontal" | "vertical" };
   TagInput?: { size?: TagInputSize };
   Text?: { variant?: TextVariantStyle; tone?: TextTone };

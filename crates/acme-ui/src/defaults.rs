@@ -29,11 +29,18 @@ use crate::CustomCardVariant;
 use crate::CustomChipVariant;
 use crate::CustomTooltipVariant;
 use crate::DateTimePickerSize;
+use crate::DescriptionListLayout;
 use crate::IconSize;
 use crate::MediaCardLayout;
+use crate::MeterTone;
 use crate::ProgressRingSize;
 use crate::SkeletonShape;
+use crate::SparklineTone;
+use crate::SparklineVariant;
 use crate::SpinnerSize;
+use crate::SplitButtonVariant;
+use crate::StatusDotSize;
+use crate::StatusDotTone;
 use crate::StepsLayout;
 use crate::TagInputSize;
 use crate::TextTone;
@@ -385,6 +392,39 @@ pub struct ToggleGroupDefaults {
     pub size: Option<ControlSize>,
 }
 
+/// The defaults of a [`DescriptionList`](crate::DescriptionList).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct DescriptionListDefaults {
+    pub layout: Option<DescriptionListLayout>,
+}
+
+/// The defaults of a [`Meter`](crate::Meter).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct MeterDefaults {
+    pub tone: Option<MeterTone>,
+}
+
+/// The defaults of a [`Sparkline`](crate::Sparkline).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct SparklineDefaults {
+    pub variant: Option<SparklineVariant>,
+    pub tone: Option<SparklineTone>,
+}
+
+/// The defaults of a [`SplitButton`](crate::SplitButton).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct SplitButtonDefaults {
+    pub variant: Option<SplitButtonVariant>,
+    pub size: Option<ControlSize>,
+}
+
+/// The defaults of a [`StatusDot`](crate::StatusDot).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct StatusDotDefaults {
+    pub size: Option<StatusDotSize>,
+    pub tone: Option<StatusDotTone>,
+}
+
 /// What the components take for an option they are given no value for. An option left `None`
 /// keeps the component's own default. Register them with [`set_defaults`]:
 ///
@@ -412,14 +452,19 @@ pub struct Defaults {
     pub chip: ChipDefaults,
     pub copy_button: CopyButtonDefaults,
     pub date_time_picker: DateTimePickerDefaults,
+    pub description_list: DescriptionListDefaults,
     pub icon: IconDefaults,
     pub icon_button: IconButtonDefaults,
     pub media_card: MediaCardDefaults,
+    pub meter: MeterDefaults,
     pub progress_ring: ProgressRingDefaults,
     pub rating: RatingDefaults,
     pub steps: StepsDefaults,
     pub skeleton: SkeletonDefaults,
+    pub sparkline: SparklineDefaults,
     pub spinner: SpinnerDefaults,
+    pub split_button: SplitButtonDefaults,
+    pub status_dot: StatusDotDefaults,
     pub tag_input: TagInputDefaults,
     pub text: TextDefaults,
     pub thumbnail: ThumbnailDefaults,
@@ -448,8 +493,9 @@ mod tests {
     use super::{
         AlertDialogDefaults, AvatarDefaults, AvatarStackDefaults, BadgeDefaults, BannerDefaults,
         ButtonDefaults, CardDefaults, ChipDefaults, CopyButtonDefaults, DateTimePickerDefaults,
-        Defaults, IconButtonDefaults, IconDefaults, MediaCardDefaults, ProgressRingDefaults,
-        RatingDefaults, SkeletonDefaults, SpinnerDefaults, StepsDefaults, TagInputDefaults,
+        Defaults, DescriptionListDefaults, IconButtonDefaults, IconDefaults, MediaCardDefaults,
+        MeterDefaults, ProgressRingDefaults, RatingDefaults, SkeletonDefaults, SparklineDefaults,
+        SpinnerDefaults, SplitButtonDefaults, StatusDotDefaults, StepsDefaults, TagInputDefaults,
         TextDefaults, ThumbnailDefaults, ToggleGroupDefaults, TooltipDefaults,
     };
 
@@ -496,6 +542,7 @@ mod tests {
                     size: _,
                 },
             date_time_picker: DateTimePickerDefaults { size: _ },
+            description_list: DescriptionListDefaults { layout: _ },
             icon: IconDefaults { size: _ },
             icon_button:
                 IconButtonDefaults {
@@ -504,11 +551,23 @@ mod tests {
                     size: _,
                 },
             media_card: MediaCardDefaults { layout: _ },
+            meter: MeterDefaults { tone: _ },
             progress_ring: ProgressRingDefaults { size: _ },
             rating: RatingDefaults { size: _ },
             steps: StepsDefaults { layout: _ },
             skeleton: SkeletonDefaults { shape: _ },
+            sparkline:
+                SparklineDefaults {
+                    variant: _,
+                    tone: _,
+                },
             spinner: SpinnerDefaults { size: _ },
+            split_button:
+                SplitButtonDefaults {
+                    variant: _,
+                    size: _,
+                },
+            status_dot: StatusDotDefaults { size: _, tone: _ },
             tag_input: TagInputDefaults { size: _ },
             text:
                 TextDefaults {
@@ -535,13 +594,18 @@ mod tests {
             ("Chip", vec!["variant"]),
             ("CopyButton", vec!["size", "variant"]),
             ("DateTimePicker", vec!["size"]),
+            ("DescriptionList", vec!["layout"]),
             ("Icon", vec!["size"]),
             ("IconButton", vec!["size", "variant"]),
             ("MediaCard", vec!["layout"]),
+            ("Meter", vec!["tone"]),
             ("ProgressRing", vec!["size"]),
             ("Rating", vec!["size"]),
             ("Skeleton", vec!["shape"]),
+            ("Sparkline", vec!["tone", "variant"]),
             ("Spinner", vec!["size"]),
+            ("SplitButton", vec!["size", "variant"]),
+            ("StatusDot", vec!["size", "tone"]),
             ("Steps", vec!["layout"]),
             ("TagInput", vec!["size"]),
             ("Text", vec!["tone", "variant"]),

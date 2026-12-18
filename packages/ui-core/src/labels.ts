@@ -41,6 +41,7 @@ export const DEFAULT_LABELS = {
   hexColor: "Hex color",
   hue: "Hue",
   increment: "Increase",
+  moreActions: "More actions",
   nextMonth: "Next month",
   nextPage: "Next page",
   nextSlide: "Next slide",

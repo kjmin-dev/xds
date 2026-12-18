@@ -24,7 +24,9 @@ import { alertDialog } from "./sections/alert-dialog.ts";
 // opens it with `acme --design`.
 import { badges } from "./sections/badges.ts";
 import { banners } from "./sections/banners.ts";
+import { buttonGroup } from "./sections/button-group.ts";
 import { buttons } from "./sections/buttons.ts";
+import { calendar } from "./sections/calendar.ts";
 import { card } from "./sections/card.ts";
 import { carousel } from "./sections/carousel.ts";
 import { checkboxGroup } from "./sections/checkbox-group.ts";
@@ -36,6 +38,7 @@ import { commandPalette } from "./sections/command-palette.ts";
 import { controls } from "./sections/controls.ts";
 import { copyButton } from "./sections/copy-button.ts";
 import { dateTimePicker } from "./sections/date-time-picker.ts";
+import { descriptionList } from "./sections/description-list.ts";
 import { dialog } from "./sections/dialog.ts";
 import { drawer } from "./sections/drawer.ts";
 import { emptyState } from "./sections/empty-state.ts";
@@ -43,11 +46,13 @@ import { fieldset } from "./sections/fieldset.ts";
 import { fileUpload } from "./sections/file-upload.ts";
 import { formField } from "./sections/form-field.ts";
 import { hoverCard } from "./sections/hover-card.ts";
+import { inputGroup } from "./sections/input-group.ts";
 import { kbd } from "./sections/kbd.ts";
 import { links } from "./sections/links.ts";
 import { list } from "./sections/list.ts";
 import { media } from "./sections/media.ts";
 import { menu } from "./sections/menu.ts";
+import { meter } from "./sections/meter.ts";
 import { navigation } from "./sections/navigation.ts";
 import { numberField } from "./sections/number-field.ts";
 import { pinInput } from "./sections/pin-input.ts";
@@ -56,11 +61,16 @@ import { rating } from "./sections/rating.ts";
 import { selection } from "./sections/selection.ts";
 import { sidebar } from "./sections/sidebar.ts";
 import { skeleton } from "./sections/skeleton.ts";
+import { sparkline } from "./sections/sparkline.ts";
+import { splitButton } from "./sections/split-button.ts";
 import { splitter } from "./sections/splitter.ts";
+import { statCard } from "./sections/stat-card.ts";
+import { statusDot } from "./sections/status-dot.ts";
 import { steps } from "./sections/steps.ts";
 import { tabs } from "./sections/tabs.ts";
 import { tagInput } from "./sections/tag-input.ts";
 import { textFields } from "./sections/text-fields.ts";
+import { timeline } from "./sections/timeline.ts";
 import { toast } from "./sections/toast.ts";
 import { toggleGroup } from "./sections/toggle-group.ts";
 import { treeView } from "./sections/tree-view.ts";
@@ -125,6 +135,16 @@ const sections = [
   ["Toast", toast],
   ["Skeleton", skeleton],
   ["Empty state", emptyState],
+  ["ButtonGroup", buttonGroup],
+  ["Calendar", calendar],
+  ["DescriptionList", descriptionList],
+  ["InputGroup", inputGroup],
+  ["Meter", meter],
+  ["Sparkline", sparkline],
+  ["SplitButton", splitButton],
+  ["StatCard", statCard],
+  ["StatusDot", statusDot],
+  ["Timeline", timeline],
 ] as const satisfies readonly (readonly [string, Content])[];
 
 /** The title of a section, which `?open=` names in page.ts. */
@@ -172,6 +192,7 @@ export function designPreview(options: DesignPreviewOptions = {}): Screen {
     asking: false,
     attachments: [{ name: "project-brief.pdf", size: 245_760, type: "application/pdf" }],
     bio: "Writes programs for machines that do not exist yet.",
+    calendarDate: "2026-03-15",
     checkboxValues: ["email"],
     chosen: "Nothing chosen yet.",
     cities: ["lisbon", "seoul"],

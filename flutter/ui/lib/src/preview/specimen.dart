@@ -10,6 +10,8 @@ import 'specimens/banner.dart';
 import 'specimens/bottom_sheet.dart';
 import 'specimens/breadcrumb.dart';
 import 'specimens/button.dart';
+import 'specimens/button_group.dart';
+import 'specimens/calendar.dart';
 import 'specimens/card.dart';
 import 'specimens/carousel.dart';
 import 'specimens/checkbox.dart';
@@ -25,6 +27,7 @@ import 'specimens/count_badge.dart';
 import 'specimens/date_picker.dart';
 import 'specimens/date_range_picker.dart';
 import 'specimens/date_time_picker.dart';
+import 'specimens/description_list.dart';
 import 'specimens/dialog.dart';
 import 'specimens/divider.dart';
 import 'specimens/empty_state.dart';
@@ -33,10 +36,12 @@ import 'specimens/file_upload.dart';
 import 'specimens/form_field.dart';
 import 'specimens/icon.dart';
 import 'specimens/icon_button.dart';
+import 'specimens/input_group.dart';
 import 'specimens/link.dart';
 import 'specimens/list_row.dart';
 import 'specimens/media_card.dart';
 import 'specimens/menu.dart';
+import 'specimens/meter.dart';
 import 'specimens/navigation_rail.dart';
 import 'specimens/number_field.dart';
 import 'specimens/pagination.dart';
@@ -52,7 +57,11 @@ import 'specimens/segmented_control.dart';
 import 'specimens/select.dart';
 import 'specimens/skeleton.dart';
 import 'specimens/slider.dart';
+import 'specimens/sparkline.dart';
 import 'specimens/spinner.dart';
+import 'specimens/split_button.dart';
+import 'specimens/stat_card.dart';
+import 'specimens/status_dot.dart';
 import 'specimens/steps.dart';
 import 'specimens/switch.dart';
 import 'specimens/tab_bar.dart';
@@ -63,6 +72,7 @@ import 'specimens/text.dart';
 import 'specimens/text_field.dart';
 import 'specimens/thumbnail.dart';
 import 'specimens/time_picker.dart';
+import 'specimens/timeline.dart';
 import 'specimens/toast.dart';
 import 'specimens/toast_queue.dart';
 import 'specimens/toggle_group.dart';
@@ -92,6 +102,8 @@ class ComponentSpecimen extends StatelessWidget {
     'BottomSheet' => BottomSheetSpecimen(initiallyOpen: initiallyOpen),
     'Breadcrumb' => const BreadcrumbSpecimen(),
     'Button' => const ButtonSpecimen(),
+    'ButtonGroup' => const ButtonGroupSpecimen(),
+    'Calendar' => const CalendarSpecimen(),
     'Card' => const CardSpecimen(),
     'Carousel' => const CarouselSpecimen(),
     'Checkbox' => const CheckboxSpecimen(),
@@ -107,6 +119,7 @@ class ComponentSpecimen extends StatelessWidget {
     'DatePicker' => DatePickerSpecimen(initiallyOpen: initiallyOpen),
     'DateRangePicker' => DateRangePickerSpecimen(initiallyOpen: initiallyOpen),
     'DateTimePicker' => const DateTimePickerSpecimen(),
+    'DescriptionList' => const DescriptionListSpecimen(),
     'Dialog' => DialogSpecimen(initiallyOpen: initiallyOpen),
     'Divider' => const DividerSpecimen(),
     'EmptyState' => const EmptyStateSpecimen(),
@@ -115,10 +128,12 @@ class ComponentSpecimen extends StatelessWidget {
     'FormField' => const FormFieldSpecimen(),
     'Icon' => const IconSpecimen(),
     'IconButton' => const IconButtonSpecimen(),
+    'InputGroup' => const InputGroupSpecimen(),
     'Link' => const LinkSpecimen(),
     'ListRow' => const ListRowSpecimen(),
     'MediaCard' => const MediaCardSpecimen(),
     'Menu' => MenuSpecimen(initiallyOpen: initiallyOpen),
+    'Meter' => const MeterSpecimen(),
     'NavigationRail' => const NavigationRailSpecimen(),
     'NumberField' => const NumberFieldSpecimen(),
     'Pagination' => const PaginationSpecimen(),
@@ -134,7 +149,11 @@ class ComponentSpecimen extends StatelessWidget {
     'Select' => SelectSpecimen(initiallyOpen: initiallyOpen),
     'Skeleton' => const SkeletonSpecimen(),
     'Slider' => const SliderSpecimen(),
+    'Sparkline' => const SparklineSpecimen(),
     'Spinner' => const SpinnerSpecimen(),
+    'SplitButton' => const SplitButtonSpecimen(),
+    'StatCard' => const StatCardSpecimen(),
+    'StatusDot' => const StatusDotSpecimen(),
     'Steps' => const StepsSpecimen(),
     'Switch' => const SwitchSpecimen(),
     'TabBar' => const TabBarSpecimen(),
@@ -145,6 +164,7 @@ class ComponentSpecimen extends StatelessWidget {
     'TextField' => const TextFieldSpecimen(),
     'Thumbnail' => const ThumbnailSpecimen(),
     'TimePicker' => const TimePickerSpecimen(),
+    'Timeline' => const TimelineSpecimen(),
     'Toast' => ToastSpecimen(initiallyOpen: initiallyOpen),
     'ToastQueue' => const ToastQueueSpecimen(),
     'ToggleGroup' => const ToggleGroupSpecimen(),

@@ -18,6 +18,7 @@ export type DesignState = {
   asking: boolean;
   attachments: readonly UploadFile[];
   bio: string;
+  calendarDate: string;
   checkboxValues: readonly string[];
   chosen: string;
   cities: readonly string[];

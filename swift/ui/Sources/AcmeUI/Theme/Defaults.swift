@@ -30,6 +30,52 @@ public struct DateTimePickerDefaults: Sendable, Equatable {
     }
 }
 
+/// The defaults of an `AcmeDescriptionList`.
+public struct DescriptionListDefaults: Sendable, Equatable {
+    public var layout: DescriptionListLayout?
+    public init(layout: DescriptionListLayout? = nil) {
+        self.layout = layout
+    }
+}
+
+/// The defaults of an `AcmeMeter`.
+public struct MeterDefaults: Sendable, Equatable {
+    public var tone: MeterTone?
+    public init(tone: MeterTone? = nil) {
+        self.tone = tone
+    }
+}
+
+/// The defaults of an `AcmeSparkline`.
+public struct SparklineDefaults: Sendable, Equatable {
+    public var variant: SparklineVariant?
+    public var tone: SparklineTone?
+    public init(variant: SparklineVariant? = nil, tone: SparklineTone? = nil) {
+        self.variant = variant
+        self.tone = tone
+    }
+}
+
+/// The defaults of an `AcmeSplitButton`.
+public struct SplitButtonDefaults: Sendable, Equatable {
+    public var variant: SplitButtonVariant?
+    public var size: SplitButtonSize?
+    public init(variant: SplitButtonVariant? = nil, size: SplitButtonSize? = nil) {
+        self.variant = variant
+        self.size = size
+    }
+}
+
+/// The defaults of an `AcmeStatusDot`.
+public struct StatusDotDefaults: Sendable, Equatable {
+    public var size: StatusDotSize?
+    public var tone: StatusDotTone?
+    public init(size: StatusDotSize? = nil, tone: StatusDotTone? = nil) {
+        self.size = size
+        self.tone = tone
+    }
+}
+
 /// The defaults of an `AcmeTagInput`.
 public struct TagInputDefaults: Sendable, Equatable {
     public var size: TagInputSize?
@@ -445,13 +491,18 @@ public struct ComponentDefaults: Sendable, Equatable {
     public var chip: ChipDefaults
     public var copyButton: CopyButtonDefaults
     public var dateTimePicker: DateTimePickerDefaults
+    public var descriptionList: DescriptionListDefaults
     public var icon: IconDefaults
     public var iconButton: IconButtonDefaults
     public var mediaCard: MediaCardDefaults
+    public var meter: MeterDefaults
     public var progressRing: ProgressRingDefaults
     public var rating: RatingDefaults
     public var skeleton: SkeletonDefaults
+    public var sparkline: SparklineDefaults
     public var spinner: SpinnerDefaults
+    public var splitButton: SplitButtonDefaults
+    public var statusDot: StatusDotDefaults
     public var steps: StepsDefaults
     public var tagInput: TagInputDefaults
     public var text: TextDefaults
@@ -471,13 +522,18 @@ public struct ComponentDefaults: Sendable, Equatable {
         chip: ChipDefaults = ChipDefaults(),
         copyButton: CopyButtonDefaults = CopyButtonDefaults(),
         dateTimePicker: DateTimePickerDefaults = DateTimePickerDefaults(),
+        descriptionList: DescriptionListDefaults = DescriptionListDefaults(),
         icon: IconDefaults = IconDefaults(),
         iconButton: IconButtonDefaults = IconButtonDefaults(),
         mediaCard: MediaCardDefaults = MediaCardDefaults(),
+        meter: MeterDefaults = MeterDefaults(),
         progressRing: ProgressRingDefaults = ProgressRingDefaults(),
         rating: RatingDefaults = RatingDefaults(),
         skeleton: SkeletonDefaults = SkeletonDefaults(),
+        sparkline: SparklineDefaults = SparklineDefaults(),
         spinner: SpinnerDefaults = SpinnerDefaults(),
+        splitButton: SplitButtonDefaults = SplitButtonDefaults(),
+        statusDot: StatusDotDefaults = StatusDotDefaults(),
         steps: StepsDefaults = StepsDefaults(),
         tagInput: TagInputDefaults = TagInputDefaults(),
         text: TextDefaults = TextDefaults(),
@@ -495,13 +551,18 @@ public struct ComponentDefaults: Sendable, Equatable {
         self.chip = chip
         self.copyButton = copyButton
         self.dateTimePicker = dateTimePicker
+        self.descriptionList = descriptionList
         self.icon = icon
         self.iconButton = iconButton
         self.mediaCard = mediaCard
+        self.meter = meter
         self.progressRing = progressRing
         self.rating = rating
         self.skeleton = skeleton
+        self.sparkline = sparkline
         self.spinner = spinner
+        self.splitButton = splitButton
+        self.statusDot = statusDot
         self.steps = steps
         self.tagInput = tagInput
         self.text = text
@@ -527,13 +588,29 @@ public struct ComponentDefaults: Sendable, Equatable {
             dateTimePicker: DateTimePickerDefaults(
                 size: inner.dateTimePicker.size ?? dateTimePicker.size
             ),
+            descriptionList: DescriptionListDefaults(
+                layout: inner.descriptionList.layout ?? descriptionList.layout
+            ),
             icon: IconDefaults(size: inner.icon.size ?? icon.size),
             iconButton: iconButton.merging(inner.iconButton),
             mediaCard: MediaCardDefaults(layout: inner.mediaCard.layout ?? mediaCard.layout),
+            meter: MeterDefaults(tone: inner.meter.tone ?? meter.tone),
             progressRing: ProgressRingDefaults(size: inner.progressRing.size ?? progressRing.size),
             rating: RatingDefaults(size: inner.rating.size ?? rating.size),
             skeleton: SkeletonDefaults(shape: inner.skeleton.shape ?? skeleton.shape),
+            sparkline: SparklineDefaults(
+                variant: inner.sparkline.variant ?? sparkline.variant,
+                tone: inner.sparkline.tone ?? sparkline.tone
+            ),
             spinner: SpinnerDefaults(size: inner.spinner.size ?? spinner.size),
+            splitButton: SplitButtonDefaults(
+                variant: inner.splitButton.variant ?? splitButton.variant,
+                size: inner.splitButton.size ?? splitButton.size
+            ),
+            statusDot: StatusDotDefaults(
+                size: inner.statusDot.size ?? statusDot.size,
+                tone: inner.statusDot.tone ?? statusDot.tone
+            ),
             steps: StepsDefaults(layout: inner.steps.layout ?? steps.layout),
             tagInput: TagInputDefaults(size: inner.tagInput.size ?? tagInput.size),
             text: text.merging(inner.text),

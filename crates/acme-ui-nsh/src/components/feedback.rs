@@ -800,3 +800,509 @@ impl IntoElement for ToastQueue {
         apply_style(stack, self.style).into_element()
     }
 }
+
+/// Fill color tone of a [`Meter`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
+pub enum MeterTone {
+    /// Derives success, warning, or danger from `low`, `high`, and `optimum`.
+    #[default]
+    Auto,
+    /// Accent fill tone.
+    Accent,
+    /// Positive / healthy fill tone.
+    Success,
+    /// Cautionary fill tone.
+    Warning,
+    /// Critical / danger fill tone.
+    Danger,
+}
+
+/// Displays a scalar measurement within a known range with optional threshold coloring.
+pub struct Meter {
+    value: f32,
+    label: SharedString,
+    min: f32,
+    max: f32,
+    low: Option<f32>,
+    high: Option<f32>,
+    optimum: Option<f32>,
+    value_label: Option<SharedString>,
+    tone: Option<MeterTone>,
+    style: StyleRefinement,
+}
+
+impl Meter {
+    pub fn new(value: f32, label: impl Into<SharedString>) -> Self {
+        Self {
+            value,
+            label: label.into(),
+            min: 0.0,
+            max: 100.0,
+            low: None,
+            high: None,
+            optimum: None,
+            value_label: None,
+            tone: None,
+            style: StyleRefinement::default(),
+        }
+    }
+
+    pub const fn min(mut self, min: f32) -> Self {
+        self.min = min;
+        self
+    }
+
+    pub const fn max(mut self, max: f32) -> Self {
+        self.max = max;
+        self
+    }
+
+    pub const fn low(mut self, low: f32) -> Self {
+        self.low = Some(low);
+        self
+    }
+
+    pub const fn high(mut self, high: f32) -> Self {
+        self.high = Some(high);
+        self
+    }
+
+    pub const fn optimum(mut self, optimum: f32) -> Self {
+        self.optimum = Some(optimum);
+        self
+    }
+
+    pub fn value_label(mut self, value_label: impl Into<SharedString>) -> Self {
+        self.value_label = Some(value_label.into());
+        self
+    }
+
+    pub const fn tone(mut self, tone: MeterTone) -> Self {
+        self.tone = Some(tone);
+        self
+    }
+}
+
+styled_root!(Meter);
+
+fn resolve_meter_tone(
+    value: f32,
+    min: f32,
+    max: f32,
+    low: Option<f32>,
+    high: Option<f32>,
+    optimum: Option<f32>,
+    tone: MeterTone,
+) -> MeterTone {
+    if tone != MeterTone::Auto {
+        return tone;
+    }
+    if low.is_none() && high.is_none() {
+        return MeterTone::Accent;
+    }
+    let clamped = value.clamp(min, max);
+    let lo = low.unwrap_or(min);
+    let hi = high.unwrap_or(max);
+    let opt = optimum.unwrap_or_else(|| f32::midpoint(min, max));
+    let region = |n: f32| -> i32 {
+        if n < lo {
+            0
+        } else if n > hi {
+            2
+        } else {
+            1
+        }
+    };
+    match (region(clamped) - region(opt)).abs() {
+        0 => MeterTone::Success,
+        1 => MeterTone::Warning,
+        _ => MeterTone::Danger,
+    }
+}
+
+impl IntoElement for Meter {
+    fn into_element(self) -> AnyElement {
+        let t = theme();
+        let requested = self
+            .tone
+            .or_else(|| defaults().meter.tone)
+            .unwrap_or_default();
+        let resolved = resolve_meter_tone(
+            self.value,
+            self.min,
+            self.max,
+            self.low,
+            self.high,
+            self.optimum,
+            requested,
+        );
+        let span = self.max - self.min;
+        let fraction = if span.is_finite() && span > 0.0 {
+            ((self.value.clamp(self.min, self.max) - self.min) / span).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let fill_color = match resolved {
+            MeterTone::Auto | MeterTone::Accent => token_color(|c| c.progress_fill),
+            MeterTone::Success => token_color(|c| c.status_success),
+            MeterTone::Warning => token_color(|c| c.status_warning),
+            MeterTone::Danger => token_color(|c| c.status_danger),
+        };
+
+        let mut header = view()
+            .w_full()
+            .flex_row()
+            .items_baseline()
+            .justify_between()
+            .gap(px(t.space.s2))
+            .child(
+                text(self.label.clone())
+                    .typography(t.typography.detail)
+                    .text_color(token_color(|c| c.text_primary)),
+            );
+        if let Some(readout) = self.value_label {
+            header = header.child(
+                text(readout)
+                    .typography(t.typography.detail)
+                    .text_color(token_color(|c| c.text_secondary)),
+            );
+        }
+
+        let track = view()
+            .label(self.label)
+            .w_full()
+            .h(px(t.space.s2))
+            .rounded(px(t.radius.full))
+            .bg(token_color(|c| c.progress_track))
+            .overflow_hidden()
+            .child(
+                view()
+                    .h_full()
+                    .w(percentage(fraction))
+                    .rounded(px(t.radius.full))
+                    .bg(fill_color),
+            );
+
+        let host = view()
+            .w_full()
+            .flex_col()
+            .gap(px(t.space.s1))
+            .child(header)
+            .child(track);
+
+        apply_style(host, self.style).into_element()
+    }
+}
+
+/// Visual style of a [`Sparkline`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
+pub enum SparklineVariant {
+    /// Connected trend line.
+    #[default]
+    Line,
+    /// Vertical bar chart.
+    Bar,
+}
+
+/// Color tone of a [`Sparkline`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
+pub enum SparklineTone {
+    /// Accent brand color.
+    #[default]
+    Accent,
+    /// Positive / upward trend color.
+    Success,
+    /// Negative / downward trend color.
+    Danger,
+    /// Muted neutral color.
+    Neutral,
+}
+
+/// Compact inline trend visualization (line or bar) without axes.
+pub struct Sparkline {
+    data: Vec<f32>,
+    label: SharedString,
+    variant: Option<SparklineVariant>,
+    tone: Option<SparklineTone>,
+    width: f32,
+    height: f32,
+    style: StyleRefinement,
+}
+
+impl Sparkline {
+    pub fn new(data: impl IntoIterator<Item = f32>, label: impl Into<SharedString>) -> Self {
+        Self {
+            data: data.into_iter().filter(|v| v.is_finite()).collect(),
+            label: label.into(),
+            variant: None,
+            tone: None,
+            width: 80.0,
+            height: 24.0,
+            style: StyleRefinement::default(),
+        }
+    }
+
+    pub const fn variant(mut self, variant: SparklineVariant) -> Self {
+        self.variant = Some(variant);
+        self
+    }
+
+    pub const fn tone(mut self, tone: SparklineTone) -> Self {
+        self.tone = Some(tone);
+        self
+    }
+
+    pub const fn width(mut self, width: f32) -> Self {
+        self.width = width;
+        self
+    }
+
+    pub const fn height(mut self, height: f32) -> Self {
+        self.height = height;
+        self
+    }
+}
+
+styled_root!(Sparkline);
+
+impl IntoElement for Sparkline {
+    fn into_element(self) -> AnyElement {
+        let tokens = theme();
+        let spec = defaults().sparkline;
+        let variant = self.variant.or(spec.variant).unwrap_or_default();
+        let tone = self.tone.or(spec.tone).unwrap_or_default();
+        let width = self.width.max(16.0);
+        let height = self.height.max(8.0);
+        let data = self.data;
+
+        let mut host = view()
+            .label(self.label)
+            .w(px(width))
+            .h(px(height))
+            .items_end();
+
+        if !data.is_empty() {
+            let min = data.iter().copied().fold(f32::INFINITY, f32::min);
+            let max = data.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+            let span = (max - min).max(f32::EPSILON);
+
+            match variant {
+                SparklineVariant::Bar => {
+                    let bar_color = match tone {
+                        SparklineTone::Accent => token_color(|c| c.accent_default),
+                        SparklineTone::Success => token_color(|c| c.status_success),
+                        SparklineTone::Danger => token_color(|c| c.status_danger),
+                        SparklineTone::Neutral => token_color(|c| c.text_secondary),
+                    };
+                    let gap = if data.len() > 1 { 2.0 } else { 0.0 };
+                    let mut bars = view().w_full().h_full().flex_row().items_end().gap(px(gap));
+                    for val in data {
+                        let norm = if (max - min).abs() < f32::EPSILON {
+                            0.5
+                        } else {
+                            ((val - min) / span).clamp(0.0, 1.0)
+                        };
+                        let bar_h = (norm * (height - 2.0)).max(2.0);
+                        bars = bars.child(
+                            view()
+                                .flex_1()
+                                .h(px(bar_h))
+                                .rounded(px(tokens.radius.sm))
+                                .bg(bar_color),
+                        );
+                    }
+                    host = host.child(bars);
+                }
+                SparklineVariant::Line => {
+                    let painter = move || {
+                        let stroke = match tone {
+                            SparklineTone::Accent => active_hsla(|c| c.accent_default),
+                            SparklineTone::Success => active_hsla(|c| c.status_success),
+                            SparklineTone::Danger => active_hsla(|c| c.status_danger),
+                            SparklineTone::Neutral => active_hsla(|c| c.text_secondary),
+                        };
+                        let pad = 2.0_f32;
+                        let inner_w = (width - pad * 2.0).max(1.0);
+                        let inner_h = (height - pad * 2.0).max(1.0);
+                        let denom = (data.len().saturating_sub(1)).max(1) as f32;
+                        let mut p = Painter::new()
+                            .stroke_color(stroke)
+                            .line_width(1.5)
+                            .line_cap(LineCap::Round)
+                            .begin_path();
+                        for (index, &val) in data.iter().enumerate() {
+                            let px_x = pad + (index as f32 / denom) * inner_w;
+                            let norm = if (max - min).abs() < f32::EPSILON {
+                                0.5
+                            } else {
+                                ((val - min) / span).clamp(0.0, 1.0)
+                            };
+                            let px_y = pad + (1.0 - norm) * inner_h;
+                            if index == 0 {
+                                p = p.move_to(px_x, px_y);
+                                if data.len() == 1 {
+                                    p = p.line_to(px_x + inner_w, px_y);
+                                }
+                            } else {
+                                p = p.line_to(px_x, px_y);
+                            }
+                        }
+                        p.stroke()
+                    };
+                    host = host.child(canvas(painter).w(px(width)).h(px(height)));
+                }
+            }
+        }
+
+        apply_style(host, self.style).into_element()
+    }
+}
+
+/// Semantic tone of a [`StatusDot`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
+pub enum StatusDotTone {
+    /// Neutral default status.
+    #[default]
+    Neutral,
+    /// Accent status.
+    Accent,
+    /// Healthy / operational status.
+    Success,
+    /// Degraded / warning status.
+    Warning,
+    /// Critical / outage status.
+    Danger,
+}
+
+/// Diameter of a [`StatusDot`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
+pub enum StatusDotSize {
+    /// Small 6px dot.
+    Sm,
+    /// Medium 8px dot.
+    #[default]
+    Md,
+    /// Large 10px dot.
+    Lg,
+}
+
+/// Compact semantic status indicator dot with optional pulse emphasis and accessible label.
+pub struct StatusDot {
+    tone: Option<StatusDotTone>,
+    size: Option<StatusDotSize>,
+    pulse: bool,
+    label: Option<SharedString>,
+    style: StyleRefinement,
+}
+
+impl Default for StatusDot {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl StatusDot {
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            tone: None,
+            size: None,
+            pulse: false,
+            label: None,
+            style: StyleRefinement::default(),
+        }
+    }
+
+    pub const fn tone(mut self, tone: StatusDotTone) -> Self {
+        self.tone = Some(tone);
+        self
+    }
+
+    pub const fn size(mut self, size: StatusDotSize) -> Self {
+        self.size = Some(size);
+        self
+    }
+
+    pub const fn pulse(mut self, pulse: bool) -> Self {
+        self.pulse = pulse;
+        self
+    }
+
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+}
+
+styled_root!(StatusDot);
+
+impl IntoElement for StatusDot {
+    fn into_element(self) -> AnyElement {
+        let t = theme();
+        let d = defaults().status_dot;
+        let tone = self.tone.or(d.tone).unwrap_or_default();
+        let size = self.size.or(d.size).unwrap_or_default();
+
+        let (dot_c, halo_c) = match tone {
+            StatusDotTone::Neutral => (
+                token_color(|c| c.text_tertiary),
+                token_color(|c| c.border_default),
+            ),
+            StatusDotTone::Accent => (
+                token_color(|c| c.accent_default),
+                token_color(|c| c.accent_subtle),
+            ),
+            StatusDotTone::Success => (
+                token_color(|c| c.status_success),
+                token_color(|c| c.status_success_subtle),
+            ),
+            StatusDotTone::Warning => (
+                token_color(|c| c.status_warning),
+                token_color(|c| c.status_warning_subtle),
+            ),
+            StatusDotTone::Danger => (
+                token_color(|c| c.status_danger),
+                token_color(|c| c.status_danger_subtle),
+            ),
+        };
+
+        let diameter = match size {
+            StatusDotSize::Sm => 6.0,
+            StatusDotSize::Md => 8.0,
+            StatusDotSize::Lg => 10.0,
+        };
+
+        let dot = view()
+            .size(px(diameter))
+            .rounded(px(t.radius.full))
+            .bg(dot_c);
+
+        let indicator = if self.pulse && !reduced_motion() {
+            view()
+                .size(px(diameter + 6.0))
+                .items_center()
+                .justify_center()
+                .rounded(px(t.radius.full))
+                .bg(halo_c)
+                .child(dot)
+        } else {
+            dot
+        };
+
+        let mut host = view()
+            .flex_row()
+            .items_center()
+            .gap(px(t.space.s2))
+            .child(indicator);
+
+        if let Some(lbl) = self.label {
+            host = host.child(
+                text(lbl)
+                    .typography(t.typography.detail)
+                    .text_color(token_color(|c| c.text_primary)),
+            );
+        }
+
+        apply_style(host, self.style).into_element()
+    }
+}

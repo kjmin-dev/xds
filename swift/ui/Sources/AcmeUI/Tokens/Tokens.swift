@@ -4033,6 +4033,7 @@ public struct LabelPreset: Sendable, Equatable {
     public let hexColor: String
     public let hue: String
     public let increment: String
+    public let moreActions: String
     public let nextMonth: String
     public let nextPage: String
     public let nextSlide: String
@@ -4073,6 +4074,7 @@ public struct LabelPreset: Sendable, Equatable {
         hexColor: String,
         hue: String,
         increment: String,
+        moreActions: String,
         nextMonth: String,
         nextPage: String,
         nextSlide: String,
@@ -4112,6 +4114,7 @@ public struct LabelPreset: Sendable, Equatable {
         self.hexColor = hexColor
         self.hue = hue
         self.increment = increment
+        self.moreActions = moreActions
         self.nextMonth = nextMonth
         self.nextPage = nextPage
         self.nextSlide = nextSlide
@@ -4183,6 +4186,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 hexColor: "لون سداسي عشري",
                 hue: "درجة اللون",
                 increment: "زيادة",
+                moreActions: "مزيد من الإجراءات",
                 nextMonth: "الشهر التالي",
                 nextPage: "الصفحة التالية",
                 nextSlide: "الشريحة التالية",
@@ -4224,6 +4228,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 hexColor: "Hex-Farbe",
                 hue: "Farbton",
                 increment: "Erhöhen",
+                moreActions: "Weitere Aktionen",
                 nextMonth: "Nächster Monat",
                 nextPage: "Nächste Seite",
                 nextSlide: "Nächste Folie",
@@ -4265,6 +4270,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 hexColor: "Hex color",
                 hue: "Hue",
                 increment: "Increase",
+                moreActions: "More actions",
                 nextMonth: "Next month",
                 nextPage: "Next page",
                 nextSlide: "Next slide",
@@ -4306,6 +4312,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 hexColor: "Color hexadecimal",
                 hue: "Matiz",
                 increment: "Aumentar",
+                moreActions: "Más acciones",
                 nextMonth: "Mes siguiente",
                 nextPage: "Página siguiente",
                 nextSlide: "Diapositiva siguiente",
@@ -4347,6 +4354,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 hexColor: "Couleur hexadécimale",
                 hue: "Teinte",
                 increment: "Augmenter",
+                moreActions: "Plus d'actions",
                 nextMonth: "Mois suivant",
                 nextPage: "Page suivante",
                 nextSlide: "Diapositive suivante",
@@ -4388,6 +4396,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 hexColor: "16進カラー",
                 hue: "色相",
                 increment: "増やす",
+                moreActions: "その他の操作",
                 nextMonth: "次の月",
                 nextPage: "次のページ",
                 nextSlide: "次のスライド",
@@ -4429,6 +4438,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 hexColor: "16진수 색상",
                 hue: "색조",
                 increment: "증가",
+                moreActions: "추가 작업",
                 nextMonth: "다음 달",
                 nextPage: "다음 페이지",
                 nextSlide: "다음 슬라이드",
@@ -4470,6 +4480,7 @@ public enum LabelLocale: String, CaseIterable, Sendable, Equatable, Hashable {
                 hexColor: "十六进制颜色",
                 hue: "色相",
                 increment: "增加",
+                moreActions: "更多操作",
                 nextMonth: "下个月",
                 nextPage: "下一页",
                 nextSlide: "下一张幻灯片",

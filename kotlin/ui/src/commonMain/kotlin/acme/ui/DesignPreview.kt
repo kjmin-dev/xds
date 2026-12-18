@@ -159,6 +159,7 @@ fun DesignPreviewScreen(
                     "file-upload" to { FileUploadSection() },
                     "steps" to { StepsSection() },
                     "extended" to { ExtendedComponentsSection() },
+                    "tier1" to { Tier1ComponentsSection() },
                     "rating" to { RatingSection() },
                     "color-picker" to { ColorPickerSection() },
                     "carousel" to { CarouselSection() },

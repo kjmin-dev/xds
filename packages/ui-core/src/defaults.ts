@@ -7,12 +7,17 @@ import type { CardVariantStyle } from "./card.ts";
 import type { ChipVariantStyle } from "./chip.ts";
 import type { CopyButtonSize, CopyButtonVariant } from "./copy-button.ts";
 import type { DateTimePickerSize } from "./date-time-picker.ts";
+import type { DescriptionListLayout } from "./description-list.ts";
 import type { IconSize } from "./icon.ts";
 import type { MediaCardLayout } from "./media-card.ts";
+import type { MeterTone } from "./meter.ts";
 import type { ProgressRingSize } from "./progress-ring.ts";
 import type { RatingSize } from "./rating.ts";
 import type { SkeletonShape } from "./skeleton.ts";
+import type { SparklineTone, SparklineVariant } from "./sparkline.ts";
 import type { SpinnerSize } from "./spinner.ts";
+import type { SplitButtonSize, SplitButtonVariant } from "./split-button.ts";
+import type { StatusDotSize, StatusDotTone } from "./status-dot.ts";
 import type { TagInputSize } from "./tag-input.ts";
 import type { TextTone, TextVariantStyle } from "./text.ts";
 import type { ThumbnailRatio } from "./thumbnail.ts";
@@ -34,13 +39,18 @@ export const DEFAULT_OPTIONS = {
   Chip: ["variant"],
   CopyButton: ["variant", "size"],
   DateTimePicker: ["size"],
+  DescriptionList: ["layout"],
   Icon: ["size"],
   IconButton: ["variant", "size"],
   MediaCard: ["layout"],
+  Meter: ["tone"],
   ProgressRing: ["size"],
   Rating: ["size"],
   Skeleton: ["shape"],
+  Sparkline: ["variant", "tone"],
   Spinner: ["size"],
+  SplitButton: ["variant", "size"],
+  StatusDot: ["size", "tone"],
   Steps: ["layout"],
   TagInput: ["size"],
   Text: ["variant", "tone"],
@@ -65,13 +75,18 @@ export type ComponentDefaults = {
   Chip?: { variant?: ChipVariantStyle };
   CopyButton?: { variant?: CopyButtonVariant; size?: CopyButtonSize };
   DateTimePicker?: { size?: DateTimePickerSize };
+  DescriptionList?: { layout?: DescriptionListLayout };
   Icon?: { size?: IconSize };
   IconButton?: { variant?: ButtonVariantStyle; size?: ControlSize };
   MediaCard?: { layout?: MediaCardLayout };
+  Meter?: { tone?: MeterTone };
   ProgressRing?: { size?: ProgressRingSize };
   Rating?: { size?: RatingSize };
   Skeleton?: { shape?: SkeletonShape };
+  Sparkline?: { variant?: SparklineVariant; tone?: SparklineTone };
   Spinner?: { size?: SpinnerSize };
+  SplitButton?: { variant?: SplitButtonVariant; size?: SplitButtonSize };
+  StatusDot?: { tone?: StatusDotTone; size?: StatusDotSize };
   Steps?: { layout?: "horizontal" | "vertical" };
   TagInput?: { size?: TagInputSize };
   Text?: { variant?: TextVariantStyle; tone?: TextTone };

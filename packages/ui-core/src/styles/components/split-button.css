@@ -1,0 +1,26 @@
+@layer components {
+  .acme-split-button {
+    display: inline-flex;
+    align-items: stretch;
+  }
+
+  .acme-split-button__action {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  .acme-split-button__trigger {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+    margin-inline-start: calc(-1 * var(--acme-border-width-thin));
+    padding-inline: var(--acme-space-2);
+    min-width: var(--acme-size-control-sm);
+  }
+
+  .acme-split-button__action:hover,
+  .acme-split-button__action:focus-visible,
+  .acme-split-button__trigger:hover,
+  .acme-split-button__trigger:focus-visible {
+    z-index: 1;
+  }
+}

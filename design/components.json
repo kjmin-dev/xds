@@ -1320,6 +1320,267 @@
       }
     },
     {
+      "name": "ButtonGroup",
+      "purpose": "Groups related buttons in a row or column with shared spacing or joined borders.",
+      "options": {
+        "orientation": [
+          "horizontal",
+          "vertical"
+        ],
+        "flags": [
+          "attached"
+        ],
+        "fields": [
+          "label",
+          "children"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string"
+          },
+          "orientation": {
+            "type": "enum"
+          },
+          "attached": {
+            "type": "boolean"
+          },
+          "children": {
+            "type": "node"
+          }
+        },
+        "events": {}
+      },
+      "states": [],
+      "accessibility": "Renders as a semantic group (`role=\"group\"`) with optional `aria-label`; inner buttons keep their own keyboard and press semantics.",
+      "tokens": [
+        "color.border",
+        "radius.md",
+        "space"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/ButtonGroup.tsx",
+          "symbol": "ButtonGroup"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/ButtonGroup.tsx",
+          "symbol": "ButtonGroup"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/ButtonGroup.vue",
+          "symbol": "ButtonGroup"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/ButtonGroup.svelte",
+          "symbol": "ButtonGroup"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/button_group.rs",
+          "symbol": "ButtonGroup"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/buttons.rs",
+          "symbol": "ButtonGroup"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/buttons.rs",
+          "symbol": "ButtonGroup"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/ButtonGroup.tsx",
+          "symbol": "ButtonGroup"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/ButtonGroup.kt",
+          "symbol": "ButtonGroup"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/button_group.dart",
+          "symbol": "ButtonGroup"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/ButtonGroup.swift",
+          "symbol": "AcmeButtonGroup"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string"
+          },
+          "children": {
+            "type": "children",
+            "required": true,
+            "description": "Buttons grouped together."
+          }
+        }
+      }
+    },
+    {
+      "name": "Calendar",
+      "purpose": "Inline calendar grid for choosing a single day without opening a popup or sheet.",
+      "options": {
+        "fields": [
+          "label",
+          "value",
+          "min",
+          "max",
+          "previousLabel",
+          "nextLabel"
+        ],
+        "flags": [
+          "disabled"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "date"
+          },
+          "min": {
+            "type": "date"
+          },
+          "max": {
+            "type": "date"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "previousLabel": {
+            "type": "string"
+          },
+          "nextLabel": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "today": {
+            "type": "date"
+          }
+        },
+        "events": {
+          "onChange": {
+            "type": "(value: date) => void"
+          }
+        }
+      },
+      "states": [
+        "focus",
+        "selected",
+        "disabled"
+      ],
+      "accessibility": "The calendar is an inline grid of days named by `label`, with previous/next month buttons, roving keyboard navigation (arrows, PageUp/PageDown, Home/End), selected state, and current-day indication.",
+      "tokens": [
+        "color.date-picker",
+        "color.border",
+        "size.calendar-day"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Calendar.tsx",
+          "symbol": "Calendar"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Calendar.tsx",
+          "symbol": "Calendar"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Calendar.vue",
+          "symbol": "Calendar"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Calendar.svelte",
+          "symbol": "Calendar"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/calendar.rs",
+          "symbol": "Calendar"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/pickers.rs",
+          "symbol": "Calendar"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/pickers.rs",
+          "symbol": "Calendar"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Calendar.tsx",
+          "symbol": "Calendar"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Calendar.kt",
+          "symbol": "Calendar"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/calendars.dart",
+          "symbol": "Calendar"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Calendar.swift",
+          "symbol": "AcmeCalendar"
+        }
+      },
+      "differences": [
+        {
+          "option": "locale",
+          "clients": [
+            "web-react",
+            "web-solid",
+            "web-vue",
+            "web-svelte"
+          ],
+          "kind": "only",
+          "note": "Fixes the BCP 47 locale used to format dates and month names on the web, keeping SSR and browser output aligned."
+        },
+        {
+          "option": "today",
+          "clients": [
+            "ios-swiftui"
+          ],
+          "kind": "only",
+          "note": "Overrides the current date highlighted in the calendar grid for deterministic previews and tests."
+        }
+      ],
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "date",
+            "required": true,
+            "description": "The chosen day. Bind it to a path, which the calendar writes."
+          },
+          "min": {
+            "type": "date",
+            "description": "The first day that can be chosen."
+          },
+          "max": {
+            "type": "date",
+            "description": "The last day that can be chosen."
+          },
+          "previousLabel": {
+            "type": "string",
+            "description": "Names the button that shows the previous month."
+          },
+          "nextLabel": {
+            "type": "string",
+            "description": "Names the button that shows the next month."
+          }
+        },
+        "value": "value"
+      }
+    },
+    {
       "name": "Card",
       "purpose": "A surface that groups related content, with an optional picture, title, description and actions. With `onPress` the whole card is one button.",
       "options": {
@@ -4058,6 +4319,110 @@
       }
     },
     {
+      "name": "DescriptionList",
+      "purpose": "Displays structured term-and-description metadata pairs in stacked, horizontal, or grid layout.",
+      "options": {
+        "layout": [
+          "stacked",
+          "horizontal",
+          "grid"
+        ],
+        "fields": [
+          "items",
+          "columns"
+        ]
+      },
+      "api": {
+        "props": {
+          "items": {
+            "type": "DescriptionItem[]",
+            "required": true
+          },
+          "layout": {
+            "type": "enum"
+          },
+          "columns": {
+            "type": "number"
+          }
+        },
+        "events": {}
+      },
+      "states": [],
+      "accessibility": "Renders semantic `<dl>`, `<dt>`, and `<dd>` on the web and paired label/value semantics on native platforms.",
+      "tokens": [
+        "color.text",
+        "color.border",
+        "space"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/DescriptionList.tsx",
+          "symbol": "DescriptionList"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/DescriptionList.tsx",
+          "symbol": "DescriptionList"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/DescriptionList.vue",
+          "symbol": "DescriptionList"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/DescriptionList.svelte",
+          "symbol": "DescriptionList"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/description_list.rs",
+          "symbol": "DescriptionList"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/data_nav.rs",
+          "symbol": "DescriptionList"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/data_nav.rs",
+          "symbol": "DescriptionList"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/DescriptionList.tsx",
+          "symbol": "DescriptionList"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/DescriptionList.kt",
+          "symbol": "DescriptionList"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/description_list.dart",
+          "symbol": "DescriptionList"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/DescriptionList.swift",
+          "symbol": "AcmeDescriptionList"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "items": {
+            "type": "list",
+            "required": true,
+            "item": {
+              "term": {
+                "type": "string",
+                "required": true
+              },
+              "description": {
+                "type": "string",
+                "required": true
+              }
+            }
+          },
+          "columns": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
       "name": "Dialog",
       "purpose": "A window that interrupts the screen for a confirmation or a short task.",
       "options": {
@@ -5395,6 +5760,115 @@
       }
     },
     {
+      "name": "InputGroup",
+      "purpose": "Combines a text input with leading or trailing text addons inside one bordered frame and focus ring.",
+      "options": {
+        "fields": [
+          "startAddon",
+          "endAddon",
+          "children"
+        ],
+        "flags": [
+          "disabled",
+          "invalid"
+        ]
+      },
+      "api": {
+        "props": {
+          "startAddon": {
+            "type": "string"
+          },
+          "endAddon": {
+            "type": "string"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "invalid": {
+            "type": "boolean"
+          },
+          "children": {
+            "type": "node"
+          }
+        },
+        "events": {}
+      },
+      "states": [
+        "focus",
+        "disabled",
+        "invalid"
+      ],
+      "accessibility": "Presents a unified focus ring when the inner input is focused; addons remain readable and do not steal focus from the control.",
+      "tokens": [
+        "color.field",
+        "color.border",
+        "color.text",
+        "radius.md",
+        "size.control"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/InputGroup.tsx",
+          "symbol": "InputGroup"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/InputGroup.tsx",
+          "symbol": "InputGroup"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/InputGroup.vue",
+          "symbol": "InputGroup"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/InputGroup.svelte",
+          "symbol": "InputGroup"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/input_group.rs",
+          "symbol": "InputGroup"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/inputs.rs",
+          "symbol": "InputGroup"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/inputs.rs",
+          "symbol": "InputGroup"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/InputGroup.tsx",
+          "symbol": "InputGroup"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/InputGroup.kt",
+          "symbol": "InputGroup"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/input_group.dart",
+          "symbol": "InputGroup"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/InputGroup.swift",
+          "symbol": "AcmeInputGroup"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "startAddon": {
+            "type": "string"
+          },
+          "endAddon": {
+            "type": "string"
+          },
+          "children": {
+            "type": "children",
+            "required": true,
+            "description": "The input control inside the group."
+          }
+        }
+      }
+    },
+    {
       "name": "Kbd",
       "purpose": "A key or key combination written as a keyboard shortcut.",
       "options": {
@@ -6144,6 +6618,146 @@
             "message": "A press on a Menu's trigger opens the menu, so the trigger sends no action of its own: leave `onPress` out of it."
           }
         ]
+      }
+    },
+    {
+      "name": "Meter",
+      "purpose": "Displays a scalar measurement within a known range with optional low, high, and optimum thresholds.",
+      "options": {
+        "tone": [
+          "auto",
+          "accent",
+          "success",
+          "warning",
+          "danger"
+        ],
+        "fields": [
+          "value",
+          "label",
+          "min",
+          "max",
+          "low",
+          "high",
+          "optimum",
+          "valueLabel"
+        ]
+      },
+      "api": {
+        "props": {
+          "value": {
+            "type": "number",
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "low": {
+            "type": "number"
+          },
+          "high": {
+            "type": "number"
+          },
+          "optimum": {
+            "type": "number"
+          },
+          "valueLabel": {
+            "type": "string"
+          },
+          "tone": {
+            "type": "enum"
+          }
+        },
+        "events": {}
+      },
+      "states": [],
+      "accessibility": "Exposes `role=\"meter\"` with `aria-valuenow`, `aria-valuemin`, `aria-valuemax`, `aria-valuetext`, and accessible label on the web, and equivalent range semantics on native clients.",
+      "tokens": [
+        "color.progress",
+        "color.status",
+        "color.text"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Meter.tsx",
+          "symbol": "Meter"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Meter.tsx",
+          "symbol": "Meter"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Meter.vue",
+          "symbol": "Meter"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Meter.svelte",
+          "symbol": "Meter"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/meter.rs",
+          "symbol": "Meter"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/feedback.rs",
+          "symbol": "Meter"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/feedback.rs",
+          "symbol": "Meter"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Meter.tsx",
+          "symbol": "Meter"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Meter.kt",
+          "symbol": "Meter"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/meter.dart",
+          "symbol": "Meter"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Meter.swift",
+          "symbol": "AcmeMeter"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "value": {
+            "type": "number",
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "low": {
+            "type": "number"
+          },
+          "high": {
+            "type": "number"
+          },
+          "optimum": {
+            "type": "number"
+          },
+          "valueLabel": {
+            "type": "string"
+          }
+        }
       }
     },
     {
@@ -8782,6 +9396,124 @@
       }
     },
     {
+      "name": "Sparkline",
+      "purpose": "Renders an inline compact trend line or mini bar chart without axes or legends.",
+      "options": {
+        "variant": [
+          "line",
+          "bar"
+        ],
+        "tone": [
+          "accent",
+          "success",
+          "danger",
+          "neutral"
+        ],
+        "fields": [
+          "data",
+          "label",
+          "width",
+          "height"
+        ]
+      },
+      "api": {
+        "props": {
+          "data": {
+            "type": "number[]",
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "variant": {
+            "type": "enum"
+          },
+          "tone": {
+            "type": "enum"
+          },
+          "width": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          }
+        },
+        "events": {}
+      },
+      "states": [],
+      "accessibility": "Exposes `role=\"img\"` with `aria-label` describing the trend on the web and equivalent image accessibility labels on native clients.",
+      "tokens": [
+        "color.text",
+        "color.status",
+        "color.progress"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Sparkline.tsx",
+          "symbol": "Sparkline"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Sparkline.tsx",
+          "symbol": "Sparkline"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Sparkline.vue",
+          "symbol": "Sparkline"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Sparkline.svelte",
+          "symbol": "Sparkline"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/sparkline.rs",
+          "symbol": "Sparkline"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/feedback.rs",
+          "symbol": "Sparkline"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/feedback.rs",
+          "symbol": "Sparkline"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Sparkline.tsx",
+          "symbol": "Sparkline"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Sparkline.kt",
+          "symbol": "Sparkline"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/sparkline.dart",
+          "symbol": "Sparkline"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Sparkline.swift",
+          "symbol": "AcmeSparkline"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "data": {
+            "type": "numbers",
+            "required": true
+          },
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "width": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
       "name": "Spinner",
       "purpose": "Says that something is in progress and how long is unknown.",
       "options": {
@@ -8894,6 +9626,158 @@
       }
     },
     {
+      "name": "SplitButton",
+      "purpose": "Pairs a primary action button with an attached dropdown menu of secondary actions.",
+      "options": {
+        "variant": [
+          "primary",
+          "secondary"
+        ],
+        "size": [
+          "sm",
+          "md",
+          "lg"
+        ],
+        "fields": [
+          "label",
+          "items",
+          "menuLabel"
+        ],
+        "flags": [
+          "disabled"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "items": {
+            "type": "SplitButtonItem[]",
+            "required": true
+          },
+          "variant": {
+            "type": "enum"
+          },
+          "size": {
+            "type": "enum"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "menuLabel": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "onPress": {
+            "type": "() => void"
+          },
+          "onSelect": {
+            "type": "(id: string) => void"
+          }
+        }
+      },
+      "states": [
+        "hover",
+        "pressed",
+        "focus",
+        "disabled"
+      ],
+      "accessibility": "Exposes two separate buttons inside a group: the main action button and a menu trigger button named by `menuLabel` (defaulting to `labels.moreActions`) that opens the secondary actions menu.",
+      "tokens": [
+        "color.button",
+        "color.menu",
+        "size.control"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/SplitButton.tsx",
+          "symbol": "SplitButton"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/SplitButton.tsx",
+          "symbol": "SplitButton"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/SplitButton.vue",
+          "symbol": "SplitButton"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/SplitButton.svelte",
+          "symbol": "SplitButton"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/split_button.rs",
+          "symbol": "SplitButton"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/buttons.rs",
+          "symbol": "SplitButton"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/buttons.rs",
+          "symbol": "SplitButton"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/SplitButton.tsx",
+          "symbol": "SplitButton"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/SplitButton.kt",
+          "symbol": "SplitButton"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/split_button.dart",
+          "symbol": "SplitButton"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/SplitButton.swift",
+          "symbol": "AcmeSplitButton"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "items": {
+            "type": "list",
+            "required": true,
+            "item": {
+              "id": {
+                "type": "key",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "required": true
+              },
+              "disabled": {
+                "type": "boolean"
+              },
+              "danger": {
+                "type": "boolean"
+              }
+            }
+          },
+          "menuLabel": {
+            "type": "string"
+          },
+          "onPress": {
+            "type": "action",
+            "description": "Sent when the primary button is pressed."
+          },
+          "onSelect": {
+            "type": "action",
+            "description": "Sent when a secondary menu item is chosen."
+          }
+        }
+      }
+    },
+    {
       "name": "Splitter",
       "purpose": "Adjacent panes with draggable and keyboard-adjustable separators.",
       "options": {
@@ -9000,6 +9884,227 @@
           "note": "Draws what a panel holds, in TSX on NSH. A panel crosses to the Rust component as data, so it holds its `minSize`, and `renderPanel` is called with the place of each panel, counted from 0. On the other clients the panel holds its content."
         }
       ]
+    },
+    {
+      "name": "StatCard",
+      "purpose": "Displays a KPI metric with a label, tabular-numeral value, optional trend delta, description, and inline sparkline.",
+      "options": {
+        "fields": [
+          "label",
+          "value",
+          "delta",
+          "description",
+          "sparkline"
+        ],
+        "deltaTone": [
+          "neutral",
+          "success",
+          "danger"
+        ]
+      },
+      "api": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "string",
+            "required": true
+          },
+          "delta": {
+            "type": "string"
+          },
+          "deltaTone": {
+            "type": "enum"
+          },
+          "description": {
+            "type": "string"
+          },
+          "sparkline": {
+            "type": "number[]"
+          }
+        },
+        "events": {}
+      },
+      "states": [],
+      "accessibility": "Groups metric label, primary value (`tabular-nums`), delta text, and optional description so assistive technology reads them in order.",
+      "tokens": [
+        "color.background",
+        "color.border",
+        "color.text",
+        "color.status",
+        "radius.lg",
+        "space"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/StatCard.tsx",
+          "symbol": "StatCard"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/StatCard.tsx",
+          "symbol": "StatCard"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/StatCard.vue",
+          "symbol": "StatCard"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/StatCard.svelte",
+          "symbol": "StatCard"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/stat_card.rs",
+          "symbol": "StatCard"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/surfaces.rs",
+          "symbol": "StatCard"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/surfaces.rs",
+          "symbol": "StatCard"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/StatCard.tsx",
+          "symbol": "StatCard"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/StatCard.kt",
+          "symbol": "StatCard"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/stat_card.dart",
+          "symbol": "StatCard"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/StatCard.swift",
+          "symbol": "AcmeStatCard"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string",
+            "required": true
+          },
+          "value": {
+            "type": "string",
+            "required": true
+          },
+          "delta": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "sparkline": {
+            "type": "numbers"
+          }
+        }
+      }
+    },
+    {
+      "name": "StatusDot",
+      "purpose": "Compact semantic status indicator dot with optional reduced-motion-aware pulse and text label.",
+      "options": {
+        "tone": [
+          "neutral",
+          "accent",
+          "success",
+          "warning",
+          "danger"
+        ],
+        "size": [
+          "sm",
+          "md",
+          "lg"
+        ],
+        "fields": [
+          "label"
+        ],
+        "flags": [
+          "pulse"
+        ]
+      },
+      "api": {
+        "props": {
+          "tone": {
+            "type": "enum"
+          },
+          "size": {
+            "type": "enum"
+          },
+          "pulse": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "events": {}
+      },
+      "states": [],
+      "accessibility": "When `label` is provided, the dot is decorative (`aria-hidden`) alongside visible status text; pulse animation disables automatically under `prefers-reduced-motion: reduce`.",
+      "tokens": [
+        "color.status",
+        "color.text",
+        "color.accent"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/StatusDot.tsx",
+          "symbol": "StatusDot"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/StatusDot.tsx",
+          "symbol": "StatusDot"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/StatusDot.vue",
+          "symbol": "StatusDot"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/StatusDot.svelte",
+          "symbol": "StatusDot"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/status_dot.rs",
+          "symbol": "StatusDot"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/feedback.rs",
+          "symbol": "StatusDot"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/feedback.rs",
+          "symbol": "StatusDot"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/StatusDot.tsx",
+          "symbol": "StatusDot"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/StatusDot.kt",
+          "symbol": "StatusDot"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/status_dot.dart",
+          "symbol": "StatusDot"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/StatusDot.swift",
+          "symbol": "AcmeStatusDot"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "label": {
+            "type": "string"
+          }
+        }
+      }
     },
     {
       "name": "Steps",
@@ -10903,6 +12008,113 @@
       }
     },
     {
+      "name": "Timeline",
+      "purpose": "Displays a chronological vertical list of events with status markers, connecting rails, timestamps, and descriptions.",
+      "options": {
+        "fields": [
+          "items"
+        ]
+      },
+      "api": {
+        "props": {
+          "items": {
+            "type": "TimelineItem[]",
+            "required": true
+          }
+        },
+        "events": {}
+      },
+      "states": [],
+      "accessibility": "Renders an ordered list (`<ol>` / `<li>`) on the web so screen readers announce item count and chronological order.",
+      "tokens": [
+        "color.text",
+        "color.border",
+        "color.status",
+        "color.accent",
+        "space"
+      ],
+      "clients": {
+        "web-react": {
+          "source": "packages/ui/src/Timeline.tsx",
+          "symbol": "Timeline"
+        },
+        "web-solid": {
+          "source": "packages/ui-solid/src/Timeline.tsx",
+          "symbol": "Timeline"
+        },
+        "web-vue": {
+          "source": "packages/ui-vue/src/Timeline.vue",
+          "symbol": "Timeline"
+        },
+        "web-svelte": {
+          "source": "packages/ui-svelte/src/Timeline.svelte",
+          "symbol": "Timeline"
+        },
+        "desktop-gpui": {
+          "source": "crates/acme-ui/src/timeline.rs",
+          "symbol": "Timeline"
+        },
+        "rust-nsh": {
+          "source": "crates/acme-ui-nsh/src/components/data_nav.rs",
+          "symbol": "Timeline"
+        },
+        "ts-nsh": {
+          "source": "crates/acme-ui-nsh/src/native/data_nav.rs",
+          "symbol": "Timeline"
+        },
+        "mobile-react-native": {
+          "source": "packages/ui-native/src/Timeline.tsx",
+          "symbol": "Timeline"
+        },
+        "kotlin-compose": {
+          "source": "kotlin/ui/src/commonMain/kotlin/acme/ui/Timeline.kt",
+          "symbol": "Timeline"
+        },
+        "dart-flutter": {
+          "source": "flutter/ui/lib/src/timeline.dart",
+          "symbol": "Timeline"
+        },
+        "ios-swiftui": {
+          "source": "swift/ui/Sources/AcmeUI/Components/Timeline.swift",
+          "symbol": "AcmeTimeline"
+        }
+      },
+      "a2ui": {
+        "props": {
+          "items": {
+            "type": "list",
+            "required": true,
+            "item": {
+              "id": {
+                "type": "key",
+                "required": true
+              },
+              "title": {
+                "type": "string",
+                "required": true
+              },
+              "description": {
+                "type": "string"
+              },
+              "timestamp": {
+                "type": "string"
+              },
+              "tone": {
+                "type": "enum",
+                "values": [
+                  "neutral",
+                  "accent",
+                  "success",
+                  "warning",
+                  "danger"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "TimePicker",
       "purpose": "A field for choosing a time of day. Closed, it looks like a Select with a clock, the chosen time on the locale's own clock. Pressed, it opens the times from `min` to `max`, `step` minutes apart: a list under the field where a pointer is used, a bottom sheet where fingers are.",
       "options": {
@@ -12023,9 +13235,16 @@
         "NumberField"
       ]
     },
+    "moreActions": {
+      "default": "More actions",
+      "components": [
+        "SplitButton"
+      ]
+    },
     "nextMonth": {
       "default": "Next month",
       "components": [
+        "Calendar",
         "DatePicker",
         "DateRangePicker"
       ]
@@ -12064,6 +13283,7 @@
     "previousMonth": {
       "default": "Previous month",
       "components": [
+        "Calendar",
         "DatePicker",
         "DateRangePicker"
       ]

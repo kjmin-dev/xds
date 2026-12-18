@@ -66,6 +66,7 @@ import { SkeletonSection } from "../src/design/SkeletonSection.tsx";
 import { StepsSection } from "../src/design/StepsSection.tsx";
 import { TabsSection } from "../src/design/TabsSection.tsx";
 import { TextSection } from "../src/design/TextSection.tsx";
+import { Tier1Section } from "../src/design/Tier1Section.tsx";
 import { ToastSection } from "../src/design/ToastSection.tsx";
 import { ToggleGroupSection } from "../src/design/ToggleGroupSection.tsx";
 import { GlassPreview } from "../src/GlassPreview.tsx";
@@ -165,6 +166,7 @@ function Design() {
     <MenuSection key="menu" openMenu={params.menu === "1"} openPopover={params.popover === "1"} />,
     <DialogSection key="dialog" onOpenDialog={() => setDialog(true)} />,
     <NewComponentsSection key="extended-components" />,
+    <Tier1Section key="tier1-components" />,
     <ToastSection
       key="toast"
       onOpenToast={() => setToast(true)}

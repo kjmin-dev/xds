@@ -388,6 +388,12 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ...on("menu.danger-text", ["sheet.background"], TEXT),
     ...on("menu.icon", ["sheet.background"], PART),
   ],
+  meter: [
+    ...["progress.fill", "status.success", "status.warning", "status.danger"].flatMap((fill) =>
+      on(fill, ["progress.track"], PART),
+    ),
+    ...["text.primary", "text.secondary"].flatMap((text) => on(text, SURFACES, TEXT)),
+  ],
   "navigation-rail": [
     ...on("tab-bar.text-selected", ["tab-bar.selected-background", "tab-bar.background"], TEXT),
     ...on("tab-bar.text", ["tab-bar.background"], TEXT),
@@ -459,9 +465,25 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ...on("slider.fill", ["slider.track", ...SURFACES], PART),
     ...on("slider.thumb-border", ["slider.track", "slider.thumb", ...SURFACES], PART),
   ],
+  sparkline: ["text.accent", "status.success", "status.danger", "text.secondary"].flatMap(
+    (stroke) => on(stroke, SURFACES, PART),
+  ),
   splitter: [
     ...on("splitter.handle", ["splitter.background"], PART),
     ...on("splitter.focus", ["splitter.background"], PART),
+  ],
+  "stat-card": ["text.primary", "text.secondary", "status.success", "status.danger"].flatMap(
+    (text) => on(text, ["background.surface"], TEXT),
+  ),
+  "status-dot": [
+    ...[
+      "text.secondary",
+      "text.accent",
+      "status.success",
+      "status.warning",
+      "status.danger",
+    ].flatMap((dot) => on(dot, SURFACES, PART)),
+    ...on("text.primary", SURFACES, TEXT),
   ],
   steps: [
     ...["text.primary", "text.secondary", "status.danger", "button.ghost.text"].flatMap((text) =>
@@ -496,6 +518,17 @@ const COMPONENT_PAIRS: Record<string, Pair[]> = {
     ...on("tabs.indicator", SURFACES, PART),
   ],
   thumbnail: [...on("thumbnail.icon", ["thumbnail.background"], PART)],
+  timeline: [
+    ...["text.primary", "text.secondary"].flatMap((text) => on(text, SURFACES, TEXT)),
+    ...on("text.tertiary", ["background.base", "background.surface"], TEXT),
+    ...[
+      "text.secondary",
+      "text.accent",
+      "status.success",
+      "status.warning",
+      "status.danger",
+    ].flatMap((dot) => on(dot, SURFACES, PART)),
+  ],
   toast: [
     ...on("toast.text", ["toast.background"], TEXT),
     ...on("toast.action", ["toast.background"], TEXT),

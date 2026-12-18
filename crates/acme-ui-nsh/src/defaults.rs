@@ -2,9 +2,14 @@
 
 use nsh_core::element::try_global;
 
-use crate::components::buttons::{ButtonVariant, ControlSize, CopyButtonSize, CopyButtonVariant};
-use crate::components::data_nav::StepsLayout;
-use crate::components::feedback::{BadgeTone, BannerTone, ProgressRingSize, SpinnerSize};
+use crate::components::buttons::{
+    ButtonVariant, ControlSize, CopyButtonSize, CopyButtonVariant, SplitButtonVariant,
+};
+use crate::components::data_nav::{DescriptionListLayout, StepsLayout};
+use crate::components::feedback::{
+    BadgeTone, BannerTone, MeterTone, ProgressRingSize, SparklineTone, SparklineVariant,
+    SpinnerSize, StatusDotSize, StatusDotTone,
+};
 use crate::components::inputs::TagInputSize;
 use crate::components::media::{
     AvatarSize, IconSize, MediaCardLayout, SkeletonShape, ThumbnailRatio,
@@ -264,6 +269,34 @@ impl TooltipDefaults {
     }
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct DescriptionListDefaults {
+    pub layout: Option<DescriptionListLayout>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct MeterDefaults {
+    pub tone: Option<MeterTone>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct SparklineDefaults {
+    pub variant: Option<SparklineVariant>,
+    pub tone: Option<SparklineTone>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct SplitButtonDefaults {
+    pub variant: Option<SplitButtonVariant>,
+    pub size: Option<ControlSize>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct StatusDotDefaults {
+    pub size: Option<StatusDotSize>,
+    pub tone: Option<StatusDotTone>,
+}
+
 /// Option defaults for every component that accepts an enumerated variant, size, tone, shape,
 /// ratio, or layout.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -279,13 +312,18 @@ pub struct Defaults {
     pub chip: ChipDefaults,
     pub copy_button: CopyButtonDefaults,
     pub date_time_picker: DateTimePickerDefaults,
+    pub description_list: DescriptionListDefaults,
     pub icon: IconDefaults,
     pub icon_button: IconButtonDefaults,
     pub media_card: MediaCardDefaults,
+    pub meter: MeterDefaults,
     pub progress_ring: ProgressRingDefaults,
     pub rating: RatingDefaults,
     pub skeleton: SkeletonDefaults,
+    pub sparkline: SparklineDefaults,
     pub spinner: SpinnerDefaults,
+    pub split_button: SplitButtonDefaults,
+    pub status_dot: StatusDotDefaults,
     pub steps: StepsDefaults,
     pub tag_input: TagInputDefaults,
     pub text: TextDefaults,
@@ -351,6 +389,7 @@ mod tests {
                     size: _,
                 },
             date_time_picker: DateTimePickerDefaults { size: _ },
+            description_list: DescriptionListDefaults { layout: _ },
             icon: IconDefaults { size: _ },
             icon_button:
                 IconButtonDefaults {
@@ -359,10 +398,22 @@ mod tests {
                     size: _,
                 },
             media_card: MediaCardDefaults { layout: _ },
+            meter: MeterDefaults { tone: _ },
             progress_ring: ProgressRingDefaults { size: _ },
             rating: RatingDefaults { size: _ },
             skeleton: SkeletonDefaults { shape: _ },
+            sparkline:
+                SparklineDefaults {
+                    variant: _,
+                    tone: _,
+                },
             spinner: SpinnerDefaults { size: _ },
+            split_button:
+                SplitButtonDefaults {
+                    variant: _,
+                    size: _,
+                },
+            status_dot: StatusDotDefaults { size: _, tone: _ },
             steps: StepsDefaults { layout: _ },
             tag_input: TagInputDefaults { size: _ },
             text:
@@ -391,13 +442,18 @@ mod tests {
             ("Chip", vec!["variant"]),
             ("CopyButton", vec!["size", "variant"]),
             ("DateTimePicker", vec!["size"]),
+            ("DescriptionList", vec!["layout"]),
             ("Icon", vec!["size"]),
             ("IconButton", vec!["size", "variant"]),
             ("MediaCard", vec!["layout"]),
+            ("Meter", vec!["tone"]),
             ("ProgressRing", vec!["size"]),
             ("Rating", vec!["size"]),
             ("Skeleton", vec!["shape"]),
+            ("Sparkline", vec!["tone", "variant"]),
             ("Spinner", vec!["size"]),
+            ("SplitButton", vec!["size", "variant"]),
+            ("StatusDot", vec!["size", "tone"]),
             ("Steps", vec!["layout"]),
             ("TagInput", vec!["size"]),
             ("Text", vec!["tone", "variant"]),

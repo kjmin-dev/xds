@@ -828,3 +828,247 @@ impl IntoElement for ToggleGroup {
         apply_style(host, self.style).into_element()
     }
 }
+
+/// Layout axis of a [`ButtonGroup`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
+pub enum ButtonGroupOrientation {
+    /// Arranges buttons side by side in a row.
+    #[default]
+    Horizontal,
+    /// Stacks buttons in a column.
+    Vertical,
+}
+
+/// Groups related buttons in a row or column with shared spacing or joined borders.
+pub struct ButtonGroup {
+    label: Option<SharedString>,
+    orientation: ButtonGroupOrientation,
+    attached: bool,
+    children: Vec<AnyElement>,
+    style: StyleRefinement,
+}
+
+impl Default for ButtonGroup {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ButtonGroup {
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            label: None,
+            orientation: ButtonGroupOrientation::Horizontal,
+            attached: false,
+            children: Vec::new(),
+            style: StyleRefinement::default(),
+        }
+    }
+
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
+    pub const fn orientation(mut self, orientation: ButtonGroupOrientation) -> Self {
+        self.orientation = orientation;
+        self
+    }
+
+    pub const fn attached(mut self, attached: bool) -> Self {
+        self.attached = attached;
+        self
+    }
+
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        self.children.push(child.into_element());
+        self
+    }
+}
+
+styled_root!(ButtonGroup);
+
+impl IntoElement for ButtonGroup {
+    fn into_element(self) -> AnyElement {
+        let t = theme();
+        let mut host = view().role(AccessibilityRole::Group);
+        host = match self.orientation {
+            ButtonGroupOrientation::Horizontal => host.flex_row().items_center(),
+            ButtonGroupOrientation::Vertical => host.flex_col().items_stretch(),
+        };
+        if self.attached {
+            host = host
+                .rounded(px(t.radius.md))
+                .border_1()
+                .border_color(token_color(|c| c.border_default))
+                .overflow_hidden();
+        } else {
+            host = host.gap(px(t.space.s2));
+        }
+        if let Some(lbl) = self.label {
+            host = host.label(lbl);
+        }
+        host = host.children(self.children);
+        apply_style(host, self.style).into_element()
+    }
+}
+
+/// Visual variant of a [`SplitButton`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PropEnum)]
+pub enum SplitButtonVariant {
+    /// Filled accent action style.
+    Primary,
+    /// Subtle surface action style with border.
+    #[default]
+    Secondary,
+}
+
+/// One secondary action in a [`SplitButton`]'s dropdown menu.
+#[derive(Debug, Clone, PartialEq, Eq, JsObject)]
+pub struct SplitButtonItem {
+    /// Stable identifier reported to `onSelect`.
+    pub id: SharedString,
+    /// Visible menu item label.
+    pub label: SharedString,
+    /// Whether this menu item is disabled.
+    pub disabled: Option<bool>,
+    /// Whether this menu item represents a destructive action.
+    pub danger: Option<bool>,
+}
+
+impl SplitButtonItem {
+    pub fn new(id: impl Into<SharedString>, label: impl Into<SharedString>) -> Self {
+        Self {
+            id: id.into(),
+            label: label.into(),
+            disabled: None,
+            danger: None,
+        }
+    }
+
+    pub const fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = Some(disabled);
+        self
+    }
+
+    pub const fn danger(mut self, danger: bool) -> Self {
+        self.danger = Some(danger);
+        self
+    }
+}
+
+/// Primary action button paired with an attached menu trigger for related secondary actions.
+pub struct SplitButton {
+    label: SharedString,
+    items: Vec<SplitButtonItem>,
+    variant: Option<SplitButtonVariant>,
+    size: Option<ControlSize>,
+    disabled: bool,
+    menu_label: Option<SharedString>,
+    on_press: Option<Rc<dyn Fn()>>,
+    on_select: Option<Rc<dyn Fn(SharedString)>>,
+    style: StyleRefinement,
+}
+
+impl SplitButton {
+    pub fn new(
+        label: impl Into<SharedString>,
+        items: impl IntoIterator<Item = SplitButtonItem>,
+    ) -> Self {
+        Self {
+            label: label.into(),
+            items: items.into_iter().collect(),
+            variant: None,
+            size: None,
+            disabled: false,
+            menu_label: None,
+            on_press: None,
+            on_select: None,
+            style: StyleRefinement::default(),
+        }
+    }
+
+    pub const fn variant(mut self, variant: SplitButtonVariant) -> Self {
+        self.variant = Some(variant);
+        self
+    }
+
+    pub const fn size(mut self, size: ControlSize) -> Self {
+        self.size = Some(size);
+        self
+    }
+
+    pub const fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    pub fn menu_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.menu_label = Some(label.into());
+        self
+    }
+
+    pub fn on_press(mut self, handler: impl Fn() + 'static) -> Self {
+        self.on_press = Some(Rc::new(handler));
+        self
+    }
+
+    pub fn on_select(mut self, handler: impl Fn(SharedString) + 'static) -> Self {
+        self.on_select = Some(Rc::new(handler));
+        self
+    }
+}
+
+styled_root!(SplitButton);
+
+impl IntoElement for SplitButton {
+    fn into_element(self) -> AnyElement {
+        use crate::components::overlays::{Menu, MenuAlign, MenuItem};
+
+        let t = theme();
+        let d = defaults().split_button;
+        let l = labels();
+        let variant = match self.variant.or(d.variant).unwrap_or_default() {
+            SplitButtonVariant::Primary => ButtonVariant::Primary,
+            SplitButtonVariant::Secondary => ButtonVariant::Secondary,
+        };
+        let size = self.size.or(d.size).unwrap_or(ControlSize::Md);
+        let menu_label = self.menu_label.unwrap_or(l.more_actions);
+
+        let mut primary = button(self.label)
+            .variant(variant)
+            .control_size(size)
+            .disabled(self.disabled);
+        if let Some(cb) = self.on_press {
+            primary = primary.on_press(move || cb());
+        }
+
+        let trigger = icon_button(tokens::Icon::ChevronDown, menu_label.clone())
+            .variant(variant)
+            .control_size(size)
+            .disabled(self.disabled);
+
+        let mut menu = Menu::new(trigger).label(menu_label).align(MenuAlign::End);
+        for item in self.items {
+            let mut mi = MenuItem::new(item.label)
+                .disabled(self.disabled || item.disabled.unwrap_or(false))
+                .danger(item.danger.unwrap_or(false));
+            if let Some(on_select) = self.on_select.clone() {
+                let id = item.id;
+                mi = mi.on_select(move || on_select(id.clone()));
+            }
+            menu = menu.item(mi);
+        }
+
+        let host = view()
+            .role(AccessibilityRole::Group)
+            .flex_row()
+            .items_center()
+            .gap(px(t.space.s1))
+            .child(primary)
+            .child(menu);
+
+        apply_style(host, self.style).into_element()
+    }
+}

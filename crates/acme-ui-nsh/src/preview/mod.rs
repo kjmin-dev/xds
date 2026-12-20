@@ -233,6 +233,8 @@ fn toolbar() -> AnyElement {
 /// The sections `section` asks for, in the form the theme in effect gives them.
 fn sections(section: PreviewSection) -> AnyElement {
     let tok = theme();
+    // Subscribe so directional icons rebuild when the toolbar flips LTR / RTL.
+    let _ = direction();
     let mut content = view()
         .flex_col()
         .w_full()
@@ -286,6 +288,7 @@ impl IntoElement for DesignPreview {
             view()
                 .flex_1()
                 .w_full()
+                .direction(move || direction().layout_direction())
                 .bg(token_color(|c| c.background_base))
                 // A component reads the theme once, as it is made, so the sections are made again
                 // when one of the toolbar's switches changes it: the mode, the contrast, the

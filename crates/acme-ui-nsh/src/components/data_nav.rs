@@ -1579,8 +1579,8 @@ impl IntoElement for TreeView {
                     .gap(px(t.space.s1))
                     .w_full()
                     .h(px(row_h))
-                    .pl(px(t.space.s2 + (depth as f32) * 16.0))
-                    .pr(px(t.space.s2))
+                    .ps(px(t.space.s2 + (depth as f32) * 16.0))
+                    .pe(px(t.space.s2))
                     .rounded(px(t.radius.sm))
                     .bg(move || {
                         if selected.with(|v| v.contains(&id_bg)) {

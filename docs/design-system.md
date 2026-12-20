@@ -388,7 +388,7 @@ Append `&autoscroll=1` for the ten-second scroll. `&glass=native`, `blur` or `so
 <!-- @endif -->
 
 <!-- @if nsh-ui -->
-NSH is one library for the desktop and the phone, so its components decide by the input in effect, not by the platform they were built for: the input (`acme_ui_nsh::input()` in Rust) is a pointer on a desktop and a finger on iOS and Android, each with its sizes, and what opens beside its trigger under a pointer (Menu, Popover, Select, Combobox, TimePicker, ColorPicker, DateRangePicker) opens as a bottom sheet under a finger. An app pins one (`set_input` in Rust, `Theme.setInput` in TSX), which the design preview's Pointer / Touch switch does to draw either form on any machine. A glass bar or sheet blurs and saturates what is behind it with NSH's backdrop filters.
+NSH is one library for the desktop and the phone, so its components decide by the input in effect, not by the platform they were built for: the input (`acme_ui_nsh::input()` in Rust) is a pointer on a desktop and a finger on iOS and Android, each with its sizes, and what opens beside its trigger under a pointer (Menu, Popover, Select, Combobox, TimePicker, ColorPicker, DateRangePicker) opens as a bottom sheet under a finger. An app pins one (`set_input` in Rust, `Theme.setInput` in TSX), which the design preview's Pointer / Touch switch does to draw either form on any machine. A glass bar or sheet uses NSH's native `glassEffect` (Apple Liquid Glass on iOS 26+/macOS 26+ and NSH's runtime-shader glass on Android 13+) with `backdropFilter` blur and saturation fallback elsewhere.
 <!-- @endif -->
 
 <!-- @if ts-nsh -->

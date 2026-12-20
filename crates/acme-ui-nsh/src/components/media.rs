@@ -353,14 +353,14 @@ impl IntoElement for AvatarStack {
                 av = av.src(src);
             }
             if idx > 0 {
-                av = av.ml(px(-dim * 0.25));
+                av = av.ms(px(-dim * 0.25));
             }
             row = row.child(av);
         }
         if overflow > 0 {
             row = row.child(
                 view()
-                    .ml(px(-dim * 0.25))
+                    .ms(px(-dim * 0.25))
                     .size(px(dim))
                     .rounded(px(t.radius.full))
                     .items_center()
@@ -475,7 +475,7 @@ impl IntoElement for Thumbnail {
                 view()
                     .absolute()
                     .bottom(px(t.space.s2))
-                    .right(px(t.space.s2))
+                    .end(px(t.space.s2))
                     .px(px(t.space.s2))
                     .py(px(2.0))
                     .rounded(px(t.radius.sm))

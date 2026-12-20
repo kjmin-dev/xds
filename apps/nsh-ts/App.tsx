@@ -6,7 +6,7 @@ import { mount, signal, View } from "nsh";
 import { Window } from "nsh/desktop";
 import { DesignPreview } from "./src/design/DesignPreview.tsx";
 import { Home } from "./src/Home.tsx";
-import { applyLaunchOptions, colors, input } from "./src/theme.ts";
+import { applyLaunchOptions, colors, direction, input } from "./src/theme.ts";
 
 function App() {
   const showDesign = signal(false);
@@ -16,7 +16,14 @@ function App() {
   const page = () =>
     showDesign() ? <DesignPreview /> : <Home onOpenDesign={() => showDesign.set(true)} />;
   return (
-    <View style={{ flex: 1, width: "100%", backgroundColor: colors().backgroundBase }}>
+    <View
+      style={{
+        flex: 1,
+        width: "100%",
+        direction: direction(),
+        backgroundColor: colors().backgroundBase,
+      }}
+    >
       {input() === "touch" ? (
         // A screen: a top bar names the place and goes back, clear of the status bar. A window
         // has its own way back, and the page fills it.

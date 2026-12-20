@@ -8,13 +8,14 @@ use std::sync::{Arc, Mutex};
 
 use acme_tokens as tokens;
 use acme_ui_nsh::{
-    Accordion, AccordionItem, BottomSheet, Collapsible, ColorPicker, Combobox, DatePicker,
-    DateRange, DateRangePicker, DateTimePicker, DesignPreview, Direction, FileUpload, IconSize,
-    Input, Labels, Menu, MenuItem, MenuTriggerMode, NaiveDate, NavigationRail, Popover, Select,
-    SelectOption, Surface, TabBar, TabBarItem, TabItem, Table, TableColumn, TableRow, Tabs,
-    TimePicker, TopBar, UploadFile, button, checkbox, direction, follow_system_mode, icon,
-    icon_filled, init, input, labels, set_contrast, set_density, set_direction, set_input,
-    set_labels, set_locale, set_mode, sizes, switch, text, token_color,
+    Accordion, AccordionItem, Banner, BannerTone, BottomSheet, Collapsible, ColorPicker, Combobox,
+    CountBadge, DatePicker, DateRange, DateRangePicker, DateTimePicker, DesignPreview, Direction,
+    FileUpload, IconSize, Input, Labels, Menu, MenuItem, MenuTriggerMode, NaiveDate,
+    NavigationRail, Popover, Select, SelectOption, Surface, TabBar, TabBarItem, TabItem, Table,
+    TableColumn, TableRow, Tabs, TimePicker, Toast, TopBar, UploadFile, button, checkbox,
+    direction, follow_system_mode, icon, icon_filled, init, input, labels, set_contrast,
+    set_density, set_direction, set_input, set_labels, set_locale, set_mode, sizes, switch, text,
+    token_color,
 };
 use nsh_core::element::Props;
 use nsh_core::platform::{ColorScheme, Idiom, Os};
@@ -1005,5 +1006,154 @@ fn icon_uses_adaptive_primary_color_and_supports_override_and_all_sizes() {
     assert!(
         seen.contains(&dark_primary_packed),
         "standalone Icon must repaint in dark text_primary ({dark_primary_packed:?}), saw {seen:?}"
+    );
+}
+
+#[test]
+fn banner_and_toast_use_semantic_status_and_alert_roles() {
+    let _guard = serial();
+    let app = mount(|| {
+        view()
+            .flex_col()
+            .gap(px(8.0))
+            .child(Banner::new("Heads up").tone(BannerTone::Info))
+            .child(Banner::new("Saved").tone(BannerTone::Success))
+            .child(Banner::new("Check input").tone(BannerTone::Warning))
+            .child(Banner::new("Failed").tone(BannerTone::Danger))
+            .child(Toast::new("Copied link"))
+            .into_element()
+    });
+
+    // Info banner, Success banner, and Toast expose `status`; Warning and Danger stay `alert`.
+    assert_eq!(app.screen().count("role:status").expect("status count"), 3);
+    assert_eq!(app.screen().count("role:alert").expect("alert count"), 2);
+}
+
+#[test]
+fn glass_surface_uses_native_glass_effect_and_falls_back_at_more_contrast() {
+    let _guard = serial();
+    let mut app = mount(|| {
+        set_contrast(tokens::Contrast::Standard);
+        view()
+            .flex_col()
+            .gap(px(8.0))
+            .child(button("Toggle Contrast").on_press(|| {
+                let next = match acme_ui_nsh::contrast() {
+                    tokens::Contrast::Standard => tokens::Contrast::More,
+                    tokens::Contrast::More => tokens::Contrast::Standard,
+                };
+                set_contrast(next);
+            }))
+            .child(dynamic(|| {
+                // Rebuild when contrast changes, as DesignPreview does.
+                let _ = acme_ui_nsh::contrast();
+                TopBar::new("Glass").surface(Surface::Glass).into_element()
+            }))
+            .into_element()
+    });
+
+    let glass_effects: Arc<Mutex<Vec<nsh_core::GlassEffect>>> = Arc::new(Mutex::new(Vec::new()));
+    let captured = Arc::clone(&glass_effects);
+    app.observe(move |_, batch| {
+        for item in &batch.items {
+            if let nsh_core::MountItem::ViewStyle { style, .. } = item {
+                captured
+                    .lock()
+                    .expect("glass lock")
+                    .push(style.glass_effect);
+            }
+        }
+    });
+
+    app.press("text:Toggle Contrast")
+        .expect("switch to more contrast");
+    let more_effects = glass_effects.lock().expect("glass lock").clone();
+    assert!(
+        !more_effects.contains(&nsh_core::GlassEffect::Regular),
+        "more contrast must fall back to opaque surface without GlassEffect::Regular, saw {more_effects:?}"
+    );
+
+    glass_effects.lock().expect("glass lock").clear();
+    app.press("text:Toggle Contrast")
+        .expect("switch back to standard contrast");
+    let standard_effects = glass_effects.lock().expect("glass lock").clone();
+    assert!(
+        standard_effects.contains(&nsh_core::GlassEffect::Regular),
+        "standard contrast glass surface must emit GlassEffect::Regular, saw {standard_effects:?}"
+    );
+}
+
+#[test]
+fn rtl_direction_flips_layout_and_logical_insets() {
+    let _guard = serial();
+    let mut app = mount(|| {
+        set_direction(Direction::Ltr);
+        view()
+            .w(px(320.0))
+            .flex_col()
+            .gap(px(12.0))
+            .direction(move || direction().layout_direction())
+            .child(button("Flip Dir").on_press(|| {
+                let next = match direction() {
+                    Direction::Ltr => Direction::Rtl,
+                    Direction::Rtl => Direction::Ltr,
+                };
+                set_direction(next);
+            }))
+            .child(
+                view().w(px(200.0)).flex_row().child(
+                    CountBadge::new(3)
+                        .label("Unread")
+                        .child(view().w(px(40.0)).h(px(40.0)).label("Anchor")),
+                ),
+            )
+            .into_element()
+    });
+
+    let ltr_anchor_x = app
+        .screen()
+        .layout("label:Anchor")
+        .expect("ltr anchor")
+        .expect("ltr anchor bounds")
+        .bounds
+        .origin
+        .x
+        .0;
+    let ltr_badge_x = app
+        .screen()
+        .layout("label:Unread")
+        .expect("ltr badge")
+        .expect("ltr badge bounds")
+        .bounds
+        .origin
+        .x
+        .0;
+    assert!(
+        ltr_badge_x > ltr_anchor_x,
+        "in LTR the trailing CountBadge ({ltr_badge_x}) should sit past the anchor origin ({ltr_anchor_x})"
+    );
+
+    app.press("text:Flip Dir").expect("switch to RTL");
+    let rtl_anchor_x = app
+        .screen()
+        .layout("label:Anchor")
+        .expect("rtl anchor")
+        .expect("rtl anchor bounds")
+        .bounds
+        .origin
+        .x
+        .0;
+    let rtl_badge_x = app
+        .screen()
+        .layout("label:Unread")
+        .expect("rtl badge")
+        .expect("rtl badge bounds")
+        .bounds
+        .origin
+        .x
+        .0;
+    assert!(
+        rtl_badge_x < rtl_anchor_x,
+        "in RTL the logical end CountBadge ({rtl_badge_x}) should sit before the anchor origin ({rtl_anchor_x})"
     );
 }

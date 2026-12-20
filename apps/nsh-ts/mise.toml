@@ -12,8 +12,8 @@ run_windows = '$env:ACME_LAUNCH_ARGS = "--design $env:ACME_LAUNCH_ARGS"; nsh run
 description = "Install the nsh command line tool, which builds and runs the app, at the release of the NSH crates in Cargo.toml"
 # The tool builds the app around the NSH crates of its own release only, so this names the
 # release `Cargo.toml` pins them at; a test of the UI crate holds the two together.
-run = "curl -fsSL https://nsh.dev/install.sh | NSH_VERSION=v0.9.0 sh"
-run_windows = "$env:NSH_VERSION = 'v0.9.0'; irm https://nsh.dev/install.ps1 | iex"
+run = "curl -fsSL https://nsh.dev/install.sh | NSH_VERSION=v0.10.1 sh"
+run_windows = "$env:NSH_VERSION = 'v0.10.1'; irm https://nsh.dev/install.ps1 | iex"
 
 [tasks.ios]
 description = "Run the NSH app in the iOS Simulator (macOS, with Xcode)"

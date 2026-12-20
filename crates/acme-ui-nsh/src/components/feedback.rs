@@ -201,7 +201,7 @@ impl IntoElement for CountBadge {
                 view()
                     .relative()
                     .child(child)
-                    .child(badge.absolute().top(px(-6.0)).right(px(-6.0))),
+                    .child(badge.absolute().top(px(-6.0)).end(px(-6.0))),
                 self.style,
             )
             .into_element()
@@ -282,37 +282,43 @@ impl IntoElement for Banner {
         let t = theme();
         let l = labels();
 
-        let (bg, border, accent, ic) = match tone {
+        let (bg, border, accent, base_tone) = match tone {
             BannerToneStyle::BuiltIn(BannerTone::Info) => (
                 token_color(|c| c.banner_info_background),
                 token_color(|c| c.banner_info_accent),
                 token_color(|c| c.banner_info_accent),
-                tokens::Icon::Info,
+                BannerTone::Info,
             ),
             BannerToneStyle::BuiltIn(BannerTone::Success) => (
                 token_color(|c| c.banner_success_background),
                 token_color(|c| c.banner_success_accent),
                 token_color(|c| c.banner_success_accent),
-                tokens::Icon::CircleCheck,
+                BannerTone::Success,
             ),
             BannerToneStyle::BuiltIn(BannerTone::Warning) => (
                 token_color(|c| c.banner_warning_background),
                 token_color(|c| c.banner_warning_accent),
                 token_color(|c| c.banner_warning_accent),
-                tokens::Icon::TriangleAlert,
+                BannerTone::Warning,
             ),
             BannerToneStyle::BuiltIn(BannerTone::Danger) => (
                 token_color(|c| c.banner_danger_background),
                 token_color(|c| c.banner_danger_accent),
                 token_color(|c| c.banner_danger_accent),
-                tokens::Icon::CircleAlert,
+                BannerTone::Danger,
             ),
             BannerToneStyle::Custom(custom) => (
                 custom.appearance.background.resolve(),
                 custom.appearance.border.resolve(),
                 custom.appearance.accent.resolve(),
-                tokens::Icon::Info,
+                custom.base,
             ),
+        };
+        let (ic, role) = match base_tone {
+            BannerTone::Info => (tokens::Icon::Info, AccessibilityRole::Status),
+            BannerTone::Success => (tokens::Icon::CircleCheck, AccessibilityRole::Status),
+            BannerTone::Warning => (tokens::Icon::TriangleAlert, AccessibilityRole::Alert),
+            BannerTone::Danger => (tokens::Icon::CircleAlert, AccessibilityRole::Alert),
         };
 
         let mut text_col = view().flex_col().flex_1().gap(px(t.space.s1));
@@ -338,7 +344,7 @@ impl IntoElement for Banner {
             .bg(bg)
             .border_1()
             .border_color(border)
-            .role(AccessibilityRole::Alert)
+            .role(role)
             .child(icon(ic).icon_size(IconSize::Md).text_color(accent))
             .child(text_col);
 
@@ -712,7 +718,7 @@ impl IntoElement for Toast {
             .py(px(t.space.s3))
             .rounded(px(t.radius.md))
             .bg(token_color(|c| c.toast_background))
-            .role(AccessibilityRole::Alert)
+            .role(AccessibilityRole::Status)
             .child(
                 text(self.message)
                     .flex_1()

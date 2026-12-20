@@ -277,7 +277,7 @@ impl IntoElement for CheckboxGroup {
             if let Some(desc) = opt.description {
                 item_col = item_col.child(
                     text(desc)
-                        .pl(px(26.0))
+                        .ps(px(26.0))
                         .typography(t.typography.detail)
                         .text_color(token_color(|c| c.text_secondary)),
                 );
@@ -367,7 +367,7 @@ impl IntoElement for Switch {
                 st.size(px(14.0))
                     .rounded(px(t.radius.full))
                     .bg(token_color(|c| c.background_surface))
-                    .ml(move || if state.get() { px(16.0) } else { px(0.0) })
+                    .ms(move || if state.get() { px(16.0) } else { px(0.0) })
             })
             .flex_row()
             .items_center()

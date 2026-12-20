@@ -90,6 +90,8 @@ test("the theme's switches reach the components and the app's own views", async 
   await app.press("Pointer / Touch");
   expect(app.texts()).toContain("Touch · 66 components");
   expect(app.texts()).toContain("Touch navigation");
+  await app.press("LTR / RTL");
+  expect(app.texts()).toContain("Acme Design Preview (NSH, TSX)");
   await app.press("Reset Theme");
   expect(app.texts()).toContain("Pointer · 70 components");
 });

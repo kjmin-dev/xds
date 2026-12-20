@@ -13,8 +13,9 @@ use std::sync::OnceLock;
 
 use acme_tokens as tokens;
 use acme_ui_nsh::{
-    DesignPreview, Direction, Input, TopBar, follow_system_input, follow_system_mode, init, input,
-    set_contrast, set_density, set_direction, set_input, set_locale_tag, set_mode, token_color,
+    DesignPreview, Direction, Input, TopBar, direction, follow_system_input, follow_system_mode,
+    init, input, set_contrast, set_density, set_direction, set_input, set_locale_tag, set_mode,
+    token_color,
 };
 use nsh_core::element::Root;
 use nsh_core::element::desktop::window as app_window;
@@ -119,6 +120,7 @@ pub fn App() -> impl IntoElement {
         view()
             .flex_1()
             .w_full()
+            .direction(move || direction().layout_direction())
             .bg(token_color(|c| c.background_base))
             .text_color(token_color(|c| c.text_primary))
             // The shell is made again when the input changes, as the design preview's switch

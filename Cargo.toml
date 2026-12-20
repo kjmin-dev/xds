@@ -59,15 +59,15 @@ objc2-ui-kit = { version = "0.3.2", default-features = false, features = ["std",
 # The app names every platform crate itself, iOS's and Android's too: `nsh` builds a phone's
 # runner with the features the app's crates turn on, and with every feature but the JS runtime
 # (the shaders' wgpu among them) for a crate they leave out.
-nsh-core = { version = "=0.9.0", default-features = false, features = ["svg"] }
-nsh-base = { version = "=0.9.0", default-features = false }
-nsh-engine = { version = "=0.9.0", default-features = false }
-nsh-testing = { version = "=0.9.0", default-features = false }
-nsh-platform-macos = { version = "=0.9.0", default-features = false, features = ["svg"] }
-nsh-platform-linux = { version = "=0.9.0", default-features = false, features = ["svg"] }
-nsh-platform-windows = { version = "=0.9.0", default-features = false, features = ["svg"] }
-nsh-platform-ios = { version = "=0.9.0", default-features = false, features = ["svg"] }
-nsh-platform-android = { version = "=0.9.0", default-features = false, features = ["svg"] }
+nsh-core = { version = "=0.10.1", default-features = false, features = ["svg"] }
+nsh-base = { version = "=0.10.1", default-features = false }
+nsh-engine = { version = "=0.10.1", default-features = false }
+nsh-testing = { version = "=0.10.1", default-features = false }
+nsh-platform-macos = { version = "=0.10.1", default-features = false, features = ["svg"] }
+nsh-platform-linux = { version = "=0.10.1", default-features = false, features = ["svg"] }
+nsh-platform-windows = { version = "=0.10.1", default-features = false, features = ["svg"] }
+nsh-platform-ios = { version = "=0.10.1", default-features = false, features = ["svg"] }
+nsh-platform-android = { version = "=0.10.1", default-features = false, features = ["svg"] }
 env_logger = "0.11"
 
 # @endif

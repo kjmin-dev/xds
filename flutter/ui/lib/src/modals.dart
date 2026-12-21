@@ -791,6 +791,9 @@ class _ToastState extends State<Toast> with SingleTickerProviderStateMixin {
         ),
       ),
     );
+    final curved = _animation.drive(
+      CurveTween(curve: theme.motion.easingEnter),
+    );
     return OverlayPortal(
       controller: _overlay,
       overlayChildBuilder: (_) => SafeArea(
@@ -800,21 +803,14 @@ class _ToastState extends State<Toast> with SingleTickerProviderStateMixin {
             padding: EdgeInsets.all(theme.space.s4),
             child: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: theme.sizes.toast),
-              child: AnimatedBuilder(
-                animation: _animation,
-                child: body,
-                builder: (_, child) {
-                  final progress = theme.motion.easingEnter.transform(
-                    _animation.value,
-                  );
-                  return Opacity(
-                    opacity: progress,
-                    child: Transform.translate(
-                      offset: Offset(0, (1 - progress) * theme.space.s4),
-                      child: child,
-                    ),
-                  );
-                },
+              child: FadeTransition(
+                opacity: curved,
+                child: SlideTransition(
+                  position: curved.drive(
+                    Tween(begin: const Offset(0, 0.25), end: Offset.zero),
+                  ),
+                  child: body,
+                ),
               ),
             ),
           ),

@@ -63,11 +63,20 @@
     outline-offset: calc(-1 * var(--acme-focus-offset));
   }
 
-  /* Only the height moves. */
+  /* Transitions via grid-template-rows and opacity rather than animating height directly. */
   .acme-accordion__panel {
-    height: var(--accordion-panel-height, auto);
+    display: grid;
+    grid-template-rows: 0fr;
     overflow: clip;
-    transition: height var(--acme-motion-duration-normal) var(--acme-motion-easing-standard);
+    opacity: 0;
+    transition:
+      grid-template-rows var(--acme-motion-duration-normal) var(--acme-motion-easing-standard),
+      opacity var(--acme-motion-duration-normal) var(--acme-motion-easing-standard);
+  }
+
+  .acme-accordion__panel[data-state="open"] {
+    grid-template-rows: 1fr;
+    opacity: 1;
   }
 
   /* WebKit keeps children of a `hidden="until-found"` box with `overflow: clip` visible to
@@ -84,9 +93,15 @@
   }
 
   .acme-accordion__body {
+    min-height: 0;
+    overflow: clip;
     padding: 0 var(--acme-space-4) var(--acme-space-4);
     font-size: var(--acme-typography-body-size);
     line-height: var(--acme-typography-body-line-height);
     color: var(--acme-color-text-secondary);
+  }
+
+  .acme-accordion__panel:not([data-state="open"]) .acme-accordion__body {
+    padding-bottom: 0;
   }
 }

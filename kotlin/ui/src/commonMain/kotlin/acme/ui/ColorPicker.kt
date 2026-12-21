@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.*
@@ -54,6 +55,20 @@ private fun ColorArea(
     val dark = LocalColors.current.colorPickerThumbDark
     val thin = Border.widthThin
     val size = LocalSizes.current
+    val density = LocalDensity.current
+    val hueColor = remember(model.h) { PickerHsv(model.h, 1.0, 1.0).color() }
+    val horizontalBrush = remember(hue, rtl, if (hue) Color.Unspecified else hueColor) {
+        val colors =
+            if (hue) (0..6).map { PickerHsv(it * 60.0, 1.0, 1.0).color() }
+            else listOf(Color.White, hueColor)
+        Brush.horizontalGradient(if (rtl) colors.reversed() else colors)
+    }
+    val verticalBrush = remember {
+        Brush.verticalGradient(listOf(Color.Transparent, Color.Black))
+    }
+    val radiusPx = with(density) { radius.toPx() }
+    val linePx = with(density) { thin.toPx() }
+    val thumbStroke = remember(linePx) { Stroke(linePx) }
     Canvas(
         Modifier.fillMaxWidth()
             .height(if (hue) size.targetMin else Space.s12 * 3)
@@ -138,22 +153,18 @@ private fun ColorArea(
                 }
             }
     ) {
-        val colors =
-            if (hue) (0..6).map { PickerHsv(it * 60.0, 1.0, 1.0).color() }
-            else listOf(Color.White, model.copy(s = 1.0, v = 1.0).color())
-        drawRect(Brush.horizontalGradient(if (rtl) colors.reversed() else colors))
-        if (!hue) drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black)))
+        drawRect(horizontalBrush)
+        if (!hue) drawRect(verticalBrush)
         val x = (if (hue) model.h / 360 else model.s).toFloat()
         val center =
             Offset(
                 (if (rtl) 1 - x else x) * this.size.width,
                 (if (hue) 0.5f else (1 - model.v).toFloat()) * this.size.height,
             )
-        drawCircle(if (hue) model.copy(s = 1.0, v = 1.0).color() else model.color(), radius.toPx(), center)
+        drawCircle(if (hue) hueColor else model.color(), radiusPx, center)
         // Two lines, as on the web: whatever color is under the thumb, one of them stands out.
-        val line = thin.toPx()
-        drawCircle(light, radius.toPx() - line / 2, center, style = Stroke(line))
-        drawCircle(dark, radius.toPx() + line / 2, center, style = Stroke(line))
+        drawCircle(light, radiusPx - linePx / 2, center, style = thumbStroke)
+        drawCircle(dark, radiusPx + linePx / 2, center, style = thumbStroke)
     }
 }
 

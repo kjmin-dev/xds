@@ -2,6 +2,9 @@
   "name": "@acme/a2ui-react",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./mcp-app": "./src/mcp-app.tsx",

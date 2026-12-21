@@ -46,6 +46,18 @@ export function CommandPalette(props: CommandPaletteProps) {
   const emptyText = () => props.empty ?? labels().noMatches;
   const filtered = createMemo(() => (props.open ? filterCommands(props.commands, query()) : []));
   const groups = createMemo(() => (props.open ? groupCommands(filtered()) : []));
+  // Key groups by their primitive label so filtering keeps existing group and item DOM nodes
+  // mounted instead of recreating them when `groupCommands` returns fresh wrapper objects.
+  const groupKeys = createMemo<readonly (string | undefined)[]>(
+    () => groups().map((group) => group.label),
+    {
+      equals: (prev, next) =>
+        prev.length === next.length && prev.every((label, index) => label === next[index]),
+    },
+  );
+  const groupItemsByKey = createMemo(
+    () => new Map(groups().map((group) => [group.label, group.items])),
+  );
   const indexByItem = createMemo(() => commandIndexMap(filtered()));
   const clampedActive = createMemo(() => {
     const items = filtered();
@@ -163,55 +175,61 @@ export function CommandPalette(props: CommandPaletteProps) {
                   when={filtered().length > 0}
                   fallback={<div class={COMMAND_PALETTE_PARTS.empty}>{emptyText()}</div>}
                 >
-                  <For each={groups()}>
-                    {(group) => (
-                      <div
-                        role={group.label ? "group" : undefined}
-                        aria-label={group.label}
-                        class={COMMAND_PALETTE_PARTS.group}
-                      >
-                        <Show when={group.label}>
-                          <div class={COMMAND_PALETTE_PARTS.groupLabel}>{group.label}</div>
-                        </Show>
-                        <For each={group.items}>
-                          {(item) => {
-                            const isActive = () => {
-                              const idx = indexByItem().get(item) ?? -1;
-                              return idx === clampedActive();
-                            };
-                            return (
-                              <button
-                                id={`${listId}-${item.id}`}
-                                type="button"
-                                role="option"
-                                aria-selected={isActive() ? "true" : "false"}
-                                aria-disabled={item.disabled ? "true" : undefined}
-                                data-active={isActive() ? "true" : undefined}
-                                class={COMMAND_PALETTE_PARTS.item}
-                                onMouseEnter={() => {
-                                  if (!item.disabled) setActiveIndex(indexByItem().get(item) ?? -1);
-                                }}
-                                onClick={() => {
-                                  if (!item.disabled) choose(item.id);
-                                }}
-                              >
-                                <span class={COMMAND_PALETTE_PARTS.itemText}>
-                                  <span class={COMMAND_PALETTE_PARTS.itemLabel}>{item.label}</span>
-                                  <Show when={item.description}>
-                                    <span class={COMMAND_PALETTE_PARTS.itemDescription}>
-                                      {item.description}
+                  <For each={groupKeys()}>
+                    {(groupLabel) => {
+                      const groupItems = createMemo(() => groupItemsByKey().get(groupLabel) ?? []);
+                      return (
+                        <div
+                          role={groupLabel ? "group" : undefined}
+                          aria-label={groupLabel}
+                          class={COMMAND_PALETTE_PARTS.group}
+                        >
+                          <Show when={groupLabel}>
+                            <div class={COMMAND_PALETTE_PARTS.groupLabel}>{groupLabel}</div>
+                          </Show>
+                          <For each={groupItems()}>
+                            {(item) => {
+                              const isActive = createMemo(
+                                () => (indexByItem().get(item) ?? -1) === clampedActive(),
+                              );
+                              return (
+                                <button
+                                  id={`${listId}-${item.id}`}
+                                  type="button"
+                                  role="option"
+                                  aria-selected={isActive() ? "true" : "false"}
+                                  aria-disabled={item.disabled ? "true" : undefined}
+                                  data-active={isActive() ? "true" : undefined}
+                                  class={COMMAND_PALETTE_PARTS.item}
+                                  onMouseEnter={() => {
+                                    if (!item.disabled) {
+                                      setActiveIndex(indexByItem().get(item) ?? -1);
+                                    }
+                                  }}
+                                  onClick={() => {
+                                    if (!item.disabled) choose(item.id);
+                                  }}
+                                >
+                                  <span class={COMMAND_PALETTE_PARTS.itemText}>
+                                    <span class={COMMAND_PALETTE_PARTS.itemLabel}>
+                                      {item.label}
                                     </span>
+                                    <Show when={item.description}>
+                                      <span class={COMMAND_PALETTE_PARTS.itemDescription}>
+                                        {item.description}
+                                      </span>
+                                    </Show>
+                                  </span>
+                                  <Show when={item.shortcut}>
+                                    {(shortcut) => <Kbd label={shortcut()} />}
                                   </Show>
-                                </span>
-                                <Show when={item.shortcut}>
-                                  {(shortcut) => <Kbd label={shortcut()} />}
-                                </Show>
-                              </button>
-                            );
-                          }}
-                        </For>
-                      </div>
-                    )}
+                                </button>
+                              );
+                            }}
+                          </For>
+                        </div>
+                      );
+                    }}
                   </For>
                 </Show>
               </div>

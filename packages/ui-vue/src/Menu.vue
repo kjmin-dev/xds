@@ -10,6 +10,7 @@ import { check } from "@acme/tokens/icons";
 import {
   contextMenuKey,
   contextRegionPress,
+  createItemPropsCache,
   firstMenuValue,
   keepListKeys,
   layoutRect,
@@ -75,6 +76,9 @@ const service = useMachine(
   })),
 );
 const api = computed(() => menu.connect(service, normalizeProps));
+const keep = createItemPropsCache();
+const itemProps = (index: number, disabled?: boolean) =>
+  keep(`item:${index}`, api.value.getItemProps({ value: String(index), disabled }));
 
 // Whether the last press on the trigger opened the menu, which its click must then not do.
 let pressOpened = false;
@@ -180,7 +184,15 @@ const content = computed(() =>
             />
             <div
               v-else
-              v-bind="api.getItemProps({ value: String(index), disabled: item.disabled })"
+              v-memo="[
+                itemProps(index, item.disabled),
+                item.label,
+                item.icon,
+                item.shortcut,
+                item.selected,
+                item.danger,
+              ]"
+              v-bind="itemProps(index, item.disabled)"
               :class="menuItemClass(item.danger)"
             >
               <Icon v-if="item.icon" :icon="item.icon" size="sm" class="acme-menu__item-icon" />

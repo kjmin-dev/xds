@@ -78,16 +78,18 @@
   }
 
   /* A bar across the bottom edge of the selected tab, over the hairline and under the tabs'
-     focus rings. It slides to the tab that is selected next; Zag marks the moves that should
-     not slide, such as the first placing. */
+     focus rings. It slides to the tab that is selected next via a compositor-only `transform`;
+     the observer marks moves that should not slide, such as the first placing or resizes. */
   .acme-tabs__indicator {
     position: absolute;
     bottom: 0;
-    left: var(--left);
-    width: var(--width);
+    left: 0;
+    width: 1px;
     height: var(--acme-border-width-thick);
     background: var(--acme-color-tabs-indicator);
-    transition-property: left, width;
+    transform: translateX(var(--left, 0px)) scaleX(var(--scale-x, 0));
+    transform-origin: left center;
+    transition-property: transform;
     transition-duration: var(--acme-motion-duration-normal);
     transition-timing-function: var(--acme-motion-easing-standard);
   }

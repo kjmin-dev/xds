@@ -39,6 +39,11 @@ public struct AcmeCalendarMonthGrid: View {
         self.onSelect = onSelect
     }
 
+    private struct CalendarCell: Identifiable {
+        let id: String
+        let date: CalendarDate?
+    }
+
     private func isDisabled(_ date: CalendarDate) -> Bool {
         if let minDate, date < minDate { return true }
         if let maxDate, date > maxDate { return true }
@@ -50,6 +55,14 @@ public struct AcmeCalendarMonthGrid: View {
         let offset = CalendarDate.firstWeekdayOffset(year: year, month: month)
         let days = CalendarDate.daysInMonth(year: year, month: month)
         let totalCells = ((offset + days + 6) / 7) * 7
+        let cells: [CalendarCell] = (0..<totalCells).map { index in
+            let dayNumber = index - offset + 1
+            if dayNumber < 1 || dayNumber > days {
+                return CalendarCell(id: "empty-\(year)-\(month)-\(index)", date: nil)
+            }
+            let date = CalendarDate(year: year, month: month, day: dayNumber)
+            return CalendarCell(id: "\(year)-\(month)-\(dayNumber)", date: date)
+        }
         let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
         let daySide = theme.sizes.calendarDay
 
@@ -65,12 +78,9 @@ public struct AcmeCalendarMonthGrid: View {
             }
 
             LazyVGrid(columns: columns, spacing: theme.space.s1) {
-                ForEach(0..<totalCells, id: \.self) { index in
-                    let dayNumber = index - offset + 1
-                    if dayNumber < 1 || dayNumber > days {
-                        Color.clear.frame(height: daySide)
-                    } else {
-                        let date = CalendarDate(year: year, month: month, day: dayNumber)
+                ForEach(cells) { cell in
+                    if let date = cell.date {
+                        let dayNumber = date.day
                         let disabled = isDisabled(date)
                         let isEndpoint =
                             date == selected || date == rangeStart || date == rangeEnd
@@ -122,6 +132,8 @@ public struct AcmeCalendarMonthGrid: View {
                         .disabled(disabled)
                         .accessibilityLabel(date.formattedMedium)
                         .accessibilityAddTraits(isEndpoint ? [.isButton, .isSelected] : .isButton)
+                    } else {
+                        Color.clear.frame(height: daySide)
                     }
                 }
             }
@@ -283,10 +295,13 @@ public struct AcmeDatePickerCalendarContent: View {
                 }
             }
 
+            let weekdayColumns = CalendarDate.weekdaySymbols.enumerated().map { index, symbol in
+                (id: "\(index)-\(symbol)", symbol: symbol)
+            }
             LazyVGrid(columns: columns, spacing: 0) {
-                ForEach(Array(CalendarDate.weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
+                ForEach(weekdayColumns, id: \.id) { column in
                     AcmeText(
-                        symbol,
+                        column.symbol,
                         variant: .footnote,
                         tone: .inherit,
                         color: c.datePickerWeekday,

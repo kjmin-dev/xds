@@ -34,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -570,28 +571,65 @@ internal fun MonthDays(
                     if (day == null) {
                         Box(Modifier.size(cell, sizes.calendarDay))
                     } else {
-                        val dayMarks = marks(day)
                         val reachable = inRange(day, min, max)
-                        Day(
+                        DayCell(
                             day = day,
-                            name = dayName(day, dayMarks, locale.longDate(day, today = day == today)),
-                            width = cell,
-                            marks = dayMarks,
+                            cell = cell,
+                            locale = locale,
                             today = day == today,
                             reachable = reachable,
-                            choosable = reachable && choosable(day),
+                            marks = marks,
+                            choosable = choosable,
+                            dayName = dayName,
                             tabStop = tabStop(day),
                             showFocus = showFocus,
                             requester = requesters?.get(day.day - 1),
                             position = CollectionItemInfo(row, rowSpan = 1, column, columnSpan = 1),
-                            onClick = { onPress(day) },
-                            onHover = onHover?.let { hover -> { hovered: Boolean -> hover(day, hovered) } },
+                            onPress = onPress,
+                            onHover = onHover,
                         )
                     }
                 }
             }
         }
     }
+}
+
+/** Isolates per-day mark reads so hovering a range preview recomposes only affected cells. */
+@Composable
+private fun DayCell(
+    day: LocalDate,
+    cell: Dp,
+    locale: CalendarLocale,
+    today: Boolean,
+    reachable: Boolean,
+    marks: (LocalDate) -> DayMarks,
+    choosable: (LocalDate) -> Boolean,
+    dayName: (day: LocalDate, marks: DayMarks, name: String) -> String,
+    tabStop: Boolean,
+    showFocus: Boolean,
+    requester: FocusRequester?,
+    position: CollectionItemInfo,
+    onPress: (LocalDate) -> Unit,
+    onHover: ((day: LocalDate, hovered: Boolean) -> Unit)?,
+) {
+    val dayMarks by remember(day, marks) { derivedStateOf { marks(day) } }
+    val isChoosable = reachable && choosable(day)
+    Day(
+        day = day,
+        name = dayName(day, dayMarks, locale.longDate(day, today = today)),
+        width = cell,
+        marks = dayMarks,
+        today = today,
+        reachable = reachable,
+        choosable = isChoosable,
+        tabStop = tabStop,
+        showFocus = showFocus,
+        requester = requester,
+        position = position,
+        onClick = { onPress(day) },
+        onHover = onHover?.let { hover -> { hovered: Boolean -> hover(day, hovered) } },
+    )
 }
 
 /**

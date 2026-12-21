@@ -70,6 +70,7 @@ export function observeTabIndicator(
     }
     indicator.style.setProperty("--left", `${rect.left}px`);
     indicator.style.setProperty("--width", `${rect.width}px`);
+    indicator.style.setProperty("--scale-x", String(rect.width));
     indicator.hidden = false;
     placed = true;
   };

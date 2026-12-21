@@ -1,5 +1,5 @@
 import { chevronsUpDown } from "@acme/tokens/icons";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   Platform,
   Pressable,
@@ -93,14 +93,16 @@ export function Select<Value extends string>(props: SelectProps<Value>) {
   } = props;
   const multiple = props.multiple === true;
   const value = props.multiple === true ? undefined : props.value;
-  const values: readonly Value[] = props.multiple === true ? props.values : [];
+  const rawValues = props.multiple === true ? props.values : undefined;
+  const values: readonly Value[] = rawValues ?? EMPTY_VALUES;
+  const selectedSet = useMemo(() => (rawValues ? new Set(rawValues) : undefined), [rawValues]);
   const styles = useStyles();
   const colors = useColors();
   const [open, setOpen] = useState(defaultOpen && !disabled);
   if (disabled && open) setOpen(false);
   const isOpen = open && !disabled;
   const chosen = multiple
-    ? options.filter((option) => values.includes(option.value))
+    ? options.filter((option) => selectedSet?.has(option.value) === true)
     : options.filter((option) => option.value === value);
   // In the options' order, as the web's field shows them.
   const shown = chosen.length === 0 ? placeholder : chosen.map((option) => option.label).join(", ");
@@ -116,10 +118,10 @@ export function Select<Value extends string>(props: SelectProps<Value>) {
       const option = all[index];
       if (!option || option.disabled) return;
       if (given.multiple === true) {
-        const next = checked.includes(option.value)
-          ? checked.filter((value) => value !== option.value)
-          : [...checked, option.value];
-        given.onValuesChange(all.map((item) => item.value).filter((value) => next.includes(value)));
+        const next = new Set(checked);
+        if (next.has(option.value)) next.delete(option.value);
+        else next.add(option.value);
+        given.onValuesChange(all.map((item) => item.value).filter((v) => next.has(v)));
         return;
       }
       given.onChange(option.value);
@@ -185,7 +187,7 @@ export function Select<Value extends string>(props: SelectProps<Value>) {
               label={option.label}
               description={option.description}
               disabled={option.disabled === true}
-              selected={multiple ? values.includes(option.value) : option.value === value}
+              selected={multiple ? selectedSet?.has(option.value) === true : option.value === value}
               index={index}
               onPress={choose}
             />
@@ -195,6 +197,8 @@ export function Select<Value extends string>(props: SelectProps<Value>) {
     </View>
   );
 }
+
+const EMPTY_VALUES: readonly never[] = [];
 
 const optionKey = (option: SelectOption<string>) => option.value;
 

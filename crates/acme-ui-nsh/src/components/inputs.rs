@@ -1551,8 +1551,9 @@ styled_root!(FileUpload);
 impl IntoElement for FileUpload {
     fn into_element(self) -> AnyElement {
         let t = theme();
+        let s = sizes();
         let l = labels();
-        let list = signal(self.files);
+        let files = signal(self.files);
         let on_change = self.on_files_change;
         let disabled = self.disabled;
         let browse = self.browse_label.unwrap_or(l.browse_files);
@@ -1567,12 +1568,12 @@ impl IntoElement for FileUpload {
             if picked.is_empty() {
                 return;
             }
-            let files = list.with_untracked(|files| {
-                with_picked(files.clone(), picked, multiple, max_files, max_file_size)
+            let next_files = files.with_untracked(|cur| {
+                with_picked(cur.clone(), picked, multiple, max_files, max_file_size)
             });
-            list.set(files.clone());
+            files.set(next_files.clone());
             if let Some(on_change) = &on_added {
-                on_change(files);
+                on_change(next_files);
             }
         });
         // The app's picker when it gave one, else the system's: the open dialog of a
@@ -1666,11 +1667,13 @@ impl IntoElement for FileUpload {
                 .into_element()
         };
 
-        let file_rows = each(
-            move || list.get(),
-            |f: &UploadFile| f.name.clone(),
-            move |file, _| {
-                let file_val = file.get();
+        let row_h = s.list_row;
+        let file_rows = list(
+            move || files.with(Vec::len),
+            move |pos: Position| {
+                let Some(file_val) = files.with(|cur| cur.get(pos.index()).cloned()) else {
+                    return view().into_element();
+                };
                 let rm_name = file_val.name.clone();
                 let on_rm = on_change.clone();
                 let rm_lbl = format_remove_label(remove_tpl.as_str(), file_val.name.as_str());
@@ -1678,6 +1681,8 @@ impl IntoElement for FileUpload {
                     .flex_row()
                     .items_center()
                     .justify_between()
+                    .w_full()
+                    .h(px(row_h))
                     .px(px(t.space.s3))
                     .py(px(t.space.s2))
                     .rounded(px(t.radius.sm))
@@ -1718,13 +1723,13 @@ impl IntoElement for FileUpload {
                             .justify_center()
                             .on_press(move |(): &()| {
                                 if !disabled {
-                                    let updated = list.with_untracked(|cur| {
+                                    let updated = files.with_untracked(|cur| {
                                         cur.iter()
                                             .filter(|f| f.name != rm_name)
                                             .cloned()
                                             .collect::<Vec<_>>()
                                     });
-                                    list.set(updated.clone());
+                                    files.set(updated.clone());
                                     if let Some(cb) = &on_rm {
                                         cb(updated);
                                     }
@@ -1736,8 +1741,16 @@ impl IntoElement for FileUpload {
                                     .text_color(token_color(|c| c.text_secondary)),
                             ),
                     )
+                    .into_element()
             },
-        );
+        )
+        .estimated_item_size(px(row_h))
+        .w_full()
+        .h(move || {
+            let count = files.with(Vec::len);
+            px(((count as f32) * row_h).min(360.0))
+        })
+        .style_when(move || files.with(Vec::is_empty), |st| st.hidden());
 
         let mut col = view().flex_col().w_full().gap(px(t.space.s2));
         if let Some(lbl) = self.label {

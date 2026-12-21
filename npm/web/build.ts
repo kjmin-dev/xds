@@ -17,7 +17,12 @@ import { createRequire } from "node:module";
 import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { __unstable__loadDesignSystem, compile, Instrumentation } from "@tailwindcss/node";
+import {
+  __unstable__loadDesignSystem,
+  compile,
+  Instrumentation,
+  optimize,
+} from "@tailwindcss/node";
 import { Scanner } from "@tailwindcss/oxide";
 import { build as viteBuild, type InlineConfig, type PluginOption } from "vite";
 import { emitThemeCss } from "../../tools/design-build/src/emit.ts";
@@ -163,6 +168,34 @@ async function emitTypeScript(key: PackageKey, target: string, jsx?: "preserve")
 }
 
 /**
+ * Strips non-runtime JSON Schema prose fields (`description`, `instructions`, `title`, `examples`)
+ * from catalog documents bundled into `mcp-app.html`, without touching component property names
+ * inside `properties` maps (for example `Card.title` or `EmptyState.description`).
+ */
+function stripCatalogDocs(value: unknown, parentKey?: string): unknown {
+  if (Array.isArray(value)) return value.map((item) => stripCatalogDocs(item));
+  if (value && typeof value === "object") {
+    const pruned: Record<string, unknown> = {};
+    for (const [key, inner] of Object.entries(value)) {
+      if (parentKey !== "properties") {
+        if (
+          (key === "description" || key === "instructions" || key === "title") &&
+          typeof inner === "string"
+        ) {
+          continue;
+        }
+        if (key === "examples" && Array.isArray(inner)) {
+          continue;
+        }
+      }
+      pruned[key] = stripCatalogDocs(inner, key);
+    }
+    return pruned;
+  }
+  return value;
+}
+
+/**
  * The MCP App as one page (`mcp-app.html`): the app's script and its stylesheets in the document
  * itself. A host serves the page as a `text/html;profile=mcp-app` resource and draws it in a
  * sandbox, where nothing the page names by address is fetched unless the server lists the
@@ -172,10 +205,54 @@ async function emitTypeScript(key: PackageKey, target: string, jsx?: "preserve")
  */
 async function mcpAppPage(target: string) {
   const dir = join(root, PACKAGES.a2ui.dir);
+  const catalogsPath = join(dir, "src/generated/catalogs.ts");
+  const basicCatalogPath = join(dir, "src/basic-catalog.ts");
+  const basicRuntimePath = join(dir, "src/basic-runtime.ts");
+  const slimMcpAppPlugin: PluginOption = {
+    name: "xds-slim-mcp-app",
+    enforce: "pre",
+    resolveId(source, importer) {
+      if (
+        importer &&
+        source === "./basic-catalog.ts" &&
+        resolve(dirname(importer), source) === basicCatalogPath
+      ) {
+        return basicRuntimePath;
+      }
+    },
+    async load(id) {
+      if (id !== catalogsPath) return;
+      const catalogs = (await import(pathToFileURL(catalogsPath).href)) as {
+        CORE_CATALOG: unknown;
+        POINTER_CATALOG: unknown;
+        TOUCH_CATALOG: unknown;
+        CONTRACT_OPTIONS: unknown;
+      };
+      // The standalone MCP App validates and renders surfaces at runtime and never emits catalog
+      // prompt documents (`toJson` / `xdsRendererCapabilities`), so prose docs are stripped.
+      return [
+        `export const CORE_CATALOG = ${JSON.stringify(stripCatalogDocs(catalogs.CORE_CATALOG))};`,
+        `export const POINTER_CATALOG = ${JSON.stringify(stripCatalogDocs(catalogs.POINTER_CATALOG))};`,
+        `export const TOUCH_CATALOG = ${JSON.stringify(stripCatalogDocs(catalogs.TOUCH_CATALOG))};`,
+        `export const CONTRACT_OPTIONS = ${JSON.stringify(catalogs.CONTRACT_OPTIONS)};`,
+      ].join("\n");
+    },
+    transform(code, id) {
+      // `toWebComponentImplementation` is a pure object wrapper; annotating its calls lets
+      // Rolldown drop the 13 Lit web components that `xdsBasicCatalog` replaces with React views.
+      if (id.endsWith("/@a2ui/web_core/src/catalogs/basic/v1/components/index.js")) {
+        return code.replaceAll(
+          "toWebComponentImplementation(",
+          "/*#__PURE__*/ toWebComponentImplementation(",
+        );
+      }
+    },
+  };
   const built = await viteBuild({
     root: dir,
     configFile: false,
     logLevel: "warn",
+    plugins: [slimMcpAppPlugin],
     define: { "process.env.NODE_ENV": JSON.stringify("production") },
     build: {
       write: false,
@@ -186,7 +263,7 @@ async function mcpAppPage(target: string) {
       modulePreload: false,
       rolldownOptions: {
         input: join(dir, "src/mcp-app-entry.tsx"),
-        output: { format: "es", inlineDynamicImports: true },
+        output: { format: "es", codeSplitting: false },
       },
     },
   });
@@ -196,10 +273,13 @@ async function mcpAppPage(target: string) {
   const [script] = chunks;
   if (!script || chunks.length !== 1)
     throw new Error(`The MCP App is ${chunks.length} scripts, and its page holds one`);
-  const styles = [
-    await readFile(join(out, "react/styles.css"), "utf8"),
-    await readFile(join(dir, "src/styles.css"), "utf8"),
-  ].join("\n");
+  const styles = optimize(
+    [
+      await readFile(join(out, "react/styles.css"), "utf8"),
+      await readFile(join(dir, "src/styles.css"), "utf8"),
+    ].join("\n"),
+    { minify: true },
+  ).code;
   // Text inside an element ends at the element's closing tag, wherever it is written.
   const inline = (text: string, element: string) =>
     text.replaceAll(new RegExp(`</(${element})`, "gi"), "<\\/$1");
@@ -847,9 +927,10 @@ for (const key of Object.keys(PACKAGES) as PackageKey[]) {
   if (key === "a2ui") {
     // Plain CSS that reads the tokens' custom properties: nothing for Tailwind to compile.
     await copyFile(join(root, PACKAGES.a2ui.dir, "src/styles.css"), join(target, "styles.css"));
-    // The page's entry is the page's, and no module of the package's.
+    // The page's entry and its runtime-only basic catalog belong to mcp-app.html, not the library.
     for (const file of await files(dist)) {
-      if (basename(file).startsWith("mcp-app-entry.")) await rm(file);
+      const name = basename(file);
+      if (name.startsWith("mcp-app-entry.") || name.startsWith("basic-runtime.")) await rm(file);
     }
     await mcpAppPage(target);
     extra.push("styles.css", "mcp-app.html");

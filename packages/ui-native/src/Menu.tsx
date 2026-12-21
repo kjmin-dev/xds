@@ -206,6 +206,11 @@ export function MenuList<Row>({
         accessibilityLabel={label}
         data={rows}
         keyExtractor={rowKey}
+        getItemLayout={(_data, index) => ({
+          length: rowHeight,
+          offset: rowHeight * index,
+          index,
+        })}
         renderItem={({ item, index }) => renderRow(item, index)}
         // Enough rows to fill the list as it opens, and a few screens of them around those in
         // sight from then on.

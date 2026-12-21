@@ -28,13 +28,22 @@ import {
 } from "@acme/ui-core";
 import * as datePicker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/solid";
-import { createEffect, createMemo, createSignal, createUniqueId, For, Show } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  createUniqueId,
+  For,
+  Show,
+  untrack,
+} from "solid-js";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
 import { modalPopover } from "./modal-popover.ts";
 import { Portal } from "./portal.tsx";
 import { createPresence } from "./presence.ts";
 import { type RootProps, rootAttributes } from "./root.ts";
+import { createItemProps } from "./rows.ts";
 import { withStyle } from "./zag-style.ts";
 
 export type { DateRange } from "@acme/ui-core";
@@ -113,7 +122,18 @@ export function DateRangePicker(props: DateRangePickerProps) {
   createEffect(open, (isOpen) => endRangeChoiceOnClose(service, isOpen));
   createEffect(focused, () => keepRangePreview(service, shown(), open()));
   const summary = createMemo(() => rangeSummary(shown(), props, locale(), labels()));
-  const views = createMemo(() => rangeMonthViews(api(), months(), id));
+  // Track only month identity, month count, and locale so pointer hover does not rebuild the
+  // static 84-cell calendar grid structure.
+  const views = createMemo(() => {
+    month();
+    locale();
+    const count = months();
+    return untrack(() => rangeMonthViews(api(), count, id));
+  });
+  const weekDays = createMemo(() => {
+    locale();
+    return untrack(() => api().weekDays);
+  });
   const invalid = () => props.error !== undefined;
   return (
     <div {...root} class={classes("acme-date-picker acme-date-range-picker", props.class)}>
@@ -247,7 +267,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
                       >
                         <thead {...api().getTableHeadProps({ view: "day" })}>
                           <tr {...api().getTableRowProps({ view: "day" })}>
-                            <For each={api().weekDays} keyed={false}>
+                            <For each={weekDays()} keyed={false}>
                               {(weekDay) => (
                                 <th
                                   scope="col"
@@ -269,18 +289,21 @@ export function DateRangePicker(props: DateRangePickerProps) {
                               <tr {...api().getTableRowProps({ view: "day" })}>
                                 <For each={week()} keyed={false}>
                                   {(date) => {
-                                    const cell = () => ({
+                                    const cell = createMemo(() => ({
                                       value: date(),
                                       visibleRange: view().visibleRange,
-                                    });
+                                    }));
+                                    const cellProps = createItemProps(() =>
+                                      api().getDayTableCellProps(cell()),
+                                    );
+                                    const dayProps = createItemProps(() =>
+                                      api().getDayTableCellTriggerProps(cell()),
+                                    );
                                     return (
-                                      <td
-                                        {...api().getDayTableCellProps(cell())}
-                                        class="acme-date-picker__cell"
-                                      >
+                                      <td {...cellProps()} class="acme-date-picker__cell">
                                         {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a button: Zag's props give it the role, and its grid takes the keys */}
                                         <div
-                                          {...api().getDayTableCellTriggerProps(cell())}
+                                          {...dayProps()}
                                           onClick={(event) =>
                                             rangeDayClick(
                                               event,

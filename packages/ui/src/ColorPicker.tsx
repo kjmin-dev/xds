@@ -9,7 +9,7 @@ import {
 } from "@acme/ui-core";
 import * as picker from "@zag-js/color-picker";
 import { normalizeProps, useMachine } from "@zag-js/react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useLabels } from "./Labels.tsx";
 import { Portal } from "./portal.tsx";
 import { type RootProps } from "./root.ts";
@@ -33,8 +33,19 @@ export function ColorPicker(props: ColorPickerProps) {
   });
   const api = picker.connect(service, normalizeProps);
   const hex = pickerHex(api.value);
+  const hexInputRef = useRef<HTMLInputElement>(null);
+  const setValueRef = useRef<(value: string) => void>(() => {});
   // `draft` changes with each color the picker asks for, taken or not.
   useEffect(() => edits.show(hex), [edits, hex, draft]);
+  useEffect(() => {
+    setValueRef.current = (value: string) => api.setValue(value);
+  });
+  useEffect(() => {
+    if (!api.open) return;
+    const input = hexInputRef.current;
+    if (!input) return;
+    return edits.field(input, (value) => setValueRef.current(value));
+  }, [api.open, edits]);
   return (
     <div
       {...api.getRootProps()}
@@ -113,9 +124,7 @@ export function ColorPicker(props: ColorPickerProps) {
               <label className="acme-color-picker__field">
                 {labels.hexColor}
                 <input
-                  ref={(input) =>
-                    input ? edits.field(input, (value) => api.setValue(value)) : undefined
-                  }
+                  ref={hexInputRef}
                   aria-label={labels.hexColor}
                   aria-invalid={props.error ? true : undefined}
                   type="text"

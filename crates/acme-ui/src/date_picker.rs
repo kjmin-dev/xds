@@ -1289,12 +1289,18 @@ impl Calendar {
                             return;
                         };
                         let preview = &calendar.state.preview;
-                        if *hovered {
-                            preview.set(range.preview(&calendar.draft(), day));
-                        } else if preview.get() == Some(day) {
-                            preview.set(None);
+                        let prev = preview.get();
+                        let next = if *hovered {
+                            range.preview(&calendar.draft(), day)
+                        } else if prev == Some(day) {
+                            None
+                        } else {
+                            prev
+                        };
+                        if prev != next {
+                            preview.set(next);
+                            window.refresh();
                         }
-                        window.refresh();
                     })
                 },
             );

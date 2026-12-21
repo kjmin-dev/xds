@@ -33,9 +33,17 @@ public struct AcmeCodeBlock: View {
         self.onCopy = onCopy
     }
 
+    private struct CodeLine: Identifiable {
+        let number: Int
+        let text: String
+        var id: String { "\(number):\(text)" }
+    }
+
     public var body: some View {
         let c = theme.colors
-        let lines = code.components(separatedBy: "\n")
+        let lines = code.components(separatedBy: "\n").enumerated().map { index, text in
+            CodeLine(number: index + 1, text: text)
+        }
         let hasHeader = (title?.isEmpty == false) || (language?.isEmpty == false) || copyable
         let shape = RoundedRectangle(cornerRadius: theme.radius.md, style: .continuous)
 
@@ -72,15 +80,15 @@ public struct AcmeCodeBlock: View {
 
             ScrollView(.horizontal, showsIndicators: true) {
                 VStack(alignment: .leading, spacing: 2) {
-                    ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
+                    ForEach(lines) { line in
                         HStack(alignment: .top, spacing: theme.space.s2) {
                             if showLineNumbers {
-                                SwiftUI.Text("\(index + 1)")
+                                SwiftUI.Text("\(line.number)")
                                     .font(.system(size: theme.typography.detail.fontSize, design: .monospaced))
                                     .foregroundStyle(c.textSecondary)
                                     .frame(minWidth: theme.space.s6, alignment: .trailing)
                             }
-                            SwiftUI.Text(line.isEmpty ? " " : line)
+                            SwiftUI.Text(line.text.isEmpty ? " " : line.text)
                                 .font(.system(size: theme.typography.detail.fontSize, design: .monospaced))
                                 .foregroundStyle(c.textPrimary)
                         }

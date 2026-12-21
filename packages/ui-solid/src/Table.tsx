@@ -26,7 +26,7 @@ import {
   toggleTableRowSelection,
   visibleTableColumns,
 } from "@acme/ui-core";
-import { createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import { Checkbox } from "./Checkbox.tsx";
 import { Icon } from "./Icon.tsx";
 import { useLabels } from "./Labels.tsx";
@@ -77,25 +77,41 @@ export function Table(props: TableProps) {
   const activeHiddenColumns = () =>
     props.hiddenColumns !== undefined ? props.hiddenColumns : internalHiddenColumns();
 
-  const visibleColumns = () => visibleTableColumns(props.columns, activeHiddenColumns());
-  const filteredRows = () => filterTableRows(props.rows, props.columns, activeFilters());
-  const paged = () =>
+  const visibleColumns = createMemo(() =>
+    visibleTableColumns(props.columns, activeHiddenColumns()),
+  );
+  const hideableColumns = createMemo(() =>
+    props.columns.filter((column) => column.hideable !== false),
+  );
+  const hiddenColumnSet = createMemo(() => new Set(activeHiddenColumns()));
+  const filteredRows = createMemo(() =>
+    filterTableRows(props.rows, props.columns, activeFilters()),
+  );
+  const paged = createMemo(() =>
     paginatedTableRows(
       filteredRows(),
       props.page ?? internalPage(),
       props.pageSize,
       props.totalRows,
-    );
-  const visibleRows = () => paged().rows;
-  const groups = () =>
-    props.groupBy ? groupTableRows(visibleRows(), props.columns, props.groupBy) : [];
-  const isGrouped = () => Boolean(props.groupBy && groups().length > 0);
-  const showFilterRow = () =>
-    Boolean(props.filterable || visibleColumns().some((entry) => entry.column.filterable));
-  const selectAll = () => tableSelectAllState(visibleRows(), props.selectedRows);
-  const colSpan = () =>
-    Math.max(1, visibleColumns().length + (props.selectable ? 1 : 0) + (props.expandable ? 1 : 0));
-  const virtual = () => !isGrouped() && !props.expandable && isVirtualTable(visibleRows());
+    ),
+  );
+  const visibleRows = createMemo(() => paged().rows);
+  const groups = createMemo(() =>
+    props.groupBy ? groupTableRows(visibleRows(), props.columns, props.groupBy) : [],
+  );
+  const isGrouped = createMemo(() => Boolean(props.groupBy && groups().length > 0));
+  const showFilterRow = createMemo(() =>
+    Boolean(props.filterable || visibleColumns().some((entry) => entry.column.filterable)),
+  );
+  const selectAll = createMemo(() => tableSelectAllState(visibleRows(), props.selectedRows));
+  const colSpan = createMemo(() =>
+    Math.max(1, visibleColumns().length + (props.selectable ? 1 : 0) + (props.expandable ? 1 : 0)),
+  );
+  const virtual = createMemo(
+    () => !isGrouped() && !props.expandable && isVirtualTable(visibleRows()),
+  );
+  const selectedSet = createMemo(() => new Set(props.selectedRows));
+  const expandedSet = createMemo(() => new Set(activeExpandedRows()));
   const scroller = createRowScroller({ rowHeight: 40, followAncestor: true });
   let body: HTMLTableSectionElement | undefined;
   const drawn = createVirtualRows(
@@ -184,8 +200,8 @@ export function Table(props: TableProps) {
   };
 
   const renderDataRow = (row: TableRow, rowIndex: () => number, isVirtualRow: () => boolean) => {
-    const isSelected = () => Boolean(props.selectable && props.selectedRows?.includes(row.id));
-    const isExpanded = () => Boolean(props.expandable && activeExpandedRows().includes(row.id));
+    const isSelected = createMemo(() => Boolean(props.selectable && selectedSet().has(row.id)));
+    const isExpanded = createMemo(() => Boolean(props.expandable && expandedSet().has(row.id)));
     return (
       <>
         <tr
@@ -299,9 +315,9 @@ export function Table(props: TableProps) {
       <Show when={props.columnToggle}>
         <div class={TABLE_PARTS.toolbar} role="group" aria-label={columnsLabel()}>
           <span class={TABLE_PARTS.toolbarLabel}>{columnsLabel()}</span>
-          <For each={props.columns.filter((column) => column.hideable !== false)}>
+          <For each={hideableColumns()}>
             {(column) => {
-              const isVisible = () => !activeHiddenColumns().includes(column.key);
+              const isVisible = () => !hiddenColumnSet().has(column.key);
               return (
                 <button
                   type="button"

@@ -744,6 +744,7 @@ export {
   textVariantAttributes,
 } from "./text.ts";
 export {
+  clearCssPropertyCache,
   prefersReducedMotion,
   readCssMs,
   readCssPx,

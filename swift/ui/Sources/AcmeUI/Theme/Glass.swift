@@ -67,11 +67,25 @@ public extension EnvironmentValues {
 struct SystemBlurView: UIViewRepresentable {
     let style: UIBlurEffect.Style
 
+    final class Coordinator {
+        var lastStyle: UIBlurEffect.Style
+
+        init(style: UIBlurEffect.Style) {
+            self.lastStyle = style
+        }
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(style: style)
+    }
+
     func makeUIView(context: Context) -> UIVisualEffectView {
         UIVisualEffectView(effect: UIBlurEffect(style: style))
     }
 
     func updateUIView(_ uiView: UIVisualEffectView, context: Context) {
+        guard context.coordinator.lastStyle != style else { return }
+        context.coordinator.lastStyle = style
         uiView.effect = UIBlurEffect(style: style)
     }
 }

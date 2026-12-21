@@ -191,7 +191,7 @@ internal fun DateRangePicker(
     }
 }
 
-private class RangeLabels(val start: String, val end: String, val previous: String, val next: String)
+private data class RangeLabels(val start: String, val end: String, val previous: String, val next: String)
 
 /**
  * What the calendar shows chosen while it is open, and what a press does to it: a start alone
@@ -222,7 +222,14 @@ private class RangeChoosing(
     /** The day the calendar opens on: the start, or today, held between `min` and `max`. */
     val opening: LocalDate get() = openingDay(value?.start, today, min, max)
 
-    private val preview: LocalDate? get() = pointed?.let { previewEnd(shown, it, minLength, maxLength) }
+    private val preview: LocalDate?
+        get() {
+            val current = shown
+            // Only read hover/focus state while selecting an end date so idle pointer motion
+            // never invalidates day cells.
+            if (current.size != 1) return null
+            return pointed?.let { previewEnd(current, it, minLength, maxLength) }
+        }
 
     fun marks(day: LocalDate): DayMarks = dayMarks(day, shown, preview, firstDayOfWeek)
 
@@ -231,10 +238,12 @@ private class RangeChoosing(
     fun dayName(day: LocalDate, marks: DayMarks, name: String): String = rangeDayName(marks, name, labels.start, labels.end)
 
     fun point(day: LocalDate) {
+        if (draft == null) return
         pointed = day
     }
 
     fun hover(day: LocalDate, hovered: Boolean) {
+        if (draft == null) return
         if (hovered) pointed = day else if (pointed == day) pointed = null
     }
 
@@ -289,9 +298,11 @@ private fun RangeCalendar(
     val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
     val draft = remember { mutableStateOf<List<LocalDate>?>(null) }
     val pointed = remember { mutableStateOf<LocalDate?>(null) }
-    val choosing = RangeChoosing(
-        value, onValueChange, min, max, minLength, maxLength, labels, locale.firstDayOfWeek, today, draft, pointed,
-    )
+    val choosing = remember(value, onValueChange, min, max, minLength, maxLength, labels, locale.firstDayOfWeek, today) {
+        RangeChoosing(
+            value, onValueChange, min, max, minLength, maxLength, labels, locale.firstDayOfWeek, today, draft, pointed,
+        )
+    }
     val colors = LocalColors.current
     val (start, end) = choosing.summary(locale)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.s2)) {
